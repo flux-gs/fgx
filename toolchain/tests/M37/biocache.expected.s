@@ -1576,7 +1576,7 @@ _biocache_L18
                 LDA     _fcc_img20
                 TAX
                 SEC
-                SBC     #16
+                SBC     #44
                 BVC     _biocache_L21
                 EOR     #$8000
 _biocache_L21
@@ -5483,7 +5483,7 @@ _biocache_L146
                 INC
                 STA     _fcc_img0
                 PHA
-                LDA     #16
+                LDA     #44
                 CLC
                 ADC     #4
                 STA     _fcc_tmp_b
@@ -5734,7 +5734,7 @@ _biocache_L159
                 INC
                 STA     _fcc_img0
                 PHA
-                LDA     #16
+                LDA     #44
                 CLC
                 ADC     #4
                 STA     _fcc_tmp_b
@@ -6000,7 +6000,7 @@ _biocache_L170
                 INC
                 STA     _fcc_img0
                 PHA
-                LDA     #16
+                LDA     #44
                 CLC
                 ADC     #4
                 STA     _fcc_tmp_b
@@ -6469,7 +6469,7 @@ _biocache_L181
                 PLY
                 FGX2_FARCALL _biocache_totalfree
                 TAX
-                CMP     #16
+                CMP     #44
                 BEQ     _biocache_L183
                 LDA     #1
                 TAY
@@ -6484,7 +6484,7 @@ _biocache_L183
                 FGX2_FARCALL _biocache_flistlen
                 PLY
                 TAX
-                CMP     #16
+                CMP     #44
                 BEQ     _biocache_L184
                 LDA     #2
                 TAY
@@ -6535,7 +6535,7 @@ _biocache_L190
                 LDA     _fcc_img16
                 TAX
                 SEC
-                SBC     #16
+                SBC     #44
                 BVC     _biocache_L193
                 EOR     #$8000
 _biocache_L193
@@ -6807,7 +6807,7 @@ _biocache_L202
 _biocache_L205
                 FGX2_FARCALL _biocache_totalfree
                 PHA
-                LDA     #16
+                LDA     #44
                 TAX
                 DEC
                 STA     _fcc_tmp_b
@@ -7007,7 +7007,7 @@ _biocache_L211
 _biocache_L212
                 FGX2_FARCALL _biocache_totalfree
                 TAX
-                CMP     #16
+                CMP     #44
                 BEQ     _biocache_L213
                 LDA     #17
                 TAY
@@ -7179,7 +7179,7 @@ _biocache_L220
 _biocache_L218
                 FGX2_FARCALL _biocache_totalfree
                 PHA
-                LDA     #16
+                LDA     #44
                 TAX
                 DEC
                 DEC
@@ -7837,7 +7837,7 @@ _biocache_L246
                 LDA     _fcc_img16
                 TAX
                 SEC
-                SBC     #16
+                SBC     #44
                 BVC     _biocache_L249
                 EOR     #$8000
 _biocache_L249
@@ -7970,7 +7970,7 @@ _biocache_L256
 _biocache_L257
                 LDA     _fcc_img17
                 TAX
-                CMP     #16
+                CMP     #44
                 BEQ     _biocache_L260
                 LDA     #34
                 TAY
@@ -7989,7 +7989,7 @@ _biocache_L261
                 LDA     _fcc_img16
                 TAX
                 SEC
-                SBC     #16
+                SBC     #44
                 BVC     _biocache_L264
                 EOR     #$8000
 _biocache_L264
@@ -8027,7 +8027,7 @@ _biocache_L262
 _biocache_L263
                 FGX2_FARCALL _biocache_totalfree
                 TAX
-                CMP     #16
+                CMP     #44
                 BEQ     _biocache_L265
                 LDA     #35
                 TAY
@@ -8739,7 +8739,7 @@ _biocache_L295
                 LDA     _fcc_img16
                 TAX
                 SEC
-                SBC     #16
+                SBC     #44
                 BVC     _biocache_L298
                 EOR     #$8000
 _biocache_L298
@@ -9024,7 +9024,7 @@ _biocache_L304
                 LDA     _fcc_img16
                 TAX
                 SEC
-                SBC     #16
+                SBC     #44
                 BVC     _biocache_L307
                 EOR     #$8000
 _biocache_L307
@@ -11246,7 +11246,7 @@ _biocache_L369
 _biocache_L370
                 FGX2_FARCALL _biocache_totalfree
                 TAX
-                CMP     #16
+                CMP     #44
                 BEQ     _biocache_L371
                 LDA     #117
                 TAY

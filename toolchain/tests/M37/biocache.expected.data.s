@@ -45,8 +45,8 @@ fakeops         FGX2_LONG_PTR _Fa;_biocache_fake_nop;0
                 FGX2_LONG_PTR _Fa;_biocache_fake_nop;0
 bfreelist       DS      150
 bufhash         DS      800
-buf             DS      800
-fixarena        DS      16384
+buf             DS      2200
+fixarena        DS      45056
 vn              DS      492
 
 ;-------------------------------

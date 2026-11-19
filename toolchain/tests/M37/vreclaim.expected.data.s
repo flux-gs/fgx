@@ -13,7 +13,7 @@ _vreclaim_fake_reads DA      $0000
 _vreclaim_fake_writes DA      $0000
 bfreelist       DS      150
 bufhash         DS      800
-buf             DS      800
+buf             DS      2200
 _vreclaim_trace DS      32
 _vreclaim_n_trace DA      $0000
 _vreclaim_fs_reclaim_fails DA      $0000
@@ -134,7 +134,7 @@ doingcache      DA      $0001
 ufs_cacheops    FGX2_LONG_PTR _Fa;cache_purge;0
                 FGX2_LONG_PTR _Fa;cache_purgevfs;0
 _vreclaim_vn_arena DS      11392
-fixarena        DS      16384
+fixarena        DS      45056
 mnt_a           DS      130
 
 ;-------------------------------

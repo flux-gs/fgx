@@ -36,7 +36,7 @@ _specops_fake_reads DA      $0000
 _specops_fake_writes DA      $0000
 bfreelist       DS      150
 bufhash         DS      800
-buf             DS      800
+buf             DS      2200
 dead_vnodeops   FGX2_LONG_PTR _Fa;dead_lookup;0
                 FGX2_LONG_PTR _Fa;dead_badop;0
                 FGX2_LONG_PTR _Fa;dead_badop;0
@@ -123,7 +123,7 @@ doingcache      DA      $0001
 ufs_cacheops    FGX2_LONG_PTR _Fa;cache_purge;0
                 FGX2_LONG_PTR _Fa;cache_purgevfs;0
 _specops_vn_arena DS      11392
-fixarena        DS      16384
+fixarena        DS      45056
 mnt_a           DS      130
 
 ;-------------------------------

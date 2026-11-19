@@ -6,9 +6,9 @@
 ; The C header is the authority; these follow it so there is no second copy
 ; to keep in step.
 ;==============================================================================
-VFS_NBUF        EQU     16          ; buffers in the pool
+VFS_NBUF        EQU     44          ; buffers in the pool
 VFS_BLKSIZE     EQU     1024        ; filesystem block, bytes
-VFS_ARENA_SIZE  EQU     16384       ; NBUF * FS_BLKSIZE
+VFS_ARENA_SIZE  EQU     45056       ; NBUF * FS_BLKSIZE
 
 ; vnode.h's IO_* flags, for driver assembly.  Only the one a bulk chardev
 ; op actually tests is emitted; the rest have no assembly reader.

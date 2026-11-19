@@ -1523,7 +1523,7 @@ _vreclaim_L18
                 LDA     _fcc_img20
                 TAX
                 SEC
-                SBC     #16
+                SBC     #44
                 BVC     _vreclaim_L21
                 EOR     #$8000
 _vreclaim_L21
@@ -16566,7 +16566,7 @@ _vreclaim_L431
                 INC
                 STA     _fcc_img0
                 PHA
-                LDA     #16
+                LDA     #44
                 CLC
                 ADC     #4
                 STA     _fcc_tmp_b

@@ -2456,7 +2456,7 @@ _vfslayout_L83
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_add
-                LDX     #800
+                LDX     #2200
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
@@ -2479,7 +2479,7 @@ _vfslayout_L83
                 TYA
                 RTL
 _vfslayout_L85
-                LDA     #16
+                LDA     #44
                 JSR     _fcc_long_from_int
                 ASL
                 ROL     _fcc_long_hi

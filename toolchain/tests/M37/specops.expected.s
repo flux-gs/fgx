@@ -1987,7 +1987,7 @@ _specops_L18
                 LDA     _fcc_img20
                 TAX
                 SEC
-                SBC     #16
+                SBC     #44
                 BVC     _specops_L21
                 EOR     #$8000
 _specops_L21

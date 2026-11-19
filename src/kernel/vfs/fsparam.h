@@ -205,7 +205,7 @@ typedef long            off_t;
  * (binshash/bremhash in its sys/buf.h), so a lookup does not walk the pool and
  * growth is affordable in a way it was not before.  Both facts belong next to
  * this number or the next person re-learns one of them. */
-#define NBUF            16
+#define NBUF            44
 #define FS_BLKSIZE      1024    /* 2.11BSD fs block; measured on the machine */
 
 /* lblkno and blkoff -- an offset's block, and its position within that block.
