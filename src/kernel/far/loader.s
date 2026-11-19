@@ -53,6 +53,23 @@ _ldRelocBuf     DS      FGX2_RELOC_BATCH*FGX2_RELOC_ENTRY_SZ ; 256 B: ONE batch.
                                         ; field — no large buffer, no cap.
 _ldRelocIter    DS      2               ; per-batch iterator (0..batch-1)
 
+; --- A text's load image: what a load of a cached text reads, kept in core ---
+; A text in the table has its code in core, but every exec of it still needs
+; the bytes of each segment the process owns (its data) and the whole
+; relocation table.  The load that brings a text in copies those bytes, in the
+; order a later load asks for them, into pages of the pool's map; the table
+; records the pages in the DATA segment's slot, which no text segment uses, so
+; they are counted and freed with the text.  A load that finds the text reads
+; from the image and never from the file.
+_ldTplMode      DS      2               ; 0 none, 1 reading the image (a hit),
+                                        ;   2 writing it (the text's first load)
+_ldTpl          DS      2               ; the image: bank << 8 | first page
+_ldTplN         DS      2               ; its pages
+_ldTplOff       DS      2               ; the next byte's offset in its bank
+_ldTplLen       DS      2               ; a transfer's length
+_ldCpSrcB       DS      1               ; _Ld_FarCopy's banks
+_ldCpDstB       DS      1
+
 ; --- Slice-3 stack-laid argv/envp staging ----------------------------------
 LSARGV_MAX      EQU     16              ; max argc OR max envc per spawn
 ; Per-string scan ceiling.  NOT a truncation point -- a string that reaches it
@@ -392,6 +409,8 @@ Load_Binary     ENT
                 PLX
                 STZ     _ldTextIdx
                 STZ     _ldTextNew
+                STZ     _ldTplMode
+                STZ     _ldTplMode+1
                 ; Slice 4.5: zero _ldDataSegIdx (2 bytes) so FGX1 binaries
                 ; (which never run the FGX2-header parser) default to "data
                 ; is in seg 0" — TCB_BankList[0] = code bank = same DBR as
@@ -897,6 +916,7 @@ _cfp1003        JSL     _FarSh_TextClaim
                 BPL     @lf2_hitPg
                 PLA
 @lf2_idx        STA     _ldTextIdx
+                JSR     _Ld_TplSetup             ; the text's load image
 @lf2_noFind     SEP     #$20
                 MX      %10
 
@@ -928,7 +948,10 @@ _cfp1003        JSL     _FarSh_TextClaim
                 MX      %10
                 ; A loaded text's code segment: step over its file bytes,
                 ; Fs_Lseek(fd, SEEK_CUR, size).  X = the segtab entry.
-@lf2_skipBytes  LDA     #SEEK_CUR
+@lf2_skipBytes  LDA     _ldTplMode               ; reading the image: the
+                DEC     A                        ;   file is not read again,
+                BEQ     @lf2_skipOK              ;   so nothing to step over
+                LDA     #SEEK_CUR
 _cfp418         STAL    _fsLsWhence
                 REP     #$20
                 MX      %00
@@ -1030,7 +1053,8 @@ _cfp420         JSL     _FarSh_Bank_Alloc
                 JSR     _LoadOneSegment
                 BCS     @lf2_segOK
                 JMP     @lf2_errCloseExtras
-@lf2_segOK      SEP     #$20
+@lf2_segOK      JSR     _Ld_TplRecSeg
+                SEP     #$20
                 MX      %10
                 INC     _ldCurSeg
                 BRL     @lf2_loopTop
@@ -1077,7 +1101,13 @@ _cfp421         STAL    _frnDstBank
                 MX      %00
                 LDA     #_ldRelocBuf
 _cfp422         STAL    _frnDstOff
-                LDA     _ldFd
+                LDA     _ldTplMode
+                CMP     #1
+                BNE     @bch_file
+                LDX     _ldTextBytes
+                JSR     _Ld_TplRead
+                BRA     @bch_join
+@bch_file       LDA     _ldFd
                 AND     #$00FF
                 LDX     _ldTextBytes
                 LDY     _ldIsVnode              ; UFS 2.4: a root fd
@@ -1093,7 +1123,7 @@ _cfp423         JSL     _FarSh_Fs_ReadN
                 BEQ     @lf2_batchFull
                 LDA     #EIO                     ; short read
                 JMP     @lf2_errCloseExtras
-@lf2_batchFull
+@lf2_batchFull  JSR     _Ld_TplRecBatch
 
                 ; Walk _ldRelocBuf[0..batch-1].  For each entry:
                 ;   src_bank = _BankForSeg(src_seg)
@@ -1205,7 +1235,9 @@ _cfp423         JSL     _FarSh_Fs_ReadN
                 SEP     #$20
                 MX      %10
                 LDA     _ldTextNew
-                BEQ     @lf2_txNoReg               ; a hit, or no entry
+                BNE     @lf2_txReg
+                BRL     @lf2_txNoReg               ; a hit, or no entry
+@lf2_txReg
                 LDX     #0
                 LDY     #0                       ; Y = X*8, the segtab entry
 @lf2_regL       LDA     _ldSegTable+FGX2_SEG_KIND,Y
@@ -1230,7 +1262,18 @@ _cfp423         JSL     _FarSh_Fs_ReadN
                 TXA
                 CMP     _ldNSegs
                 BCC     @lf2_regL
-                REP     #$20
+                ; The load image rides in the data segment's slot.
+                LDA     _ldTplMode
+                CMP     #2
+                BNE     @lf2_regNoTpl
+                LDX     _ldDataSegIdx            ; idx hi byte = 0
+                LDA     _ldTpl+1
+                STA     _ldTextList,X
+                LDA     _ldTpl
+                STA     _ldTextList+8,X
+                LDA     _ldTplN
+                STA     _ldTextList+16,X
+@lf2_regNoTpl   REP     #$20
                 MX      %00
                 LDA     _ldTextIdx
                 AND     #$00FF
@@ -1241,7 +1284,17 @@ _cfp423         JSL     _FarSh_Fs_ReadN
 _cfp1001        JSL     _FarSh_TextFill
                 SEP     #$20
                 MX      %10
-                LDX     #FGX2_MAX_SEGS-1
+                ; The image is the table's now.  Its slot is cleared here so
+                ; the data segment's bank stays this process's below.
+                LDA     _ldTplMode
+                CMP     #2
+                BNE     @lf2_regNoTpl2
+                STZ     _ldTplMode
+                LDX     _ldDataSegIdx
+                STZ     _ldTextList,X
+                STZ     _ldTextList+8,X
+                STZ     _ldTextList+16,X
+@lf2_regNoTpl2  LDX     #FGX2_MAX_SEGS-1
 @lf2_regOwn     LDA     _ldTextList,X
                 BEQ     @lf2_regOwnN
                 STZ     _ldExtraBanks,X
@@ -1374,7 +1427,13 @@ _cfp429         STAL    _frnDstOff
                 ; Bulk-copy seg.size bytes via Fs_ReadN loop.
                 LDA     _ldTextBytes
                 BEQ     @los_textDone
-@los_copyL      LDA     _ldFd
+@los_copyL      LDA     _ldTplMode
+                CMP     #1
+                BNE     @los_file
+                LDX     _ldTextBytes             ; a cached text's load reads
+                JSR     _Ld_TplRead              ;   its image
+                BRA     @los_join
+@los_file       LDA     _ldFd
                 AND     #$00FF
                 LDX     _ldTextBytes
                 LDY     _ldIsVnode              ; UFS 2.4: a root fd
@@ -1534,6 +1593,228 @@ _BankForSeg     MX      %10
                 RTS
 
 ;==============================================================================
+; _Ld_TplSetup - the load image of the text this load holds (_ldTextIdx).
+;
+; A HIT takes the image out of the data segment's slot in FIND's answer and
+; clears the slot, so the data segment is not mistaken for text: its
+; relocations are applied and its page stays 0.
+;
+; THE TEXT'S FIRST LOAD (_ldTextNew) sizes the image -- the file bytes of every
+; segment a later load will not skip, then the relocation table -- and takes
+; pages for it.  No image when the file has no text segment (nothing would
+; keep the entry), when the bytes do not fit 255 pages, or when the pool has
+; none to give: that text loads from its file every time.
+;
+; Any MX in; preserved.  Clobbers A, X, Y.
+;==============================================================================
+_Ld_TplSetup    PHP
+                SEP     #$20
+                REP     #$10
+                MX      %10
+                LDA     _ldTextNew
+                BNE     @ts_plan
+                LDX     _ldDataSegIdx            ; idx hi byte = 0
+                LDA     _ldTextList,X
+                BEQ     @ts_out
+                STA     _ldTpl+1
+                STZ     _ldTextList,X
+                LDA     _ldSegPage,X             ; F6 copied the pages here
+                STA     _ldTpl
+                STA     _ldTplOff+1
+                STZ     _ldTplOff
+                STZ     _ldSegPage,X
+                STZ     _ldTextList+8,X
+                LDA     #1
+                STA     _ldTplMode
+@ts_out         PLP
+                RTS
+@ts_plan        REP     #$20
+                MX      %00
+                LDA     _ldHeader+FGX2_OFF_RELOCS
+                CMP     #$4000
+                BCS     @ts_out
+                ASL
+                ASL
+                STA     _ldTplLen                ; the running total
+                STZ     _ldTplN                  ; text segments seen
+                LDY     #0                       ; the segment
+                LDX     #0                       ; its table entry
+@ts_seg         LDA     _ldSegTable+FGX2_SEG_KIND,X
+                AND     #$00FF
+                CMP     #SEG_KIND_CODE
+                BNE     @ts_add
+                CPY     _ldDataSegIdx
+                BEQ     @ts_add
+                INC     _ldTplN
+                BRA     @ts_next
+@ts_add         LDA     _ldSegTable+FGX2_SEG_SIZE,X
+                CLC
+                ADC     _ldTplLen
+                BCS     @ts_out
+                STA     _ldTplLen
+@ts_next        TXA
+                CLC
+                ADC     #FGX2_SEGTAB_ENTRY_SZ
+                TAX
+                INY
+                SEP     #$20
+                MX      %10
+                TYA
+                CMP     _ldNSegs
+                REP     #$20
+                MX      %00
+                BCC     @ts_seg
+                LDA     _ldTplN
+                BEQ     @ts_out
+                LDA     _ldTplLen
+                BEQ     @ts_out
+                CLC
+                ADC     #255
+                BCS     @ts_out
+                XBA
+                AND     #$00FF                   ; pages = ceil(bytes / 256)
+                STA     _ldTplN
+_cfp1100        JSL     _FarSh_Core_Alloc
+                BCC     @ts_out
+                STA     _ldTpl
+                AND     #$00FF
+                XBA
+                STA     _ldTplOff
+                LDA     #2
+                STA     _ldTplMode
+                BRA     @ts_out
+
+;==============================================================================
+; _Ld_TplRead - the next X bytes of the load image, to _frnDstBank:_frnDstOff.
+; A drop-in for the file read at the two places a cached text's load reads:
+; In:  X = count, not 0.  Out: C=1, Y = count, _frnDstOff advanced.  MX %00.
+;==============================================================================
+_Ld_TplRead     MX      %00
+                STX     _ldTplLen
+                SEP     #$20
+                MX      %10
+                LDA     _ldTpl+1
+                STA     _ldCpSrcB
+_cfp1102        LDAL    _frnDstBank
+                STA     _ldCpDstB
+                REP     #$20
+                MX      %00
+_cfp1103        LDAL    _frnDstOff
+                TAY                              ; Y = the destination
+                CLC
+                ADC     _ldTplLen
+_cfp1104        STAL    _frnDstOff
+                LDX     _ldTplOff                ; X = the source
+                TXA
+                CLC
+                ADC     _ldTplLen
+                STA     _ldTplOff
+                LDA     _ldTplLen
+                JSR     _Ld_FarCopy
+                LDY     _ldTplLen
+                SEC
+                RTS
+
+;==============================================================================
+; _Ld_TplRecSeg - segment _ldCurSeg has just been read into _ldDstBank: if the
+; load image is being written and a later load will read this segment (it is
+; the data segment, or not code), its file bytes go into the image, as read
+; and before any relocation touches them.  Any MX in; preserved.
+;==============================================================================
+_Ld_TplRecSeg   PHP
+                REP     #$30
+                MX      %00
+                LDA     _ldTplMode
+                CMP     #2
+                BNE     @trs_out
+                LDA     _ldCurSeg
+                AND     #$00FF
+                TAY                              ; Y = the segment
+                ASL
+                ASL
+                ASL
+                TAX                              ; X = its table entry
+                CPY     _ldDataSegIdx
+                BEQ     @trs_rec
+                LDA     _ldSegTable+FGX2_SEG_KIND,X
+                AND     #$00FF
+                CMP     #SEG_KIND_CODE
+                BEQ     @trs_out
+@trs_rec        LDA     _ldSegTable+FGX2_SEG_SIZE,X
+                BEQ     @trs_out
+                STA     _ldTplLen
+                SEP     #$20
+                MX      %10
+                LDA     _ldDstBank
+                STA     _ldCpSrcB
+                LDA     _ldTpl+1
+                STA     _ldCpDstB
+                REP     #$20
+                MX      %00
+                LDA     _ldSegPage,Y
+                AND     #$00FF
+                XBA
+                TAX                              ; X = the source
+                LDY     _ldTplOff                ; Y = the destination
+                TYA
+                CLC
+                ADC     _ldTplLen
+                STA     _ldTplOff
+                LDA     _ldTplLen
+                JSR     _Ld_FarCopy
+@trs_out        PLP
+                RTS
+
+;==============================================================================
+; _Ld_TplRecBatch - a relocation batch of _ldTextBytes bytes is in
+; _ldRelocBuf: if the load image is being written, it goes in.  MX %00.
+;==============================================================================
+_Ld_TplRecBatch MX      %00
+                LDA     _ldTplMode
+                CMP     #2
+                BNE     @trb_out
+                SEP     #$20
+                MX      %10
+                PHK
+                PLA
+                STA     _ldCpSrcB
+                LDA     _ldTpl+1
+                STA     _ldCpDstB
+                REP     #$20
+                MX      %00
+                LDX     #_ldRelocBuf
+                LDY     _ldTplOff
+                TYA
+                CLC
+                ADC     _ldTextBytes
+                STA     _ldTplOff
+                LDA     _ldTextBytes
+                JSR     _Ld_FarCopy
+@trb_out        RTS
+
+;==============================================================================
+; _Ld_FarCopy - A bytes (not 0) from _ldCpSrcB:X to _ldCpDstB:Y.  The move's
+; bank operands are written into it: this bank is RAM, and the stores go
+; through DBR, which is this bank.  MX %00.  Clobbers A, X, Y.
+;==============================================================================
+_Ld_FarCopy     MX      %00
+                PHB
+                DEC     A                        ; MVN counts from 0
+                PHA
+                SEP     #$20
+                MX      %10
+                LDA     _ldCpSrcB
+                STA     _ldfc_mvn+2
+                LDA     _ldCpDstB
+                STA     _ldfc_mvn+1
+                REP     #$20
+                MX      %00
+                PLA
+_ldfc_mvn       MVN     $00,$00                  ; operands written above
+                PLB                              ; MVN left DBR = the destination
+                RTS
+
+;==============================================================================
 ; _FreeExtras - undo a failed FGX2 load: free every bank _ldExtraBanks lists
 ; except the caller's override, drop a loaded text's reference, and zero the
 ; list.  Caller MX %00.
@@ -1543,6 +1824,15 @@ _FreeExtras     MX      %00
                 REP     #$30
                 MX      %00
 
+                ; A load image this load was still writing is nobody's yet.
+                LDA     _ldTplMode
+                CMP     #2
+                BNE     @fe_noTpl
+                STZ     _ldTplMode
+                LDX     _ldTpl
+                LDA     _ldTplN
+_cfp1101        JSL     _FarSh_Core_Free
+@fe_noTpl
                 ; The override, at the data segment, is the caller's to free;
                 ; a loaded text's banks were never listed, and its reference
                 ; goes back.

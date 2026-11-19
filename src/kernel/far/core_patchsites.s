@@ -100,6 +100,11 @@ _CorePatchTbl
                 DA      _cfp429+3
                 DA      _cfp430+3
                 DA      _cfp404+3
+                DA      _cfp1100+3
+                DA      _cfp1102+3
+                DA      _cfp1103+3
+                DA      _cfp1104+3
+                DA      _cfp1101+3
                 DA      _cfp1002+3
                 DA      _cfp1005+3
                 DA      _cfp432+3
@@ -144,5 +149,5 @@ _CorePatchTbl
                 DA      _cfp024+3
                 DA      _cfp013+3
                 DA      _cfp014+3
-_CorePatchEntries EQU 130
-_CorePatchBytes   EQU 260
+_CorePatchEntries EQU 135
+_CorePatchBytes   EQU 270
