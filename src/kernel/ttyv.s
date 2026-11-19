@@ -1673,7 +1673,7 @@ _kfp1016        JSL     KFAR_CON_WRARM
 ;
 ; MX %00.  Clobbers A, X, Y.  Kernel-DP contexts only.
 ;------------------------------------------------------------------------------
-CON_SCROLL_TICKS EQU    6               ; 100 ms at 60 Hz
+CON_SCROLL_TICKS EQU    15              ; 250 ms at 60 Hz
 
 _Con_StampScroll MX     %00
 _kfp1018        LDAL    KFAR_VT_STATE+VT_RENDER_STATE
