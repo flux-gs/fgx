@@ -53,6 +53,8 @@ TABLES = {
     'ufs_from_vfs': ('_ufsImp', '_ufsVfsBank', 'ufsret_', [
         ('bread',       'VFSCORE_Bread',       12, 'bread(vp, blkno, bpp) -> errno'),
         ('bwrite',      'VFSCORE_Bwrite',       4, 'bwrite(bp) -> errno'),
+        ('bdwrite',     'VFSCORE_Bdwrite',      4, 'bdwrite(bp)'),
+        ('vflushbuf',   'VFSCORE_Vflushbuf',    6, 'vflushbuf(vp, flags)'),
         ('brelse',      'VFSCORE_Brelse',       4, 'brelse(bp)'),
         ('getblk',      'VFSCORE_Getblk',       8, 'getblk(vp, blkno) -> struct buf *'),
         ('bdevvp',      'VFSCORE_Bdevvp',       6, 'bdevvp(dev, vpp) -> errno'),

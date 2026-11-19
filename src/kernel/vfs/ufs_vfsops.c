@@ -41,6 +41,7 @@ extern int          ufs_iflushall();   /* ufs_inode.c -- update()'s walk */
 extern long kern_time();    /* kern_time.c, apple/fgx#167 */
 extern int  bread();
 extern int  bwrite();
+extern int  vflushbuf();
 extern void brelse();
 extern void vrele();
 extern int  namei();     /* vfs_lookup.c -- getmdev's whole body is one */
@@ -922,26 +923,23 @@ ufs_init()
  * for its reason: the flag means "the in-core copy is ahead of the disk", and
  * that stops being true at the moment the encode reads it.
  *
- * UPSTREAM'S LAST LINE IS NOT HERE, and where it went is apple/fgx#398:
+ * UPSTREAM'S LAST LINE IS THIS FUNCTION'S FIRST:
  *
  *      vflushbuf(ump->um_devvp, waitfor == MNT_WAIT ? B_SYNC : 0);
  *
- * Reno reaches a device node's delayed writes in TWO places -- the mnt_mounth
- * walk vflushbufs every dirty vnode of the mount (ufs/ufs_vfsops.c:571), and
- * then the mount's own device vnode (:580).  The FIRST is what covers a write
- * made through /dev/sd<n>, whose buffer hangs off the vnode the WRITER opened
- * rather than off um_devvp; those are aliases, not one vnode.  This tree keeps
- * no mnt_mounth to walk, so the second line alone would find nothing.
+ * The delayed writes on a mounted device are the indirect blocks ufs_bmapx
+ * threads a plain file's new data block into, and they hang off um_devvp.
+ * They go out AHEAD of the inodes, so an inode this pass writes never names an
+ * indirect block that is still only in core -- the order ufs_fsync and
+ * ufs_inactive keep for one file -- and always synchronously, the transfer
+ * being synchronous whatever is asked.
  *
- * AND PER-MOUNT IS THE WRONG SCOPE HERE ANYWAY, which is a measurement rather
- * than a preference: a mounted filesystem's block device cannot be opened at
- * all (spec_open's VBLK arm answers EBUSY through mountedon), so the only
- * writer that could dirty a buffer on a MOUNTED device is this filesystem, and
- * every write it makes is a bwrite already.  A flush reached through the mount
- * list can therefore never have anything to do.  The delayed writes that do
- * exist are on UNMOUNTED spindles, which no mount-list walk visits, so the
- * flush belongs to sync(2) itself: vfs_syscalls.c's vfs_sync, one call,
- * bflush(NODEV).
+ * A write made through /dev/sd<n> hangs off the vnode the WRITER opened, an
+ * alias of um_devvp and not the same vnode, and a mounted filesystem's block
+ * device cannot be opened at all (spec_open's VBLK arm answers EBUSY through
+ * mountedon).  Those delayed writes are on UNMOUNTED spindles, which no
+ * mount-list walk visits, so their flush belongs to sync(2) itself:
+ * vfs_syscalls.c's vfs_sync, one call, bflush(NODEV) (apple/fgx#398).
  */
 int
 ufs_sync(mp, waitfor)
@@ -955,7 +953,9 @@ int           waitfor;
     ump = VFSTOUFS(mp);
     if (ump == (struct ufsmount *)0)
         return (EINVAL);
-    /* THE INODES FIRST, and they are not optional: every operation that
+    vflushbuf(ump->um_devvp, B_SYNC);
+
+    /* THE INODES NEXT, and they are not optional: every operation that
      * changes an inode without changing its size marks it ICHG and leaves the
      * write to ufs_inactive, which only runs when the last reference goes.  An
      * inode that stays referenced -- a process's working directory -- never

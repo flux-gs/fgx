@@ -104,6 +104,7 @@ extern void vgone();
  * at 1.11b and are why VFSCORE_COUNT moved from 9 to 11. */
 extern int  bread();
 extern int  bwrite();
+extern int  vflushbuf();
 extern struct buf *getblk();
 extern void brelse();
 extern int  uiomove();
@@ -701,6 +702,7 @@ char         *cred;
      * or here and now if the caller asked for IO_SYNC, which is Reno's
      * `if (!error && (ioflag & IO_SYNC)) iupdat(...)`. */
     if (error == 0 && (ioflag & IO_SYNC)) {
+        vflushbuf(ip->i_devvp, B_SYNC);     /* indirect blocks, then the inode */
         werror = iupdat(ip, 1);
         if (error == 0)
             error = werror;
@@ -713,17 +715,14 @@ char         *cred;
  *
  * 4.3BSD-Reno ufs/ufs_vnops.c:791-803.
  *
- * vflushbuf IS ABSENT AND THAT IS NOT A GAP.  Reno's line pushes the vnode's
- * dirty buffer list out; this port has no dirty buffer list to push, because
- * ufs_write bwrites every buffer it fills before it returns and ufs_bmapx does
- * the same for every indirect block it creates.  vfs_bio.c's header already
- * makes synchronous I/O the invariant the rest of the filesystem is written
- * against.  A delayed write has since arrived, and it did not change this:
- * spec_write's partial-block arm is the one bdwrite in the tree and it dirties
- * a DEVICE vnode, never a file's, so there is still nothing on a UFS vnode's
- * dirty list for this function to push.  What that delayed write DID need is
- * a flush in sync(2), which vfs_syscalls.c's vfs_sync now makes
- * (apple/fgx#398).
+ * vflushbuf IS CALLED ON THE DEVICE VNODE, NOT THE FILE'S.  Reno's line
+ * pushes the file vnode's dirty buffers; here ufs_write bwrites every data
+ * buffer before it returns, so a file's vnode never has one.  What can be
+ * dirty is an INDIRECT block: ufs_bmapx delays the write of the one a plain
+ * file's new data block is threaded into, and an indirect block belongs to
+ * the device.  It goes out BEFORE the inode, so the inode on the platter never
+ * names an indirect block that is not there yet.  The push takes every delayed
+ * block on the device with it, which is more than this file's and never less.
  *
  * fflags & FWRITE SETS ICHG upstream, because fsync(2) on a descriptor opened
  * for writing is a change to the file even if nothing was written.  FWRITE is
@@ -742,6 +741,7 @@ int           waitfor;
     ip = VTOI(vp);
     if (fflags & FWRITE)
         ip->i_flag |= ICHG;
+    vflushbuf(ip->i_devvp, B_SYNC);
     return (iupdat(ip, waitfor));
 }
 
@@ -1081,6 +1081,14 @@ struct vnode *vp;
         ip->i_flag |= IUPD | ICHG;
         ufs_ifree(&ump->um_sb, ip->i_number);
     }
+
+    /* THE DELAYED INDIRECT BLOCKS FIRST, for the reason ufs_fsync gives: a
+     * written file's last reference is going, its inode is about to be put on
+     * the platter, and the blocks that inode leads to must be there before
+     * it.  Only for an inode a write has marked, so closing a file that was
+     * merely read walks nothing. */
+    if (ip->i_flag & IUPD)
+        vflushbuf(ip->i_devvp, B_SYNC);
 
     /* Reno's IUPDAT: write it back if any of the four dirty flags is set.
      * iupdat makes that test itself, so the call is unconditional here and the
