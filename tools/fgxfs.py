@@ -154,7 +154,7 @@ def install_dirmode(path):
 # mkfs's own defaults (usr/sbin/mkfs/mkfs.c)
 DEF_BYTES_PER_INODE = 4096
 DEF_N = 100                     # interleave modulus
-DEF_M = 2                       # interleave step
+DEF_M = 1                       # interleave step: consecutive blocks
 MAXFN = 750
 
 
