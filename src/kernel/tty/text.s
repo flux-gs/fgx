@@ -39,7 +39,7 @@
 ; the caller's page, because Bank_Free keeps its scratch there.
 ;==============================================================================
 
-NTEXT           EQU     16
+NTEXT           EQU     48
 TX_DEV          EQU     0               ; 2: st_dev
 TX_INO          EQU     2               ; 2: st_ino; 0 = free entry
 TX_CTIME        EQU     4               ; 4: st_ctime
