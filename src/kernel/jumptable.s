@@ -331,258 +331,103 @@ _Sys_KCallImpl      MX  %00
                 PHB                             ; caller's DBR
                 PHK
                 PLB                             ; DBR = kernel bank
-                ; The two oldest arms are now the FARTHEST away -- the service
-                ; list has grown past an 8-bit branch.  BNE-over-BRL rather
-                ; than reordering the arms, because the arm order is
-                ; append-only ABI and reordering it to suit a branch range is
-                ; how a renumber sneaks in.
-                CPX     #KSVC_KMALLOC
-                BNE     @kc_n0
-                BRL     @kc_malloc
-@kc_n0          CPX     #KSVC_KFREE
-                BNE     @kc_n1
-                BRL     @kc_free
-@kc_n1          ANOP
-                CPX     #KSVC_LOGSTRNE
-                BNE     @kc_s1
-                BRL     @kc_logstr
-@kc_s1         ANOP
-                CPX     #KSVC_LOGDEC16
-                BNE     @kc_s2
-                BRL     @kc_logdec
-@kc_s2         ANOP
-                CPX     #KSVC_LOGHEX8
-                BNE     @kc_s3
-                BRL     @kc_loghex
-@kc_s3         ANOP
-                CPX     #KSVC_LOGEOL
-                BNE     @kc_s4
-                BRL     @kc_logeol
-@kc_s4         ANOP
-                CPX     #KSVC_SLEEP
-                BNE     @kc_s5
-                BRL     @kc_sleep
-@kc_s5         ANOP
-                CPX     #KSVC_WAKEUP
-                BNE     @kc_s6
-                BRL     @kc_wakeup
-@kc_s6         ANOP
-                CPX     #KSVC_TTYDELIVERSIG
-                BNE     @kc_s7
-                BRL     @kc_ttysig
-@kc_s7         ANOP
-                CPX     #KSVC_TTYOPEN
-                BNE     @kc_s8
-                BRL     @kc_ttyopen
-@kc_s8         ANOP
-                CPX     #KSVC_TTYCOOKEDDEF
-                BNE     @kc_s9
-                BRL     @kc_ttycooked
-@kc_s9         ANOP
-                CPX     #KSVC_TASKLOOKUP
-                BNE     @kc_s10
-                BRL     @kc_tasklookup
-@kc_s10        ANOP
-                CPX     #KSVC_FCBFREE
-                BNE     @kc_s11
-                BRL     @kc_fcbfree
-@kc_s11        ANOP
-                CPX     #KSVC_FCBLOOKUPPTR
-                BNE     @kc_s12
-                BRL     @kc_fcblookup
-@kc_s12        ANOP
-                CPX     #KSVC_SIGRAISE
-                BNE     @kc_s13
-                BRL     @kc_sigraise
-@kc_s13        ANOP
-                CPX     #KSVC_BLKIO
-                BNE     @kc_s14
-                BRL     @kc_blkio
-@kc_s14        ANOP
-                CPX     #KSVC_BLKREADS
-                BNE     @kc_s15
-                BRL     @kc_blkreads
-@kc_s15        ANOP
-                CPX     #KSVC_SLEEPUN
-                BNE     @kc_s16
-                BRL     @kc_sleepun
-@kc_s16        ANOP
-                CPX     #KSVC_CURPID
-                BNE     @kc_s17
-                BRL     @kc_curpid
-@kc_s17        ANOP
-                CPX     #KSVC_FINDVTABLE
-                BNE     @kc_s18
-                BRL     @kc_findvtable
-@kc_s18        ANOP
-@kc_s19        ANOP
-                CPX     #KSVC_TICKS
-                BNE     @kc_s20
-                BRL     @kc_ticks
-@kc_s20        ANOP
-                CPX     #KSVC_CDLOOKUP
-                BNE     @kc_s21
-                BRL     @kc_cdlookup
-@kc_s21        ANOP
-                CPX     #KSVC_CDOPEN
-                BNE     @kc_s22
-                BRL     @kc_cdopen
-@kc_s22        ANOP
-                CPX     #KSVC_CDCLOSE
-                BNE     @kc_s23
-                BRL     @kc_cdclose
-@kc_s23        ANOP
-                CPX     #KSVC_CDREAD
-                BNE     @kc_s24
-                BRL     @kc_cdread
-@kc_s24        ANOP
-                CPX     #KSVC_CDWRITE
-                BNE     @kc_s25
-                BRL     @kc_cdwrite
-@kc_s25        ANOP
-                CPX     #KSVC_CDDREAD
-                BNE     @kc_s26
-                BRL     @kc_cddread
-@kc_s26        ANOP
-                CPX     #KSVC_CDDWRITE
-                BNE     @kc_s27
-                BRL     @kc_cddwrite
-@kc_s27        ANOP
-                CPX     #KSVC_TTYPGRP
-                BNE     @kc_s28
-                BRL     @kc_ttypgrp
-@kc_s28        ANOP
-                CPX     #KSVC_TTYSETPGRP
-                BNE     @kc_s29
-                BRL     @kc_ttysetpgrp
-@kc_s29        ANOP
-                CPX     #KSVC_TTYINTRQUIT
-                BNE     @kc_s30
-                BRL     @kc_ttyintrquit
-@kc_s30        ANOP
-                CPX     #KSVC_TTYWINSZ
-                BNE     @kc_s31
-                BRL     @kc_ttywinsz
-@kc_s31        ANOP
-                CPX     #KSVC_TTYLOPEN
-                BNE     @kc_s32
-                BRL     @kc_ttylopen
-@kc_s32        ANOP
-                CPX     #KSVC_TTYMODEM
-                BNE     @kc_s33
-                BRL     @kc_ttymodem
-@kc_s33        ANOP
-                CPX     #KSVC_TTYLCLOSE
-                BNE     @kc_s34
-                BRL     @kc_ttylclose
-@kc_s34        ANOP
-                CPX     #KSVC_TTYPTYOPROC
-                BNE     @kc_s35
-                BRL     @kc_ttyptyoproc
-@kc_s35        ANOP
-                CPX     #KSVC_TTYOUTQUIO
-                BNE     @kc_s37
-                BRL     @kc_ttyoutquio
-@kc_s37        ANOP
-                CPX     #KSVC_TTYOUTQAVAIL
-                BNE     @kc_s38
-                BRL     @kc_ttyoutqavail
-@kc_s38        ANOP
-                CPX     #KSVC_TTYSTOPPED
-                BNE     @kc_s39
-                BRL     @kc_ttystopped
-@kc_s39        ANOP
-                CPX     #KSVC_TTYSELECT
-                BNE     @kc_s41
-                BRL     @kc_ttyselect
-@kc_s41        CPX     #KSVC_TTYPTCINPUT
-                BNE     @kc_s42
-                BRL     @kc_ttptcinput
-@kc_s42        CPX     #KSVC_TTYPTCWRITABLE
-                BNE     @kc_s43
-                BRL     @kc_ttptcwritable
-@kc_s43        CPX     #KSVC_TTYREAD
-                BNE     @kc_s44
-                BRL     @kc_ttyread
-@kc_s44        CPX     #KSVC_TTYWRITE
-                BNE     @kc_s45
-                BRL     @kc_ttywrite
-@kc_s45        CPX     #KSVC_CDSETTTYIDX
-                BNE     @kc_s46
-                BRL     @kc_cdsetttyidx
-@kc_s46        CPX     #KSVC_TTYIRQINPUT
-                BNE     @kc_s47
-                BRL     @kc_ttyirqinput
-@kc_s47        CPX     #KSVC_TTYCARRIER
-                BNE     @kc_s48
-                BRL     @kc_ttycarrier
-@kc_s48        CPX     #KSVC_CDIOCTL
-                BNE     @kc_s49
-                BRL     @kc_cdioctl
-@kc_s49        CPX     #KSVC_CDPOLL
-                BNE     @kc_s50
-                BRL     @kc_cdpoll
-@kc_s50        ANOP
-                CPX     #KSVC_CURUID
-                BNE     @kc_s51
-                BRL     @kc_curuid
-@kc_s51        ANOP
-                CPX     #KSVC_CURGID
-                BNE     @kc_s52
-                BRL     @kc_curgid
-@kc_s52        ANOP
-                CPX     #KSVC_CONBACKEND
-                BNE     @kc_s40
-                BRL     @kc_conbackend
-@kc_s40        ANOP
-                CPX     #KSVC_UNPNAME
-                BNE     @kc_s54
-                BRL     @kc_unpname
-@kc_s54        ANOP
-                CPX     #KSVC_TIME
-                BNE     @kc_s55
-                BRL     @kc_time
-@kc_s55        ANOP
-                CPX     #KSVC_BANKGRANT
-                BNE     @kc_s56
-                BRL     @kc_bankgrant
-@kc_s56        ANOP
-                CPX     #KSVC_BANKFREE
-                BNE     @kc_s57
-                BRL     @kc_bankfree
-@kc_s57        ANOP
-                CPX     #KSVC_BLKSTALE
-                BNE     @kc_s58
-                BRL     @kc_blkstale
-@kc_s58        ANOP
-                CPX     #KSVC_BLKIOCTL
-                BNE     @kc_s60
-                BRL     @kc_blkioctl
-@kc_s60        ANOP
-                CPX     #KSVC_UNPFILE
-                BNE     @kc_s61
-                BRL     @kc_unpfile
-@kc_s61        ANOP
-                CPX     #KSVC_SLEEPUNR
-                BNE     @kc_s62
-                BRL     @kc_sleepunr
-@kc_s62        ANOP
-                CPX     #KSVC_SELWAKEUP
-                BNE     @kc_s63
-                BRL     @kc_selwakeup
-@kc_s63        ANOP
-                CPX     #KSVC_SELWAITING
-                BNE     @kc_s59
-                BRL     @kc_selwaiting
-@kc_s59        ANOP
+                ; THE SERVICE NUMBER INDEXES A TABLE.  The entry is pushed and
+                ; reached with RTS so that A, X and Y arrive at the arm as the
+                ; caller passed them: A and Y are arguments, and X still holds
+                ; the service number.  The slot under the saved A is where the
+                ; arm's address goes.
+                CPX     #KSVC_COUNT
+                BCS     @kc_unknown
+                PHA                             ; the slot
+                PHA                             ; the caller's A
+                TXA
+                ASL
+                TAX
+                LDA     @kc_tab,X
+                DEC                             ; RTS adds one
+                STA     3,S
+                TXA
+                LSR
+                TAX                             ; X = the service again
+                PLA
+                RTS
+
                 ; Unknown service.  A module built against a NEWER kernel can
                 ; ask for one that does not exist here; say so instead of
-                ; halting.  (Two services do not earn a jump table -- a
-                ; compare chain is smaller.  Convert when the list grows.)
-                PLB
+                ; halting.
+@kc_unknown     PLB
                 LDA     #ENOSYS
                 CLC
                 RTL
+
+                ; One entry a service, in KSVC_ order (include/modules.s).  A
+                ; number with no arm answers ENOSYS.
+                ERR     KSVC_COUNT-64
+@kc_tab
+                DA      @kc_malloc              ; 0
+                DA      @kc_free                ; 1
+                DA      @kc_logstr              ; 2
+                DA      @kc_logdec              ; 3
+                DA      @kc_loghex              ; 4
+                DA      @kc_logeol              ; 5
+                DA      @kc_sleep               ; 6
+                DA      @kc_wakeup              ; 7
+                DA      @kc_ttysig              ; 8
+                DA      @kc_ttyopen             ; 9
+                DA      @kc_ttycooked           ; 10
+                DA      @kc_tasklookup          ; 11
+                DA      @kc_fcbfree             ; 12
+                DA      @kc_fcblookup           ; 13
+                DA      @kc_sigraise            ; 14
+                DA      @kc_blkio               ; 15
+                DA      @kc_blkreads            ; 16
+                DA      @kc_sleepun             ; 17
+                DA      @kc_curpid              ; 18
+                DA      @kc_findvtable          ; 19
+                DA      @kc_unknown             ; 20
+                DA      @kc_ticks               ; 21
+                DA      @kc_cdlookup            ; 22
+                DA      @kc_cdopen              ; 23
+                DA      @kc_cdclose             ; 24
+                DA      @kc_cdread              ; 25
+                DA      @kc_cdwrite             ; 26
+                DA      @kc_cddread             ; 27
+                DA      @kc_cddwrite            ; 28
+                DA      @kc_ttypgrp             ; 29
+                DA      @kc_ttysetpgrp          ; 30
+                DA      @kc_ttyintrquit         ; 31
+                DA      @kc_ttywinsz            ; 32
+                DA      @kc_ttylopen            ; 33
+                DA      @kc_ttymodem            ; 34
+                DA      @kc_ttylclose           ; 35
+                DA      @kc_ttyptyoproc         ; 36
+                DA      @kc_unknown             ; 37
+                DA      @kc_ttyoutquio          ; 38
+                DA      @kc_ttyoutqavail        ; 39
+                DA      @kc_ttystopped          ; 40
+                DA      @kc_ttyselect           ; 41
+                DA      @kc_ttptcinput          ; 42
+                DA      @kc_ttptcwritable       ; 43
+                DA      @kc_ttyread             ; 44
+                DA      @kc_ttywrite            ; 45
+                DA      @kc_cdsetttyidx         ; 46
+                DA      @kc_ttyirqinput         ; 47
+                DA      @kc_ttycarrier          ; 48
+                DA      @kc_cdioctl             ; 49
+                DA      @kc_cdpoll              ; 50
+                DA      @kc_curuid              ; 51
+                DA      @kc_curgid              ; 52
+                DA      @kc_conbackend          ; 53
+                DA      @kc_unpname             ; 54
+                DA      @kc_time                ; 55
+                DA      @kc_bankgrant           ; 56
+                DA      @kc_bankfree            ; 57
+                DA      @kc_blkstale            ; 58
+                DA      @kc_blkioctl            ; 59
+                DA      @kc_unpfile             ; 60
+                DA      @kc_sleepunr            ; 61
+                DA      @kc_selwakeup           ; 62
+                DA      @kc_selwaiting          ; 63
 
                 ; --- KSVC_KMALLOC: A = bytes, Y = M_* type ---
 @kc_malloc      CPY     #M_LAST

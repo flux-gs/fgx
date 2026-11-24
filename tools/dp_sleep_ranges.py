@@ -272,9 +272,8 @@ KCALL_RE = re.compile(r"\bJSL\s+\|?<?SYS_KCALL\b")
 KSVC_LDX_RE = re.compile(r"\bLDX\s+#(KSVC_[A-Z0-9_]+)\b")
 
 JUMPTABLE = REPO / "src" / "kernel" / "jumptable.s"
+MODULES_S = REPO / "include" / "modules.s"
 
-# The dispatch chain in _Sys_KCallImpl: `CPX #KSVC_x' / `BNE @next' / `BRL @arm'.
-KSVC_CPX_RE = re.compile(r"\bCPX\s+#(KSVC_[A-Z0-9_]+)\b")
 ANY_LABEL_RE = re.compile(r"^(@?[A-Za-z_][A-Za-z0-9_]*)")
 JUMP_RE = re.compile(r"\b(BRA|BRL|JMP|JML)\s+\|?<?(@?[A-Za-z_][A-Za-z0-9_]*)")
 COND_RE = re.compile(r"\b(BCC|BCS|BEQ|BNE|BPL|BMI|BVC|BVS)\s+"
@@ -383,24 +382,33 @@ def _jumptable():
 
 
 def ksvc_arms():
-    """{selector: arm label} from the CPX/BRL dispatch chain in jumptable.s.
+    """{selector: arm label} from the dispatch table in jumptable.s.
 
-    A selector with no arm is absent rather than wrong: KSVC_TTYOUTQREAD is
-    declared in include/modules.s and its arm was retired (jumptable.s says so
-    and that it never had a caller), so the service answers ENOSYS.  A module
-    that selects one is reported by ksvc_seam_audit().
+    `@kc_tab' holds one `DA' an entry in KSVC_ order, so entry N belongs to the
+    selector include/modules.s gives the value N.  An entry that points at
+    `@kc_unknown' has no arm and is absent rather than wrong: KSVC_TTYOUTQREAD
+    is declared and its arm was retired (jumptable.s says so and that it never
+    had a caller), so the service answers ENOSYS.  A module that selects one is
+    reported by ksvc_seam_audit().
     """
-    body, _labels = _jumptable()
+    body, labels = _jumptable()
+    names = {}
+    for mm in re.finditer(r"^(KSVC_\w+)\s+EQU\s+(\d+)", MODULES_S.read_text(errors="replace"), re.M):
+        names[int(mm.group(2))] = mm.group(1)
     arms = {}
-    for i, l in enumerate(body):
-        mm = KSVC_CPX_RE.search(l)
+    i = labels.get("@kc_tab")
+    if i is None:
+        return arms
+    n = 0
+    for l in body[i + 1:]:
+        mm = re.match(r"\s+DA\s+(@\w+)", l)
         if not mm:
-            continue
-        for j in range(i + 1, min(i + 5, len(body))):
-            b = JUMP_RE.search(body[j])
-            if b:
-                arms[mm.group(1)] = b.group(2)
+            if l.strip():
                 break
+            continue
+        if mm.group(1) != "@kc_unknown" and n in names:
+            arms[names[n]] = mm.group(1)
+        n += 1
     return arms
 
 
