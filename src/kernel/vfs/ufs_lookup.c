@@ -186,13 +186,14 @@ int            n;
  * record this scan could not parse is not space direnter may write into.
  */
 static ino_t
-ufs_dirscan(dvp, ip, nm, n, ndp, slotneeded, errp)
+ufs_dirscan(dvp, ip, nm, n, ndp, slotneeded, start, errp)
 struct vnode     *dvp;
 struct inode     *ip;
 char             *nm;
 int               n;
 struct nameidata *ndp;          /* may be 0: a pure lookup records nothing */
 int               slotneeded;   /* 0: do not track a slot at all */
+off_t             start;        /* where to begin, a multiple of DIRBLKSIZ */
 int              *errp;         /* OUT: an I/O error, distinct from a miss */
 {
     struct buf    *bp;
@@ -211,10 +212,18 @@ int              *errp;         /* OUT: an I/O error, distinct from a miss */
     int            slotfreespace;
     int            slotsize;
     int            error;
+    int            firstoff;
+    off_t          endsearch;
     ino_t          found;
 
+    /* TWO PASSES WHEN THE CALLER NAMES A STARTING POINT, as Reno's ufs_lookup
+     * makes them (ufs/ufs_lookup.c, numdirpasses): from `start' to the end,
+     * then from the top up to `start'.  A program that looks up a directory's
+     * names in the order it read them finds each one a little past the last. */
     found         = (ino_t)0;
-    base          = 0L;
+    base          = start & ~((off_t)(FS_BLKSIZE - 1));
+    firstoff      = (int)(start & (off_t)(FS_BLKSIZE - 1));
+    endsearch     = ip->i_size;
     prevoff       = 0L;
     enduseful     = 0L;
     slotoffset    = (off_t)-1;
@@ -224,7 +233,8 @@ int              *errp;         /* OUT: an I/O error, distinct from a miss */
     if (slotneeded == 0)
         slotstatus = SLOT_FOUND;    /* not looking: never record one */
 
-    while (base < ip->i_size) {
+searchloop:
+    while (base < endsearch) {
         lbn = lblkno(base);
         error = bread(dvp, lbn, &bp);
         if (error) {
@@ -246,10 +256,11 @@ int              *errp;         /* OUT: an I/O error, distinct from a miss */
         /* How much of THIS filesystem block the directory actually owns.  The
          * last one is short whenever i_size is not a multiple of 1024. */
         avail = FS_BLKSIZE;
-        if (ip->i_size - base < (off_t)FS_BLKSIZE)
-            avail = (int)(ip->i_size - base);
+        if (endsearch - base < (off_t)FS_BLKSIZE)
+            avail = (int)(endsearch - base);
 
-        off = 0;
+        off = firstoff;
+        firstoff = 0;
         while (off < avail) {
             /* The end of the 512-byte directory block this entry lives in.
              * An entry may not cross it, so this is the bound every length
@@ -337,6 +348,12 @@ int              *errp;         /* OUT: an I/O error, distinct from a miss */
             return (found);
         base = base + (off_t)FS_BLKSIZE;
     }
+    if (start != 0L) {              /* the part before the starting point */
+        endsearch = start;
+        start     = 0L;
+        base      = 0L;
+        goto searchloop;
+    }
 
     /* --- not found: describe where a new entry would go ------------------- */
     if (ndp != (struct nameidata *)0 && slotneeded != 0) {
@@ -413,6 +430,7 @@ struct nameidata *ndp;
     int           lastcomponent;
     int           op;
     int           slotneeded;
+    off_t         start;
     ino_t         ino;
     unsigned long vpid;         /* the cached vnode's capability number, read
                                  * before the lock wait and checked after */
@@ -569,7 +587,7 @@ struct nameidata *ndp;
      * it is an ordinary entry read off the disk, exactly as it is on the
      * volume. */
     if (n == 2 && nm[0] == '.' && nm[1] == '.') {
-        ino = ufs_dirscan(dvp, dp, nm, n, (struct nameidata *)0, 0, &error);
+        ino = ufs_dirscan(dvp, dp, nm, n, (struct nameidata *)0, 0, 0L, &error);
         if (ino == (ino_t)0)
             return (ENOENT);        /* a directory with no ".." is corrupt, and
                                      * ENOENT is the truthful answer to the
@@ -604,9 +622,16 @@ struct nameidata *ndp;
     if ((op == CREATE || op == RENAME) && lastcomponent)
         slotneeded = DIRSIZ(n);
     error = 0;
-    ino = ufs_dirscan(dvp, dp, nm, n, ndp, slotneeded, &error);
+    /* Reno starts a LOOKUP where the last one in this directory was found,
+     * unless that offset is unset or past the directory's end. */
+    start = 0L;
+    if (op == LOOKUP && dp->i_diroff != 0L && dp->i_diroff <= dp->i_size)
+        start = dp->i_diroff;
+    ino = ufs_dirscan(dvp, dp, nm, n, ndp, slotneeded, start, &error);
     if (error)
         return (error);         /* a read failure, not a free name */
+    if (ino != (ino_t)0 && lastcomponent && op == LOOKUP)
+        dp->i_diroff = ndp->ni_offset & ~((off_t)(DIRBLKSIZ - 1));
     if (ino == (ino_t)0) {
         /* THE MISS HAS TWO DISPOSALS AND THEY ARE OPPOSITE, and they are
          * upstream's rather than re-derived: a
