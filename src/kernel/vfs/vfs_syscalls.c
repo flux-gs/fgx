@@ -1574,31 +1574,6 @@ int want;
     return (vn_execsugid((struct vnode *)fp->f_data, want));
 }
 
-/* The two struct-stat stores, little-endian, byte at a time.  `sb' is a char*
- * into the kernel bank with no alignment guarantee and fcc has no unaligned
- * long store, so these are the four byte writes spelled out -- once, here,
- * rather than at each of root_stat's fifteen fields. */
-void
-sb_put16(p, v)
-char *p;
-int   v;
-{
-    p[0] = (char)(v & 0xFF);
-    p[1] = (char)((v >> 8) & 0xFF);
-}
-
-void
-sb_put32(p, v)
-char *p;
-long  v;
-{
-    p[0] = (char)(v & 0xFF);
-    p[1] = (char)((v >> 8) & 0xFF);
-    p[2] = (char)((v >> 16) & 0xFF);
-    p[3] = (char)((v >> 24) & 0xFF);
-}
-
-
 /* root_stat -- stat(2) against the mounted root.  UFS campaign 2.4 / the path
  * syscall conversion.
  *

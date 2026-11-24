@@ -18,12 +18,7 @@
  * stat() so fstat(2) shares it verbatim, which is what it was for before. */
 static void __lc_stat_copy(struct stat *st)
 {
-    register char *d = (char *)st;
-    register char *s = _libc_lstrBufA;
-    register int   n = (int)sizeof(struct stat);
-
-    while (n-- > 0)
-        *d++ = *s++;
+    bcopy(_libc_lstrBufA, (char *)st, (int)sizeof(struct stat));
 }
 
 int stat(char *path, struct stat *st)
