@@ -82,6 +82,7 @@ extern void vput();      /* VOP_UNLOCK + vrele, as Reno's is */
  * loading shell' and /etc/rc.  THIRD instance of the class filed as
  * apple/fgx#293, after root_ump and vfs_vnops.c's own missing ndslot. */
 extern struct nameidata *ndslot();
+extern void bcopy();     /* vfs/uio_copy.s */
 
 int lookup();
 
@@ -813,6 +814,7 @@ int lookup(ndp, dp)
     register char *dst;
     register int error;
     register int n;
+    unsigned long hash;
     int flag;
     int wantparent;
     int lockparent;
@@ -855,12 +857,17 @@ dirloop:
      * and no functional test can see it -- namei.h says why in the paragraph
      * on ncs_falsehits: a cache that is merely present answers correctly and
      * slowly.  It was invisible while nothing called cache_lookup. */
-    ndp->ni_hash = 0;
+    /* THE PRODUCT IS FORMED IN 16 BITS AND ONLY THE SUM IS LONG.  A byte times
+     * an index of at most MAXNAMLEN is under 65536, so the narrow multiply
+     * gives the same hash; a longer component is refused just below, before
+     * anything reads ni_hash. */
+    hash = 0;
     n = 0;
     for (cp = ndp->ni_ptr; *cp != '\0' && *cp != '/'; cp++) {
         n++;
-        ndp->ni_hash += (unsigned long)(unsigned char)*cp * (unsigned long)n;
+        hash += (unsigned long)((unsigned)(unsigned char)*cp * (unsigned)n);
     }
+    ndp->ni_hash = hash;
     ndp->ni_namelen = cp - ndp->ni_ptr;
     if (ndp->ni_namelen > MAXNAMLEN) {
         error = ENAMETOOLONG;
@@ -881,8 +888,7 @@ dirloop:
      * is one of the member shapes fcc is missing (apple/fgx#171).  The
      * MAXNAMLEN refusal above is what bounds the copy. */
     dst = (char *)&ndp->ni_dent + DIRHDRSIZ;
-    for (n = 0; n < ndp->ni_namelen; n++)
-        dst[n] = ndp->ni_ptr[n];
+    bcopy(ndp->ni_ptr, dst, (int)ndp->ni_namelen);
     dst[ndp->ni_namelen] = '\0';
     ndp->ni_dent.d_namlen = (unsigned short)ndp->ni_namelen;
 

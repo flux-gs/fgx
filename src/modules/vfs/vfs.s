@@ -307,6 +307,7 @@ vfscore_ops     DA      bread                   ; VFSCORE_Bread
 ;--- uiomove.  vfs.mod's own for the same reason as kc_chardev.s: kern_subr.c
 ;--- is in _VFS_C and nothing else calls it.
                 PUT     uio_copy.s
+                PUT     ../common/kc_bzero.s
 
 ;==============================================================================
 ; mod_init - bring the whole VFS up, here, at module load.

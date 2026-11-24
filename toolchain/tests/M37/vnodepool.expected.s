@@ -5996,9 +5996,11 @@ ndinit_STKGUARD    EQU     0
                 FGX2_EXPORT ndslot
 ndslot            ENT
                 PEI     _fcc_fb
+                PEI     _fcc_img16
+                PEI     _fcc_img17
                 TSC
                 SEC
-                SBC     #ndslot_FRAMESIZE
+                SBC     #ndslot_FRAMESIZE-4
                 DO      ndslot_STKGUARD
                 BCC     ndslot_stkovf
                 CMP     _fcc_stkfloor
@@ -6044,12 +6046,9 @@ _vnodepool_L158
                 TAY
                 TSC
                 CLC
-                ADC     #ndslot_FRAMESIZE
+                ADC     #ndslot_FRAMESIZE-4
                 TCS
-                PLA
-                STA     _fcc_fb
-                TYA
-                RTL
+                BRL     ndslot_bandx
 _vnodepool_L157
                 DO      6+ndslot_FRAMESIZE/256
                 TSC
@@ -6094,12 +6093,9 @@ _vnodepool_L161
                 TAY
                 TSC
                 CLC
-                ADC     #ndslot_FRAMESIZE
+                ADC     #ndslot_FRAMESIZE-4
                 TCS
-                PLA
-                STA     _fcc_fb
-                TYA
-                RTL
+                BRL     ndslot_bandx
 _vnodepool_L160
                 SEP     #$20
                 MX      %10
@@ -6135,12 +6131,9 @@ _vnodepool_L166
                 TAY
                 TSC
                 CLC
-                ADC     #ndslot_FRAMESIZE
+                ADC     #ndslot_FRAMESIZE-4
                 TCS
-                PLA
-                STA     _fcc_fb
-                TYA
-                RTL
+                BRL     ndslot_bandx
 _vnodepool_L164
                 DO      6+ndslot_FRAMESIZE/256
                 TSC
@@ -6169,7 +6162,7 @@ _vnodepool_L164
                 TXA
                 CLC
                 ADC     _fcc_tmp_b
-                STA     _fcc_img1
+                STA     5,S   ; fccstk d=0 b=5
                 SEP     #$20
                 MX      %10
                 LDA     nd_pool+2
@@ -6178,7 +6171,7 @@ _vnodepool_L164
                 MX      %00
                 LDA     nd_pool
                 STA     _fcc_fpr0
-                LDA     _fcc_img1
+                LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_tmp_b
                 LDA     #158
                 JSR     _fcc_mul16
@@ -6186,41 +6179,19 @@ _vnodepool_L164
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
-                STA     _fcc_img3
+                STA     _fcc_img17
                 LDA     _fcc_fpr0
-                STA     _fcc_img2
-                LDA     #0
-                STA     _fcc_img0
-_vnodepool_L167
-                LDAL    KFGX_YIELD_MIRROR
-                BEQ     *+5
-                JSR     _fcc_safepoint
-                LDA     _fcc_img0
-                SEC
-                SBC     #158
-                BVC     _vnodepool_L170
-                EOR     #$8000
-_vnodepool_L170
-                BPL     _vnodepool_L169
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
-                LDA     _fcc_img0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
-                LDA     #0
-                SEP     #$20
-                MX      %10
-                STA     [_fcc_fpr0]
-                REP     #$20
-                MX      %00
-_vnodepool_L168
-                INC     _fcc_img0
-                BRA     _vnodepool_L167
-_vnodepool_L169
-                LDA     _fcc_img2
+                STA     _fcc_img16
+                LDA     #158
+                PHA
+                LDA     _fcc_img16
+                PEI     _fcc_img17
+                PEI     _fcc_img16
+                FGX2_FARCALL bzero
+                PLY
+                PLY
+                PLY
+                LDA     _fcc_img16
                 SEP     #$20
                 MX      %10
                 LDA     nd_bufs+2
@@ -6229,7 +6200,7 @@ _vnodepool_L169
                 MX      %00
                 LDA     nd_bufs
                 STA     _fcc_fpr1
-                LDA     _fcc_img1
+                LDA     5,S   ; fccstk d=0 b=5
                 ASL
                 ASL
                 ASL
@@ -6242,15 +6213,15 @@ _vnodepool_L169
                 ADC     _fcc_fpr1
                 STA     _fcc_fpr1
                 LDY     #20
-                STA     [_fcc_img2],Y
+                STA     [_fcc_img16],Y
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr1+2
                 LDY     #22
-                STA     [_fcc_img2],Y
+                STA     [_fcc_img16],Y
                 REP     #$20
                 MX      %00
-                LDA     _fcc_img2
+                LDA     _fcc_img16
                 SEP     #$20
                 MX      %10
                 LDA     nd_bufs+2
@@ -6259,7 +6230,7 @@ _vnodepool_L169
                 MX      %00
                 LDA     nd_bufs
                 STA     _fcc_fpr1
-                LDA     _fcc_img1
+                LDA     5,S   ; fccstk d=0 b=5
                 ASL
                 ASL
                 ASL
@@ -6275,23 +6246,23 @@ _vnodepool_L169
                 ADC     _fcc_fpr1
                 STA     _fcc_fpr1
                 LDY     #24
-                STA     [_fcc_img2],Y
+                STA     [_fcc_img16],Y
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr1+2
                 LDY     #26
-                STA     [_fcc_img2],Y
+                STA     [_fcc_img16],Y
                 REP     #$20
                 MX      %00
-                LDA     _fcc_img3
+                LDA     _fcc_img17
                 STA     _fcc_fpr0+2
-                LDA     _fcc_img2
+                LDA     _fcc_img16
                 CLC
                 ADC     #142
                 STA     _fcc_fpr0
-                LDA     _fcc_img3
+                LDA     _fcc_img17
                 STA     _fcc_fpr1+2
-                LDA     _fcc_img2
+                LDA     _fcc_img16
                 CLC
                 ADC     #136
                 STA     [_fcc_fpr0]
@@ -6302,23 +6273,23 @@ _vnodepool_L169
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                LDA     _fcc_img3
+                LDA     _fcc_img17
                 STA     _fcc_fpr0+2
-                LDA     _fcc_img2
+                LDA     _fcc_img16
                 CLC
                 ADC     #146
                 STA     _fcc_fpr0
                 LDA     #1
                 STA     [_fcc_fpr0]
-                LDA     _fcc_img3
+                LDA     _fcc_img17
                 STA     _fcc_fpr0+2
-                LDA     _fcc_img2
+                LDA     _fcc_img16
                 CLC
                 ADC     #136
                 STA     _fcc_fpr0
-                LDA     _fcc_img3
+                LDA     _fcc_img17
                 STA     _fcc_fpr1+2
-                LDA     _fcc_img2
+                LDA     _fcc_img16
                 CLC
                 ADC     #66
                 STA     _fcc_fpr1
@@ -6330,36 +6301,41 @@ _vnodepool_L169
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                LDA     _fcc_img3
+                LDA     _fcc_img17
                 STA     _fcc_fpr0+2
-                LDA     _fcc_img2
+                LDA     _fcc_img16
                 CLC
                 ADC     #156
                 STA     _fcc_fpr0
                 LDA     #1
                 STA     [_fcc_fpr0]
-                LDA     _fcc_img3
+                LDA     _fcc_img17
                 STA     _fcc_fpr0+2
-                LDA     _fcc_img2
+                LDA     _fcc_img16
                 CLC
                 ADC     #154
                 STA     _fcc_fpr0
                 LDA     #1
                 STA     [_fcc_fpr0]
-                LDA     _fcc_img3
+                LDA     _fcc_img17
                 STA     _fcc_fpr0+2
-                LDA     _fcc_img2
+                LDA     _fcc_img16
                 STA     _fcc_fpr0
                 TAY
                 TSC
                 CLC
-                ADC     #ndslot_FRAMESIZE
+                ADC     #ndslot_FRAMESIZE-4
                 TCS
+ndslot_bandx
+                PLA
+                STA     _fcc_img17
+                PLA
+                STA     _fcc_img16
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
-ndslot_FRAMESIZE   EQU     8
+ndslot_FRAMESIZE   EQU     10
 ndslot_STKGUARD    EQU     0
                 FGX2_EXPORT ndget
 ndget            ENT
@@ -6452,21 +6428,21 @@ vfs_dounmount_stkok        TCS
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L173
+                BNE     _vnodepool_L169
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L173
+                BNE     _vnodepool_L169
                 LDA     #1
-                BRA     _vnodepool_L174
-_vnodepool_L173
+                BRA     _vnodepool_L170
+_vnodepool_L169
                 LDA     #0
-_vnodepool_L174
+_vnodepool_L170
                 CMP     #0
-                BNE     _vnodepool_L172
+                BNE     _vnodepool_L168
                 LDY     #8
                 LDA     [_fcc_img16],Y
                 PHA
@@ -6481,22 +6457,22 @@ _vnodepool_L174
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L175
+                BNE     _vnodepool_L171
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L175
+                BNE     _vnodepool_L171
                 LDA     #1
-                BRA     _vnodepool_L176
-_vnodepool_L175
+                BRA     _vnodepool_L172
+_vnodepool_L171
                 LDA     #0
-_vnodepool_L176
-                CMP     #0
-                BEQ     _vnodepool_L171
 _vnodepool_L172
+                CMP     #0
+                BEQ     _vnodepool_L167
+_vnodepool_L168
                 LDA     #22
                 TAY
                 TSC
@@ -6504,7 +6480,7 @@ _vnodepool_L172
                 ADC     #vfs_dounmount_FRAMESIZE-8
                 TCS
                 BRL     vfs_dounmount_bandx
-_vnodepool_L171
+_vnodepool_L167
                 LDY     #12
                 LDA     [_fcc_img16],Y
                 PHA
@@ -6558,7 +6534,7 @@ _vnodepool_L171
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vnodepool_L177
+                BEQ     _vnodepool_L173
                 SEP     #$20
                 MX      %10
                 LDA     _vnodepool_vfs_cacheops+2
@@ -6586,7 +6562,7 @@ _vnodepool_L171
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _vnodepool_L178-1
+                PEA     _vnodepool_L174-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -6597,14 +6573,14 @@ _vnodepool_L171
                 DEC
                 PHA
                 RTL
-_vnodepool_L178
+_vnodepool_L174
                 TAY
                 TSC
                 CLC
                 ADC     #8
                 TCS
                 TYA
-_vnodepool_L177
+_vnodepool_L173
                 LDY     #8
                 LDA     [_fcc_img16],Y
                 PHA
@@ -6644,7 +6620,7 @@ _vnodepool_L177
                 LDA     9,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _vnodepool_L179-1
+                PEA     _vnodepool_L175-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -6655,7 +6631,7 @@ _vnodepool_L177
                 DEC
                 PHA
                 RTL
-_vnodepool_L179
+_vnodepool_L175
                 TAY
                 TSC
                 CLC
@@ -6664,7 +6640,7 @@ _vnodepool_L179
                 TYA
                 STA     5,S   ; fccstk d=0 b=5
                 CMP     #0
-                BEQ     _vnodepool_L180
+                BEQ     _vnodepool_L176
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -6706,7 +6682,7 @@ _vnodepool_L179
                 ADC     #vfs_dounmount_FRAMESIZE-8
                 TCS
                 BRL     vfs_dounmount_bandx
-_vnodepool_L180
+_vnodepool_L176
                 LDA     [_fcc_img16]
                 PHA
                 LDY     #2
@@ -6719,22 +6695,22 @@ _vnodepool_L180
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L182
+                BNE     _vnodepool_L178
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L182
+                BNE     _vnodepool_L178
                 LDA     #0
-                BRA     _vnodepool_L183
-_vnodepool_L182
+                BRA     _vnodepool_L179
+_vnodepool_L178
                 LDA     #1
-_vnodepool_L183
+_vnodepool_L179
                 CMP     #0
                 BNE     *+5
-                BRL     _vnodepool_L181
+                BRL     _vnodepool_L177
                 LDY     #4
                 LDA     [_fcc_img16],Y
                 PHA
@@ -6749,22 +6725,22 @@ _vnodepool_L183
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L184
+                BNE     _vnodepool_L180
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L184
+                BNE     _vnodepool_L180
                 LDA     #0
-                BRA     _vnodepool_L185
-_vnodepool_L184
+                BRA     _vnodepool_L181
+_vnodepool_L180
                 LDA     #1
-_vnodepool_L185
+_vnodepool_L181
                 CMP     #0
                 BNE     *+5
-                BRL     _vnodepool_L181
+                BRL     _vnodepool_L177
                 LDY     #4
                 LDA     [_fcc_img16],Y
                 PHA
@@ -6841,7 +6817,7 @@ _vnodepool_L185
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr1+2
                 STA     _fcc_fpr0+2
-_vnodepool_L181
+_vnodepool_L177
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
@@ -6851,21 +6827,21 @@ _vnodepool_L181
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L187
+                BNE     _vnodepool_L183
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L187
+                BNE     _vnodepool_L183
                 LDA     #0
-                BRA     _vnodepool_L188
-_vnodepool_L187
+                BRA     _vnodepool_L184
+_vnodepool_L183
                 LDA     #1
-_vnodepool_L188
+_vnodepool_L184
                 CMP     #0
-                BEQ     _vnodepool_L186
+                BEQ     _vnodepool_L182
                 LDA     #0
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
@@ -6902,7 +6878,7 @@ _vnodepool_L188
                 FGX2_FARCALL vrele
                 PLY
                 PLY
-_vnodepool_L186
+_vnodepool_L182
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -7296,21 +7272,21 @@ _vnodepool_nclru_totail_stkok        TCS
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L190
+                BNE     _vnodepool_L186
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L190
+                BNE     _vnodepool_L186
                 LDA     #1
-                BRA     _vnodepool_L191
-_vnodepool_L190
+                BRA     _vnodepool_L187
+_vnodepool_L186
                 LDA     #0
-_vnodepool_L191
+_vnodepool_L187
                 CMP     #0
-                BEQ     _vnodepool_L189
+                BEQ     _vnodepool_L185
                 TAY
                 TSC
                 CLC
@@ -7320,7 +7296,7 @@ _vnodepool_L191
                 STA     _fcc_fb
                 TYA
                 RTL
-_vnodepool_L189
+_vnodepool_L185
                 LDY     #12
                 LDA     [_fcc_img0],Y
                 PHA
@@ -7516,7 +7492,7 @@ _vnodepool_nclru_remove_stkok        TCS
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vnodepool_L192
+                BEQ     _vnodepool_L188
                 LDY     #8
                 LDA     [_fcc_img0],Y
                 PHA
@@ -7544,8 +7520,8 @@ _vnodepool_nclru_remove_stkok        TCS
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                BRA     _vnodepool_L193
-_vnodepool_L192
+                BRA     _vnodepool_L189
+_vnodepool_L188
                 LDY     #12
                 LDA     [_fcc_img0],Y
                 PHA
@@ -7558,7 +7534,7 @@ _vnodepool_L192
                 STA     nchtail
                 LDA     _fcc_fpr0+2
                 STA     nchtail+2
-_vnodepool_L193
+_vnodepool_L189
                 TAY
                 TSC
                 CLC
@@ -7659,7 +7635,7 @@ _vnodepool_nclru_tohead_stkok        TCS
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vnodepool_L194
+                BEQ     _vnodepool_L190
                 SEP     #$20
                 MX      %10
                 LDA     nchhead+2
@@ -7687,8 +7663,8 @@ _vnodepool_nclru_tohead_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr1+2
                 STA     _fcc_fpr0+2
-                BRA     _vnodepool_L195
-_vnodepool_L194
+                BRA     _vnodepool_L191
+_vnodepool_L190
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
@@ -7698,7 +7674,7 @@ _vnodepool_L194
                 STA     nchtail
                 LDA     _fcc_fpr0+2
                 STA     nchtail+2
-_vnodepool_L195
+_vnodepool_L191
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
@@ -7910,7 +7886,7 @@ nchinit_stkok        TCS
                 TYA
                 LDA     #0
                 STA     _fcc_img20
-_vnodepool_L196
+_vnodepool_L192
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -7918,10 +7894,10 @@ _vnodepool_L196
                 TAX
                 SEC
                 SBC     #16
-                BVC     _vnodepool_L199
+                BVC     _vnodepool_L195
                 EOR     #$8000
-_vnodepool_L199
-                BPL     _vnodepool_L198
+_vnodepool_L195
+                BPL     _vnodepool_L194
                 LDA     _fcc_img20
                 ASL
                 ASL
@@ -7966,10 +7942,10 @@ _vnodepool_L199
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr1+2
                 STA     _fcc_fpr0+2
-_vnodepool_L197
+_vnodepool_L193
                 INC     _fcc_img20
-                BRA     _vnodepool_L196
-_vnodepool_L198
+                BRA     _vnodepool_L192
+_vnodepool_L194
                 LDA     #0
                 STA     nchhead
                 TAY
@@ -8004,21 +7980,21 @@ _vnodepool_L198
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L201
+                BNE     _vnodepool_L197
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L201
+                BNE     _vnodepool_L197
                 LDA     #1
-                BRA     _vnodepool_L202
-_vnodepool_L201
+                BRA     _vnodepool_L198
+_vnodepool_L197
                 LDA     #0
-_vnodepool_L202
+_vnodepool_L198
                 CMP     #0
-                BEQ     _vnodepool_L200
+                BEQ     _vnodepool_L196
                 LDA     #0
                 STA     doingcache
                 LDA     #0
@@ -8030,19 +8006,19 @@ _vnodepool_L202
                 ADC     #nchinit_FRAMESIZE-10
                 TCS
                 BRL     nchinit_bandx
-_vnodepool_L200
+_vnodepool_L196
                 LDA     #64
                 TAX
                 SEC
                 SBC     #1
                 STA     _fcc_img20
-_vnodepool_L203
+_vnodepool_L199
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img20
                 BPL     *+5
-                BRL     _vnodepool_L205
+                BRL     _vnodepool_L201
                 SEP     #$20
                 MX      %10
                 LDA     namecache_pool+2
@@ -8149,10 +8125,10 @@ _vnodepool_L203
                 FGX2_FARCALL _vnodepool_nclru_tohead
                 PLY
                 PLY
-_vnodepool_L204
+_vnodepool_L200
                 DEC     _fcc_img20
-                BRL     _vnodepool_L203
-_vnodepool_L205
+                BRL     _vnodepool_L199
+_vnodepool_L201
                 SEP     #$20
                 MX      %10
                 LDA     namecache_pool+2
@@ -8250,7 +8226,7 @@ namehash_stkok        TCS
                 TYA
                 LDA     #0
                 STA     _fcc_img0
-_vnodepool_L206
+_vnodepool_L202
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -8261,11 +8237,11 @@ _vnodepool_L206
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _vnodepool_L209
+                BVC     _vnodepool_L205
                 EOR     #$8000
-_vnodepool_L209
+_vnodepool_L205
                 BMI     *+5
-                BRL     _vnodepool_L208
+                BRL     _vnodepool_L204
                 LDA     _fcc_img5
                 STA     _fcc_long_hi
                 LDA     _fcc_img4
@@ -8355,10 +8331,10 @@ _vnodepool_L209
                 LDA     _fcc_long_hi
                 STA     _fcc_img5
                 TYA
-_vnodepool_L207
+_vnodepool_L203
                 INC     _fcc_img0
-                BRL     _vnodepool_L206
-_vnodepool_L208
+                BRL     _vnodepool_L202
+_vnodepool_L204
                 LDA     _fcc_img5
                 STA     _fcc_long_hi
                 LDA     _fcc_img4
@@ -8443,7 +8419,7 @@ _vnodepool_namecmp_stkok        TCS
                 LDA     12+_vnodepool_namecmp_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 FIN
                 STA     _fcc_img4
-_vnodepool_L210
+_vnodepool_L206
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -8452,7 +8428,7 @@ _vnodepool_L210
                 DEC
                 STA     _fcc_img0
                 LDA     _fcc_tmp_b
-                BEQ     _vnodepool_L211
+                BEQ     _vnodepool_L207
                 LDA     [_fcc_img1]
                 INC     _fcc_img1
                 AND     #$00FF
@@ -8463,7 +8439,7 @@ _vnodepool_L210
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _vnodepool_L212
+                BEQ     _vnodepool_L208
                 LDA     #1
                 TAY
                 TSC
@@ -8474,9 +8450,9 @@ _vnodepool_L210
                 STA     _fcc_fb
                 TYA
                 RTL
-_vnodepool_L212
-                BRA     _vnodepool_L210
-_vnodepool_L211
+_vnodepool_L208
+                BRA     _vnodepool_L206
+_vnodepool_L207
                 LDA     #0
                 TAY
                 TSC
@@ -8569,7 +8545,7 @@ cache_purge_stkok        TCS
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_ne
                 CMP     #0
-                BEQ     _vnodepool_L213
+                BEQ     _vnodepool_L209
                 TAY
                 TSC
                 CLC
@@ -8579,10 +8555,10 @@ cache_purge_stkok        TCS
                 STA     _fcc_fb
                 TYA
                 RTL
-_vnodepool_L213
+_vnodepool_L209
                 LDA     #0
                 STA     _fcc_img0
-_vnodepool_L214
+_vnodepool_L210
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -8590,11 +8566,11 @@ _vnodepool_L214
                 TAX
                 SEC
                 SBC     #16
-                BVC     _vnodepool_L217
+                BVC     _vnodepool_L213
                 EOR     #$8000
-_vnodepool_L217
+_vnodepool_L213
                 BMI     *+5
-                BRL     _vnodepool_L216
+                BRL     _vnodepool_L212
                 LDA     _fcc_img0
                 ASL
                 ASL
@@ -8624,7 +8600,7 @@ _vnodepool_L217
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-_vnodepool_L218
+_vnodepool_L214
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -8638,21 +8614,21 @@ _vnodepool_L218
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L221
+                BNE     _vnodepool_L217
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L221
+                BNE     _vnodepool_L217
                 LDA     #0
-                BRA     _vnodepool_L222
-_vnodepool_L221
+                BRA     _vnodepool_L218
+_vnodepool_L217
                 LDA     #1
-_vnodepool_L222
+_vnodepool_L218
                 CMP     #0
-                BEQ     _vnodepool_L220
+                BEQ     _vnodepool_L216
                 LDA     #0
                 JSR     _fcc_long_from_int
                 LDY     #28
@@ -8671,7 +8647,7 @@ _vnodepool_L222
                 LDY     #22
                 STA     [_fcc_img1],Y
                 TXA
-_vnodepool_L219
+_vnodepool_L215
                 LDA     [_fcc_img1]
                 PHA
                 LDY     #2
@@ -8683,12 +8659,12 @@ _vnodepool_L219
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-                BRA     _vnodepool_L218
-_vnodepool_L220
-_vnodepool_L215
-                INC     _fcc_img0
-                BRL     _vnodepool_L214
+                BRA     _vnodepool_L214
 _vnodepool_L216
+_vnodepool_L211
+                INC     _fcc_img0
+                BRL     _vnodepool_L210
+_vnodepool_L212
                 LDA     _fcc_img4
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img3
@@ -8756,7 +8732,7 @@ cache_purgevfs_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img22
-_vnodepool_L223
+_vnodepool_L219
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -8764,11 +8740,11 @@ _vnodepool_L223
                 TAX
                 SEC
                 SBC     #16
-                BVC     _vnodepool_L226
+                BVC     _vnodepool_L222
                 EOR     #$8000
-_vnodepool_L226
+_vnodepool_L222
                 BMI     *+5
-                BRL     _vnodepool_L225
+                BRL     _vnodepool_L221
                 LDA     _fcc_img22
                 ASL
                 ASL
@@ -8798,7 +8774,7 @@ _vnodepool_L226
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_vnodepool_L227
+_vnodepool_L223
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -8812,22 +8788,22 @@ _vnodepool_L227
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L230
+                BNE     _vnodepool_L226
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L230
+                BNE     _vnodepool_L226
                 LDA     #0
-                BRA     _vnodepool_L231
-_vnodepool_L230
+                BRA     _vnodepool_L227
+_vnodepool_L226
                 LDA     #1
-_vnodepool_L231
+_vnodepool_L227
                 CMP     #0
                 BNE     *+5
-                BRL     _vnodepool_L229
+                BRL     _vnodepool_L225
                 LDA     [_fcc_img16]
                 PHA
                 LDY     #2
@@ -8853,21 +8829,21 @@ _vnodepool_L231
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L234
+                BNE     _vnodepool_L230
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L234
+                BNE     _vnodepool_L230
                 LDA     #1
-                BRA     _vnodepool_L235
-_vnodepool_L234
+                BRA     _vnodepool_L231
+_vnodepool_L230
                 LDA     #0
-_vnodepool_L235
+_vnodepool_L231
                 CMP     #0
-                BNE     _vnodepool_L233
+                BNE     _vnodepool_L229
                 LDY     #16
                 LDA     [_fcc_img16],Y
                 PHA
@@ -8910,24 +8886,24 @@ _vnodepool_L235
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L236
+                BNE     _vnodepool_L232
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L236
+                BNE     _vnodepool_L232
                 LDA     #0
-                BRA     _vnodepool_L237
-_vnodepool_L236
-                LDA     #1
-_vnodepool_L237
-                CMP     #0
-                BEQ     _vnodepool_L232
-_vnodepool_L233
-                BRA     _vnodepool_L228
+                BRA     _vnodepool_L233
 _vnodepool_L232
+                LDA     #1
+_vnodepool_L233
+                CMP     #0
+                BEQ     _vnodepool_L228
+_vnodepool_L229
+                BRA     _vnodepool_L224
+_vnodepool_L228
                 LDA     #0
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
@@ -8983,7 +8959,7 @@ _vnodepool_L232
                 FGX2_FARCALL _vnodepool_nclru_tohead
                 PLY
                 PLY
-_vnodepool_L228
+_vnodepool_L224
                 LDA     _fcc_img21
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img20
@@ -8992,12 +8968,12 @@ _vnodepool_L228
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                BRL     _vnodepool_L227
-_vnodepool_L229
-_vnodepool_L224
-                INC     _fcc_img22
                 BRL     _vnodepool_L223
 _vnodepool_L225
+_vnodepool_L220
+                INC     _fcc_img22
+                BRL     _vnodepool_L219
+_vnodepool_L221
                 TAY
                 TSC
                 CLC
@@ -9069,7 +9045,7 @@ cache_lookup_stkok        TCS
                 FIN
                 STA     _fcc_img19
                 LDA     doingcache
-                BNE     _vnodepool_L238
+                BNE     _vnodepool_L234
                 LDA     #0
                 TAY
                 TSC
@@ -9077,7 +9053,7 @@ cache_lookup_stkok        TCS
                 ADC     #cache_lookup_FRAMESIZE-16
                 TCS
                 BRL     cache_lookup_bandx
-_vnodepool_L238
+_vnodepool_L234
                 LDY     #42
                 LDA     [_fcc_img18],Y
                 LDX     #31
@@ -9085,10 +9061,10 @@ _vnodepool_L238
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _vnodepool_L240
+                BVC     _vnodepool_L236
                 EOR     #$8000
-_vnodepool_L240
-                BPL     _vnodepool_L239
+_vnodepool_L236
+                BPL     _vnodepool_L235
                 PHA
                 SEP     #$20
                 MX      %10
@@ -9134,7 +9110,7 @@ _vnodepool_L240
                 ADC     #cache_lookup_FRAMESIZE-16
                 TCS
                 BRL     cache_lookup_bandx
-_vnodepool_L239
+_vnodepool_L235
                 LDY     #52
                 LDA     [_fcc_img18],Y
                 PHA
@@ -9176,7 +9152,7 @@ _vnodepool_L239
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_vnodepool_L241
+_vnodepool_L237
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -9190,22 +9166,22 @@ _vnodepool_L241
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L244
+                BNE     _vnodepool_L240
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L244
+                BNE     _vnodepool_L240
                 LDA     #0
-                BRA     _vnodepool_L245
-_vnodepool_L244
+                BRA     _vnodepool_L241
+_vnodepool_L240
                 LDA     #1
-_vnodepool_L245
+_vnodepool_L241
                 CMP     #0
                 BNE     *+5
-                BRL     _vnodepool_L243
+                BRL     _vnodepool_L239
                 LDY     #16
                 LDA     [_fcc_img16],Y
                 PHA
@@ -9221,22 +9197,22 @@ _vnodepool_L245
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L247
+                BNE     _vnodepool_L243
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L247
+                BNE     _vnodepool_L243
                 LDA     #1
-                BRA     _vnodepool_L248
-_vnodepool_L247
+                BRA     _vnodepool_L244
+_vnodepool_L243
                 LDA     #0
-_vnodepool_L248
+_vnodepool_L244
                 CMP     #0
                 BNE     *+5
-                BRL     _vnodepool_L246
+                BRL     _vnodepool_L242
                 LDY     #22
                 LDA     [_fcc_img16],Y
                 STA     _fcc_long_hi
@@ -9262,7 +9238,7 @@ _vnodepool_L248
                 TYA
                 JSR     _fcc_long_eq
                 CMP     #0
-                BEQ     _vnodepool_L246
+                BEQ     _vnodepool_L242
                 LDY     #32
                 LDA     [_fcc_img16],Y
                 AND     #$00FF
@@ -9272,7 +9248,7 @@ _vnodepool_L248
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BNE     _vnodepool_L246
+                BNE     _vnodepool_L242
                 LDY     #32
                 LDA     [_fcc_img16],Y
                 AND     #$00FF
@@ -9304,10 +9280,10 @@ _vnodepool_L248
                 TCS
                 TYA
                 CMP     #0
-                BNE     _vnodepool_L246
-                BRA     _vnodepool_L243
-_vnodepool_L246
+                BNE     _vnodepool_L242
+                BRA     _vnodepool_L239
 _vnodepool_L242
+_vnodepool_L238
                 LDA     [_fcc_img16]
                 PHA
                 LDY     #2
@@ -9319,8 +9295,8 @@ _vnodepool_L242
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                BRL     _vnodepool_L241
-_vnodepool_L243
+                BRL     _vnodepool_L237
+_vnodepool_L239
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -9331,21 +9307,21 @@ _vnodepool_L243
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L250
+                BNE     _vnodepool_L246
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L250
+                BNE     _vnodepool_L246
                 LDA     #1
-                BRA     _vnodepool_L251
-_vnodepool_L250
+                BRA     _vnodepool_L247
+_vnodepool_L246
                 LDA     #0
-_vnodepool_L251
+_vnodepool_L247
                 CMP     #0
-                BEQ     _vnodepool_L249
+                BEQ     _vnodepool_L245
                 PHA
                 SEP     #$20
                 MX      %10
@@ -9380,12 +9356,12 @@ _vnodepool_L251
                 ADC     #cache_lookup_FRAMESIZE-16
                 TCS
                 BRL     cache_lookup_bandx
-_vnodepool_L249
+_vnodepool_L245
                 LDY     #46
                 LDA     [_fcc_img18],Y
                 AND     #$00FF
                 CMP     #0
-                BNE     _vnodepool_L252
+                BNE     _vnodepool_L248
                 PHA
                 SEP     #$20
                 MX      %10
@@ -9413,8 +9389,8 @@ _vnodepool_L249
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                BRL     _vnodepool_L253
-_vnodepool_L252
+                BRL     _vnodepool_L249
+_vnodepool_L248
                 LDY     #24
                 LDA     [_fcc_img16],Y
                 PHA
@@ -9429,21 +9405,21 @@ _vnodepool_L252
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L255
+                BNE     _vnodepool_L251
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L255
+                BNE     _vnodepool_L251
                 LDA     #1
-                BRA     _vnodepool_L256
-_vnodepool_L255
+                BRA     _vnodepool_L252
+_vnodepool_L251
                 LDA     #0
-_vnodepool_L256
+_vnodepool_L252
                 CMP     #0
-                BEQ     _vnodepool_L254
+                BEQ     _vnodepool_L250
                 PHA
                 SEP     #$20
                 MX      %10
@@ -9484,8 +9460,8 @@ _vnodepool_L256
                 ADC     #cache_lookup_FRAMESIZE-16
                 TCS
                 BRL     cache_lookup_bandx
-                BRL     _vnodepool_L257
-_vnodepool_L254
+                BRL     _vnodepool_L253
+_vnodepool_L250
                 LDY     #30
                 LDA     [_fcc_img16],Y
                 STA     _fcc_long_hi
@@ -9520,7 +9496,7 @@ _vnodepool_L254
                 TYA
                 JSR     _fcc_long_ne
                 CMP     #0
-                BEQ     _vnodepool_L258
+                BEQ     _vnodepool_L254
                 PHA
                 SEP     #$20
                 MX      %10
@@ -9548,8 +9524,8 @@ _vnodepool_L254
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                BRA     _vnodepool_L259
-_vnodepool_L258
+                BRA     _vnodepool_L255
+_vnodepool_L254
                 PHA
                 SEP     #$20
                 MX      %10
@@ -9612,9 +9588,9 @@ _vnodepool_L258
                 ADC     #cache_lookup_FRAMESIZE-16
                 TCS
                 BRA     cache_lookup_bandx
-_vnodepool_L259
-_vnodepool_L257
+_vnodepool_L255
 _vnodepool_L253
+_vnodepool_L249
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -9705,14 +9681,14 @@ cache_enter_stkok        TCS
                 FIN
                 STA     _fcc_img19
                 LDA     doingcache
-                BNE     _vnodepool_L260
+                BNE     _vnodepool_L256
                 TAY
                 TSC
                 CLC
                 ADC     #cache_enter_FRAMESIZE-10
                 TCS
                 BRL     cache_enter_bandx
-_vnodepool_L260
+_vnodepool_L256
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
@@ -9724,17 +9700,17 @@ _vnodepool_L260
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _vnodepool_L262
+                BVC     _vnodepool_L258
                 EOR     #$8000
-_vnodepool_L262
-                BPL     _vnodepool_L261
+_vnodepool_L258
+                BPL     _vnodepool_L257
                 TAY
                 TSC
                 CLC
                 ADC     #cache_enter_FRAMESIZE-10
                 TCS
                 BRL     cache_enter_bandx
-_vnodepool_L261
+_vnodepool_L257
                 SEP     #$20
                 MX      %10
                 LDA     nchhead+2
@@ -9756,28 +9732,28 @@ _vnodepool_L261
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L264
+                BNE     _vnodepool_L260
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L264
+                BNE     _vnodepool_L260
                 LDA     #1
-                BRA     _vnodepool_L265
-_vnodepool_L264
+                BRA     _vnodepool_L261
+_vnodepool_L260
                 LDA     #0
-_vnodepool_L265
+_vnodepool_L261
                 CMP     #0
-                BEQ     _vnodepool_L263
+                BEQ     _vnodepool_L259
                 TAY
                 TSC
                 CLC
                 ADC     #cache_enter_FRAMESIZE-10
                 TCS
                 BRL     cache_enter_bandx
-_vnodepool_L263
+_vnodepool_L259
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -9820,7 +9796,7 @@ _vnodepool_L263
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vnodepool_L266
+                BEQ     _vnodepool_L262
                 LDY     #48
                 LDA     [_fcc_img18],Y
                 PHA
@@ -9842,8 +9818,8 @@ _vnodepool_L263
                 LDY     #30
                 STA     [_fcc_img16],Y
                 TXA
-                BRA     _vnodepool_L267
-_vnodepool_L266
+                BRA     _vnodepool_L263
+_vnodepool_L262
                 LDA     #0
                 JSR     _fcc_long_from_int
                 LDY     #28
@@ -9853,7 +9829,7 @@ _vnodepool_L266
                 LDY     #30
                 STA     [_fcc_img16],Y
                 TXA
-_vnodepool_L267
+_vnodepool_L263
                 LDY     #52
                 LDA     [_fcc_img18],Y
                 PHA
@@ -9912,7 +9888,7 @@ _vnodepool_L267
                 MX      %00
                 LDA     #0
                 STA     _fcc_img20
-_vnodepool_L268
+_vnodepool_L264
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -9924,10 +9900,10 @@ _vnodepool_L268
                 PLA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _vnodepool_L271
+                BVC     _vnodepool_L267
                 EOR     #$8000
-_vnodepool_L271
-                BPL     _vnodepool_L270
+_vnodepool_L267
+                BPL     _vnodepool_L266
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -9958,10 +9934,10 @@ _vnodepool_L271
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-_vnodepool_L269
+_vnodepool_L265
                 INC     _fcc_img20
-                BRA     _vnodepool_L268
-_vnodepool_L270
+                BRA     _vnodepool_L264
+_vnodepool_L266
                 LDA     #0
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
@@ -10133,7 +10109,7 @@ main_stkok        TCS
                 LDA     freevnodes
                 TAX
                 CMP     #64
-                BEQ     _vnodepool_L272
+                BEQ     _vnodepool_L268
                 LDA     #51
                 TAY
                 TSC
@@ -10141,7 +10117,7 @@ main_stkok        TCS
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L272
+_vnodepool_L268
                 SEP     #$20
                 MX      %10
                 LDA     vnode_free_head+2
@@ -10149,6 +10125,108 @@ _vnodepool_L272
                 REP     #$20
                 MX      %00
                 LDA     vnode_free_head
+                STA     _fcc_fpr0
+                SEP     #$20
+                MX      %10
+                LDA     vnode_pool+2
+                STA     _fcc_fpr1+2
+                REP     #$20
+                MX      %00
+                LDA     vnode_pool
+                STA     _fcc_fpr1
+                LDA     #0
+                STA     _fcc_tmp_b
+                ASL
+                ASL
+                CLC
+                ADC     _fcc_tmp_b
+                ASL
+                ASL
+                ASL
+                CLC
+                ADC     _fcc_tmp_b
+                ASL
+                ASL
+                CLC
+                ADC     _fcc_fpr1
+                STA     _fcc_fpr1
+                LDA     _fcc_fpr0
+                CMP     _fcc_fpr1
+                BNE     _vnodepool_L270
+                SEP     #$20
+                MX      %10
+                LDA     _fcc_fpr0+2
+                CMP     _fcc_fpr1+2
+                REP     #$20
+                MX      %00
+                BNE     _vnodepool_L270
+                LDA     #0
+                BRA     _vnodepool_L271
+_vnodepool_L270
+                LDA     #1
+_vnodepool_L271
+                CMP     #0
+                BEQ     _vnodepool_L269
+                LDA     #52
+                TAY
+                TSC
+                CLC
+                ADC     #main_FRAMESIZE-4
+                TCS
+                BRL     main_bandx
+_vnodepool_L269
+                SEP     #$20
+                MX      %10
+                LDA     #0
+                STA     _fcc_fpr0+2
+                REP     #$20
+                MX      %00
+                LDA     _fcc_fb
+                CLC
+                ADC     #0
+                STA     _fcc_fpr0
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                PHA
+                SEP     #$20
+                MX      %10
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                REP     #$20
+                MX      %00
+                LDA     #fakeops
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                LDA     #0
+                STA     _fcc_fpr0
+                STZ     _fcc_fpr0+2
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                LDA     #1
+                PHA
+                FGX2_FARCALL getnewvnode
+                TAY
+                TSC
+                CLC
+                ADC     #14
+                TCS
+                TYA
+                STA     21,S   ; fccstk d=0 b=21
+                BEQ     _vnodepool_L272
+                LDA     #53
+                TAY
+                TSC
+                CLC
+                ADC     #main_FRAMESIZE-4
+                TCS
+                BRL     main_bandx
+_vnodepool_L272
+                LDA     3,S   ; fccstk d=0 b=3
+                STA     _fcc_fpr0+2
+                LDA     1,S   ; fccstk d=0 b=1
                 STA     _fcc_fpr0
                 SEP     #$20
                 MX      %10
@@ -10191,108 +10269,6 @@ _vnodepool_L274
 _vnodepool_L275
                 CMP     #0
                 BEQ     _vnodepool_L273
-                LDA     #52
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
-                BRL     main_bandx
-_vnodepool_L273
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     _fcc_fb
-                CLC
-                ADC     #0
-                STA     _fcc_fpr0
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                PHA
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     #fakeops
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr0
-                STZ     _fcc_fpr0+2
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #1
-                PHA
-                FGX2_FARCALL getnewvnode
-                TAY
-                TSC
-                CLC
-                ADC     #14
-                TCS
-                TYA
-                STA     21,S   ; fccstk d=0 b=21
-                BEQ     _vnodepool_L276
-                LDA     #53
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
-                BRL     main_bandx
-_vnodepool_L276
-                LDA     3,S   ; fccstk d=0 b=3
-                STA     _fcc_fpr0+2
-                LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     vnode_pool+2
-                STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                LDA     vnode_pool
-                STA     _fcc_fpr1
-                LDA     #0
-                STA     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr1
-                STA     _fcc_fpr1
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _vnodepool_L278
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _vnodepool_L278
-                LDA     #0
-                BRA     _vnodepool_L279
-_vnodepool_L278
-                LDA     #1
-_vnodepool_L279
-                CMP     #0
-                BEQ     _vnodepool_L277
                 LDA     #54
                 TAY
                 TSC
@@ -10300,7 +10276,7 @@ _vnodepool_L279
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L277
+_vnodepool_L273
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -10309,7 +10285,7 @@ _vnodepool_L277
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #1
-                BEQ     _vnodepool_L280
+                BEQ     _vnodepool_L276
                 LDA     #55
                 TAY
                 TSC
@@ -10317,7 +10293,7 @@ _vnodepool_L277
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L280
+_vnodepool_L276
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -10333,7 +10309,7 @@ _vnodepool_L280
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_eq
                 CMP     #0
-                BEQ     _vnodepool_L281
+                BEQ     _vnodepool_L277
                 LDA     #56
                 TAY
                 TSC
@@ -10341,7 +10317,7 @@ _vnodepool_L280
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L281
+_vnodepool_L277
                 LDA     freevnodes
                 TAX
                 LDA     #64
@@ -10351,7 +10327,7 @@ _vnodepool_L281
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _vnodepool_L282
+                BEQ     _vnodepool_L278
                 LDA     #57
                 TAY
                 TSC
@@ -10359,7 +10335,7 @@ _vnodepool_L281
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L282
+_vnodepool_L278
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -10401,7 +10377,7 @@ _vnodepool_L282
                 TYA
                 STA     21,S   ; fccstk d=0 b=21
                 CMP     #0
-                BEQ     _vnodepool_L283
+                BEQ     _vnodepool_L279
                 LDA     #58
                 TAY
                 TSC
@@ -10409,7 +10385,7 @@ _vnodepool_L282
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L283
+_vnodepool_L279
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -10443,7 +10419,7 @@ _vnodepool_L283
                 TYA
                 JSR     _fcc_long_eq
                 CMP     #0
-                BEQ     _vnodepool_L284
+                BEQ     _vnodepool_L280
                 LDA     #59
                 TAY
                 TSC
@@ -10451,7 +10427,7 @@ _vnodepool_L283
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L284
+_vnodepool_L280
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -10469,7 +10445,7 @@ _vnodepool_L284
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #2
-                BEQ     _vnodepool_L285
+                BEQ     _vnodepool_L281
                 LDA     #60
                 TAY
                 TSC
@@ -10477,7 +10453,7 @@ _vnodepool_L284
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L285
+_vnodepool_L281
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -10495,7 +10471,7 @@ _vnodepool_L285
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #1
-                BEQ     _vnodepool_L286
+                BEQ     _vnodepool_L282
                 LDA     #61
                 TAY
                 TSC
@@ -10503,7 +10479,7 @@ _vnodepool_L285
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L286
+_vnodepool_L282
                 LDA     freevnodes
                 TAX
                 LDA     #64
@@ -10514,7 +10490,7 @@ _vnodepool_L286
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _vnodepool_L287
+                BEQ     _vnodepool_L283
                 LDA     #62
                 TAY
                 TSC
@@ -10522,7 +10498,7 @@ _vnodepool_L286
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L287
+_vnodepool_L283
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -10538,7 +10514,7 @@ _vnodepool_L287
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
-                BEQ     _vnodepool_L288
+                BEQ     _vnodepool_L284
                 LDA     #63
                 TAY
                 TSC
@@ -10546,7 +10522,7 @@ _vnodepool_L287
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L288
+_vnodepool_L284
                 LDA     freevnodes
                 TAX
                 LDA     #64
@@ -10556,7 +10532,7 @@ _vnodepool_L288
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _vnodepool_L289
+                BEQ     _vnodepool_L285
                 LDA     #64
                 TAY
                 TSC
@@ -10564,7 +10540,7 @@ _vnodepool_L288
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L289
+_vnodepool_L285
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -10580,7 +10556,7 @@ _vnodepool_L289
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_eq
                 CMP     #0
-                BEQ     _vnodepool_L290
+                BEQ     _vnodepool_L286
                 LDA     #65
                 TAY
                 TSC
@@ -10588,7 +10564,7 @@ _vnodepool_L289
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L290
+_vnodepool_L286
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -10597,7 +10573,7 @@ _vnodepool_L290
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #1
-                BEQ     _vnodepool_L291
+                BEQ     _vnodepool_L287
                 LDA     #66
                 TAY
                 TSC
@@ -10605,7 +10581,7 @@ _vnodepool_L290
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L291
+_vnodepool_L287
                 LDA     freevnodes
                 STA     _fcc_img17
                 LDA     3,S   ; fccstk d=0 b=3
@@ -10618,7 +10594,7 @@ _vnodepool_L291
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _vnodepool_L292
+                BEQ     _vnodepool_L288
                 LDA     #67
                 TAY
                 TSC
@@ -10626,7 +10602,7 @@ _vnodepool_L291
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L292
+_vnodepool_L288
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -10635,7 +10611,7 @@ _vnodepool_L292
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #1
-                BEQ     _vnodepool_L293
+                BEQ     _vnodepool_L289
                 LDA     #68
                 TAY
                 TSC
@@ -10643,7 +10619,7 @@ _vnodepool_L292
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L293
+_vnodepool_L289
                 LDA     freevnodes
                 TAX
                 LDA     _fcc_img17
@@ -10653,7 +10629,7 @@ _vnodepool_L293
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _vnodepool_L294
+                BEQ     _vnodepool_L290
                 LDA     #69
                 TAY
                 TSC
@@ -10661,7 +10637,7 @@ _vnodepool_L293
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L294
+_vnodepool_L290
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -10683,7 +10659,7 @@ _vnodepool_L294
                 PLY
                 TAX
                 CMP     #1
-                BEQ     _vnodepool_L295
+                BEQ     _vnodepool_L291
                 LDA     #70
                 TAY
                 TSC
@@ -10691,7 +10667,7 @@ _vnodepool_L294
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L295
+_vnodepool_L291
                 LDA     _vnodepool_nslept
                 TAX
                 LDA     _vnodepool_nvxsleeps
@@ -10701,7 +10677,7 @@ _vnodepool_L295
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _vnodepool_L296
+                BEQ     _vnodepool_L292
                 LDA     #71
                 TAY
                 TSC
@@ -10709,7 +10685,7 @@ _vnodepool_L295
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L296
+_vnodepool_L292
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -10781,7 +10757,7 @@ _vnodepool_L296
                 TYA
                 STA     21,S   ; fccstk d=0 b=21
                 CMP     #0
-                BEQ     _vnodepool_L297
+                BEQ     _vnodepool_L293
                 LDA     #71
                 TAY
                 TSC
@@ -10789,7 +10765,7 @@ _vnodepool_L296
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L297
+_vnodepool_L293
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
@@ -10813,7 +10789,7 @@ _vnodepool_L297
                 STA     15,S   ; fccstk d=0 b=15
                 LDA     _fcc_fpr0
                 STA     13,S   ; fccstk d=0 b=13
-_vnodepool_L298
+_vnodepool_L294
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -10824,9 +10800,9 @@ _vnodepool_L298
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vnodepool_L300
+                BEQ     _vnodepool_L296
                 INC     _fcc_img17
-_vnodepool_L299
+_vnodepool_L295
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_fpr0+2
                 LDA     13,S   ; fccstk d=0 b=13
@@ -10844,15 +10820,15 @@ _vnodepool_L299
                 STA     15,S   ; fccstk d=0 b=15
                 LDA     _fcc_fpr0
                 STA     13,S   ; fccstk d=0 b=13
-                BRA     _vnodepool_L298
-_vnodepool_L300
+                BRA     _vnodepool_L294
+_vnodepool_L296
                 LDA     _fcc_img17
                 TAX
                 LDA     freevnodes
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _vnodepool_L301
+                BEQ     _vnodepool_L297
                 LDA     #72
                 TAY
                 TSC
@@ -10860,7 +10836,7 @@ _vnodepool_L300
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L301
+_vnodepool_L297
                 SEP     #$20
                 MX      %10
                 LDA     vnode_free_head+2
@@ -10891,21 +10867,21 @@ _vnodepool_L301
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L304
+                BNE     _vnodepool_L300
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L304
+                BNE     _vnodepool_L300
                 LDA     #1
-                BRA     _vnodepool_L305
-_vnodepool_L304
+                BRA     _vnodepool_L301
+_vnodepool_L300
                 LDA     #0
-_vnodepool_L305
+_vnodepool_L301
                 CMP     #0
-                BNE     _vnodepool_L303
+                BNE     _vnodepool_L299
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_fpr0+2
                 LDA     13,S   ; fccstk d=0 b=13
@@ -10924,22 +10900,22 @@ _vnodepool_L305
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L306
+                BNE     _vnodepool_L302
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L306
+                BNE     _vnodepool_L302
                 LDA     #1
-                BRA     _vnodepool_L307
-_vnodepool_L306
+                BRA     _vnodepool_L303
+_vnodepool_L302
                 LDA     #0
-_vnodepool_L307
-                CMP     #0
-                BEQ     _vnodepool_L302
 _vnodepool_L303
+                CMP     #0
+                BEQ     _vnodepool_L298
+_vnodepool_L299
                 LDA     #73
                 TAY
                 TSC
@@ -10947,7 +10923,7 @@ _vnodepool_L303
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L302
+_vnodepool_L298
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_fpr0+2
                 LDA     13,S   ; fccstk d=0 b=13
@@ -10959,6 +10935,66 @@ _vnodepool_L302
                 PLY
                 LDA     #0
                 STA     _fcc_img17
+                SEP     #$20
+                MX      %10
+                LDA     vnode_free_head+2
+                STA     _fcc_fpr0+2
+                REP     #$20
+                MX      %00
+                LDA     vnode_free_head
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     15,S   ; fccstk d=0 b=15
+                LDA     _fcc_fpr0
+                STA     13,S   ; fccstk d=0 b=13
+_vnodepool_L304
+                LDAL    KFGX_YIELD_MIRROR
+                BEQ     *+5
+                JSR     _fcc_safepoint
+                LDA     15,S   ; fccstk d=0 b=15
+                STA     _fcc_fpr0+2
+                LDA     13,S   ; fccstk d=0 b=13
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BEQ     _vnodepool_L306
+                INC     _fcc_img17
+_vnodepool_L305
+                LDA     15,S   ; fccstk d=0 b=15
+                STA     _fcc_fpr0+2
+                LDA     13,S   ; fccstk d=0 b=13
+                STA     _fcc_fpr0
+                LDY     #26
+                LDA     [_fcc_fpr0],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_fpr0],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                STA     15,S   ; fccstk d=0 b=15
+                LDA     _fcc_fpr0
+                STA     13,S   ; fccstk d=0 b=13
+                BRA     _vnodepool_L304
+_vnodepool_L306
+                LDA     _fcc_img17
+                TAX
+                LDA     freevnodes
+                STA     _fcc_tmp_b
+                TXA
+                CMP     _fcc_tmp_b
+                BEQ     _vnodepool_L307
+                LDA     #74
+                TAY
+                TSC
+                CLC
+                ADC     #main_FRAMESIZE-4
+                TCS
+                BRL     main_bandx
+_vnodepool_L307
                 SEP     #$20
                 MX      %10
                 LDA     vnode_free_head+2
@@ -10983,7 +11019,23 @@ _vnodepool_L308
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BEQ     _vnodepool_L310
-                INC     _fcc_img17
+                LDA     15,S   ; fccstk d=0 b=15
+                STA     _fcc_fpr0+2
+                LDA     13,S   ; fccstk d=0 b=13
+                STA     _fcc_fpr0
+                LDY     #26
+                LDA     [_fcc_fpr0],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_fpr0],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDA     _fcc_fpr0+2
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BEQ     _vnodepool_L310
 _vnodepool_L309
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_fpr0+2
@@ -11004,82 +11056,6 @@ _vnodepool_L309
                 STA     13,S   ; fccstk d=0 b=13
                 BRA     _vnodepool_L308
 _vnodepool_L310
-                LDA     _fcc_img17
-                TAX
-                LDA     freevnodes
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
-                BEQ     _vnodepool_L311
-                LDA     #74
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
-                BRL     main_bandx
-_vnodepool_L311
-                SEP     #$20
-                MX      %10
-                LDA     vnode_free_head+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     vnode_free_head
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
-                STA     15,S   ; fccstk d=0 b=15
-                LDA     _fcc_fpr0
-                STA     13,S   ; fccstk d=0 b=13
-_vnodepool_L312
-                LDAL    KFGX_YIELD_MIRROR
-                BEQ     *+5
-                JSR     _fcc_safepoint
-                LDA     15,S   ; fccstk d=0 b=15
-                STA     _fcc_fpr0+2
-                LDA     13,S   ; fccstk d=0 b=13
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
-                AND     #$00FF
-                ORA     _fcc_fpr0
-                BEQ     _vnodepool_L314
-                LDA     15,S   ; fccstk d=0 b=15
-                STA     _fcc_fpr0+2
-                LDA     13,S   ; fccstk d=0 b=13
-                STA     _fcc_fpr0
-                LDY     #26
-                LDA     [_fcc_fpr0],Y
-                PHA
-                INY
-                INY
-                LDA     [_fcc_fpr0],Y
-                STA     _fcc_fpr0+2
-                PLA
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
-                AND     #$00FF
-                ORA     _fcc_fpr0
-                BEQ     _vnodepool_L314
-_vnodepool_L313
-                LDA     15,S   ; fccstk d=0 b=15
-                STA     _fcc_fpr0+2
-                LDA     13,S   ; fccstk d=0 b=13
-                STA     _fcc_fpr0
-                LDY     #26
-                LDA     [_fcc_fpr0],Y
-                PHA
-                INY
-                INY
-                LDA     [_fcc_fpr0],Y
-                STA     _fcc_fpr0+2
-                PLA
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
-                STA     15,S   ; fccstk d=0 b=15
-                LDA     _fcc_fpr0
-                STA     13,S   ; fccstk d=0 b=13
-                BRA     _vnodepool_L312
-_vnodepool_L314
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_fpr0+2
                 LDA     13,S   ; fccstk d=0 b=13
@@ -11089,21 +11065,21 @@ _vnodepool_L314
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L316
+                BNE     _vnodepool_L312
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L316
+                BNE     _vnodepool_L312
                 LDA     #1
-                BRA     _vnodepool_L317
-_vnodepool_L316
+                BRA     _vnodepool_L313
+_vnodepool_L312
                 LDA     #0
-_vnodepool_L317
+_vnodepool_L313
                 CMP     #0
-                BEQ     _vnodepool_L315
+                BEQ     _vnodepool_L311
                 LDA     #75
                 TAY
                 TSC
@@ -11111,7 +11087,7 @@ _vnodepool_L317
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L315
+_vnodepool_L311
                 SEP     #$20
                 MX      %10
                 LDA     vnode_free_tail+2
@@ -11128,21 +11104,21 @@ _vnodepool_L315
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L319
+                BNE     _vnodepool_L315
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L319
+                BNE     _vnodepool_L315
                 LDA     #0
-                BRA     _vnodepool_L320
-_vnodepool_L319
+                BRA     _vnodepool_L316
+_vnodepool_L315
                 LDA     #1
-_vnodepool_L320
+_vnodepool_L316
                 CMP     #0
-                BEQ     _vnodepool_L318
+                BEQ     _vnodepool_L314
                 LDA     #76
                 TAY
                 TSC
@@ -11150,7 +11126,7 @@ _vnodepool_L320
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L318
+_vnodepool_L314
                 PHA
                 SEP     #$20
                 MX      %10
@@ -11228,7 +11204,7 @@ _vnodepool_L318
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _vnodepool_L321
+                BEQ     _vnodepool_L317
                 LDA     #77
                 TAY
                 TSC
@@ -11236,7 +11212,7 @@ _vnodepool_L318
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L321
+_vnodepool_L317
                 LDA     mnt_a+18
                 STA     _fcc_fpr0+2
                 LDA     mnt_a+16
@@ -11247,21 +11223,21 @@ _vnodepool_L321
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L323
+                BNE     _vnodepool_L319
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L323
+                BNE     _vnodepool_L319
                 LDA     #0
-                BRA     _vnodepool_L324
-_vnodepool_L323
+                BRA     _vnodepool_L320
+_vnodepool_L319
                 LDA     #1
-_vnodepool_L324
+_vnodepool_L320
                 CMP     #0
-                BEQ     _vnodepool_L322
+                BEQ     _vnodepool_L318
                 LDA     #78
                 TAY
                 TSC
@@ -11269,7 +11245,7 @@ _vnodepool_L324
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L322
+_vnodepool_L318
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -11296,21 +11272,21 @@ _vnodepool_L322
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L326
+                BNE     _vnodepool_L322
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L326
+                BNE     _vnodepool_L322
                 LDA     #0
-                BRA     _vnodepool_L327
-_vnodepool_L326
+                BRA     _vnodepool_L323
+_vnodepool_L322
                 LDA     #1
-_vnodepool_L327
+_vnodepool_L323
                 CMP     #0
-                BEQ     _vnodepool_L325
+                BEQ     _vnodepool_L321
                 LDA     #79
                 TAY
                 TSC
@@ -11318,7 +11294,7 @@ _vnodepool_L327
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L325
+_vnodepool_L321
                 PHA
                 SEP     #$20
                 MX      %10
@@ -11352,21 +11328,21 @@ _vnodepool_L325
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L329
+                BNE     _vnodepool_L325
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L329
+                BNE     _vnodepool_L325
                 LDA     #0
-                BRA     _vnodepool_L330
-_vnodepool_L329
+                BRA     _vnodepool_L326
+_vnodepool_L325
                 LDA     #1
-_vnodepool_L330
+_vnodepool_L326
                 CMP     #0
-                BEQ     _vnodepool_L328
+                BEQ     _vnodepool_L324
                 LDA     #80
                 TAY
                 TSC
@@ -11374,7 +11350,7 @@ _vnodepool_L330
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L328
+_vnodepool_L324
                 LDA     mnt_b+18
                 STA     _fcc_fpr0+2
                 LDA     mnt_b+16
@@ -11385,21 +11361,21 @@ _vnodepool_L328
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L332
+                BNE     _vnodepool_L328
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L332
+                BNE     _vnodepool_L328
                 LDA     #0
-                BRA     _vnodepool_L333
-_vnodepool_L332
+                BRA     _vnodepool_L329
+_vnodepool_L328
                 LDA     #1
-_vnodepool_L333
+_vnodepool_L329
                 CMP     #0
-                BEQ     _vnodepool_L331
+                BEQ     _vnodepool_L327
                 LDA     #81
                 TAY
                 TSC
@@ -11407,7 +11383,7 @@ _vnodepool_L333
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L331
+_vnodepool_L327
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
@@ -11433,21 +11409,21 @@ _vnodepool_L331
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L335
+                BNE     _vnodepool_L331
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L335
+                BNE     _vnodepool_L331
                 LDA     #0
-                BRA     _vnodepool_L336
-_vnodepool_L335
+                BRA     _vnodepool_L332
+_vnodepool_L331
                 LDA     #1
-_vnodepool_L336
+_vnodepool_L332
                 CMP     #0
-                BEQ     _vnodepool_L334
+                BEQ     _vnodepool_L330
                 LDA     #82
                 TAY
                 TSC
@@ -11455,7 +11431,7 @@ _vnodepool_L336
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L334
+_vnodepool_L330
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -11474,21 +11450,21 @@ _vnodepool_L334
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L338
+                BNE     _vnodepool_L334
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L338
+                BNE     _vnodepool_L334
                 LDA     #0
-                BRA     _vnodepool_L339
-_vnodepool_L338
+                BRA     _vnodepool_L335
+_vnodepool_L334
                 LDA     #1
-_vnodepool_L339
+_vnodepool_L335
                 CMP     #0
-                BEQ     _vnodepool_L337
+                BEQ     _vnodepool_L333
                 LDA     #83
                 TAY
                 TSC
@@ -11496,7 +11472,7 @@ _vnodepool_L339
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L337
+_vnodepool_L333
                 PHA
                 SEP     #$20
                 MX      %10
@@ -11567,7 +11543,7 @@ _vnodepool_L337
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _vnodepool_L340
+                BEQ     _vnodepool_L336
                 LDA     #84
                 TAY
                 TSC
@@ -11575,7 +11551,7 @@ _vnodepool_L337
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L340
+_vnodepool_L336
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -11623,7 +11599,7 @@ _vnodepool_L340
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _vnodepool_L341
+                BEQ     _vnodepool_L337
                 LDA     #85
                 TAY
                 TSC
@@ -11631,7 +11607,7 @@ _vnodepool_L340
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L341
+_vnodepool_L337
                 LDA     mnt_a+18
                 STA     _fcc_fpr0+2
                 LDA     mnt_a+16
@@ -11642,21 +11618,21 @@ _vnodepool_L341
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L343
+                BNE     _vnodepool_L339
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L343
+                BNE     _vnodepool_L339
                 LDA     #0
-                BRA     _vnodepool_L344
-_vnodepool_L343
+                BRA     _vnodepool_L340
+_vnodepool_L339
                 LDA     #1
-_vnodepool_L344
+_vnodepool_L340
                 CMP     #0
-                BEQ     _vnodepool_L342
+                BEQ     _vnodepool_L338
                 LDA     #86
                 TAY
                 TSC
@@ -11664,7 +11640,7 @@ _vnodepool_L344
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L342
+_vnodepool_L338
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
@@ -11691,21 +11667,21 @@ _vnodepool_L342
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L346
+                BNE     _vnodepool_L342
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L346
+                BNE     _vnodepool_L342
                 LDA     #0
-                BRA     _vnodepool_L347
-_vnodepool_L346
+                BRA     _vnodepool_L343
+_vnodepool_L342
                 LDA     #1
-_vnodepool_L347
+_vnodepool_L343
                 CMP     #0
-                BEQ     _vnodepool_L345
+                BEQ     _vnodepool_L341
                 LDA     #87
                 TAY
                 TSC
@@ -11713,7 +11689,7 @@ _vnodepool_L347
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L345
+_vnodepool_L341
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
@@ -11739,21 +11715,21 @@ _vnodepool_L345
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L349
+                BNE     _vnodepool_L345
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L349
+                BNE     _vnodepool_L345
                 LDA     #0
-                BRA     _vnodepool_L350
-_vnodepool_L349
+                BRA     _vnodepool_L346
+_vnodepool_L345
                 LDA     #1
-_vnodepool_L350
+_vnodepool_L346
                 CMP     #0
-                BEQ     _vnodepool_L348
+                BEQ     _vnodepool_L344
                 LDA     #88
                 TAY
                 TSC
@@ -11761,7 +11737,7 @@ _vnodepool_L350
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L348
+_vnodepool_L344
                 PHA
                 SEP     #$20
                 MX      %10
@@ -11817,7 +11793,7 @@ _vnodepool_L348
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _vnodepool_L351
+                BEQ     _vnodepool_L347
                 LDA     #89
                 TAY
                 TSC
@@ -11825,7 +11801,7 @@ _vnodepool_L348
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L351
+_vnodepool_L347
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -11843,7 +11819,7 @@ _vnodepool_L351
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #1
-                BEQ     _vnodepool_L352
+                BEQ     _vnodepool_L348
                 LDA     #90
                 TAY
                 TSC
@@ -11851,7 +11827,7 @@ _vnodepool_L351
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L352
+_vnodepool_L348
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -11860,7 +11836,7 @@ _vnodepool_L352
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #1
-                BEQ     _vnodepool_L353
+                BEQ     _vnodepool_L349
                 LDA     #91
                 TAY
                 TSC
@@ -11868,7 +11844,7 @@ _vnodepool_L352
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L353
+_vnodepool_L349
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -11884,7 +11860,7 @@ _vnodepool_L353
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
-                BEQ     _vnodepool_L354
+                BEQ     _vnodepool_L350
                 LDA     #92
                 TAY
                 TSC
@@ -11892,7 +11868,7 @@ _vnodepool_L353
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L354
+_vnodepool_L350
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -11901,7 +11877,7 @@ _vnodepool_L354
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #1
-                BEQ     _vnodepool_L355
+                BEQ     _vnodepool_L351
                 LDA     #93
                 TAY
                 TSC
@@ -11909,7 +11885,7 @@ _vnodepool_L354
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L355
+_vnodepool_L351
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -11926,7 +11902,7 @@ _vnodepool_L355
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
                 CMP     #0
-                BEQ     _vnodepool_L356
+                BEQ     _vnodepool_L352
                 LDA     #94
                 TAY
                 TSC
@@ -11934,7 +11910,7 @@ _vnodepool_L355
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L356
+_vnodepool_L352
                 PHA
                 SEP     #$20
                 MX      %10
@@ -11961,7 +11937,7 @@ _vnodepool_L356
                 STZ     _fcc_fpr0+2
                 LDA     #0
                 STA     _fcc_img16
-_vnodepool_L357
+_vnodepool_L353
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -11969,10 +11945,10 @@ _vnodepool_L357
                 TAX
                 SEC
                 SBC     #64
-                BVC     _vnodepool_L360
+                BVC     _vnodepool_L356
                 EOR     #$8000
-_vnodepool_L360
-                BPL     _vnodepool_L359
+_vnodepool_L356
+                BPL     _vnodepool_L355
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -12021,7 +11997,7 @@ _vnodepool_L360
                 TCS
                 TYA
                 CMP     #0
-                BEQ     _vnodepool_L361
+                BEQ     _vnodepool_L357
                 LDA     #95
                 TAY
                 TSC
@@ -12029,11 +12005,11 @@ _vnodepool_L360
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L361
-_vnodepool_L358
+_vnodepool_L357
+_vnodepool_L354
                 INC     _fcc_img16
-                BRA     _vnodepool_L357
-_vnodepool_L359
+                BRA     _vnodepool_L353
+_vnodepool_L355
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -12083,7 +12059,7 @@ _vnodepool_L359
                 TYA
                 TAX
                 CMP     #23
-                BEQ     _vnodepool_L362
+                BEQ     _vnodepool_L358
                 LDA     #96
                 TAY
                 TSC
@@ -12091,10 +12067,56 @@ _vnodepool_L359
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L362
+_vnodepool_L358
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_fpr0+2
                 LDA     13,S   ; fccstk d=0 b=13
+                STA     _fcc_fpr0
+                LDA     #0
+                STA     _fcc_fpr1
+                STZ     _fcc_fpr1+2
+                LDA     _fcc_fpr0
+                CMP     _fcc_fpr1
+                BNE     _vnodepool_L360
+                SEP     #$20
+                MX      %10
+                LDA     _fcc_fpr0+2
+                CMP     _fcc_fpr1+2
+                REP     #$20
+                MX      %00
+                BNE     _vnodepool_L360
+                LDA     #0
+                BRA     _vnodepool_L361
+_vnodepool_L360
+                LDA     #1
+_vnodepool_L361
+                CMP     #0
+                BEQ     _vnodepool_L359
+                LDA     #97
+                TAY
+                TSC
+                CLC
+                ADC     #main_FRAMESIZE-4
+                TCS
+                BRL     main_bandx
+_vnodepool_L359
+                LDA     freevnodes
+                BEQ     _vnodepool_L362
+                LDA     #98
+                TAY
+                TSC
+                CLC
+                ADC     #main_FRAMESIZE-4
+                TCS
+                BRL     main_bandx
+_vnodepool_L362
+                SEP     #$20
+                MX      %10
+                LDA     vnode_free_head+2
+                STA     _fcc_fpr0+2
+                REP     #$20
+                MX      %00
+                LDA     vnode_free_head
                 STA     _fcc_fpr0
                 LDA     #0
                 STA     _fcc_fpr1
@@ -12116,52 +12138,6 @@ _vnodepool_L364
 _vnodepool_L365
                 CMP     #0
                 BEQ     _vnodepool_L363
-                LDA     #97
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
-                BRL     main_bandx
-_vnodepool_L363
-                LDA     freevnodes
-                BEQ     _vnodepool_L366
-                LDA     #98
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
-                BRL     main_bandx
-_vnodepool_L366
-                SEP     #$20
-                MX      %10
-                LDA     vnode_free_head+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     vnode_free_head
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _vnodepool_L368
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _vnodepool_L368
-                LDA     #0
-                BRA     _vnodepool_L369
-_vnodepool_L368
-                LDA     #1
-_vnodepool_L369
-                CMP     #0
-                BEQ     _vnodepool_L367
                 LDA     #100
                 TAY
                 TSC
@@ -12169,7 +12145,7 @@ _vnodepool_L369
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L367
+_vnodepool_L363
                 LDA     _vnodepool_nreclaim
                 STA     _fcc_img17
                 LDA     _vnodepool_invalbufs
@@ -12206,7 +12182,7 @@ _vnodepool_L367
                 LDA     freevnodes
                 TAX
                 CMP     #1
-                BEQ     _vnodepool_L370
+                BEQ     _vnodepool_L366
                 LDA     #101
                 TAY
                 TSC
@@ -12214,7 +12190,7 @@ _vnodepool_L367
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L370
+_vnodepool_L366
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -12262,7 +12238,7 @@ _vnodepool_L370
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _vnodepool_L371
+                BEQ     _vnodepool_L367
                 LDA     #102
                 TAY
                 TSC
@@ -12270,7 +12246,7 @@ _vnodepool_L370
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L371
+_vnodepool_L367
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_fpr0+2
                 LDA     13,S   ; fccstk d=0 b=13
@@ -12301,21 +12277,21 @@ _vnodepool_L371
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vnodepool_L373
+                BNE     _vnodepool_L369
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vnodepool_L373
+                BNE     _vnodepool_L369
                 LDA     #0
-                BRA     _vnodepool_L374
-_vnodepool_L373
+                BRA     _vnodepool_L370
+_vnodepool_L369
                 LDA     #1
-_vnodepool_L374
+_vnodepool_L370
                 CMP     #0
-                BEQ     _vnodepool_L372
+                BEQ     _vnodepool_L368
                 LDA     #103
                 TAY
                 TSC
@@ -12323,7 +12299,7 @@ _vnodepool_L374
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_vnodepool_L372
+_vnodepool_L368
                 LDA     _vnodepool_nreclaim
                 TAX
                 LDA     _fcc_img17
@@ -12333,7 +12309,7 @@ _vnodepool_L372
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _vnodepool_L375
+                BEQ     _vnodepool_L371
                 LDA     #104
                 TAY
                 TSC
@@ -12341,7 +12317,7 @@ _vnodepool_L372
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_vnodepool_L375
+_vnodepool_L371
                 LDA     _vnodepool_invalbufs
                 TAX
                 LDA     _fcc_img16
@@ -12352,10 +12328,10 @@ _vnodepool_L375
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _vnodepool_L377
+                BVC     _vnodepool_L373
                 EOR     #$8000
-_vnodepool_L377
-                BMI     _vnodepool_L376
+_vnodepool_L373
+                BMI     _vnodepool_L372
                 LDA     #105
                 TAY
                 TSC
@@ -12363,7 +12339,7 @@ _vnodepool_L377
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_vnodepool_L376
+_vnodepool_L372
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_fpr0+2
                 LDA     13,S   ; fccstk d=0 b=13
@@ -12372,7 +12348,7 @@ _vnodepool_L376
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #1
-                BEQ     _vnodepool_L378
+                BEQ     _vnodepool_L374
                 LDA     #106
                 TAY
                 TSC
@@ -12380,9 +12356,9 @@ _vnodepool_L376
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_vnodepool_L378
+_vnodepool_L374
                 LDA     freevnodes
-                BEQ     _vnodepool_L379
+                BEQ     _vnodepool_L375
                 LDA     #107
                 TAY
                 TSC
@@ -12390,11 +12366,11 @@ _vnodepool_L378
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_vnodepool_L379
+_vnodepool_L375
                 LDA     _vnodepool_nslept
                 TAX
                 CMP     #1
-                BEQ     _vnodepool_L380
+                BEQ     _vnodepool_L376
                 LDA     #108
                 TAY
                 TSC
@@ -12402,7 +12378,7 @@ _vnodepool_L379
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_vnodepool_L380
+_vnodepool_L376
                 LDA     #42
                 TAY
                 TSC
@@ -12420,4 +12396,4 @@ main_bandx
                 RTL
 main_FRAMESIZE   EQU     26
 main_STKGUARD    EQU     0
-                FGX2_RELOC_COUNT 158
+                FGX2_RELOC_COUNT 159

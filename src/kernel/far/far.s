@@ -953,6 +953,7 @@ KMem_BootFont_end EQU   *
                 PUT     fcc_ktrap.s
                 PUT     ../../../toolchain/lib/fcc_runtime_data.s
                 PUT     kc_probe.s
+                PUT     ../../modules/common/kc_bzero.s
                 ; THE INWARD SEAM -- UFS 1.7d.  Here rather than in the core
                 ; bank because the VFSCORE import shims must be entered from C
                 ; and the callee wants fcc's direct page, both of which this

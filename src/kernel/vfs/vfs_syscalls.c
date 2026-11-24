@@ -57,6 +57,7 @@
 
 extern struct file  *getf();
 extern void kc_panic();          /* far/kc_sys.s: name it, then halt */
+extern void bzero();             /* common/kc_bzero.s */
 extern struct file **fdbase();
 extern struct nameidata *ndslot();
 extern int  namei();            /* vfs.mod, through vfs_import.s -- 1.8b-2 */
@@ -1753,14 +1754,12 @@ char         *sb;
     long           blocks;
     unsigned short mode;
     int            error;
-    int            i;
 
     error = vn_getattr(vp, &va);
     if (error)
         return (error);
 
-    for (i = 0; i < STAT_SIZE; i++)
-        sb[i] = 0;
+    bzero(sb, STAT_SIZE);
 
     mode = (unsigned short)(va.va_mode & 07777);
     if (va.va_type == VDIR)
