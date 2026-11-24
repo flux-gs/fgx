@@ -406,6 +406,12 @@ static const int	mon_lengths[2][MONSPERYEAR] = {
 	31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
 };
 
+/* timesub's last year and localsub's last transition; see each. */
+static int	ts_y;
+static int	ts_leap;
+static long	ts_start;
+static int	lc_i;
+
 static const int	year_lengths[2] = {
 	DAYSPERNYEAR, DAYSPERLYEAR
 };
@@ -903,6 +909,7 @@ tzset()
 		return;
 	}
 	lcl_is_set = TRUE;
+	lc_i = 0;
 #ifdef ALL_STATE
 	if (lclptr == NULL) {
 		lclptr = (struct state *) malloc(sizeof *lclptr);
@@ -931,6 +938,7 @@ void
 tzsetwall()
 {
 	lcl_is_set = TRUE;
+	lc_i = 0;
 #ifdef ALL_STATE
 	if (lclptr == NULL) {
 		lclptr = (struct state *) malloc(sizeof *lclptr);
@@ -983,9 +991,19 @@ struct tm * const	tmp;
 				break;
 			}
 	} else {
-		for (i = 1; i < sp->timecnt; ++i)
-			if (t < sp->ats[i])
-				break;
+		/*
+		** lc_i is the transition the last call stopped at; if t lies
+		** in the same interval the scan is skipped.  tzset and
+		** tzsetwall clear it when they replace the table.
+		*/
+		i = lc_i;
+		if (i < 1 || i > sp->timecnt || t < sp->ats[i - 1] ||
+		    (i < sp->timecnt && t >= sp->ats[i])) {
+			for (i = 1; i < sp->timecnt; ++i)
+				if (t < sp->ats[i])
+					break;
+			lc_i = i;
+		}
 		i = sp->types[i - 1];
 	}
 	ttisp = &sp->ttis[i];
@@ -1127,20 +1145,37 @@ register struct tm * const		tmp;
 	tmp->tm_wday = (int) ((EPOCH_WDAY + days) % DAYSPERWEEK);
 	if (tmp->tm_wday < 0)
 		tmp->tm_wday += DAYSPERWEEK;
-	y = EPOCH_YEAR;
-	if (days >= 0)
-		for ( ; ; ) {
+	/*
+	** The year the last call found is tried first: a run of timestamps
+	** from one year, which is what ls -l and a log give, then skips the
+	** walk from 1970.  ts_start is that year's January 1 in days from
+	** the epoch.
+	*/
+	if (ts_y != 0 && days >= ts_start &&
+	    days - ts_start < (long) year_lengths[ts_leap]) {
+		y = ts_y;
+		yleap = ts_leap;
+		days = days - ts_start;
+	} else {
+		ts_start = days;
+		y = EPOCH_YEAR;
+		if (days >= 0)
+			for ( ; ; ) {
+				yleap = isleap(y);
+				if (days < (long) year_lengths[yleap])
+					break;
+				++y;
+				days = days - (long) year_lengths[yleap];
+			}
+		else do {
+			--y;
 			yleap = isleap(y);
-			if (days < (long) year_lengths[yleap])
-				break;
-			++y;
-			days = days - (long) year_lengths[yleap];
-		}
-	else do {
-		--y;
-		yleap = isleap(y);
-		days = days + (long) year_lengths[yleap];
-	} while (days < 0);
+			days = days + (long) year_lengths[yleap];
+		} while (days < 0);
+		ts_start = ts_start - days;
+		ts_y = y;
+		ts_leap = yleap;
+	}
 	tmp->tm_year = y - TM_YEAR_BASE;
 	tmp->tm_yday = (int) days;
 	ip = mon_lengths[yleap];

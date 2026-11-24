@@ -151,7 +151,9 @@ struct tzhead {
 ** that will probably do.
 */
 
-#define isleap(y) (((y) % 4) == 0 && ((y) % 100) != 0 || ((y) % 400) == 0)
+/* The mask comes first so three years in four cost no division; a multiple of
+ * 400 is a multiple of 4, so the value is the upstream macro's. */
+#define isleap(y) ((((y) & 3) == 0) && (((y) % 100) != 0 || ((y) % 400) == 0))
 
 /*
 ** FGX: 2.11BSD's spellings of the same constants (usr/include/tzfile.h,
