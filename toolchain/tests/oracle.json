@@ -48,6 +48,7 @@
   "asg_unsigned": 42,
   "asmblk": 42,
   "assign_in_while": 42,
+  "assign_value_type": 42,
   "aud_bf_rw": 42,
   "aud_cast_sizeof": 42,
   "aud_cmp_all": 42,

@@ -686,8 +686,10 @@ set_arr_read_type(int n, Local *lc, Global *gv, int cnt, int n_dims)
             g_ast[n].type = is_byte ? LT_CHAR_PTR : LT_INT_PTR;
         } else if (lc->type == LT_LONG_ARRAY || lc->type == LT_FLOAT_ARRAY) {
             g_ast[n].type = (lc->type == LT_FLOAT_ARRAY) ? LT_FLOAT : LT_LONG;
+            g_ast[n].is_unsigned = lc->is_unsigned;   /* an unsigned long element */
         } else if (lc->type == LT_LONG_PTR || lc->type == LT_FLOAT_PTR) {
             g_ast[n].type = (lc->type == LT_FLOAT_PTR) ? LT_FLOAT : LT_LONG;
+            g_ast[n].is_unsigned = lc->is_unsigned;   /* an unsigned long element */
         } else if (ISPTR(lc->type) && ISPTR(DECREF(lc->type))) {
             g_ast[n].type = DECREF(lc->type);
             g_ast[n].struct_id = lc->struct_id;
@@ -710,6 +712,7 @@ set_arr_read_type(int n, Local *lc, Global *gv, int cnt, int n_dims)
             g_ast[n].type = is_byte ? LT_CHAR_PTR : LT_INT_PTR;
         } else if (gv->type == LT_LONG_ARRAY || gv->type == LT_FLOAT_ARRAY) {
             g_ast[n].type = (gv->type == LT_FLOAT_ARRAY) ? LT_FLOAT : LT_LONG;
+            g_ast[n].is_unsigned = gv->is_unsigned;   /* an unsigned long element */
         } else if (is_ptr_array(gv->type)) {
             /* The element is a pointer, and a struct pointer keeps its
              * struct: the local arm above carries it, and without it a
@@ -729,6 +732,7 @@ set_arr_read_type(int n, Local *lc, Global *gv, int cnt, int n_dims)
              * so `long *htab; htab[i]` was typed LT_INT and every consumer
              * (binop, compare) sign-extended the low word, dropping the high. */
             g_ast[n].type = (gv->type == LT_FLOAT_PTR) ? LT_FLOAT : LT_LONG;
+            g_ast[n].is_unsigned = gv->is_unsigned;   /* an unsigned long element */
         } else if (ISPTR(gv->type) && ISPTR(DECREF(gv->type))) {
             g_ast[n].type = DECREF(gv->type);
             g_ast[n].struct_id = (BTYPE(DECREF(gv->type)) == BT_STRUCT)
@@ -3938,12 +3942,6 @@ build_block_static(Global *gv, int line, int col, int store)
         g_ast[nn].a = head; g_ast[nn].op = op; g_ast[nn].c = rhs;
         g_ast[nn].type = g_ast[head].type;
         g_ast[nn].struct_id = g_ast[head].struct_id;
-        /* K&R A.7.17: "The type of an assignment expression is that of its
-         * left operand".  A store to the scalar itself has the scalar's
-         * signedness, as N_STORE_VAR gives the same store outside --libso. */
-        if (g_ast[head].type == gv->type && !ISPTR(gv->type) &&
-            gv->type != LT_STRUCT)
-            g_ast[nn].is_unsigned = gv->is_unsigned;
         return nn;
     }
     if (g_cur.kind == TOK_PLUSPLUS || g_cur.kind == TOK_MINUSMINUS) {
@@ -6888,6 +6886,42 @@ peek_chain_dot_bridges(void)
  * right-associativity. */
 static int build_assign_body(void);
 
+/* K&R A.7.17: "The type of an assignment expression is that of its left
+ * operand, and the value is the value stored in the left operand after the
+ * assignment has taken place."  A store through a member, an element or a
+ * pointer is built with its object's type; this gives it the object's
+ * signedness as well, which every comparison, division, shift and widening
+ * of the value reads.  N_STORE_VAR is not here: it carries its right-hand
+ * side's descriptor (build_assign_body says why).
+ *
+ * A pointer's or an array's is_unsigned marks what it points at or holds
+ * (the A-1 convention), so the symbol's flag is the stored object's.  A
+ * stored pointer has no signedness of its own. */
+static void
+store_value_signedness(int n)
+{
+    Node *nd = &g_ast[n];
+    Local *lc = nd->sym_lc;
+    Global *gv = nd->sym_gv;
+
+    if (nd->type == LT_STRUCT || ISPTR(nd->type))
+        return;
+    switch (nd->kind) {
+    case N_STORE_DOTFIELD: case N_STORE_MEMBER: case N_STORE_SARR_MEMBER:
+        if (nd->sym_f) nd->is_unsigned = nd->sym_f->is_unsigned;
+        break;
+    case N_STORE_ARR_ELEM: case N_DSTORE:
+        if (lc)      nd->is_unsigned = lc->is_unsigned;
+        else if (gv) nd->is_unsigned = gv->is_unsigned;
+        break;
+    case N_LV_STORE_E:
+        nd->is_unsigned = g_ast[nd->a].is_unsigned;   /* the chain's leaf */
+        break;
+    default:
+        break;
+    }
+}
+
 static int
 build_assign(void)
 {
@@ -6896,6 +6930,7 @@ build_assign(void)
     g_unop_operand = 0;
     r = build_assign_body();
     g_unop_operand = saved;
+    store_value_signedness(r);
     return r;
 }
 
