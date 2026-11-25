@@ -204,8 +204,12 @@ _blkCurBufBank  DS      2
 ; block cache must be skipped entirely (UFS 1.3c).  Derived once per operation
 ; from the device record, right after _devPtr is resolved, because the flag is
 ; read at four different points and re-reading it through a long pointer at
-; each would cost more than the byte.  Only the low byte is ever written or
-; read; see DEV_FLAG_VFSOWNED in include/fs.s for what it enforces and why.
+; each would cost more than the byte.  That is the low byte; see
+; DEV_FLAG_VFSOWNED in include/fs.s for what it enforces and why.
+;
+; The high byte is rawdisk.s's: nonzero while a raw READ is in Blk_Read, which
+; then uses the pool and its read-ahead for that one call although the device
+; is vfs-owned.  rawdisk.s says why that is safe.
 _blkNoCache     DS      2
 ; _bufArenaBase, _vfsPoolBase, _vfsProbeDev and _vfsProbeCand REMOVED
 ; 2026-08-12 -- 10 bytes.  They held where the kernel had put the VFS's two
@@ -255,6 +259,7 @@ _rsdN           DS      2               ; bytes this turn
 _rsdRw          DS      2               ; UIO_READ / UIO_WRITE
 _rsdUnit        DS      2               ; the minor, = the device index
 _rsdRegU        DS      2               ; registration loop counter
+_rsdRa          DS      2               ; nonzero: this read uses the pool
 
 ; Name of the module currently in mod_init - set by modload.s (both load
 ; paths) before the mod_init JSL; read by _Mod_LogImpl (SYS_MODLOG) to prefix
