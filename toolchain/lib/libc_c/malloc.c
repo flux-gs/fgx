@@ -53,6 +53,7 @@ static struct _mblk *_mfreelist;        /* per-process (libc statics live in
                                          * the program's data segment) */
 
 #define _MHDR   ((unsigned)sizeof(struct _mblk))
+#define _MBLOCK 1024U                    /* the break grows in these */
 #define _MOFF(p) ((unsigned)(unsigned long)(p))     /* 16-bit heap offset */
 
 /* Grow the break by `need` bytes and return the old break, or NULL.
@@ -112,38 +113,53 @@ void *malloc(unsigned long size)
     need = ((unsigned)size + 1) & 0xFFFE;   /* even payload */
     need += _MHDR;
 
-    prev = (struct _mblk *)0;
-    for (p = _mfreelist; p != (struct _mblk *)0; p = p->m_next) {
-        if (p->m_size >= need) {
-            rest = p->m_size - need;
-            if (rest >= _MHDR + 2) {        /* split; tail stays free */
-                tail = (struct _mblk *)((char *)p + need);
-                tail->m_size = rest;
-                tail->m_next = p->m_next;
-                p->m_size = need;
-                if (prev != (struct _mblk *)0)
-                    prev->m_next = tail;
-                else
-                    _mfreelist = tail;
-            } else {                        /* take the whole block */
-                if (prev != (struct _mblk *)0)
-                    prev->m_next = p->m_next;
-                else
-                    _mfreelist = p->m_next;
+    for (;;) {
+        prev = (struct _mblk *)0;
+        for (p = _mfreelist; p != (struct _mblk *)0; p = p->m_next) {
+            if (p->m_size >= need) {
+                rest = p->m_size - need;
+                if (rest >= _MHDR + 2) {    /* split; tail stays free */
+                    tail = (struct _mblk *)((char *)p + need);
+                    tail->m_size = rest;
+                    tail->m_next = p->m_next;
+                    p->m_size = need;
+                    if (prev != (struct _mblk *)0)
+                        prev->m_next = tail;
+                    else
+                        _mfreelist = tail;
+                } else {                    /* take the whole block */
+                    if (prev != (struct _mblk *)0)
+                        prev->m_next = p->m_next;
+                    else
+                        _mfreelist = p->m_next;
+                }
+                return (void *)((char *)p + _MHDR);
             }
-            return (void *)((char *)p + _MHDR);
+            prev = p;
         }
-        prev = p;
-    }
 
-    p = (struct _mblk *)_mgrow(need);       /* grow the break */
-    if (p == (struct _mblk *)0) {
-        errno = ENOMEM;
-        return (void *)0;
+        /* Nothing fits: grow the break to the next _MBLOCK boundary past the
+         * request, as upstream does -- 2.11BSD usr/lib/libc/gen/malloc.c:138,
+         * "Line up on page boundry so we can get the last drip at the end" --
+         * and free the new span, which joins a free block that ends at the old
+         * break.  The search above then takes the request out of it.  Where the
+         * bank ends before the boundary, the grow is for the request alone. */
+        rest = _MOFF(sbrk(0));
+        rest = ((rest + need + _MBLOCK - 1) & ~(_MBLOCK - 1)) - rest;
+        p = (struct _mblk *)0;
+        if (rest >= need)
+            p = (struct _mblk *)_mgrow(rest);
+        if (p == (struct _mblk *)0) {
+            rest = need;
+            p = (struct _mblk *)_mgrow(rest);
+        }
+        if (p == (struct _mblk *)0) {
+            errno = ENOMEM;
+            return (void *)0;
+        }
+        p->m_size = rest;
+        free((void *)((char *)p + _MHDR));
     }
-    p->m_size = need;
-    p->m_next = (struct _mblk *)0;
-    return (void *)((char *)p + _MHDR);
 }
 
 void free(void *ptr)
