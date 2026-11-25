@@ -66,19 +66,12 @@ _gptr_heap_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     _fcc_img5
-                STA     _fcc_fpr1+2
                 LDA     _fcc_img4
-                STA     _fcc_fpr1
-                CMP     _fcc_fpr0
+                CMP     _fcc_img0
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr1+2
-                SBC     _fcc_fpr0+2
+                LDA     _fcc_img5
+                SBC     _fcc_img1
                 REP     #$20
                 MX      %00
                 BCS     _gptr_heap_L1
@@ -154,17 +147,9 @@ parse_stkovf       JMP     _fcc_stkoflow
 parse_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
                 LDA     zero+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     zero
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 STA     _fcc_img1
-                LDA     _fcc_fpr0
+                LDA     zero
                 STA     _fcc_img0
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
@@ -188,44 +173,21 @@ parse_stkok        TCS
                 STA     _fcc_img1
                 LDA     _fcc_fpr0
                 STA     _fcc_img0
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img0
-                STA     _fcc_fpr0
+                CMP     zero
                 SEP     #$20
                 MX      %10
-                LDA     zero+2
-                STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                LDA     zero
-                STA     _fcc_fpr1
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                SBC     _fcc_fpr1+2
+                LDA     _fcc_img1
+                SBC     zero+2
                 REP     #$20
                 MX      %00
                 BCC     _gptr_heap_L3
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
+                LDA     dol
+                CMP     _fcc_img0
                 SEP     #$20
                 MX      %10
                 LDA     dol+2
-                STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                LDA     dol
-                STA     _fcc_fpr1
-                CMP     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr1+2
-                SBC     _fcc_fpr0+2
+                SBC     _fcc_img1
                 REP     #$20
                 MX      %00
                 BCS     _gptr_heap_L2
@@ -355,20 +317,13 @@ main_stkok        TCS
                 TCS
                 BRL     main_bandx
 _gptr_heap_L4
-                SEP     #$20
-                MX      %10
-                LDA     zero+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     zero
-                STA     _fcc_fpr0
                 STA     dol
-                LDA     _fcc_fpr0+2
+                LDA     zero+2
                 STA     dol+2
-                LDA     _fcc_fpr0
+                LDA     zero
                 STA     dot
-                LDA     _fcc_fpr0+2
+                LDA     zero+2
                 STA     dot+2
                 LDA     #2
                 PHA
@@ -448,7 +403,7 @@ _gptr_heap_L6
                 CLC
                 ADC     #main_FRAMESIZE-6
                 TCS
-                BRL     main_bandx
+                BRA     main_bandx
 _gptr_heap_L5
                 LDA     #0
                 STA     _fcc_img18
@@ -486,23 +441,12 @@ _gptr_heap_L8
                 ADC     _fcc_tmp_b
                 STA     _fcc_img18
 _gptr_heap_L9
-                LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
+                LDA     addr2
+                CMP     _fcc_img16
                 SEP     #$20
                 MX      %10
                 LDA     addr2+2
-                STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                LDA     addr2
-                STA     _fcc_fpr1
-                CMP     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr1+2
-                SBC     _fcc_fpr0+2
+                SBC     _fcc_img17
                 REP     #$20
                 MX      %00
                 BCC     _gptr_heap_L10

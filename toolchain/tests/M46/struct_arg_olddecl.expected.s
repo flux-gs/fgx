@@ -82,17 +82,9 @@ _struct_arg_olddecl_L0
                 STA     19,S   ; fccstk d=0 b=19
                 LDA     #3
                 STA     21,S   ; fccstk d=0 b=21
-                SEP     #$20
-                MX      %10
                 LDA     _struct_arg_olddecl_FA1+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     _struct_arg_olddecl_FA1
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 STA     25,S   ; fccstk d=0 b=25
-                LDA     _fcc_fpr0
+                LDA     _struct_arg_olddecl_FA1
                 STA     23,S   ; fccstk d=0 b=23
                 SEP     #$20
                 MX      %10

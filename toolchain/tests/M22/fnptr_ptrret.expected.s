@@ -86,15 +86,9 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
-                LDA     _fnptr_ptrret_FA0+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fnptr_ptrret_FA0
                 STA     fp
-                LDA     _fcc_fpr0+2
+                LDA     _fnptr_ptrret_FA0+2
                 STA     fp+2
                 SEP     #$20
                 MX      %10

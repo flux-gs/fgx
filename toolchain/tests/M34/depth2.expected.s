@@ -301,15 +301,9 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     gv+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gv
                 STA     gpp
-                LDA     _fcc_fpr0+2
+                LDA     gv+2
                 STA     gpp+2
                 LDA     _fcc_img0
                 PHA

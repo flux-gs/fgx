@@ -112,15 +112,9 @@ keep_stkok        TCS
                 FIN
                 CMP     #0
                 BEQ     _static_fnptr_L0
-                SEP     #$20
-                MX      %10
-                LDA     _static_fnptr_FA1+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _static_fnptr_FA1
                 STA     keep_sl_a
-                LDA     _fcc_fpr0+2
+                LDA     _static_fnptr_FA1+2
                 STA     keep_sl_a+2
                 SEP     #$20
                 MX      %10

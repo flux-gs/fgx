@@ -5974,6 +5974,9 @@ emit_ptr_cmp_branch(int k1, int k2, TokKind op, int label, int want_true)
     ir_record_raw(IR_LDA_CELL, 0, 0, (void *)cellp2(fpr_name(k1)));
     ir_emitf("                SBC     %s+2\n", fpr_name(k2));
     emit_m16();
+    /* Both registers were this comparison's alone and are free from here on
+     * every path; the peephole's alias patterns read the note. */
+    ir_emitf(";__FPRDEAD %d %d\n", k1, k2);
     cc = (op == TOK_LT) ? IRC_BCC : IRC_BCS;
     if (!want_true) cc ^= 1;
     emit_bcond(cc, label, 1);

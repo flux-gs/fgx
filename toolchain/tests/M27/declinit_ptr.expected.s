@@ -101,15 +101,9 @@ main_stkok        TCS
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     #7
                 STA     5,S   ; fccstk d=0 b=5
-                SEP     #$20
-                MX      %10
-                LDA     _declinit_ptr_FA0+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _declinit_ptr_FA0
                 STA     7,S   ; fccstk d=0 b=7
-                LDA     _fcc_fpr0+2
+                LDA     _declinit_ptr_FA0+2
                 STA     9,S   ; fccstk d=0 b=9
                 LDA     _fcc_fb
                 CLC

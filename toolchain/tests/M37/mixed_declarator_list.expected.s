@@ -73,17 +73,9 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
                 LDA     _mixed_declarator_list_FA0+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     _mixed_declarator_list_FA0
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 STA     15,S   ; fccstk d=0 b=15
-                LDA     _fcc_fpr0
+                LDA     _mixed_declarator_list_FA0
                 STA     13,S   ; fccstk d=0 b=13
                 LDA     #0
                 STA     19,S   ; fccstk d=0 b=19
@@ -206,45 +198,21 @@ _mixed_declarator_list_L4
                 STA     gplain
                 LDA     #8
                 STA     gplain2
-                SEP     #$20
-                MX      %10
-                LDA     _mixed_declarator_list_FA6+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _mixed_declarator_list_FA6
                 STA     gfp
-                LDA     _fcc_fpr0+2
+                LDA     _mixed_declarator_list_FA6+2
                 STA     gfp+2
-                SEP     #$20
-                MX      %10
-                LDA     _mixed_declarator_list_FA7+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _mixed_declarator_list_FA7
                 STA     gfp2
-                LDA     _fcc_fpr0+2
+                LDA     _mixed_declarator_list_FA7+2
                 STA     gfp2+2
-                SEP     #$20
-                MX      %10
-                LDA     _mixed_declarator_list_FA8+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _mixed_declarator_list_FA8
                 STA     gfa
-                LDA     _fcc_fpr0+2
+                LDA     _mixed_declarator_list_FA8+2
                 STA     gfa+2
-                SEP     #$20
-                MX      %10
-                LDA     _mixed_declarator_list_FA9+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _mixed_declarator_list_FA9
                 STA     gfb
-                LDA     _fcc_fpr0+2
+                LDA     _mixed_declarator_list_FA9+2
                 STA     gfb+2
                 SEP     #$20
                 MX      %10

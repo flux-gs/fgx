@@ -131,21 +131,14 @@ main_stkok        TCS
                 PLA
                 TYA
                 PHA
+                LDA     _locfnp_FA0
                 SEP     #$20
                 MX      %10
                 LDA     _locfnp_FA0+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     _locfnp_FA0
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
+                LDA     _locfnp_FA0
                 TAY
                 LDA     _fcc_ptr+2
                 STA     _fcc_tmp_b
@@ -178,21 +171,14 @@ main_stkok        TCS
                 PLA
                 TYA
                 PHA
+                LDA     _locfnp_FA1
                 SEP     #$20
                 MX      %10
                 LDA     _locfnp_FA1+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     _locfnp_FA1
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
+                LDA     _locfnp_FA1
                 TAY
                 LDA     _fcc_ptr+2
                 STA     _fcc_tmp_b
@@ -338,21 +324,14 @@ _locfnp_L3
                 PLA
                 TYA
                 PHA
+                LDA     _locfnp_FA4
                 SEP     #$20
                 MX      %10
                 LDA     _locfnp_FA4+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     _locfnp_FA4
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
+                LDA     _locfnp_FA4
                 TAY
                 LDA     _fcc_ptr+2
                 STA     _fcc_tmp_b
@@ -385,21 +364,14 @@ _locfnp_L3
                 PLA
                 TYA
                 PHA
+                LDA     _locfnp_FA5
                 SEP     #$20
                 MX      %10
                 LDA     _locfnp_FA5+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     _locfnp_FA5
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
+                LDA     _locfnp_FA5
                 TAY
                 LDA     _fcc_ptr+2
                 STA     _fcc_tmp_b

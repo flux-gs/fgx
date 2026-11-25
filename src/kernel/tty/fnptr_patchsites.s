@@ -58,6 +58,6 @@ _modFnPtrTab    ANOP
                 DA      $3884
                 DA      $3888
                 DA      $388C
-                DA      $5517
-                DA      $551B
+                DA      $5507
+                DA      $550B
 _modFnPtrBytes  EQU     104      ; 52 cell(s), 2 bytes of table each

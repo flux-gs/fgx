@@ -1507,17 +1507,9 @@ getnewvnode_stkovf       JMP     _fcc_stkoflow
 getnewvnode_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
                 LDA     vnode_free_head+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     vnode_free_head
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 STA     _fcc_img17
-                LDA     _fcc_fpr0
+                LDA     vnode_free_head
                 STA     _fcc_img16
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
@@ -1740,18 +1732,13 @@ _specalias_L29
                 STA     [_fcc_img16],Y
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr1+2
-                SEP     #$20
-                MX      %10
-                LDA     _specalias_vfs_cacheops+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     _specalias_vfs_cacheops
+                LDA     _fcc_fpr1
                 STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_fpr1+2
+                STA     _fcc_fpr0+2
+                LDA     _specalias_vfs_cacheops+2
                 AND     #$00FF
-                ORA     _fcc_fpr0
+                ORA     _specalias_vfs_cacheops
                 BEQ     _specalias_L30
                 SEP     #$20
                 MX      %10
@@ -5600,18 +5587,13 @@ _specalias_L106
                 STA     [_fcc_img16],Y
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr1+2
-                SEP     #$20
-                MX      %10
-                LDA     vnode_free_head+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     vnode_free_head
+                LDA     _fcc_fpr1
                 STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_fpr1+2
+                STA     _fcc_fpr0+2
+                LDA     vnode_free_head+2
                 AND     #$00FF
-                ORA     _fcc_fpr0
+                ORA     vnode_free_head
                 BEQ     _specalias_L126
                 SEP     #$20
                 MX      %10
@@ -6662,17 +6644,9 @@ _specalias_L150
                 LDY     #22
                 STA     [_fcc_img16],Y
                 TXA
-                SEP     #$20
-                MX      %10
                 LDA     _specalias_vfs_cacheops+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     _specalias_vfs_cacheops
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 AND     #$00FF
-                ORA     _fcc_fpr0
+                ORA     _specalias_vfs_cacheops
                 BEQ     _specalias_L153
                 SEP     #$20
                 MX      %10
@@ -7737,18 +7711,13 @@ _specalias_nclru_tohead_stkok        TCS
                 STA     [_fcc_img0],Y
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr1+2
-                SEP     #$20
-                MX      %10
-                LDA     nchhead+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     nchhead
+                LDA     _fcc_fpr1
                 STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_fpr1+2
+                STA     _fcc_fpr0+2
+                LDA     nchhead+2
                 AND     #$00FF
-                ORA     _fcc_fpr0
+                ORA     nchhead
                 BEQ     _specalias_L165
                 SEP     #$20
                 MX      %10
@@ -9776,17 +9745,9 @@ _specalias_L222
                 TCS
                 BRL     cache_enter_bandx
 _specalias_L221
-                SEP     #$20
-                MX      %10
                 LDA     nchhead+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     nchhead
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 STA     _fcc_img17
-                LDA     _fcc_fpr0
+                LDA     nchhead
                 STA     _fcc_img16
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2

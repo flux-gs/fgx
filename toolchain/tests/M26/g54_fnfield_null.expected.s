@@ -46,21 +46,14 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
+                LDA     _g54_fnfield_null_FA0
                 SEP     #$20
                 MX      %10
                 LDA     _g54_fnfield_null_FA0+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     _g54_fnfield_null_FA0
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
+                LDA     _g54_fnfield_null_FA0
                 STA     sa+2
                 TAY
                 LDA     _fcc_ptr+2

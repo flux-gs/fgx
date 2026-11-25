@@ -286,10 +286,6 @@ _tar_ctor_L8
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
                 LDA     #8
                 CLC
                 ADC     #blk+4
@@ -301,11 +297,11 @@ _tar_ctor_L8
                 STA     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
+                LDA     _fcc_img16
                 CMP     _fcc_fpr1
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img17
                 SBC     _fcc_fpr1+2
                 REP     #$20
                 MX      %00

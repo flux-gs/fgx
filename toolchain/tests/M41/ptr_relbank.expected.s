@@ -51,20 +51,12 @@ main_stkok        TCS
                 STA     _fcc_img3
                 LDA     #0
                 STA     _fcc_img0
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img1
-                STA     _fcc_fpr0
-                LDA     _fcc_img4
-                STA     _fcc_fpr1+2
-                LDA     _fcc_img3
-                STA     _fcc_fpr1
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
+                CMP     _fcc_img3
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
-                SBC     _fcc_fpr1+2
+                LDA     _fcc_img2
+                SBC     _fcc_img4
                 REP     #$20
                 MX      %00
                 BCS     _ptr_relbank_L0
@@ -74,19 +66,12 @@ main_stkok        TCS
                 ADC     #10
                 STA     _fcc_img0
 _ptr_relbank_L0
-                LDA     _fcc_img4
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img3
-                STA     _fcc_fpr0
-                LDA     _fcc_img2
-                STA     _fcc_fpr1+2
                 LDA     _fcc_img1
-                STA     _fcc_fpr1
-                CMP     _fcc_fpr0
+                CMP     _fcc_img3
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr1+2
-                SBC     _fcc_fpr0+2
+                LDA     _fcc_img2
+                SBC     _fcc_img4
                 REP     #$20
                 MX      %00
                 BCS     _ptr_relbank_L1
@@ -96,20 +81,12 @@ _ptr_relbank_L0
                 ADC     #10
                 STA     _fcc_img0
 _ptr_relbank_L1
-                LDA     _fcc_img4
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img3
-                STA     _fcc_fpr0
-                LDA     _fcc_img2
-                STA     _fcc_fpr1+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr1
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
+                CMP     _fcc_img1
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
-                SBC     _fcc_fpr1+2
+                LDA     _fcc_img4
+                SBC     _fcc_img2
                 REP     #$20
                 MX      %00
                 BCC     _ptr_relbank_L2
@@ -119,36 +96,21 @@ _ptr_relbank_L1
                 ADC     #10
                 STA     _fcc_img0
 _ptr_relbank_L2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
-                LDA     _fcc_img4
-                STA     _fcc_fpr1+2
                 LDA     _fcc_img3
-                STA     _fcc_fpr1
-                CMP     _fcc_fpr0
+                CMP     _fcc_img1
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr1+2
-                SBC     _fcc_fpr0+2
+                LDA     _fcc_img4
+                SBC     _fcc_img2
                 REP     #$20
                 MX      %00
                 BCC     _ptr_relbank_L3
-                LDA     _fcc_img4
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img3
-                STA     _fcc_fpr0
-                LDA     _fcc_img2
-                STA     _fcc_fpr1+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr1
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
+                CMP     _fcc_img1
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
-                SBC     _fcc_fpr1+2
+                LDA     _fcc_img4
+                SBC     _fcc_img2
                 REP     #$20
                 MX      %00
                 BCC     _ptr_relbank_L3

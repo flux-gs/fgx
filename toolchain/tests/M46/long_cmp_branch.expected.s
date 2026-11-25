@@ -1239,10 +1239,7 @@ _long_cmp_branch_L30
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img1
-                STA     _fcc_fpr0
                 DO      12+walk_FRAMESIZE/256
                 TSC
                 CLC
@@ -1265,11 +1262,11 @@ _long_cmp_branch_L30
                 LDA     10+walk_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 FIN
                 STA     _fcc_fpr1
-                LDA     _fcc_fpr0
+                LDA     _fcc_img1
                 CMP     _fcc_fpr1
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img2
                 SBC     _fcc_fpr1+2
                 REP     #$20
                 MX      %00

@@ -104,6 +104,6 @@ _modFnPtrTab    ANOP
                 DA      $6DBF
                 DA      $6DC3
                 DA      $6DC7
-                DA      $AC4D
-                DA      $AC51
+                DA      $AC47
+                DA      $AC4B
 _modFnPtrBytes  EQU     196      ; 98 cell(s), 2 bytes of table each

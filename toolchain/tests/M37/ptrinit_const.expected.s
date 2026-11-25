@@ -21,35 +21,19 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img0
-                SEP     #$20
-                MX      %10
                 LDA     shr+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     shr
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 AND     #$00FF
                 STA     _fcc_long_hi
-                LDA     _fcc_fpr0
+                LDA     shr
                 STA     _fcc_img1
                 TAY
                 LDA     _fcc_long_hi
                 STA     _fcc_img2
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     shr4+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     shr4
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 AND     #$00FF
                 STA     _fcc_long_hi
-                LDA     _fcc_fpr0
+                LDA     shr4
                 STA     _fcc_img3
                 TAY
                 LDA     _fcc_long_hi

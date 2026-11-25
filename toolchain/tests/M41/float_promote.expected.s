@@ -599,17 +599,9 @@ main_stkok        TCS
                 LDA     _fcc_long_hi
                 STA     11,S   ; fccstk d=0 b=11
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     _float_promote_FA3+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     _float_promote_FA3
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 STA     19,S   ; fccstk d=0 b=19
-                LDA     _fcc_fpr0
+                LDA     _float_promote_FA3
                 STA     17,S   ; fccstk d=0 b=17
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_long_hi
