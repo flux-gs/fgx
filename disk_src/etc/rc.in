@@ -50,8 +50,9 @@ else
 	date >/dev/console 2>&1
 fi
 
-# the kernel mounts the root read-only
-/sbin/mount -u -w /
+# the kernel mounts the root read-only.  noaccesstime: reading a file does
+# not dirty its inode, so update(8)'s sync writes only what was changed
+/sbin/mount -u -o rw,noaccesstime /
 
 # the IIgs clock keeps local time; see adjkerntz(8)
 /sbin/adjkerntz -i

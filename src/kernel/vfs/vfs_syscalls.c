@@ -807,7 +807,8 @@ mountalloc()
  *
  * Four of Reno's five are here.  MNT_SYNCHRONOUS has no write path, and a flag
  * that statfs would report while nothing honours it is worse than one that is
- * absent.
+ * absent.  MNT_NOATIME is 2.11BSD's, from the same list there
+ * (sys/ufs_mount.c:99, `_MF').
  */
 static void
 vfs_mountflags(mp, flags)
@@ -830,6 +831,10 @@ int           flags;
         mp->mnt_flag |= MNT_NOSUID;
     else
         mp->mnt_flag &= ~MNT_NOSUID;
+    if (flags & MNT_NOATIME)
+        mp->mnt_flag |= MNT_NOATIME;
+    else
+        mp->mnt_flag &= ~MNT_NOATIME;
 }
 
 

@@ -68,6 +68,10 @@ struct mount {
  * /dev/mem cannot hand out access to memory.  spec_open enforces it, which is
  * the right place -- the node is harmless until somebody opens it. */
 #define MNT_NODEV       0x00000010L /* do not interpret special files */
+/* MNT_NOATIME leaves the access time alone on a read, so reading a file does
+ * not dirty its inode and a sync has nothing to write for it (2.11BSD
+ * sys/sys_inode.c:130, `if (!(ip->i_fs->fs_flags & MNT_NOATIME))'). */
+#define MNT_NOATIME     0x00000080L /* don't update access times */
 /* MNT_UPDATE is a CONTROL flag, not a property: it says this mount(2) is a
  * remount of a mount that already exists, and it never survives the call --
  * vfs_mountat sets it on the live mount so ufs_mount can see which arm it is

@@ -473,7 +473,8 @@ char         *cred;
     if (uio->uio_offset < 0)
         return (EINVAL);
 
-    ip->i_flag |= IACC;
+    if ((vp->v_mount->mnt_flag & MNT_NOATIME) == 0)
+        ip->i_flag |= IACC;
     error = 0;
     do {
         lbn = lblkno(uio->uio_offset);
@@ -2182,7 +2183,8 @@ struct uio   *uio;
 int           ioflag;
 char         *cred;
 {
-    VTOI(vp)->i_flag |= IACC;
+    if ((vp->v_mount->mnt_flag & MNT_NOATIME) == 0)
+        VTOI(vp)->i_flag |= IACC;
     return (spec_read(vp, uio, ioflag, cred));
 }
 

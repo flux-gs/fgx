@@ -40,40 +40,6 @@ _modFnPtrTab    ANOP
                 DA      $2BDE
                 DA      $2BE2
                 DA      $2BE6
-                DA      $68E5
-                DA      $68E9
-                DA      $68ED
-                DA      $68F1
-                DA      $68F5
-                DA      $68F9
-                DA      $68FD
-                DA      $6901
-                DA      $6905
-                DA      $6909
-                DA      $690D
-                DA      $6911
-                DA      $6915
-                DA      $6919
-                DA      $691D
-                DA      $6921
-                DA      $6925
-                DA      $6929
-                DA      $692D
-                DA      $6931
-                DA      $6935
-                DA      $6939
-                DA      $693D
-                DA      $6941
-                DA      $6945
-                DA      $6949
-                DA      $694D
-                DA      $6951
-                DA      $6955
-                DA      $6959
-                DA      $695D
-                DA      $6961
-                DA      $6965
-                DA      $6969
                 DA      $696D
                 DA      $6971
                 DA      $6975
@@ -104,6 +70,40 @@ _modFnPtrTab    ANOP
                 DA      $69D9
                 DA      $69DD
                 DA      $69E1
-                DA      $A867
-                DA      $A86B
+                DA      $69E5
+                DA      $69E9
+                DA      $69ED
+                DA      $69F1
+                DA      $69F5
+                DA      $69F9
+                DA      $69FD
+                DA      $6A01
+                DA      $6A05
+                DA      $6A09
+                DA      $6A0D
+                DA      $6A11
+                DA      $6A15
+                DA      $6A19
+                DA      $6A1D
+                DA      $6A21
+                DA      $6A25
+                DA      $6A29
+                DA      $6A2D
+                DA      $6A31
+                DA      $6A35
+                DA      $6A39
+                DA      $6A3D
+                DA      $6A41
+                DA      $6A45
+                DA      $6A49
+                DA      $6A4D
+                DA      $6A51
+                DA      $6A55
+                DA      $6A59
+                DA      $6A5D
+                DA      $6A61
+                DA      $6A65
+                DA      $6A69
+                DA      $A8EF
+                DA      $A8F3
 _modFnPtrBytes  EQU     196      ; 98 cell(s), 2 bytes of table each

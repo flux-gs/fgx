@@ -24,4 +24,4 @@
 # machine is then checked against.
 #
 # spec		file	vfstype	mntops	freq	passno
-/dev/sd0	/	ufs	rw	1	1
+/dev/sd0	/	ufs	rw,noaccesstime	1	1
