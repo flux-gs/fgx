@@ -443,6 +443,12 @@ int          *eofflagp;
  * anyway, because the day a short read becomes possible is the day its absence
  * silently truncates every transfer that hits one.
  */
+/* A read asking for this much or more takes its whole blocks straight from
+ * the device.  stdio and cat ask for st_blksize, 4 KB, so the files they read
+ * stay in the cache; the loader and a large dd(1) or tar(1) record do not need
+ * to pass through it. */
+#define UFS_DIRECTMIN   8192
+
 int
 ufs_read(vp, uio, ioflag, cred)
 struct vnode *vp;
@@ -458,6 +464,8 @@ char         *cred;
     int           n;
     int           type;
     int           error;
+    daddr_t       dblk;
+    static struct buf dbuf;
 
     ip = VTOI(vp);
     if (uio->uio_rw != UIO_READ)
@@ -487,6 +495,37 @@ char         *cred;
             return (0);
         if (diff < (off_t)n)
             n = (int)diff;
+        /* A WHOLE BLOCK OF A LARGE REQUEST GOES STRAIGHT TO THE CALLER.  The
+         * device transfer is aimed at the caller's buffer through a buf header
+         * of this function's own, so the block is neither copied nor given a
+         * cache buffer.  Only a block the cache does not hold may go this
+         * way: a resident one can be newer than the disk.  A hole has nothing
+         * to transfer and takes the ordinary path, which zeroes it.  The
+         * header is static because the transfer never sleeps; ufs_bmap, which
+         * can, is finished before the header is filled. */
+        if (on == 0 && n == FS_BLKSIZE && uio->uio_resid >= UFS_DIRECTMIN
+            && type == IFREG && uio->uio_iov->iov_len >= FS_BLKSIZE
+            && incore(vp, lbn) == 0) {
+            error = ufs_bmap(ip->i_devvp, ip->i_addr, lbn, &dblk);
+            if (error)
+                return (error);
+            if (dblk != (daddr_t)-1) {
+                dbuf.b_flags = B_READ | B_BUSY;
+                dbuf.b_vp = (struct vnode *)0;
+                dbuf.b_error = 0;
+                dbuf.b_addr = uio->uio_iov->iov_base;
+                dbuf.b_blkno = dblk;
+                dbuf.b_dev = ip->i_devvp->v_rdev;
+                (*(ip->i_devvp->v_op->vn_strategy))(&dbuf);
+                if (dbuf.b_flags & B_ERROR)
+                    return (dbuf.b_error);
+                uio->uio_iov->iov_base = &uio->uio_iov->iov_base[FS_BLKSIZE];
+                uio->uio_iov->iov_len -= FS_BLKSIZE;
+                uio->uio_resid -= FS_BLKSIZE;
+                uio->uio_offset += (off_t)FS_BLKSIZE;
+                continue;
+            }
+        }
         error = bread(vp, lbn, &bp);
         /* bread sets *bpp BEFORE it can fail (it comes from getblk, which
          * blocks rather than failing), so the buffer is ours to release on the

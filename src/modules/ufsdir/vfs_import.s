@@ -525,6 +525,55 @@ udvret_vgone    TAY                             ; park the return value; the sta
                 RTL
 
 ;------------------------------------------------------------------------------
+; incore(vp, blkno) -> 1 if resident.  8 argument bytes.
+;------------------------------------------------------------------------------
+incore          MX      %00
+                LDA     10,S
+                PHA
+                LDA     10,S
+                PHA
+                LDA     10,S
+                PHA
+                LDA     10,S
+                PHA
+                LDA     |_udVImp+VFSCORE_Incore
+                                        ; MODBANK-OK: entered from C, which left
+                                        ;   DBR on our bank -- and read HERE,
+                                        ;   before the switch below, for exactly
+                                        ;   that reason
+                TAX                             ; X = target offset in the callee
+                SEP     #$20
+                MX      %10
+                LDA     |_udVfsBank    ; MODBANK-OK: same, still before the
+                                        ;   switch
+                PHA                             ; one byte on...
+                PLB                             ; ...and straight off: DBR = the
+                                                ;   callee.  NET ZERO, which is
+                                                ;   why it can follow the copy.
+                REP     #$30
+                MX      %00
+                PHK                             ; udvret_incore is in OUR bank
+                PEA     udvret_incore-1
+                PHB                             ; target bank: DBR is the callee's
+                                                ;   now, and PHB is exactly the
+                                                ;   one byte RTL wants
+                TXA
+                DEC     A
+                PHA                             ; target - 1
+                RTL                             ; PILECALL
+udvret_incore   TAY                             ; park the return value; the stack
+                                                ;   fix needs the register
+                TSC
+                CLC
+                ADC     #8
+                TCS
+                TYA
+                PHK
+                PLB                             ; DBR ours again, recovered from
+                                                ;   PB rather than saved
+                RTL
+
+;------------------------------------------------------------------------------
 ; vfs_setspecops(vnodeops *).  4 argument bytes.
 ;------------------------------------------------------------------------------
 vfs_setspecops  MX      %00

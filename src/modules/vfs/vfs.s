@@ -278,6 +278,7 @@ vfscore_ops     DA      bread                   ; VFSCORE_Bread
                 DA      vfs_getvfsops           ; VFSCORE_Getvfsops
                 DA      vfs_setvfsops           ; VFSCORE_Setvfsops
                 DA      vattr_null              ; VFSCORE_VattrNull
+                DA      incore                  ; VFSCORE_Incore
                 ; The table and the offsets that index it must agree.  Merlin's
                 ; ERR fires on a NON-ZERO expression.
                 ;

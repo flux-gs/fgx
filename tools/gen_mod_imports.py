@@ -240,6 +240,7 @@ TABLES = {
         ('uiomove',  'VFSCORE_Uiomove',  10, 'uiomove(cp, n, uio) -> errno'),
         ('biodone',  'VFSCORE_Biodone',   4, 'biodone(bp)'),
         ('vgone',    'VFSCORE_Vgone',     4, 'vgone(vp)'),
+        ('incore',   'VFSCORE_Incore',    8, 'incore(vp, blkno) -> 1 if resident'),
         # The device-vnode ops table goes the OTHER WAY.  spec_vnops.c lives in
         # THIS module since 2026-09-05, so vfs.mod's bdevvp and checkalias --
         # which used to take &spec_vnodeops directly -- are handed it from this

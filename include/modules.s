@@ -1093,8 +1093,12 @@ VFSCORE_Setvfsops       EQU     150         ; vfs_setvfsops(type, ops) -> errno
 ; kern_fsetattr.c, fills a vattr for VOP_SETATTR, and the fill must reach every field, so it is
 ; the one here rather than a copy.  APPENDED.
 VFSCORE_VattrNull       EQU     152         ; vattr_null(vap)
+; incore(vp, blkno) -> 1 when the block is resident.  ufs_read asks before it
+; reads a block straight into the caller's buffer, which it may do only for a
+; block the cache does not hold.  APPENDED.
+VFSCORE_Incore          EQU     154         ; incore(vp, blkno) -> 1 if resident
 
-VFSCORE_COUNT           EQU     77
+VFSCORE_COUNT           EQU     78
 
 ; UFSCORE_* -- ufs.mod's exported C entry points, indexed into the table
 ; ufsprobe.mod copies out of VT_UFSCORE.  Added at UFS 1.12c.
