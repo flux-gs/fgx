@@ -253,14 +253,8 @@ _p33_setjmp_local_L8
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _p33_setjmp_local_L10
-                LDA     #0
-                BRA     _p33_setjmp_local_L11
-_p33_setjmp_local_L10
-                LDA     #1
-_p33_setjmp_local_L11
-                CMP     #0
                 BEQ     _p33_setjmp_local_L9
+_p33_setjmp_local_L10
                 LDA     #5
                 TAY
                 TSC
@@ -279,7 +273,7 @@ _p33_setjmp_local_L9
                 LDA     [_fcc_ptr]
                 TAX
                 CMP     #314
-                BEQ     _p33_setjmp_local_L12
+                BEQ     _p33_setjmp_local_L11
                 LDA     #6
                 TAY
                 TSC
@@ -290,7 +284,7 @@ _p33_setjmp_local_L9
                 STA     _fcc_fb
                 TYA
                 RTL
-_p33_setjmp_local_L12
+_p33_setjmp_local_L11
                 LDA     #42
                 TAY
                 TSC

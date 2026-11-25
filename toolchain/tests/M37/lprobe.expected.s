@@ -253,9 +253,11 @@ _lprobe_L2
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _lprobe_L4
+                CMP     _fcc_long_b_lo
+                BNE     _lprobe_L4
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _lprobe_L4
                 LDA     #1
                 STA     9,S   ; fccstk d=0 b=9
 _lprobe_L4
@@ -288,9 +290,13 @@ main_uL_probe
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_lts
-                CMP     #0
-                BEQ     _lprobe_L5
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _lprobe_L6
+                EOR     #$8000
+_lprobe_L6
+                BPL     _lprobe_L5
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
@@ -324,9 +330,12 @@ _lprobe_L5
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _lprobe_L6
+                CMP     _fcc_long_b_lo
+                BNE     _lprobe_L8
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _lprobe_L7
+_lprobe_L8
                 LDA     #1
                 TAY
                 TSC
@@ -334,7 +343,7 @@ _lprobe_L5
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_lprobe_L6
+_lprobe_L7
                 LDA     13,S   ; fccstk d=0 b=13
                 STA     _fcc_long_hi
                 LDA     11,S   ; fccstk d=0 b=11
@@ -358,7 +367,7 @@ _lprobe_L6
                 PLY
                 CMP     #0
                 BNE     *+5
-                BRL     _lprobe_L7
+                BRL     _lprobe_L9
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
@@ -377,7 +386,7 @@ _lprobe_L6
                 LDA     [_fcc_ptr]
                 TAX
                 CMP     #77
-                BEQ     _lprobe_L8
+                BEQ     _lprobe_L10
                 LDA     #2
                 TAY
                 TSC
@@ -385,7 +394,7 @@ _lprobe_L6
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_lprobe_L8
+_lprobe_L10
                 LDA     1,S   ; fccstk d=0 b=1
                 ASL
                 ASL
@@ -420,9 +429,12 @@ _lprobe_L8
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _lprobe_L9
+                CMP     _fcc_long_b_lo
+                BNE     _lprobe_L12
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _lprobe_L11
+_lprobe_L12
                 LDA     #3
                 TAY
                 TSC
@@ -430,7 +442,7 @@ _lprobe_L8
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_lprobe_L9
+_lprobe_L11
                 LDA     1,S   ; fccstk d=0 b=1
                 ASL
                 ASL
@@ -453,9 +465,15 @@ _lprobe_L9
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_les
-                CMP     #0
-                BEQ     _lprobe_L10
+                STA     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_lo
+                CMP     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_hi
+                SBC     _fcc_long_hi
+                BVC     _lprobe_L14
+                EOR     #$8000
+_lprobe_L14
+                BMI     _lprobe_L13
                 LDA     #4
                 TAY
                 TSC
@@ -463,7 +481,7 @@ _lprobe_L9
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_lprobe_L10
+_lprobe_L13
                 SEP     #$20
                 MX      %10
                 LDA     htab+2
@@ -539,7 +557,7 @@ _lprobe_L10
                 LDA:    cstore,X
                 TAX
                 CMP     #88
-                BEQ     _lprobe_L11
+                BEQ     _lprobe_L15
                 LDA     #5
                 TAY
                 TSC
@@ -547,7 +565,7 @@ _lprobe_L10
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRA     main_bandx
-_lprobe_L11
+_lprobe_L15
                 LDA     #200
                 ASL
                 ASL
@@ -571,9 +589,12 @@ _lprobe_L11
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _lprobe_L12
+                CMP     _fcc_long_b_lo
+                BNE     _lprobe_L17
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _lprobe_L16
+_lprobe_L17
                 LDA     #6
                 TAY
                 TSC
@@ -581,7 +602,7 @@ _lprobe_L11
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRA     main_bandx
-_lprobe_L12
+_lprobe_L16
                 LDA     #42
                 TAY
                 TSC
@@ -589,7 +610,7 @@ _lprobe_L12
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRA     main_bandx
-_lprobe_L7
+_lprobe_L9
                 LDA     #7
                 TAY
                 TSC

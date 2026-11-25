@@ -611,9 +611,12 @@ _addr2delem_L27
                 STX     _fcc_long_b_lo
                 LDX     #30583
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _addr2delem_L29
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _addr2delem_L28
+_addr2delem_L29
                 LDA     #58
                 TAY
                 TSC
@@ -663,9 +666,12 @@ _addr2delem_L28
                 STX     _fcc_long_b_lo
                 LDX     #30583
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _addr2delem_L29
+                CMP     _fcc_long_b_lo
+                BNE     _addr2delem_L31
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _addr2delem_L30
+_addr2delem_L31
                 LDA     #59
                 TAY
                 TSC
@@ -676,7 +682,7 @@ _addr2delem_L28
                 STA     _fcc_fb
                 TYA
                 RTL
-_addr2delem_L29
+_addr2delem_L30
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_ptr+2
                 LDA     9,S   ; fccstk d=0 b=9
@@ -691,8 +697,8 @@ _addr2delem_L29
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_b_lo
                 LDA     _fcc_ptr
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_ptr
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_hi
@@ -701,9 +707,12 @@ _addr2delem_L29
                 STX     _fcc_long_b_lo
                 LDX     #30583
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _addr2delem_L30
+                CMP     _fcc_long_b_lo
+                BNE     _addr2delem_L33
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _addr2delem_L32
+_addr2delem_L33
                 LDA     #60
                 TAY
                 TSC
@@ -714,7 +723,7 @@ _addr2delem_L29
                 STA     _fcc_fb
                 TYA
                 RTL
-_addr2delem_L30
+_addr2delem_L32
                 LDA     #2
                 ASL
                 ASL
@@ -745,9 +754,12 @@ _addr2delem_L30
                 STX     _fcc_long_b_lo
                 LDX     #30583
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _addr2delem_L31
+                CMP     _fcc_long_b_lo
+                BNE     _addr2delem_L35
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _addr2delem_L34
+_addr2delem_L35
                 LDA     #61
                 TAY
                 TSC
@@ -758,7 +770,7 @@ _addr2delem_L30
                 STA     _fcc_fb
                 TYA
                 RTL
-_addr2delem_L31
+_addr2delem_L34
                 LDA     #1
                 ASL
                 INC
@@ -796,7 +808,7 @@ _addr2delem_L31
                 LDA     [_fcc_img3]
                 TAX
                 CMP     #595
-                BEQ     _addr2delem_L32
+                BEQ     _addr2delem_L36
                 LDA     #62
                 TAY
                 TSC
@@ -807,7 +819,7 @@ _addr2delem_L31
                 STA     _fcc_fb
                 TYA
                 RTL
-_addr2delem_L32
+_addr2delem_L36
                 LDA     #1
                 ASL
                 INC
@@ -840,7 +852,7 @@ _addr2delem_L32
                 LDA     [_fcc_img3]
                 TAX
                 CMP     #592
-                BEQ     _addr2delem_L33
+                BEQ     _addr2delem_L37
                 LDA     #63
                 TAY
                 TSC
@@ -851,7 +863,7 @@ _addr2delem_L32
                 STA     _fcc_fb
                 TYA
                 RTL
-_addr2delem_L33
+_addr2delem_L37
                 LDA     #1
                 ASL
                 INC
@@ -875,7 +887,7 @@ _addr2delem_L33
                 LDA     [_fcc_img3]
                 TAX
                 CMP     #576
-                BEQ     _addr2delem_L34
+                BEQ     _addr2delem_L38
                 LDA     #64
                 TAY
                 TSC
@@ -886,7 +898,7 @@ _addr2delem_L33
                 STA     _fcc_fb
                 TYA
                 RTL
-_addr2delem_L34
+_addr2delem_L38
                 LDA     #2
                 ASL
                 ASL
@@ -930,7 +942,7 @@ _addr2delem_L34
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _addr2delem_L35
+                BEQ     _addr2delem_L39
                 LDA     #65
                 TAY
                 TSC
@@ -941,7 +953,7 @@ _addr2delem_L34
                 STA     _fcc_fb
                 TYA
                 RTL
-_addr2delem_L35
+_addr2delem_L39
                 LDA     #2
                 ASL
                 ASL
@@ -1006,9 +1018,12 @@ _addr2delem_L35
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _addr2delem_L36
+                CMP     _fcc_long_b_lo
+                BNE     _addr2delem_L41
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _addr2delem_L40
+_addr2delem_L41
                 LDA     #66
                 TAY
                 TSC
@@ -1019,7 +1034,7 @@ _addr2delem_L35
                 STA     _fcc_fb
                 TYA
                 RTL
-_addr2delem_L36
+_addr2delem_L40
                 LDA     #42
                 TAY
                 TSC

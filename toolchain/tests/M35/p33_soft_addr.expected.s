@@ -1064,9 +1064,12 @@ _p33_soft_addr_L18
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _p33_soft_addr_L20
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _p33_soft_addr_L19
+_p33_soft_addr_L20
                 LDA     #2
                 TAY
                 TSC
@@ -1084,7 +1087,7 @@ _p33_soft_addr_L19
                 PLY
                 TAX
                 CMP     #18
-                BEQ     _p33_soft_addr_L20
+                BEQ     _p33_soft_addr_L21
                 LDA     #3
                 TAY
                 TSC
@@ -1095,14 +1098,14 @@ _p33_soft_addr_L19
                 STA     _fcc_fb
                 TYA
                 RTL
-_p33_soft_addr_L20
+_p33_soft_addr_L21
                 LDA     #2
                 PHA
                 FGX2_FARCALL crosspath
                 PLY
                 TAX
                 CMP     #9
-                BEQ     _p33_soft_addr_L21
+                BEQ     _p33_soft_addr_L22
                 LDA     #4
                 TAY
                 TSC
@@ -1113,7 +1116,7 @@ _p33_soft_addr_L20
                 STA     _fcc_fb
                 TYA
                 RTL
-_p33_soft_addr_L21
+_p33_soft_addr_L22
                 LDA     #42
                 TAY
                 TSC

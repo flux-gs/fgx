@@ -103,9 +103,12 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _longfield_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _longfield_L0
+_longfield_L1
                 LDA     #1
                 TAY
                 TSC
@@ -143,9 +146,12 @@ _longfield_L0
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _longfield_L1
+                CMP     _fcc_long_b_lo
+                BNE     _longfield_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _longfield_L2
+_longfield_L3
                 LDA     #2
                 TAY
                 TSC
@@ -156,7 +162,7 @@ _longfield_L0
                 STA     _fcc_fb
                 TYA
                 RTL
-_longfield_L1
+_longfield_L2
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
@@ -175,9 +181,12 @@ _longfield_L1
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _longfield_L2
+                CMP     _fcc_long_b_lo
+                BNE     _longfield_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _longfield_L4
+_longfield_L5
                 LDA     #3
                 TAY
                 TSC
@@ -188,12 +197,12 @@ _longfield_L1
                 STA     _fcc_fb
                 TYA
                 RTL
-_longfield_L2
+_longfield_L4
                 LDA     #7
                 STA     g+12
                 TAX
                 CMP     #7
-                BEQ     _longfield_L3
+                BEQ     _longfield_L6
                 LDA     #4
                 TAY
                 TSC
@@ -204,7 +213,7 @@ _longfield_L2
                 STA     _fcc_fb
                 TYA
                 RTL
-_longfield_L3
+_longfield_L6
                 LDA     g+10
                 STA     _fcc_long_hi
                 LDA     g+8
@@ -212,9 +221,12 @@ _longfield_L3
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _longfield_L4
+                CMP     _fcc_long_b_lo
+                BNE     _longfield_L8
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _longfield_L7
+_longfield_L8
                 LDA     #5
                 TAY
                 TSC
@@ -225,7 +237,7 @@ _longfield_L3
                 STA     _fcc_fb
                 TYA
                 RTL
-_longfield_L4
+_longfield_L7
                 LDA     gt+2
                 STA     _fcc_long_hi
                 LDA     gt+0
@@ -233,14 +245,16 @@ _longfield_L4
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BNE     _longfield_L6
+                CMP     _fcc_long_b_lo
+                BNE     _longfield_L10
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _longfield_L10
                 LDA     gt+4
                 TAX
                 CMP     #5
-                BEQ     _longfield_L5
-_longfield_L6
+                BEQ     _longfield_L9
+_longfield_L10
                 LDA     #6
                 TAY
                 TSC
@@ -251,7 +265,7 @@ _longfield_L6
                 STA     _fcc_fb
                 TYA
                 RTL
-_longfield_L5
+_longfield_L9
                 LDA     #1
                 ASL
                 INC
@@ -274,9 +288,11 @@ _longfield_L5
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BNE     _longfield_L8
+                CMP     _fcc_long_b_lo
+                BNE     _longfield_L12
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _longfield_L12
                 LDA     #1
                 ASL
                 INC
@@ -295,8 +311,8 @@ _longfield_L5
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #4
-                BEQ     _longfield_L7
-_longfield_L8
+                BEQ     _longfield_L11
+_longfield_L12
                 LDA     #7
                 TAY
                 TSC
@@ -307,7 +323,7 @@ _longfield_L8
                 STA     _fcc_fb
                 TYA
                 RTL
-_longfield_L7
+_longfield_L11
                 LDA     #0
                 ASL
                 CLC
@@ -331,9 +347,11 @@ _longfield_L7
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BNE     _longfield_L10
+                CMP     _fcc_long_b_lo
+                BNE     _longfield_L14
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _longfield_L14
                 LDA     #0
                 ASL
                 CLC
@@ -353,8 +371,8 @@ _longfield_L7
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #2
-                BEQ     _longfield_L9
-_longfield_L10
+                BEQ     _longfield_L13
+_longfield_L14
                 LDA     #8
                 TAY
                 TSC
@@ -365,7 +383,7 @@ _longfield_L10
                 STA     _fcc_fb
                 TYA
                 RTL
-_longfield_L9
+_longfield_L13
                 LDA     #42
                 TAY
                 TSC

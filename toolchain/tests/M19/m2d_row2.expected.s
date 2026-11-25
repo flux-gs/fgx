@@ -401,21 +401,14 @@ _m2d_row2_L6
                 MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _m2d_row2_L8
+                BNE     _m2d_row2_L7
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _m2d_row2_L8
-                LDA     #1
-                BRA     _m2d_row2_L9
-_m2d_row2_L8
-                LDA     #0
-_m2d_row2_L9
-                CMP     #0
-                BEQ     _m2d_row2_L7
+                BNE     _m2d_row2_L7
                 LDA     _fcc_img0
                 TAX
                 CLC

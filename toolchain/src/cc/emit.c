@@ -5856,6 +5856,129 @@ emit_cmp_zero_branch(TokKind op, int label, int want_true)
 }
 
 
+/* emit_cmp_branch FOR A long: the comparison subtracts both words and the
+ * branch reads the flags, where emit_cmp_lt and its three siblings call a
+ * runtime routine for a 0 or 1 that the caller then tests.
+ *
+ * It is handed to emit_scalar_binop or emit_long_binop_const as their `fn',
+ * so the operands arrive converted and placed as every long operation's do:
+ * A and _fcc_long_hi hold the left one, _fcc_long_b_lo/_hi the right.  The
+ * operator, the label and the sense are set first with
+ * emit_long_cmp_branch_set, since `fn' takes no arguments.
+ *
+ * `CMP' of the low words leaves the carry a `SEC / SBC' would, and the `SBC'
+ * of the high words finishes the 32-bit subtraction: its carry is the
+ * unsigned order and its N and V the signed one, corrected as emit_cmp_branch
+ * corrects a 16-bit difference.  `>' and `<=' subtract the other way round,
+ * for emit_cmp_branch's reason. */
+static TokKind g_lcb_op;
+static int     g_lcb_label, g_lcb_true;
+
+void
+emit_long_cmp_branch_set(TokKind op, int label, int want_true)
+{
+    g_lcb_op    = op;
+    g_lcb_label = label;
+    g_lcb_true  = want_true;
+}
+
+void
+emit_long_cmp_branch(void)
+{
+    TokKind op = g_lcb_op;
+    int cc, lab;
+
+    if (g_expr_type != LT_LONG)
+        die(0, 0, "internal: a long compare-and-branch reached an operation "
+                  "that is not long");
+    if (op == TOK_EQEQ || op == TOK_NE) {
+        if ((op == TOK_EQEQ) == (g_lcb_true != 0)) {    /* taken when equal */
+            lab = new_label();
+            ir_emitf("                CMP     _fcc_long_b_lo\n");
+            emit_bcond(IRC_BNE, lab, 0);
+            ir_emitf("                LDA     _fcc_long_hi\n");
+            ir_emitf("                CMP     _fcc_long_b_hi\n");
+            emit_bcond(IRC_BEQ, g_lcb_label, 1);
+            emit_label(lab);
+        } else {                                        /* taken when not */
+            ir_emitf("                CMP     _fcc_long_b_lo\n");
+            emit_bcond(IRC_BNE, g_lcb_label, 1);
+            ir_emitf("                LDA     _fcc_long_hi\n");
+            ir_emitf("                CMP     _fcc_long_b_hi\n");
+            emit_bcond(IRC_BNE, g_lcb_label, 1);
+        }
+        g_expr_type = LT_INT;
+        return;
+    }
+    if (op == TOK_GT || op == TOK_LE) {
+        ir_emitf("                STA     _fcc_long_gts_tmp_lo\n");
+        ir_emitf("                LDA     _fcc_long_b_lo\n");
+        ir_emitf("                CMP     _fcc_long_gts_tmp_lo\n");
+        ir_emitf("                LDA     _fcc_long_b_hi\n");
+        ir_emitf("                SBC     _fcc_long_hi\n");
+        op = (op == TOK_GT) ? TOK_LT : TOK_GE;
+    } else {
+        ir_emitf("                CMP     _fcc_long_b_lo\n");
+        ir_emitf("                LDA     _fcc_long_hi\n");
+        ir_emitf("                SBC     _fcc_long_b_hi\n");
+    }
+    if (g_binop_unsigned) {
+        cc = (op == TOK_LT) ? IRC_BCC : IRC_BCS;
+    } else {
+        lab = new_label();
+        emit_bcond(IRC_BVC, lab, 0);
+        ir_emitf("                EOR     #$8000\n");
+        emit_label(lab);
+        cc = (op == TOK_LT) ? IRC_BMI : IRC_BPL;
+    }
+    if (!g_lcb_true) cc ^= 1;
+    emit_bcond(cc, g_lcb_label, 1);
+    g_expr_type = LT_INT;
+}
+
+/* The same for two pointers in registers k1 and k2.  The whole address is
+ * compared, bank and offset, since one object may span banks; the bank is a
+ * byte, compared as one because the byte above it is padding. */
+void
+emit_ptr_cmp_branch(int k1, int k2, TokKind op, int label, int want_true)
+{
+    int cc, lab, t;
+
+    if (op == TOK_GT || op == TOK_LE) {
+        t = k1; k1 = k2; k2 = t;
+        op = (op == TOK_GT) ? TOK_LT : TOK_GE;
+    }
+    ir_record_raw(IR_LDA_CELL, 0, 0, (void *)cellp(fpr_name(k1)));
+    ir_emitf("                CMP     %s\n", fpr_name(k2));
+    if (op == TOK_EQEQ || op == TOK_NE) {
+        if ((op == TOK_EQEQ) == (want_true != 0)) {
+            lab = new_label();
+            emit_bcond(IRC_BNE, lab, 0);
+            emit_m8();
+            ir_record_raw(IR_LDA_CELL, 0, 0, (void *)cellp2(fpr_name(k1)));
+            ir_emitf("                CMP     %s+2\n", fpr_name(k2));
+            emit_m16();
+            emit_bcond(IRC_BEQ, label, 1);
+            emit_label(lab);
+        } else {
+            emit_bcond(IRC_BNE, label, 1);
+            emit_m8();
+            ir_record_raw(IR_LDA_CELL, 0, 0, (void *)cellp2(fpr_name(k1)));
+            ir_emitf("                CMP     %s+2\n", fpr_name(k2));
+            emit_m16();
+            emit_bcond(IRC_BNE, label, 1);
+        }
+        return;
+    }
+    emit_m8();
+    ir_record_raw(IR_LDA_CELL, 0, 0, (void *)cellp2(fpr_name(k1)));
+    ir_emitf("                SBC     %s+2\n", fpr_name(k2));
+    emit_m16();
+    cc = (op == TOK_LT) ? IRC_BCC : IRC_BCS;
+    if (!want_true) cc ^= 1;
+    emit_bcond(cc, label, 1);
+}
+
 void emit_cmp_lt(void) {
     if (g_expr_type == LT_LLONG) { emit_ll_cmp("BMI"); return; }
     if (g_expr_type == LT_DOUBLE) { emit_d_cmp("BMI"); return; }

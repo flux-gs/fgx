@@ -160,23 +160,15 @@ main_stkok        TCS
                 MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _m2d_row_L3
+                BNE     _m2d_row_L2
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _m2d_row_L3
-                LDA     #1
-                BRA     _m2d_row_L4
-_m2d_row_L3
-                LDA     #0
-_m2d_row_L4
-                CMP     #0
-                BEQ     _m2d_row_L2
+                BNE     _m2d_row_L2
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #1
                 STA     5,S   ; fccstk d=0 b=5
@@ -222,21 +214,14 @@ _m2d_row_L2
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _m2d_row_L6
+                BNE     _m2d_row_L3
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _m2d_row_L6
-                LDA     #1
-                BRA     _m2d_row_L7
-_m2d_row_L6
-                LDA     #0
-_m2d_row_L7
-                CMP     #0
-                BEQ     _m2d_row_L5
+                BNE     _m2d_row_L3
                 SEP     #$20
                 MX      %10
                 LDA     ph+2
@@ -285,26 +270,19 @@ _m2d_row_L7
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _m2d_row_L8
+                BNE     _m2d_row_L3
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _m2d_row_L8
-                LDA     #1
-                BRA     _m2d_row_L9
-_m2d_row_L8
-                LDA     #0
-_m2d_row_L9
-                CMP     #0
-                BEQ     _m2d_row_L5
+                BNE     _m2d_row_L3
                 LDA     5,S   ; fccstk d=0 b=5
                 CLC
                 ADC     #2
                 STA     5,S   ; fccstk d=0 b=5
-_m2d_row_L5
+_m2d_row_L3
                 SEP     #$20
                 MX      %10
                 LDA     pf+2
@@ -342,26 +320,19 @@ _m2d_row_L5
                 MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _m2d_row_L11
+                BNE     _m2d_row_L4
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _m2d_row_L11
-                LDA     #1
-                BRA     _m2d_row_L12
-_m2d_row_L11
-                LDA     #0
-_m2d_row_L12
-                CMP     #0
-                BEQ     _m2d_row_L10
+                BNE     _m2d_row_L4
                 LDA     5,S   ; fccstk d=0 b=5
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
-_m2d_row_L10
+_m2d_row_L4
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_tmp_b
                 ASL
@@ -430,26 +401,19 @@ _m2d_row_L10
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _m2d_row_L14
+                BNE     _m2d_row_L5
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _m2d_row_L14
-                LDA     #1
-                BRA     _m2d_row_L15
-_m2d_row_L14
-                LDA     #0
-_m2d_row_L15
-                CMP     #0
-                BEQ     _m2d_row_L13
+                BNE     _m2d_row_L5
                 LDA     5,S   ; fccstk d=0 b=5
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
-_m2d_row_L13
+_m2d_row_L5
                 SEP     #$20
                 MX      %10
                 LDA     pfa+2
@@ -517,26 +481,19 @@ _m2d_row_L13
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _m2d_row_L17
+                BNE     _m2d_row_L6
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _m2d_row_L17
-                LDA     #1
-                BRA     _m2d_row_L18
-_m2d_row_L17
-                LDA     #0
-_m2d_row_L18
-                CMP     #0
-                BEQ     _m2d_row_L16
+                BNE     _m2d_row_L6
                 LDA     5,S   ; fccstk d=0 b=5
                 CLC
                 ADC     #16
                 STA     5,S   ; fccstk d=0 b=5
-_m2d_row_L16
+_m2d_row_L6
                 LDA     1,S   ; fccstk d=0 b=1
                 STA     _fcc_tmp_b
                 ASL
@@ -578,13 +535,13 @@ _m2d_row_L16
                 AND     #$00FF
                 TAX
                 CMP     #113
-                BNE     _m2d_row_L19
+                BNE     _m2d_row_L7
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #32
                 STA     5,S   ; fccstk d=0 b=5
-_m2d_row_L19
+_m2d_row_L7
                 SEP     #$20
                 MX      %10
                 LDA     ps4+2
@@ -622,27 +579,20 @@ _m2d_row_L19
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _m2d_row_L21
+                BNE     _m2d_row_L8
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _m2d_row_L21
-                LDA     #1
-                BRA     _m2d_row_L22
-_m2d_row_L21
-                LDA     #0
-_m2d_row_L22
-                CMP     #0
-                BEQ     _m2d_row_L20
+                BNE     _m2d_row_L8
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #64
                 STA     5,S   ; fccstk d=0 b=5
-_m2d_row_L20
+_m2d_row_L8
                 LDA     #6
                 CLC
                 ADC     #F+2
@@ -726,17 +676,17 @@ _m2d_row_L20
                 PLY
                 TAX
                 CMP     #3
-                BNE     _m2d_row_L23
+                BNE     _m2d_row_L9
                 LDA     #6
                 TAX
                 CMP     #6
-                BNE     _m2d_row_L23
+                BNE     _m2d_row_L9
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #128
                 STA     5,S   ; fccstk d=0 b=5
-_m2d_row_L23
+_m2d_row_L9
                 LDA     5,S   ; fccstk d=0 b=5
                 TAY
                 TSC

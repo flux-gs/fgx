@@ -182,21 +182,14 @@ _memops_L2
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _memops_L6
+                BNE     _memops_L5
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _memops_L6
-                LDA     #1
-                BRA     _memops_L7
-_memops_L6
-                LDA     #0
-_memops_L7
-                CMP     #0
-                BEQ     _memops_L5
+                BNE     _memops_L5
                 LDA     _fcc_img17
                 TAX
                 CLC

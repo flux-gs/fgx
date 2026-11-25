@@ -77,9 +77,11 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #65535
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _uconv_compound_L0
+                CMP     _fcc_long_b_lo
+                BNE     _uconv_compound_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _uconv_compound_L0
                 LDA     _fcc_img0
                 CLC
                 ADC     #1
@@ -125,9 +127,11 @@ _uconv_compound_L0
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _uconv_compound_L1
+                CMP     _fcc_long_b_lo
+                BNE     _uconv_compound_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _uconv_compound_L1
                 LDA     _fcc_img0
                 TAX
                 CLC
@@ -175,9 +179,11 @@ _uconv_compound_L1
                 STX     _fcc_long_b_lo
                 LDX     #65535
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _uconv_compound_L2
+                CMP     _fcc_long_b_lo
+                BNE     _uconv_compound_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _uconv_compound_L2
                 LDA     _fcc_img0
                 TAX
                 CLC
@@ -235,9 +241,11 @@ _uconv_compound_L2
                 STX     _fcc_long_b_lo
                 LDX     #65535
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _uconv_compound_L3
+                CMP     _fcc_long_b_lo
+                BNE     _uconv_compound_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _uconv_compound_L3
                 LDA     _fcc_img0
                 CLC
                 ADC     #8
@@ -283,9 +291,11 @@ _uconv_compound_L3
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _uconv_compound_L4
+                CMP     _fcc_long_b_lo
+                BNE     _uconv_compound_L4
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _uconv_compound_L4
                 LDA     _fcc_img0
                 CLC
                 ADC     #16
@@ -331,9 +341,11 @@ _uconv_compound_L4
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _uconv_compound_L5
+                CMP     _fcc_long_b_lo
+                BNE     _uconv_compound_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _uconv_compound_L5
                 LDA     _fcc_img0
                 CLC
                 ADC     #32
@@ -379,9 +391,11 @@ _uconv_compound_L5
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _uconv_compound_L6
+                CMP     _fcc_long_b_lo
+                BNE     _uconv_compound_L6
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _uconv_compound_L6
                 LDA     _fcc_img0
                 TAX
                 CLC
@@ -429,9 +443,11 @@ _uconv_compound_L6
                 STX     _fcc_long_b_lo
                 LDX     #65535
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _uconv_compound_L7
+                CMP     _fcc_long_b_lo
+                BNE     _uconv_compound_L7
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _uconv_compound_L7
                 LDA     _fcc_img0
                 TAX
                 CLC

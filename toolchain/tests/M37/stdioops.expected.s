@@ -70,14 +70,8 @@ main_stkok        TCS
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _stdioops_L1
-                LDA     #0
-                BRA     _stdioops_L2
-_stdioops_L1
-                LDA     #1
-_stdioops_L2
-                CMP     #0
                 BEQ     _stdioops_L0
+_stdioops_L1
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
@@ -104,13 +98,13 @@ _stdioops_L0
                 PLY
                 PLY
                 CMP     #0
-                BMI     _stdioops_L3
+                BMI     _stdioops_L2
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
-_stdioops_L3
+_stdioops_L2
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -122,13 +116,13 @@ _stdioops_L3
                 PLY
                 TAX
                 CMP     #88
-                BNE     _stdioops_L4
+                BNE     _stdioops_L3
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
-_stdioops_L4
+_stdioops_L3
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -175,22 +169,16 @@ _stdioops_L4
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _stdioops_L6
+                BNE     _stdioops_L5
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _stdioops_L6
-                LDA     #0
-                BRA     _stdioops_L7
-_stdioops_L6
-                LDA     #1
-_stdioops_L7
-                CMP     #0
                 BNE     *+5
-                BRL     _stdioops_L5
+                BRL     _stdioops_L4
+_stdioops_L5
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -220,21 +208,15 @@ _stdioops_L7
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _stdioops_L8
+                BNE     _stdioops_L6
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _stdioops_L8
-                LDA     #0
-                BRA     _stdioops_L9
-_stdioops_L8
-                LDA     #1
-_stdioops_L9
-                CMP     #0
-                BEQ     _stdioops_L5
+                BEQ     _stdioops_L4
+_stdioops_L6
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -253,7 +235,7 @@ _stdioops_L9
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 CMP     #104
-                BNE     _stdioops_L5
+                BNE     _stdioops_L4
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -272,28 +254,28 @@ _stdioops_L9
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 CMP     #10
-                BNE     _stdioops_L5
+                BNE     _stdioops_L4
                 LDA     5,S   ; fccstk d=0 b=5
                 CLC
                 ADC     #5
                 STA     5,S   ; fccstk d=0 b=5
-_stdioops_L5
+_stdioops_L4
                 LDY     #14
                 LDA     [_fcc_img16],Y
                 AND     #$00FF
                 TAX
                 SEC
                 SBC     #3
-                BVC     _stdioops_L11
+                BVC     _stdioops_L8
                 EOR     #$8000
-_stdioops_L11
-                BMI     _stdioops_L10
+_stdioops_L8
+                BMI     _stdioops_L7
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
-_stdioops_L10
+_stdioops_L7
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -302,13 +284,13 @@ _stdioops_L10
                 PLY
                 TAX
                 CMP     #88
-                BNE     _stdioops_L12
+                BNE     _stdioops_L9
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
-_stdioops_L12
+_stdioops_L9
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -316,7 +298,7 @@ _stdioops_L12
                 PLY
                 PLY
                 CMP     #$FFFF
-                BNE     _stdioops_L13
+                BNE     _stdioops_L10
                 LDY     #12
                 LDA     [_fcc_img16],Y
                 AND     #16
@@ -326,13 +308,13 @@ _stdioops_L12
                 TXA
                 JSR     _fcc_ne16
                 CMP     #0
-                BEQ     _stdioops_L13
+                BEQ     _stdioops_L10
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
-_stdioops_L13
+_stdioops_L10
                 LDA     #0
                 PHA
                 LDA     #1
@@ -353,7 +335,7 @@ _stdioops_L13
                 TCS
                 TYA
                 CMP     #0
-                BNE     _stdioops_L14
+                BNE     _stdioops_L11
                 LDY     #12
                 LDA     [_fcc_img16],Y
                 AND     #16
@@ -363,7 +345,7 @@ _stdioops_L13
                 TXA
                 JSR     _fcc_ne16
                 CMP     #0
-                BNE     _stdioops_L14
+                BNE     _stdioops_L11
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -372,7 +354,7 @@ _stdioops_L13
                 PLY
                 TAX
                 CMP     #101
-                BNE     _stdioops_L14
+                BNE     _stdioops_L11
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -383,15 +365,17 @@ _stdioops_L13
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _stdioops_L14
+                CMP     _fcc_long_b_lo
+                BNE     _stdioops_L11
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _stdioops_L11
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
-_stdioops_L14
+_stdioops_L11
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -512,13 +496,13 @@ _stdioops_L14
                 STA     7,S   ; fccstk d=0 b=7
                 TAX
                 CMP     #2
-                BNE     _stdioops_L15
+                BNE     _stdioops_L12
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
-_stdioops_L15
+_stdioops_L12
                 SEP     #$20
                 MX      %10
                 PHB
@@ -551,27 +535,20 @@ _stdioops_L15
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _stdioops_L17
+                BNE     _stdioops_L13
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _stdioops_L17
-                LDA     #1
-                BRA     _stdioops_L18
-_stdioops_L17
-                LDA     #0
-_stdioops_L18
-                CMP     #0
-                BEQ     _stdioops_L16
+                BNE     _stdioops_L13
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
-_stdioops_L16
+_stdioops_L13
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16

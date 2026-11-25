@@ -59,9 +59,13 @@ _for_long_init_L0
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_lts
-                CMP     #0
-                BEQ     _for_long_init_L2
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _for_long_init_L3
+                EOR     #$8000
+_for_long_init_L3
+                BPL     _for_long_init_L2
                 LDA     _fcc_img18
                 CLC
                 ADC     #7

@@ -124,9 +124,11 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #3
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _widestmt_L0
+                CMP     _fcc_long_b_lo
+                BNE     _widestmt_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _widestmt_L0
                 LDA     _fcc_img0
                 CLC
                 ADC     #7
@@ -229,9 +231,11 @@ _widestmt_L0
                 STX     _fcc_long_b_lo
                 LDX     #3
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _widestmt_L1
+                CMP     _fcc_long_b_lo
+                BNE     _widestmt_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _widestmt_L1
                 LDA     _fcc_img0
                 TAX
                 CLC
@@ -269,9 +273,11 @@ _widestmt_L1
                 STX     _fcc_long_b_lo
                 LDX     #4
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _widestmt_L2
+                CMP     _fcc_long_b_lo
+                BNE     _widestmt_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _widestmt_L2
                 LDA     _fcc_img0
                 CLC
                 ADC     #7
@@ -306,21 +312,14 @@ _widestmt_L2
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _widestmt_L4
+                BNE     _widestmt_L3
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _widestmt_L4
-                LDA     #1
-                BRA     _widestmt_L5
-_widestmt_L4
-                LDA     #0
-_widestmt_L5
-                CMP     #0
-                BEQ     _widestmt_L3
+                BNE     _widestmt_L3
                 LDA     1,S   ; fccstk d=0 b=1
                 STA     _fcc_ptr
                 LDA     3,S   ; fccstk d=0 b=3
@@ -333,9 +332,11 @@ _widestmt_L5
                 STX     _fcc_long_b_lo
                 LDX     #7
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _widestmt_L3
+                CMP     _fcc_long_b_lo
+                BNE     _widestmt_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _widestmt_L3
                 LDA     _fcc_img0
                 CLC
                 ADC     #7
@@ -406,13 +407,13 @@ _widestmt_L3
                 AND     #$00FF
                 TAX
                 CMP     #90
-                BNE     _widestmt_L6
+                BNE     _widestmt_L4
                 LDA     _fcc_img0
                 TAX
                 CLC
                 ADC     #7
                 STA     _fcc_img0
-_widestmt_L6
+_widestmt_L4
                 LDA     #$FFFF
                 JSR     _fcc_long_from_int
                 STA     _fcc_long_b_lo
@@ -444,15 +445,17 @@ _widestmt_L6
                 STX     _fcc_long_b_lo
                 LDX     #7
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _widestmt_L7
+                CMP     _fcc_long_b_lo
+                BNE     _widestmt_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _widestmt_L5
                 LDA     _fcc_img0
                 TAX
                 CLC
                 ADC     #7
                 STA     _fcc_img0
-_widestmt_L7
+_widestmt_L5
                 LDA     _fcc_img0
                 TAY
                 TSC

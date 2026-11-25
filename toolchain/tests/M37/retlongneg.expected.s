@@ -108,9 +108,12 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #65535
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _retlongneg_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _retlongneg_L1
+_retlongneg_L2
                 LDA     #1
                 TAY
                 TSC
@@ -130,9 +133,13 @@ _retlongneg_L1
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ges
-                CMP     #0
-                BEQ     _retlongneg_L2
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _retlongneg_L4
+                EOR     #$8000
+_retlongneg_L4
+                BMI     _retlongneg_L3
                 LDA     #2
                 TAY
                 TSC
@@ -143,7 +150,7 @@ _retlongneg_L1
                 STA     _fcc_fb
                 TYA
                 RTL
-_retlongneg_L2
+_retlongneg_L3
                 LDA     #0
                 PHA
                 FGX2_FARCALL retneg
@@ -152,9 +159,12 @@ _retlongneg_L2
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _retlongneg_L3
+                CMP     _fcc_long_b_lo
+                BNE     _retlongneg_L6
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _retlongneg_L5
+_retlongneg_L6
                 LDA     #3
                 TAY
                 TSC
@@ -165,15 +175,18 @@ _retlongneg_L2
                 STA     _fcc_fb
                 TYA
                 RTL
-_retlongneg_L3
+_retlongneg_L5
                 FGX2_FARCALL retbig
                 LDX     #34464
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _retlongneg_L4
+                CMP     _fcc_long_b_lo
+                BNE     _retlongneg_L8
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _retlongneg_L7
+_retlongneg_L8
                 LDA     #4
                 TAY
                 TSC
@@ -184,7 +197,7 @@ _retlongneg_L3
                 STA     _fcc_fb
                 TYA
                 RTL
-_retlongneg_L4
+_retlongneg_L7
                 LDA     #42
                 TAY
                 TSC

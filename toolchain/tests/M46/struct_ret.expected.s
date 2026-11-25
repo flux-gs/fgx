@@ -715,9 +715,12 @@ _struct_ret_L9
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _struct_ret_L12
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _struct_ret_L10
+_struct_ret_L12
 _struct_ret_L11
                 LDA     #2
                 TAY
@@ -732,11 +735,11 @@ _struct_ret_L11
 _struct_ret_L10
                 SEP     #$20
                 MX      %10
-                LDA     _struct_ret_FA12+2
+                LDA     _struct_ret_FA13+2
                 STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
-                LDA     _struct_ret_FA12
+                LDA     _struct_ret_FA13
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     11,S   ; fccstk d=0 b=11
@@ -766,7 +769,7 @@ _struct_ret_L10
                 LDA     11,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _struct_ret_L15-1
+                PEA     _struct_ret_L16-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -777,7 +780,7 @@ _struct_ret_L10
                 DEC
                 PHA
                 RTL
-_struct_ret_L15
+_struct_ret_L16
                 TAY
                 TSC
                 CLC
@@ -791,7 +794,7 @@ _struct_ret_L15
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #6
-                BNE     _struct_ret_L14
+                BNE     _struct_ret_L15
                 LDA     #8
                 PHA
                 LDA     #7
@@ -813,7 +816,7 @@ _struct_ret_L15
                 LDA     17,S   ; fccstk d=8 b=9
                 STA     _fcc_fpr0
                 PHK
-                PEA     _struct_ret_L16-1
+                PEA     _struct_ret_L17-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -824,7 +827,7 @@ _struct_ret_L15
                 DEC
                 PHA
                 RTL
-_struct_ret_L16
+_struct_ret_L17
                 PLY
                 PLY
                 PLY
@@ -832,8 +835,8 @@ _struct_ret_L16
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #7
-                BEQ     _struct_ret_L13
-_struct_ret_L14
+                BEQ     _struct_ret_L14
+_struct_ret_L15
                 LDA     #3
                 TAY
                 TSC
@@ -844,7 +847,7 @@ _struct_ret_L14
                 STA     _fcc_fb
                 TYA
                 RTL
-_struct_ret_L13
+_struct_ret_L14
                 LDA     #4
                 PHA
                 SEP     #$20
@@ -866,7 +869,7 @@ _struct_ret_L13
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #10
-                BEQ     _struct_ret_L17
+                BEQ     _struct_ret_L18
                 LDA     #4
                 TAY
                 TSC
@@ -877,7 +880,7 @@ _struct_ret_L13
                 STA     _fcc_fb
                 TYA
                 RTL
-_struct_ret_L17
+_struct_ret_L18
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -925,12 +928,12 @@ _struct_ret_L17
                 STA     _fcc_fpr0+2
                 TYA
                 LDY     #6
-_struct_ret_L18
+_struct_ret_L19
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _struct_ret_L18
+                BPL     _struct_ret_L19
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -967,7 +970,7 @@ _struct_ret_L18
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #14
-                BNE     _struct_ret_L20
+                BNE     _struct_ret_L21
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -993,12 +996,12 @@ _struct_ret_L18
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDY     #6
-_struct_ret_L21
+_struct_ret_L22
                 LDA     [_fcc_fpr0],Y
                 STA     [_fcc_fpr1],Y
                 DEY
                 DEY
-                BPL     _struct_ret_L21
+                BPL     _struct_ret_L22
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -1021,8 +1024,8 @@ _struct_ret_L21
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #13
-                BEQ     _struct_ret_L19
-_struct_ret_L20
+                BEQ     _struct_ret_L20
+_struct_ret_L21
                 LDA     #5
                 TAY
                 TSC
@@ -1033,7 +1036,7 @@ _struct_ret_L20
                 STA     _fcc_fb
                 TYA
                 RTL
-_struct_ret_L19
+_struct_ret_L20
                 SEP     #$20
                 MX      %10
                 PHB
@@ -1077,20 +1080,20 @@ _struct_ret_L19
                 STA     _fcc_fpr0+2
                 TYA
                 LDY     #6
-_struct_ret_L22
+_struct_ret_L23
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _struct_ret_L22
+                BPL     _struct_ret_L23
                 FGX2_FARCALL blk
                 TAX
                 CMP     #4
-                BNE     _struct_ret_L24
+                BNE     _struct_ret_L25
                 LDA     gq+2
                 TAX
                 CMP     #6
-                BNE     _struct_ret_L24
+                BNE     _struct_ret_L25
                 LDA     #7
                 PHA
                 SEP     #$20
@@ -1116,8 +1119,8 @@ _struct_ret_L22
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #7
-                BEQ     _struct_ret_L23
-_struct_ret_L24
+                BEQ     _struct_ret_L24
+_struct_ret_L25
                 LDA     #6
                 TAY
                 TSC
@@ -1128,7 +1131,7 @@ _struct_ret_L24
                 STA     _fcc_fb
                 TYA
                 RTL
-_struct_ret_L23
+_struct_ret_L24
                 LDA     #12
                 PHA
                 LDA     #30
@@ -1287,12 +1290,12 @@ late_stkok        TCS
                 FIN
                 STA     _fcc_fpr1
                 LDY     #6
-_struct_ret_L25
+_struct_ret_L26
                 LDA     [_fcc_fpr0],Y
                 STA     [_fcc_fpr1],Y
                 DEY
                 DEY
-                BPL     _struct_ret_L25
+                BPL     _struct_ret_L26
                 LDA     _fcc_fpr1
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr1+2
@@ -1373,12 +1376,12 @@ late2_stkok        TCS
                 FIN
                 STA     _fcc_fpr1
                 LDY     #6
-_struct_ret_L26
+_struct_ret_L27
                 LDA     [_fcc_fpr0],Y
                 STA     [_fcc_fpr1],Y
                 DEY
                 DEY
-                BPL     _struct_ret_L26
+                BPL     _struct_ret_L27
                 LDA     _fcc_fpr1
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr1+2

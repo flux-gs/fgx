@@ -447,9 +447,12 @@ _mul_const_left_L13
                 STX     _fcc_long_b_lo
                 LDX     #6
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _mul_const_left_L15
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _mul_const_left_L14
+_mul_const_left_L15
                 LDA     #15
                 TAY
                 TSC
@@ -474,9 +477,12 @@ _mul_const_left_L14
                 STX     _fcc_long_b_lo
                 LDX     #12
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _mul_const_left_L15
+                CMP     _fcc_long_b_lo
+                BNE     _mul_const_left_L17
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _mul_const_left_L16
+_mul_const_left_L17
                 LDA     #16
                 TAY
                 TSC
@@ -487,7 +493,7 @@ _mul_const_left_L14
                 STA     _fcc_fb
                 TYA
                 RTL
-_mul_const_left_L15
+_mul_const_left_L16
                 LDA     1,S   ; fccstk d=0 b=1
                 ASL
                 ASL
@@ -497,7 +503,7 @@ _mul_const_left_L15
                 TXA
                 JSR     _fcc_mul16
                 CMP     #$FFAC
-                BEQ     _mul_const_left_L16
+                BEQ     _mul_const_left_L18
                 LDA     #17
                 TAY
                 TSC
@@ -508,7 +514,7 @@ _mul_const_left_L15
                 STA     _fcc_fb
                 TYA
                 RTL
-_mul_const_left_L16
+_mul_const_left_L18
                 LDA     #_mul_const_left_row256
                 PHA
                 LDA     7,S   ; fccstk d=2 b=5
@@ -596,7 +602,7 @@ _mul_const_left_L16
                 AND     #$00FF
                 TAX
                 CMP     #11
-                BEQ     _mul_const_left_L17
+                BEQ     _mul_const_left_L19
                 LDA     #18
                 TAY
                 TSC
@@ -607,7 +613,7 @@ _mul_const_left_L16
                 STA     _fcc_fb
                 TYA
                 RTL
-_mul_const_left_L17
+_mul_const_left_L19
                 LDA     #3
                 ASL
                 ASL
@@ -625,7 +631,7 @@ _mul_const_left_L17
                 AND     #$00FF
                 TAX
                 CMP     #12
-                BEQ     _mul_const_left_L18
+                BEQ     _mul_const_left_L20
                 LDA     #19
                 TAY
                 TSC
@@ -636,7 +642,7 @@ _mul_const_left_L17
                 STA     _fcc_fb
                 TYA
                 RTL
-_mul_const_left_L18
+_mul_const_left_L20
                 LDA     #_mul_const_left_row256
                 PHA
                 LDA     #1
@@ -725,7 +731,7 @@ _mul_const_left_L18
                 AND     #$00FF
                 TAX
                 CMP     #13
-                BEQ     _mul_const_left_L19
+                BEQ     _mul_const_left_L21
                 LDA     #20
                 TAY
                 TSC
@@ -736,7 +742,7 @@ _mul_const_left_L18
                 STA     _fcc_fb
                 TYA
                 RTL
-_mul_const_left_L19
+_mul_const_left_L21
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_tmp_b
                 ASL
@@ -755,7 +761,7 @@ _mul_const_left_L19
                 AND     #$00FF
                 TAX
                 CMP     #14
-                BEQ     _mul_const_left_L20
+                BEQ     _mul_const_left_L22
                 LDA     #21
                 TAY
                 TSC
@@ -766,7 +772,7 @@ _mul_const_left_L19
                 STA     _fcc_fb
                 TYA
                 RTL
-_mul_const_left_L20
+_mul_const_left_L22
                 LDA     #42
                 TAY
                 TSC

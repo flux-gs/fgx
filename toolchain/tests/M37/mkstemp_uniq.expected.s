@@ -390,9 +390,12 @@ _mkstemp_uniq_L5
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _mkstemp_uniq_L7
+                CMP     _fcc_long_b_lo
+                BEQ     *+5
+                BRL     _mkstemp_uniq_L7
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _mkstemp_uniq_L7
                 LDA     #4
                 PHA
                 SEP     #$20

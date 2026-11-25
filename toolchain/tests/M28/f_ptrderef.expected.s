@@ -53,9 +53,12 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _f_ptrderef_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _f_ptrderef_L0
+_f_ptrderef_L1
                 LDA     #1
                 TAY
                 TSC
@@ -67,10 +70,6 @@ main_stkok        TCS
                 TYA
                 RTL
 _f_ptrderef_L0
-                LDA     3,S   ; fccstk d=0 b=3
-                STA     _fcc_fpr0+2
-                LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$1170
@@ -87,9 +86,12 @@ _f_ptrderef_L0
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _f_ptrderef_L1
+                CMP     _fcc_long_b_lo
+                BNE     _f_ptrderef_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _f_ptrderef_L2
+_f_ptrderef_L3
                 LDA     #2
                 TAY
                 TSC
@@ -100,7 +102,7 @@ _f_ptrderef_L0
                 STA     _fcc_fb
                 TYA
                 RTL
-_f_ptrderef_L1
+_f_ptrderef_L2
                 LDA     #16388
                 STA     _fcc_q3
                 LDA     #0
@@ -139,7 +141,7 @@ _f_ptrderef_L1
                 JSR     _fcc_ftoi
                 TAX
                 CMP     #2
-                BEQ     _f_ptrderef_L2
+                BEQ     _f_ptrderef_L4
                 LDA     #3
                 TAY
                 TSC
@@ -150,7 +152,7 @@ _f_ptrderef_L1
                 STA     _fcc_fb
                 TYA
                 RTL
-_f_ptrderef_L2
+_f_ptrderef_L4
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_ptr
                 LDA     7,S   ; fccstk d=0 b=7
@@ -196,7 +198,7 @@ _f_ptrderef_L2
                 FGX2_FARCALL _fcc_dtol
                 TAX
                 CMP     #42
-                BEQ     _f_ptrderef_L3
+                BEQ     _f_ptrderef_L5
                 LDA     #4
                 TAY
                 TSC
@@ -207,7 +209,7 @@ _f_ptrderef_L2
                 STA     _fcc_fb
                 TYA
                 RTL
-_f_ptrderef_L3
+_f_ptrderef_L5
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -240,7 +242,7 @@ _f_ptrderef_L3
                 JSR     _fcc_ftoi
                 TAX
                 CMP     #9
-                BEQ     _f_ptrderef_L4
+                BEQ     _f_ptrderef_L6
                 LDA     #5
                 TAY
                 TSC
@@ -251,7 +253,7 @@ _f_ptrderef_L3
                 STA     _fcc_fb
                 TYA
                 RTL
-_f_ptrderef_L4
+_f_ptrderef_L6
                 PHA
                 SEP     #$20
                 MX      %10
@@ -290,8 +292,8 @@ _f_ptrderef_L4
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_b_lo
                 LDA     _fcc_ptr
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_ptr
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_hi
@@ -300,9 +302,12 @@ _f_ptrderef_L4
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _f_ptrderef_L5
+                CMP     _fcc_long_b_lo
+                BNE     _f_ptrderef_L8
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _f_ptrderef_L7
+_f_ptrderef_L8
                 LDA     #6
                 TAY
                 TSC
@@ -313,7 +318,7 @@ _f_ptrderef_L4
                 STA     _fcc_fb
                 TYA
                 RTL
-_f_ptrderef_L5
+_f_ptrderef_L7
                 PHA
                 SEP     #$20
                 MX      %10
@@ -374,7 +379,7 @@ _f_ptrderef_L5
                 JSR     _fcc_ftoi
                 TAX
                 CMP     #42
-                BEQ     _f_ptrderef_L6
+                BEQ     _f_ptrderef_L9
                 LDA     #7
                 TAY
                 TSC
@@ -385,7 +390,7 @@ _f_ptrderef_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_f_ptrderef_L6
+_f_ptrderef_L9
                 LDA     #42
                 TAY
                 TSC

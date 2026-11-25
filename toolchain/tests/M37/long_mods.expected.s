@@ -67,9 +67,12 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _long_mods_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _long_mods_L0
+_long_mods_L1
                 LDA     #1
                 TAY
                 TSC
@@ -129,9 +132,12 @@ _long_mods_L0
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _long_mods_L1
+                CMP     _fcc_long_b_lo
+                BNE     _long_mods_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _long_mods_L2
+_long_mods_L3
                 LDA     #2
                 TAY
                 TSC
@@ -142,7 +148,7 @@ _long_mods_L0
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L1
+_long_mods_L2
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$86A0
@@ -191,9 +197,12 @@ _long_mods_L1
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _long_mods_L2
+                CMP     _fcc_long_b_lo
+                BNE     _long_mods_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _long_mods_L4
+_long_mods_L5
                 LDA     #3
                 TAY
                 TSC
@@ -204,7 +213,7 @@ _long_mods_L1
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L2
+_long_mods_L4
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$0007
@@ -253,9 +262,12 @@ _long_mods_L2
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _long_mods_L3
+                CMP     _fcc_long_b_lo
+                BNE     _long_mods_L7
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _long_mods_L6
+_long_mods_L7
                 LDA     #4
                 TAY
                 TSC
@@ -266,7 +278,7 @@ _long_mods_L2
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L3
+_long_mods_L6
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$0000
@@ -315,9 +327,12 @@ _long_mods_L3
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _long_mods_L4
+                CMP     _fcc_long_b_lo
+                BNE     _long_mods_L9
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _long_mods_L8
+_long_mods_L9
                 LDA     #5
                 TAY
                 TSC
@@ -328,7 +343,7 @@ _long_mods_L3
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L4
+_long_mods_L8
                 LDA     #$7FFF
                 STA     _fcc_long_hi
                 LDA     #$FFFF
@@ -377,9 +392,12 @@ _long_mods_L4
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _long_mods_L5
+                CMP     _fcc_long_b_lo
+                BNE     _long_mods_L11
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _long_mods_L10
+_long_mods_L11
                 LDA     #6
                 TAY
                 TSC
@@ -390,7 +408,7 @@ _long_mods_L4
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L5
+_long_mods_L10
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$0064
@@ -440,9 +458,12 @@ _long_mods_L5
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _long_mods_L6
+                CMP     _fcc_long_b_lo
+                BNE     _long_mods_L13
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _long_mods_L12
+_long_mods_L13
                 LDA     #7
                 TAY
                 TSC
@@ -453,7 +474,7 @@ _long_mods_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L6
+_long_mods_L12
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$86A0
@@ -503,9 +524,12 @@ _long_mods_L6
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _long_mods_L7
+                CMP     _fcc_long_b_lo
+                BNE     _long_mods_L15
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _long_mods_L14
+_long_mods_L15
                 LDA     #8
                 TAY
                 TSC
@@ -516,7 +540,7 @@ _long_mods_L6
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L7
+_long_mods_L14
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$86A0
@@ -566,9 +590,12 @@ _long_mods_L7
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _long_mods_L8
+                CMP     _fcc_long_b_lo
+                BNE     _long_mods_L17
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _long_mods_L16
+_long_mods_L17
                 LDA     #9
                 TAY
                 TSC
@@ -579,7 +606,7 @@ _long_mods_L7
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L8
+_long_mods_L16
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$0064
@@ -629,9 +656,12 @@ _long_mods_L8
                 STX     _fcc_long_b_lo
                 LDX     #65535
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _long_mods_L9
+                CMP     _fcc_long_b_lo
+                BNE     _long_mods_L19
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _long_mods_L18
+_long_mods_L19
                 LDA     #10
                 TAY
                 TSC
@@ -642,7 +672,7 @@ _long_mods_L8
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L9
+_long_mods_L18
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$86A0
@@ -692,9 +722,12 @@ _long_mods_L9
                 STX     _fcc_long_b_lo
                 LDX     #65535
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _long_mods_L10
+                CMP     _fcc_long_b_lo
+                BNE     _long_mods_L21
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _long_mods_L20
+_long_mods_L21
                 LDA     #11
                 TAY
                 TSC
@@ -705,7 +738,7 @@ _long_mods_L9
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L10
+_long_mods_L20
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$0007
@@ -755,9 +788,12 @@ _long_mods_L10
                 STX     _fcc_long_b_lo
                 LDX     #65535
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _long_mods_L11
+                CMP     _fcc_long_b_lo
+                BNE     _long_mods_L23
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _long_mods_L22
+_long_mods_L23
                 LDA     #12
                 TAY
                 TSC
@@ -768,7 +804,7 @@ _long_mods_L10
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L11
+_long_mods_L22
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$0064
@@ -819,9 +855,12 @@ _long_mods_L11
                 STX     _fcc_long_b_lo
                 LDX     #65535
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _long_mods_L12
+                CMP     _fcc_long_b_lo
+                BNE     _long_mods_L25
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _long_mods_L24
+_long_mods_L25
                 LDA     #13
                 TAY
                 TSC
@@ -832,7 +871,7 @@ _long_mods_L11
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L12
+_long_mods_L24
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$86A0
@@ -883,9 +922,12 @@ _long_mods_L12
                 STX     _fcc_long_b_lo
                 LDX     #65535
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _long_mods_L13
+                CMP     _fcc_long_b_lo
+                BNE     _long_mods_L27
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _long_mods_L26
+_long_mods_L27
                 LDA     #14
                 TAY
                 TSC
@@ -896,7 +938,7 @@ _long_mods_L12
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L13
+_long_mods_L26
                 LDA     #$7FFF
                 STA     _fcc_long_hi
                 LDA     #$FFFF
@@ -947,9 +989,12 @@ _long_mods_L13
                 STX     _fcc_long_b_lo
                 LDX     #65535
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _long_mods_L14
+                CMP     _fcc_long_b_lo
+                BNE     _long_mods_L29
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _long_mods_L28
+_long_mods_L29
                 LDA     #15
                 TAY
                 TSC
@@ -960,7 +1005,7 @@ _long_mods_L13
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L14
+_long_mods_L28
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$E240
@@ -1080,9 +1125,12 @@ _long_mods_L14
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _long_mods_L15
+                CMP     _fcc_long_b_lo
+                BNE     _long_mods_L31
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _long_mods_L30
+_long_mods_L31
                 LDA     #16
                 TAY
                 TSC
@@ -1093,7 +1141,7 @@ _long_mods_L14
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L15
+_long_mods_L30
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$E240
@@ -1214,9 +1262,12 @@ _long_mods_L15
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _long_mods_L16
+                CMP     _fcc_long_b_lo
+                BNE     _long_mods_L33
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _long_mods_L32
+_long_mods_L33
                 LDA     #17
                 TAY
                 TSC
@@ -1227,7 +1278,7 @@ _long_mods_L15
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L16
+_long_mods_L32
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$E240
@@ -1348,9 +1399,12 @@ _long_mods_L16
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _long_mods_L17
+                CMP     _fcc_long_b_lo
+                BNE     _long_mods_L35
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _long_mods_L34
+_long_mods_L35
                 LDA     #18
                 TAY
                 TSC
@@ -1361,7 +1415,7 @@ _long_mods_L16
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L17
+_long_mods_L34
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$E240
@@ -1483,9 +1537,12 @@ _long_mods_L17
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _long_mods_L18
+                CMP     _fcc_long_b_lo
+                BNE     _long_mods_L37
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _long_mods_L36
+_long_mods_L37
                 LDA     #19
                 TAY
                 TSC
@@ -1496,7 +1553,7 @@ _long_mods_L17
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L18
+_long_mods_L36
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$E240
@@ -1547,9 +1604,15 @@ _long_mods_L18
                 STX     _fcc_long_b_lo
                 LDX     #65535
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_les
-                CMP     #0
-                BNE     _long_mods_L20
+                STA     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_lo
+                CMP     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_hi
+                SBC     _fcc_long_hi
+                BVC     _long_mods_L40
+                EOR     #$8000
+_long_mods_L40
+                BPL     _long_mods_L39
                 LDA     r+2
                 STA     _fcc_long_hi
                 LDA     r
@@ -1557,10 +1620,16 @@ _long_mods_L18
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_gts
-                CMP     #0
-                BEQ     _long_mods_L19
-_long_mods_L20
+                STA     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_lo
+                CMP     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_hi
+                SBC     _fcc_long_hi
+                BVC     _long_mods_L41
+                EOR     #$8000
+_long_mods_L41
+                BPL     _long_mods_L38
+_long_mods_L39
                 LDA     #20
                 TAY
                 TSC
@@ -1571,7 +1640,7 @@ _long_mods_L20
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L19
+_long_mods_L38
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$E240
@@ -1621,9 +1690,13 @@ _long_mods_L19
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ges
-                CMP     #0
-                BNE     _long_mods_L22
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _long_mods_L44
+                EOR     #$8000
+_long_mods_L44
+                BPL     _long_mods_L43
                 LDA     r+2
                 STA     _fcc_long_hi
                 LDA     r
@@ -1631,10 +1704,14 @@ _long_mods_L19
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_lts
-                CMP     #0
-                BEQ     _long_mods_L21
-_long_mods_L22
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _long_mods_L45
+                EOR     #$8000
+_long_mods_L45
+                BPL     _long_mods_L42
+_long_mods_L43
                 LDA     #21
                 TAY
                 TSC
@@ -1645,7 +1722,7 @@ _long_mods_L22
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L21
+_long_mods_L42
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$E240
@@ -1694,9 +1771,12 @@ _long_mods_L21
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _long_mods_L23
+                CMP     _fcc_long_b_lo
+                BNE     _long_mods_L47
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _long_mods_L46
+_long_mods_L47
                 LDA     #22
                 TAY
                 TSC
@@ -1707,7 +1787,7 @@ _long_mods_L21
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L23
+_long_mods_L46
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$E240
@@ -1757,9 +1837,12 @@ _long_mods_L23
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _long_mods_L24
+                CMP     _fcc_long_b_lo
+                BNE     _long_mods_L49
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _long_mods_L48
+_long_mods_L49
                 LDA     #23
                 TAY
                 TSC
@@ -1770,7 +1853,7 @@ _long_mods_L23
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L24
+_long_mods_L48
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$E240
@@ -1819,9 +1902,12 @@ _long_mods_L24
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _long_mods_L25
+                CMP     _fcc_long_b_lo
+                BNE     _long_mods_L51
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _long_mods_L50
+_long_mods_L51
                 LDA     #24
                 TAY
                 TSC
@@ -1832,7 +1918,7 @@ _long_mods_L24
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L25
+_long_mods_L50
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$3039
@@ -1881,9 +1967,12 @@ _long_mods_L25
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _long_mods_L26
+                CMP     _fcc_long_b_lo
+                BNE     _long_mods_L53
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _long_mods_L52
+_long_mods_L53
                 LDA     #25
                 TAY
                 TSC
@@ -1894,7 +1983,7 @@ _long_mods_L25
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_mods_L26
+_long_mods_L52
                 LDA     #42
                 TAY
                 TSC

@@ -931,21 +931,14 @@ _lvrun_bump_L7
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _lvrun_bump_L9
+                BNE     _lvrun_bump_L8
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _lvrun_bump_L9
-                LDA     #1
-                BRA     _lvrun_bump_L10
-_lvrun_bump_L9
-                LDA     #0
-_lvrun_bump_L10
-                CMP     #0
-                BEQ     _lvrun_bump_L8
+                BNE     _lvrun_bump_L8
                 LDA     _fcc_img0
                 CLC
                 ADC     #3
@@ -1017,18 +1010,18 @@ _lvrun_bump_L8
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BNE     _lvrun_bump_L11
+                BNE     _lvrun_bump_L9
                 LDA     #1
                 TAX
                 LDA:    _lvrun_bump_buf,X
                 AND     #$00FF
                 CMP     #120
-                BNE     _lvrun_bump_L11
+                BNE     _lvrun_bump_L9
                 LDA     _fcc_img0
                 CLC
                 ADC     #3
                 STA     _fcc_img0
-_lvrun_bump_L11
+_lvrun_bump_L9
                 LDA     _fcc_img4
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img3
@@ -1042,18 +1035,18 @@ _lvrun_bump_L11
                 INC
                 STA     _fcc_img1
                 CMP     #10
-                BNE     _lvrun_bump_L12
+                BNE     _lvrun_bump_L10
                 LDA     _lvrun_bump_obj+12
                 CMP     #9
-                BNE     _lvrun_bump_L12
+                BNE     _lvrun_bump_L10
                 LDA     _lvrun_bump_obj+10
                 CMP     #29
-                BNE     _lvrun_bump_L12
+                BNE     _lvrun_bump_L10
                 LDA     _fcc_img0
                 CLC
                 ADC     #3
                 STA     _fcc_img0
-_lvrun_bump_L12
+_lvrun_bump_L10
                 LDA     #_lvrun_bump_m2
                 PHA
                 LDA     #0
@@ -1140,7 +1133,7 @@ _lvrun_bump_L12
                 LDA     _fcc_tmp_b
                 STA     _fcc_img1
                 CMP     #3
-                BNE     _lvrun_bump_L13
+                BNE     _lvrun_bump_L11
                 LDA     #1
                 ASL
                 INC
@@ -1155,7 +1148,7 @@ _lvrun_bump_L12
                 TAX
                 LDA:    _lvrun_bump_m2,X
                 CMP     #4
-                BNE     _lvrun_bump_L13
+                BNE     _lvrun_bump_L11
                 LDA     #0
                 ASL
                 CLC
@@ -1171,7 +1164,7 @@ _lvrun_bump_L12
                 TAX
                 LDA:    _lvrun_bump_m2,X
                 CMP     #1
-                BNE     _lvrun_bump_L13
+                BNE     _lvrun_bump_L11
                 LDA     #1
                 ASL
                 INC
@@ -1186,12 +1179,12 @@ _lvrun_bump_L12
                 TAX
                 LDA:    _lvrun_bump_m2,X
                 CMP     #2
-                BNE     _lvrun_bump_L13
+                BNE     _lvrun_bump_L11
                 LDA     _fcc_img0
                 CLC
                 ADC     #3
                 STA     _fcc_img0
-_lvrun_bump_L13
+_lvrun_bump_L11
                 LDA     #1
                 STA     _fcc_img2
                 STA     _fcc_tmp_b
@@ -1218,7 +1211,7 @@ _lvrun_bump_L13
                 INC
                 STA     _fcc_img1
                 CMP     #9
-                BNE     _lvrun_bump_L14
+                BNE     _lvrun_bump_L12
                 LDA     #1
                 ASL
                 INC
@@ -1233,7 +1226,7 @@ _lvrun_bump_L13
                 TAX
                 LDA:    _lvrun_bump_m2,X
                 CMP     #8
-                BNE     _lvrun_bump_L14
+                BNE     _lvrun_bump_L12
                 LDA     #0
                 ASL
                 CLC
@@ -1249,7 +1242,7 @@ _lvrun_bump_L13
                 TAX
                 LDA:    _lvrun_bump_m2,X
                 CMP     #0
-                BNE     _lvrun_bump_L14
+                BNE     _lvrun_bump_L12
                 LDA     #1
                 ASL
                 INC
@@ -1264,12 +1257,12 @@ _lvrun_bump_L13
                 TAX
                 LDA:    _lvrun_bump_m2,X
                 CMP     #4
-                BNE     _lvrun_bump_L14
+                BNE     _lvrun_bump_L12
                 LDA     _fcc_img0
                 CLC
                 ADC     #3
                 STA     _fcc_img0
-_lvrun_bump_L14
+_lvrun_bump_L12
                 LDA     _lvrun_bump_m2
                 STA     _fcc_tmp_b
                 INC
@@ -1290,7 +1283,7 @@ _lvrun_bump_L14
                 LDA:    _lvrun_bump_m2,X
                 TAX
                 CMP     #1
-                BNE     _lvrun_bump_L15
+                BNE     _lvrun_bump_L13
                 LDA     #0
                 ASL
                 CLC
@@ -1306,13 +1299,13 @@ _lvrun_bump_L14
                 TAX
                 LDA:    _lvrun_bump_m2,X
                 CMP     #0
-                BNE     _lvrun_bump_L15
+                BNE     _lvrun_bump_L13
                 LDA     _fcc_img0
                 TAX
                 CLC
                 ADC     #3
                 STA     _fcc_img0
-_lvrun_bump_L15
+_lvrun_bump_L13
                 LDA     _fcc_img0
                 TAY
                 TSC

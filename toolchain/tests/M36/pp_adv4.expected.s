@@ -143,9 +143,11 @@ _pp_adv4_L1
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _pp_adv4_L3
+                CMP     _fcc_long_b_lo
+                BNE     _pp_adv4_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _pp_adv4_L3
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
                 ADC     #10

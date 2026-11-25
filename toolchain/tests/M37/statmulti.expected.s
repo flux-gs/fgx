@@ -57,9 +57,12 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _statmulti_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _statmulti_L0
+_statmulti_L1
                 LDA     #1
                 TAY
                 TSC
@@ -83,7 +86,7 @@ _statmulti_L0
                 AND     #$00FF
                 TAX
                 CMP     #7
-                BEQ     _statmulti_L1
+                BEQ     _statmulti_L2
                 LDA     #2
                 TAY
                 TSC
@@ -94,7 +97,7 @@ _statmulti_L0
                 STA     _fcc_fb
                 TYA
                 RTL
-_statmulti_L1
+_statmulti_L2
                 LDA     main_sl_a
                 CLC
                 ADC     main_sl_b

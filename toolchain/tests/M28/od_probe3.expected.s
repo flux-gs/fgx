@@ -390,14 +390,8 @@ _od_probe3_L3
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _od_probe3_L5
-                LDA     #0
-                BRA     _od_probe3_L6
-_od_probe3_L5
-                LDA     #1
-_od_probe3_L6
-                CMP     #0
                 BEQ     _od_probe3_L4
+_od_probe3_L5
                 LDA     #5
                 TAY
                 TSC
@@ -413,7 +407,7 @@ _od_probe3_L4
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #6
-                BEQ     _od_probe3_L7
+                BEQ     _od_probe3_L6
                 LDA     #6
                 TAY
                 TSC
@@ -421,7 +415,7 @@ _od_probe3_L4
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_od_probe3_L7
+_od_probe3_L6
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -430,7 +424,7 @@ _od_probe3_L7
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #8
-                BEQ     _od_probe3_L8
+                BEQ     _od_probe3_L7
                 LDA     #7
                 TAY
                 TSC
@@ -438,7 +432,7 @@ _od_probe3_L7
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_od_probe3_L8
+_od_probe3_L7
                 LDY     #10
                 LDA     [_fcc_img16],Y
                 ASL
@@ -477,7 +471,7 @@ _od_probe3_L8
                 LDA     17,S   ; fccstk d=8 b=9
                 STA     _fcc_fpr0
                 PHK
-                PEA     _od_probe3_L10-1
+                PEA     _od_probe3_L9-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -488,14 +482,14 @@ _od_probe3_L8
                 DEC
                 PHA
                 RTL
-_od_probe3_L10
+_od_probe3_L9
                 PLY
                 PLY
                 PLY
                 PLY
                 TAX
                 CMP     #16
-                BEQ     _od_probe3_L9
+                BEQ     _od_probe3_L8
                 LDA     #8
                 TAY
                 TSC
@@ -503,7 +497,7 @@ _od_probe3_L10
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_od_probe3_L9
+_od_probe3_L8
                 LDA     #42
                 TAY
                 TSC

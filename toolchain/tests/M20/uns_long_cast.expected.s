@@ -50,9 +50,11 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _uns_long_cast_L0
+                CMP     _fcc_long_b_lo
+                BNE     _uns_long_cast_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _uns_long_cast_L0
                 LDA     #42
                 TAY
                 TSC

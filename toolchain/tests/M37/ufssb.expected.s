@@ -2433,9 +2433,13 @@ ufs_sbvalid_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_lts
-                CMP     #0
-                BEQ     _ufssb_L25
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _ufssb_L26
+                EOR     #$8000
+_ufssb_L26
+                BPL     _ufssb_L25
                 LDA     #0
                 TAY
                 TSC
@@ -2458,9 +2462,15 @@ _ufssb_L25
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_les
-                CMP     #0
-                BEQ     _ufssb_L26
+                STA     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_lo
+                CMP     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_hi
+                SBC     _fcc_long_hi
+                BVC     _ufssb_L28
+                EOR     #$8000
+_ufssb_L28
+                BMI     _ufssb_L27
                 LDA     #0
                 TAY
                 TSC
@@ -2471,7 +2481,7 @@ _ufssb_L25
                 STA     _fcc_fb
                 TYA
                 RTL
-_ufssb_L26
+_ufssb_L27
                 LDA     [_fcc_img0]
                 LDX     #0
                 STX     _fcc_long_hi
@@ -2497,9 +2507,13 @@ _ufssb_L26
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_ges
-                CMP     #0
-                BEQ     _ufssb_L27
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _ufssb_L30
+                EOR     #$8000
+_ufssb_L30
+                BMI     _ufssb_L29
                 LDA     #0
                 TAY
                 TSC
@@ -2510,14 +2524,14 @@ _ufssb_L26
                 STA     _fcc_fb
                 TYA
                 RTL
-_ufssb_L27
+_ufssb_L29
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
                 LDY     #6
                 LDA     [_fcc_fpr0],Y
-                BMI     _ufssb_L29
+                BMI     _ufssb_L32
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
@@ -2525,40 +2539,6 @@ _ufssb_L27
                 LDY     #6
                 LDA     [_fcc_fpr0],Y
                 LDX     #50
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _ufssb_L30
-                EOR     #$8000
-_ufssb_L30
-                BPL     _ufssb_L28
-_ufssb_L29
-                LDA     #0
-                TAY
-                TSC
-                CLC
-                ADC     #ufs_sbvalid_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
-                RTL
-_ufssb_L28
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDY     #208
-                LDA     [_fcc_fpr0],Y
-                BMI     _ufssb_L32
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDY     #208
-                LDA     [_fcc_fpr0],Y
-                LDX     #100
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -2579,6 +2559,40 @@ _ufssb_L32
                 TYA
                 RTL
 _ufssb_L31
+                LDA     _fcc_img1
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img0
+                STA     _fcc_fpr0
+                LDY     #208
+                LDA     [_fcc_fpr0],Y
+                BMI     _ufssb_L35
+                LDA     _fcc_img1
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img0
+                STA     _fcc_fpr0
+                LDY     #208
+                LDA     [_fcc_fpr0],Y
+                LDX     #100
+                STA     _fcc_tmp_b
+                TXA
+                SEC
+                SBC     _fcc_tmp_b
+                BVC     _ufssb_L36
+                EOR     #$8000
+_ufssb_L36
+                BPL     _ufssb_L34
+_ufssb_L35
+                LDA     #0
+                TAY
+                TSC
+                CLC
+                ADC     #ufs_sbvalid_FRAMESIZE
+                TCS
+                PLA
+                STA     _fcc_fb
+                TYA
+                RTL
+_ufssb_L34
                 LDY     #416
                 LDA     [_fcc_img0],Y
                 STA     _fcc_long_hi
@@ -2606,9 +2620,15 @@ _ufssb_L31
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_gts
-                CMP     #0
-                BEQ     _ufssb_L34
+                STA     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_lo
+                CMP     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_hi
+                SBC     _fcc_long_hi
+                BVC     _ufssb_L38
+                EOR     #$8000
+_ufssb_L38
+                BPL     _ufssb_L37
                 LDA     #0
                 TAY
                 TSC
@@ -2619,7 +2639,7 @@ _ufssb_L31
                 STA     _fcc_fb
                 TYA
                 RTL
-_ufssb_L34
+_ufssb_L37
                 DO      12+ufs_sbvalid_FRAMESIZE/256
                 TSC
                 CLC
@@ -2645,9 +2665,12 @@ _ufssb_L34
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _ufssb_L35
+                CMP     _fcc_long_b_lo
+                BNE     _ufssb_L40
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _ufssb_L39
+_ufssb_L40
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
@@ -2691,9 +2714,15 @@ _ufssb_L34
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_gts
-                CMP     #0
-                BEQ     _ufssb_L35
+                STA     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_lo
+                CMP     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_hi
+                SBC     _fcc_long_hi
+                BVC     _ufssb_L41
+                EOR     #$8000
+_ufssb_L41
+                BPL     _ufssb_L39
                 LDA     #0
                 TAY
                 TSC
@@ -2704,7 +2733,7 @@ _ufssb_L34
                 STA     _fcc_fb
                 TYA
                 RTL
-_ufssb_L35
+_ufssb_L39
                 LDA     #1
                 TAY
                 TSC
@@ -2765,7 +2794,7 @@ main_stkok        TCS
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CMP     #126
-                BEQ     _ufssb_L36
+                BEQ     _ufssb_L42
                 LDA     #1
                 TAY
                 TSC
@@ -2776,11 +2805,11 @@ main_stkok        TCS
                 STA     _fcc_fb
                 TYA
                 RTL
-_ufssb_L36
+_ufssb_L42
                 LDA     7,S   ; fccstk d=0 b=7
                 TAX
                 CMP     #40
-                BEQ     _ufssb_L37
+                BEQ     _ufssb_L43
                 LDA     #2
                 TAY
                 TSC
@@ -2791,11 +2820,11 @@ _ufssb_L36
                 STA     _fcc_fb
                 TYA
                 RTL
-_ufssb_L37
+_ufssb_L43
                 LDA     209,S   ; fccstk d=0 b=209
                 TAX
                 CMP     #92
-                BEQ     _ufssb_L38
+                BEQ     _ufssb_L44
                 LDA     #3
                 TAY
                 TSC
@@ -2806,7 +2835,7 @@ _ufssb_L37
                 STA     _fcc_fb
                 TYA
                 RTL
-_ufssb_L38
+_ufssb_L44
                 TSC
                 CLC
                 ADC     #419
@@ -2815,7 +2844,7 @@ _ufssb_L38
                 LDA     [_fcc_fp]
                 TAX
                 CMP     #1368
-                BEQ     _ufssb_L39
+                BEQ     _ufssb_L45
                 LDA     #4
                 TAY
                 TSC
@@ -2826,7 +2855,7 @@ _ufssb_L38
                 STA     _fcc_fb
                 TYA
                 RTL
-_ufssb_L39
+_ufssb_L45
                 TSC
                 CLC
                 ADC     #421
@@ -2835,7 +2864,7 @@ _ufssb_L39
                 LDA     [_fcc_fp]
                 TAX
                 CMP     #7
-                BEQ     _ufssb_L40
+                BEQ     _ufssb_L46
                 LDA     #5
                 TAY
                 TSC
@@ -2846,7 +2875,7 @@ _ufssb_L39
                 STA     _fcc_fb
                 TYA
                 RTL
-_ufssb_L40
+_ufssb_L46
                 TSC
                 CLC
                 ADC     #423
@@ -2855,7 +2884,7 @@ _ufssb_L40
                 LDA     [_fcc_fp]
                 TAX
                 CMP     #400
-                BEQ     _ufssb_L41
+                BEQ     _ufssb_L47
                 LDA     #6
                 TAY
                 TSC
@@ -2866,7 +2895,7 @@ _ufssb_L40
                 STA     _fcc_fb
                 TYA
                 RTL
-_ufssb_L41
+_ufssb_L47
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_long_hi
                 LDA     3,S   ; fccstk d=0 b=3
@@ -2874,9 +2903,12 @@ _ufssb_L41
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _ufssb_L42
+                CMP     _fcc_long_b_lo
+                BNE     _ufssb_L49
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _ufssb_L48
+_ufssb_L49
                 LDA     #7
                 TAY
                 TSC
@@ -2887,7 +2919,7 @@ _ufssb_L41
                 STA     _fcc_fb
                 TYA
                 RTL
-_ufssb_L42
+_ufssb_L48
                 TSC
                 CLC
                 ADC     #417
@@ -2905,9 +2937,12 @@ _ufssb_L42
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _ufssb_L43
+                CMP     _fcc_long_b_lo
+                BNE     _ufssb_L51
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _ufssb_L50
+_ufssb_L51
                 LDA     #8
                 TAY
                 TSC
@@ -2918,7 +2953,7 @@ _ufssb_L42
                 STA     _fcc_fb
                 TYA
                 RTL
-_ufssb_L43
+_ufssb_L50
                 TSC
                 CLC
                 ADC     #413
@@ -2936,9 +2971,12 @@ _ufssb_L43
                 STX     _fcc_long_b_lo
                 LDX     #27257
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _ufssb_L44
+                CMP     _fcc_long_b_lo
+                BNE     _ufssb_L53
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _ufssb_L52
+_ufssb_L53
                 LDA     #9
                 TAY
                 TSC
@@ -2949,7 +2987,7 @@ _ufssb_L43
                 STA     _fcc_fb
                 TYA
                 RTL
-_ufssb_L44
+_ufssb_L52
                 LDA     #0
                 JSR     _fcc_long_from_int
                 TAY
@@ -2975,7 +3013,7 @@ _ufssb_L44
                 PLY
                 PLY
                 CMP     #0
-                BNE     _ufssb_L45
+                BNE     _ufssb_L54
                 LDA     #10
                 TAY
                 TSC
@@ -2986,7 +3024,7 @@ _ufssb_L44
                 STA     _fcc_fb
                 TYA
                 RTL
-_ufssb_L45
+_ufssb_L54
                 LDA     #7942
                 JSR     _fcc_long_from_int
                 TAY
@@ -3012,7 +3050,7 @@ _ufssb_L45
                 PLY
                 PLY
                 CMP     #0
-                BNE     _ufssb_L46
+                BNE     _ufssb_L55
                 LDA     #11
                 TAY
                 TSC
@@ -3023,7 +3061,7 @@ _ufssb_L45
                 STA     _fcc_fb
                 TYA
                 RTL
-_ufssb_L46
+_ufssb_L55
                 LDA     #100
                 JSR     _fcc_long_from_int
                 TAY
@@ -3049,7 +3087,7 @@ _ufssb_L46
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _ufssb_L47
+                BEQ     _ufssb_L56
                 LDA     #12
                 TAY
                 TSC
@@ -3060,7 +3098,7 @@ _ufssb_L46
                 STA     _fcc_fb
                 TYA
                 RTL
-_ufssb_L47
+_ufssb_L56
                 LDA     #42
                 TAY
                 TSC

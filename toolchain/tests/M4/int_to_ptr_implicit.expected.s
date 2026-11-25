@@ -237,14 +237,8 @@ _int_to_ptr_implicit_L4
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _int_to_ptr_implicit_L6
-                LDA     #0
-                BRA     _int_to_ptr_implicit_L7
-_int_to_ptr_implicit_L6
-                LDA     #1
-_int_to_ptr_implicit_L7
-                CMP     #0
                 BEQ     _int_to_ptr_implicit_L5
+_int_to_ptr_implicit_L6
                 LDA     #4
                 TAY
                 TSC
@@ -282,7 +276,7 @@ _int_to_ptr_implicit_L5
                 LDA     guard
                 TAX
                 CMP     #7
-                BEQ     _int_to_ptr_implicit_L8
+                BEQ     _int_to_ptr_implicit_L7
                 LDA     #5
                 TAY
                 TSC
@@ -293,7 +287,7 @@ _int_to_ptr_implicit_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_int_to_ptr_implicit_L8
+_int_to_ptr_implicit_L7
                 LDA     #42
                 TAY
                 TSC

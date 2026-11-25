@@ -81,9 +81,12 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #6
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _glptrhi_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _glptrhi_L0
+_glptrhi_L1
                 LDA     #1
                 TAY
                 TSC
@@ -117,9 +120,12 @@ _glptrhi_L0
                 STX     _fcc_long_b_lo
                 LDX     #6
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _glptrhi_L1
+                CMP     _fcc_long_b_lo
+                BNE     _glptrhi_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _glptrhi_L2
+_glptrhi_L3
                 LDA     #2
                 TAY
                 TSC
@@ -130,7 +136,7 @@ _glptrhi_L0
                 STA     _fcc_fb
                 TYA
                 RTL
-_glptrhi_L1
+_glptrhi_L2
                 LDA     #2
                 ASL
                 ASL
@@ -153,9 +159,11 @@ _glptrhi_L1
                 STX     _fcc_long_b_lo
                 LDX     #6
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _glptrhi_L2
+                CMP     _fcc_long_b_lo
+                BNE     _glptrhi_L4
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _glptrhi_L4
                 LDA     #3
                 TAY
                 TSC
@@ -166,7 +174,7 @@ _glptrhi_L1
                 STA     _fcc_fb
                 TYA
                 RTL
-_glptrhi_L2
+_glptrhi_L4
                 LDA     #larr
                 PHA
                 LDA     #4
@@ -211,9 +219,12 @@ _glptrhi_L2
                 STX     _fcc_long_b_lo
                 LDX     #6
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _glptrhi_L3
+                CMP     _fcc_long_b_lo
+                BNE     _glptrhi_L6
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _glptrhi_L5
+_glptrhi_L6
                 LDA     #4
                 TAY
                 TSC
@@ -224,7 +235,7 @@ _glptrhi_L2
                 STA     _fcc_fb
                 TYA
                 RTL
-_glptrhi_L3
+_glptrhi_L5
                 LDA     #42
                 TAY
                 TSC

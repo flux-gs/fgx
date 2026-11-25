@@ -164,9 +164,11 @@ _fconv_store_L1
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _fconv_store_L2
+                CMP     _fcc_long_b_lo
+                BNE     _fconv_store_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _fconv_store_L2
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
@@ -218,9 +220,11 @@ _fconv_store_L2
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _fconv_store_L3
+                CMP     _fcc_long_b_lo
+                BNE     _fconv_store_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _fconv_store_L3
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
@@ -334,9 +338,11 @@ _fconv_store_L4
                 STX     _fcc_long_b_lo
                 LDX     #2
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _fconv_store_L5
+                CMP     _fcc_long_b_lo
+                BNE     _fconv_store_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _fconv_store_L5
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
                 ADC     #32
@@ -392,9 +398,11 @@ _fconv_store_L5
                 STX     _fcc_long_b_lo
                 LDX     #2
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _fconv_store_L6
+                CMP     _fcc_long_b_lo
+                BNE     _fconv_store_L6
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _fconv_store_L6
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
@@ -431,9 +439,11 @@ _fconv_store_L6
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _fconv_store_L7
+                CMP     _fcc_long_b_lo
+                BNE     _fconv_store_L7
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _fconv_store_L7
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC

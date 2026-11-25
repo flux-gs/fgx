@@ -141,21 +141,14 @@ _strncatops_L0
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _strncatops_L2
+                BNE     _strncatops_L1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _strncatops_L2
-                LDA     #1
-                BRA     _strncatops_L3
-_strncatops_L2
-                LDA     #0
-_strncatops_L3
-                CMP     #0
-                BEQ     _strncatops_L1
+                BNE     _strncatops_L1
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
@@ -252,22 +245,22 @@ _strncatops_L1
                 PLY
                 PLY
                 CMP     #0
-                BNE     _strncatops_L4
+                BNE     _strncatops_L2
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
                 ADC     #7
                 STA     1,S   ; fccstk d=0 b=1
-_strncatops_L4
+_strncatops_L2
                 LDA     #5
                 TAX
                 LDA:    buf,X
                 AND     #$00FF
-                BNE     _strncatops_L5
+                BNE     _strncatops_L3
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
                 ADC     #7
                 STA     1,S   ; fccstk d=0 b=1
-_strncatops_L5
+_strncatops_L3
                 LDA     #buf
                 PHA
                 LDA     #0
@@ -349,13 +342,13 @@ _strncatops_L5
                 PLY
                 PLY
                 CMP     #0
-                BNE     _strncatops_L6
+                BNE     _strncatops_L4
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
                 ADC     #7
                 STA     1,S   ; fccstk d=0 b=1
-_strncatops_L6
+_strncatops_L4
                 SEP     #$20
                 MX      %10
                 PHB
@@ -446,13 +439,13 @@ _strncatops_L6
                 PLY
                 PLY
                 CMP     #0
-                BNE     _strncatops_L7
+                BNE     _strncatops_L5
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
                 ADC     #7
                 STA     1,S   ; fccstk d=0 b=1
-_strncatops_L7
+_strncatops_L5
                 LDA     1,S   ; fccstk d=0 b=1
                 TAY
                 TSC

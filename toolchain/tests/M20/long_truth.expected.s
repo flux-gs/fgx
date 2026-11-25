@@ -29,9 +29,11 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _long_truth_L0
+                CMP     _fcc_long_b_lo
+                BNE     _long_truth_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _long_truth_L0
                 LDA     #1
                 TAY
                 TSC
@@ -47,9 +49,12 @@ _long_truth_L0
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _long_truth_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _long_truth_L1
+_long_truth_L2
                 LDA     #2
                 TAY
                 TSC
@@ -62,7 +67,7 @@ _long_truth_L1
                 STA     _fcc_long_hi
                 LDA     lt_hi
                 ORA     _fcc_long_hi
-                BNE     _long_truth_L2
+                BNE     _long_truth_L3
                 LDA     #3
                 TAY
                 TSC
@@ -70,41 +75,20 @@ _long_truth_L1
                 ADC     #main_FRAMESIZE-6
                 TCS
                 BRL     main_bandx
-_long_truth_L2
-                LDA     #0
-                STA     1,S   ; fccstk d=0 b=1
-                LDA     lt_hi+2
-                STA     _fcc_long_hi
-                LDA     lt_hi
-                ORA     _fcc_long_hi
-                BEQ     _long_truth_L3
-                LDA     #1
-                STA     1,S   ; fccstk d=0 b=1
 _long_truth_L3
-                LDA     1,S   ; fccstk d=0 b=1
-                BNE     _long_truth_L4
-                LDA     #4
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
-                BRL     main_bandx
-_long_truth_L4
+                LDA     #0
+                STA     1,S   ; fccstk d=0 b=1
                 LDA     lt_hi+2
                 STA     _fcc_long_hi
                 LDA     lt_hi
                 ORA     _fcc_long_hi
-                BEQ     _long_truth_L6
+                BEQ     _long_truth_L4
                 LDA     #1
-                BRA     _long_truth_L7
-_long_truth_L6
-                LDA     #0
-_long_truth_L7
-                TAX
-                CMP     #1
-                BEQ     _long_truth_L5
-                LDA     #5
+                STA     1,S   ; fccstk d=0 b=1
+_long_truth_L4
+                LDA     1,S   ; fccstk d=0 b=1
+                BNE     _long_truth_L5
+                LDA     #4
                 TAY
                 TSC
                 CLC
@@ -116,13 +100,34 @@ _long_truth_L5
                 STA     _fcc_long_hi
                 LDA     lt_hi
                 ORA     _fcc_long_hi
-                BEQ     _long_truth_L9
+                BEQ     _long_truth_L7
+                LDA     #1
+                BRA     _long_truth_L8
+_long_truth_L7
+                LDA     #0
+_long_truth_L8
+                TAX
+                CMP     #1
+                BEQ     _long_truth_L6
+                LDA     #5
+                TAY
+                TSC
+                CLC
+                ADC     #main_FRAMESIZE-6
+                TCS
+                BRL     main_bandx
+_long_truth_L6
+                LDA     lt_hi+2
+                STA     _fcc_long_hi
+                LDA     lt_hi
+                ORA     _fcc_long_hi
+                BEQ     _long_truth_L10
                 LDA     lt_lo+2
                 STA     _fcc_long_hi
                 LDA     lt_lo
                 ORA     _fcc_long_hi
-                BNE     _long_truth_L8
-_long_truth_L9
+                BNE     _long_truth_L9
+_long_truth_L10
                 LDA     #6
                 TAY
                 TSC
@@ -130,17 +135,17 @@ _long_truth_L9
                 ADC     #main_FRAMESIZE-6
                 TCS
                 BRL     main_bandx
-_long_truth_L8
+_long_truth_L9
                 LDA     lt_hi+2
                 STA     _fcc_long_hi
                 LDA     lt_hi
                 ORA     _fcc_long_hi
-                BNE     _long_truth_L10
+                BNE     _long_truth_L11
                 LDA     lt_zero+2
                 STA     _fcc_long_hi
                 LDA     lt_zero
                 ORA     _fcc_long_hi
-                BNE     _long_truth_L10
+                BNE     _long_truth_L11
                 LDA     #7
                 TAY
                 TSC
@@ -148,12 +153,12 @@ _long_truth_L8
                 ADC     #main_FRAMESIZE-6
                 TCS
                 BRL     main_bandx
-_long_truth_L10
+_long_truth_L11
                 LDA     lt_zero+2
                 STA     _fcc_long_hi
                 LDA     lt_zero
                 ORA     _fcc_long_hi
-                BEQ     _long_truth_L11
+                BEQ     _long_truth_L12
                 LDA     #8
                 TAY
                 TSC
@@ -161,40 +166,20 @@ _long_truth_L10
                 ADC     #main_FRAMESIZE-6
                 TCS
                 BRL     main_bandx
-_long_truth_L11
-                LDA     #0
-                STA     1,S   ; fccstk d=0 b=1
-                LDA     lt_zero+2
-                STA     _fcc_long_hi
-                LDA     lt_zero
-                ORA     _fcc_long_hi
-                BNE     _long_truth_L12
-                LDA     #1
-                STA     1,S   ; fccstk d=0 b=1
 _long_truth_L12
-                LDA     1,S   ; fccstk d=0 b=1
-                BNE     _long_truth_L13
-                LDA     #9
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
-                BRL     main_bandx
-_long_truth_L13
+                LDA     #0
+                STA     1,S   ; fccstk d=0 b=1
                 LDA     lt_zero+2
                 STA     _fcc_long_hi
                 LDA     lt_zero
                 ORA     _fcc_long_hi
-                BEQ     _long_truth_L15
+                BNE     _long_truth_L13
                 LDA     #1
-                BRA     _long_truth_L16
-_long_truth_L15
-                LDA     #0
-_long_truth_L16
-                CMP     #0
-                BEQ     _long_truth_L14
-                LDA     #10
+                STA     1,S   ; fccstk d=0 b=1
+_long_truth_L13
+                LDA     1,S   ; fccstk d=0 b=1
+                BNE     _long_truth_L14
+                LDA     #9
                 TAY
                 TSC
                 CLC
@@ -206,26 +191,33 @@ _long_truth_L14
                 STA     _fcc_long_hi
                 LDA     lt_zero
                 ORA     _fcc_long_hi
-                BEQ     _long_truth_L17
-                LDA     lt_lo+2
-                STA     _fcc_long_hi
-                LDA     lt_lo
-                ORA     _fcc_long_hi
-                BEQ     _long_truth_L17
-                LDA     #11
+                BEQ     _long_truth_L16
+                LDA     #1
+                BRA     _long_truth_L17
+_long_truth_L16
+                LDA     #0
+_long_truth_L17
+                CMP     #0
+                BEQ     _long_truth_L15
+                LDA     #10
                 TAY
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-6
                 TCS
                 BRL     main_bandx
-_long_truth_L17
+_long_truth_L15
+                LDA     lt_zero+2
+                STA     _fcc_long_hi
+                LDA     lt_zero
+                ORA     _fcc_long_hi
+                BEQ     _long_truth_L18
                 LDA     lt_lo+2
                 STA     _fcc_long_hi
                 LDA     lt_lo
                 ORA     _fcc_long_hi
-                BNE     _long_truth_L18
-                LDA     #12
+                BEQ     _long_truth_L18
+                LDA     #11
                 TAY
                 TSC
                 CLC
@@ -237,15 +229,8 @@ _long_truth_L18
                 STA     _fcc_long_hi
                 LDA     lt_lo
                 ORA     _fcc_long_hi
-                BEQ     _long_truth_L20
-                LDA     #0
-                BRA     _long_truth_L21
-_long_truth_L20
-                LDA     #1
-_long_truth_L21
-                CMP     #0
-                BEQ     _long_truth_L19
-                LDA     #13
+                BNE     _long_truth_L19
+                LDA     #12
                 TAY
                 TSC
                 CLC
@@ -253,6 +238,26 @@ _long_truth_L21
                 TCS
                 BRL     main_bandx
 _long_truth_L19
+                LDA     lt_lo+2
+                STA     _fcc_long_hi
+                LDA     lt_lo
+                ORA     _fcc_long_hi
+                BEQ     _long_truth_L21
+                LDA     #0
+                BRA     _long_truth_L22
+_long_truth_L21
+                LDA     #1
+_long_truth_L22
+                CMP     #0
+                BEQ     _long_truth_L20
+                LDA     #13
+                TAY
+                TSC
+                CLC
+                ADC     #main_FRAMESIZE-6
+                TCS
+                BRL     main_bandx
+_long_truth_L20
                 LDA     #0
                 STA     _fcc_img18
                 LDA     lt_hi+2
@@ -263,7 +268,7 @@ _long_truth_L19
                 LDA     _fcc_long_hi
                 STA     _fcc_img17
                 TYA
-_long_truth_L22
+_long_truth_L23
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -271,7 +276,7 @@ _long_truth_L22
                 STA     _fcc_long_hi
                 LDA     _fcc_img16
                 ORA     _fcc_long_hi
-                BEQ     _long_truth_L23
+                BEQ     _long_truth_L24
                 INC     _fcc_img18
                 LDA     #$0000
                 STA     _fcc_long_hi
@@ -281,12 +286,12 @@ _long_truth_L22
                 LDA     _fcc_long_hi
                 STA     _fcc_img17
                 TYA
-                BRA     _long_truth_L22
-_long_truth_L23
+                BRA     _long_truth_L23
+_long_truth_L24
                 LDA     _fcc_img18
                 TAX
                 CMP     #1
-                BEQ     _long_truth_L24
+                BEQ     _long_truth_L25
                 LDA     #14
                 TAY
                 TSC
@@ -294,7 +299,7 @@ _long_truth_L23
                 ADC     #main_FRAMESIZE-6
                 TCS
                 BRL     main_bandx
-_long_truth_L24
+_long_truth_L25
                 LDA     #0
                 STA     _fcc_img18
                 LDA     lt_hi+2
@@ -305,7 +310,7 @@ _long_truth_L24
                 LDA     _fcc_long_hi
                 STA     _fcc_img17
                 TYA
-_long_truth_L25
+_long_truth_L26
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -313,9 +318,9 @@ _long_truth_L25
                 STA     _fcc_long_hi
                 LDA     _fcc_img16
                 ORA     _fcc_long_hi
-                BEQ     _long_truth_L27
+                BEQ     _long_truth_L28
                 INC     _fcc_img18
-_long_truth_L26
+_long_truth_L27
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$0000
@@ -324,12 +329,12 @@ _long_truth_L26
                 LDA     _fcc_long_hi
                 STA     _fcc_img17
                 TYA
-                BRA     _long_truth_L25
-_long_truth_L27
+                BRA     _long_truth_L26
+_long_truth_L28
                 LDA     _fcc_img18
                 TAX
                 CMP     #1
-                BEQ     _long_truth_L28
+                BEQ     _long_truth_L29
                 LDA     #15
                 TAY
                 TSC
@@ -337,7 +342,7 @@ _long_truth_L27
                 ADC     #main_FRAMESIZE-6
                 TCS
                 BRL     main_bandx
-_long_truth_L28
+_long_truth_L29
                 LDA     #0
                 STA     _fcc_img18
                 LDA     lt_hi+2
@@ -348,7 +353,7 @@ _long_truth_L28
                 LDA     _fcc_long_hi
                 STA     _fcc_img17
                 TYA
-_long_truth_L29
+_long_truth_L30
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -361,18 +366,18 @@ _long_truth_L29
                 LDA     _fcc_long_hi
                 STA     _fcc_img17
                 TYA
-_long_truth_L30
+_long_truth_L31
                 LDA     _fcc_img17
                 STA     _fcc_long_hi
                 LDA     _fcc_img16
                 ORA     _fcc_long_hi
-                BEQ     _long_truth_L31
-                BRA     _long_truth_L29
-_long_truth_L31
+                BEQ     _long_truth_L32
+                BRA     _long_truth_L30
+_long_truth_L32
                 LDA     _fcc_img18
                 TAX
                 CMP     #1
-                BEQ     _long_truth_L32
+                BEQ     _long_truth_L33
                 LDA     #16
                 TAY
                 TSC
@@ -380,7 +385,7 @@ _long_truth_L31
                 ADC     #main_FRAMESIZE-6
                 TCS
                 BRL     main_bandx
-_long_truth_L32
+_long_truth_L33
                 LDA     #0
                 STA     _fcc_img18
                 LDA     lt_zero+2
@@ -391,7 +396,7 @@ _long_truth_L32
                 LDA     _fcc_long_hi
                 STA     _fcc_img17
                 TYA
-_long_truth_L33
+_long_truth_L34
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -399,7 +404,7 @@ _long_truth_L33
                 STA     _fcc_long_hi
                 LDA     _fcc_img16
                 ORA     _fcc_long_hi
-                BEQ     _long_truth_L34
+                BEQ     _long_truth_L35
                 INC     _fcc_img18
                 LDA     _fcc_img18
                 LDX     #3
@@ -407,17 +412,17 @@ _long_truth_L33
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _long_truth_L36
+                BVC     _long_truth_L37
                 EOR     #$8000
+_long_truth_L37
+                BPL     _long_truth_L36
+                BRA     _long_truth_L35
 _long_truth_L36
-                BPL     _long_truth_L35
                 BRA     _long_truth_L34
 _long_truth_L35
-                BRA     _long_truth_L33
-_long_truth_L34
                 LDA     _fcc_img18
                 CMP     #0
-                BEQ     _long_truth_L37
+                BEQ     _long_truth_L38
                 LDA     #17
                 TAY
                 TSC
@@ -425,7 +430,7 @@ _long_truth_L34
                 ADC     #main_FRAMESIZE-6
                 TCS
                 BRL     main_bandx
-_long_truth_L37
+_long_truth_L38
                 LDA     lt_negzero+6
                 STA     _fcc_q3
                 LDA     lt_negzero+4
@@ -471,31 +476,8 @@ _long_truth_L37
                 BRA     *+5
                 LDA     #1
                 CMP     #0
-                BEQ     _long_truth_L38
-                LDA     #18
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
-                BRL     main_bandx
-_long_truth_L38
-                LDA     lt_negzero+6
-                STA     _fcc_q3
-                LDA     lt_negzero+4
-                STA     _fcc_q2
-                LDA     lt_negzero+2
-                STA     _fcc_long_hi
-                LDA     lt_negzero
-                TAY
-                LDA     _fcc_q3
-                AND     #$7FFF
-                ORA     _fcc_q2
-                ORA     _fcc_long_hi
-                STY     _fcc_tmp_b
-                ORA     _fcc_tmp_b
                 BEQ     _long_truth_L39
-                LDA     #19
+                LDA     #18
                 TAY
                 TSC
                 CLC
@@ -518,7 +500,7 @@ _long_truth_L39
                 STY     _fcc_tmp_b
                 ORA     _fcc_tmp_b
                 BEQ     _long_truth_L40
-                LDA     #20
+                LDA     #19
                 TAY
                 TSC
                 CLC
@@ -526,13 +508,13 @@ _long_truth_L39
                 TCS
                 BRL     main_bandx
 _long_truth_L40
-                LDA     lt_fone+6
+                LDA     lt_negzero+6
                 STA     _fcc_q3
-                LDA     lt_fone+4
+                LDA     lt_negzero+4
                 STA     _fcc_q2
-                LDA     lt_fone+2
+                LDA     lt_negzero+2
                 STA     _fcc_long_hi
-                LDA     lt_fone
+                LDA     lt_negzero
                 TAY
                 LDA     _fcc_q3
                 AND     #$7FFF
@@ -540,8 +522,8 @@ _long_truth_L40
                 ORA     _fcc_long_hi
                 STY     _fcc_tmp_b
                 ORA     _fcc_tmp_b
-                BNE     _long_truth_L41
-                LDA     #21
+                BEQ     _long_truth_L41
+                LDA     #20
                 TAY
                 TSC
                 CLC
@@ -563,15 +545,38 @@ _long_truth_L41
                 ORA     _fcc_long_hi
                 STY     _fcc_tmp_b
                 ORA     _fcc_tmp_b
-                BEQ     _long_truth_L43
+                BNE     _long_truth_L42
+                LDA     #21
+                TAY
+                TSC
+                CLC
+                ADC     #main_FRAMESIZE-6
+                TCS
+                BRL     main_bandx
+_long_truth_L42
+                LDA     lt_fone+6
+                STA     _fcc_q3
+                LDA     lt_fone+4
+                STA     _fcc_q2
+                LDA     lt_fone+2
+                STA     _fcc_long_hi
+                LDA     lt_fone
+                TAY
+                LDA     _fcc_q3
+                AND     #$7FFF
+                ORA     _fcc_q2
+                ORA     _fcc_long_hi
+                STY     _fcc_tmp_b
+                ORA     _fcc_tmp_b
+                BEQ     _long_truth_L44
                 LDA     #1
-                BRA     _long_truth_L44
-_long_truth_L43
-                LDA     #0
+                BRA     _long_truth_L45
 _long_truth_L44
+                LDA     #0
+_long_truth_L45
                 TAX
                 CMP     #1
-                BEQ     _long_truth_L42
+                BEQ     _long_truth_L43
                 LDA     #22
                 TAY
                 TSC
@@ -579,27 +584,11 @@ _long_truth_L44
                 ADC     #main_FRAMESIZE-6
                 TCS
                 BRA     main_bandx
-_long_truth_L42
+_long_truth_L43
                 FGX2_FARCALL lt_ret
                 ORA     _fcc_long_hi
-                BNE     _long_truth_L45
+                BNE     _long_truth_L46
                 LDA     #23
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
-                BRA     main_bandx
-_long_truth_L45
-                FGX2_FARCALL lt_ret
-                LDX     #0
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _long_truth_L46
-                LDA     #24
                 TAY
                 TSC
                 CLC
@@ -608,17 +597,16 @@ _long_truth_L45
                 BRA     main_bandx
 _long_truth_L46
                 FGX2_FARCALL lt_ret
-                ORA     _fcc_long_hi
-                BEQ     _long_truth_L48
-                LDA     #1
-                BRA     _long_truth_L49
-_long_truth_L48
-                LDA     #0
-_long_truth_L49
-                TAX
-                CMP     #1
-                BEQ     _long_truth_L47
-                LDA     #25
+                LDX     #0
+                STX     _fcc_long_b_lo
+                LDX     #0
+                STX     _fcc_long_b_hi
+                CMP     _fcc_long_b_lo
+                BNE     _long_truth_L47
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _long_truth_L47
+                LDA     #24
                 TAY
                 TSC
                 CLC
@@ -626,6 +614,25 @@ _long_truth_L49
                 TCS
                 BRA     main_bandx
 _long_truth_L47
+                FGX2_FARCALL lt_ret
+                ORA     _fcc_long_hi
+                BEQ     _long_truth_L49
+                LDA     #1
+                BRA     _long_truth_L50
+_long_truth_L49
+                LDA     #0
+_long_truth_L50
+                TAX
+                CMP     #1
+                BEQ     _long_truth_L48
+                LDA     #25
+                TAY
+                TSC
+                CLC
+                ADC     #main_FRAMESIZE-6
+                TCS
+                BRA     main_bandx
+_long_truth_L48
                 LDA     #42
                 TAY
                 TSC

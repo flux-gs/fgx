@@ -72,9 +72,15 @@ _statops_L1
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_gts
-                CMP     #0
-                BEQ     _statops_L2
+                STA     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_lo
+                CMP     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_hi
+                SBC     _fcc_long_hi
+                BVC     _statops_L3
+                EOR     #$8000
+_statops_L3
+                BPL     _statops_L2
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
                 ADC     #8
@@ -83,13 +89,13 @@ _statops_L2
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 CMP     #1
-                BNE     _statops_L3
+                BNE     _statops_L4
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
-_statops_L3
+_statops_L4
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -119,13 +125,13 @@ _statops_L3
                 PLY
                 PLY
                 CMP     #$FFFF
-                BNE     _statops_L4
+                BNE     _statops_L5
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
-_statops_L4
+_statops_L5
                 LDA     #2
                 PHA
                 FGX2_FARCALL strerror
@@ -134,13 +140,13 @@ _statops_L4
                 AND     #$00FF
                 TAX
                 CMP     #78
-                BNE     _statops_L5
+                BNE     _statops_L6
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
-_statops_L5
+_statops_L6
                 LDA     1,S   ; fccstk d=0 b=1
                 TAY
                 TSC

@@ -62,9 +62,11 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _long_member_rmw_L0
+                CMP     _fcc_long_b_lo
+                BNE     _long_member_rmw_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _long_member_rmw_L0
                 LDA     #10
                 BRA     _long_member_rmw_L1
 _long_member_rmw_L0
@@ -102,9 +104,11 @@ _long_member_rmw_L1
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _long_member_rmw_L2
+                CMP     _fcc_long_b_lo
+                BNE     _long_member_rmw_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _long_member_rmw_L2
                 LDA     #10
                 BRA     _long_member_rmw_L3
 _long_member_rmw_L2
@@ -155,9 +159,11 @@ _long_member_rmw_L3
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _long_member_rmw_L4
+                CMP     _fcc_long_b_lo
+                BNE     _long_member_rmw_L4
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _long_member_rmw_L4
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
@@ -165,9 +171,11 @@ _long_member_rmw_L3
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _long_member_rmw_L4
+                CMP     _fcc_long_b_lo
+                BNE     _long_member_rmw_L4
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _long_member_rmw_L4
                 LDA     #10
                 BRA     _long_member_rmw_L5
 _long_member_rmw_L4
@@ -214,9 +222,11 @@ _long_member_rmw_L5
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _long_member_rmw_L6
+                CMP     _fcc_long_b_lo
+                BNE     _long_member_rmw_L6
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _long_member_rmw_L6
                 LDA     #12
                 BRA     _long_member_rmw_L7
 _long_member_rmw_L6

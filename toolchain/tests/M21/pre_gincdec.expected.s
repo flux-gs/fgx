@@ -95,9 +95,12 @@ _pre_gincdec_L0
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _pre_gincdec_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _pre_gincdec_L1
+_pre_gincdec_L2
                 LDA     #2
                 TAY
                 TSC

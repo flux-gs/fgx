@@ -616,9 +616,12 @@ _arrptrarrread_L15
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _arrptrarrread_L17
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _arrptrarrread_L16
+_arrptrarrread_L17
                 LDA     #9
                 TAY
                 TSC
@@ -666,9 +669,12 @@ _arrptrarrread_L16
                 STX     _fcc_long_b_lo
                 LDX     #6
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrptrarrread_L17
+                CMP     _fcc_long_b_lo
+                BNE     _arrptrarrread_L19
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrptrarrread_L18
+_arrptrarrread_L19
                 LDA     #10
                 TAY
                 TSC
@@ -679,7 +685,7 @@ _arrptrarrread_L16
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrptrarrread_L17
+_arrptrarrread_L18
                 LDA     #0
                 ASL
                 CLC
@@ -720,8 +726,8 @@ _arrptrarrread_L17
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_b_lo
                 LDA     _fcc_ptr
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_ptr
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_hi
@@ -730,9 +736,12 @@ _arrptrarrread_L17
                 STX     _fcc_long_b_lo
                 LDX     #4
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrptrarrread_L18
+                CMP     _fcc_long_b_lo
+                BNE     _arrptrarrread_L21
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrptrarrread_L20
+_arrptrarrread_L21
                 LDA     #11
                 TAY
                 TSC
@@ -743,7 +752,7 @@ _arrptrarrread_L17
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrptrarrread_L18
+_arrptrarrread_L20
                 LDA     #0
                 ASL
                 CLC
@@ -800,21 +809,15 @@ _arrptrarrread_L18
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _arrptrarrread_L20
+                BNE     _arrptrarrread_L23
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _arrptrarrread_L20
-                LDA     #0
-                BRA     _arrptrarrread_L21
-_arrptrarrread_L20
-                LDA     #1
-_arrptrarrread_L21
-                CMP     #0
-                BEQ     _arrptrarrread_L19
+                BEQ     _arrptrarrread_L22
+_arrptrarrread_L23
                 LDA     #12
                 TAY
                 TSC
@@ -825,7 +828,7 @@ _arrptrarrread_L21
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrptrarrread_L19
+_arrptrarrread_L22
                 LDA     #0
                 ASL
                 CLC
@@ -841,7 +844,7 @@ _arrptrarrread_L19
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #100
-                BNE     _arrptrarrread_L23
+                BNE     _arrptrarrread_L25
                 LDA     #3
                 ASL
                 CLC
@@ -857,8 +860,8 @@ _arrptrarrread_L19
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #400
-                BEQ     _arrptrarrread_L22
-_arrptrarrread_L23
+                BEQ     _arrptrarrread_L24
+_arrptrarrread_L25
                 LDA     #13
                 TAY
                 TSC
@@ -869,7 +872,7 @@ _arrptrarrread_L23
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrptrarrread_L22
+_arrptrarrread_L24
                 LDA     #42
                 TAY
                 TSC

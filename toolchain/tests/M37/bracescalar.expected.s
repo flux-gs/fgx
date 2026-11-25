@@ -133,7 +133,6 @@ main_stkok        TCS
                 STA     _fcc_ptr
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                CMP     #0
                 BNE     _bracescalar_L0
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
@@ -147,9 +146,11 @@ _bracescalar_L0
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _bracescalar_L1
+                CMP     _fcc_long_b_lo
+                BNE     _bracescalar_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _bracescalar_L1
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC

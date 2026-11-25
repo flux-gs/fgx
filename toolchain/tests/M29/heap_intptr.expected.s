@@ -38,21 +38,14 @@ main_stkok        TCS
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _heap_intptr_L1
+                BNE     _heap_intptr_L0
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _heap_intptr_L1
-                LDA     #1
-                BRA     _heap_intptr_L2
-_heap_intptr_L1
-                LDA     #0
-_heap_intptr_L2
-                CMP     #0
-                BEQ     _heap_intptr_L0
+                BNE     _heap_intptr_L0
                 LDA     #9
                 TAY
                 TSC
@@ -138,7 +131,7 @@ _heap_intptr_L0
                 LDA     [_fcc_ptr]
                 TAX
                 CMP     #2
-                BEQ     _heap_intptr_L3
+                BEQ     _heap_intptr_L1
                 LDA     #1
                 TAY
                 TSC
@@ -149,7 +142,7 @@ _heap_intptr_L0
                 STA     _fcc_fb
                 TYA
                 RTL
-_heap_intptr_L3
+_heap_intptr_L1
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_ptr+2
                 LDA     9,S   ; fccstk d=0 b=9
@@ -162,7 +155,7 @@ _heap_intptr_L3
                 LDA     [_fcc_ptr]
                 TAX
                 CMP     #6
-                BEQ     _heap_intptr_L4
+                BEQ     _heap_intptr_L2
                 LDA     #2
                 TAY
                 TSC
@@ -173,7 +166,7 @@ _heap_intptr_L3
                 STA     _fcc_fb
                 TYA
                 RTL
-_heap_intptr_L4
+_heap_intptr_L2
                 LDA     9,S   ; fccstk d=0 b=9
                 STA     _fcc_ptr
                 LDA     11,S   ; fccstk d=0 b=11
@@ -181,7 +174,7 @@ _heap_intptr_L4
                 LDA     [_fcc_ptr]
                 TAX
                 CMP     #10
-                BEQ     _heap_intptr_L5
+                BEQ     _heap_intptr_L3
                 LDA     #3
                 TAY
                 TSC
@@ -192,7 +185,7 @@ _heap_intptr_L4
                 STA     _fcc_fb
                 TYA
                 RTL
-_heap_intptr_L5
+_heap_intptr_L3
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -296,7 +289,7 @@ _heap_intptr_L5
                 LDA     [_fcc_ptr]
                 TAX
                 CMP     #6
-                BEQ     _heap_intptr_L6
+                BEQ     _heap_intptr_L4
                 LDA     #4
                 TAY
                 TSC
@@ -307,7 +300,7 @@ _heap_intptr_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_heap_intptr_L6
+_heap_intptr_L4
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_ptr+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -321,7 +314,7 @@ _heap_intptr_L6
                 LDA     [_fcc_ptr]
                 TAX
                 CMP     #2
-                BEQ     _heap_intptr_L7
+                BEQ     _heap_intptr_L5
                 LDA     #5
                 TAY
                 TSC
@@ -332,7 +325,7 @@ _heap_intptr_L6
                 STA     _fcc_fb
                 TYA
                 RTL
-_heap_intptr_L7
+_heap_intptr_L5
                 LDA     #42
                 TAY
                 TSC

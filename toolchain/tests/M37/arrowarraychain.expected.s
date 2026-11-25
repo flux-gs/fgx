@@ -651,14 +651,8 @@ _arrowarraychain_L13
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _arrowarraychain_L15
-                LDA     #0
-                BRA     _arrowarraychain_L16
-_arrowarraychain_L15
-                LDA     #1
-_arrowarraychain_L16
-                CMP     #0
                 BEQ     _arrowarraychain_L14
+_arrowarraychain_L15
                 LDA     #25
                 TAY
                 TSC
@@ -706,21 +700,15 @@ _arrowarraychain_L14
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _arrowarraychain_L18
+                BNE     _arrowarraychain_L17
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _arrowarraychain_L18
-                LDA     #0
-                BRA     _arrowarraychain_L19
-_arrowarraychain_L18
-                LDA     #1
-_arrowarraychain_L19
-                CMP     #0
-                BEQ     _arrowarraychain_L17
+                BEQ     _arrowarraychain_L16
+_arrowarraychain_L17
                 LDA     #26
                 TAY
                 TSC
@@ -731,7 +719,7 @@ _arrowarraychain_L19
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrowarraychain_L17
+_arrowarraychain_L16
                 LDA     [_fcc_img3]
                 PHA
                 LDY     #2
@@ -751,7 +739,7 @@ _arrowarraychain_L17
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _arrowarraychain_L20
+                BEQ     _arrowarraychain_L18
                 LDA     #27
                 TAY
                 TSC
@@ -762,7 +750,7 @@ _arrowarraychain_L17
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrowarraychain_L20
+_arrowarraychain_L18
                 PHA
                 SEP     #$20
                 MX      %10
@@ -794,7 +782,7 @@ _arrowarraychain_L20
                 LDA     [_fcc_img11]
                 TAX
                 CMP     #512
-                BEQ     _arrowarraychain_L21
+                BEQ     _arrowarraychain_L19
                 LDA     #28
                 TAY
                 TSC
@@ -805,7 +793,7 @@ _arrowarraychain_L20
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrowarraychain_L21
+_arrowarraychain_L19
                 LDA     [_fcc_img7]
                 PHA
                 LDY     #2
@@ -820,7 +808,7 @@ _arrowarraychain_L21
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #514
-                BEQ     _arrowarraychain_L22
+                BEQ     _arrowarraychain_L20
                 LDA     #29
                 TAY
                 TSC
@@ -831,7 +819,7 @@ _arrowarraychain_L21
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrowarraychain_L22
+_arrowarraychain_L20
                 LDA     [_fcc_img3]
                 PHA
                 LDY     #2
@@ -882,7 +870,7 @@ _arrowarraychain_L22
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _arrowarraychain_L23
+                BEQ     _arrowarraychain_L21
                 LDA     #30
                 TAY
                 TSC
@@ -893,7 +881,7 @@ _arrowarraychain_L22
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrowarraychain_L23
+_arrowarraychain_L21
                 LDA     #1
                 ASL
                 ASL
@@ -967,7 +955,7 @@ _arrowarraychain_L23
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _arrowarraychain_L24
+                BEQ     _arrowarraychain_L22
                 LDA     #40
                 TAY
                 TSC
@@ -978,7 +966,7 @@ _arrowarraychain_L23
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrowarraychain_L24
+_arrowarraychain_L22
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1010,7 +998,7 @@ _arrowarraychain_L24
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _arrowarraychain_L25
+                BEQ     _arrowarraychain_L23
                 LDA     #41
                 TAY
                 TSC
@@ -1021,7 +1009,7 @@ _arrowarraychain_L24
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrowarraychain_L25
+_arrowarraychain_L23
                 LDA     _fcc_img6
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img5
@@ -1048,21 +1036,15 @@ _arrowarraychain_L25
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _arrowarraychain_L27
+                BNE     _arrowarraychain_L25
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _arrowarraychain_L27
-                LDA     #0
-                BRA     _arrowarraychain_L28
-_arrowarraychain_L27
-                LDA     #1
-_arrowarraychain_L28
-                CMP     #0
-                BEQ     _arrowarraychain_L26
+                BEQ     _arrowarraychain_L24
+_arrowarraychain_L25
                 LDA     #42
                 TAY
                 TSC
@@ -1073,7 +1055,7 @@ _arrowarraychain_L28
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrowarraychain_L26
+_arrowarraychain_L24
                 LDA     _fcc_img6
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img5
@@ -1101,7 +1083,7 @@ _arrowarraychain_L26
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _arrowarraychain_L29
+                BEQ     _arrowarraychain_L26
                 LDA     #43
                 TAY
                 TSC
@@ -1112,7 +1094,7 @@ _arrowarraychain_L26
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrowarraychain_L29
+_arrowarraychain_L26
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1144,7 +1126,7 @@ _arrowarraychain_L29
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _arrowarraychain_L30
+                BEQ     _arrowarraychain_L27
                 LDA     #44
                 TAY
                 TSC
@@ -1155,7 +1137,7 @@ _arrowarraychain_L29
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrowarraychain_L30
+_arrowarraychain_L27
                 LDA     _fcc_img6
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img5
@@ -1172,7 +1154,7 @@ _arrowarraychain_L30
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _arrowarraychain_L31
+                BEQ     _arrowarraychain_L28
                 LDA     #45
                 TAY
                 TSC
@@ -1183,7 +1165,7 @@ _arrowarraychain_L30
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrowarraychain_L31
+_arrowarraychain_L28
                 LDA     _fcc_img6
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img5
@@ -1198,7 +1180,7 @@ _arrowarraychain_L31
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _arrowarraychain_L32
+                BEQ     _arrowarraychain_L29
                 LDA     #46
                 TAY
                 TSC
@@ -1209,7 +1191,7 @@ _arrowarraychain_L31
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrowarraychain_L32
+_arrowarraychain_L29
                 LDA     #2
                 STA     _fcc_img0
                 LDA     _fcc_img6
@@ -1236,7 +1218,7 @@ _arrowarraychain_L32
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _arrowarraychain_L33
+                BEQ     _arrowarraychain_L30
                 LDA     #47
                 TAY
                 TSC
@@ -1247,7 +1229,7 @@ _arrowarraychain_L32
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrowarraychain_L33
+_arrowarraychain_L30
                 LDA     _fcc_img6
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img5
@@ -1274,21 +1256,15 @@ _arrowarraychain_L33
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _arrowarraychain_L35
+                BNE     _arrowarraychain_L32
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _arrowarraychain_L35
-                LDA     #0
-                BRA     _arrowarraychain_L36
-_arrowarraychain_L35
-                LDA     #1
-_arrowarraychain_L36
-                CMP     #0
-                BEQ     _arrowarraychain_L34
+                BEQ     _arrowarraychain_L31
+_arrowarraychain_L32
                 LDA     #48
                 TAY
                 TSC
@@ -1299,7 +1275,7 @@ _arrowarraychain_L36
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrowarraychain_L34
+_arrowarraychain_L31
                 LDA     #42
                 TAY
                 TSC

@@ -111,14 +111,8 @@ _freadn_L2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _freadn_L5
-                LDA     #0
-                BRA     _freadn_L6
-_freadn_L5
-                LDA     #1
-_freadn_L6
-                CMP     #0
                 BEQ     _freadn_L4
+_freadn_L5
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -221,14 +215,14 @@ _freadn_L4
                 STA     7,S   ; fccstk d=0 b=7
                 TAX
                 CMP     #2
-                BNE     _freadn_L7
+                BNE     _freadn_L6
                 LDA     #0
                 TAX
                 LDA:    in,X
                 AND     #$00FF
                 TAX
                 CMP     #97
-                BNE     _freadn_L7
+                BNE     _freadn_L6
                 LDA     #23
                 TAX
                 LDA:    in,X
@@ -241,13 +235,13 @@ _freadn_L4
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BNE     _freadn_L7
+                BNE     _freadn_L6
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
-_freadn_L7
+_freadn_L6
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -278,13 +272,13 @@ _freadn_L7
                 STA     7,S   ; fccstk d=0 b=7
                 TAX
                 CMP     #1
-                BNE     _freadn_L8
+                BNE     _freadn_L7
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
-_freadn_L8
+_freadn_L7
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -313,13 +307,13 @@ _freadn_L8
                 TCS
                 TYA
                 STA     7,S   ; fccstk d=0 b=7
-                BNE     _freadn_L9
+                BNE     _freadn_L8
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
-_freadn_L9
+_freadn_L8
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -386,13 +380,13 @@ _freadn_L9
                 STA     7,S   ; fccstk d=0 b=7
                 TAX
                 CMP     #36
-                BNE     _freadn_L10
+                BNE     _freadn_L9
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #6
                 STA     5,S   ; fccstk d=0 b=5
-_freadn_L10
+_freadn_L9
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -467,18 +461,18 @@ _freadn_L10
                 LDA     11,S   ; fccstk d=0 b=11
                 TAX
                 CMP     #97
-                BNE     _freadn_L11
+                BNE     _freadn_L10
                 LDA     7,S   ; fccstk d=0 b=7
                 TAX
                 CMP     #2
-                BNE     _freadn_L11
+                BNE     _freadn_L10
                 LDA     #0
                 TAX
                 LDA:    in,X
                 AND     #$00FF
                 TAX
                 CMP     #98
-                BNE     _freadn_L11
+                BNE     _freadn_L10
                 LDA     #7
                 TAX
                 LDA:    in,X
@@ -491,13 +485,13 @@ _freadn_L10
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BNE     _freadn_L11
+                BNE     _freadn_L10
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
-_freadn_L11
+_freadn_L10
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16

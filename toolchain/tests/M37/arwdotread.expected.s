@@ -121,21 +121,14 @@ main_stkok        TCS
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _arwdotread_L1
+                BNE     _arwdotread_L0
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _arwdotread_L1
-                LDA     #1
-                BRA     _arwdotread_L2
-_arwdotread_L1
-                LDA     #0
-_arwdotread_L2
-                CMP     #0
-                BEQ     _arwdotread_L0
+                BNE     _arwdotread_L0
                 LDA     _fcc_img0
                 CLC
                 ADC     #20
@@ -149,13 +142,13 @@ _arwdotread_L0
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #44
-                BNE     _arwdotread_L3
+                BNE     _arwdotread_L1
                 LDA     _fcc_img0
                 TAX
                 CLC
                 ADC     #22
                 STA     _fcc_img0
-_arwdotread_L3
+_arwdotread_L1
                 LDA     _fcc_img0
                 TAY
                 TSC

@@ -220,14 +220,8 @@ _selfchain_L7
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _selfchain_L9
-                LDA     #0
-                BRA     _selfchain_L10
-_selfchain_L9
-                LDA     #1
-_selfchain_L10
-                CMP     #0
                 BEQ     _selfchain_L8
+_selfchain_L9
                 LDA     #1
                 CLC
                 ADC     _fcc_img0
@@ -264,21 +258,15 @@ _selfchain_L8
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _selfchain_L12
+                BNE     _selfchain_L11
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _selfchain_L12
-                LDA     #0
-                BRA     _selfchain_L13
-_selfchain_L12
-                LDA     #1
-_selfchain_L13
-                CMP     #0
-                BEQ     _selfchain_L11
+                BEQ     _selfchain_L10
+_selfchain_L11
                 LDA     #5
                 CLC
                 ADC     _fcc_img0
@@ -291,7 +279,7 @@ _selfchain_L13
                 STA     _fcc_fb
                 TYA
                 RTL
-_selfchain_L11
+_selfchain_L10
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
@@ -305,7 +293,7 @@ _selfchain_L11
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _selfchain_L14
+                BEQ     _selfchain_L12
                 LDA     #9
                 CLC
                 ADC     _fcc_img0
@@ -318,7 +306,7 @@ _selfchain_L11
                 STA     _fcc_fb
                 TYA
                 RTL
-_selfchain_L14
+_selfchain_L12
 _selfchain_L5
                 INC     _fcc_img0
                 BRL     _selfchain_L4
@@ -389,21 +377,14 @@ _selfchain_L6
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _selfchain_L16
+                BNE     _selfchain_L13
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _selfchain_L16
-                LDA     #1
-                BRA     _selfchain_L17
-_selfchain_L16
-                LDA     #0
-_selfchain_L17
-                CMP     #0
-                BEQ     _selfchain_L15
+                BNE     _selfchain_L13
                 LDA     #13
                 TAY
                 TSC
@@ -414,7 +395,7 @@ _selfchain_L17
                 STA     _fcc_fb
                 TYA
                 RTL
-_selfchain_L15
+_selfchain_L13
                 PHA
                 SEP     #$20
                 MX      %10
@@ -481,21 +462,14 @@ _selfchain_L15
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _selfchain_L19
+                BNE     _selfchain_L14
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _selfchain_L19
-                LDA     #1
-                BRA     _selfchain_L20
-_selfchain_L19
-                LDA     #0
-_selfchain_L20
-                CMP     #0
-                BEQ     _selfchain_L18
+                BNE     _selfchain_L14
                 LDA     #14
                 TAY
                 TSC
@@ -506,7 +480,7 @@ _selfchain_L20
                 STA     _fcc_fb
                 TYA
                 RTL
-_selfchain_L18
+_selfchain_L14
                 LDA     #42
                 TAY
                 TSC

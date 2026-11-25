@@ -199,21 +199,14 @@ main_stkok        TCS
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _sed_lvalues_L2
+                BNE     _sed_lvalues_L0
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _sed_lvalues_L2
-                LDA     #1
-                BRA     _sed_lvalues_L3
-_sed_lvalues_L2
-                LDA     #0
-_sed_lvalues_L3
-                CMP     #0
-                BEQ     _sed_lvalues_L0
+                BNE     _sed_lvalues_L0
                 LDA     #1
                 BRA     _sed_lvalues_L1
 _sed_lvalues_L0

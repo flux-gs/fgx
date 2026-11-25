@@ -93,9 +93,12 @@ _lc_inetnet_L0
                 STX     _fcc_long_b_lo
                 LDX     #256
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _lc_inetnet_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _lc_inetnet_L1
+_lc_inetnet_L2
                 LDA     #1
                 TAY
                 TSC
@@ -168,12 +171,12 @@ _lc_inetnet_L1
                 STA     _fcc_fpr0+2
                 TYA
                 LDY     #2
-_lc_inetnet_L2
+_lc_inetnet_L3
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _lc_inetnet_L2
+                BPL     _lc_inetnet_L3
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
@@ -181,9 +184,12 @@ _lc_inetnet_L2
                 STX     _fcc_long_b_lo
                 LDX     #512
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _lc_inetnet_L3
+                CMP     _fcc_long_b_lo
+                BNE     _lc_inetnet_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _lc_inetnet_L4
+_lc_inetnet_L5
                 LDA     #2
                 TAY
                 TSC
@@ -194,7 +200,7 @@ _lc_inetnet_L2
                 STA     _fcc_fb
                 TYA
                 RTL
-_lc_inetnet_L3
+_lc_inetnet_L4
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -256,12 +262,12 @@ _lc_inetnet_L3
                 STA     _fcc_fpr0+2
                 TYA
                 LDY     #2
-_lc_inetnet_L4
+_lc_inetnet_L6
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _lc_inetnet_L4
+                BPL     _lc_inetnet_L6
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
@@ -269,9 +275,12 @@ _lc_inetnet_L4
                 STX     _fcc_long_b_lo
                 LDX     #2308
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _lc_inetnet_L5
+                CMP     _fcc_long_b_lo
+                BNE     _lc_inetnet_L8
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _lc_inetnet_L7
+_lc_inetnet_L8
                 LDA     #3
                 TAY
                 TSC
@@ -282,7 +291,7 @@ _lc_inetnet_L4
                 STA     _fcc_fb
                 TYA
                 RTL
-_lc_inetnet_L5
+_lc_inetnet_L7
                 SEP     #$20
                 MX      %10
                 PHB
@@ -301,9 +310,12 @@ _lc_inetnet_L5
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _lc_inetnet_L6
+                CMP     _fcc_long_b_lo
+                BNE     _lc_inetnet_L10
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _lc_inetnet_L9
+_lc_inetnet_L10
                 LDA     #4
                 TAY
                 TSC
@@ -314,7 +326,7 @@ _lc_inetnet_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_lc_inetnet_L6
+_lc_inetnet_L9
                 SEP     #$20
                 MX      %10
                 PHB
@@ -333,9 +345,12 @@ _lc_inetnet_L6
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _lc_inetnet_L7
+                CMP     _fcc_long_b_lo
+                BNE     _lc_inetnet_L12
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _lc_inetnet_L11
+_lc_inetnet_L12
                 LDA     #5
                 TAY
                 TSC
@@ -346,7 +361,7 @@ _lc_inetnet_L6
                 STA     _fcc_fb
                 TYA
                 RTL
-_lc_inetnet_L7
+_lc_inetnet_L11
                 SEP     #$20
                 MX      %10
                 PHB
@@ -365,9 +380,12 @@ _lc_inetnet_L7
                 STX     _fcc_long_b_lo
                 LDX     #65535
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _lc_inetnet_L8
+                CMP     _fcc_long_b_lo
+                BNE     _lc_inetnet_L14
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _lc_inetnet_L13
+_lc_inetnet_L14
                 LDA     #6
                 TAY
                 TSC
@@ -378,7 +396,7 @@ _lc_inetnet_L7
                 STA     _fcc_fb
                 TYA
                 RTL
-_lc_inetnet_L8
+_lc_inetnet_L13
                 LDA     #$7F00
                 STA     _fcc_long_hi
                 LDA     #$0001
@@ -442,12 +460,12 @@ _lc_inetnet_L8
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDY     #2
-_lc_inetnet_L10
+_lc_inetnet_L16
                 LDA     [_fcc_fpr0],Y
                 STA     [_fcc_fpr1],Y
                 DEY
                 DEY
-                BPL     _lc_inetnet_L10
+                BPL     _lc_inetnet_L16
                 FGX2_FARCALL inet_lnaof
                 PLY
                 PLY
@@ -455,9 +473,12 @@ _lc_inetnet_L10
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _lc_inetnet_L9
+                CMP     _fcc_long_b_lo
+                BNE     _lc_inetnet_L17
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _lc_inetnet_L15
+_lc_inetnet_L17
                 LDA     #7
                 TAY
                 TSC
@@ -468,7 +489,7 @@ _lc_inetnet_L10
                 STA     _fcc_fb
                 TYA
                 RTL
-_lc_inetnet_L9
+_lc_inetnet_L15
                 LDA     #$800A
                 STA     _fcc_long_hi
                 LDA     #$0002
@@ -532,12 +553,12 @@ _lc_inetnet_L9
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDY     #2
-_lc_inetnet_L12
+_lc_inetnet_L19
                 LDA     [_fcc_fpr0],Y
                 STA     [_fcc_fpr1],Y
                 DEY
                 DEY
-                BPL     _lc_inetnet_L12
+                BPL     _lc_inetnet_L19
                 FGX2_FARCALL inet_lnaof
                 PLY
                 PLY
@@ -545,9 +566,12 @@ _lc_inetnet_L12
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _lc_inetnet_L11
+                CMP     _fcc_long_b_lo
+                BNE     _lc_inetnet_L20
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _lc_inetnet_L18
+_lc_inetnet_L20
                 LDA     #8
                 TAY
                 TSC
@@ -558,7 +582,7 @@ _lc_inetnet_L12
                 STA     _fcc_fb
                 TYA
                 RTL
-_lc_inetnet_L11
+_lc_inetnet_L18
                 LDA     #$C0A8
                 STA     _fcc_long_hi
                 LDA     #$0409
@@ -622,12 +646,12 @@ _lc_inetnet_L11
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDY     #2
-_lc_inetnet_L14
+_lc_inetnet_L22
                 LDA     [_fcc_fpr0],Y
                 STA     [_fcc_fpr1],Y
                 DEY
                 DEY
-                BPL     _lc_inetnet_L14
+                BPL     _lc_inetnet_L22
                 FGX2_FARCALL inet_lnaof
                 PLY
                 PLY
@@ -635,9 +659,12 @@ _lc_inetnet_L14
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _lc_inetnet_L13
+                CMP     _fcc_long_b_lo
+                BNE     _lc_inetnet_L23
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _lc_inetnet_L21
+_lc_inetnet_L23
                 LDA     #9
                 TAY
                 TSC
@@ -648,7 +675,7 @@ _lc_inetnet_L14
                 STA     _fcc_fb
                 TYA
                 RTL
-_lc_inetnet_L13
+_lc_inetnet_L21
                 LDA     #42
                 TAY
                 TSC

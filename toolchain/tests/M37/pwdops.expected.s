@@ -59,14 +59,8 @@ main_stkok        TCS
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _pwdops_L1
-                LDA     #0
-                BRA     _pwdops_L2
-_pwdops_L1
-                LDA     #1
-_pwdops_L2
-                CMP     #0
                 BEQ     _pwdops_L0
+_pwdops_L1
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
@@ -82,30 +76,24 @@ _pwdops_L0
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _pwdops_L4
+                BNE     _pwdops_L3
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _pwdops_L4
-                LDA     #0
-                BRA     _pwdops_L5
-_pwdops_L4
-                LDA     #1
-_pwdops_L5
-                CMP     #0
-                BEQ     _pwdops_L3
+                BEQ     _pwdops_L2
+_pwdops_L3
                 LDY     #8
                 LDA     [_fcc_img16],Y
-                BNE     _pwdops_L3
+                BNE     _pwdops_L2
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #6
                 STA     5,S   ; fccstk d=0 b=5
-_pwdops_L3
+_pwdops_L2
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -115,21 +103,15 @@ _pwdops_L3
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _pwdops_L7
+                BNE     _pwdops_L5
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _pwdops_L7
-                LDA     #0
-                BRA     _pwdops_L8
-_pwdops_L7
-                LDA     #1
-_pwdops_L8
-                CMP     #0
-                BEQ     _pwdops_L6
+                BEQ     _pwdops_L4
+_pwdops_L5
                 SEP     #$20
                 MX      %10
                 PHB
@@ -158,13 +140,13 @@ _pwdops_L8
                 PLY
                 PLY
                 CMP     #0
-                BNE     _pwdops_L6
+                BNE     _pwdops_L4
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #6
                 STA     5,S   ; fccstk d=0 b=5
-_pwdops_L6
+_pwdops_L4
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -174,21 +156,15 @@ _pwdops_L6
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _pwdops_L10
+                BNE     _pwdops_L7
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _pwdops_L10
-                LDA     #0
-                BRA     _pwdops_L11
-_pwdops_L10
-                LDA     #1
-_pwdops_L11
-                CMP     #0
-                BEQ     _pwdops_L9
+                BEQ     _pwdops_L6
+_pwdops_L7
                 SEP     #$20
                 MX      %10
                 PHB
@@ -217,13 +193,13 @@ _pwdops_L11
                 PLY
                 PLY
                 CMP     #0
-                BNE     _pwdops_L9
+                BNE     _pwdops_L6
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #6
                 STA     5,S   ; fccstk d=0 b=5
-_pwdops_L9
+_pwdops_L6
                 LDA     #0
                 PHA
                 FGX2_FARCALL getpwuid
@@ -241,21 +217,15 @@ _pwdops_L9
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _pwdops_L13
+                BNE     _pwdops_L9
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _pwdops_L13
-                LDA     #0
-                BRA     _pwdops_L14
-_pwdops_L13
-                LDA     #1
-_pwdops_L14
-                CMP     #0
-                BEQ     _pwdops_L12
+                BEQ     _pwdops_L8
+_pwdops_L9
                 SEP     #$20
                 MX      %10
                 PHB
@@ -282,13 +252,13 @@ _pwdops_L14
                 PLY
                 PLY
                 CMP     #0
-                BNE     _pwdops_L12
+                BNE     _pwdops_L8
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
-_pwdops_L12
+_pwdops_L8
                 SEP     #$20
                 MX      %10
                 PHB
@@ -308,29 +278,22 @@ _pwdops_L12
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _pwdops_L16
+                BNE     _pwdops_L10
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _pwdops_L16
-                LDA     #1
-                BRA     _pwdops_L17
-_pwdops_L16
-                LDA     #0
-_pwdops_L17
-                CMP     #0
-                BEQ     _pwdops_L15
+                BNE     _pwdops_L10
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
-_pwdops_L15
+_pwdops_L10
                 FGX2_FARCALL setpwent
-_pwdops_L18
+_pwdops_L11
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -340,38 +303,32 @@ _pwdops_L18
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _pwdops_L20
+                BNE     _pwdops_L13
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _pwdops_L20
-                LDA     #0
-                BRA     _pwdops_L21
-_pwdops_L20
-                LDA     #1
-_pwdops_L21
-                CMP     #0
-                BEQ     _pwdops_L19
+                BEQ     _pwdops_L12
+_pwdops_L13
                 LDA     7,S   ; fccstk d=0 b=7
                 CLC
                 ADC     #1
                 STA     7,S   ; fccstk d=0 b=7
-                BRA     _pwdops_L18
-_pwdops_L19
+                BRA     _pwdops_L11
+_pwdops_L12
                 FGX2_FARCALL endpwent
                 LDA     7,S   ; fccstk d=0 b=7
                 TAX
                 CMP     #1
-                BNE     _pwdops_L22
+                BNE     _pwdops_L14
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
-_pwdops_L22
+_pwdops_L14
                 LDA     5,S   ; fccstk d=0 b=5
                 TAY
                 TSC

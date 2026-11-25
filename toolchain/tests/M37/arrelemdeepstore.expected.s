@@ -623,9 +623,12 @@ _arrelemdeepstore_L18
                 STX     _fcc_long_b_lo
                 LDX     #171
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _arrelemdeepstore_L20
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _arrelemdeepstore_L19
+_arrelemdeepstore_L20
                 LDA     #30
                 TAY
                 TSC
@@ -644,9 +647,12 @@ _arrelemdeepstore_L19
                 STX     _fcc_long_b_lo
                 LDX     #4
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrelemdeepstore_L20
+                CMP     _fcc_long_b_lo
+                BNE     _arrelemdeepstore_L22
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrelemdeepstore_L21
+_arrelemdeepstore_L22
                 LDA     #31
                 TAY
                 TSC
@@ -657,11 +663,11 @@ _arrelemdeepstore_L19
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemdeepstore_L20
+_arrelemdeepstore_L21
                 LDA     gt+44
                 TAX
                 CMP     #12290
-                BEQ     _arrelemdeepstore_L21
+                BEQ     _arrelemdeepstore_L23
                 LDA     #32
                 TAY
                 TSC
@@ -672,7 +678,7 @@ _arrelemdeepstore_L20
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemdeepstore_L21
+_arrelemdeepstore_L23
                 FGX2_FARCALL _arrelemdeepstore_clear
                 LDA     #1
                 STA     1,S   ; fccstk d=0 b=1
@@ -724,7 +730,7 @@ _arrelemdeepstore_L21
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #32382
-                BEQ     _arrelemdeepstore_L22
+                BEQ     _arrelemdeepstore_L24
                 LDA     #50
                 TAY
                 TSC
@@ -735,7 +741,7 @@ _arrelemdeepstore_L21
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemdeepstore_L22
+_arrelemdeepstore_L24
                 LDA     #42
                 TAY
                 TSC

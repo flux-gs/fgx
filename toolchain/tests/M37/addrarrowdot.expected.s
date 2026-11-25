@@ -301,21 +301,15 @@ main_stkok        TCS
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _addrarrowdot_L9
+                BEQ     *+5
+                BRL     _addrarrowdot_L8
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _addrarrowdot_L9
-                LDA     #1
-                BRA     _addrarrowdot_L10
-_addrarrowdot_L9
-                LDA     #0
-_addrarrowdot_L10
-                CMP     #0
-                BNE     *+5
+                BEQ     *+5
                 BRL     _addrarrowdot_L8
                 LDA     #$1122
                 STA     _fcc_long_hi
@@ -334,47 +328,49 @@ _addrarrowdot_L10
                 STX     _fcc_long_b_lo
                 LDX     #4386
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _addrarrowdot_L11
+                CMP     _fcc_long_b_lo
+                BNE     _addrarrowdot_L9
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _addrarrowdot_L9
                 LDA     gt+4
                 TAX
                 CMP     #8224
-                BNE     _addrarrowdot_L11
+                BNE     _addrarrowdot_L9
                 LDA     gt+10
                 TAX
                 CMP     #8225
-                BNE     _addrarrowdot_L11
+                BNE     _addrarrowdot_L9
                 LDA     gt+2
                 TAX
                 CMP     #4112
-                BNE     _addrarrowdot_L11
+                BNE     _addrarrowdot_L9
                 LDA     gt+12
                 TAX
                 CMP     #4114
-                BNE     _addrarrowdot_L11
+                BNE     _addrarrowdot_L9
                 LDA     gt+18
                 TAX
                 CMP     #4113
-                BNE     _addrarrowdot_L11
+                BNE     _addrarrowdot_L9
                 LDA     gt+0
                 TAX
                 CMP     #31354
-                BNE     _addrarrowdot_L11
+                BNE     _addrarrowdot_L9
                 LDA     gt+20
                 TAX
                 CMP     #31868
-                BNE     _addrarrowdot_L11
+                BNE     _addrarrowdot_L9
                 LDA     gt+76
                 TAX
                 CMP     #31611
-                BNE     _addrarrowdot_L11
+                BNE     _addrarrowdot_L9
                 LDA     29,S   ; fccstk d=0 b=29
                 TAX
                 CLC
                 ADC     #4
                 STA     29,S   ; fccstk d=0 b=29
-_addrarrowdot_L11
+_addrarrowdot_L9
 _addrarrowdot_L8
                 FGX2_FARCALL _addrarrowdot_clear
                 LDA     _fcc_img17
@@ -401,55 +397,48 @@ _addrarrowdot_L8
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _addrarrowdot_L13
+                BNE     _addrarrowdot_L10
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _addrarrowdot_L13
-                LDA     #1
-                BRA     _addrarrowdot_L14
-_addrarrowdot_L13
-                LDA     #0
-_addrarrowdot_L14
-                CMP     #0
-                BEQ     _addrarrowdot_L12
+                BNE     _addrarrowdot_L10
                 LDA     #2989
                 STA     [_fcc_fpr0]
                 LDA     gt+12
                 TAX
                 CMP     #2989
-                BNE     _addrarrowdot_L15
+                BNE     _addrarrowdot_L11
                 LDA     gt+2
                 TAX
                 CMP     #4112
-                BNE     _addrarrowdot_L15
+                BNE     _addrarrowdot_L11
                 LDA     gt+18
                 TAX
                 CMP     #4113
-                BNE     _addrarrowdot_L15
+                BNE     _addrarrowdot_L11
                 LDA     gt+10
                 TAX
                 CMP     #8225
-                BNE     _addrarrowdot_L15
+                BNE     _addrarrowdot_L11
                 LDA     gt+14
                 AND     #$00FF
                 TAX
                 CMP     #48
-                BNE     _addrarrowdot_L15
+                BNE     _addrarrowdot_L11
                 LDA     gt+20
                 TAX
                 CMP     #31868
-                BNE     _addrarrowdot_L15
+                BNE     _addrarrowdot_L11
                 LDA     29,S   ; fccstk d=0 b=29
                 TAX
                 CLC
                 ADC     #4
                 STA     29,S   ; fccstk d=0 b=29
-_addrarrowdot_L15
-_addrarrowdot_L12
+_addrarrowdot_L11
+_addrarrowdot_L10
                 FGX2_FARCALL _addrarrowdot_clear
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
@@ -478,21 +467,14 @@ _addrarrowdot_L12
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _addrarrowdot_L17
+                BNE     _addrarrowdot_L12
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _addrarrowdot_L17
-                LDA     #1
-                BRA     _addrarrowdot_L18
-_addrarrowdot_L17
-                LDA     #0
-_addrarrowdot_L18
-                CMP     #0
-                BEQ     _addrarrowdot_L16
+                BNE     _addrarrowdot_L12
                 LDA     #$7EED
                 STA     _fcc_long_hi
                 LDA     #$BEEF
@@ -509,28 +491,30 @@ _addrarrowdot_L18
                 STX     _fcc_long_b_lo
                 LDX     #32493
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _addrarrowdot_L19
+                CMP     _fcc_long_b_lo
+                BNE     _addrarrowdot_L13
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _addrarrowdot_L13
                 LDA     gt+4
                 TAX
                 CMP     #8224
-                BNE     _addrarrowdot_L19
+                BNE     _addrarrowdot_L13
                 LDA     gt+10
                 TAX
                 CMP     #8225
-                BNE     _addrarrowdot_L19
+                BNE     _addrarrowdot_L13
                 LDA     gt+12
                 TAX
                 CMP     #4114
-                BNE     _addrarrowdot_L19
+                BNE     _addrarrowdot_L13
                 LDA     29,S   ; fccstk d=0 b=29
                 TAX
                 CLC
                 ADC     #4
                 STA     29,S   ; fccstk d=0 b=29
-_addrarrowdot_L19
-_addrarrowdot_L16
+_addrarrowdot_L13
+_addrarrowdot_L12
                 FGX2_FARCALL _addrarrowdot_clear
                 LDA     #2
                 STA     27,S   ; fccstk d=0 b=27
@@ -561,21 +545,14 @@ _addrarrowdot_L16
                 MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _addrarrowdot_L21
+                BNE     _addrarrowdot_L14
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _addrarrowdot_L21
-                LDA     #1
-                BRA     _addrarrowdot_L22
-_addrarrowdot_L21
-                LDA     #0
-_addrarrowdot_L22
-                CMP     #0
-                BEQ     _addrarrowdot_L20
+                BNE     _addrarrowdot_L14
                 LDA     #95
                 SEP     #$20
                 MX      %10
@@ -586,32 +563,32 @@ _addrarrowdot_L22
                 AND     #$00FF
                 TAX
                 CMP     #95
-                BNE     _addrarrowdot_L23
+                BNE     _addrarrowdot_L15
                 LDA     gt+15
                 AND     #$00FF
                 TAX
                 CMP     #49
-                BNE     _addrarrowdot_L23
+                BNE     _addrarrowdot_L15
                 LDA     gt+17
                 AND     #$00FF
                 TAX
                 CMP     #51
-                BNE     _addrarrowdot_L23
+                BNE     _addrarrowdot_L15
                 LDA     gt+12
                 TAX
                 CMP     #4114
-                BNE     _addrarrowdot_L23
+                BNE     _addrarrowdot_L15
                 LDA     gt+18
                 TAX
                 CMP     #4113
-                BNE     _addrarrowdot_L23
+                BNE     _addrarrowdot_L15
                 LDA     29,S   ; fccstk d=0 b=29
                 TAX
                 CLC
                 ADC     #4
                 STA     29,S   ; fccstk d=0 b=29
-_addrarrowdot_L23
-_addrarrowdot_L20
+_addrarrowdot_L15
+_addrarrowdot_L14
                 FGX2_FARCALL _addrarrowdot_clear
                 LDA     #1
                 STA     25,S   ; fccstk d=0 b=25
@@ -652,58 +629,51 @@ _addrarrowdot_L20
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _addrarrowdot_L25
+                BNE     _addrarrowdot_L16
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _addrarrowdot_L25
-                LDA     #1
-                BRA     _addrarrowdot_L26
-_addrarrowdot_L25
-                LDA     #0
-_addrarrowdot_L26
-                CMP     #0
-                BEQ     _addrarrowdot_L24
+                BNE     _addrarrowdot_L16
                 LDA     #3084
                 STA     [_fcc_fpr0]
                 LDA     gt+50
                 TAX
                 CMP     #3084
-                BNE     _addrarrowdot_L27
+                BNE     _addrarrowdot_L17
                 LDA     gt+32
                 TAX
                 CMP     #16480
-                BNE     _addrarrowdot_L27
+                BNE     _addrarrowdot_L17
                 LDA     gt+68
                 TAX
                 CMP     #16482
-                BNE     _addrarrowdot_L27
+                BNE     _addrarrowdot_L17
                 LDA     gt+40
                 TAX
                 CMP     #16449
-                BNE     _addrarrowdot_L27
+                BNE     _addrarrowdot_L17
                 LDA     gt+56
                 TAX
                 CMP     #16465
-                BNE     _addrarrowdot_L27
+                BNE     _addrarrowdot_L17
                 LDA     gt+38
                 TAX
                 CMP     #16464
-                BNE     _addrarrowdot_L27
+                BNE     _addrarrowdot_L17
                 LDA     gt+58
                 TAX
                 CMP     #16450
-                BNE     _addrarrowdot_L27
+                BNE     _addrarrowdot_L17
                 LDA     29,S   ; fccstk d=0 b=29
                 TAX
                 CLC
                 ADC     #4
                 STA     29,S   ; fccstk d=0 b=29
-_addrarrowdot_L27
-_addrarrowdot_L24
+_addrarrowdot_L17
+_addrarrowdot_L16
                 FGX2_FARCALL _addrarrowdot_clear
                 LDA     #2
                 STA     25,S   ; fccstk d=0 b=25
@@ -747,21 +717,14 @@ _addrarrowdot_L24
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _addrarrowdot_L29
+                BNE     _addrarrowdot_L18
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _addrarrowdot_L29
-                LDA     #1
-                BRA     _addrarrowdot_L30
-_addrarrowdot_L29
-                LDA     #0
-_addrarrowdot_L30
-                CMP     #0
-                BEQ     _addrarrowdot_L28
+                BNE     _addrarrowdot_L18
                 LDA     #$0123
                 STA     _fcc_long_hi
                 LDA     #$FEDC
@@ -778,28 +741,30 @@ _addrarrowdot_L30
                 STX     _fcc_long_b_lo
                 LDX     #291
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _addrarrowdot_L31
+                CMP     _fcc_long_b_lo
+                BNE     _addrarrowdot_L19
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _addrarrowdot_L19
                 LDA     gt+68
                 TAX
                 CMP     #16482
-                BNE     _addrarrowdot_L31
+                BNE     _addrarrowdot_L19
                 LDA     gt+58
                 TAX
                 CMP     #16450
-                BNE     _addrarrowdot_L31
+                BNE     _addrarrowdot_L19
                 LDA     gt+56
                 TAX
                 CMP     #16465
-                BNE     _addrarrowdot_L31
+                BNE     _addrarrowdot_L19
                 LDA     29,S   ; fccstk d=0 b=29
                 TAX
                 CLC
                 ADC     #4
                 STA     29,S   ; fccstk d=0 b=29
-_addrarrowdot_L31
-_addrarrowdot_L28
+_addrarrowdot_L19
+_addrarrowdot_L18
                 FGX2_FARCALL _addrarrowdot_clear
                 LDY     #2
                 LDA     [_fcc_img20],Y
@@ -830,50 +795,43 @@ _addrarrowdot_L28
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _addrarrowdot_L33
+                BNE     _addrarrowdot_L20
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _addrarrowdot_L33
-                LDA     #1
-                BRA     _addrarrowdot_L34
-_addrarrowdot_L33
-                LDA     #0
-_addrarrowdot_L34
-                CMP     #0
-                BEQ     _addrarrowdot_L32
+                BNE     _addrarrowdot_L20
                 LDA     #3501
                 STA     [_fcc_fpr0]
                 LDA     gt+20
                 TAX
                 CMP     #3501
-                BNE     _addrarrowdot_L35
+                BNE     _addrarrowdot_L21
                 LDA     gt+0
                 TAX
                 CMP     #31354
-                BNE     _addrarrowdot_L35
+                BNE     _addrarrowdot_L21
                 LDA     gt+76
                 TAX
                 CMP     #31611
-                BNE     _addrarrowdot_L35
+                BNE     _addrarrowdot_L21
                 LDA     gt+18
                 TAX
                 CMP     #4113
-                BNE     _addrarrowdot_L35
+                BNE     _addrarrowdot_L21
                 LDA     gt+22
                 TAX
                 CMP     #16448
-                BNE     _addrarrowdot_L35
+                BNE     _addrarrowdot_L21
                 LDA     29,S   ; fccstk d=0 b=29
                 TAX
                 CLC
                 ADC     #4
                 STA     29,S   ; fccstk d=0 b=29
-_addrarrowdot_L35
-_addrarrowdot_L32
+_addrarrowdot_L21
+_addrarrowdot_L20
                 FGX2_FARCALL _addrarrowdot_clear
                 LDY     #2
                 LDA     [_fcc_img20],Y
@@ -904,46 +862,39 @@ _addrarrowdot_L32
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _addrarrowdot_L37
+                BNE     _addrarrowdot_L22
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _addrarrowdot_L37
-                LDA     #1
-                BRA     _addrarrowdot_L38
-_addrarrowdot_L37
-                LDA     #0
-_addrarrowdot_L38
-                CMP     #0
-                BEQ     _addrarrowdot_L36
+                BNE     _addrarrowdot_L22
                 LDA     #3598
                 STA     [_fcc_fpr0]
                 LDA     gt+12
                 TAX
                 CMP     #3598
-                BNE     _addrarrowdot_L39
+                BNE     _addrarrowdot_L23
                 LDA     gt+2
                 TAX
                 CMP     #4112
-                BNE     _addrarrowdot_L39
+                BNE     _addrarrowdot_L23
                 LDA     gt+18
                 TAX
                 CMP     #4113
-                BNE     _addrarrowdot_L39
+                BNE     _addrarrowdot_L23
                 LDA     gt+20
                 TAX
                 CMP     #31868
-                BNE     _addrarrowdot_L39
+                BNE     _addrarrowdot_L23
                 LDA     29,S   ; fccstk d=0 b=29
                 TAX
                 CLC
                 ADC     #4
                 STA     29,S   ; fccstk d=0 b=29
-_addrarrowdot_L39
-_addrarrowdot_L36
+_addrarrowdot_L23
+_addrarrowdot_L22
                 FGX2_FARCALL _addrarrowdot_clear
                 LDA     _fcc_img21
                 STA     _fcc_fpr0+2
@@ -969,43 +920,36 @@ _addrarrowdot_L36
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _addrarrowdot_L41
+                BNE     _addrarrowdot_L24
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _addrarrowdot_L41
-                LDA     #1
-                BRA     _addrarrowdot_L42
-_addrarrowdot_L41
-                LDA     #0
-_addrarrowdot_L42
-                CMP     #0
-                BEQ     _addrarrowdot_L40
+                BNE     _addrarrowdot_L24
                 LDA     #3855
                 STA     [_fcc_fpr0]
                 LDA     gh+16
                 TAX
                 CMP     #3855
-                BNE     _addrarrowdot_L43
+                BNE     _addrarrowdot_L25
                 LDA     gh+6
                 TAX
                 CMP     #24672
-                BNE     _addrarrowdot_L43
+                BNE     _addrarrowdot_L25
                 LDA     gh+22
                 TAX
                 CMP     #24673
-                BNE     _addrarrowdot_L43
+                BNE     _addrarrowdot_L25
                 LDA     gh+0
                 TAX
                 CMP     #23130
-                BNE     _addrarrowdot_L43
+                BNE     _addrarrowdot_L25
                 LDA     gh+24
                 TAX
                 CMP     #23387
-                BNE     _addrarrowdot_L43
+                BNE     _addrarrowdot_L25
                 LDA     gh+4
                 STA     _fcc_fpr0+2
                 LDA     gh+2
@@ -1023,28 +967,21 @@ _addrarrowdot_L42
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _addrarrowdot_L44
+                BNE     _addrarrowdot_L25
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _addrarrowdot_L44
-                LDA     #1
-                BRA     _addrarrowdot_L45
-_addrarrowdot_L44
-                LDA     #0
-_addrarrowdot_L45
-                CMP     #0
-                BEQ     _addrarrowdot_L43
+                BNE     _addrarrowdot_L25
                 LDA     29,S   ; fccstk d=0 b=29
                 TAX
                 CLC
                 ADC     #4
                 STA     29,S   ; fccstk d=0 b=29
-_addrarrowdot_L43
-_addrarrowdot_L40
+_addrarrowdot_L25
+_addrarrowdot_L24
                 FGX2_FARCALL _addrarrowdot_clear
                 LDA     #2
                 STA     25,S   ; fccstk d=0 b=25
@@ -1078,33 +1015,33 @@ _addrarrowdot_L40
                 LDA     gt+68
                 TAX
                 CMP     #6682
-                BNE     _addrarrowdot_L46
+                BNE     _addrarrowdot_L26
                 LDA     gt+50
                 TAX
                 CMP     #16481
-                BNE     _addrarrowdot_L46
+                BNE     _addrarrowdot_L26
                 LDA     gt+32
                 TAX
                 CMP     #16480
-                BNE     _addrarrowdot_L46
+                BNE     _addrarrowdot_L26
                 LDA     gt+58
                 TAX
                 CMP     #16450
-                BNE     _addrarrowdot_L46
+                BNE     _addrarrowdot_L26
                 LDA     gt+74
                 TAX
                 CMP     #16466
-                BNE     _addrarrowdot_L46
+                BNE     _addrarrowdot_L26
                 LDA     gt+56
                 TAX
                 CMP     #16465
-                BNE     _addrarrowdot_L46
+                BNE     _addrarrowdot_L26
                 LDA     29,S   ; fccstk d=0 b=29
                 TAX
                 CLC
                 ADC     #3
                 STA     29,S   ; fccstk d=0 b=29
-_addrarrowdot_L46
+_addrarrowdot_L26
                 FGX2_FARCALL _addrarrowdot_clear
                 LDA     gh+4
                 STA     _fcc_fpr0+2
@@ -1130,50 +1067,43 @@ _addrarrowdot_L46
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _addrarrowdot_L48
+                BNE     _addrarrowdot_L27
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _addrarrowdot_L48
-                LDA     #1
-                BRA     _addrarrowdot_L49
-_addrarrowdot_L48
-                LDA     #0
-_addrarrowdot_L49
-                CMP     #0
-                BEQ     _addrarrowdot_L47
+                BNE     _addrarrowdot_L27
                 LDA     #6939
                 STA     [_fcc_fpr0]
                 LDA     gt+20
                 TAX
                 CMP     #6939
-                BNE     _addrarrowdot_L50
+                BNE     _addrarrowdot_L28
                 LDA     gt+0
                 TAX
                 CMP     #31354
-                BNE     _addrarrowdot_L50
+                BNE     _addrarrowdot_L28
                 LDA     gt+76
                 TAX
                 CMP     #31611
-                BNE     _addrarrowdot_L50
+                BNE     _addrarrowdot_L28
                 LDA     gt+18
                 TAX
                 CMP     #4113
-                BNE     _addrarrowdot_L50
+                BNE     _addrarrowdot_L28
                 LDA     gh+0
                 TAX
                 CMP     #23130
-                BNE     _addrarrowdot_L50
+                BNE     _addrarrowdot_L28
                 LDA     29,S   ; fccstk d=0 b=29
                 TAX
                 CLC
                 ADC     #3
                 STA     29,S   ; fccstk d=0 b=29
-_addrarrowdot_L50
-_addrarrowdot_L47
+_addrarrowdot_L28
+_addrarrowdot_L27
                 LDA     29,S   ; fccstk d=0 b=29
                 TAY
                 TSC

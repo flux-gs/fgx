@@ -52,16 +52,20 @@ _long_rvinc_L0
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ges
-                CMP     #0
-                BEQ     _long_rvinc_L1
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _long_rvinc_L2
+                EOR     #$8000
+_long_rvinc_L2
+                BMI     _long_rvinc_L1
                 LDA     _fcc_img0
                 TAX
                 SEC
                 SBC     #50
-                BVC     _long_rvinc_L2
+                BVC     _long_rvinc_L3
                 EOR     #$8000
-_long_rvinc_L2
+_long_rvinc_L3
                 BPL     _long_rvinc_L1
                 INC     _fcc_img0
                 BRA     _long_rvinc_L0
@@ -79,7 +83,7 @@ _long_rvinc_L1
                 TYA
                 LDA     #0
                 STA     _fcc_img0
-_long_rvinc_L3
+_long_rvinc_L4
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -110,20 +114,24 @@ _long_rvinc_L3
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ges
-                CMP     #0
-                BEQ     _long_rvinc_L4
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _long_rvinc_L6
+                EOR     #$8000
+_long_rvinc_L6
+                BMI     _long_rvinc_L5
                 LDA     _fcc_img0
                 TAX
                 SEC
                 SBC     #50
-                BVC     _long_rvinc_L5
+                BVC     _long_rvinc_L7
                 EOR     #$8000
-_long_rvinc_L5
-                BPL     _long_rvinc_L4
+_long_rvinc_L7
+                BPL     _long_rvinc_L5
                 INC     _fcc_img0
-                BRA     _long_rvinc_L3
-_long_rvinc_L4
+                BRA     _long_rvinc_L4
+_long_rvinc_L5
                 LDA     _fcc_img1
                 TAX
                 LDA     _fcc_img0

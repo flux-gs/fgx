@@ -114,15 +114,8 @@ nullslot_stkok        TCS
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _tar_ctor_L2
-                LDA     #0
-                BRA     _tar_ctor_L3
+                BEQ     _tar_ctor_L0
 _tar_ctor_L2
-                LDA     #1
-_tar_ctor_L3
-                CMP     #0
-                BNE     *+5
-                BRL     _tar_ctor_L0
                 LDA     _fcc_img1
                 STA     _fcc_ptr+2
                 LDA     _fcc_img0
@@ -145,21 +138,15 @@ _tar_ctor_L3
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _tar_ctor_L4
+                BNE     _tar_ctor_L3
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _tar_ctor_L4
-                LDA     #0
-                BRA     _tar_ctor_L5
-_tar_ctor_L4
-                LDA     #1
-_tar_ctor_L5
-                CMP     #0
                 BEQ     _tar_ctor_L0
+_tar_ctor_L3
                 LDA     _fcc_img1
                 STA     _fcc_ptr+2
                 LDA     _fcc_img0
@@ -182,21 +169,15 @@ _tar_ctor_L5
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _tar_ctor_L6
+                BNE     _tar_ctor_L4
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _tar_ctor_L6
-                LDA     #0
-                BRA     _tar_ctor_L7
-_tar_ctor_L6
-                LDA     #1
-_tar_ctor_L7
-                CMP     #0
                 BEQ     _tar_ctor_L0
+_tar_ctor_L4
                 LDA     #1
                 BRA     _tar_ctor_L1
 _tar_ctor_L0
@@ -252,7 +233,7 @@ main_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 CMP     #20
-                BNE     _tar_ctor_L9
+                BNE     _tar_ctor_L6
                 LDA     #1
                 ASL
                 ASL
@@ -273,19 +254,19 @@ main_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 CMP     #30
-                BEQ     _tar_ctor_L8
-_tar_ctor_L9
+                BEQ     _tar_ctor_L5
+_tar_ctor_L6
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
-_tar_ctor_L8
+_tar_ctor_L5
                 LDA     #8
                 STA     5,S   ; fccstk d=0 b=5
                 TAX
                 CMP     #8
-                BEQ     _tar_ctor_L10
+                BEQ     _tar_ctor_L7
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
-_tar_ctor_L10
+_tar_ctor_L7
                 PHA
                 SEP     #$20
                 MX      %10
@@ -301,10 +282,14 @@ _tar_ctor_L10
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_tar_ctor_L11
+_tar_ctor_L8
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
+                LDA     _fcc_img17
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img16
+                STA     _fcc_fpr0
                 LDA     #8
                 CLC
                 ADC     #blk+4
@@ -316,30 +301,15 @@ _tar_ctor_L11
                 STA     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_img17
-                AND     #$00FF
-                STA     _fcc_long_hi
-                LDA     _fcc_img16
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     _fcc_fpr1+2
-                AND     #$00FF
-                STA     _fcc_long_hi
-                LDA     _fcc_fpr1
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                TYA
-                JSR     _fcc_long_ltu
-                CMP     #0
-                BEQ     _tar_ctor_L13
+                LDA     _fcc_fpr0
+                CMP     _fcc_fpr1
+                SEP     #$20
+                MX      %10
+                LDA     _fcc_fpr0+2
+                SBC     _fcc_fpr1+2
+                REP     #$20
+                MX      %00
+                BCS     _tar_ctor_L10
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -350,34 +320,34 @@ _tar_ctor_L11
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-_tar_ctor_L12
+_tar_ctor_L9
                 LDA     _fcc_img17
                 STA     _fcc_ptr+2
                 LDA     _fcc_img16
                 CLC
                 ADC     #1
                 STA     _fcc_img16
-                BRA     _tar_ctor_L11
-_tar_ctor_L13
+                BRA     _tar_ctor_L8
+_tar_ctor_L10
                 LDA     blk+4
                 AND     #$00FF
                 TAX
                 CMP     #42
-                BNE     _tar_ctor_L15
+                BNE     _tar_ctor_L12
                 LDA     blk+11
                 AND     #$00FF
                 TAX
                 CMP     #42
-                BNE     _tar_ctor_L15
+                BNE     _tar_ctor_L12
                 LDA     blk+4
                 AND     #$00FF
                 TAX
                 CMP     #42
-                BEQ     _tar_ctor_L14
-_tar_ctor_L15
+                BEQ     _tar_ctor_L11
+_tar_ctor_L12
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
-_tar_ctor_L14
+_tar_ctor_L11
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -454,9 +424,11 @@ _tar_ctor_L14
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BNE     _tar_ctor_L17
+                CMP     _fcc_long_b_lo
+                BNE     _tar_ctor_L14
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _tar_ctor_L14
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -483,13 +455,16 @@ _tar_ctor_L14
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _tar_ctor_L16
-_tar_ctor_L17
+                CMP     _fcc_long_b_lo
+                BNE     _tar_ctor_L15
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _tar_ctor_L13
+_tar_ctor_L15
+_tar_ctor_L14
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
-_tar_ctor_L16
+_tar_ctor_L13
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -563,9 +538,11 @@ _tar_ctor_L16
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BNE     _tar_ctor_L19
+                CMP     _fcc_long_b_lo
+                BNE     _tar_ctor_L17
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _tar_ctor_L17
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -591,13 +568,16 @@ _tar_ctor_L16
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _tar_ctor_L18
-_tar_ctor_L19
+                CMP     _fcc_long_b_lo
+                BNE     _tar_ctor_L18
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _tar_ctor_L16
+_tar_ctor_L18
+_tar_ctor_L17
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
-_tar_ctor_L18
+_tar_ctor_L16
                 SEP     #$20
                 MX      %10
                 REP     #$20
@@ -863,24 +843,18 @@ _tar_ctor_L18
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _tar_ctor_L21
+                BNE     _tar_ctor_L20
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _tar_ctor_L21
-                LDA     #0
-                BRA     _tar_ctor_L22
-_tar_ctor_L21
-                LDA     #1
-_tar_ctor_L22
-                CMP     #0
-                BEQ     _tar_ctor_L20
+                BEQ     _tar_ctor_L19
+_tar_ctor_L20
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
-_tar_ctor_L20
+_tar_ctor_L19
                 SEP     #$20
                 MX      %10
                 REP     #$20
@@ -913,22 +887,16 @@ _tar_ctor_L20
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _tar_ctor_L25
+                BNE     _tar_ctor_L23
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _tar_ctor_L25
-                LDA     #1
-                BRA     _tar_ctor_L26
-_tar_ctor_L25
-                LDA     #0
-_tar_ctor_L26
-                CMP     #0
-                BEQ     *+5
-                BRL     _tar_ctor_L24
+                BNE     *+5
+                BRL     _tar_ctor_L22
+_tar_ctor_L23
                 SEP     #$20
                 MX      %10
                 REP     #$20
@@ -961,21 +929,15 @@ _tar_ctor_L26
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _tar_ctor_L27
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _tar_ctor_L27
-                LDA     #1
-                BRA     _tar_ctor_L28
-_tar_ctor_L27
-                LDA     #0
-_tar_ctor_L28
-                CMP     #0
                 BNE     _tar_ctor_L24
+                SEP     #$20
+                MX      %10
+                LDA     _fcc_fpr0+2
+                CMP     _fcc_fpr1+2
+                REP     #$20
+                MX      %00
+                BEQ     _tar_ctor_L22
+_tar_ctor_L24
                 SEP     #$20
                 MX      %10
                 REP     #$20
@@ -1008,25 +970,18 @@ _tar_ctor_L28
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _tar_ctor_L29
+                BNE     _tar_ctor_L21
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _tar_ctor_L29
-                LDA     #1
-                BRA     _tar_ctor_L30
-_tar_ctor_L29
-                LDA     #0
-_tar_ctor_L30
-                CMP     #0
-                BEQ     _tar_ctor_L23
-_tar_ctor_L24
+                BNE     _tar_ctor_L21
+_tar_ctor_L22
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
-_tar_ctor_L23
+_tar_ctor_L21
                 SEP     #$20
                 MX      %10
                 REP     #$20
@@ -1242,10 +1197,10 @@ _tar_ctor_L23
                 PLY
                 PLY
                 CMP     #0
-                BNE     _tar_ctor_L31
+                BNE     _tar_ctor_L25
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
-_tar_ctor_L31
+_tar_ctor_L25
                 SEP     #$20
                 MX      %10
                 REP     #$20
@@ -1278,31 +1233,25 @@ _tar_ctor_L31
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _tar_ctor_L33
+                BNE     _tar_ctor_L27
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _tar_ctor_L33
-                LDA     #0
-                BRA     _tar_ctor_L34
-_tar_ctor_L33
-                LDA     #1
-_tar_ctor_L34
-                CMP     #0
-                BEQ     _tar_ctor_L32
+                BEQ     _tar_ctor_L26
+_tar_ctor_L27
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
-_tar_ctor_L32
+_tar_ctor_L26
                 LDA     7,S   ; fccstk d=0 b=7
-                BEQ     _tar_ctor_L35
+                BEQ     _tar_ctor_L28
                 LDA     #42
-                BRA     _tar_ctor_L36
-_tar_ctor_L35
+                BRA     _tar_ctor_L29
+_tar_ctor_L28
                 LDA     #1
-_tar_ctor_L36
+_tar_ctor_L29
                 TAY
                 TSC
                 CLC

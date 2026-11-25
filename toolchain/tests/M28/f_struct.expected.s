@@ -38,9 +38,12 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #16384
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _f_struct_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _f_struct_L0
+_f_struct_L1
                 LDA     #1
                 TAY
                 TSC
@@ -72,9 +75,12 @@ _f_struct_L0
                 STX     _fcc_long_b_lo
                 LDX     #16128
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _f_struct_L1
+                CMP     _fcc_long_b_lo
+                BNE     _f_struct_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _f_struct_L2
+_f_struct_L3
                 LDA     #2
                 TAY
                 TSC
@@ -85,7 +91,7 @@ _f_struct_L0
                 STA     _fcc_fb
                 TYA
                 RTL
-_f_struct_L1
+_f_struct_L2
                 LDA     #16376
                 STA     _fcc_q3
                 LDA     #0
@@ -135,7 +141,7 @@ _f_struct_L1
                 JSR     _fcc_ftoi
                 TAX
                 CMP     #4
-                BEQ     _f_struct_L2
+                BEQ     _f_struct_L4
                 LDA     #3
                 TAY
                 TSC
@@ -146,11 +152,11 @@ _f_struct_L1
                 STA     _fcc_fb
                 TYA
                 RTL
-_f_struct_L2
+_f_struct_L4
                 LDA     13,S   ; fccstk d=0 b=13
                 TAX
                 CMP     #7
-                BEQ     _f_struct_L3
+                BEQ     _f_struct_L5
                 LDA     #4
                 TAY
                 TSC
@@ -161,7 +167,7 @@ _f_struct_L2
                 STA     _fcc_fb
                 TYA
                 RTL
-_f_struct_L3
+_f_struct_L5
                 LDA     #16452
                 STA     _fcc_q3
                 LDA     #0
@@ -211,7 +217,7 @@ _f_struct_L3
                 JSR     _fcc_ftoi
                 TAX
                 CMP     #42
-                BEQ     _f_struct_L4
+                BEQ     _f_struct_L6
                 LDA     #5
                 TAY
                 TSC
@@ -222,7 +228,7 @@ _f_struct_L3
                 STA     _fcc_fb
                 TYA
                 RTL
-_f_struct_L4
+_f_struct_L6
                 LDA     #42
                 TAY
                 TSC

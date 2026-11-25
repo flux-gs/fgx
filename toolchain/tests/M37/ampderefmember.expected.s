@@ -264,9 +264,12 @@ _ampderefmember_L0
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _ampderefmember_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _ampderefmember_L1
+_ampderefmember_L2
                 LDA     #2
                 TAY
                 TSC
@@ -281,7 +284,7 @@ _ampderefmember_L1
                 AND     #$00FF
                 TAX
                 CMP     #55
-                BEQ     _ampderefmember_L2
+                BEQ     _ampderefmember_L3
                 LDA     #3
                 TAY
                 TSC
@@ -289,7 +292,7 @@ _ampderefmember_L1
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_ampderefmember_L2
+_ampderefmember_L3
                 LDA     #0
                 ASL
                 ASL
@@ -315,9 +318,12 @@ _ampderefmember_L2
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _ampderefmember_L3
+                CMP     _fcc_long_b_lo
+                BNE     _ampderefmember_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _ampderefmember_L4
+_ampderefmember_L5
                 LDA     #4
                 TAY
                 TSC
@@ -325,7 +331,7 @@ _ampderefmember_L2
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_ampderefmember_L3
+_ampderefmember_L4
                 LDA     [_fcc_img16]
                 PHA
                 LDY     #2
@@ -357,7 +363,7 @@ _ampderefmember_L3
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #9
-                BEQ     _ampderefmember_L4
+                BEQ     _ampderefmember_L6
                 LDA     #5
                 TAY
                 TSC
@@ -365,7 +371,7 @@ _ampderefmember_L3
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_ampderefmember_L4
+_ampderefmember_L6
                 LDA     [_fcc_img16]
                 PHA
                 LDY     #2
@@ -388,21 +394,14 @@ _ampderefmember_L4
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _ampderefmember_L7
+                BNE     _ampderefmember_L8
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ampderefmember_L7
-                LDA     #0
-                BRA     _ampderefmember_L8
-_ampderefmember_L7
-                LDA     #1
-_ampderefmember_L8
-                CMP     #0
-                BNE     _ampderefmember_L6
+                BNE     _ampderefmember_L8
                 LDA     [_fcc_img16]
                 PHA
                 LDY     #2
@@ -418,22 +417,15 @@ _ampderefmember_L8
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _ampderefmember_L9
+                BNE     _ampderefmember_L7
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ampderefmember_L9
-                LDA     #1
-                BRA     _ampderefmember_L10
-_ampderefmember_L9
-                LDA     #0
-_ampderefmember_L10
-                CMP     #0
-                BEQ     _ampderefmember_L5
-_ampderefmember_L6
+                BNE     _ampderefmember_L7
+_ampderefmember_L8
                 LDA     #6
                 TAY
                 TSC
@@ -441,7 +433,7 @@ _ampderefmember_L6
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRA     main_bandx
-_ampderefmember_L5
+_ampderefmember_L7
                 PHA
                 SEP     #$20
                 MX      %10
@@ -493,7 +485,7 @@ _ampderefmember_L5
                 AND     #$00FF
                 TAX
                 CMP     #77
-                BEQ     _ampderefmember_L11
+                BEQ     _ampderefmember_L9
                 LDA     #7
                 TAY
                 TSC
@@ -501,7 +493,7 @@ _ampderefmember_L5
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRA     main_bandx
-_ampderefmember_L11
+_ampderefmember_L9
                 LDA     #42
                 TAY
                 TSC

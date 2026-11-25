@@ -119,9 +119,12 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _arraymemberdecay_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _arraymemberdecay_L0
+_arraymemberdecay_L1
                 LDA     #43
                 TAY
                 TSC
@@ -181,9 +184,12 @@ _arraymemberdecay_L0
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arraymemberdecay_L1
+                CMP     _fcc_long_b_lo
+                BNE     _arraymemberdecay_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arraymemberdecay_L2
+_arraymemberdecay_L3
                 LDA     #44
                 TAY
                 TSC
@@ -194,7 +200,7 @@ _arraymemberdecay_L0
                 STA     _fcc_fb
                 TYA
                 RTL
-_arraymemberdecay_L1
+_arraymemberdecay_L2
                 LDA     #0
                 ASL
                 ASL
@@ -243,9 +249,12 @@ _arraymemberdecay_L1
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arraymemberdecay_L2
+                CMP     _fcc_long_b_lo
+                BNE     _arraymemberdecay_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arraymemberdecay_L4
+_arraymemberdecay_L5
                 LDA     #45
                 TAY
                 TSC
@@ -256,7 +265,7 @@ _arraymemberdecay_L1
                 STA     _fcc_fb
                 TYA
                 RTL
-_arraymemberdecay_L2
+_arraymemberdecay_L4
                 LDA     #0
                 ASL
                 ASL
@@ -352,7 +361,7 @@ _arraymemberdecay_L2
                 LDA     #0
                 BRA     *+5
                 LDA     #1
-                BEQ     _arraymemberdecay_L3
+                BEQ     _arraymemberdecay_L6
                 LDA     #46
                 TAY
                 TSC
@@ -363,7 +372,7 @@ _arraymemberdecay_L2
                 STA     _fcc_fb
                 TYA
                 RTL
-_arraymemberdecay_L3
+_arraymemberdecay_L6
                 SEP     #$20
                 MX      %10
                 PHB
@@ -435,21 +444,15 @@ _arraymemberdecay_L3
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _arraymemberdecay_L5
+                BNE     _arraymemberdecay_L8
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _arraymemberdecay_L5
-                LDA     #0
-                BRA     _arraymemberdecay_L6
-_arraymemberdecay_L5
-                LDA     #1
-_arraymemberdecay_L6
-                CMP     #0
-                BEQ     _arraymemberdecay_L4
+                BEQ     _arraymemberdecay_L7
+_arraymemberdecay_L8
                 LDA     #47
                 TAY
                 TSC
@@ -460,7 +463,7 @@ _arraymemberdecay_L6
                 STA     _fcc_fb
                 TYA
                 RTL
-_arraymemberdecay_L4
+_arraymemberdecay_L7
                 LDA     #0
                 ASL
                 CLC
@@ -496,7 +499,7 @@ _arraymemberdecay_L4
                 LDA     [_fcc_ptr]
                 TAX
                 CMP     #4242
-                BEQ     _arraymemberdecay_L7
+                BEQ     _arraymemberdecay_L9
                 LDA     #48
                 TAY
                 TSC
@@ -507,7 +510,7 @@ _arraymemberdecay_L4
                 STA     _fcc_fb
                 TYA
                 RTL
-_arraymemberdecay_L7
+_arraymemberdecay_L9
                 LDA     #0
                 CLC
                 ADC     #vc+2
@@ -547,7 +550,7 @@ _arraymemberdecay_L7
                 AND     #$00FF
                 TAX
                 CMP     #90
-                BEQ     _arraymemberdecay_L8
+                BEQ     _arraymemberdecay_L10
                 LDA     #49
                 TAY
                 TSC
@@ -558,7 +561,7 @@ _arraymemberdecay_L7
                 STA     _fcc_fb
                 TYA
                 RTL
-_arraymemberdecay_L8
+_arraymemberdecay_L10
                 PHA
                 SEP     #$20
                 MX      %10
@@ -590,9 +593,12 @@ _arraymemberdecay_L8
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arraymemberdecay_L9
+                CMP     _fcc_long_b_lo
+                BNE     _arraymemberdecay_L12
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arraymemberdecay_L11
+_arraymemberdecay_L12
                 LDA     #50
                 TAY
                 TSC
@@ -603,7 +609,7 @@ _arraymemberdecay_L8
                 STA     _fcc_fb
                 TYA
                 RTL
-_arraymemberdecay_L9
+_arraymemberdecay_L11
                 LDA     #0
                 ASL
                 ASL
@@ -646,9 +652,12 @@ _arraymemberdecay_L9
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arraymemberdecay_L10
+                CMP     _fcc_long_b_lo
+                BNE     _arraymemberdecay_L14
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arraymemberdecay_L13
+_arraymemberdecay_L14
                 LDA     #51
                 TAY
                 TSC
@@ -659,7 +668,7 @@ _arraymemberdecay_L9
                 STA     _fcc_fb
                 TYA
                 RTL
-_arraymemberdecay_L10
+_arraymemberdecay_L13
                 LDA     #0
                 ASL
                 ASL
@@ -702,9 +711,12 @@ _arraymemberdecay_L10
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arraymemberdecay_L11
+                CMP     _fcc_long_b_lo
+                BNE     _arraymemberdecay_L16
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arraymemberdecay_L15
+_arraymemberdecay_L16
                 LDA     #52
                 TAY
                 TSC
@@ -715,7 +727,7 @@ _arraymemberdecay_L10
                 STA     _fcc_fb
                 TYA
                 RTL
-_arraymemberdecay_L11
+_arraymemberdecay_L15
                 LDA     #1
                 ASL
                 ASL
@@ -789,8 +801,8 @@ _arraymemberdecay_L11
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_b_lo
                 LDA     _fcc_ptr
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_ptr
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_hi
@@ -799,9 +811,12 @@ _arraymemberdecay_L11
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arraymemberdecay_L12
+                CMP     _fcc_long_b_lo
+                BNE     _arraymemberdecay_L18
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arraymemberdecay_L17
+_arraymemberdecay_L18
                 LDA     #53
                 TAY
                 TSC
@@ -812,7 +827,7 @@ _arraymemberdecay_L11
                 STA     _fcc_fb
                 TYA
                 RTL
-_arraymemberdecay_L12
+_arraymemberdecay_L17
                 LDA     #42
                 TAY
                 TSC

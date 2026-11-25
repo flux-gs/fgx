@@ -1722,9 +1722,12 @@ _ntp_model_L7
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _ntp_model_L9
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _ntp_model_L8
+_ntp_model_L9
                 LDA     #3
                 TAY
                 TSC

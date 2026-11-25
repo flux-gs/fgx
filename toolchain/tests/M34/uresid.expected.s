@@ -158,9 +158,13 @@ _uresid_L4
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_ges
-                CMP     #0
-                BEQ     _uresid_L5
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _uresid_L6
+                EOR     #$8000
+_uresid_L6
+                BMI     _uresid_L5
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
                 ADC     #10

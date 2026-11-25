@@ -213,9 +213,12 @@ _addrarrfieldidx_L2
                 STX     _fcc_long_b_lo
                 LDX     #17459
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _addrarrfieldidx_L9
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _addrarrfieldidx_L8
+_addrarrfieldidx_L9
                 LDA     #2
                 TAY
                 TSC
@@ -261,9 +264,12 @@ _addrarrfieldidx_L8
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _addrarrfieldidx_L9
+                CMP     _fcc_long_b_lo
+                BNE     _addrarrfieldidx_L11
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _addrarrfieldidx_L10
+_addrarrfieldidx_L11
                 LDA     #3
                 TAY
                 TSC
@@ -274,7 +280,7 @@ _addrarrfieldidx_L8
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrarrfieldidx_L9
+_addrarrfieldidx_L10
                 LDA     #1
                 ASL
                 ASL
@@ -309,9 +315,12 @@ _addrarrfieldidx_L9
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _addrarrfieldidx_L10
+                CMP     _fcc_long_b_lo
+                BNE     _addrarrfieldidx_L13
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _addrarrfieldidx_L12
+_addrarrfieldidx_L13
                 LDA     #4
                 TAY
                 TSC
@@ -322,7 +331,7 @@ _addrarrfieldidx_L9
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrarrfieldidx_L10
+_addrarrfieldidx_L12
                 LDA     #0
                 ASL
                 ASL
@@ -358,9 +367,12 @@ _addrarrfieldidx_L10
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _addrarrfieldidx_L11
+                CMP     _fcc_long_b_lo
+                BNE     _addrarrfieldidx_L15
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _addrarrfieldidx_L14
+_addrarrfieldidx_L15
                 LDA     #5
                 TAY
                 TSC
@@ -371,7 +383,7 @@ _addrarrfieldidx_L10
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrarrfieldidx_L11
+_addrarrfieldidx_L14
                 LDA     #2
                 ASL
                 ASL
@@ -407,9 +419,12 @@ _addrarrfieldidx_L11
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _addrarrfieldidx_L12
+                CMP     _fcc_long_b_lo
+                BNE     _addrarrfieldidx_L17
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _addrarrfieldidx_L16
+_addrarrfieldidx_L17
                 LDA     #6
                 TAY
                 TSC
@@ -420,7 +435,7 @@ _addrarrfieldidx_L11
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrarrfieldidx_L12
+_addrarrfieldidx_L16
                 LDA     #1
                 ASL
                 ASL
@@ -440,7 +455,7 @@ _addrarrfieldidx_L12
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #4369
-                BEQ     _addrarrfieldidx_L13
+                BEQ     _addrarrfieldidx_L18
                 LDA     #7
                 TAY
                 TSC
@@ -451,7 +466,7 @@ _addrarrfieldidx_L12
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrarrfieldidx_L13
+_addrarrfieldidx_L18
                 LDA     #1
                 ASL
                 ASL
@@ -472,7 +487,7 @@ _addrarrfieldidx_L13
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #8738
-                BEQ     _addrarrfieldidx_L14
+                BEQ     _addrarrfieldidx_L19
                 LDA     #8
                 TAY
                 TSC
@@ -483,7 +498,7 @@ _addrarrfieldidx_L13
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrarrfieldidx_L14
+_addrarrfieldidx_L19
                 LDA     #0
                 STA     _fcc_img0
                 LDA     #0
@@ -564,9 +579,12 @@ _addrarrfieldidx_L14
                 STX     _fcc_long_b_lo
                 LDX     #2571
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _addrarrfieldidx_L15
+                CMP     _fcc_long_b_lo
+                BNE     _addrarrfieldidx_L21
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _addrarrfieldidx_L20
+_addrarrfieldidx_L21
                 LDA     #10
                 TAY
                 TSC
@@ -577,7 +595,7 @@ _addrarrfieldidx_L14
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrarrfieldidx_L15
+_addrarrfieldidx_L20
                 LDA     #0
                 ASL
                 ASL
@@ -598,7 +616,7 @@ _addrarrfieldidx_L15
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #4369
-                BEQ     _addrarrfieldidx_L16
+                BEQ     _addrarrfieldidx_L22
                 LDA     #11
                 TAY
                 TSC
@@ -609,7 +627,7 @@ _addrarrfieldidx_L15
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrarrfieldidx_L16
+_addrarrfieldidx_L22
                 LDA     #2
                 STA     _fcc_img0
                 LDA     #3
@@ -690,9 +708,12 @@ _addrarrfieldidx_L16
                 STX     _fcc_long_b_lo
                 LDX     #3599
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _addrarrfieldidx_L17
+                CMP     _fcc_long_b_lo
+                BNE     _addrarrfieldidx_L24
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _addrarrfieldidx_L23
+_addrarrfieldidx_L24
                 LDA     #12
                 TAY
                 TSC
@@ -703,7 +724,7 @@ _addrarrfieldidx_L16
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrarrfieldidx_L17
+_addrarrfieldidx_L23
                 LDA     #2
                 ASL
                 ASL
@@ -725,7 +746,7 @@ _addrarrfieldidx_L17
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #8738
-                BEQ     _addrarrfieldidx_L18
+                BEQ     _addrarrfieldidx_L25
                 LDA     #13
                 TAY
                 TSC
@@ -736,7 +757,7 @@ _addrarrfieldidx_L17
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrarrfieldidx_L18
+_addrarrfieldidx_L25
                 LDA     #1
                 STA     _fcc_img0
                 STA     _fcc_tmp_b
@@ -810,21 +831,15 @@ _addrarrfieldidx_L18
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _addrarrfieldidx_L20
+                BNE     _addrarrfieldidx_L27
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _addrarrfieldidx_L20
-                LDA     #0
-                BRA     _addrarrfieldidx_L21
-_addrarrfieldidx_L20
-                LDA     #1
-_addrarrfieldidx_L21
-                CMP     #0
-                BEQ     _addrarrfieldidx_L19
+                BEQ     _addrarrfieldidx_L26
+_addrarrfieldidx_L27
                 LDA     #20
                 TAY
                 TSC
@@ -835,10 +850,10 @@ _addrarrfieldidx_L21
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrarrfieldidx_L19
+_addrarrfieldidx_L26
                 LDA     #0
                 STA     _fcc_img0
-_addrarrfieldidx_L22
+_addrarrfieldidx_L28
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -846,11 +861,11 @@ _addrarrfieldidx_L22
                 TAX
                 SEC
                 SBC     #2
-                BVC     _addrarrfieldidx_L25
+                BVC     _addrarrfieldidx_L31
                 EOR     #$8000
-_addrarrfieldidx_L25
+_addrarrfieldidx_L31
                 BMI     *+5
-                BRL     _addrarrfieldidx_L24
+                BRL     _addrarrfieldidx_L30
                 LDA     _fcc_img0
                 ASL
                 ASL
@@ -888,7 +903,7 @@ _addrarrfieldidx_L25
                 STA     [_fcc_fpr0],Y
                 LDA     #0
                 STA     _fcc_img1
-_addrarrfieldidx_L26
+_addrarrfieldidx_L32
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -896,10 +911,10 @@ _addrarrfieldidx_L26
                 TAX
                 SEC
                 SBC     #3
-                BVC     _addrarrfieldidx_L29
+                BVC     _addrarrfieldidx_L35
                 EOR     #$8000
-_addrarrfieldidx_L29
-                BPL     _addrarrfieldidx_L28
+_addrarrfieldidx_L35
+                BPL     _addrarrfieldidx_L34
                 LDA     _fcc_img0
                 ASL
                 ASL
@@ -938,14 +953,14 @@ _addrarrfieldidx_L29
                 LDA     #0
                 LDY     #2
                 STA     [_fcc_fpr0],Y
-_addrarrfieldidx_L27
+_addrarrfieldidx_L33
                 INC     _fcc_img1
-                BRA     _addrarrfieldidx_L26
-_addrarrfieldidx_L28
-_addrarrfieldidx_L23
+                BRA     _addrarrfieldidx_L32
+_addrarrfieldidx_L34
+_addrarrfieldidx_L29
                 INC     _fcc_img0
-                BRL     _addrarrfieldidx_L22
-_addrarrfieldidx_L24
+                BRL     _addrarrfieldidx_L28
+_addrarrfieldidx_L30
                 LDA     #1
                 STA     _fcc_img0
                 LDA     #2
@@ -1008,7 +1023,7 @@ _addrarrfieldidx_L24
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #21845
-                BEQ     _addrarrfieldidx_L30
+                BEQ     _addrarrfieldidx_L36
                 LDA     #30
                 TAY
                 TSC
@@ -1019,7 +1034,7 @@ _addrarrfieldidx_L24
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrarrfieldidx_L30
+_addrarrfieldidx_L36
                 LDA     _fcc_img3
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img2
@@ -1028,7 +1043,7 @@ _addrarrfieldidx_L30
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #26214
-                BEQ     _addrarrfieldidx_L31
+                BEQ     _addrarrfieldidx_L37
                 LDA     #31
                 TAY
                 TSC
@@ -1039,7 +1054,7 @@ _addrarrfieldidx_L30
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrarrfieldidx_L31
+_addrarrfieldidx_L37
                 LDA     #0
                 ASL
                 ASL
@@ -1062,7 +1077,7 @@ _addrarrfieldidx_L31
                 LDA     _fcc_img2
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                BEQ     _addrarrfieldidx_L32
+                BEQ     _addrarrfieldidx_L38
                 LDA     #32
                 TAY
                 TSC
@@ -1073,7 +1088,7 @@ _addrarrfieldidx_L31
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrarrfieldidx_L32
+_addrarrfieldidx_L38
                 LDA     #1
                 ASL
                 ASL
@@ -1096,7 +1111,7 @@ _addrarrfieldidx_L32
                 LDA     _fcc_img2
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                BEQ     _addrarrfieldidx_L33
+                BEQ     _addrarrfieldidx_L39
                 LDA     #33
                 TAY
                 TSC
@@ -1107,7 +1122,7 @@ _addrarrfieldidx_L32
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrarrfieldidx_L33
+_addrarrfieldidx_L39
                 LDA     #2
                 ASL
                 ASL
@@ -1130,7 +1145,7 @@ _addrarrfieldidx_L33
                 LDA     _fcc_img2
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                BEQ     _addrarrfieldidx_L34
+                BEQ     _addrarrfieldidx_L40
                 LDA     #34
                 TAY
                 TSC
@@ -1141,7 +1156,7 @@ _addrarrfieldidx_L33
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrarrfieldidx_L34
+_addrarrfieldidx_L40
                 LDA     #1
                 ASL
                 ASL
@@ -1160,7 +1175,7 @@ _addrarrfieldidx_L34
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #13107
-                BEQ     _addrarrfieldidx_L35
+                BEQ     _addrarrfieldidx_L41
                 LDA     #35
                 TAY
                 TSC
@@ -1171,7 +1186,7 @@ _addrarrfieldidx_L34
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrarrfieldidx_L35
+_addrarrfieldidx_L41
                 LDA     #1
                 ASL
                 ASL
@@ -1191,7 +1206,7 @@ _addrarrfieldidx_L35
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #17476
-                BEQ     _addrarrfieldidx_L36
+                BEQ     _addrarrfieldidx_L42
                 LDA     #36
                 TAY
                 TSC
@@ -1202,7 +1217,7 @@ _addrarrfieldidx_L35
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrarrfieldidx_L36
+_addrarrfieldidx_L42
                 LDA     #42
                 TAY
                 TSC

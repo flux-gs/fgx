@@ -264,21 +264,14 @@ main_stkok        TCS
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _memsetbig_L8
+                BNE     _memsetbig_L7
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _memsetbig_L8
-                LDA     #1
-                BRA     _memsetbig_L9
-_memsetbig_L8
-                LDA     #0
-_memsetbig_L9
-                CMP     #0
-                BEQ     _memsetbig_L7
+                BNE     _memsetbig_L7
                 LDA     #43
                 TAY
                 TSC
@@ -345,7 +338,7 @@ _memsetbig_L7
                 PLY
                 PLY
                 CMP     #0
-                BNE     _memsetbig_L10
+                BNE     _memsetbig_L8
                 LDA     #44
                 TAY
                 TSC
@@ -356,7 +349,7 @@ _memsetbig_L7
                 STA     _fcc_fb
                 TYA
                 RTL
-_memsetbig_L10
+_memsetbig_L8
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_ptr+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -374,7 +367,7 @@ _memsetbig_L10
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BNE     _memsetbig_L12
+                BNE     _memsetbig_L10
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_ptr+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -394,8 +387,8 @@ _memsetbig_L10
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _memsetbig_L11
-_memsetbig_L12
+                BEQ     _memsetbig_L9
+_memsetbig_L10
                 LDA     #45
                 TAY
                 TSC
@@ -406,7 +399,7 @@ _memsetbig_L12
                 STA     _fcc_fb
                 TYA
                 RTL
-_memsetbig_L11
+_memsetbig_L9
                 LDA     #40000
                 TAX
                 INC
@@ -454,7 +447,7 @@ _memsetbig_L11
                 PLY
                 PLY
                 CMP     #0
-                BNE     _memsetbig_L13
+                BNE     _memsetbig_L11
                 LDA     #46
                 TAY
                 TSC
@@ -465,7 +458,7 @@ _memsetbig_L11
                 STA     _fcc_fb
                 TYA
                 RTL
-_memsetbig_L13
+_memsetbig_L11
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_ptr+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -483,7 +476,7 @@ _memsetbig_L13
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BNE     _memsetbig_L15
+                BNE     _memsetbig_L13
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_ptr+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -503,9 +496,87 @@ _memsetbig_L13
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
+                BEQ     _memsetbig_L12
+_memsetbig_L13
+                LDA     #47
+                TAY
+                TSC
+                CLC
+                ADC     #main_FRAMESIZE
+                TCS
+                PLA
+                STA     _fcc_fb
+                TYA
+                RTL
+_memsetbig_L12
+                LDA     #40000
+                TAX
+                INC
+                INC
+                PHA
+                LDA     5,S   ; fccstk d=2 b=3
+                STA     _fcc_fpr0+2
+                LDA     3,S   ; fccstk d=2 b=1
+                STA     _fcc_fpr0
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _memsetbig_poison
+                PLY
+                PLY
+                PLY
+                LDA     #32766
+                PHA
+                LDA     #0
+                PHA
+                LDA     11,S   ; fccstk d=4 b=7
+                STA     _fcc_fpr0+2
+                LDA     9,S   ; fccstk d=4 b=5
+                STA     _fcc_fpr0
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL memset
+                PLY
+                PLY
+                PLY
+                PLY
+                LDA     #0
+                AND     #$00FF
+                PHA
+                LDA     #32766
+                PHA
+                LDA     11,S   ; fccstk d=4 b=7
+                STA     _fcc_fpr0+2
+                LDA     9,S   ; fccstk d=4 b=5
+                STA     _fcc_fpr0
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _memsetbig_check
+                PLY
+                PLY
+                PLY
+                PLY
+                CMP     #0
+                BEQ     _memsetbig_L15
+                LDA     7,S   ; fccstk d=0 b=7
+                STA     _fcc_ptr+2
+                LDA     5,S   ; fccstk d=0 b=5
+                PHA
+                LDA     #32766
+                CLC
+                ADC     1,S
+                STA     _fcc_ptr
+                PLA
+                LDA     [_fcc_ptr]
+                AND     #$00FF
+                PHA
+                LDA     #165
+                AND     #$00FF
+                STA     _fcc_tmp_b
+                PLA
+                CMP     _fcc_tmp_b
                 BEQ     _memsetbig_L14
 _memsetbig_L15
-                LDA     #47
+                LDA     #48
                 TAY
                 TSC
                 CLC
@@ -532,6 +603,8 @@ _memsetbig_L14
                 PLY
                 PLY
                 LDA     #32766
+                TAX
+                INC
                 PHA
                 LDA     #0
                 PHA
@@ -550,6 +623,8 @@ _memsetbig_L14
                 AND     #$00FF
                 PHA
                 LDA     #32766
+                TAX
+                INC
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
                 STA     _fcc_fpr0+2
@@ -569,6 +644,8 @@ _memsetbig_L14
                 LDA     5,S   ; fccstk d=0 b=5
                 PHA
                 LDA     #32766
+                TAX
+                INC
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -583,7 +660,7 @@ _memsetbig_L14
                 CMP     _fcc_tmp_b
                 BEQ     _memsetbig_L16
 _memsetbig_L17
-                LDA     #48
+                LDA     #49
                 TAY
                 TSC
                 CLC
@@ -612,6 +689,7 @@ _memsetbig_L16
                 LDA     #32766
                 TAX
                 INC
+                INC
                 PHA
                 LDA     #0
                 PHA
@@ -631,6 +709,7 @@ _memsetbig_L16
                 PHA
                 LDA     #32766
                 TAX
+                INC
                 INC
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
@@ -653,6 +732,7 @@ _memsetbig_L16
                 LDA     #32766
                 TAX
                 INC
+                INC
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -667,7 +747,7 @@ _memsetbig_L16
                 CMP     _fcc_tmp_b
                 BEQ     _memsetbig_L18
 _memsetbig_L19
-                LDA     #49
+                LDA     #50
                 TAY
                 TSC
                 CLC
@@ -693,10 +773,7 @@ _memsetbig_L18
                 PLY
                 PLY
                 PLY
-                LDA     #32766
-                TAX
-                INC
-                INC
+                LDA     #0
                 PHA
                 LDA     #0
                 PHA
@@ -711,35 +788,11 @@ _memsetbig_L18
                 PLY
                 PLY
                 PLY
-                LDA     #0
-                AND     #$00FF
-                PHA
-                LDA     #32766
-                TAX
-                INC
-                INC
-                PHA
-                LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                STA     _fcc_fpr0
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _memsetbig_check
-                PLY
-                PLY
-                PLY
-                PLY
-                CMP     #0
-                BEQ     _memsetbig_L21
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_ptr+2
                 LDA     5,S   ; fccstk d=0 b=5
                 PHA
-                LDA     #32766
-                TAX
-                INC
-                INC
+                LDA     #0
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -753,66 +806,6 @@ _memsetbig_L18
                 PLA
                 CMP     _fcc_tmp_b
                 BEQ     _memsetbig_L20
-_memsetbig_L21
-                LDA     #50
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
-                RTL
-_memsetbig_L20
-                LDA     #40000
-                TAX
-                INC
-                INC
-                PHA
-                LDA     5,S   ; fccstk d=2 b=3
-                STA     _fcc_fpr0+2
-                LDA     3,S   ; fccstk d=2 b=1
-                STA     _fcc_fpr0
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _memsetbig_poison
-                PLY
-                PLY
-                PLY
-                LDA     #0
-                PHA
-                LDA     #0
-                PHA
-                LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=4 b=5
-                STA     _fcc_fpr0
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL memset
-                PLY
-                PLY
-                PLY
-                PLY
-                LDA     7,S   ; fccstk d=0 b=7
-                STA     _fcc_ptr+2
-                LDA     5,S   ; fccstk d=0 b=5
-                PHA
-                LDA     #0
-                CLC
-                ADC     1,S
-                STA     _fcc_ptr
-                PLA
-                LDA     [_fcc_ptr]
-                AND     #$00FF
-                PHA
-                LDA     #165
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
-                BEQ     _memsetbig_L22
                 LDA     #51
                 TAY
                 TSC
@@ -823,7 +816,7 @@ _memsetbig_L20
                 STA     _fcc_fb
                 TYA
                 RTL
-_memsetbig_L22
+_memsetbig_L20
                 LDA     #40000
                 TAX
                 INC
@@ -868,7 +861,7 @@ _memsetbig_L22
                 PLY
                 PLY
                 CMP     #0
-                BNE     _memsetbig_L23
+                BNE     _memsetbig_L21
                 LDA     #52
                 TAY
                 TSC
@@ -879,7 +872,7 @@ _memsetbig_L22
                 STA     _fcc_fb
                 TYA
                 RTL
-_memsetbig_L23
+_memsetbig_L21
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_ptr+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -897,7 +890,7 @@ _memsetbig_L23
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BNE     _memsetbig_L25
+                BNE     _memsetbig_L23
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_ptr+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -917,8 +910,8 @@ _memsetbig_L23
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _memsetbig_L24
-_memsetbig_L25
+                BEQ     _memsetbig_L22
+_memsetbig_L23
                 LDA     #53
                 TAY
                 TSC
@@ -929,7 +922,7 @@ _memsetbig_L25
                 STA     _fcc_fb
                 TYA
                 RTL
-_memsetbig_L24
+_memsetbig_L22
                 LDA     #42
                 TAY
                 TSC

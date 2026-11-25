@@ -477,9 +477,12 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BNE     *+5
+                CMP     _fcc_long_b_lo
+                BEQ     *+5
+                BRL     _libso_shapes_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     *+5
                 BRL     _libso_shapes_L0
                 SEP     #$20
                 MX      %10
@@ -592,21 +595,14 @@ main_stkok        TCS
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _libso_shapes_L2
+                BNE     _libso_shapes_L0
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _libso_shapes_L2
-                LDA     #1
-                BRA     _libso_shapes_L3
-_libso_shapes_L2
-                LDA     #0
-_libso_shapes_L3
-                CMP     #0
-                BEQ     _libso_shapes_L0
+                BNE     _libso_shapes_L0
                 LDA     #42
                 BRA     _libso_shapes_L1
 _libso_shapes_L0

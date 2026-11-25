@@ -152,9 +152,11 @@ _shift_left_type_L2
                 STX     _fcc_long_b_lo
                 LDX     #65535
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _shift_left_type_L3
+                CMP     _fcc_long_b_lo
+                BNE     _shift_left_type_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _shift_left_type_L3
                 LDA     _fcc_img0
                 TAX
                 CLC

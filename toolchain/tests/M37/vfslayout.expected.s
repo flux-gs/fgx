@@ -1154,9 +1154,12 @@ _vfslayout_L34
                 STX     _fcc_long_b_lo
                 LDX     #256
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _vfslayout_L36
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _vfslayout_L35
+_vfslayout_L36
                 LDA     #54
                 TAY
                 TSC
@@ -1182,9 +1185,12 @@ _vfslayout_L35
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _vfslayout_L36
+                CMP     _fcc_long_b_lo
+                BNE     _vfslayout_L38
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _vfslayout_L37
+_vfslayout_L38
                 LDA     #55
                 TAY
                 TSC
@@ -1195,11 +1201,11 @@ _vfslayout_L35
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L36
+_vfslayout_L37
                 LDA     #4
                 TAX
                 CMP     #4
-                BEQ     _vfslayout_L37
+                BEQ     _vfslayout_L39
                 LDA     #48
                 TAY
                 TSC
@@ -1210,11 +1216,11 @@ _vfslayout_L36
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L37
+_vfslayout_L39
                 LDA     #1024
                 TAX
                 CMP     #2048
-                BNE     _vfslayout_L38
+                BNE     _vfslayout_L40
                 LDA     #49
                 TAY
                 TSC
@@ -1225,11 +1231,11 @@ _vfslayout_L37
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L38
+_vfslayout_L40
                 LDA     #256
                 TAX
                 CMP     #512
-                BNE     _vfslayout_L39
+                BNE     _vfslayout_L41
                 LDA     #50
                 TAY
                 TSC
@@ -1240,7 +1246,7 @@ _vfslayout_L38
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L39
+_vfslayout_L41
                 LDA     #1
                 ORA     #2
                 ORA     #4
@@ -1277,7 +1283,7 @@ _vfslayout_L39
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _vfslayout_L40
+                BEQ     _vfslayout_L42
                 LDA     #51
                 TAY
                 TSC
@@ -1288,11 +1294,11 @@ _vfslayout_L39
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L40
+_vfslayout_L42
                 LDA     #14
                 TAX
                 CMP     #14
-                BEQ     _vfslayout_L41
+                BEQ     _vfslayout_L43
                 LDA     #56
                 TAY
                 TSC
@@ -1303,7 +1309,7 @@ _vfslayout_L40
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L41
+_vfslayout_L43
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1329,7 +1335,7 @@ _vfslayout_L41
                 LDA     _fcc_fpr0
                 SEC
                 SBC     _fcc_fpr1
-                BEQ     _vfslayout_L42
+                BEQ     _vfslayout_L44
                 LDA     #57
                 TAY
                 TSC
@@ -1340,7 +1346,7 @@ _vfslayout_L41
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L42
+_vfslayout_L44
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1368,7 +1374,7 @@ _vfslayout_L42
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #4
-                BEQ     _vfslayout_L43
+                BEQ     _vfslayout_L45
                 LDA     #58
                 TAY
                 TSC
@@ -1379,7 +1385,7 @@ _vfslayout_L42
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L43
+_vfslayout_L45
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1407,7 +1413,7 @@ _vfslayout_L43
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #8
-                BEQ     _vfslayout_L44
+                BEQ     _vfslayout_L46
                 LDA     #59
                 TAY
                 TSC
@@ -1418,7 +1424,7 @@ _vfslayout_L43
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L44
+_vfslayout_L46
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1446,38 +1452,8 @@ _vfslayout_L44
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #12
-                BEQ     _vfslayout_L45
-                LDA     #60
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
-                RTL
-_vfslayout_L45
-                LDA     #4
-                TAX
-                CMP     #4
-                BEQ     _vfslayout_L46
-                LDA     #61
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
-                RTL
-_vfslayout_L46
-                LDA     #4
-                TAX
-                CMP     #4
                 BEQ     _vfslayout_L47
-                LDA     #62
+                LDA     #60
                 TAY
                 TSC
                 CLC
@@ -1492,7 +1468,7 @@ _vfslayout_L47
                 TAX
                 CMP     #4
                 BEQ     _vfslayout_L48
-                LDA     #63
+                LDA     #61
                 TAY
                 TSC
                 CLC
@@ -1503,17 +1479,11 @@ _vfslayout_L47
                 TYA
                 RTL
 _vfslayout_L48
-                LDA     #8
+                LDA     #4
                 TAX
-                LDA     #8
-                TAY
-                TYA
-                DEC
-                STA     _fcc_tmp_b
-                TXA
-                AND     _fcc_tmp_b
+                CMP     #4
                 BEQ     _vfslayout_L49
-                LDA     #64
+                LDA     #62
                 TAY
                 TSC
                 CLC
@@ -1524,11 +1494,11 @@ _vfslayout_L48
                 TYA
                 RTL
 _vfslayout_L49
-                LDA     #64
+                LDA     #4
                 TAX
-                CMP     #64
+                CMP     #4
                 BEQ     _vfslayout_L50
-                LDA     #65
+                LDA     #63
                 TAY
                 TSC
                 CLC
@@ -1539,9 +1509,9 @@ _vfslayout_L49
                 TYA
                 RTL
 _vfslayout_L50
-                LDA     #16
+                LDA     #8
                 TAX
-                LDA     #16
+                LDA     #8
                 TAY
                 TYA
                 DEC
@@ -1549,7 +1519,7 @@ _vfslayout_L50
                 TXA
                 AND     _fcc_tmp_b
                 BEQ     _vfslayout_L51
-                LDA     #66
+                LDA     #64
                 TAY
                 TSC
                 CLC
@@ -1560,11 +1530,11 @@ _vfslayout_L50
                 TYA
                 RTL
 _vfslayout_L51
-                LDA     #158
+                LDA     #64
                 TAX
-                CMP     #158
+                CMP     #64
                 BEQ     _vfslayout_L52
-                LDA     #70
+                LDA     #65
                 TAY
                 TSC
                 CLC
@@ -1575,11 +1545,17 @@ _vfslayout_L51
                 TYA
                 RTL
 _vfslayout_L52
-                LDA     #128
+                LDA     #16
                 TAX
-                CMP     #128
+                LDA     #16
+                TAY
+                TYA
+                DEC
+                STA     _fcc_tmp_b
+                TXA
+                AND     _fcc_tmp_b
                 BEQ     _vfslayout_L53
-                LDA     #71
+                LDA     #66
                 TAY
                 TSC
                 CLC
@@ -1590,15 +1566,11 @@ _vfslayout_L52
                 TYA
                 RTL
 _vfslayout_L53
-                LDA     #2
+                LDA     #158
                 TAX
-                SEC
-                SBC     #2
-                BVC     _vfslayout_L55
-                EOR     #$8000
-_vfslayout_L55
-                BPL     _vfslayout_L54
-                LDA     #72
+                CMP     #158
+                BEQ     _vfslayout_L54
+                LDA     #70
                 TAY
                 TSC
                 CLC
@@ -1609,11 +1581,30 @@ _vfslayout_L55
                 TYA
                 RTL
 _vfslayout_L54
-                LDA     #28
+                LDA     #128
                 TAX
-                CMP     #28
-                BEQ     _vfslayout_L56
-                LDA     #73
+                CMP     #128
+                BEQ     _vfslayout_L55
+                LDA     #71
+                TAY
+                TSC
+                CLC
+                ADC     #main_FRAMESIZE
+                TCS
+                PLA
+                STA     _fcc_fb
+                TYA
+                RTL
+_vfslayout_L55
+                LDA     #2
+                TAX
+                SEC
+                SBC     #2
+                BVC     _vfslayout_L57
+                EOR     #$8000
+_vfslayout_L57
+                BPL     _vfslayout_L56
+                LDA     #72
                 TAY
                 TSC
                 CLC
@@ -1624,10 +1615,25 @@ _vfslayout_L54
                 TYA
                 RTL
 _vfslayout_L56
+                LDA     #28
+                TAX
+                CMP     #28
+                BEQ     _vfslayout_L58
+                LDA     #73
+                TAY
+                TSC
+                CLC
+                ADC     #main_FRAMESIZE
+                TCS
+                PLA
+                STA     _fcc_fb
+                TYA
+                RTL
+_vfslayout_L58
                 LDA     #4
                 TAX
                 CMP     #4
-                BEQ     _vfslayout_L57
+                BEQ     _vfslayout_L59
                 LDA     #74
                 TAY
                 TSC
@@ -1638,7 +1644,7 @@ _vfslayout_L56
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L57
+_vfslayout_L59
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1664,7 +1670,7 @@ _vfslayout_L57
                 LDA     _fcc_fpr0
                 SEC
                 SBC     _fcc_fpr1
-                BEQ     _vfslayout_L58
+                BEQ     _vfslayout_L60
                 LDA     #77
                 TAY
                 TSC
@@ -1675,7 +1681,7 @@ _vfslayout_L57
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L58
+_vfslayout_L60
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1703,7 +1709,7 @@ _vfslayout_L58
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #2
-                BEQ     _vfslayout_L59
+                BEQ     _vfslayout_L61
                 LDA     #78
                 TAY
                 TSC
@@ -1714,7 +1720,7 @@ _vfslayout_L58
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L59
+_vfslayout_L61
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1742,7 +1748,7 @@ _vfslayout_L59
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #4
-                BEQ     _vfslayout_L60
+                BEQ     _vfslayout_L62
                 LDA     #79
                 TAY
                 TSC
@@ -1753,7 +1759,7 @@ _vfslayout_L59
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L60
+_vfslayout_L62
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1781,7 +1787,7 @@ _vfslayout_L60
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #6
-                BEQ     _vfslayout_L61
+                BEQ     _vfslayout_L63
                 LDA     #80
                 TAY
                 TSC
@@ -1792,7 +1798,7 @@ _vfslayout_L60
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L61
+_vfslayout_L63
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1820,7 +1826,7 @@ _vfslayout_L61
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #8
-                BEQ     _vfslayout_L62
+                BEQ     _vfslayout_L64
                 LDA     #81
                 TAY
                 TSC
@@ -1831,7 +1837,7 @@ _vfslayout_L61
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L62
+_vfslayout_L64
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1859,7 +1865,7 @@ _vfslayout_L62
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #12
-                BEQ     _vfslayout_L63
+                BEQ     _vfslayout_L65
                 LDA     #82
                 TAY
                 TSC
@@ -1870,7 +1876,7 @@ _vfslayout_L62
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L63
+_vfslayout_L65
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1898,7 +1904,7 @@ _vfslayout_L63
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #16
-                BEQ     _vfslayout_L64
+                BEQ     _vfslayout_L66
                 LDA     #83
                 TAY
                 TSC
@@ -1909,7 +1915,7 @@ _vfslayout_L63
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L64
+_vfslayout_L66
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1937,7 +1943,7 @@ _vfslayout_L64
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #20
-                BEQ     _vfslayout_L65
+                BEQ     _vfslayout_L67
                 LDA     #84
                 TAY
                 TSC
@@ -1948,7 +1954,7 @@ _vfslayout_L64
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L65
+_vfslayout_L67
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1976,7 +1982,7 @@ _vfslayout_L65
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #24
-                BEQ     _vfslayout_L66
+                BEQ     _vfslayout_L68
                 LDA     #86
                 TAY
                 TSC
@@ -1987,7 +1993,7 @@ _vfslayout_L65
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L66
+_vfslayout_L68
                 LDA     #128
                 TAX
                 LDA     #3
@@ -1999,10 +2005,10 @@ _vfslayout_L66
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _vfslayout_L68
+                BVC     _vfslayout_L70
                 EOR     #$8000
-_vfslayout_L68
-                BPL     _vfslayout_L67
+_vfslayout_L70
+                BPL     _vfslayout_L69
                 LDA     #75
                 TAY
                 TSC
@@ -2013,7 +2019,7 @@ _vfslayout_L68
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L67
+_vfslayout_L69
                 LDA     #32
                 STA     _fcc_tmp_b
                 ASL
@@ -2031,10 +2037,10 @@ _vfslayout_L67
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _vfslayout_L70
+                BVC     _vfslayout_L72
                 EOR     #$8000
-_vfslayout_L70
-                BMI     _vfslayout_L69
+_vfslayout_L72
+                BMI     _vfslayout_L71
                 LDA     #76
                 TAY
                 TSC
@@ -2045,11 +2051,11 @@ _vfslayout_L70
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L69
+_vfslayout_L71
                 LDA     #50
                 TAX
                 CMP     #50
-                BEQ     _vfslayout_L71
+                BEQ     _vfslayout_L73
                 LDA     #31
                 TAY
                 TSC
@@ -2060,7 +2066,7 @@ _vfslayout_L69
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L71
+_vfslayout_L73
                 PHA
                 SEP     #$20
                 MX      %10
@@ -2088,7 +2094,7 @@ _vfslayout_L71
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #2
-                BEQ     _vfslayout_L72
+                BEQ     _vfslayout_L74
                 LDA     #32
                 TAY
                 TSC
@@ -2099,7 +2105,7 @@ _vfslayout_L71
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L72
+_vfslayout_L74
                 PHA
                 SEP     #$20
                 MX      %10
@@ -2127,7 +2133,7 @@ _vfslayout_L72
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #22
-                BEQ     _vfslayout_L73
+                BEQ     _vfslayout_L75
                 LDA     #33
                 TAY
                 TSC
@@ -2138,7 +2144,7 @@ _vfslayout_L72
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L73
+_vfslayout_L75
                 PHA
                 SEP     #$20
                 MX      %10
@@ -2166,7 +2172,7 @@ _vfslayout_L73
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #24
-                BEQ     _vfslayout_L74
+                BEQ     _vfslayout_L76
                 LDA     #34
                 TAY
                 TSC
@@ -2177,7 +2183,7 @@ _vfslayout_L73
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L74
+_vfslayout_L76
                 PHA
                 SEP     #$20
                 MX      %10
@@ -2205,7 +2211,7 @@ _vfslayout_L74
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #28
-                BEQ     _vfslayout_L75
+                BEQ     _vfslayout_L77
                 LDA     #35
                 TAY
                 TSC
@@ -2216,7 +2222,7 @@ _vfslayout_L74
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L75
+_vfslayout_L77
                 PHA
                 SEP     #$20
                 MX      %10
@@ -2244,7 +2250,7 @@ _vfslayout_L75
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #32
-                BEQ     _vfslayout_L76
+                BEQ     _vfslayout_L78
                 LDA     #44
                 TAY
                 TSC
@@ -2255,7 +2261,7 @@ _vfslayout_L75
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L76
+_vfslayout_L78
                 PHA
                 SEP     #$20
                 MX      %10
@@ -2283,7 +2289,7 @@ _vfslayout_L76
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #38
-                BEQ     _vfslayout_L77
+                BEQ     _vfslayout_L79
                 LDA     #36
                 TAY
                 TSC
@@ -2294,7 +2300,7 @@ _vfslayout_L76
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L77
+_vfslayout_L79
                 PHA
                 SEP     #$20
                 MX      %10
@@ -2322,7 +2328,7 @@ _vfslayout_L77
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #42
-                BEQ     _vfslayout_L78
+                BEQ     _vfslayout_L80
                 LDA     #45
                 TAY
                 TSC
@@ -2333,7 +2339,7 @@ _vfslayout_L77
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L78
+_vfslayout_L80
                 PHA
                 SEP     #$20
                 MX      %10
@@ -2361,38 +2367,8 @@ _vfslayout_L78
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #46
-                BEQ     _vfslayout_L79
-                LDA     #46
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
-                RTL
-_vfslayout_L79
-                LDA     #4
-                TAX
-                CMP     #4
-                BEQ     _vfslayout_L80
-                LDA     #47
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
-                RTL
-_vfslayout_L80
-                LDA     #4
-                TAX
-                CMP     #4
                 BEQ     _vfslayout_L81
-                LDA     #37
+                LDA     #46
                 TAY
                 TSC
                 CLC
@@ -2407,7 +2383,7 @@ _vfslayout_L81
                 TAX
                 CMP     #4
                 BEQ     _vfslayout_L82
-                LDA     #43
+                LDA     #47
                 TAY
                 TSC
                 CLC
@@ -2418,6 +2394,36 @@ _vfslayout_L81
                 TYA
                 RTL
 _vfslayout_L82
+                LDA     #4
+                TAX
+                CMP     #4
+                BEQ     _vfslayout_L83
+                LDA     #37
+                TAY
+                TSC
+                CLC
+                ADC     #main_FRAMESIZE
+                TCS
+                PLA
+                STA     _fcc_fb
+                TYA
+                RTL
+_vfslayout_L83
+                LDA     #4
+                TAX
+                CMP     #4
+                BEQ     _vfslayout_L84
+                LDA     #43
+                TAY
+                TSC
+                CLC
+                ADC     #main_FRAMESIZE
+                TCS
+                PLA
+                STA     _fcc_fb
+                TYA
+                RTL
+_vfslayout_L84
                 LDA     #64
                 TAX
                 LDA     #32
@@ -2429,10 +2435,10 @@ _vfslayout_L82
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _vfslayout_L84
+                BVC     _vfslayout_L86
                 EOR     #$8000
-_vfslayout_L84
-                BPL     _vfslayout_L83
+_vfslayout_L86
+                BPL     _vfslayout_L85
                 LDA     #38
                 TAY
                 TSC
@@ -2443,7 +2449,7 @@ _vfslayout_L84
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L83
+_vfslayout_L85
                 LDA     #64
                 JSR     _fcc_long_from_int
                 LDX     #164
@@ -2465,9 +2471,15 @@ _vfslayout_L83
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_gts
-                CMP     #0
-                BEQ     _vfslayout_L85
+                STA     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_lo
+                CMP     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_hi
+                SBC     _fcc_long_hi
+                BVC     _vfslayout_L88
+                EOR     #$8000
+_vfslayout_L88
+                BPL     _vfslayout_L87
                 LDA     #39
                 TAY
                 TSC
@@ -2478,7 +2490,7 @@ _vfslayout_L83
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L85
+_vfslayout_L87
                 LDA     #44
                 JSR     _fcc_long_from_int
                 ASL
@@ -2505,9 +2517,15 @@ _vfslayout_L85
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_gts
-                CMP     #0
-                BEQ     _vfslayout_L86
+                STA     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_lo
+                CMP     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_hi
+                SBC     _fcc_long_hi
+                BVC     _vfslayout_L90
+                EOR     #$8000
+_vfslayout_L90
+                BPL     _vfslayout_L89
                 LDA     #40
                 TAY
                 TSC
@@ -2518,11 +2536,11 @@ _vfslayout_L85
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L86
+_vfslayout_L89
                 LDA     #1024
                 TAX
                 CMP     #1024
-                BEQ     _vfslayout_L87
+                BEQ     _vfslayout_L91
                 LDA     #41
                 TAY
                 TSC
@@ -2533,11 +2551,11 @@ _vfslayout_L86
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L87
+_vfslayout_L91
                 LDA     #16
                 TAX
                 CMP     #16
-                BEQ     _vfslayout_L88
+                BEQ     _vfslayout_L92
                 LDA     #77
                 TAY
                 TSC
@@ -2548,7 +2566,7 @@ _vfslayout_L87
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L88
+_vfslayout_L92
                 PHA
                 SEP     #$20
                 MX      %10
@@ -2574,7 +2592,7 @@ _vfslayout_L88
                 LDA     _fcc_fpr0
                 SEC
                 SBC     _fcc_fpr1
-                BEQ     _vfslayout_L89
+                BEQ     _vfslayout_L93
                 LDA     #78
                 TAY
                 TSC
@@ -2585,7 +2603,7 @@ _vfslayout_L88
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L89
+_vfslayout_L93
                 PHA
                 SEP     #$20
                 MX      %10
@@ -2613,7 +2631,7 @@ _vfslayout_L89
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #4
-                BEQ     _vfslayout_L90
+                BEQ     _vfslayout_L94
                 LDA     #79
                 TAY
                 TSC
@@ -2624,7 +2642,7 @@ _vfslayout_L89
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L90
+_vfslayout_L94
                 PHA
                 SEP     #$20
                 MX      %10
@@ -2652,7 +2670,7 @@ _vfslayout_L90
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #6
-                BEQ     _vfslayout_L91
+                BEQ     _vfslayout_L95
                 LDA     #80
                 TAY
                 TSC
@@ -2663,7 +2681,7 @@ _vfslayout_L90
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L91
+_vfslayout_L95
                 PHA
                 SEP     #$20
                 MX      %10
@@ -2691,7 +2709,7 @@ _vfslayout_L91
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #10
-                BEQ     _vfslayout_L92
+                BEQ     _vfslayout_L96
                 LDA     #81
                 TAY
                 TSC
@@ -2702,7 +2720,7 @@ _vfslayout_L91
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L92
+_vfslayout_L96
                 PHA
                 SEP     #$20
                 MX      %10
@@ -2730,7 +2748,7 @@ _vfslayout_L92
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #12
-                BEQ     _vfslayout_L93
+                BEQ     _vfslayout_L97
                 LDA     #82
                 TAY
                 TSC
@@ -2741,7 +2759,7 @@ _vfslayout_L92
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L93
+_vfslayout_L97
                 PHA
                 SEP     #$20
                 MX      %10
@@ -2769,7 +2787,7 @@ _vfslayout_L93
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #14
-                BEQ     _vfslayout_L94
+                BEQ     _vfslayout_L98
                 LDA     #83
                 TAY
                 TSC
@@ -2780,11 +2798,11 @@ _vfslayout_L93
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L94
+_vfslayout_L98
                 LDA     #6
                 TAX
                 CMP     #6
-                BEQ     _vfslayout_L95
+                BEQ     _vfslayout_L99
                 LDA     #84
                 TAY
                 TSC
@@ -2795,7 +2813,7 @@ _vfslayout_L94
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L95
+_vfslayout_L99
                 PHA
                 SEP     #$20
                 MX      %10
@@ -2821,7 +2839,7 @@ _vfslayout_L95
                 LDA     _fcc_fpr0
                 SEC
                 SBC     _fcc_fpr1
-                BEQ     _vfslayout_L96
+                BEQ     _vfslayout_L100
                 LDA     #85
                 TAY
                 TSC
@@ -2832,7 +2850,7 @@ _vfslayout_L95
                 STA     _fcc_fb
                 TYA
                 RTL
-_vfslayout_L96
+_vfslayout_L100
                 LDA     #42
                 TAY
                 TSC

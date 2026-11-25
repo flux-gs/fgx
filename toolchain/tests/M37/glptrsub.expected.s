@@ -156,9 +156,12 @@ _glptrsub_L2
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _glptrsub_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _glptrsub_L4
+_glptrsub_L5
                 LDA     #1
                 TAY
                 TSC
@@ -181,9 +184,12 @@ _glptrsub_L4
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _glptrsub_L5
+                CMP     _fcc_long_b_lo
+                BNE     _glptrsub_L7
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _glptrsub_L6
+_glptrsub_L7
                 LDA     #2
                 TAY
                 TSC
@@ -194,7 +200,7 @@ _glptrsub_L4
                 STA     _fcc_fb
                 TYA
                 RTL
-_glptrsub_L5
+_glptrsub_L6
                 LDA     #larr
                 PHA
                 LDA     #5
@@ -239,9 +245,12 @@ _glptrsub_L5
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _glptrsub_L6
+                CMP     _fcc_long_b_lo
+                BNE     _glptrsub_L9
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _glptrsub_L8
+_glptrsub_L9
                 LDA     #3
                 TAY
                 TSC
@@ -252,7 +261,7 @@ _glptrsub_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_glptrsub_L6
+_glptrsub_L8
                 LDA     #3
                 ASL
                 ASL
@@ -275,9 +284,12 @@ _glptrsub_L6
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _glptrsub_L7
+                CMP     _fcc_long_b_lo
+                BNE     _glptrsub_L11
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _glptrsub_L10
+_glptrsub_L11
                 LDA     #4
                 TAY
                 TSC
@@ -288,7 +300,7 @@ _glptrsub_L6
                 STA     _fcc_fb
                 TYA
                 RTL
-_glptrsub_L7
+_glptrsub_L10
                 LDA     #7
                 ASL
                 ASL
@@ -311,9 +323,12 @@ _glptrsub_L7
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _glptrsub_L8
+                CMP     _fcc_long_b_lo
+                BNE     _glptrsub_L13
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _glptrsub_L12
+_glptrsub_L13
                 LDA     #5
                 TAY
                 TSC
@@ -324,7 +339,7 @@ _glptrsub_L7
                 STA     _fcc_fb
                 TYA
                 RTL
-_glptrsub_L8
+_glptrsub_L12
                 LDA     #5
                 ASL
                 ASL

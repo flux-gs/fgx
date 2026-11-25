@@ -35,14 +35,8 @@ main_stkok        TCS
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _field_init_null_paren_L1
-                LDA     #0
-                BRA     _field_init_null_paren_L2
-_field_init_null_paren_L1
-                LDA     #1
-_field_init_null_paren_L2
-                CMP     #0
                 BEQ     _field_init_null_paren_L0
+_field_init_null_paren_L1
                 LDA     #1
                 TAY
                 TSC
@@ -63,21 +57,15 @@ _field_init_null_paren_L0
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _field_init_null_paren_L4
+                BNE     _field_init_null_paren_L3
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _field_init_null_paren_L4
-                LDA     #0
-                BRA     _field_init_null_paren_L5
-_field_init_null_paren_L4
-                LDA     #1
-_field_init_null_paren_L5
-                CMP     #0
-                BEQ     _field_init_null_paren_L3
+                BEQ     _field_init_null_paren_L2
+_field_init_null_paren_L3
                 LDA     #2
                 TAY
                 TSC
@@ -88,7 +76,7 @@ _field_init_null_paren_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_field_init_null_paren_L3
+_field_init_null_paren_L2
                 LDA     node+10
                 STA     _fcc_fpr0+2
                 LDA     node+8

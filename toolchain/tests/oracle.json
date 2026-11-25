@@ -372,6 +372,7 @@
   "long_arith": 42,
   "long_array": 42,
   "long_cast": 42,
+  "long_cmp_branch": 42,
   "long_double": 42,
   "long_global": 42,
   "long_global_inc": 42,

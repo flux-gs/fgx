@@ -39,9 +39,13 @@ _longincdec_L0
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ges
-                CMP     #0
-                BEQ     _longincdec_L2
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _longincdec_L3
+                EOR     #$8000
+_longincdec_L3
+                BMI     _longincdec_L2
                 INC     _fcc_img0
 _longincdec_L1
                 LDA     #$FFFF
@@ -63,29 +67,8 @@ _longincdec_L2
                 LDA     _fcc_img0
                 TAX
                 CMP     #4
-                BEQ     _longincdec_L3
-                LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
-                RTL
-_longincdec_L3
-                LDA     _fcc_img2
-                STA     _fcc_long_hi
-                LDA     _fcc_img1
-                LDX     #65535
-                STX     _fcc_long_b_lo
-                LDX     #65535
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
                 BEQ     _longincdec_L4
-                LDA     #2
+                LDA     #1
                 TAY
                 TSC
                 CLC
@@ -99,14 +82,17 @@ _longincdec_L4
                 LDA     _fcc_img2
                 STA     _fcc_long_hi
                 LDA     _fcc_img1
-                LDX     #0
+                LDX     #65535
                 STX     _fcc_long_b_lo
-                LDX     #0
+                LDX     #65535
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ges
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _longincdec_L6
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _longincdec_L5
-                LDA     #3
+_longincdec_L6
+                LDA     #2
                 TAY
                 TSC
                 CLC
@@ -117,6 +103,31 @@ _longincdec_L4
                 TYA
                 RTL
 _longincdec_L5
+                LDA     _fcc_img2
+                STA     _fcc_long_hi
+                LDA     _fcc_img1
+                LDX     #0
+                STX     _fcc_long_b_lo
+                LDX     #0
+                STX     _fcc_long_b_hi
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _longincdec_L8
+                EOR     #$8000
+_longincdec_L8
+                BMI     _longincdec_L7
+                LDA     #3
+                TAY
+                TSC
+                CLC
+                ADC     #main_FRAMESIZE
+                TCS
+                PLA
+                STA     _fcc_fb
+                TYA
+                RTL
+_longincdec_L7
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$FFFF
@@ -146,9 +157,12 @@ _longincdec_L5
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _longincdec_L6
+                CMP     _fcc_long_b_lo
+                BNE     _longincdec_L10
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _longincdec_L9
+_longincdec_L10
                 LDA     #4
                 TAY
                 TSC
@@ -159,7 +173,7 @@ _longincdec_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_longincdec_L6
+_longincdec_L9
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$0000
@@ -189,9 +203,12 @@ _longincdec_L6
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _longincdec_L7
+                CMP     _fcc_long_b_lo
+                BNE     _longincdec_L12
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _longincdec_L11
+_longincdec_L12
                 LDA     #5
                 TAY
                 TSC
@@ -202,7 +219,7 @@ _longincdec_L6
                 STA     _fcc_fb
                 TYA
                 RTL
-_longincdec_L7
+_longincdec_L11
                 LDA     #0
                 STA     _fcc_img1
                 TAY
@@ -231,9 +248,12 @@ _longincdec_L7
                 STX     _fcc_long_b_lo
                 LDX     #65535
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _longincdec_L8
+                CMP     _fcc_long_b_lo
+                BNE     _longincdec_L14
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _longincdec_L13
+_longincdec_L14
                 LDA     #6
                 TAY
                 TSC
@@ -244,7 +264,7 @@ _longincdec_L7
                 STA     _fcc_fb
                 TYA
                 RTL
-_longincdec_L8
+_longincdec_L13
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$0001
@@ -275,9 +295,12 @@ _longincdec_L8
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _longincdec_L9
+                CMP     _fcc_long_b_lo
+                BNE     _longincdec_L16
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _longincdec_L15
+_longincdec_L16
                 LDA     #7
                 TAY
                 TSC
@@ -288,7 +311,7 @@ _longincdec_L8
                 STA     _fcc_fb
                 TYA
                 RTL
-_longincdec_L9
+_longincdec_L15
                 LDA     #42
                 TAY
                 TSC

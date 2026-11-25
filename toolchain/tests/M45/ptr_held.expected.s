@@ -766,22 +766,15 @@ _ptr_held_L8
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _ptr_held_L11
+                BEQ     *+5
+                BRL     _ptr_held_L10
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptr_held_L11
-                LDA     #0
-                BRA     _ptr_held_L12
-_ptr_held_L11
-                LDA     #1
-_ptr_held_L12
-                CMP     #0
-                BEQ     *+5
-                BRL     _ptr_held_L10
+                BNE     _ptr_held_L10
                 LDA     #3
                 PHA
                 PHA
@@ -814,20 +807,13 @@ _ptr_held_L12
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _ptr_held_L13
+                BNE     _ptr_held_L10
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptr_held_L13
-                LDA     #0
-                BRA     _ptr_held_L14
-_ptr_held_L13
-                LDA     #1
-_ptr_held_L14
-                CMP     #0
                 BNE     _ptr_held_L10
                 LDA     #1
                 PHA
@@ -861,21 +847,15 @@ _ptr_held_L14
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _ptr_held_L15
+                BNE     _ptr_held_L11
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptr_held_L15
-                LDA     #0
-                BRA     _ptr_held_L16
-_ptr_held_L15
-                LDA     #1
-_ptr_held_L16
-                CMP     #0
                 BEQ     _ptr_held_L9
+_ptr_held_L11
 _ptr_held_L10
                 LDA     9,S   ; fccstk d=0 b=9
                 CLC
@@ -914,7 +894,7 @@ _ptr_held_L9
                 PLY
                 TAX
                 CMP     #6
-                BNE     _ptr_held_L18
+                BNE     _ptr_held_L13
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -932,27 +912,21 @@ _ptr_held_L9
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _ptr_held_L19
+                BNE     _ptr_held_L14
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptr_held_L19
-                LDA     #0
-                BRA     _ptr_held_L20
-_ptr_held_L19
-                LDA     #1
-_ptr_held_L20
-                CMP     #0
-                BEQ     _ptr_held_L17
-_ptr_held_L18
+                BEQ     _ptr_held_L12
+_ptr_held_L14
+_ptr_held_L13
                 LDA     9,S   ; fccstk d=0 b=9
                 CLC
                 ADC     #1
                 STA     9,S   ; fccstk d=0 b=9
-_ptr_held_L17
+_ptr_held_L12
                 SEP     #$20
                 MX      %10
                 REP     #$20
@@ -1072,7 +1046,7 @@ _ptr_held_L17
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _ptr_held_L22
+                BEQ     _ptr_held_L16
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -1092,17 +1066,17 @@ _ptr_held_L17
                 AND     #$00FF
                 TAX
                 CMP     #88
-                BNE     _ptr_held_L22
+                BNE     _ptr_held_L16
                 LDA     c3+0
                 TAX
                 CMP     #104
-                BEQ     _ptr_held_L21
-_ptr_held_L22
+                BEQ     _ptr_held_L15
+_ptr_held_L16
                 LDA     9,S   ; fccstk d=0 b=9
                 CLC
                 ADC     #1
                 STA     9,S   ; fccstk d=0 b=9
-_ptr_held_L21
+_ptr_held_L15
                 LDA     #3
                 STA     c3+0
                 LDA     #9
@@ -1141,7 +1115,7 @@ _ptr_held_L21
                 AND     #$00FF
                 TAX
                 CMP     #116
-                BNE     _ptr_held_L24
+                BNE     _ptr_held_L18
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1170,20 +1144,20 @@ _ptr_held_L21
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _ptr_held_L23
-_ptr_held_L24
+                BEQ     _ptr_held_L17
+_ptr_held_L18
                 LDA     9,S   ; fccstk d=0 b=9
                 CLC
                 ADC     #1
                 STA     9,S   ; fccstk d=0 b=9
-_ptr_held_L23
+_ptr_held_L17
                 LDA     9,S   ; fccstk d=0 b=9
-                BEQ     _ptr_held_L25
+                BEQ     _ptr_held_L19
                 LDA     9,S   ; fccstk d=0 b=9
-                BRA     _ptr_held_L26
-_ptr_held_L25
+                BRA     _ptr_held_L20
+_ptr_held_L19
                 LDA     #42
-_ptr_held_L26
+_ptr_held_L20
                 TAY
                 TSC
                 CLC

@@ -112,21 +112,14 @@ main_stkok        TCS
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _argvtest_L1
+                BNE     _argvtest_L0
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _argvtest_L1
-                LDA     #1
-                BRA     _argvtest_L2
-_argvtest_L1
-                LDA     #0
-_argvtest_L2
-                CMP     #0
-                BEQ     _argvtest_L0
+                BNE     _argvtest_L0
                 LDA     #1
                 TAY
                 TSC
@@ -142,7 +135,7 @@ _argvtest_L0
                 AND     #$00FF
                 TAX
                 CMP     #47
-                BNE     _argvtest_L3
+                BNE     _argvtest_L1
                 LDA     #42
                 TAY
                 TSC
@@ -153,7 +146,7 @@ _argvtest_L0
                 STA     _fcc_fb
                 TYA
                 RTL
-_argvtest_L3
+_argvtest_L1
                 LDA     #2
                 TAY
                 TSC

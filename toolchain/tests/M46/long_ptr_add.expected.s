@@ -428,9 +428,11 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #96
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _long_ptr_add_L0
+                CMP     _fcc_long_b_lo
+                BNE     _long_ptr_add_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _long_ptr_add_L0
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 CLC
@@ -442,9 +444,11 @@ _long_ptr_add_L0
                 STX     _fcc_long_b_lo
                 LDX     #96
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _long_ptr_add_L1
+                CMP     _fcc_long_b_lo
+                BNE     _long_ptr_add_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _long_ptr_add_L1
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 CLC
@@ -483,9 +487,11 @@ _long_ptr_add_L1
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _long_ptr_add_L2
+                CMP     _fcc_long_b_lo
+                BNE     _long_ptr_add_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _long_ptr_add_L2
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 CLC
@@ -512,9 +518,11 @@ _long_ptr_add_L2
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _long_ptr_add_L3
+                CMP     _fcc_long_b_lo
+                BNE     _long_ptr_add_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _long_ptr_add_L3
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 CLC

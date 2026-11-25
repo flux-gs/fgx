@@ -33,9 +33,11 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _longconst_L0
+                CMP     _fcc_long_b_lo
+                BNE     _longconst_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _longconst_L0
                 LDA     _fcc_img0
                 CLC
                 ADC     #5
@@ -65,9 +67,11 @@ _longconst_L0
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _longconst_L1
+                CMP     _fcc_long_b_lo
+                BNE     _longconst_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _longconst_L1
                 LDA     _fcc_img0
                 CLC
                 ADC     #5
@@ -85,9 +89,11 @@ _longconst_L1
                 STX     _fcc_long_b_lo
                 LDX     #4660
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _longconst_L2
+                CMP     _fcc_long_b_lo
+                BNE     _longconst_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _longconst_L2
                 LDA     _fcc_img0
                 CLC
                 ADC     #5
@@ -117,9 +123,11 @@ _longconst_L4
                 STX     _fcc_long_b_lo
                 LDX     #291
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _longconst_L3
+                CMP     _fcc_long_b_lo
+                BNE     _longconst_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _longconst_L3
                 LDA     _fcc_img0
                 CLC
                 ADC     #5
@@ -137,9 +145,11 @@ _longconst_L3
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _longconst_L5
+                CMP     _fcc_long_b_lo
+                BNE     _longconst_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _longconst_L5
                 LDA     l+2
                 STA     _fcc_long_hi
                 LDA     l
@@ -152,9 +162,11 @@ _longconst_L3
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _longconst_L5
+                CMP     _fcc_long_b_lo
+                BNE     _longconst_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _longconst_L5
                 LDA     _fcc_img0
                 CLC
                 ADC     #5
@@ -201,9 +213,11 @@ _longconst_L5
                 STX     _fcc_long_b_lo
                 LDX     #4660
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _longconst_L6
+                CMP     _fcc_long_b_lo
+                BNE     _longconst_L6
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _longconst_L6
                 LDA     _fcc_img0
                 TAX
                 CLC
@@ -237,9 +251,11 @@ _longconst_L6
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _longconst_L7
+                CMP     _fcc_long_b_lo
+                BNE     _longconst_L7
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _longconst_L7
                 LDA     _fcc_img2
                 STA     _fcc_long_hi
                 LDA     _fcc_img1
@@ -247,9 +263,15 @@ _longconst_L6
                 STX     _fcc_long_b_lo
                 LDX     #65535
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_gts
-                CMP     #0
-                BEQ     _longconst_L7
+                STA     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_lo
+                CMP     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_hi
+                SBC     _fcc_long_hi
+                BVC     _longconst_L8
+                EOR     #$8000
+_longconst_L8
+                BPL     _longconst_L7
                 LDA     _fcc_img2
                 STA     _fcc_long_hi
                 LDA     _fcc_img1
@@ -257,9 +279,13 @@ _longconst_L6
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_lts
-                CMP     #0
-                BEQ     _longconst_L7
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _longconst_L9
+                EOR     #$8000
+_longconst_L9
+                BPL     _longconst_L7
                 LDA     _fcc_img0
                 CLC
                 ADC     #6
@@ -285,15 +311,17 @@ _longconst_L7
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _longconst_L8
+                CMP     _fcc_long_b_lo
+                BNE     _longconst_L10
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _longconst_L10
                 LDA     _fcc_img0
                 TAX
                 CLC
                 ADC     #6
                 STA     _fcc_img0
-_longconst_L8
+_longconst_L10
                 LDA     _fcc_img0
                 TAY
                 TSC

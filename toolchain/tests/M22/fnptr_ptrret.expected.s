@@ -159,14 +159,8 @@ _fnptr_ptrret_L1
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _fnptr_ptrret_L3
-                LDA     #0
-                BRA     _fnptr_ptrret_L4
-_fnptr_ptrret_L3
-                LDA     #1
-_fnptr_ptrret_L4
-                CMP     #0
                 BEQ     _fnptr_ptrret_L2
+_fnptr_ptrret_L3
                 LDA     #1
                 TAY
                 TSC

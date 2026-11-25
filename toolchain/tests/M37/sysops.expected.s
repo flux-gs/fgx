@@ -71,7 +71,6 @@ _sysops_L0
                 LDA     [_fcc_fpr0]
                 TAX
                 AND     #127
-                CMP     #0
                 BNE     _sysops_L1
                 SEP     #$20
                 MX      %10
@@ -119,9 +118,15 @@ _sysops_L1
                 STX     _fcc_long_b_lo
                 LDX     #26965
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_gts
-                CMP     #0
-                BEQ     _sysops_L2
+                STA     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_lo
+                CMP     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_hi
+                SBC     _fcc_long_hi
+                BVC     _sysops_L3
+                EOR     #$8000
+_sysops_L3
+                BPL     _sysops_L2
                 LDA     11,S   ; fccstk d=0 b=11
                 TAX
                 CLC
@@ -169,9 +174,13 @@ _sysops_L2
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_ges
-                CMP     #0
-                BEQ     _sysops_L3
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _sysops_L5
+                EOR     #$8000
+_sysops_L5
+                BMI     _sysops_L4
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_long_hi
                 LDA     5,S   ; fccstk d=0 b=5
@@ -196,15 +205,19 @@ _sysops_L2
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_lts
-                CMP     #0
-                BEQ     _sysops_L3
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _sysops_L6
+                EOR     #$8000
+_sysops_L6
+                BPL     _sysops_L4
                 LDA     11,S   ; fccstk d=0 b=11
                 TAX
                 CLC
                 ADC     #10
                 STA     11,S   ; fccstk d=0 b=11
-_sysops_L3
+_sysops_L4
                 LDA     11,S   ; fccstk d=0 b=11
                 TAY
                 TSC

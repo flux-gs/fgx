@@ -78,9 +78,12 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _longginc_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _longginc_L0
+_longginc_L1
                 LDA     #1
                 TAY
                 TSC
@@ -99,9 +102,12 @@ _longginc_L0
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _longginc_L1
+                CMP     _fcc_long_b_lo
+                BNE     _longginc_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _longginc_L2
+_longginc_L3
                 LDA     #2
                 TAY
                 TSC
@@ -112,7 +118,7 @@ _longginc_L0
                 STA     _fcc_fb
                 TYA
                 RTL
-_longginc_L1
+_longginc_L2
                 LDA     ct+2
                 STA     _fcc_long_hi
                 LDA     ct
@@ -120,9 +126,12 @@ _longginc_L1
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _longginc_L2
+                CMP     _fcc_long_b_lo
+                BNE     _longginc_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _longginc_L4
+_longginc_L5
                 LDA     #3
                 TAY
                 TSC
@@ -133,7 +142,7 @@ _longginc_L1
                 STA     _fcc_fb
                 TYA
                 RTL
-_longginc_L2
+_longginc_L4
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
                 LDA     _fcc_img0

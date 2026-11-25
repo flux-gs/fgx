@@ -49,21 +49,14 @@ main_stkok        TCS
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _heapchurn_L1
+                BNE     _heapchurn_L0
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _heapchurn_L1
-                LDA     #1
-                BRA     _heapchurn_L2
-_heapchurn_L1
-                LDA     #0
-_heapchurn_L2
-                CMP     #0
-                BEQ     _heapchurn_L0
+                BNE     _heapchurn_L0
                 LDA     #1
                 TAY
                 TSC
@@ -82,7 +75,7 @@ _heapchurn_L0
                 STA     13,S   ; fccstk d=0 b=13
                 LDA     #0
                 STA     _fcc_img18
-_heapchurn_L3
+_heapchurn_L1
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -90,11 +83,11 @@ _heapchurn_L3
                 TAX
                 SEC
                 SBC     #46
-                BVC     _heapchurn_L6
+                BVC     _heapchurn_L4
                 EOR     #$8000
-_heapchurn_L6
+_heapchurn_L4
                 BMI     *+5
-                BRL     _heapchurn_L5
+                BRL     _heapchurn_L3
                 LDA     _fcc_img18
                 PHA
                 SEP     #$20
@@ -189,21 +182,14 @@ _heapchurn_L6
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _heapchurn_L8
+                BNE     _heapchurn_L5
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _heapchurn_L8
-                LDA     #1
-                BRA     _heapchurn_L9
-_heapchurn_L8
-                LDA     #0
-_heapchurn_L9
-                CMP     #0
-                BEQ     _heapchurn_L7
+                BNE     _heapchurn_L5
                 LDA     #2
                 TAY
                 TSC
@@ -211,7 +197,7 @@ _heapchurn_L9
                 ADC     #main_FRAMESIZE-12
                 TCS
                 BRL     main_bandx
-_heapchurn_L7
+_heapchurn_L5
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_ptr+2
                 LDA     13,S   ; fccstk d=0 b=13
@@ -226,7 +212,7 @@ _heapchurn_L7
                 TXA
                 CMP     _fcc_tmp_b
                 BEQ     *+5
-                BRL     _heapchurn_L10
+                BRL     _heapchurn_L6
                 LDA     _fcc_img20
                 ASL
                 STA     _fcc_tmp_b
@@ -267,21 +253,14 @@ _heapchurn_L7
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _heapchurn_L12
+                BNE     _heapchurn_L7
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _heapchurn_L12
-                LDA     #1
-                BRA     _heapchurn_L13
-_heapchurn_L12
-                LDA     #0
-_heapchurn_L13
-                CMP     #0
-                BEQ     _heapchurn_L11
+                BNE     _heapchurn_L7
                 LDA     #3
                 TAY
                 TSC
@@ -289,7 +268,7 @@ _heapchurn_L13
                 ADC     #main_FRAMESIZE-12
                 TCS
                 BRL     main_bandx
-_heapchurn_L11
+_heapchurn_L7
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -320,11 +299,11 @@ _heapchurn_L11
                 TXA
                 JSR     _fcc_mul16
                 STA     _fcc_img20
-_heapchurn_L10
-_heapchurn_L4
+_heapchurn_L6
+_heapchurn_L2
                 INC     _fcc_img18
-                BRL     _heapchurn_L3
-_heapchurn_L5
+                BRL     _heapchurn_L1
+_heapchurn_L3
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -335,7 +314,7 @@ _heapchurn_L5
                 STA     13,S   ; fccstk d=0 b=13
                 LDA     #0
                 STA     _fcc_img18
-_heapchurn_L14
+_heapchurn_L8
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -343,11 +322,11 @@ _heapchurn_L14
                 TAX
                 SEC
                 SBC     #46
-                BVC     _heapchurn_L17
+                BVC     _heapchurn_L11
                 EOR     #$8000
-_heapchurn_L17
+_heapchurn_L11
                 BMI     *+5
-                BRL     _heapchurn_L16
+                BRL     _heapchurn_L10
                 LDA     _fcc_img18
                 PHA
                 SEP     #$20
@@ -389,7 +368,7 @@ _heapchurn_L17
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _heapchurn_L18
+                BEQ     _heapchurn_L12
                 LDA     #200
                 CLC
                 ADC     _fcc_img18
@@ -399,10 +378,10 @@ _heapchurn_L17
                 ADC     #main_FRAMESIZE-12
                 TCS
                 BRL     main_bandx
-_heapchurn_L18
+_heapchurn_L12
                 LDA     #0
                 STA     _fcc_img19
-_heapchurn_L19
+_heapchurn_L13
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -410,7 +389,7 @@ _heapchurn_L19
                 TAX
                 LDA:    nbuf,X
                 AND     #$00FF
-                BEQ     _heapchurn_L21
+                BEQ     _heapchurn_L15
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_fpr0+2
                 LDA     13,S   ; fccstk d=0 b=13
@@ -438,7 +417,7 @@ _heapchurn_L19
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _heapchurn_L22
+                BEQ     _heapchurn_L16
                 LDA     #100
                 CLC
                 ADC     _fcc_img18
@@ -448,11 +427,11 @@ _heapchurn_L19
                 ADC     #main_FRAMESIZE-12
                 TCS
                 BRL     main_bandx
-_heapchurn_L22
-_heapchurn_L20
+_heapchurn_L16
+_heapchurn_L14
                 INC     _fcc_img19
-                BRA     _heapchurn_L19
-_heapchurn_L21
+                BRA     _heapchurn_L13
+_heapchurn_L15
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_fpr0+2
                 LDA     13,S   ; fccstk d=0 b=13
@@ -472,7 +451,7 @@ _heapchurn_L21
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                BEQ     _heapchurn_L23
+                BEQ     _heapchurn_L17
                 LDA     #100
                 CLC
                 ADC     _fcc_img18
@@ -482,17 +461,17 @@ _heapchurn_L21
                 ADC     #main_FRAMESIZE-12
                 TCS
                 BRL     main_bandx
-_heapchurn_L23
+_heapchurn_L17
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_ptr+2
                 LDA     13,S   ; fccstk d=0 b=13
                 CLC
                 ADC     #30
                 STA     13,S   ; fccstk d=0 b=13
-_heapchurn_L15
+_heapchurn_L9
                 INC     _fcc_img18
-                BRL     _heapchurn_L14
-_heapchurn_L16
+                BRL     _heapchurn_L8
+_heapchurn_L10
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -503,7 +482,7 @@ _heapchurn_L16
                 STA     13,S   ; fccstk d=0 b=13
                 LDA     #0
                 STA     _fcc_img18
-_heapchurn_L24
+_heapchurn_L18
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -511,10 +490,10 @@ _heapchurn_L24
                 TAX
                 SEC
                 SBC     #46
-                BVC     _heapchurn_L27
+                BVC     _heapchurn_L21
                 EOR     #$8000
-_heapchurn_L27
-                BPL     _heapchurn_L26
+_heapchurn_L21
+                BPL     _heapchurn_L20
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_fpr0+2
                 LDA     13,S   ; fccstk d=0 b=13
@@ -539,10 +518,10 @@ _heapchurn_L27
                 CLC
                 ADC     #30
                 STA     13,S   ; fccstk d=0 b=13
-_heapchurn_L25
+_heapchurn_L19
                 INC     _fcc_img18
-                BRA     _heapchurn_L24
-_heapchurn_L26
+                BRA     _heapchurn_L18
+_heapchurn_L20
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16

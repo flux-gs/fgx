@@ -61,21 +61,14 @@ main_stkok        TCS
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _popen_L1
+                BNE     _popen_L0
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _popen_L1
-                LDA     #1
-                BRA     _popen_L2
-_popen_L1
-                LDA     #0
-_popen_L2
-                CMP     #0
-                BEQ     _popen_L0
+                BNE     _popen_L0
                 LDA     #1
                 TAY
                 TSC
@@ -113,21 +106,14 @@ _popen_L0
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _popen_L4
+                BNE     _popen_L1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _popen_L4
-                LDA     #1
-                BRA     _popen_L5
-_popen_L4
-                LDA     #0
-_popen_L5
-                CMP     #0
-                BEQ     _popen_L3
+                BNE     _popen_L1
                 LDA     #2
                 TAY
                 TSC
@@ -135,7 +121,7 @@ _popen_L5
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_popen_L3
+_popen_L1
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -155,7 +141,7 @@ _popen_L3
                 AND     #$00FF
                 TAX
                 CMP     #104
-                BNE     _popen_L7
+                BNE     _popen_L3
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -175,7 +161,7 @@ _popen_L3
                 AND     #$00FF
                 TAX
                 CMP     #105
-                BNE     _popen_L7
+                BNE     _popen_L3
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -195,8 +181,8 @@ _popen_L3
                 AND     #$00FF
                 TAX
                 CMP     #10
-                BEQ     _popen_L6
-_popen_L7
+                BEQ     _popen_L2
+_popen_L3
                 LDA     #3
                 TAY
                 TSC
@@ -204,7 +190,7 @@ _popen_L7
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_popen_L6
+_popen_L2
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -234,21 +220,15 @@ _popen_L6
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _popen_L9
+                BNE     _popen_L5
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _popen_L9
-                LDA     #0
-                BRA     _popen_L10
-_popen_L9
-                LDA     #1
-_popen_L10
-                CMP     #0
-                BEQ     _popen_L8
+                BEQ     _popen_L4
+_popen_L5
                 LDA     #4
                 TAY
                 TSC
@@ -256,7 +236,7 @@ _popen_L10
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_popen_L8
+_popen_L4
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -264,7 +244,7 @@ _popen_L8
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _popen_L11
+                BEQ     _popen_L6
                 LDA     #5
                 TAY
                 TSC
@@ -272,7 +252,7 @@ _popen_L8
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_popen_L11
+_popen_L6
                 SEP     #$20
                 MX      %10
                 PHB
@@ -313,21 +293,14 @@ _popen_L11
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _popen_L13
+                BNE     _popen_L7
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _popen_L13
-                LDA     #1
-                BRA     _popen_L14
-_popen_L13
-                LDA     #0
-_popen_L14
-                CMP     #0
-                BEQ     _popen_L12
+                BNE     _popen_L7
                 LDA     #6
                 TAY
                 TSC
@@ -335,7 +308,7 @@ _popen_L14
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_popen_L12
+_popen_L7
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -362,7 +335,7 @@ _popen_L12
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _popen_L15
+                BEQ     _popen_L8
                 LDA     #7
                 TAY
                 TSC
@@ -370,7 +343,7 @@ _popen_L12
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_popen_L15
+_popen_L8
                 SEP     #$20
                 MX      %10
                 PHB
@@ -411,21 +384,14 @@ _popen_L15
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _popen_L17
+                BNE     _popen_L9
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _popen_L17
-                LDA     #1
-                BRA     _popen_L18
-_popen_L17
-                LDA     #0
-_popen_L18
-                CMP     #0
-                BEQ     _popen_L16
+                BNE     _popen_L9
                 LDA     #8
                 TAY
                 TSC
@@ -433,7 +399,7 @@ _popen_L18
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_popen_L16
+_popen_L9
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -453,7 +419,7 @@ _popen_L16
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _popen_L19
+                BEQ     _popen_L10
                 LDA     #9
                 TAY
                 TSC
@@ -461,7 +427,7 @@ _popen_L16
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_popen_L19
+_popen_L10
                 PHA
                 SEP     #$20
                 MX      %10
@@ -479,7 +445,7 @@ _popen_L19
                 PLY
                 PLY
                 CMP     #$FFFF
-                BEQ     _popen_L20
+                BEQ     _popen_L11
                 LDA     #10
                 TAY
                 TSC
@@ -487,7 +453,7 @@ _popen_L19
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_popen_L20
+_popen_L11
                 LDA     #42
                 TAY
                 TSC

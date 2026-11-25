@@ -47,14 +47,8 @@ main_stkok        TCS
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _heapops_L1
-                LDA     #0
-                BRA     _heapops_L2
-_heapops_L1
-                LDA     #1
-_heapops_L2
-                CMP     #0
                 BEQ     _heapops_L0
+_heapops_L1
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 CLC
@@ -106,13 +100,13 @@ _heapops_L0
                 PLY
                 PLY
                 CMP     #0
-                BNE     _heapops_L3
+                BNE     _heapops_L2
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 CLC
                 ADC     #8
                 STA     9,S   ; fccstk d=0 b=9
-_heapops_L3
+_heapops_L2
                 LDA     #4096
                 JSR     _fcc_long_from_int
                 TAY
@@ -140,27 +134,21 @@ _heapops_L3
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _heapops_L5
+                BNE     _heapops_L4
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _heapops_L5
-                LDA     #0
-                BRA     _heapops_L6
-_heapops_L5
-                LDA     #1
-_heapops_L6
-                CMP     #0
-                BEQ     _heapops_L4
+                BEQ     _heapops_L3
+_heapops_L4
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 CLC
                 ADC     #8
                 STA     9,S   ; fccstk d=0 b=9
-_heapops_L4
+_heapops_L3
                 SEP     #$20
                 MX      %10
                 PHB
@@ -184,13 +172,13 @@ _heapops_L4
                 PLY
                 PLY
                 CMP     #0
-                BNE     _heapops_L7
+                BNE     _heapops_L5
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 CLC
                 ADC     #9
                 STA     9,S   ; fccstk d=0 b=9
-_heapops_L7
+_heapops_L5
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -215,27 +203,21 @@ _heapops_L7
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _heapops_L9
+                BNE     _heapops_L7
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _heapops_L9
-                LDA     #0
-                BRA     _heapops_L10
-_heapops_L9
-                LDA     #1
-_heapops_L10
-                CMP     #0
-                BEQ     _heapops_L8
+                BEQ     _heapops_L6
+_heapops_L7
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 CLC
                 ADC     #9
                 STA     9,S   ; fccstk d=0 b=9
-_heapops_L8
+_heapops_L6
                 LDA     9,S   ; fccstk d=0 b=9
                 TAY
                 TSC

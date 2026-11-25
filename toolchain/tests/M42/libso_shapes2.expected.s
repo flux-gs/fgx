@@ -590,9 +590,12 @@ _libso_shapes2_L3
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BNE     *+5
+                CMP     _fcc_long_b_lo
+                BEQ     *+5
+                BRL     _libso_shapes2_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     *+5
                 BRL     _libso_shapes2_L1
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_ptr

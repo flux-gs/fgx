@@ -237,8 +237,8 @@ _idxcall_L1
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_b_lo
                 LDA     _fcc_ptr
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_ptr
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_hi
@@ -247,9 +247,11 @@ _idxcall_L1
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _idxcall_L2
+                CMP     _fcc_long_b_lo
+                BNE     _idxcall_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _idxcall_L2
                 LDA     17,S   ; fccstk d=0 b=17
                 TAX
                 CLC

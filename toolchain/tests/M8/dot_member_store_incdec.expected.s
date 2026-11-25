@@ -221,9 +221,11 @@ _dot_member_store_incdec_L6
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _dot_member_store_incdec_L7
+                CMP     _fcc_long_b_lo
+                BNE     _dot_member_store_incdec_L7
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _dot_member_store_incdec_L7
                 LDA     _fcc_img1
                 TAX
                 CLC

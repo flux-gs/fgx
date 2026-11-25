@@ -134,14 +134,8 @@ _drefpreinc_L0
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _drefpreinc_L2
-                LDA     #0
-                BRA     _drefpreinc_L3
-_drefpreinc_L2
-                LDA     #1
-_drefpreinc_L3
-                CMP     #0
                 BEQ     _drefpreinc_L1
+_drefpreinc_L2
                 LDA     #2
                 TAY
                 TSC
@@ -195,7 +189,7 @@ _drefpreinc_L1
                 AND     #$00FF
                 TAX
                 CMP     #65
-                BEQ     _drefpreinc_L4
+                BEQ     _drefpreinc_L3
                 LDA     #3
                 TAY
                 TSC
@@ -206,7 +200,7 @@ _drefpreinc_L1
                 STA     _fcc_fb
                 TYA
                 RTL
-_drefpreinc_L4
+_drefpreinc_L3
                 SEP     #$20
                 MX      %10
                 LDA     rp+2
@@ -228,21 +222,15 @@ _drefpreinc_L4
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _drefpreinc_L6
+                BNE     _drefpreinc_L5
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _drefpreinc_L6
-                LDA     #0
-                BRA     _drefpreinc_L7
-_drefpreinc_L6
-                LDA     #1
-_drefpreinc_L7
-                CMP     #0
-                BEQ     _drefpreinc_L5
+                BEQ     _drefpreinc_L4
+_drefpreinc_L5
                 LDA     #4
                 TAY
                 TSC
@@ -253,7 +241,7 @@ _drefpreinc_L7
                 STA     _fcc_fb
                 TYA
                 RTL
-_drefpreinc_L5
+_drefpreinc_L4
                 LDA     _fcc_img0
                 AND     #$00FF
                 SEC

@@ -172,9 +172,11 @@ _ternary_balance_L7
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _ternary_balance_L8
+                CMP     _fcc_long_b_lo
+                BNE     _ternary_balance_L8
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _ternary_balance_L8
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 CLC
@@ -204,9 +206,11 @@ _ternary_balance_L10
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _ternary_balance_L11
+                CMP     _fcc_long_b_lo
+                BNE     _ternary_balance_L11
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _ternary_balance_L11
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 CLC

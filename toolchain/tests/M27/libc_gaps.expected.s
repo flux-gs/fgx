@@ -82,14 +82,8 @@ main_stkok        TCS
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _libc_gaps_L2
-                LDA     #0
-                BRA     _libc_gaps_L3
-_libc_gaps_L2
-                LDA     #1
-_libc_gaps_L3
-                CMP     #0
                 BEQ     _libc_gaps_L0
+_libc_gaps_L2
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_ptr
                 LDA     7,S   ; fccstk d=0 b=7

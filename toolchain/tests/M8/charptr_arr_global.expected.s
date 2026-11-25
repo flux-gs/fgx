@@ -50,14 +50,8 @@ _charptr_arr_global_L0
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _charptr_arr_global_L2
-                LDA     #0
-                BRA     _charptr_arr_global_L3
-_charptr_arr_global_L2
-                LDA     #1
-_charptr_arr_global_L3
-                CMP     #0
                 BEQ     _charptr_arr_global_L1
+_charptr_arr_global_L2
                 INC     _fcc_img0
                 BRA     _charptr_arr_global_L0
 _charptr_arr_global_L1
@@ -134,26 +128,19 @@ main_stkok        TCS
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _charptr_arr_global_L6
+                BNE     _charptr_arr_global_L3
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _charptr_arr_global_L6
+                BNE     _charptr_arr_global_L3
                 LDA     #1
-                BRA     _charptr_arr_global_L7
-_charptr_arr_global_L6
+                BRA     _charptr_arr_global_L4
+_charptr_arr_global_L3
                 LDA     #0
-_charptr_arr_global_L7
-                CMP     #0
-                BEQ     _charptr_arr_global_L4
-                LDA     #1
-                BRA     _charptr_arr_global_L5
 _charptr_arr_global_L4
-                LDA     #0
-_charptr_arr_global_L5
                 STA     _fcc_tmp_b
                 PLA
                 CLC

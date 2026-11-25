@@ -88,21 +88,14 @@ mk_stkok        TCS
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _pptr_L1
+                BNE     _pptr_L0
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _pptr_L1
-                LDA     #1
-                BRA     _pptr_L2
-_pptr_L1
-                LDA     #0
-_pptr_L2
-                CMP     #0
-                BEQ     _pptr_L0
+                BNE     _pptr_L0
                 LDA     #1
                 TAY
                 TSC
@@ -163,7 +156,7 @@ _pptr_L0
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #7
-                BEQ     _pptr_L3
+                BEQ     _pptr_L1
                 LDA     #3
                 TAY
                 TSC
@@ -171,7 +164,7 @@ _pptr_L0
                 ADC     #mk_FRAMESIZE-8
                 TCS
                 BRA     mk_bandx
-_pptr_L3
+_pptr_L1
                 LDA     #0
                 TAY
                 TSC
@@ -349,21 +342,14 @@ grow_stkok        TCS
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _pptr_L5
+                BNE     _pptr_L2
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _pptr_L5
-                LDA     #1
-                BRA     _pptr_L6
-_pptr_L5
-                LDA     #0
-_pptr_L6
-                CMP     #0
-                BEQ     _pptr_L4
+                BNE     _pptr_L2
                 LDA     #1
                 TAY
                 TSC
@@ -374,7 +360,7 @@ _pptr_L6
                 STA     _fcc_fb
                 TYA
                 RTL
-_pptr_L4
+_pptr_L2
                 LDA     #0
                 TAY
                 TSC
@@ -427,7 +413,7 @@ main_stkok        TCS
                 STA     5,S   ; fccstk d=0 b=5
                 TAX
                 CMP     #1
-                BNE     _pptr_L7
+                BNE     _pptr_L3
                 LDA     #1
                 TAY
                 TSC
@@ -435,11 +421,11 @@ main_stkok        TCS
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_pptr_L7
+_pptr_L3
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CMP     #3
-                BNE     _pptr_L8
+                BNE     _pptr_L4
                 LDA     #3
                 TAY
                 TSC
@@ -447,7 +433,7 @@ _pptr_L7
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_pptr_L8
+_pptr_L4
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -457,21 +443,15 @@ _pptr_L8
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _pptr_L11
+                BNE     _pptr_L7
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _pptr_L11
-                LDA     #1
-                BRA     _pptr_L12
-_pptr_L11
-                LDA     #0
-_pptr_L12
-                CMP     #0
-                BNE     _pptr_L10
+                BEQ     _pptr_L6
+_pptr_L7
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -479,8 +459,8 @@ _pptr_L12
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #7
-                BEQ     _pptr_L9
-_pptr_L10
+                BEQ     _pptr_L5
+_pptr_L6
                 LDA     #2
                 TAY
                 TSC
@@ -488,7 +468,7 @@ _pptr_L10
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_pptr_L9
+_pptr_L5
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -523,7 +503,7 @@ _pptr_L9
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _pptr_L13
+                BEQ     _pptr_L8
                 LDA     #1
                 TAY
                 TSC
@@ -531,7 +511,7 @@ _pptr_L9
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_pptr_L13
+_pptr_L8
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -539,7 +519,7 @@ _pptr_L13
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #7
-                BEQ     _pptr_L14
+                BEQ     _pptr_L9
                 LDA     #4
                 TAY
                 TSC
@@ -547,7 +527,7 @@ _pptr_L13
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_pptr_L14
+_pptr_L9
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -566,21 +546,14 @@ _pptr_L14
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _pptr_L16
+                BNE     _pptr_L10
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _pptr_L16
-                LDA     #1
-                BRA     _pptr_L17
-_pptr_L16
-                LDA     #0
-_pptr_L17
-                CMP     #0
-                BEQ     _pptr_L15
+                BNE     _pptr_L10
                 LDA     #5
                 TAY
                 TSC
@@ -588,7 +561,7 @@ _pptr_L17
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_pptr_L15
+_pptr_L10
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -619,7 +592,7 @@ _pptr_L15
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #9
-                BEQ     _pptr_L18
+                BEQ     _pptr_L11
                 LDA     #6
                 TAY
                 TSC
@@ -627,7 +600,7 @@ _pptr_L15
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_pptr_L18
+_pptr_L11
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1

@@ -270,9 +270,11 @@ _div16_sweep_L20
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _div16_sweep_L21
+                CMP     _fcc_long_b_lo
+                BNE     _div16_sweep_L21
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _div16_sweep_L21
                 LDA     _fcc_img18
                 CMP     #$FFFF
                 BNE     _div16_sweep_L21

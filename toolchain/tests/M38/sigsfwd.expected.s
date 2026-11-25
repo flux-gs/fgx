@@ -365,9 +365,11 @@ chk_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #4660
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _sigsfwd_L2
+                CMP     _fcc_long_b_lo
+                BNE     _sigsfwd_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _sigsfwd_L2
                 DO      12+chk_FRAMESIZE/256
                 TSC
                 CLC
@@ -403,21 +405,14 @@ chk_stkok        TCS
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _sigsfwd_L4
+                BNE     _sigsfwd_L2
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _sigsfwd_L4
-                LDA     #1
-                BRA     _sigsfwd_L5
-_sigsfwd_L4
-                LDA     #0
-_sigsfwd_L5
-                CMP     #0
-                BEQ     _sigsfwd_L2
+                BNE     _sigsfwd_L2
                 LDA     #42
                 BRA     _sigsfwd_L3
 _sigsfwd_L2

@@ -307,9 +307,12 @@ _arrelemstructstore_L4
                 STX     _fcc_long_b_lo
                 LDX     #8738
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _arrelemstructstore_L6
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _arrelemstructstore_L5
+_arrelemstructstore_L6
                 LDA     #2
                 TAY
                 TSC
@@ -329,7 +332,7 @@ _arrelemstructstore_L5
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #17476
-                BEQ     _arrelemstructstore_L6
+                BEQ     _arrelemstructstore_L7
                 LDA     #3
                 TAY
                 TSC
@@ -340,7 +343,7 @@ _arrelemstructstore_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L6
+_arrelemstructstore_L7
                 LDA     #0
                 TAY
                 TSC
@@ -419,12 +422,12 @@ main_stkok        TCS
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #6
-_arrelemstructstore_L7
+_arrelemstructstore_L8
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _arrelemstructstore_L7
+                BPL     _arrelemstructstore_L8
                 PHA
                 SEP     #$20
                 MX      %10
@@ -442,7 +445,7 @@ _arrelemstructstore_L7
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _arrelemstructstore_L8
+                BEQ     _arrelemstructstore_L9
                 LDA     #1
                 PHA
                 PHA
@@ -474,11 +477,11 @@ _arrelemstructstore_L7
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L8
+_arrelemstructstore_L9
                 LDA     gt+12
                 TAX
                 CMP     #49374
-                BEQ     _arrelemstructstore_L9
+                BEQ     _arrelemstructstore_L10
                 LDA     #5
                 TAY
                 TSC
@@ -489,11 +492,11 @@ _arrelemstructstore_L8
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L9
+_arrelemstructstore_L10
                 LDA     gt+22
                 TAX
                 CMP     #48879
-                BEQ     _arrelemstructstore_L10
+                BEQ     _arrelemstructstore_L11
                 LDA     #6
                 TAY
                 TSC
@@ -504,11 +507,11 @@ _arrelemstructstore_L9
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L10
+_arrelemstructstore_L11
                 LDA     gt+2
                 TAX
                 CMP     #36864
-                BEQ     _arrelemstructstore_L11
+                BEQ     _arrelemstructstore_L12
                 LDA     #7
                 TAY
                 TSC
@@ -519,11 +522,11 @@ _arrelemstructstore_L10
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L11
+_arrelemstructstore_L12
                 LDA     gt+26
                 TAX
                 CMP     #36866
-                BEQ     _arrelemstructstore_L12
+                BEQ     _arrelemstructstore_L13
                 LDA     #8
                 TAY
                 TSC
@@ -534,7 +537,7 @@ _arrelemstructstore_L11
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L12
+_arrelemstructstore_L13
                 FGX2_FARCALL _arrelemstructstore_seed
                 LDA     #2
                 STA     1,S   ; fccstk d=0 b=1
@@ -571,12 +574,12 @@ _arrelemstructstore_L12
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #6
-_arrelemstructstore_L13
+_arrelemstructstore_L14
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _arrelemstructstore_L13
+                BPL     _arrelemstructstore_L14
                 PHA
                 SEP     #$20
                 MX      %10
@@ -594,7 +597,7 @@ _arrelemstructstore_L13
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _arrelemstructstore_L14
+                BEQ     _arrelemstructstore_L15
                 LDA     #10
                 PHA
                 PHA
@@ -626,11 +629,11 @@ _arrelemstructstore_L13
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L14
+_arrelemstructstore_L15
                 LDA     gt+24
                 TAX
                 CMP     #49374
-                BEQ     _arrelemstructstore_L15
+                BEQ     _arrelemstructstore_L16
                 LDA     #15
                 TAY
                 TSC
@@ -641,11 +644,11 @@ _arrelemstructstore_L14
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L15
+_arrelemstructstore_L16
                 LDA     gt+34
                 TAX
                 CMP     #48879
-                BEQ     _arrelemstructstore_L16
+                BEQ     _arrelemstructstore_L17
                 LDA     #16
                 TAY
                 TSC
@@ -656,11 +659,11 @@ _arrelemstructstore_L15
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L16
+_arrelemstructstore_L17
                 LDA     gt+14
                 TAX
                 CMP     #36865
-                BEQ     _arrelemstructstore_L17
+                BEQ     _arrelemstructstore_L18
                 LDA     #17
                 TAY
                 TSC
@@ -671,7 +674,7 @@ _arrelemstructstore_L16
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L17
+_arrelemstructstore_L18
                 FGX2_FARCALL _arrelemstructstore_seed
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
@@ -708,16 +711,16 @@ _arrelemstructstore_L17
                 ADC     #2
                 STA     _fcc_fpr1
                 LDY     #6
-_arrelemstructstore_L18
+_arrelemstructstore_L19
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _arrelemstructstore_L18
+                BPL     _arrelemstructstore_L19
                 LDA     g_dst+0
                 TAX
                 CMP     #36864
-                BEQ     _arrelemstructstore_L19
+                BEQ     _arrelemstructstore_L20
                 LDA     #20
                 TAY
                 TSC
@@ -728,7 +731,7 @@ _arrelemstructstore_L18
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L19
+_arrelemstructstore_L20
                 LDA     g_dst+4
                 STA     _fcc_long_hi
                 LDA     g_dst+2
@@ -736,9 +739,12 @@ _arrelemstructstore_L19
                 STX     _fcc_long_b_lo
                 LDX     #10
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrelemstructstore_L20
+                CMP     _fcc_long_b_lo
+                BNE     _arrelemstructstore_L22
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrelemstructstore_L21
+_arrelemstructstore_L22
                 LDA     #21
                 TAY
                 TSC
@@ -749,11 +755,11 @@ _arrelemstructstore_L19
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L20
+_arrelemstructstore_L21
                 LDA     g_dst+6
                 TAX
                 CMP     #45056
-                BEQ     _arrelemstructstore_L21
+                BEQ     _arrelemstructstore_L23
                 LDA     #22
                 TAY
                 TSC
@@ -764,11 +770,11 @@ _arrelemstructstore_L20
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L21
+_arrelemstructstore_L23
                 LDA     gt+2
                 TAX
                 CMP     #36864
-                BEQ     _arrelemstructstore_L22
+                BEQ     _arrelemstructstore_L24
                 LDA     #23
                 TAY
                 TSC
@@ -779,7 +785,7 @@ _arrelemstructstore_L21
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L22
+_arrelemstructstore_L24
                 FGX2_FARCALL _arrelemstructstore_seed
                 LDA     #2
                 STA     1,S   ; fccstk d=0 b=1
@@ -815,16 +821,16 @@ _arrelemstructstore_L22
                 STA     _fcc_fpr1
                 PLA
                 LDY     #6
-_arrelemstructstore_L23
+_arrelemstructstore_L25
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _arrelemstructstore_L23
+                BPL     _arrelemstructstore_L25
                 LDA     gt+26
                 TAX
                 CMP     #36864
-                BEQ     _arrelemstructstore_L24
+                BEQ     _arrelemstructstore_L26
                 LDA     #30
                 TAY
                 TSC
@@ -835,7 +841,7 @@ _arrelemstructstore_L23
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L24
+_arrelemstructstore_L26
                 LDA     gt+30
                 STA     _fcc_long_hi
                 LDA     gt+28
@@ -843,9 +849,12 @@ _arrelemstructstore_L24
                 STX     _fcc_long_b_lo
                 LDX     #10
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrelemstructstore_L25
+                CMP     _fcc_long_b_lo
+                BNE     _arrelemstructstore_L28
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrelemstructstore_L27
+_arrelemstructstore_L28
                 LDA     #31
                 TAY
                 TSC
@@ -856,11 +865,11 @@ _arrelemstructstore_L24
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L25
+_arrelemstructstore_L27
                 LDA     gt+32
                 TAX
                 CMP     #45056
-                BEQ     _arrelemstructstore_L26
+                BEQ     _arrelemstructstore_L29
                 LDA     #32
                 TAY
                 TSC
@@ -871,11 +880,11 @@ _arrelemstructstore_L25
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L26
+_arrelemstructstore_L29
                 LDA     gt+24
                 TAX
                 CMP     #49374
-                BEQ     _arrelemstructstore_L27
+                BEQ     _arrelemstructstore_L30
                 LDA     #33
                 TAY
                 TSC
@@ -886,11 +895,11 @@ _arrelemstructstore_L26
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L27
+_arrelemstructstore_L30
                 LDA     gt+34
                 TAX
                 CMP     #48879
-                BEQ     _arrelemstructstore_L28
+                BEQ     _arrelemstructstore_L31
                 LDA     #34
                 TAY
                 TSC
@@ -901,11 +910,11 @@ _arrelemstructstore_L27
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L28
+_arrelemstructstore_L31
                 LDA     gt+2
                 TAX
                 CMP     #36864
-                BEQ     _arrelemstructstore_L29
+                BEQ     _arrelemstructstore_L32
                 LDA     #35
                 TAY
                 TSC
@@ -916,11 +925,11 @@ _arrelemstructstore_L28
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L29
+_arrelemstructstore_L32
                 LDA     gt+14
                 TAX
                 CMP     #36865
-                BEQ     _arrelemstructstore_L30
+                BEQ     _arrelemstructstore_L33
                 LDA     #36
                 TAY
                 TSC
@@ -931,7 +940,7 @@ _arrelemstructstore_L29
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L30
+_arrelemstructstore_L33
                 FGX2_FARCALL _arrelemstructstore_seed
                 LDA     #1
                 STA     1,S   ; fccstk d=0 b=1
@@ -968,15 +977,14 @@ _arrelemstructstore_L30
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #6
-_arrelemstructstore_L31
+_arrelemstructstore_L34
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _arrelemstructstore_L31
+                BPL     _arrelemstructstore_L34
                 LDA     gt+14
-                CMP     #0
-                BEQ     _arrelemstructstore_L32
+                BEQ     _arrelemstructstore_L35
                 LDA     #40
                 TAY
                 TSC
@@ -987,7 +995,7 @@ _arrelemstructstore_L31
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L32
+_arrelemstructstore_L35
                 LDA     gt+18
                 STA     _fcc_long_hi
                 LDA     gt+16
@@ -995,9 +1003,12 @@ _arrelemstructstore_L32
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrelemstructstore_L33
+                CMP     _fcc_long_b_lo
+                BNE     _arrelemstructstore_L37
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrelemstructstore_L36
+_arrelemstructstore_L37
                 LDA     #41
                 TAY
                 TSC
@@ -1008,9 +1019,9 @@ _arrelemstructstore_L32
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L33
+_arrelemstructstore_L36
                 LDA     gt+20
-                BEQ     _arrelemstructstore_L34
+                BEQ     _arrelemstructstore_L38
                 LDA     #42
                 TAX
                 CLC
@@ -1024,11 +1035,11 @@ _arrelemstructstore_L33
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L34
+_arrelemstructstore_L38
                 LDA     gt+12
                 TAX
                 CMP     #49374
-                BEQ     _arrelemstructstore_L35
+                BEQ     _arrelemstructstore_L39
                 LDA     #44
                 TAY
                 TSC
@@ -1039,11 +1050,11 @@ _arrelemstructstore_L34
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L35
+_arrelemstructstore_L39
                 LDA     gt+22
                 TAX
                 CMP     #48879
-                BEQ     _arrelemstructstore_L36
+                BEQ     _arrelemstructstore_L40
                 LDA     #45
                 TAY
                 TSC
@@ -1054,11 +1065,11 @@ _arrelemstructstore_L35
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L36
+_arrelemstructstore_L40
                 LDA     gt+8
                 TAX
                 CMP     #45056
-                BEQ     _arrelemstructstore_L37
+                BEQ     _arrelemstructstore_L41
                 LDA     #46
                 TAY
                 TSC
@@ -1069,11 +1080,11 @@ _arrelemstructstore_L36
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L37
+_arrelemstructstore_L41
                 LDA     gt+26
                 TAX
                 CMP     #36866
-                BEQ     _arrelemstructstore_L38
+                BEQ     _arrelemstructstore_L42
                 LDA     #47
                 TAY
                 TSC
@@ -1084,7 +1095,7 @@ _arrelemstructstore_L37
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrelemstructstore_L38
+_arrelemstructstore_L42
                 LDA     #42
                 TAY
                 TSC

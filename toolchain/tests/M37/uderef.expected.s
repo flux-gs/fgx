@@ -51,9 +51,12 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _uderef_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _uderef_L0
+_uderef_L1
                 LDA     #1
                 TAY
                 TSC
@@ -65,10 +68,6 @@ main_stkok        TCS
                 TYA
                 RTL
 _uderef_L0
-                LDA     11,S   ; fccstk d=0 b=11
-                STA     _fcc_fpr0+2
-                LDA     9,S   ; fccstk d=0 b=9
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 JSR     _fcc_long_from_int
                 STA     5,S   ; fccstk d=0 b=5
@@ -83,9 +82,12 @@ _uderef_L0
                 STX     _fcc_long_b_lo
                 LDX     #65535
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _uderef_L1
+                CMP     _fcc_long_b_lo
+                BNE     _uderef_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _uderef_L2
+_uderef_L3
                 LDA     #2
                 TAY
                 TSC
@@ -96,7 +98,7 @@ _uderef_L0
                 STA     _fcc_fb
                 TYA
                 RTL
-_uderef_L1
+_uderef_L2
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
@@ -138,20 +140,20 @@ _uderef_L1
                 AND     #$00FF
                 TAX
                 CMP     #54
-                BNE     _uderef_L3
+                BNE     _uderef_L5
                 LDA     #4
                 TAX
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #56
-                BNE     _uderef_L3
+                BNE     _uderef_L5
                 LDA     #5
                 TAX
                 LDA:    buf,X
                 AND     #$00FF
-                BEQ     _uderef_L2
-_uderef_L3
+                BEQ     _uderef_L4
+_uderef_L5
                 LDA     #3
                 TAY
                 TSC
@@ -162,7 +164,7 @@ _uderef_L3
                 STA     _fcc_fb
                 TYA
                 RTL
-_uderef_L2
+_uderef_L4
                 LDA     #42
                 TAY
                 TSC

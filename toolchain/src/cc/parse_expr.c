@@ -287,10 +287,46 @@ fuse_cmp_branch(int n, int label, int want_true)
         op != TOK_GE && op != TOK_EQEQ && op != TOK_NE) return 0;
     a = &g_ast[g_ast[n].a];
     b = &g_ast[g_ast[n].b];
-    if (ISPTR(a->type) || ISPTR(b->type)) return 0;
-    if (a->type == LT_LONG  || b->type == LT_LONG)  return 0;
     if (a->type == LT_FLOAT || b->type == LT_FLOAT) return 0;
     if (IS_QUAD(a->type) || IS_QUAD(b->type)) return 0;
+    if (ISPTR(a->type) || ISPTR(b->type)) {
+        /* Both on the FPR carrier, as walk_expr_body's pointer arm has them,
+         * and compared where they sit. */
+        int ka = walk_fpr(g_ast[n].a);
+        int kb = walk_fpr(g_ast[n].b);
+        fpr_sym_flush(ka);
+        fpr_sym_flush(kb);
+        emit_ptr_cmp_branch(ka, kb, op, label, want_true);
+        fpr_drop(kb);
+        fpr_drop(ka);
+        g_expr_type      = LT_INT;
+        g_expr_unsigned  = 0;
+        g_expr_struct_id = -1;
+        return 1;
+    }
+    if (a->type == LT_LONG || b->type == LT_LONG) {
+        /* walk_expr_body's operand sequence for a long operation, with the
+         * compare-and-branch as the operation. */
+        long kc;
+        walk_expr(g_ast[n].a);
+        if (a->type == LT_LONG && (b->type == LT_INT || b->type == LT_LONG) &&
+            ast_const_int(g_ast[n].b, &kc)) {
+            emit_long_cmp_branch_set(op, label, want_true);
+            emit_long_binop_const(a->is_unsigned, b->type, b->is_unsigned, kc,
+                                  emit_long_cmp_branch);
+        } else {
+            if (a->type == LT_LONG) emit_push_long();
+            else                    emit_push_a();
+            walk_expr(g_ast[n].b);
+            /* Set only now: an operand may hold a comparison of its own. */
+            emit_long_cmp_branch_set(op, label, want_true);
+            emit_scalar_binop(a->type, b->type, a->is_unsigned, b->is_unsigned,
+                              emit_long_cmp_branch);
+        }
+        g_expr_type     = LT_INT;
+        g_expr_unsigned = 0;
+        return 1;
+    }
 
     /* The usual arithmetic conversions, as emit_scalar_binop applies them. */
     uns = arith_unsigned(a->type, a->is_unsigned, b->type, b->is_unsigned);
@@ -3902,6 +3938,12 @@ build_block_static(Global *gv, int line, int col, int store)
         g_ast[nn].a = head; g_ast[nn].op = op; g_ast[nn].c = rhs;
         g_ast[nn].type = g_ast[head].type;
         g_ast[nn].struct_id = g_ast[head].struct_id;
+        /* K&R A.7.17: "The type of an assignment expression is that of its
+         * left operand".  A store to the scalar itself has the scalar's
+         * signedness, as N_STORE_VAR gives the same store outside --libso. */
+        if (g_ast[head].type == gv->type && !ISPTR(gv->type) &&
+            gv->type != LT_STRUCT)
+            g_ast[nn].is_unsigned = gv->is_unsigned;
         return nn;
     }
     if (g_cur.kind == TOK_PLUSPLUS || g_cur.kind == TOK_MINUSMINUS) {

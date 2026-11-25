@@ -148,9 +148,11 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _arrfield_L0
+                CMP     _fcc_long_b_lo
+                BNE     _arrfield_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _arrfield_L0
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
@@ -590,7 +592,6 @@ _arrfield_L2
                 LDA     #0
                 BRA     *+5
                 LDA     #1
-                CMP     #0
                 BEQ     _arrfield_L3
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
@@ -604,9 +605,11 @@ _arrfield_L3
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _arrfield_L4
+                CMP     _fcc_long_b_lo
+                BNE     _arrfield_L4
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _arrfield_L4
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC

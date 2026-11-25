@@ -112,14 +112,8 @@ _deref_store_gp_L1
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _deref_store_gp_L3
-                LDA     #0
-                BRA     _deref_store_gp_L4
-_deref_store_gp_L3
-                LDA     #1
-_deref_store_gp_L4
-                CMP     #0
                 BEQ     _deref_store_gp_L2
+_deref_store_gp_L3
                 LDA     #3
                 TAY
                 TSC
@@ -150,7 +144,7 @@ _deref_store_gp_L2
                 AND     #$00FF
                 TAX
                 CMP     #66
-                BEQ     _deref_store_gp_L5
+                BEQ     _deref_store_gp_L4
                 LDA     #4
                 TAY
                 TSC
@@ -161,14 +155,14 @@ _deref_store_gp_L2
                 STA     _fcc_fb
                 TYA
                 RTL
-_deref_store_gp_L5
+_deref_store_gp_L4
                 LDA     #1
                 TAX
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #66
-                BEQ     _deref_store_gp_L6
+                BEQ     _deref_store_gp_L5
                 LDA     #5
                 TAY
                 TSC
@@ -179,7 +173,7 @@ _deref_store_gp_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_deref_store_gp_L6
+_deref_store_gp_L5
                 PHA
                 SEP     #$20
                 MX      %10
@@ -210,7 +204,7 @@ _deref_store_gp_L6
                 STA     [_fcc_fpr0]
                 TAX
                 CMP     #1000
-                BEQ     _deref_store_gp_L7
+                BEQ     _deref_store_gp_L6
                 LDA     #6
                 TAY
                 TSC
@@ -221,14 +215,14 @@ _deref_store_gp_L6
                 STA     _fcc_fb
                 TYA
                 RTL
-_deref_store_gp_L7
+_deref_store_gp_L6
                 LDA     #0
                 ASL
                 TAX
                 LDA:    ibuf,X
                 TAX
                 CMP     #1000
-                BEQ     _deref_store_gp_L8
+                BEQ     _deref_store_gp_L7
                 LDA     #7
                 TAY
                 TSC
@@ -239,7 +233,7 @@ _deref_store_gp_L7
                 STA     _fcc_fb
                 TYA
                 RTL
-_deref_store_gp_L8
+_deref_store_gp_L7
                 SEP     #$20
                 MX      %10
                 LDA     ip+2
@@ -262,21 +256,15 @@ _deref_store_gp_L8
                 MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _deref_store_gp_L10
+                BNE     _deref_store_gp_L9
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _deref_store_gp_L10
-                LDA     #0
-                BRA     _deref_store_gp_L11
-_deref_store_gp_L10
-                LDA     #1
-_deref_store_gp_L11
-                CMP     #0
-                BEQ     _deref_store_gp_L9
+                BEQ     _deref_store_gp_L8
+_deref_store_gp_L9
                 LDA     #8
                 TAY
                 TSC
@@ -287,7 +275,7 @@ _deref_store_gp_L11
                 STA     _fcc_fb
                 TYA
                 RTL
-_deref_store_gp_L9
+_deref_store_gp_L8
                 LDA     #42
                 TAY
                 TSC
