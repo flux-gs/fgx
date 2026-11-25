@@ -51,6 +51,7 @@ extern void         ufs_dput32();
 extern void         ufs_idecode();     /* both in ufs_sb.c since UFS 2.1 */
 extern void         ufs_iencode();
 extern int          bwrite();
+extern void         bdwrite();
 extern struct buf  *getblk();
 extern void         clrbuf();
 extern int          ufs_ifmttovt();  /* ufs_vnops.c, in the other half */
@@ -742,6 +743,7 @@ int           waitfor;
     struct ufsmount *ump;
     struct buf      *bp;
     int              error;
+    int              acconly;
 
     /* THE STAMPS FIRST, because ufs_itimes is what turns IACC/IUPD/ICHG into
      * IMOD.  Reno does the same work inline between its two guards; splitting
@@ -768,6 +770,9 @@ int           waitfor;
      * an emulator whose clock always reads, so ufs_itimes always sets IMOD and
      * the two guards agree on every case the probe can reach.  This one is
      * held by the upstream text, not by a red arm. */
+    /* Asked BEFORE the stamps are taken, since ufs_itimes turns the flags
+     * into IMOD: is an access time all that changed? */
+    acconly = (ip->i_flag & (IUPD | ICHG | IMOD)) == 0;
     ufs_itimes(ip);
     if ((ip->i_flag & (IUPD | IACC | ICHG | IMOD)) == 0)
         return (0);
@@ -795,8 +800,19 @@ int           waitfor;
     ip->i_flag &= ~(IUPD | IACC | ICHG | IMOD);
     ufs_iencode(&ip->i_din, bp->b_addr + itoo(ip->i_number) * UFS_DINODESIZE);
 
-    /* bwrite RELEASES THE BUFFER either way, including on error -- vfs_bio.c
+    /* AN ACCESS TIME ALONE IS A DELAYED WRITE when the caller does not wait,
+     * as Reno's iupdat makes every unwaited update (ufs/ufs_inode.c:361-366:
+     * `if (waitfor) return (bwrite(bp)); else { bdwrite(bp); return (0); }').
+     * This tree goes that far only for the access time: a crash before the
+     * next sync then loses when a file was last read and nothing else.  A
+     * size, a block pointer or a link count is still written here and now.
+     *
+     * bwrite RELEASES THE BUFFER either way, including on error -- vfs_bio.c
      * says so at its head -- so there is no brelse on this path. */
+    if (waitfor == 0 && acconly) {
+        bdwrite(bp);
+        return (0);
+    }
     return (bwrite(bp));
 }
 

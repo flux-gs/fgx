@@ -962,6 +962,10 @@ int           waitfor;
      * reached the platter, so `mkdir d; rmdir d' left the parent's link count
      * wrong on disk.  ufs_iflushall's header carries the measurement. */
     allerror = ufs_iflushall(waitfor);
+    /* ...and the blocks that walk left delayed: an inode whose access time
+     * alone changed is a delayed write (iupdat), and a sync is when it goes.
+     * Reno's ufs_sync flushes the device vnode here, after the inodes. */
+    vflushbuf(ump->um_devvp, B_SYNC);
 
     /* THE SHUTDOWN SYNC MARKS THE VOLUME CLEAN, which is 2.11BSD update #456's
      * fsclean() (usr/sys/sys/ufs_subr.c) doing its per-mount half here because
