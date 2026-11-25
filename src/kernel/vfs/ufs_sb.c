@@ -60,26 +60,21 @@
  * because getting it backwards produces values that are the right magnitude
  * and wrong -- a volume size of 4,096 read as 268,435,456, say, which looks
  * like a plausible disk rather than like an error.
- *
- * THE unsigned char CASTS ARE BELT AND BRACES, NOT A FIX -- fcc's char is
- * already UNSIGNED.  Measured, not assumed: `v = b[0]` with b[0] = 0x80 emits
- * `LDA: b,X / AND #$00FF` and yields 128, never -128.  The casts stay because
- * this is a byte-order decoder and every widening in it should say what it
- * means at the site rather than depend on a compiler-wide property, and
- * because C does not require char to be unsigned -- but nothing here is
- * DEFENDING against sign extension today, and a comment claiming otherwise
- * would be describing a hazard this compiler does not have. */
+ */
 static long
 sb_u32(b, off)
 char *b;
 int off;
 {
-    long hi;
-    long lo;
+    unsigned short *w;
+    long            v;
 
-    hi = (long)(((unsigned char)b[off]) | (((unsigned char)b[off + 1]) << 8));
-    lo = (long)(((unsigned char)b[off + 2]) | (((unsigned char)b[off + 3]) << 8));
-    return ((hi << 16) | lo);
+    /* The disk has the high word first and this machine the low one; each
+     * word is already in this machine's order.  Two word moves. */
+    w = (unsigned short *)(b + off);
+    ((unsigned short *)&v)[1] = w[0];
+    ((unsigned short *)&v)[0] = w[1];
+    return (v);
 }
 
 
@@ -92,7 +87,7 @@ sb_u16(b, off)
 char *b;
 int off;
 {
-    return (((unsigned char)b[off]) | (((unsigned char)b[off + 1]) << 8));
+    return ((int)*(unsigned short *)(b + off));
 }
 
 
@@ -240,7 +235,13 @@ ufs_dget32(b, off)
 char *b;
 int off;
 {
-    return (sb_u32(b, off));
+    unsigned short *w;
+    long            v;
+
+    w = (unsigned short *)(b + off);
+    ((unsigned short *)&v)[1] = w[0];
+    ((unsigned short *)&v)[0] = w[1];
+    return (v);
 }
 
 
@@ -290,7 +291,7 @@ ufs_dget16(b, off)
 char *b;
 int off;
 {
-    return (sb_u16(b, off));
+    return ((int)*(unsigned short *)(b + off));
 }
 
 

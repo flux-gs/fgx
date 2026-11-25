@@ -321,7 +321,11 @@ searchloop:
                 }
             }
 
-            if (e->d_ino != (ino_t)0 && ufs_dirmatch(e, nm, n)) {
+            /* The length and the first character are compared here: most
+             * entries fail one of them, and the call is for the few that
+             * do not. */
+            if (e->d_ino != (ino_t)0 && (int)e->d_namlen == n &&
+                e->d_name[0] == nm[0] && ufs_dirmatch(e, nm, n)) {
                 found = e->d_ino;
                 if (ndp != (struct nameidata *)0) {
                     ndp->ni_offset       = base + (off_t)off;
