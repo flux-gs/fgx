@@ -311,7 +311,15 @@ char         *cred;
     vap->va_fsid      = (long)ip->i_dev;
     vap->va_fileid    = (long)ip->i_number;
     vap->va_size      = ip->i_size;
-    vap->va_blocksize = (long)FS_BLKSIZE;
+    /* THE SIZE A PROGRAM SHOULD READ AND WRITE IN, which stat(2) hands back as
+     * st_blksize and stdio and cat(1) size their buffers from.  Reno gives a
+     * character device MAXBSIZE and a regular file its filesystem's block
+     * size (ufs/ufs_vnops.c:390-394).  The block is 1 KB here, and a system
+     * call costs far more than the kilobyte it moves, so both answer four
+     * blocks: cat(1) takes its size from its OUTPUT first, which is as often
+     * a terminal or /dev/null as a file. */
+    vap->va_blocksize = (vp->v_type == VREG || vp->v_type == VCHR)
+                            ? (long)(4 * FS_BLKSIZE) : (long)FS_BLKSIZE;
     vap->va_atime     = ip->i_atime;
     vap->va_mtime     = ip->i_mtime;
     vap->va_ctime     = ip->i_ctime;

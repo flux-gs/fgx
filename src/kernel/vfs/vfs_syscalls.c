@@ -1780,6 +1780,7 @@ char         *sb;
      * of two; measured at 1,655 bytes of far bank against 737 free. */
     blocks = (va.va_size + 511) >> 9;
     SBSET16(sb, STX_blocks, (unsigned short)blocks);
+    SBSET32(sb, STX_blksize, va.va_blocksize);   /* Reno's vn_stat, :296 */
 
     /* THE DATES, WHICH EVERY FILE REPORTED AS Jan 1 1970 (apple/fgx#319).
      * The inode always had them -- ufs_getattr fills va_mtime from i_mtime --
