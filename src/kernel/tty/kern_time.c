@@ -136,11 +136,13 @@ tod_read(sec, usec)
     kc_todsnap();
     s = (long)tod_snap[0] | ((long)tod_snap[1] << 16);
     u = tod_usec(tod_snap[3]) + tod_applied();
-    s = s + u / 1000000L;
-    u = u % 1000000L;
-    if (u < 0L) {
-        u = u + 1000000L;
-        s = s - 1L;
+    if (u < 0L || u >= 1000000L) {      /* only a slew takes it out of range */
+        s = s + u / 1000000L;
+        u = u % 1000000L;
+        if (u < 0L) {
+            u = u + 1000000L;
+            s = s - 1L;
+        }
     }
     *sec = s;
     *usec = u;
