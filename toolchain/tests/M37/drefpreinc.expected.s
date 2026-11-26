@@ -106,14 +106,6 @@ main_stkok        TCS
                 TYA
                 RTL
 _drefpreinc_L0
-                SEP     #$20
-                MX      %10
-                LDA     rp+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     rp
-                STA     _fcc_fpr0
                 LDA     #1
                 CLC
                 ADC     #buf
@@ -125,12 +117,12 @@ _drefpreinc_L0
                 STA     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
+                LDA     rp
                 CMP     _fcc_fpr1
                 BNE     _drefpreinc_L2
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     rp+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
@@ -201,14 +193,7 @@ _drefpreinc_L1
                 TYA
                 RTL
 _drefpreinc_L3
-                SEP     #$20
-                MX      %10
-                LDA     rp+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     rp
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -220,12 +205,12 @@ _drefpreinc_L3
                 LDA     #buf
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     rp
                 CMP     _fcc_fpr1
                 BNE     _drefpreinc_L5
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     rp+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00

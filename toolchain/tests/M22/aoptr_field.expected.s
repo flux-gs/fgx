@@ -330,21 +330,13 @@ _aoptr_field_L3
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr1+2
                 STA     _fcc_fpr0+2
-                SEP     #$20
-                MX      %10
-                LDA     gb+2
-                STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                LDA     gb
-                STA     _fcc_fpr1
                 LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
+                CMP     gb
                 BNE     _aoptr_field_L5
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
+                CMP     gb+2
                 REP     #$20
                 MX      %00
                 BEQ     _aoptr_field_L4

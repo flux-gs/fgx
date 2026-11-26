@@ -53,12 +53,8 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
                 LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 AND     #$00FF
-                ORA     _fcc_fpr0
+                ORA     _fcc_img16
                 BNE     _fseek_ftell_L0
                 LDA     #1
                 TAY

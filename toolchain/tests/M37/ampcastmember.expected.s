@@ -167,21 +167,13 @@ _ampcastmember_L3
                 TYA
                 RTL
 _ampcastmember_L2
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img2
-                STA     _fcc_fpr0
-                LDA     _fcc_img1
-                STA     _fcc_fpr1+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr1
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
+                CMP     _fcc_img0
                 BNE     _ampcastmember_L4
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
+                LDA     _fcc_img3
+                CMP     _fcc_img1
                 REP     #$20
                 MX      %00
                 BNE     _ampcastmember_L4

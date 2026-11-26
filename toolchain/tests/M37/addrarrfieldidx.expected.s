@@ -813,10 +813,6 @@ _addrarrfieldidx_L25
                 STA     _fcc_img5
                 LDA     _fcc_fpr0
                 STA     _fcc_img4
-                LDA     _fcc_img5
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img4
-                STA     _fcc_fpr0
                 LDA     _fcc_img7
                 STA     _fcc_fpr1+2
                 LDA     _fcc_img6
@@ -829,12 +825,12 @@ _addrarrfieldidx_L25
                 CLC
                 ADC     _fcc_fpr1
                 STA     _fcc_fpr1
-                LDA     _fcc_fpr0
+                LDA     _fcc_img4
                 CMP     _fcc_fpr1
                 BNE     _addrarrfieldidx_L27
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img5
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00

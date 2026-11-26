@@ -89,12 +89,8 @@ _ptr_held_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 AND     #$00FF
-                ORA     _fcc_fpr0
+                ORA     _fcc_img16
                 BEQ     _ptr_held_L1
                 LDA     _fcc_img18
                 PHA

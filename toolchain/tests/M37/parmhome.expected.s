@@ -510,21 +510,8 @@ _parmhome_L12
                 PLY
                 PLY
                 LDA     _fcc_img19
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img18
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _parmhome_L14
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                AND     #$00FF
+                ORA     _fcc_img18
                 BNE     _parmhome_L14
                 LDA     #0
                 BRA     _parmhome_L15

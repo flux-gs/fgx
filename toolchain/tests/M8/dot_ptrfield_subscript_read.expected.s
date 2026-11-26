@@ -539,20 +539,10 @@ _dot_ptrfield_subscript_rea_L5
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _dot_ptrfield_subscript_rea_L7
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                AND     #$00FF
+                ORA     _fcc_fpr0
                 BEQ     _dot_ptrfield_subscript_rea_L6
-_dot_ptrfield_subscript_rea_L7
                 LDA     #7
                 TAY
                 TSC
@@ -604,7 +594,7 @@ _dot_ptrfield_subscript_rea_L6
                 AND     #$00FF
                 TAX
                 CMP     #66
-                BEQ     _dot_ptrfield_subscript_rea_L8
+                BEQ     _dot_ptrfield_subscript_rea_L7
                 LDA     #8
                 TAY
                 TSC
@@ -615,7 +605,7 @@ _dot_ptrfield_subscript_rea_L6
                 STA     _fcc_fb
                 TYA
                 RTL
-_dot_ptrfield_subscript_rea_L8
+_dot_ptrfield_subscript_rea_L7
                 LDA     #42
                 TAY
                 TSC

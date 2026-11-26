@@ -84,14 +84,6 @@ _deref_store_gp_L0
                 TYA
                 RTL
 _deref_store_gp_L1
-                SEP     #$20
-                MX      %10
-                LDA     gp+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     gp
-                STA     _fcc_fpr0
                 LDA     #1
                 CLC
                 ADC     #buf
@@ -103,12 +95,12 @@ _deref_store_gp_L1
                 STA     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
+                LDA     gp
                 CMP     _fcc_fpr1
                 BNE     _deref_store_gp_L3
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     gp+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
@@ -234,14 +226,6 @@ _deref_store_gp_L6
                 TYA
                 RTL
 _deref_store_gp_L7
-                SEP     #$20
-                MX      %10
-                LDA     ip+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     ip
-                STA     _fcc_fpr0
                 LDA     #1
                 ASL
                 CLC
@@ -254,12 +238,12 @@ _deref_store_gp_L7
                 STA     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
+                LDA     ip
                 CMP     _fcc_fpr1
                 BNE     _deref_store_gp_L9
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     ip+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00

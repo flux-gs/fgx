@@ -532,6 +532,7 @@
   "ptr_chain_test": 42,
   "ptr_cmp": 42,
   "ptr_cmp_inplace": 42,
+  "ptr_eq_inplace": 42,
   "ptr_elem0": 42,
   "ptr_global_cast_init": 42,
   "ptr_global_nested_cast_init": 42,

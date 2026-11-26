@@ -67,26 +67,9 @@ pick_stkovf       JMP     _fcc_stkoflow
 pick_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
                 LDA     pick_sl_cached+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     pick_sl_cached
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _nullptr_L0
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                AND     #$00FF
+                ORA     pick_sl_cached
                 BNE     _nullptr_L0
                 SEP     #$20
                 MX      %10

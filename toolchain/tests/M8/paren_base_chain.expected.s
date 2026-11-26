@@ -220,17 +220,11 @@ main_stkok        TCS
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
+                STA     _fcc_fpr0
                 STA     t
                 LDA     _fcc_fpr0+2
                 STA     t+2
-                SEP     #$20
-                MX      %10
-                LDA     t+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     t
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -242,12 +236,12 @@ main_stkok        TCS
                 LDA     #b
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     t
                 CMP     _fcc_fpr1
                 BNE     _paren_base_chain_L0
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     t+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
@@ -332,17 +326,11 @@ _paren_base_chain_L2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
+                STA     _fcc_fpr0
                 STA     t
                 LDA     _fcc_fpr0+2
                 STA     t+2
-                SEP     #$20
-                MX      %10
-                LDA     t+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     t
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -354,12 +342,12 @@ _paren_base_chain_L2
                 LDA     #c
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     t
                 CMP     _fcc_fpr1
                 BNE     _paren_base_chain_L3
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     t+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00

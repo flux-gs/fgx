@@ -168,17 +168,13 @@ main_stkok        TCS
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     _fcc_img3
-                STA     _fcc_fpr1+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr1
                 LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
+                CMP     _fcc_img2
                 BNE     _paren_assign_base_L1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
+                CMP     _fcc_img3
                 REP     #$20
                 MX      %00
                 BEQ     _paren_assign_base_L0
@@ -213,17 +209,13 @@ _paren_assign_base_L0
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     _fcc_img1
-                STA     _fcc_fpr1+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr1
                 LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
+                CMP     _fcc_img0
                 BNE     _paren_assign_base_L3
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
+                CMP     _fcc_img1
                 REP     #$20
                 MX      %00
                 BEQ     _paren_assign_base_L2
@@ -246,20 +238,10 @@ _paren_assign_base_L2
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _paren_assign_base_L5
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                AND     #$00FF
+                ORA     _fcc_fpr0
                 BEQ     _paren_assign_base_L4
-_paren_assign_base_L5
                 LDA     #3
                 TAY
                 TSC

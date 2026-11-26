@@ -273,6 +273,16 @@ walk_val(int n)
  * through the FPR carrier so the bank byte counts, and long/float have their
  * own comparators.  Returns 1 if it emitted the operands, the compare and the
  * branch. */
+/* 1 iff node `n' is an integral constant 0, cast or not. */
+static int
+is_null_const(int n)
+{
+    long v;
+    while (g_ast[n].kind == N_CAST)
+        n = g_ast[n].a;
+    return ast_const_int(n, &v) && v == 0;
+}
+
 static int
 fuse_cmp_branch(int n, int label, int want_true)
 {
@@ -290,6 +300,23 @@ fuse_cmp_branch(int n, int label, int want_true)
     if (a->type == LT_FLOAT || b->type == LT_FLOAT) return 0;
     if (IS_QUAD(a->type) || IS_QUAD(b->type)) return 0;
     if (ISPTR(a->type) || ISPTR(b->type)) {
+        /* K&R A.7.10: "a pointer may be compared to a constant integral
+         * expression with value 0", and A.6.6 has that constant become "a
+         * null pointer": the comparison is the pointer's truth test. */
+        if (op == TOK_EQEQ || op == TOK_NE) {
+            int other = is_null_const(g_ast[n].b) ? g_ast[n].a :
+                        is_null_const(g_ast[n].a) ? g_ast[n].b : -1;
+            if (other >= 0 && ISPTR(g_ast[other].type)) {
+                walk_cond(other);
+                emit_bcond(((op == TOK_NE) == (want_true != 0)) ? IRC_BNE
+                                                                : IRC_BEQ,
+                           label, 1);
+                g_expr_type      = LT_INT;
+                g_expr_unsigned  = 0;
+                g_expr_struct_id = -1;
+                return 1;
+            }
+        }
         /* Both on the FPR carrier, as walk_expr_body's pointer arm has them,
          * and compared where they sit. */
         int ka = walk_fpr(g_ast[n].a);

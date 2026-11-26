@@ -19,26 +19,9 @@ get_stkovf       JMP     _fcc_stkoflow
 get_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
                 LDA     get_sl_dp+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     get_sl_dp
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _static_struct_ptr_L0
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                AND     #$00FF
+                ORA     get_sl_dp
                 BNE     _static_struct_ptr_L0
                 PHA
                 SEP     #$20

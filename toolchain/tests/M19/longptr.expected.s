@@ -349,20 +349,12 @@ _longptr_L4
                 STA     G
                 LDA     _fcc_fpr0+2
                 STA     G+2
-                SEP     #$20
-                MX      %10
-                LDA     G+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     G
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
                 BNE     _longptr_L5
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     G+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00

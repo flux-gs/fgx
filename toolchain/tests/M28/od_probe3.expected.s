@@ -366,10 +366,6 @@ _od_probe3_L3
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -381,12 +377,12 @@ _od_probe3_L3
                 LDA     #a
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img16
                 CMP     _fcc_fpr1
                 BNE     _od_probe3_L5
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img17
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00

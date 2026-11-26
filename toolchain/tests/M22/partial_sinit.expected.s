@@ -141,20 +141,10 @@ _partial_sinit_L2
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _partial_sinit_L4
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                AND     #$00FF
+                ORA     _fcc_fpr0
                 BEQ     _partial_sinit_L3
-_partial_sinit_L4
                 LDA     #4
                 TAY
                 TSC
@@ -182,7 +172,7 @@ _partial_sinit_L3
                 MX      %00
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
-                BEQ     _partial_sinit_L5
+                BEQ     _partial_sinit_L4
                 LDA     #5
                 TAY
                 TSC
@@ -193,7 +183,7 @@ _partial_sinit_L3
                 STA     _fcc_fb
                 TYA
                 RTL
-_partial_sinit_L5
+_partial_sinit_L4
                 LDA     #2
                 ASL
                 ASL
@@ -210,7 +200,7 @@ _partial_sinit_L5
                 MX      %00
                 LDY     #6
                 LDA     [_fcc_fpr0],Y
-                BEQ     _partial_sinit_L6
+                BEQ     _partial_sinit_L5
                 LDA     #6
                 TAY
                 TSC
@@ -221,7 +211,7 @@ _partial_sinit_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_partial_sinit_L6
+_partial_sinit_L5
                 LDA     #42
                 TAY
                 TSC

@@ -182,10 +182,7 @@ main_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img2
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -197,12 +194,12 @@ main_stkok        TCS
                 LDA     #ptrarr+8
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img2
                 CMP     _fcc_fpr1
                 BNE     _sed_lvalues_L0
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img3
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00

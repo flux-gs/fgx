@@ -56,10 +56,7 @@ main_stkok        TCS
                 TCS
                 BRL     main_bandx
 _stdcells_L0
-                LDA     _fcc_img19
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img18
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -71,12 +68,12 @@ _stdcells_L0
                 LDA     #_iob+16
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img18
                 CMP     _fcc_fpr1
                 BNE     _stdcells_L2
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img19
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
@@ -122,21 +119,8 @@ _stdcells_L1
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
                 LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _stdcells_L3
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                AND     #$00FF
+                ORA     _fcc_img16
                 BNE     _stdcells_L3
                 LDA     #3
                 TAY

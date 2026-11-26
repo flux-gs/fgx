@@ -76,25 +76,13 @@ mk_stkok        TCS
                 LDA     _fcc_fpr1
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr1+2
+                STA     _fcc_fpr0+2
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
                 LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _pptr_L0
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                AND     #$00FF
+                ORA     _fcc_img16
                 BNE     _pptr_L0
                 LDA     #1
                 TAY
@@ -337,18 +325,9 @@ grow_stkok        TCS
                 STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _pptr_L2
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                AND     #$00FF
+                ORA     _fcc_fpr0
                 BNE     _pptr_L2
                 LDA     #1
                 TAY
@@ -438,20 +417,10 @@ _pptr_L4
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _pptr_L7
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                AND     #$00FF
+                ORA     _fcc_fpr0
                 BEQ     _pptr_L6
-_pptr_L7
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -503,7 +472,7 @@ _pptr_L5
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _pptr_L8
+                BEQ     _pptr_L7
                 LDA     #1
                 TAY
                 TSC
@@ -511,7 +480,7 @@ _pptr_L5
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_pptr_L8
+_pptr_L7
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -519,7 +488,7 @@ _pptr_L8
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #7
-                BEQ     _pptr_L9
+                BEQ     _pptr_L8
                 LDA     #4
                 TAY
                 TSC
@@ -527,7 +496,7 @@ _pptr_L8
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_pptr_L9
+_pptr_L8
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -541,19 +510,10 @@ _pptr_L9
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _pptr_L10
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _pptr_L10
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BNE     _pptr_L9
                 LDA     #5
                 TAY
                 TSC
@@ -561,7 +521,7 @@ _pptr_L9
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_pptr_L10
+_pptr_L9
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -592,7 +552,7 @@ _pptr_L10
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #9
-                BEQ     _pptr_L11
+                BEQ     _pptr_L10
                 LDA     #6
                 TAY
                 TSC
@@ -600,7 +560,7 @@ _pptr_L10
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_pptr_L11
+_pptr_L10
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1

@@ -69,23 +69,9 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     _fcc_img0
                 LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _struct_tagcast_L1
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                AND     #$00FF
+                ORA     _fcc_img0
                 BEQ     _struct_tagcast_L0
-_struct_tagcast_L1
                 LDA     #1
                 TAY
                 TSC
@@ -121,19 +107,10 @@ _struct_tagcast_L0
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _struct_tagcast_L2
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _struct_tagcast_L2
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BNE     _struct_tagcast_L1
                 LDA     #2
                 TAY
                 TSC
@@ -144,7 +121,7 @@ _struct_tagcast_L0
                 STA     _fcc_fb
                 TYA
                 RTL
-_struct_tagcast_L2
+_struct_tagcast_L1
                 LDA     [_fcc_img0]
                 PHA
                 LDY     #2

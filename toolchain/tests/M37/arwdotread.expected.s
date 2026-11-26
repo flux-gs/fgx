@@ -104,10 +104,6 @@ main_stkok        TCS
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -119,12 +115,12 @@ main_stkok        TCS
                 LDA     #rb
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img1
                 CMP     _fcc_fpr1
                 BNE     _arwdotread_L0
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00

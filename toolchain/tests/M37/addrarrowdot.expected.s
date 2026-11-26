@@ -284,10 +284,6 @@ main_stkok        TCS
                 STA     _fcc_img23
                 LDA     _fcc_fpr0
                 STA     _fcc_img22
-                LDA     _fcc_img23
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img22
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -299,13 +295,13 @@ main_stkok        TCS
                 LDA     #gt+4
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img22
                 CMP     _fcc_fpr1
                 BEQ     *+5
                 BRL     _addrarrowdot_L8
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img23
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
@@ -450,10 +446,6 @@ _addrarrowdot_L10
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                LDA     _fcc_img19
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img18
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -465,12 +457,12 @@ _addrarrowdot_L10
                 LDA     #gt+6
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img18
                 CMP     _fcc_fpr1
                 BNE     _addrarrowdot_L12
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img19
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
@@ -700,10 +692,6 @@ _addrarrowdot_L16
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                LDA     _fcc_img19
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img18
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -715,12 +703,12 @@ _addrarrowdot_L16
                 LDA     #gt+62
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img18
                 CMP     _fcc_fpr1
                 BNE     _addrarrowdot_L18
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img19
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00

@@ -3875,10 +3875,6 @@ _ptr_stride_struct_L56
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                LDA     _fcc_img19
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img18
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -3890,12 +3886,12 @@ _ptr_stride_struct_L56
                 LDA     #t3+6
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img18
                 CMP     _fcc_fpr1
                 BNE     _ptr_stride_struct_L58
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img19
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
@@ -3967,10 +3963,6 @@ _ptr_stride_struct_L59
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                LDA     _fcc_img19
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img18
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -3982,12 +3974,12 @@ _ptr_stride_struct_L59
                 LDA     #t3+6
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img18
                 CMP     _fcc_fpr1
                 BNE     _ptr_stride_struct_L61
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img19
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
@@ -4078,10 +4070,6 @@ _ptr_stride_struct_L62
                 STA     _fcc_img25
                 LDA     _fcc_fpr0
                 STA     _fcc_img24
-                LDA     _fcc_img25
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img24
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -4093,12 +4081,12 @@ _ptr_stride_struct_L62
                 LDA     #f4+4
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img24
                 CMP     _fcc_fpr1
                 BNE     _ptr_stride_struct_L64
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img25
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
@@ -4198,10 +4186,6 @@ _ptr_stride_struct_L65
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                LDA     _fcc_img19
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img18
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -4213,12 +4197,12 @@ _ptr_stride_struct_L65
                 LDA     #t3+12
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img18
                 CMP     _fcc_fpr1
                 BNE     _ptr_stride_struct_L67
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img19
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
@@ -4311,10 +4295,6 @@ _ptr_stride_struct_L68
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                LDA     _fcc_img19
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img18
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -4326,12 +4306,12 @@ _ptr_stride_struct_L68
                 LDA     #t3+6
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img18
                 CMP     _fcc_fpr1
                 BNE     _ptr_stride_struct_L70
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img19
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
@@ -4423,10 +4403,6 @@ _ptr_stride_struct_L71
                 STA     _fcc_img27
                 LDA     _fcc_fpr0
                 STA     _fcc_img26
-                LDA     _fcc_img27
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img26
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -4438,12 +4414,12 @@ _ptr_stride_struct_L71
                 LDA     #b1+174
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img26
                 CMP     _fcc_fpr1
                 BNE     _ptr_stride_struct_L73
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img27
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
@@ -4561,10 +4537,6 @@ _ptr_stride_struct_L74
                 STA     _fcc_img21
                 LDA     _fcc_fpr0
                 STA     _fcc_img20
-                LDA     _fcc_img21
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img20
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -4576,12 +4548,12 @@ _ptr_stride_struct_L74
                 LDA     #t3+6
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img20
                 CMP     _fcc_fpr1
                 BNE     _ptr_stride_struct_L76
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img21
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
@@ -4689,10 +4661,6 @@ _ptr_stride_struct_L77
                 STA     _fcc_img21
                 LDA     _fcc_fpr0
                 STA     _fcc_img20
-                LDA     _fcc_img21
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img20
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -4704,12 +4672,12 @@ _ptr_stride_struct_L77
                 LDA     #t3+6
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img20
                 CMP     _fcc_fpr1
                 BNE     _ptr_stride_struct_L79
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img21
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00

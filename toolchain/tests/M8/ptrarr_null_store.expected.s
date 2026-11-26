@@ -59,28 +59,10 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     g_static+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     g_static
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _ptrarr_null_store_L1
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                AND     #$00FF
+                ORA     g_static
                 BEQ     _ptrarr_null_store_L0
-_ptrarr_null_store_L1
                 LDA     #1
                 TAY
                 TSC
@@ -98,28 +80,10 @@ _ptrarr_null_store_L0
                 LDA     #0
                 STA     g_run+2
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     g_run+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     g_run
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _ptrarr_null_store_L3
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BEQ     _ptrarr_null_store_L2
-_ptrarr_null_store_L3
+                AND     #$00FF
+                ORA     g_run
+                BEQ     _ptrarr_null_store_L1
                 LDA     #2
                 TAY
                 TSC
@@ -130,7 +94,7 @@ _ptrarr_null_store_L3
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrarr_null_store_L2
+_ptrarr_null_store_L1
                 LDA     #2
                 ASL
                 ASL
@@ -144,20 +108,10 @@ _ptrarr_null_store_L2
                 MX      %00
                 LDA:    vec_init,X
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _ptrarr_null_store_L5
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BEQ     _ptrarr_null_store_L4
-_ptrarr_null_store_L5
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BEQ     _ptrarr_null_store_L2
                 LDA     #3
                 TAY
                 TSC
@@ -168,7 +122,7 @@ _ptrarr_null_store_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrarr_null_store_L4
+_ptrarr_null_store_L2
                 LDA     #vec
                 PHA
                 LDA     #0
@@ -288,20 +242,10 @@ _ptrarr_null_store_L4
                 MX      %00
                 LDA:    vec,X
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _ptrarr_null_store_L7
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BEQ     _ptrarr_null_store_L6
-_ptrarr_null_store_L7
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BEQ     _ptrarr_null_store_L3
                 LDA     #4
                 TAY
                 TSC
@@ -312,7 +256,7 @@ _ptrarr_null_store_L7
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrarr_null_store_L6
+_ptrarr_null_store_L3
                 LDA     #vec
                 PHA
                 LDA     #2
@@ -359,20 +303,10 @@ _ptrarr_null_store_L6
                 MX      %00
                 LDA:    vec,X
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _ptrarr_null_store_L9
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BEQ     _ptrarr_null_store_L8
-_ptrarr_null_store_L9
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BEQ     _ptrarr_null_store_L4
                 LDA     #5
                 TAY
                 TSC
@@ -383,7 +317,7 @@ _ptrarr_null_store_L9
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrarr_null_store_L8
+_ptrarr_null_store_L4
                 LDA     #42
                 TAY
                 TSC

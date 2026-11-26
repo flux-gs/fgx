@@ -339,20 +339,12 @@ _longptr_impl_L4
                 AND     #$00FF
                 STA     G+2
                 TYA
-                SEP     #$20
-                MX      %10
-                LDA     G+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     G
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
                 BNE     _longptr_impl_L5
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     G+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00

@@ -1651,6 +1651,14 @@ fpr_dead_note(const Line *L, unsigned kn)
     return sscanf(L->raw, ";__FPRDEAD %u %u", &a, &b) == 2 && (a == kn || b == kn);
 }
 
+/* 1 iff L opens a comparison of register `kn' (see emit_ptr_cmp_branch). */
+static int
+fpr_cmp_note(const Line *L, unsigned kn)
+{
+    unsigned a, b;
+    return sscanf(L->raw, ";__FPRCMP %u %u", &a, &b) == 2 && (a == kn || b == kn);
+}
+
 static void
 pat_img_fpr_alias(Line *lines, size_t n)
 {
@@ -1660,7 +1668,7 @@ pat_img_fpr_alias(Line *lines, size_t n)
         char k[PH_TOK], s0[PH_TOK], s1[PH_TOK];
         unsigned sn, kn;
         size_t j, e, back, rd[256];
-        int nrd = 0, ok = 1, form, noted = 0;
+        int nrd = 0, ok = 1, form, noted = 0, in_cmp = 0;
         if (a->dead || b->dead || c->dead || d->dead) continue;
         if (a->label[0] || b->label[0] || c->label[0] || d->label[0]) continue;
         if (strcmp(a->mnem, "LDA") || strcmp(b->mnem, "STA") ||
@@ -1684,7 +1692,9 @@ pat_img_fpr_alias(Line *lines, size_t n)
             Line *L = &lines[j];
             if (L->label[0]) break;
             if (!L->dead && fpr_dead_note(L, kn)) { noted = 1; break; }
+            if (!L->dead && fpr_cmp_note(L, kn)) in_cmp = 1;
             if (L->dead || !L->mnem[0]) continue;
+            if (in_cmp && L->mnem[0] == 'B' && strcmp(L->mnem, "BIT")) continue;
             if (strcmp(L->mnem, "DO") == 0) {          /* a frame gate: see through */
                 size_t f;
                 for (f = j + 1; f < n && strcmp(lines[f].mnem, "FIN"); f++) {
@@ -1713,7 +1723,7 @@ pat_img_fpr_alias(Line *lines, size_t n)
                 insn_size_ub(L) < 0)
                 break;
         }
-        if (!ok) continue;
+        if (!ok || (in_cmp && !noted)) continue;
         e = j;
         g_dop_helpers_pass = 1;
         ok = noted || (e < n && dead_on_paths(lines, n, e, 4, al_effect_lo) &&
@@ -1768,7 +1778,7 @@ pat_glob_fpr_alias(Line *lines, size_t n)
         char k[PH_TOK], g0[PH_TOK], g2[PH_TOK + 8];
         unsigned kn;
         size_t j, e, back, rd[64];
-        int nrd = 0, ok = 1, form, noted = 0, t;
+        int nrd = 0, ok = 1, form, noted = 0, in_cmp = 0, t;
         for (t = 0; t < 8; t++)
             if (l[t].dead || l[t].label[0]) break;
         if (t < 8) continue;
@@ -1796,7 +1806,9 @@ pat_glob_fpr_alias(Line *lines, size_t n)
             Line *L = &lines[j];
             if (L->label[0]) break;
             if (!L->dead && fpr_dead_note(L, kn)) { noted = 1; break; }
+            if (!L->dead && fpr_cmp_note(L, kn)) in_cmp = 1;
             if (L->dead || !L->mnem[0]) continue;
+            if (in_cmp && L->mnem[0] == 'B' && strcmp(L->mnem, "BIT")) continue;
             if (names_reg(L->operand, k, &form)) {
                 if (is_store_mn(L->mnem) && (form == 1 || form == 2)) break;
                 if ((form != 1 && form != 2) || is_rmw(L->mnem) ||
@@ -1818,7 +1830,7 @@ pat_glob_fpr_alias(Line *lines, size_t n)
                 strcmp(L->mnem, "MVP") == 0)
                 break;
         }
-        if (!ok || nrd == 0) continue;
+        if (!ok || nrd == 0 || (in_cmp && !noted)) continue;
         e = j;
         ok = noted || (e < n && dead_on_paths(lines, n, e, 4, al_effect_lo) &&
                        dead_on_paths(lines, n, e, 4, al_effect_hi));
@@ -1865,7 +1877,8 @@ peephole_optimize(const char *asm_text)
         size_t i;
         unsigned a, b;
         for (i = 0; i < n; i++)
-            if (sscanf(lines[i].raw, ";__FPRDEAD %u %u", &a, &b) == 2)
+            if (sscanf(lines[i].raw, ";__FPRDEAD %u %u", &a, &b) == 2 ||
+                sscanf(lines[i].raw, ";__FPRCMP %u %u", &a, &b) == 2)
                 lines[i].dead = 1;
     }
     pat_bra_to_next(lines, n);

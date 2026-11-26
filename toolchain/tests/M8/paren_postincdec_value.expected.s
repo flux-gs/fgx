@@ -434,10 +434,6 @@ _paren_postincdec_value_L17
                 TAX
                 CMP     #10
                 BNE     _paren_postincdec_value_L21
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
                 LDA     #1
                 CLC
                 ADC     #buf
@@ -449,12 +445,12 @@ _paren_postincdec_value_L17
                 STA     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
+                LDA     _fcc_img2
                 CMP     _fcc_fpr1
                 BNE     _paren_postincdec_value_L22
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img3
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
@@ -491,10 +487,7 @@ _paren_postincdec_value_L20
                 TAX
                 CMP     #20
                 BNE     _paren_postincdec_value_L24
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img2
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -506,12 +499,12 @@ _paren_postincdec_value_L20
                 LDA     #buf
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img2
                 CMP     _fcc_fpr1
                 BNE     _paren_postincdec_value_L25
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img3
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
@@ -548,10 +541,6 @@ _paren_postincdec_value_L23
                 TAX
                 CMP     #10
                 BNE     _paren_postincdec_value_L27
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
                 LDA     #1
                 CLC
                 ADC     #buf
@@ -563,12 +552,12 @@ _paren_postincdec_value_L23
                 STA     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
+                LDA     _fcc_img2
                 CMP     _fcc_fpr1
                 BNE     _paren_postincdec_value_L28
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img3
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
@@ -1091,10 +1080,6 @@ _paren_postincdec_value_L40
                 STA     _fcc_img3
                 LDA     _fcc_fpr0
                 STA     _fcc_img2
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1106,12 +1091,12 @@ _paren_postincdec_value_L40
                 LDA     #buf
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img2
                 CMP     _fcc_fpr1
                 BNE     _paren_postincdec_value_L43
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img3
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00

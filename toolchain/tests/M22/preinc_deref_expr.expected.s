@@ -62,10 +62,7 @@ main_stkok        TCS
                 TAX
                 CMP     #58
                 BNE     _preinc_deref_expr_L1
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img0
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -77,12 +74,12 @@ main_stkok        TCS
                 LDA     #buf+2
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img0
                 CMP     _fcc_fpr1
                 BNE     _preinc_deref_expr_L2
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img1
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
@@ -128,10 +125,7 @@ _preinc_deref_expr_L0
                 TAX
                 CMP     #56
                 BNE     _preinc_deref_expr_L4
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img0
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -143,12 +137,12 @@ _preinc_deref_expr_L0
                 LDA     #buf+1
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img0
                 CMP     _fcc_fpr1
                 BNE     _preinc_deref_expr_L5
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img1
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
@@ -187,10 +181,7 @@ _preinc_deref_expr_L3
                 TAX
                 CMP     #50
                 BNE     _preinc_deref_expr_L7
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img0
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -202,12 +193,12 @@ _preinc_deref_expr_L3
                 LDA     #buf+1
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img0
                 CMP     _fcc_fpr1
                 BNE     _preinc_deref_expr_L8
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img1
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00

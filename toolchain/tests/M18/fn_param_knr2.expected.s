@@ -281,20 +281,10 @@ _fn_param_knr2_L1
                 STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _fn_param_knr2_L4
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                AND     #$00FF
+                ORA     _fcc_fpr0
                 BEQ     _fn_param_knr2_L3
-_fn_param_knr2_L4
 _fn_param_knr2_L2
                 INC     _fcc_img16
                 BRA     _fn_param_knr2_L1
@@ -349,7 +339,7 @@ _fn_param_knr2_L3
                 LDA     9,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _fn_param_knr2_L5-1
+                PEA     _fn_param_knr2_L4-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -360,7 +350,7 @@ _fn_param_knr2_L3
                 DEC
                 PHA
                 RTL
-_fn_param_knr2_L5
+_fn_param_knr2_L4
                 TAY
                 TSC
                 CLC

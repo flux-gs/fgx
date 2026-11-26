@@ -19,26 +19,9 @@ base_stkovf       JMP     _fcc_stkoflow
 base_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
                 LDA     ofile+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     ofile
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _ptrptr_index_regptr_L0
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                AND     #$00FF
+                ORA     ofile
                 BNE     _ptrptr_index_regptr_L0
                 LDA     #0
                 STA     _fcc_fpr0
@@ -245,21 +228,10 @@ _ptrptr_index_regptr_L6
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _ptrptr_index_regptr_L9
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     *+5
-                BRL     _ptrptr_index_regptr_L8
-_ptrptr_index_regptr_L9
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BEQ     _ptrptr_index_regptr_L8
                 LDA     _fcc_img17
                 STA     _fcc_ptr+2
                 LDA     _fcc_img16
@@ -286,9 +258,9 @@ _ptrptr_index_regptr_L9
                 TAX
                 SEC
                 SBC     #4
-                BVC     _ptrptr_index_regptr_L10
+                BVC     _ptrptr_index_regptr_L9
                 EOR     #$8000
-_ptrptr_index_regptr_L10
+_ptrptr_index_regptr_L9
                 BPL     _ptrptr_index_regptr_L8
                 LDA     5,S   ; fccstk d=0 b=5
                 PHA
@@ -319,18 +291,9 @@ _ptrptr_index_regptr_L10
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _ptrptr_index_regptr_L7
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                AND     #$00FF
+                ORA     _fcc_fpr0
                 BNE     _ptrptr_index_regptr_L7
 _ptrptr_index_regptr_L8
                 LDA     #0
@@ -343,7 +306,7 @@ _ptrptr_index_regptr_L8
 _ptrptr_index_regptr_L7
                 LDA     #0
                 STA     _fcc_img20
-_ptrptr_index_regptr_L11
+_ptrptr_index_regptr_L10
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -351,10 +314,10 @@ _ptrptr_index_regptr_L11
                 TAX
                 SEC
                 SBC     #4
-                BVC     _ptrptr_index_regptr_L14
+                BVC     _ptrptr_index_regptr_L13
                 EOR     #$8000
-_ptrptr_index_regptr_L14
-                BPL     _ptrptr_index_regptr_L13
+_ptrptr_index_regptr_L13
+                BPL     _ptrptr_index_regptr_L12
                 LDA     5,S   ; fccstk d=0 b=5
                 PHA
                 LDA     _fcc_img17
@@ -405,14 +368,14 @@ _ptrptr_index_regptr_L14
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _ptrptr_index_regptr_L15
+                BNE     _ptrptr_index_regptr_L14
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptrptr_index_regptr_L15
+                BNE     _ptrptr_index_regptr_L14
                 LDA     _fcc_img20
                 TAX
                 INC
@@ -422,11 +385,11 @@ _ptrptr_index_regptr_L14
                 ADC     #f_FRAMESIZE-10
                 TCS
                 BRA     f_bandx
-_ptrptr_index_regptr_L15
-_ptrptr_index_regptr_L12
+_ptrptr_index_regptr_L14
+_ptrptr_index_regptr_L11
                 INC     _fcc_img20
-                BRL     _ptrptr_index_regptr_L11
-_ptrptr_index_regptr_L13
+                BRL     _ptrptr_index_regptr_L10
+_ptrptr_index_regptr_L12
                 LDA     #0
                 TAY
                 TSC
@@ -444,19 +407,19 @@ _ptrptr_index_regptr_L5
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _ptrptr_index_regptr_L16
+                BNE     _ptrptr_index_regptr_L15
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptrptr_index_regptr_L16
+                BNE     _ptrptr_index_regptr_L15
                 LDA     #0
-                BRA     _ptrptr_index_regptr_L17
-_ptrptr_index_regptr_L16
+                BRA     _ptrptr_index_regptr_L16
+_ptrptr_index_regptr_L15
                 LDA     #1
-_ptrptr_index_regptr_L17
+_ptrptr_index_regptr_L16
                 TAY
                 TSC
                 CLC
@@ -636,12 +599,12 @@ main_stkok        TCS
                 PLY
                 TAX
                 CMP     #3
-                BNE     _ptrptr_index_regptr_L18
+                BNE     _ptrptr_index_regptr_L17
                 LDA     #42
-                BRA     _ptrptr_index_regptr_L19
-_ptrptr_index_regptr_L18
+                BRA     _ptrptr_index_regptr_L18
+_ptrptr_index_regptr_L17
                 LDA     #1
-_ptrptr_index_regptr_L19
+_ptrptr_index_regptr_L18
                 TAY
                 TSC
                 CLC

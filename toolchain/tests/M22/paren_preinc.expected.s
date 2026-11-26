@@ -119,10 +119,6 @@ main_stkok        TCS
                 STA     gi
                 INC
                 STA     gi
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
                 LDA     #1
                 CLC
                 ADC     #buf
@@ -134,12 +130,12 @@ main_stkok        TCS
                 STA     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
+                LDA     _fcc_img1
                 CMP     _fcc_fpr1
                 BNE     _paren_preinc_L1
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00

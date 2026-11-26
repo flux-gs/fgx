@@ -121,10 +121,7 @@ _ptr_mask_L3
                 ADC     #6
                 STA     _fcc_img0
 _ptr_mask_L4
-                LDA     _fcc_img5
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img4
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -136,12 +133,12 @@ _ptr_mask_L4
                 LDA     #_ptr_mask_buf+21
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img4
                 CMP     _fcc_fpr1
                 BNE     _ptr_mask_L5
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img5
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00

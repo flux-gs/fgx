@@ -5595,6 +5595,7 @@ emit_fpr_test_zero(int k)
     ir_record_raw(IR_LDA_CELL, 0, 0, (void *)cellp2(fpr_name(k)));
     ir_emitf("                AND     #$00FF\n");     /* drop the pad byte */
     ir_emitf("                ORA     %s\n", fpr_name(k));
+    ir_emitf(";__FPRDEAD %d %d\n", k, k);          /* the caller frees it */
 }
 
 void
@@ -5948,6 +5949,12 @@ emit_ptr_cmp_branch(int k1, int k2, TokKind op, int label, int want_true)
         t = k1; k1 = k2; k2 = t;
         op = (op == TOK_GT) ? TOK_LT : TOK_GE;
     }
+    /* Both registers are this comparison's alone.  __FPRCMP opens it and
+     * __FPRDEAD follows its last read: the registers are free from there on
+     * every path, and a branch between the two notes leaves the comparison
+     * for a place where they are free as well.  The peephole's alias patterns
+     * read the notes. */
+    ir_emitf(";__FPRCMP %d %d\n", k1, k2);
     ir_record_raw(IR_LDA_CELL, 0, 0, (void *)cellp(fpr_name(k1)));
     ir_emitf("                CMP     %s\n", fpr_name(k2));
     if (op == TOK_EQEQ || op == TOK_NE) {
@@ -5958,6 +5965,7 @@ emit_ptr_cmp_branch(int k1, int k2, TokKind op, int label, int want_true)
             ir_record_raw(IR_LDA_CELL, 0, 0, (void *)cellp2(fpr_name(k1)));
             ir_emitf("                CMP     %s+2\n", fpr_name(k2));
             emit_m16();
+            ir_emitf(";__FPRDEAD %d %d\n", k1, k2);
             emit_bcond(IRC_BEQ, label, 1);
             emit_label(lab);
         } else {
@@ -5966,6 +5974,7 @@ emit_ptr_cmp_branch(int k1, int k2, TokKind op, int label, int want_true)
             ir_record_raw(IR_LDA_CELL, 0, 0, (void *)cellp2(fpr_name(k1)));
             ir_emitf("                CMP     %s+2\n", fpr_name(k2));
             emit_m16();
+            ir_emitf(";__FPRDEAD %d %d\n", k1, k2);
             emit_bcond(IRC_BNE, label, 1);
         }
         return;
@@ -5974,8 +5983,6 @@ emit_ptr_cmp_branch(int k1, int k2, TokKind op, int label, int want_true)
     ir_record_raw(IR_LDA_CELL, 0, 0, (void *)cellp2(fpr_name(k1)));
     ir_emitf("                SBC     %s+2\n", fpr_name(k2));
     emit_m16();
-    /* Both registers were this comparison's alone and are free from here on
-     * every path; the peephole's alias patterns read the note. */
     ir_emitf(";__FPRDEAD %d %d\n", k1, k2);
     cc = (op == TOK_LT) ? IRC_BCC : IRC_BCS;
     if (!want_true) cc ^= 1;

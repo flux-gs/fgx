@@ -111,10 +111,6 @@ main_stkok        TCS
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
                 DO      10+main_FRAMESIZE/256
                 TSC
                 CLC
@@ -150,12 +146,12 @@ main_stkok        TCS
                 STA     _fcc_fpr1+2
                 LDA     [_fcc_ptr]
                 STA     _fcc_fpr1
-                LDA     _fcc_fpr0
+                LDA     _fcc_img1
                 CMP     _fcc_fpr1
                 BNE     _argvloop_L1
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
@@ -173,21 +169,8 @@ _argvloop_L1
                 RTL
 _argvloop_L0
                 LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _argvloop_L2
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                AND     #$00FF
+                ORA     _fcc_img1
                 BNE     _argvloop_L2
                 LDA     #2
                 TAY
@@ -369,18 +352,9 @@ _argvloop_L9
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _argvloop_L10
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                AND     #$00FF
+                ORA     _fcc_fpr0
                 BNE     _argvloop_L10
                 LDA     #5
                 TAY
@@ -395,7 +369,7 @@ _argvloop_L9
 _argvloop_L10
 _argvloop_L7
                 INC     _fcc_img0
-                BRL     _argvloop_L6
+                BRA     _argvloop_L6
 _argvloop_L8
                 LDA     #42
                 TAY

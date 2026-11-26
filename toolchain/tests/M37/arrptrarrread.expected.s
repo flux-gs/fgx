@@ -792,10 +792,6 @@ _arrptrarrread_L20
                 STA     _fcc_img6
                 LDA     _fcc_fpr0
                 STA     _fcc_img5
-                LDA     _fcc_img6
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img5
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -807,12 +803,12 @@ _arrptrarrread_L20
                 LDA     #nodes+4
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img5
                 CMP     _fcc_fpr1
                 BNE     _arrptrarrread_L23
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img6
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
