@@ -185,6 +185,8 @@ KFAR_VFS_DESCMOVE   EQU     KFAR_SLOT0+4*35 ; slot 35: fdmove(pid, old, new)
 ; was left open for a reader tracing an old listing has served that purpose and
 ; is spent on its nearest relative.
 KFAR_VFS_SYNC       EQU     KFAR_SLOT0+4*36
+KFAR_VFS_SYNCSTEP   EQU     KFAR_SLOT0+4*84 ; slot 84: vfs_syncstep() -- one block
+                                            ;   of a sync; A = 1 written, 0 clean
 KFAR_VFS_SYNCCLEAN  EQU     KFAR_SLOT0+4*37 ; slot 37: vfs_syncclean() -- the
                                             ;   sync a machine does on its way
                                             ;   down, leaving every writable

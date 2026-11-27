@@ -96,6 +96,9 @@ struct mount {
  * not need, its fsclean() reaching the superblock directly where here the
  * mount-list walk and the superblock live in different banks. */
 #define MNT_CLEANSYNC   0x00008000L /* this sync is the shutdown one */
+/* MNT_STEPSYNC is the other control bit a sync can carry: write ONE thing and
+ * say whether anything was written.  vfs_syncstep() sets it for one call. */
+#define MNT_STEPSYNC    0x00010000L /* this sync writes one block and returns */
 #define MNT_MLOCK       0x00100000L /* locked so the subtree is stable */
 #define MNT_MWAIT       0x00200000L /* someone is waiting for the lock */
 #define MNT_MPBUSY      0x00400000L /* a scan of the mount point is running */

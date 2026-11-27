@@ -638,6 +638,42 @@ vfs_sync()
 }
 
 
+/* vfs_syncstep -- one block of what vfs_sync() would write.  Returns 1 when a
+ * mount wrote something and 0 when every UFS mount is clean.
+ *
+ * FGX's own, with no BSD counterpart: BSD's sync starts the writes and the
+ * disk interrupt finishes them while other processes run.  Here a transfer is
+ * synchronous, so one sync of everything a login dirtied holds the machine for
+ * most of a second.  update(8) calls this a block at a time with a tick's
+ * sleep between, and other processes run in the gaps.
+ *
+ * UFS MOUNTS ONLY, which vfs_sync1 sees to: the bit means something to
+ * ufs_sync and to nothing else, and another filesystem's sync would do its
+ * whole walk on every call.  They,
+ * the unmounted spindles (bflush) and the descriptors are the full sync's,
+ * which update still makes on its old period.
+ */
+int
+vfs_syncstep()
+{
+    struct mount *mp;
+    int           more;
+
+    if (rootfs == (struct mount *)0)
+        return (0);
+    mp = rootfs;
+    do {
+        mp->mnt_flag |= MNT_STEPSYNC;
+        more = vfs_sync1(mp);
+        mp->mnt_flag &= ~MNT_STEPSYNC;
+        if (more == -1)
+            return (1);
+        mp = mp->mnt_prev;
+    } while (mp != rootfs);
+    return (0);
+}
+
+
 /* vfs_syncclean -- the sync a machine does on its way down.  2.11BSD update
  * #456's fsclean(), usr/sys/sys/ufs_subr.c, called from boot():
  *

@@ -377,8 +377,12 @@
                 JMP     _Vfs_Forceclose         ; slot 83
                 DFB     0
 
-                ; --- slots 84.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
-                LUP     KFAR_SLOT_COUNT-84
+                ; --- slot 84: one block of a sync (update(8)) ---
+                JMP     _Vfs_SyncStep           ; slot 84
+                DFB     0
+
+                ; --- slots 85.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
+                LUP     KFAR_SLOT_COUNT-85
                 JMP     _Far_StubHalt
                 DFB     0
                 --^

@@ -1029,6 +1029,27 @@ _VfsSyncRet     PLD
                 PLB
                 RTL
 
+_Vfs_SyncStep   ENT
+                ; far slot 84 -- vfs_syncstep() -> A = 1 when a block was
+                ; written, 0 when the mounts are clean.  _Vfs_Sync's shape: no
+                ; arguments, and the C's result comes back in A.
+                MX      %00
+                PHB
+                PHD
+                PHK
+                PLB                     ; DBR = far bank
+                LDA     #FGX_DP_KERNELC
+                TCD
+
+                PHK
+                PEA     _VfsSyncStepRet-1
+                PHK
+                PEA     vfs_syncstep-1
+                RTL                     ; pile call into the C
+_VfsSyncStepRet PLD
+                PLB
+                RTL
+
 _Vfs_SyncClean  ENT
                 ; far slot 37 -- vfs_syncclean().  apple/fgx#403.
                 ;

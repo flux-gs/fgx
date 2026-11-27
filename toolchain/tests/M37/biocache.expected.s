@@ -4365,9 +4365,10 @@ vflushbuf            ENT
                 PEI     _fcc_img19
                 PEI     _fcc_img20
                 PEI     _fcc_img21
+                PEI     _fcc_img22
                 TSC
                 SEC
-                SBC     #vflushbuf_FRAMESIZE-12
+                SBC     #vflushbuf_FRAMESIZE-14
                 DO      vflushbuf_STKGUARD
                 BCC     vflushbuf_stkovf
                 CMP     _fcc_stkfloor
@@ -4399,6 +4400,17 @@ vflushbuf_stkok        TCS
                 LDA     8+vflushbuf_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 STA     _fcc_img19
+                DO      10+vflushbuf_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #10+vflushbuf_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     10+vflushbuf_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                FIN
+                STA     _fcc_img22
 vflushbuf_uL_loop
                 LDY     #46
                 LDA     [_fcc_img18],Y
@@ -4470,16 +4482,7 @@ _biocache_L86
                 LDA     [_fcc_img16]
                 ORA     #8
                 STA     [_fcc_img16]
-                DO      10+vflushbuf_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+vflushbuf_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+vflushbuf_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
+                LDA     _fcc_img22
                 TAX
                 AND     #2
                 CMP     #0
@@ -4498,6 +4501,18 @@ _biocache_L87
                 FGX2_FARCALL bwrite
                 PLY
                 PLY
+                LDA     _fcc_img22
+                TAX
+                AND     #16384
+                CMP     #0
+                BEQ     _biocache_L89
+                TAY
+                TSC
+                CLC
+                ADC     #vflushbuf_FRAMESIZE-14
+                TCS
+                BRL     vflushbuf_bandx
+_biocache_L89
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -4514,35 +4529,31 @@ _biocache_L83
                 STA     _fcc_img16
                 BRL     _biocache_L82
 _biocache_L84
-                DO      10+vflushbuf_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+vflushbuf_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+vflushbuf_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
+                LDA     _fcc_img22
                 TAX
                 AND     #2
+                BEQ     _biocache_L91
+                LDA     _fcc_img22
+                TAX
+                AND     #16384
                 CMP     #0
-                BNE     _biocache_L89
+                BEQ     _biocache_L90
+_biocache_L91
                 TAY
                 TSC
                 CLC
-                ADC     #vflushbuf_FRAMESIZE-12
+                ADC     #vflushbuf_FRAMESIZE-14
                 TCS
                 BRA     vflushbuf_bandx
-_biocache_L89
 _biocache_L90
+_biocache_L92
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDY     #50
                 LDA     [_fcc_img18],Y
                 CMP     #0
-                BEQ     _biocache_L91
+                BEQ     _biocache_L93
                 LDA     [_fcc_img18]
                 TAX
                 ORA     #1024
@@ -4558,8 +4569,8 @@ _biocache_L90
                 FGX2_FARCALL kc_sleep
                 PLY
                 PLY
-                BRA     _biocache_L90
-_biocache_L91
+                BRA     _biocache_L92
+_biocache_L93
                 LDY     #46
                 LDA     [_fcc_img18],Y
                 PHA
@@ -4572,18 +4583,20 @@ _biocache_L91
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _biocache_L92
+                BEQ     _biocache_L94
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 BRL     vflushbuf_uL_loop
-_biocache_L92
+_biocache_L94
                 TAY
                 TSC
                 CLC
-                ADC     #vflushbuf_FRAMESIZE-12
+                ADC     #vflushbuf_FRAMESIZE-14
                 TCS
 vflushbuf_bandx
+                PLA
+                STA     _fcc_img22
                 PLA
                 STA     _fcc_img21
                 PLA
@@ -4600,7 +4613,7 @@ vflushbuf_bandx
                 STA     _fcc_fb
                 TYA
                 RTL
-vflushbuf_FRAMESIZE   EQU     20
+vflushbuf_FRAMESIZE   EQU     22
 vflushbuf_STKGUARD    EQU     0
                 FGX2_EXPORT bflush
 bflush            ENT
@@ -4647,7 +4660,7 @@ bflush_uL_loop
                 STA     7,S   ; fccstk d=0 b=7
                 LDA     _fcc_fpr0
                 STA     5,S   ; fccstk d=0 b=5
-_biocache_L93
+_biocache_L95
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -4675,7 +4688,7 @@ _biocache_L93
                 REP     #$20
                 MX      %00
                 BCC     *+5
-                BRL     _biocache_L95
+                BRL     _biocache_L97
                 LDY     #10
                 LDA     [_fcc_fpr0],Y
                 PHA
@@ -4689,7 +4702,7 @@ _biocache_L93
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_biocache_L96
+_biocache_L98
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -4699,26 +4712,26 @@ _biocache_L96
                 STA     _fcc_fpr1
                 LDA     _fcc_img16
                 CMP     _fcc_fpr1
-                BNE     _biocache_L99
+                BNE     _biocache_L101
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_img17
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     _biocache_L98
-_biocache_L99
+                BEQ     _biocache_L100
+_biocache_L101
                 LDA     [_fcc_img16]
                 TAX
                 AND     #512
                 CMP     #0
-                BNE     _biocache_L100
-                BRA     _biocache_L97
-_biocache_L100
+                BNE     _biocache_L102
+                BRA     _biocache_L99
+_biocache_L102
                 LDA     _fcc_img18
                 TAX
                 CMP     #65535
-                BEQ     _biocache_L101
+                BEQ     _biocache_L103
                 LDY     #22
                 LDA     [_fcc_img16],Y
                 TAX
@@ -4726,9 +4739,9 @@ _biocache_L100
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _biocache_L101
-                BRA     _biocache_L97
-_biocache_L101
+                BEQ     _biocache_L103
+                BRA     _biocache_L99
+_biocache_L103
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -4749,7 +4762,7 @@ _biocache_L101
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 BRL     bflush_uL_loop
-_biocache_L97
+_biocache_L99
                 LDY     #10
                 LDA     [_fcc_img16],Y
                 PHA
@@ -4763,17 +4776,17 @@ _biocache_L97
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                BRL     _biocache_L96
-_biocache_L98
-_biocache_L94
+                BRL     _biocache_L98
+_biocache_L100
+_biocache_L96
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_ptr+2
                 LDA     5,S   ; fccstk d=0 b=5
                 CLC
                 ADC     #50
                 STA     5,S   ; fccstk d=0 b=5
-                BRL     _biocache_L93
-_biocache_L95
+                BRL     _biocache_L95
+_biocache_L97
                 TAY
                 TSC
                 CLC
@@ -4838,7 +4851,7 @@ vinvalbuf_stkok        TCS
                 STA     _fcc_img19
                 LDA     #0
                 STA     13,S   ; fccstk d=0 b=13
-_biocache_L102
+_biocache_L104
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -4858,9 +4871,9 @@ _biocache_L102
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _biocache_L105
-                BRA     _biocache_L106
-_biocache_L105
+                BEQ     _biocache_L107
+                BRA     _biocache_L108
+_biocache_L107
                 LDY     #42
                 LDA     [_fcc_img18],Y
                 PHA
@@ -4877,12 +4890,12 @@ _biocache_L105
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _biocache_L107
-                BRA     _biocache_L108
-_biocache_L107
-                BRL     _biocache_L104
+                BEQ     _biocache_L109
+                BRA     _biocache_L110
+_biocache_L109
+                BRL     _biocache_L106
+_biocache_L110
 _biocache_L108
-_biocache_L106
                 LDA     _fcc_img21
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img20
@@ -4891,7 +4904,7 @@ _biocache_L106
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_biocache_L109
+_biocache_L111
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -4899,7 +4912,7 @@ _biocache_L109
                 AND     #$00FF
                 ORA     _fcc_img16
                 BNE     *+5
-                BRL     _biocache_L111
+                BRL     _biocache_L113
                 LDY     #42
                 LDA     [_fcc_img16],Y
                 PHA
@@ -4917,7 +4930,7 @@ _biocache_L109
                 TAX
                 AND     #8
                 CMP     #0
-                BEQ     _biocache_L112
+                BEQ     _biocache_L114
                 LDA     [_fcc_img16]
                 TAX
                 ORA     #64
@@ -4928,8 +4941,8 @@ _biocache_L109
                 FGX2_FARCALL kc_sleep
                 PLY
                 PLY
-                BRL     _biocache_L111
-_biocache_L112
+                BRL     _biocache_L113
+_biocache_L114
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -4951,11 +4964,11 @@ _biocache_L112
                 LDA     10+vinvalbuf_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 FIN
                 CMP     #0
-                BEQ     _biocache_L113
+                BEQ     _biocache_L115
                 LDA     [_fcc_img16]
                 TAX
                 AND     #512
-                BEQ     _biocache_L113
+                BEQ     _biocache_L115
                 LDA     13,S   ; fccstk d=0 b=13
                 CLC
                 ADC     #1
@@ -4966,8 +4979,8 @@ _biocache_L112
                 FGX2_FARCALL bwrite
                 PLY
                 PLY
-                BRA     _biocache_L111
-_biocache_L113
+                BRA     _biocache_L113
+_biocache_L115
                 LDY     #38
                 LDA     [_fcc_img16],Y
                 PHA
@@ -4979,15 +4992,15 @@ _biocache_L113
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0
                 CMP     _fcc_img18
-                BNE     _biocache_L115
+                BNE     _biocache_L117
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_img19
                 REP     #$20
                 MX      %00
-                BEQ     _biocache_L114
-_biocache_L115
+                BEQ     _biocache_L116
+_biocache_L117
                 LDY     #38
                 LDA     [_fcc_img16],Y
                 PHA
@@ -5007,20 +5020,20 @@ _biocache_L115
                 PLY
                 PLY
                 PLY
-                BRA     _biocache_L116
-_biocache_L114
+                BRA     _biocache_L118
+_biocache_L116
                 LDA     [_fcc_img16]
                 TAX
                 ORA     #2048
                 STA     [_fcc_img16]
-_biocache_L116
+_biocache_L118
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL brelse
                 PLY
                 PLY
-_biocache_L110
+_biocache_L112
                 LDA     _fcc_img23
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img22
@@ -5029,11 +5042,11 @@ _biocache_L110
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                BRL     _biocache_L109
-_biocache_L111
-_biocache_L103
-                BRL     _biocache_L102
-_biocache_L104
+                BRL     _biocache_L111
+_biocache_L113
+_biocache_L105
+                BRL     _biocache_L104
+_biocache_L106
                 LDY     #46
                 LDA     [_fcc_img18],Y
                 PHA
@@ -5046,7 +5059,7 @@ _biocache_L104
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BNE     _biocache_L118
+                BNE     _biocache_L120
                 LDY     #42
                 LDA     [_fcc_img18],Y
                 PHA
@@ -5059,8 +5072,8 @@ _biocache_L104
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _biocache_L117
-_biocache_L118
+                BEQ     _biocache_L119
+_biocache_L120
                 SEP     #$20
                 MX      %10
                 PHB
@@ -5075,7 +5088,7 @@ _biocache_L118
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_biocache_L117
+_biocache_L119
                 LDA     13,S   ; fccstk d=0 b=13
                 TAY
                 TSC
@@ -5175,15 +5188,15 @@ _biocache_flistlen_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0
                 CMP     _fcc_img3
-                BNE     _biocache_L120
+                BNE     _biocache_L122
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_img4
                 REP     #$20
                 MX      %00
-                BEQ     _biocache_L119
-_biocache_L120
+                BEQ     _biocache_L121
+_biocache_L122
                 LDA     #$FFFF
                 TAY
                 TSC
@@ -5194,7 +5207,7 @@ _biocache_L120
                 STA     _fcc_fb
                 TYA
                 RTL
-_biocache_L119
+_biocache_L121
                 LDY     #10
                 LDA     [_fcc_img3],Y
                 PHA
@@ -5208,13 +5221,13 @@ _biocache_L119
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-_biocache_L121
+_biocache_L123
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img1
                 CMP     _fcc_img3
-                BNE     _biocache_L124
+                BNE     _biocache_L126
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_img2
@@ -5222,8 +5235,8 @@ _biocache_L121
                 REP     #$20
                 MX      %00
                 BNE     *+5
-                BRL     _biocache_L123
-_biocache_L124
+                BRL     _biocache_L125
+_biocache_L126
                 LDY     #10
                 LDA     [_fcc_img1],Y
                 PHA
@@ -5244,15 +5257,15 @@ _biocache_L124
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0
                 CMP     _fcc_img1
-                BNE     _biocache_L126
+                BNE     _biocache_L128
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_img2
                 REP     #$20
                 MX      %00
-                BEQ     _biocache_L125
-_biocache_L126
+                BEQ     _biocache_L127
+_biocache_L128
                 LDA     #$FFFF
                 TAY
                 TSC
@@ -5263,7 +5276,7 @@ _biocache_L126
                 STA     _fcc_fb
                 TYA
                 RTL
-_biocache_L125
+_biocache_L127
                 LDA     _fcc_img0
                 INC
                 STA     _fcc_img0
@@ -5278,10 +5291,10 @@ _biocache_L125
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _biocache_L128
+                BVC     _biocache_L130
                 EOR     #$8000
-_biocache_L128
-                BPL     _biocache_L127
+_biocache_L130
+                BPL     _biocache_L129
                 LDA     #$FFFF
                 TAY
                 TSC
@@ -5292,8 +5305,8 @@ _biocache_L128
                 STA     _fcc_fb
                 TYA
                 RTL
-_biocache_L127
-_biocache_L122
+_biocache_L129
+_biocache_L124
                 LDY     #10
                 LDA     [_fcc_img1],Y
                 PHA
@@ -5307,8 +5320,8 @@ _biocache_L122
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-                BRL     _biocache_L121
-_biocache_L123
+                BRL     _biocache_L123
+_biocache_L125
                 LDA     _fcc_img0
                 TAY
                 TSC
@@ -5392,15 +5405,15 @@ _biocache_hashlen_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0
                 CMP     _fcc_img3
-                BNE     _biocache_L130
+                BNE     _biocache_L132
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_img4
                 REP     #$20
                 MX      %00
-                BEQ     _biocache_L129
-_biocache_L130
+                BEQ     _biocache_L131
+_biocache_L132
                 LDA     #$FFFF
                 TAY
                 TSC
@@ -5411,7 +5424,7 @@ _biocache_L130
                 STA     _fcc_fb
                 TYA
                 RTL
-_biocache_L129
+_biocache_L131
                 LDY     #2
                 LDA     [_fcc_img3],Y
                 PHA
@@ -5425,13 +5438,13 @@ _biocache_L129
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-_biocache_L131
+_biocache_L133
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img1
                 CMP     _fcc_img3
-                BNE     _biocache_L134
+                BNE     _biocache_L136
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_img2
@@ -5439,8 +5452,8 @@ _biocache_L131
                 REP     #$20
                 MX      %00
                 BNE     *+5
-                BRL     _biocache_L133
-_biocache_L134
+                BRL     _biocache_L135
+_biocache_L136
                 LDY     #2
                 LDA     [_fcc_img1],Y
                 PHA
@@ -5461,15 +5474,15 @@ _biocache_L134
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0
                 CMP     _fcc_img1
-                BNE     _biocache_L136
+                BNE     _biocache_L138
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_img2
                 REP     #$20
                 MX      %00
-                BEQ     _biocache_L135
-_biocache_L136
+                BEQ     _biocache_L137
+_biocache_L138
                 LDA     #$FFFF
                 TAY
                 TSC
@@ -5480,7 +5493,7 @@ _biocache_L136
                 STA     _fcc_fb
                 TYA
                 RTL
-_biocache_L135
+_biocache_L137
                 LDA     _fcc_img0
                 INC
                 STA     _fcc_img0
@@ -5495,10 +5508,10 @@ _biocache_L135
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _biocache_L138
+                BVC     _biocache_L140
                 EOR     #$8000
-_biocache_L138
-                BPL     _biocache_L137
+_biocache_L140
+                BPL     _biocache_L139
                 LDA     #$FFFF
                 TAY
                 TSC
@@ -5509,8 +5522,8 @@ _biocache_L138
                 STA     _fcc_fb
                 TYA
                 RTL
-_biocache_L137
-_biocache_L132
+_biocache_L139
+_biocache_L134
                 LDY     #2
                 LDA     [_fcc_img1],Y
                 PHA
@@ -5524,8 +5537,8 @@ _biocache_L132
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-                BRL     _biocache_L131
-_biocache_L133
+                BRL     _biocache_L133
+_biocache_L135
                 LDA     _fcc_img0
                 TAY
                 TSC
@@ -5646,7 +5659,7 @@ _biocache_blklen_stkok        TCS
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-_biocache_L139
+_biocache_L141
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -5654,7 +5667,7 @@ _biocache_L139
                 AND     #$00FF
                 ORA     _fcc_img1
                 BNE     *+5
-                BRL     _biocache_L141
+                BRL     _biocache_L143
                 LDY     #46
                 LDA     [_fcc_img1],Y
                 PHA
@@ -5667,7 +5680,7 @@ _biocache_L139
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BNE     _biocache_L142
+                BNE     _biocache_L144
                 LDA     #$FFFF
                 TAY
                 TSC
@@ -5678,7 +5691,7 @@ _biocache_L139
                 STA     _fcc_fb
                 TYA
                 RTL
-_biocache_L142
+_biocache_L144
                 LDY     #46
                 LDA     [_fcc_img1],Y
                 PHA
@@ -5697,15 +5710,15 @@ _biocache_L142
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0
                 CMP     _fcc_img1
-                BNE     _biocache_L144
+                BNE     _biocache_L146
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_img2
                 REP     #$20
                 MX      %00
-                BEQ     _biocache_L143
-_biocache_L144
+                BEQ     _biocache_L145
+_biocache_L146
                 LDA     #$FFFF
                 TAY
                 TSC
@@ -5716,7 +5729,7 @@ _biocache_L144
                 STA     _fcc_fb
                 TYA
                 RTL
-_biocache_L143
+_biocache_L145
                 LDA     _fcc_img0
                 INC
                 STA     _fcc_img0
@@ -5731,10 +5744,10 @@ _biocache_L143
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _biocache_L146
+                BVC     _biocache_L148
                 EOR     #$8000
-_biocache_L146
-                BPL     _biocache_L145
+_biocache_L148
+                BPL     _biocache_L147
                 LDA     #$FFFF
                 TAY
                 TSC
@@ -5745,8 +5758,8 @@ _biocache_L146
                 STA     _fcc_fb
                 TYA
                 RTL
-_biocache_L145
-_biocache_L140
+_biocache_L147
+_biocache_L142
                 LDY     #42
                 LDA     [_fcc_img1],Y
                 PHA
@@ -5760,8 +5773,8 @@ _biocache_L140
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-                BRL     _biocache_L139
-_biocache_L141
+                BRL     _biocache_L141
+_biocache_L143
                 LDA     _fcc_img0
                 TAY
                 TSC
@@ -5791,7 +5804,7 @@ _biocache_vnreset_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img0
-_biocache_L147
+_biocache_L149
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -5799,11 +5812,11 @@ _biocache_L147
                 TAX
                 SEC
                 SBC     #3
-                BVC     _biocache_L150
+                BVC     _biocache_L152
                 EOR     #$8000
-_biocache_L150
+_biocache_L152
                 BMI     *+5
-                BRL     _biocache_L149
+                BRL     _biocache_L151
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
                 ASL
@@ -6024,10 +6037,10 @@ _biocache_L150
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-_biocache_L148
+_biocache_L150
                 INC     _fcc_img0
-                BRL     _biocache_L147
-_biocache_L149
+                BRL     _biocache_L149
+_biocache_L151
                 TAY
                 TSC
                 CLC
@@ -6058,7 +6071,7 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img16
-_biocache_L151
+_biocache_L153
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -6066,11 +6079,11 @@ _biocache_L151
                 TAX
                 SEC
                 SBC     #3
-                BVC     _biocache_L154
+                BVC     _biocache_L156
                 EOR     #$8000
-_biocache_L154
+_biocache_L156
                 BMI     *+5
-                BRL     _biocache_L153
+                BRL     _biocache_L155
                 LDA     _fcc_img16
                 STA     _fcc_tmp_b
                 ASL
@@ -6168,10 +6181,10 @@ _biocache_L154
                 LDA     #0
                 LDY     #4
                 STA     [_fcc_fpr0],Y
-_biocache_L152
+_biocache_L154
                 INC     _fcc_img16
-                BRL     _biocache_L151
-_biocache_L153
+                BRL     _biocache_L153
+_biocache_L155
                 PHA
                 SEP     #$20
                 MX      %10
@@ -6191,7 +6204,7 @@ _biocache_L153
                 FGX2_FARCALL _biocache_totalfree
                 TAX
                 CMP     #44
-                BEQ     _biocache_L155
+                BEQ     _biocache_L157
                 LDA     #1
                 TAY
                 TSC
@@ -6199,14 +6212,14 @@ _biocache_L153
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L155
+_biocache_L157
                 LDA     #2
                 PHA
                 FGX2_FARCALL _biocache_flistlen
                 PLY
                 TAX
                 CMP     #44
-                BEQ     _biocache_L156
+                BEQ     _biocache_L158
                 LDA     #2
                 TAY
                 TSC
@@ -6214,10 +6227,10 @@ _biocache_L155
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L156
+_biocache_L158
                 LDA     #0
                 STA     _fcc_img16
-_biocache_L157
+_biocache_L159
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -6225,16 +6238,16 @@ _biocache_L157
                 TAX
                 SEC
                 SBC     #16
-                BVC     _biocache_L160
+                BVC     _biocache_L162
                 EOR     #$8000
-_biocache_L160
-                BPL     _biocache_L159
+_biocache_L162
+                BPL     _biocache_L161
                 LDA     _fcc_img16
                 PHA
                 FGX2_FARCALL _biocache_hashlen
                 PLY
                 CMP     #0
-                BEQ     _biocache_L161
+                BEQ     _biocache_L163
                 LDA     #3
                 TAY
                 TSC
@@ -6242,14 +6255,14 @@ _biocache_L160
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L161
-_biocache_L158
+_biocache_L163
+_biocache_L160
                 INC     _fcc_img16
-                BRA     _biocache_L157
-_biocache_L159
+                BRA     _biocache_L159
+_biocache_L161
                 LDA     #0
                 STA     _fcc_img16
-_biocache_L162
+_biocache_L164
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -6257,11 +6270,11 @@ _biocache_L162
                 TAX
                 SEC
                 SBC     #44
-                BVC     _biocache_L165
+                BVC     _biocache_L167
                 EOR     #$8000
-_biocache_L165
+_biocache_L167
                 BMI     *+5
-                BRL     _biocache_L164
+                BRL     _biocache_L166
                 LDA     _fcc_img16
                 STA     _fcc_tmp_b
                 ASL
@@ -6315,15 +6328,15 @@ _biocache_L165
                 MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _biocache_L167
+                BNE     _biocache_L169
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     _biocache_L166
-_biocache_L167
+                BEQ     _biocache_L168
+_biocache_L169
                 LDA     #4
                 TAY
                 TSC
@@ -6331,7 +6344,7 @@ _biocache_L167
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L166
+_biocache_L168
                 LDA     _fcc_img16
                 STA     _fcc_tmp_b
                 ASL
@@ -6357,7 +6370,7 @@ _biocache_L166
                 TAX
                 AND     #2048
                 CMP     #0
-                BNE     _biocache_L168
+                BNE     _biocache_L170
                 LDA     #5
                 TAY
                 TSC
@@ -6365,11 +6378,11 @@ _biocache_L166
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L168
-_biocache_L163
+_biocache_L170
+_biocache_L165
                 INC     _fcc_img16
-                BRL     _biocache_L162
-_biocache_L164
+                BRL     _biocache_L164
+_biocache_L166
                 LDA     #100
                 JSR     _fcc_long_from_int
                 TAY
@@ -6406,7 +6419,7 @@ _biocache_L164
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BNE     _biocache_L169
+                BNE     _biocache_L171
                 LDA     #6
                 TAY
                 TSC
@@ -6414,7 +6427,7 @@ _biocache_L164
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L169
+_biocache_L171
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -6422,7 +6435,7 @@ _biocache_L169
                 LDA     [_fcc_fpr0]
                 TAX
                 AND     #8
-                BNE     _biocache_L170
+                BNE     _biocache_L172
                 LDA     #7
                 TAY
                 TSC
@@ -6430,7 +6443,7 @@ _biocache_L169
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L170
+_biocache_L172
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -6457,15 +6470,15 @@ _biocache_L170
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _biocache_L172
+                BNE     _biocache_L174
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     _biocache_L171
-_biocache_L172
+                BEQ     _biocache_L173
+_biocache_L174
                 LDA     #8
                 TAY
                 TSC
@@ -6473,7 +6486,7 @@ _biocache_L172
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L171
+_biocache_L173
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -6488,11 +6501,11 @@ _biocache_L171
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _biocache_L174
+                BNE     _biocache_L176
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _biocache_L173
-_biocache_L174
+                BEQ     _biocache_L175
+_biocache_L176
                 LDA     #9
                 TAY
                 TSC
@@ -6500,7 +6513,7 @@ _biocache_L174
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L173
+_biocache_L175
                 FGX2_FARCALL _biocache_totalfree
                 PHA
                 LDA     #44
@@ -6509,7 +6522,7 @@ _biocache_L173
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _biocache_L175
+                BEQ     _biocache_L177
                 LDA     #10
                 TAY
                 TSC
@@ -6517,7 +6530,7 @@ _biocache_L173
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L175
+_biocache_L177
                 LDA     #0
                 STA     _fcc_tmp_b
                 ASL
@@ -6545,7 +6558,7 @@ _biocache_L175
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #1
-                BEQ     _biocache_L176
+                BEQ     _biocache_L178
                 LDA     #11
                 TAY
                 TSC
@@ -6553,7 +6566,7 @@ _biocache_L175
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L176
+_biocache_L178
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -6562,7 +6575,7 @@ _biocache_L176
                 TAX
                 AND     #2048
                 CMP     #0
-                BEQ     _biocache_L177
+                BEQ     _biocache_L179
                 LDA     #12
                 TAY
                 TSC
@@ -6570,7 +6583,7 @@ _biocache_L176
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L177
+_biocache_L179
                 LDA     #100
                 JSR     _fcc_long_from_int
                 TAY
@@ -6597,7 +6610,7 @@ _biocache_L177
                 PLY
                 PLY
                 CMP     #0
-                BNE     _biocache_L178
+                BNE     _biocache_L180
                 LDA     #13
                 TAY
                 TSC
@@ -6605,7 +6618,7 @@ _biocache_L177
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L178
+_biocache_L180
                 LDA     #101
                 JSR     _fcc_long_from_int
                 TAY
@@ -6632,7 +6645,7 @@ _biocache_L178
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _biocache_L179
+                BEQ     _biocache_L181
                 LDA     #14
                 TAY
                 TSC
@@ -6640,7 +6653,7 @@ _biocache_L178
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L179
+_biocache_L181
                 LDA     #100
                 JSR     _fcc_long_from_int
                 TAY
@@ -6667,7 +6680,7 @@ _biocache_L179
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _biocache_L180
+                BEQ     _biocache_L182
                 LDA     #15
                 TAY
                 TSC
@@ -6675,7 +6688,7 @@ _biocache_L179
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L180
+_biocache_L182
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -6692,7 +6705,7 @@ _biocache_L180
                 LDA     [_fcc_fpr0]
                 TAX
                 AND     #8
-                BEQ     _biocache_L181
+                BEQ     _biocache_L183
                 LDA     #16
                 TAY
                 TSC
@@ -6700,11 +6713,11 @@ _biocache_L180
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L181
+_biocache_L183
                 FGX2_FARCALL _biocache_totalfree
                 TAX
                 CMP     #44
-                BEQ     _biocache_L182
+                BEQ     _biocache_L184
                 LDA     #17
                 TAY
                 TSC
@@ -6712,7 +6725,7 @@ _biocache_L181
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L182
+_biocache_L184
                 LDA     #100
                 JSR     _fcc_long_from_int
                 TAY
@@ -6752,15 +6765,15 @@ _biocache_L182
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _biocache_L184
+                BNE     _biocache_L186
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     _biocache_L183
-_biocache_L184
+                BEQ     _biocache_L185
+_biocache_L186
                 LDA     #18
                 TAY
                 TSC
@@ -6768,7 +6781,7 @@ _biocache_L184
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L183
+_biocache_L185
                 LDA     #0
                 STA     _fcc_tmp_b
                 ASL
@@ -6796,7 +6809,7 @@ _biocache_L183
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #1
-                BEQ     _biocache_L185
+                BEQ     _biocache_L187
                 LDA     #19
                 TAY
                 TSC
@@ -6804,7 +6817,7 @@ _biocache_L183
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L185
+_biocache_L187
                 LDA     #101
                 JSR     _fcc_long_from_int
                 TAY
@@ -6844,14 +6857,14 @@ _biocache_L185
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _biocache_L186
+                BNE     _biocache_L188
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _biocache_L186
+                BNE     _biocache_L188
                 LDA     #20
                 TAY
                 TSC
@@ -6859,7 +6872,7 @@ _biocache_L185
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L186
+_biocache_L188
                 FGX2_FARCALL _biocache_totalfree
                 PHA
                 LDA     #44
@@ -6869,7 +6882,7 @@ _biocache_L186
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _biocache_L187
+                BEQ     _biocache_L189
                 LDA     #21
                 TAY
                 TSC
@@ -6877,7 +6890,7 @@ _biocache_L186
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L187
+_biocache_L189
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -6900,7 +6913,7 @@ _biocache_L187
                 STA     _fcc_img17
                 LDA     #0
                 STA     _fcc_img16
-_biocache_L188
+_biocache_L190
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -6913,10 +6926,10 @@ _biocache_L188
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _biocache_L191
+                BVC     _biocache_L193
                 EOR     #$8000
-_biocache_L191
-                BPL     _biocache_L190
+_biocache_L193
+                BPL     _biocache_L192
                 LDA     _fcc_img16
                 JSR     _fcc_long_from_int
                 TAY
@@ -6971,18 +6984,18 @@ _biocache_L191
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BNE     _biocache_L192
+                BNE     _biocache_L194
                 LDA     _fcc_img16
                 STA     _fcc_img17
-                BRA     _biocache_L190
-_biocache_L192
-_biocache_L189
+                BRA     _biocache_L192
+_biocache_L194
+_biocache_L191
                 INC     _fcc_img16
-                BRL     _biocache_L188
-_biocache_L190
+                BRL     _biocache_L190
+_biocache_L192
                 LDA     _fcc_img17
                 CMP     #0
-                BPL     _biocache_L193
+                BPL     _biocache_L195
                 LDA     #38
                 TAY
                 TSC
@@ -6990,7 +7003,7 @@ _biocache_L190
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L193
+_biocache_L195
                 LDA     #7
                 JSR     _fcc_long_from_int
                 TAY
@@ -7059,14 +7072,14 @@ _biocache_L193
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _biocache_L194
+                BNE     _biocache_L196
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _biocache_L194
+                BNE     _biocache_L196
                 LDA     #22
                 TAY
                 TSC
@@ -7074,7 +7087,7 @@ _biocache_L193
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L194
+_biocache_L196
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -7103,14 +7116,14 @@ _biocache_L194
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _biocache_L195
+                BNE     _biocache_L197
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _biocache_L195
+                BNE     _biocache_L197
                 LDA     #23
                 TAY
                 TSC
@@ -7118,7 +7131,7 @@ _biocache_L194
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L195
+_biocache_L197
                 LDA     #7
                 JSR     _fcc_long_from_int
                 TAY
@@ -7145,7 +7158,7 @@ _biocache_L195
                 PLY
                 PLY
                 CMP     #0
-                BNE     _biocache_L196
+                BNE     _biocache_L198
                 LDA     #24
                 TAY
                 TSC
@@ -7153,7 +7166,7 @@ _biocache_L195
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L196
+_biocache_L198
                 LDA     _fcc_img17
                 JSR     _fcc_long_from_int
                 TAY
@@ -7180,7 +7193,7 @@ _biocache_L196
                 PLY
                 PLY
                 CMP     #0
-                BNE     _biocache_L197
+                BNE     _biocache_L199
                 LDA     #25
                 TAY
                 TSC
@@ -7188,7 +7201,7 @@ _biocache_L196
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L197
+_biocache_L199
                 LDA     #7
                 JSR     _fcc_long_from_int
                 TAY
@@ -7215,11 +7228,11 @@ _biocache_L197
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _biocache_L198
+                BEQ     _biocache_L200
                 LDA     _fcc_img17
                 TAX
                 CMP     #7
-                BEQ     _biocache_L198
+                BEQ     _biocache_L200
                 LDA     #39
                 TAY
                 TSC
@@ -7227,7 +7240,7 @@ _biocache_L197
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L198
+_biocache_L200
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -7302,7 +7315,7 @@ _biocache_L198
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #1
-                BEQ     _biocache_L199
+                BEQ     _biocache_L201
                 LDA     #26
                 TAY
                 TSC
@@ -7310,7 +7323,7 @@ _biocache_L198
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L199
+_biocache_L201
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -7354,7 +7367,7 @@ _biocache_L199
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _biocache_L200
+                BEQ     _biocache_L202
                 LDA     #27
                 TAY
                 TSC
@@ -7362,7 +7375,7 @@ _biocache_L199
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L200
+_biocache_L202
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -7379,7 +7392,7 @@ _biocache_L200
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _biocache_L201
+                BEQ     _biocache_L203
                 LDA     #28
                 TAY
                 TSC
@@ -7387,7 +7400,7 @@ _biocache_L200
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L201
+_biocache_L203
                 LDA     #2
                 STA     _fcc_tmp_b
                 ASL
@@ -7413,7 +7426,7 @@ _biocache_L201
                 MX      %00
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
-                BEQ     _biocache_L202
+                BEQ     _biocache_L204
                 LDA     #29
                 TAY
                 TSC
@@ -7421,7 +7434,7 @@ _biocache_L201
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L202
+_biocache_L204
                 LDA     #2
                 STA     _fcc_tmp_b
                 ASL
@@ -7458,15 +7471,15 @@ _biocache_L202
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _biocache_L204
+                BNE     _biocache_L206
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     _biocache_L203
-_biocache_L204
+                BEQ     _biocache_L205
+_biocache_L206
                 LDA     #30
                 TAY
                 TSC
@@ -7474,10 +7487,10 @@ _biocache_L204
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L203
+_biocache_L205
                 LDA     #0
                 STA     _fcc_img16
-_biocache_L205
+_biocache_L207
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -7485,10 +7498,10 @@ _biocache_L205
                 TAX
                 SEC
                 SBC     #44
-                BVC     _biocache_L208
+                BVC     _biocache_L210
                 EOR     #$8000
-_biocache_L208
-                BPL     _biocache_L207
+_biocache_L210
+                BPL     _biocache_L209
                 LDA     #200
                 CLC
                 ADC     _fcc_img16
@@ -7519,7 +7532,7 @@ _biocache_L208
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BNE     _biocache_L209
+                BNE     _biocache_L211
                 LDA     #31
                 TAY
                 TSC
@@ -7527,14 +7540,14 @@ _biocache_L208
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L209
-_biocache_L206
+_biocache_L211
+_biocache_L208
                 INC     _fcc_img16
-                BRA     _biocache_L205
-_biocache_L207
+                BRA     _biocache_L207
+_biocache_L209
                 FGX2_FARCALL _biocache_totalfree
                 CMP     #0
-                BEQ     _biocache_L210
+                BEQ     _biocache_L212
                 LDA     #32
                 TAY
                 TSC
@@ -7542,10 +7555,10 @@ _biocache_L207
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L210
+_biocache_L212
                 LDA     _biocache_stub_slept
                 CMP     #0
-                BEQ     _biocache_L211
+                BEQ     _biocache_L213
                 LDA     #33
                 TAY
                 TSC
@@ -7553,12 +7566,12 @@ _biocache_L210
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L211
+_biocache_L213
                 LDA     #0
                 STA     _fcc_img17
                 LDA     #0
                 STA     _fcc_img16
-_biocache_L212
+_biocache_L214
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -7566,16 +7579,16 @@ _biocache_L212
                 TAX
                 SEC
                 SBC     #16
-                BVC     _biocache_L215
+                BVC     _biocache_L217
                 EOR     #$8000
-_biocache_L215
-                BPL     _biocache_L214
+_biocache_L217
+                BPL     _biocache_L216
                 LDA     _fcc_img16
                 PHA
                 FGX2_FARCALL _biocache_hashlen
                 PLY
                 CMP     #$FFFF
-                BNE     _biocache_L216
+                BNE     _biocache_L218
                 LDA     #40
                 TAY
                 TSC
@@ -7583,7 +7596,7 @@ _biocache_L215
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L216
+_biocache_L218
                 LDA     _fcc_img17
                 PHA
                 LDA     _fcc_img16
@@ -7595,14 +7608,14 @@ _biocache_L216
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_img17
-_biocache_L213
+_biocache_L215
                 INC     _fcc_img16
-                BRA     _biocache_L212
-_biocache_L214
+                BRA     _biocache_L214
+_biocache_L216
                 LDA     _fcc_img17
                 TAX
                 CMP     #44
-                BEQ     _biocache_L217
+                BEQ     _biocache_L219
                 LDA     #34
                 TAY
                 TSC
@@ -7610,10 +7623,10 @@ _biocache_L214
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L217
+_biocache_L219
                 LDA     #0
                 STA     _fcc_img16
-_biocache_L218
+_biocache_L220
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -7621,10 +7634,10 @@ _biocache_L218
                 TAX
                 SEC
                 SBC     #44
-                BVC     _biocache_L221
+                BVC     _biocache_L223
                 EOR     #$8000
-_biocache_L221
-                BPL     _biocache_L220
+_biocache_L223
+                BPL     _biocache_L222
                 LDA     _fcc_img16
                 STA     _fcc_tmp_b
                 ASL
@@ -7652,14 +7665,14 @@ _biocache_L221
                 FGX2_FARCALL brelse
                 PLY
                 PLY
-_biocache_L219
+_biocache_L221
                 INC     _fcc_img16
-                BRA     _biocache_L218
-_biocache_L220
+                BRA     _biocache_L220
+_biocache_L222
                 FGX2_FARCALL _biocache_totalfree
                 TAX
                 CMP     #44
-                BEQ     _biocache_L222
+                BEQ     _biocache_L224
                 LDA     #35
                 TAY
                 TSC
@@ -7667,9 +7680,9 @@ _biocache_L220
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L222
+_biocache_L224
                 LDA     _biocache_stub_slept
-                BEQ     _biocache_L223
+                BEQ     _biocache_L225
                 LDA     #36
                 TAY
                 TSC
@@ -7677,10 +7690,10 @@ _biocache_L222
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L223
+_biocache_L225
                 LDA     _biocache_stub_panic
                 CMP     #0
-                BEQ     _biocache_L224
+                BEQ     _biocache_L226
                 LDA     #37
                 TAY
                 TSC
@@ -7688,7 +7701,7 @@ _biocache_L223
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L224
+_biocache_L226
                 PHA
                 SEP     #$20
                 MX      %10
@@ -7707,7 +7720,7 @@ _biocache_L224
                 PLY
                 LDA     #0
                 STA     _fcc_img16
-_biocache_L225
+_biocache_L227
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -7715,10 +7728,10 @@ _biocache_L225
                 TAX
                 SEC
                 SBC     #64
-                BVC     _biocache_L228
+                BVC     _biocache_L230
                 EOR     #$8000
-_biocache_L228
-                BPL     _biocache_L227
+_biocache_L230
+                BPL     _biocache_L229
                 LDA     #_biocache_fake_disk
                 PHA
                 LDA     _fcc_img16
@@ -7742,10 +7755,10 @@ _biocache_L228
                 REP     #$20
                 MX      %00
                 PLA
-_biocache_L226
+_biocache_L228
                 INC     _fcc_img16
-                BRA     _biocache_L225
-_biocache_L227
+                BRA     _biocache_L227
+_biocache_L229
                 LDA     #0
                 STA     _biocache_fake_reads
                 LDA     #0
@@ -7789,7 +7802,7 @@ _biocache_L227
                 ADC     #12
                 TCS
                 TYA
-                BEQ     _biocache_L229
+                BEQ     _biocache_L231
                 LDA     #45
                 TAY
                 TSC
@@ -7797,11 +7810,11 @@ _biocache_L227
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L229
+_biocache_L231
                 LDA     _biocache_fake_reads
                 TAX
                 CMP     #1
-                BEQ     _biocache_L230
+                BEQ     _biocache_L232
                 LDA     #46
                 TAY
                 TSC
@@ -7809,7 +7822,7 @@ _biocache_L229
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L230
+_biocache_L232
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -7835,7 +7848,7 @@ _biocache_L230
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _biocache_L231
+                BEQ     _biocache_L233
                 LDA     #47
                 TAY
                 TSC
@@ -7843,7 +7856,7 @@ _biocache_L230
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L231
+_biocache_L233
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -7851,7 +7864,7 @@ _biocache_L231
                 LDA     [_fcc_fpr0]
                 TAX
                 AND     #2
-                BNE     _biocache_L232
+                BNE     _biocache_L234
                 LDA     #48
                 TAY
                 TSC
@@ -7859,7 +7872,7 @@ _biocache_L231
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L232
+_biocache_L234
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -7908,7 +7921,7 @@ _biocache_L232
                 ADC     #12
                 TCS
                 TYA
-                BEQ     _biocache_L233
+                BEQ     _biocache_L235
                 LDA     #49
                 TAY
                 TSC
@@ -7916,7 +7929,7 @@ _biocache_L232
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L233
+_biocache_L235
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -7927,15 +7940,15 @@ _biocache_L233
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _biocache_L235
+                BNE     _biocache_L237
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     _biocache_L234
-_biocache_L235
+                BEQ     _biocache_L236
+_biocache_L237
                 LDA     #50
                 TAY
                 TSC
@@ -7943,11 +7956,11 @@ _biocache_L235
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L234
+_biocache_L236
                 LDA     _biocache_fake_reads
                 TAX
                 CMP     #1
-                BEQ     _biocache_L236
+                BEQ     _biocache_L238
                 LDA     #51
                 TAY
                 TSC
@@ -7955,7 +7968,7 @@ _biocache_L234
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L236
+_biocache_L238
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -8004,7 +8017,7 @@ _biocache_L236
                 ADC     #12
                 TCS
                 TYA
-                BEQ     _biocache_L237
+                BEQ     _biocache_L239
                 LDA     #52
                 TAY
                 TSC
@@ -8012,7 +8025,7 @@ _biocache_L236
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L237
+_biocache_L239
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -8047,7 +8060,7 @@ _biocache_L237
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _biocache_L238
+                BEQ     _biocache_L240
                 LDA     #53
                 TAY
                 TSC
@@ -8055,11 +8068,11 @@ _biocache_L237
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L238
+_biocache_L240
                 LDA     _biocache_fake_writes
                 TAX
                 CMP     #1
-                BEQ     _biocache_L239
+                BEQ     _biocache_L241
                 LDA     #54
                 TAY
                 TSC
@@ -8067,7 +8080,7 @@ _biocache_L238
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L239
+_biocache_L241
                 LDA     #6
                 TAX
                 LDA:    _biocache_fake_disk,X
@@ -8078,7 +8091,7 @@ _biocache_L239
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _biocache_L240
+                BEQ     _biocache_L242
                 LDA     #55
                 TAY
                 TSC
@@ -8086,7 +8099,7 @@ _biocache_L239
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L240
+_biocache_L242
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -8094,7 +8107,7 @@ _biocache_L240
                 LDA     [_fcc_fpr0]
                 TAX
                 AND     #8
-                BEQ     _biocache_L241
+                BEQ     _biocache_L243
                 LDA     #56
                 TAY
                 TSC
@@ -8102,7 +8115,7 @@ _biocache_L240
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L241
+_biocache_L243
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -8142,7 +8155,7 @@ _biocache_L241
                 ADC     #12
                 TCS
                 TYA
-                BEQ     _biocache_L242
+                BEQ     _biocache_L244
                 LDA     #57
                 TAY
                 TSC
@@ -8150,7 +8163,7 @@ _biocache_L241
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L242
+_biocache_L244
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -8187,7 +8200,7 @@ _biocache_L242
                 LDA     _biocache_fake_writes
                 TAX
                 CMP     #1
-                BEQ     _biocache_L243
+                BEQ     _biocache_L245
                 LDA     #58
                 TAY
                 TSC
@@ -8195,7 +8208,7 @@ _biocache_L242
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L243
+_biocache_L245
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -8203,7 +8216,7 @@ _biocache_L243
                 LDA     [_fcc_fpr0]
                 TAX
                 AND     #512
-                BNE     _biocache_L244
+                BNE     _biocache_L246
                 LDA     #59
                 TAY
                 TSC
@@ -8211,7 +8224,7 @@ _biocache_L243
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L244
+_biocache_L246
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -8251,7 +8264,7 @@ _biocache_L244
                 ADC     #12
                 TCS
                 TYA
-                BEQ     _biocache_L245
+                BEQ     _biocache_L247
                 LDA     #61
                 TAY
                 TSC
@@ -8259,7 +8272,7 @@ _biocache_L244
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L245
+_biocache_L247
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -8270,15 +8283,15 @@ _biocache_L245
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _biocache_L247
+                BNE     _biocache_L249
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     _biocache_L246
-_biocache_L247
+                BEQ     _biocache_L248
+_biocache_L249
                 LDA     #62
                 TAY
                 TSC
@@ -8286,7 +8299,7 @@ _biocache_L247
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L246
+_biocache_L248
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -8312,7 +8325,7 @@ _biocache_L246
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _biocache_L248
+                BEQ     _biocache_L250
                 LDA     #63
                 TAY
                 TSC
@@ -8320,7 +8333,7 @@ _biocache_L246
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L248
+_biocache_L250
                 LDA     #7
                 TAX
                 LDA:    _biocache_fake_disk,X
@@ -8331,7 +8344,7 @@ _biocache_L248
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _biocache_L249
+                BEQ     _biocache_L251
                 LDA     #64
                 TAY
                 TSC
@@ -8339,7 +8352,7 @@ _biocache_L248
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L249
+_biocache_L251
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -8351,7 +8364,7 @@ _biocache_L249
                 PLY
                 LDA     #0
                 STA     _fcc_img16
-_biocache_L250
+_biocache_L252
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -8359,10 +8372,10 @@ _biocache_L250
                 TAX
                 SEC
                 SBC     #44
-                BVC     _biocache_L253
+                BVC     _biocache_L255
                 EOR     #$8000
-_biocache_L253
-                BPL     _biocache_L252
+_biocache_L255
+                BPL     _biocache_L254
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -8405,7 +8418,7 @@ _biocache_L253
                 TCS
                 TYA
                 CMP     #0
-                BNE     _biocache_L254
+                BNE     _biocache_L256
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
@@ -8415,15 +8428,15 @@ _biocache_L253
                 FGX2_FARCALL brelse
                 PLY
                 PLY
-_biocache_L254
-_biocache_L251
+_biocache_L256
+_biocache_L253
                 INC     _fcc_img16
-                BRA     _biocache_L250
-_biocache_L252
+                BRA     _biocache_L252
+_biocache_L254
                 LDA     _biocache_fake_writes
                 TAX
                 CMP     #2
-                BEQ     _biocache_L255
+                BEQ     _biocache_L257
                 LDA     #65
                 TAY
                 TSC
@@ -8431,7 +8444,7 @@ _biocache_L252
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L255
+_biocache_L257
                 LDA     #7
                 TAX
                 LDA:    _biocache_fake_disk,X
@@ -8442,7 +8455,7 @@ _biocache_L255
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _biocache_L256
+                BEQ     _biocache_L258
                 LDA     #66
                 TAY
                 TSC
@@ -8450,7 +8463,7 @@ _biocache_L255
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L256
+_biocache_L258
                 PHA
                 SEP     #$20
                 MX      %10
@@ -8529,7 +8542,7 @@ _biocache_L256
                 ADC     #12
                 TCS
                 TYA
-                BEQ     _biocache_L257
+                BEQ     _biocache_L259
                 LDA     #67
                 TAY
                 TSC
@@ -8537,7 +8550,7 @@ _biocache_L256
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L257
+_biocache_L259
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -8625,7 +8638,7 @@ _biocache_L257
                 TAX
                 AND     #512
                 CMP     #0
-                BEQ     _biocache_L258
+                BEQ     _biocache_L260
                 LDA     #68
                 TAY
                 TSC
@@ -8633,10 +8646,10 @@ _biocache_L257
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L258
+_biocache_L260
                 LDA     #0
                 STA     _fcc_img16
-_biocache_L259
+_biocache_L261
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -8644,10 +8657,10 @@ _biocache_L259
                 TAX
                 SEC
                 SBC     #44
-                BVC     _biocache_L262
+                BVC     _biocache_L264
                 EOR     #$8000
-_biocache_L262
-                BPL     _biocache_L261
+_biocache_L264
+                BPL     _biocache_L263
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -8690,7 +8703,7 @@ _biocache_L262
                 TCS
                 TYA
                 CMP     #0
-                BNE     _biocache_L263
+                BNE     _biocache_L265
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
@@ -8700,13 +8713,13 @@ _biocache_L262
                 FGX2_FARCALL brelse
                 PLY
                 PLY
-_biocache_L263
-_biocache_L260
+_biocache_L265
+_biocache_L262
                 INC     _fcc_img16
-                BRA     _biocache_L259
-_biocache_L261
+                BRA     _biocache_L261
+_biocache_L263
                 LDA     _biocache_fake_writes
-                BEQ     _biocache_L264
+                BEQ     _biocache_L266
                 LDA     #69
                 TAY
                 TSC
@@ -8714,7 +8727,7 @@ _biocache_L261
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L264
+_biocache_L266
                 LDA     #9
                 TAX
                 LDA:    _biocache_fake_disk,X
@@ -8725,7 +8738,7 @@ _biocache_L264
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _biocache_L265
+                BEQ     _biocache_L267
                 LDA     #70
                 TAY
                 TSC
@@ -8733,7 +8746,7 @@ _biocache_L264
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L265
+_biocache_L267
                 PHA
                 SEP     #$20
                 MX      %10
@@ -8842,15 +8855,15 @@ _biocache_L265
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _biocache_L267
+                BNE     _biocache_L269
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     _biocache_L266
-_biocache_L267
+                BEQ     _biocache_L268
+_biocache_L269
                 LDA     #73
                 TAY
                 TSC
@@ -8858,7 +8871,7 @@ _biocache_L267
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L266
+_biocache_L268
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -8867,7 +8880,7 @@ _biocache_L266
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #65535
-                BEQ     _biocache_L268
+                BEQ     _biocache_L270
                 LDA     #74
                 TAY
                 TSC
@@ -8875,7 +8888,7 @@ _biocache_L266
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L268
+_biocache_L270
                 PHA
                 SEP     #$20
                 MX      %10
@@ -8944,7 +8957,7 @@ _biocache_L268
                 PLY
                 TAX
                 CMP     #1
-                BEQ     _biocache_L269
+                BEQ     _biocache_L271
                 LDA     #75
                 TAY
                 TSC
@@ -8952,7 +8965,7 @@ _biocache_L268
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L269
+_biocache_L271
                 PHA
                 SEP     #$20
                 MX      %10
@@ -8970,7 +8983,7 @@ _biocache_L269
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _biocache_L270
+                BEQ     _biocache_L272
                 LDA     #76
                 TAY
                 TSC
@@ -8978,7 +8991,7 @@ _biocache_L269
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L270
+_biocache_L272
                 LDA     #0
                 STA     _fcc_tmp_b
                 ASL
@@ -9017,15 +9030,15 @@ _biocache_L270
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _biocache_L272
+                BNE     _biocache_L274
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     _biocache_L271
-_biocache_L272
+                BEQ     _biocache_L273
+_biocache_L274
                 LDA     #77
                 TAY
                 TSC
@@ -9033,7 +9046,7 @@ _biocache_L272
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L271
+_biocache_L273
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -9060,15 +9073,15 @@ _biocache_L271
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _biocache_L274
+                BNE     _biocache_L276
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     _biocache_L273
-_biocache_L274
+                BEQ     _biocache_L275
+_biocache_L276
                 LDA     #78
                 TAY
                 TSC
@@ -9076,7 +9089,7 @@ _biocache_L274
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L273
+_biocache_L275
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -9104,7 +9117,7 @@ _biocache_L273
                 PLY
                 TAX
                 CMP     #1
-                BEQ     _biocache_L275
+                BEQ     _biocache_L277
                 LDA     #79
                 TAY
                 TSC
@@ -9112,7 +9125,7 @@ _biocache_L273
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L275
+_biocache_L277
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -9139,15 +9152,15 @@ _biocache_L275
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _biocache_L277
+                BNE     _biocache_L279
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     _biocache_L276
-_biocache_L277
+                BEQ     _biocache_L278
+_biocache_L279
                 LDA     #80
                 TAY
                 TSC
@@ -9155,7 +9168,7 @@ _biocache_L277
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L276
+_biocache_L278
                 LDA     #2
                 JSR     _fcc_long_from_int
                 TAY
@@ -9212,7 +9225,7 @@ _biocache_L276
                 PLY
                 TAX
                 CMP     #1
-                BEQ     _biocache_L278
+                BEQ     _biocache_L280
                 LDA     #81
                 TAY
                 TSC
@@ -9220,7 +9233,7 @@ _biocache_L276
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L278
+_biocache_L280
                 PHA
                 SEP     #$20
                 MX      %10
@@ -9239,7 +9252,7 @@ _biocache_L278
                 PLY
                 TAX
                 CMP     #1
-                BEQ     _biocache_L279
+                BEQ     _biocache_L281
                 LDA     #82
                 TAY
                 TSC
@@ -9247,7 +9260,7 @@ _biocache_L278
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L279
+_biocache_L281
                 LDA     #1
                 JSR     _fcc_long_from_int
                 TAY
@@ -9327,7 +9340,7 @@ _biocache_L279
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _biocache_L280
+                BEQ     _biocache_L282
                 LDA     #83
                 TAY
                 TSC
@@ -9335,7 +9348,7 @@ _biocache_L279
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L280
+_biocache_L282
                 PHA
                 SEP     #$20
                 MX      %10
@@ -9354,7 +9367,7 @@ _biocache_L280
                 PLY
                 TAX
                 CMP     #1
-                BEQ     _biocache_L281
+                BEQ     _biocache_L283
                 LDA     #84
                 TAY
                 TSC
@@ -9362,10 +9375,10 @@ _biocache_L280
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L281
+_biocache_L283
                 LDA     _biocache_fake_writes
                 CMP     #0
-                BEQ     _biocache_L282
+                BEQ     _biocache_L284
                 LDA     #85
                 TAY
                 TSC
@@ -9373,7 +9386,7 @@ _biocache_L281
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L282
+_biocache_L284
                 LDA     #1
                 JSR     _fcc_long_from_int
                 TAY
@@ -9430,7 +9443,7 @@ _biocache_L282
                 PLY
                 TAX
                 CMP     #1
-                BEQ     _biocache_L283
+                BEQ     _biocache_L285
                 LDA     #86
                 TAY
                 TSC
@@ -9438,7 +9451,7 @@ _biocache_L282
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L283
+_biocache_L285
                 PHA
                 SEP     #$20
                 MX      %10
@@ -9456,7 +9469,7 @@ _biocache_L283
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _biocache_L284
+                BEQ     _biocache_L286
                 LDA     #87
                 TAY
                 TSC
@@ -9464,7 +9477,7 @@ _biocache_L283
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L284
+_biocache_L286
                 LDA     #1
                 JSR     _fcc_long_from_int
                 TAY
@@ -9504,7 +9517,7 @@ _biocache_L284
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _biocache_L285
+                BEQ     _biocache_L287
                 LDA     #88
                 TAY
                 TSC
@@ -9512,11 +9525,11 @@ _biocache_L284
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L285
+_biocache_L287
                 LDA     _biocache_fake_writes
                 TAX
                 CMP     #1
-                BEQ     _biocache_L286
+                BEQ     _biocache_L288
                 LDA     #89
                 TAY
                 TSC
@@ -9524,7 +9537,7 @@ _biocache_L285
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L286
+_biocache_L288
                 LDA     #1
                 TAX
                 LDA:    _biocache_fake_disk,X
@@ -9535,7 +9548,7 @@ _biocache_L286
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _biocache_L287
+                BEQ     _biocache_L289
                 LDA     #90
                 TAY
                 TSC
@@ -9543,7 +9556,7 @@ _biocache_L286
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L287
+_biocache_L289
                 PHA
                 SEP     #$20
                 MX      %10
@@ -9561,7 +9574,7 @@ _biocache_L287
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _biocache_L288
+                BEQ     _biocache_L290
                 LDA     #91
                 TAY
                 TSC
@@ -9569,7 +9582,7 @@ _biocache_L287
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L288
+_biocache_L290
                 PHA
                 SEP     #$20
                 MX      %10
@@ -9588,7 +9601,7 @@ _biocache_L288
                 PLY
                 TAX
                 CMP     #1
-                BEQ     _biocache_L289
+                BEQ     _biocache_L291
                 LDA     #92
                 TAY
                 TSC
@@ -9596,7 +9609,7 @@ _biocache_L288
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L289
+_biocache_L291
                 LDA     #0
                 STA     _fcc_tmp_b
                 ASL
@@ -9623,7 +9636,7 @@ _biocache_L289
                 LDY     #50
                 LDA     [_fcc_fpr0],Y
                 CMP     #0
-                BEQ     _biocache_L290
+                BEQ     _biocache_L292
                 LDA     #93
                 TAY
                 TSC
@@ -9631,7 +9644,7 @@ _biocache_L289
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L290
+_biocache_L292
                 PHA
                 SEP     #$20
                 MX      %10
@@ -9781,7 +9794,7 @@ _biocache_L290
                 PLY
                 TAX
                 CMP     #3
-                BEQ     _biocache_L291
+                BEQ     _biocache_L293
                 LDA     #94
                 TAY
                 TSC
@@ -9789,7 +9802,7 @@ _biocache_L290
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L291
+_biocache_L293
                 LDA     #0
                 STA     _fcc_tmp_b
                 ASL
@@ -9828,15 +9841,15 @@ _biocache_L291
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _biocache_L293
+                BNE     _biocache_L295
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     _biocache_L292
-_biocache_L293
+                BEQ     _biocache_L294
+_biocache_L295
                 LDA     #95
                 TAY
                 TSC
@@ -9844,7 +9857,7 @@ _biocache_L293
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L292
+_biocache_L294
                 LDA     #4
                 JSR     _fcc_long_from_int
                 TAY
@@ -9909,7 +9922,7 @@ _biocache_L292
                 PLY
                 TAX
                 CMP     #2
-                BEQ     _biocache_L294
+                BEQ     _biocache_L296
                 LDA     #96
                 TAY
                 TSC
@@ -9917,7 +9930,7 @@ _biocache_L292
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L294
+_biocache_L296
                 LDA     #0
                 STA     _fcc_tmp_b
                 ASL
@@ -9956,15 +9969,15 @@ _biocache_L294
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _biocache_L296
+                BNE     _biocache_L298
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     _biocache_L295
-_biocache_L296
+                BEQ     _biocache_L297
+_biocache_L298
                 LDA     #97
                 TAY
                 TSC
@@ -9972,7 +9985,7 @@ _biocache_L296
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L295
+_biocache_L297
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -9989,7 +10002,7 @@ _biocache_L295
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _biocache_L297
+                BEQ     _biocache_L299
                 LDA     #98
                 TAY
                 TSC
@@ -9997,7 +10010,7 @@ _biocache_L295
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L297
+_biocache_L299
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -10014,7 +10027,7 @@ _biocache_L297
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _biocache_L298
+                BEQ     _biocache_L300
                 LDA     #99
                 TAY
                 TSC
@@ -10022,7 +10035,7 @@ _biocache_L297
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L298
+_biocache_L300
                 LDA     #3
                 JSR     _fcc_long_from_int
                 TAY
@@ -10049,7 +10062,7 @@ _biocache_L298
                 PLY
                 PLY
                 CMP     #0
-                BNE     _biocache_L299
+                BNE     _biocache_L301
                 LDA     #100
                 TAY
                 TSC
@@ -10057,7 +10070,7 @@ _biocache_L298
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L299
+_biocache_L301
                 LDA     #5
                 JSR     _fcc_long_from_int
                 TAY
@@ -10084,7 +10097,7 @@ _biocache_L299
                 PLY
                 PLY
                 CMP     #0
-                BNE     _biocache_L300
+                BNE     _biocache_L302
                 LDA     #101
                 TAY
                 TSC
@@ -10092,7 +10105,7 @@ _biocache_L299
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L300
+_biocache_L302
                 PHA
                 SEP     #$20
                 MX      %10
@@ -10316,7 +10329,7 @@ _biocache_L300
                 PLY
                 TAX
                 CMP     #2
-                BEQ     _biocache_L301
+                BEQ     _biocache_L303
                 LDA     #102
                 TAY
                 TSC
@@ -10324,7 +10337,7 @@ _biocache_L300
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L301
+_biocache_L303
                 LDA     #2
                 PHA
                 PHA
@@ -10347,7 +10360,7 @@ _biocache_L301
                 LDA     _biocache_fake_writes
                 TAX
                 CMP     #2
-                BEQ     _biocache_L302
+                BEQ     _biocache_L304
                 LDA     #103
                 TAY
                 TSC
@@ -10355,7 +10368,7 @@ _biocache_L301
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L302
+_biocache_L304
                 LDA     #6
                 TAX
                 LDA:    _biocache_fake_disk,X
@@ -10366,7 +10379,7 @@ _biocache_L302
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _biocache_L303
+                BEQ     _biocache_L305
                 LDA     #104
                 TAY
                 TSC
@@ -10374,7 +10387,7 @@ _biocache_L302
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L303
+_biocache_L305
                 LDA     #7
                 TAX
                 LDA:    _biocache_fake_disk,X
@@ -10385,7 +10398,7 @@ _biocache_L303
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _biocache_L304
+                BEQ     _biocache_L306
                 LDA     #105
                 TAY
                 TSC
@@ -10393,7 +10406,7 @@ _biocache_L303
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L304
+_biocache_L306
                 LDA     #8
                 TAX
                 LDA:    _biocache_fake_disk,X
@@ -10404,7 +10417,7 @@ _biocache_L304
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BNE     _biocache_L305
+                BNE     _biocache_L307
                 LDA     #106
                 TAY
                 TSC
@@ -10412,7 +10425,7 @@ _biocache_L304
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L305
+_biocache_L307
                 PHA
                 SEP     #$20
                 MX      %10
@@ -10430,7 +10443,7 @@ _biocache_L305
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _biocache_L306
+                BEQ     _biocache_L308
                 LDA     #107
                 TAY
                 TSC
@@ -10438,7 +10451,7 @@ _biocache_L305
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L306
+_biocache_L308
                 PHA
                 SEP     #$20
                 MX      %10
@@ -10457,7 +10470,7 @@ _biocache_L306
                 PLY
                 TAX
                 CMP     #2
-                BEQ     _biocache_L307
+                BEQ     _biocache_L309
                 LDA     #108
                 TAY
                 TSC
@@ -10465,7 +10478,7 @@ _biocache_L306
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L307
+_biocache_L309
                 PHA
                 SEP     #$20
                 MX      %10
@@ -10484,7 +10497,7 @@ _biocache_L307
                 PLY
                 TAX
                 CMP     #1
-                BEQ     _biocache_L308
+                BEQ     _biocache_L310
                 LDA     #109
                 TAY
                 TSC
@@ -10492,7 +10505,7 @@ _biocache_L307
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L308
+_biocache_L310
                 LDA     #0
                 STA     _fcc_tmp_b
                 ASL
@@ -10519,7 +10532,7 @@ _biocache_L308
                 LDY     #50
                 LDA     [_fcc_fpr0],Y
                 CMP     #0
-                BEQ     _biocache_L309
+                BEQ     _biocache_L311
                 LDA     #110
                 TAY
                 TSC
@@ -10527,7 +10540,7 @@ _biocache_L308
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L309
+_biocache_L311
                 PHA
                 SEP     #$20
                 MX      %10
@@ -10669,7 +10682,7 @@ _biocache_L309
                 STA     _fcc_img17
                 TAX
                 CMP     #1
-                BEQ     _biocache_L310
+                BEQ     _biocache_L312
                 LDA     #111
                 TAY
                 TSC
@@ -10677,11 +10690,11 @@ _biocache_L309
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L310
+_biocache_L312
                 LDA     _biocache_fake_writes
                 TAX
                 CMP     #1
-                BEQ     _biocache_L311
+                BEQ     _biocache_L313
                 LDA     #112
                 TAY
                 TSC
@@ -10689,7 +10702,7 @@ _biocache_L310
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L311
+_biocache_L313
                 LDA     #9
                 TAX
                 LDA:    _biocache_fake_disk,X
@@ -10700,7 +10713,7 @@ _biocache_L311
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _biocache_L312
+                BEQ     _biocache_L314
                 LDA     #113
                 TAY
                 TSC
@@ -10708,7 +10721,7 @@ _biocache_L311
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L312
+_biocache_L314
                 PHA
                 SEP     #$20
                 MX      %10
@@ -10726,7 +10739,7 @@ _biocache_L312
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _biocache_L313
+                BEQ     _biocache_L315
                 LDA     #114
                 TAY
                 TSC
@@ -10734,7 +10747,7 @@ _biocache_L312
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L313
+_biocache_L315
                 PHA
                 SEP     #$20
                 MX      %10
@@ -10752,7 +10765,7 @@ _biocache_L313
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _biocache_L314
+                BEQ     _biocache_L316
                 LDA     #115
                 TAY
                 TSC
@@ -10760,7 +10773,7 @@ _biocache_L313
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L314
+_biocache_L316
                 LDA     #0
                 STA     _fcc_tmp_b
                 ASL
@@ -10786,7 +10799,7 @@ _biocache_L314
                 MX      %00
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
-                BEQ     _biocache_L315
+                BEQ     _biocache_L317
                 LDA     #116
                 TAY
                 TSC
@@ -10794,11 +10807,11 @@ _biocache_L314
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L315
+_biocache_L317
                 FGX2_FARCALL _biocache_totalfree
                 TAX
                 CMP     #44
-                BEQ     _biocache_L316
+                BEQ     _biocache_L318
                 LDA     #117
                 TAY
                 TSC
@@ -10806,7 +10819,7 @@ _biocache_L315
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L316
+_biocache_L318
                 PHA
                 SEP     #$20
                 MX      %10
@@ -10932,7 +10945,7 @@ _biocache_L316
                 PLY
                 STA     _fcc_img17
                 CMP     #0
-                BEQ     _biocache_L317
+                BEQ     _biocache_L319
                 LDA     #118
                 TAY
                 TSC
@@ -10940,9 +10953,9 @@ _biocache_L316
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L317
+_biocache_L319
                 LDA     _biocache_fake_writes
-                BEQ     _biocache_L318
+                BEQ     _biocache_L320
                 LDA     #119
                 TAY
                 TSC
@@ -10950,7 +10963,7 @@ _biocache_L317
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L318
+_biocache_L320
                 LDA     #11
                 TAX
                 LDA:    _biocache_fake_disk,X
@@ -10961,7 +10974,7 @@ _biocache_L318
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _biocache_L319
+                BEQ     _biocache_L321
                 LDA     #120
                 TAY
                 TSC
@@ -10969,7 +10982,7 @@ _biocache_L318
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L319
+_biocache_L321
                 PHA
                 SEP     #$20
                 MX      %10
@@ -10987,7 +11000,7 @@ _biocache_L319
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _biocache_L320
+                BEQ     _biocache_L322
                 LDA     #121
                 TAY
                 TSC
@@ -10995,7 +11008,7 @@ _biocache_L319
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L320
+_biocache_L322
                 PHA
                 SEP     #$20
                 MX      %10
@@ -11013,7 +11026,7 @@ _biocache_L320
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _biocache_L321
+                BEQ     _biocache_L323
                 LDA     #122
                 TAY
                 TSC
@@ -11021,7 +11034,7 @@ _biocache_L320
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L321
+_biocache_L323
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -11061,7 +11074,7 @@ _biocache_L321
                 ADC     #12
                 TCS
                 TYA
-                BEQ     _biocache_L322
+                BEQ     _biocache_L324
                 LDA     #123
                 TAY
                 TSC
@@ -11069,11 +11082,11 @@ _biocache_L321
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L322
+_biocache_L324
                 LDA     _biocache_fake_reads
                 TAX
                 CMP     #1
-                BEQ     _biocache_L323
+                BEQ     _biocache_L325
                 LDA     #124
                 TAY
                 TSC
@@ -11081,7 +11094,7 @@ _biocache_L322
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_biocache_L323
+_biocache_L325
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
@@ -11107,7 +11120,7 @@ _biocache_L323
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _biocache_L324
+                BEQ     _biocache_L326
                 LDA     #125
                 TAY
                 TSC
@@ -11115,7 +11128,7 @@ _biocache_L323
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_biocache_L324
+_biocache_L326
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
@@ -11126,7 +11139,7 @@ _biocache_L324
                 PLY
                 PLY
                 LDA     _biocache_stub_slept
-                BEQ     _biocache_L325
+                BEQ     _biocache_L327
                 LDA     #71
                 TAY
                 TSC
@@ -11134,9 +11147,9 @@ _biocache_L324
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_biocache_L325
+_biocache_L327
                 LDA     _biocache_stub_panic
-                BEQ     _biocache_L326
+                BEQ     _biocache_L328
                 LDA     #72
                 TAY
                 TSC
@@ -11144,7 +11157,7 @@ _biocache_L325
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_biocache_L326
+_biocache_L328
                 LDA     #42
                 TAY
                 TSC

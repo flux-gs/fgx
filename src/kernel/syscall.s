@@ -1148,6 +1148,7 @@ _Syscall_Table  DA      _Sys_Stub               ; 0:  unused
                 DA      _Sys_Sendmsg            ; 131: SYS_SENDMSG
                 DA      _Sys_Recvmsg            ; 132: SYS_RECVMSG
                 DA      _thunk_Vhangup          ; 133: SYS_VHANGUP (tty slot 66)
+                DA      _Sys_SyncStep           ; 134: SYS_SYNCSTEP (far slot 84)
 
 ;------------------------------------------------------------------------------
 ; _Sys_ScreenCtl (SYS_SCREEN_CTL = 101) - console screen claim.  A = 1 claims
@@ -1343,6 +1344,15 @@ _Sys_Sync       MX      %00
                 ; and a filesystem that will not write is not something the
                 ; caller can act on.  C is left as Fs_SyncAll set it.
 _kfp983         JSL     KFAR_VFS_SYNC           ; slot 36; bank byte patched
+                RTS
+
+;------------------------------------------------------------------------------
+; _Sys_SyncStep (#134) - write one block of what sync() would.  C=1 + A = 1
+; when a block was written, 0 when the UFS mounts are clean.
+;------------------------------------------------------------------------------
+_Sys_SyncStep   MX      %00
+_kfp1023        JSL     KFAR_VFS_SYNCSTEP       ; slot 84; bank byte patched
+                SEC
                 RTS
 
 ;------------------------------------------------------------------------------

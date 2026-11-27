@@ -180,6 +180,8 @@ int   fchmod(int fd, int mode);
 
 /* vhangup(2) -- revoke the controlling terminal from every open file on it. */
 int   vhangup();
+/* syncstep(2) -- write one block of what sync(2) would; 1 if it wrote one. */
+int   syncstep();
 
 /* getgroups(2).  FGX has ONE group per process (sys/param.h: NGROUPS 1), so
  * this answers 1 and the effective gid; a zero length asks HOW MANY, which is

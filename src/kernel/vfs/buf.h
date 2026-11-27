@@ -110,5 +110,8 @@ struct buf {
  * never meet and a call copied out of a Reno listing has to mean what it says
  * there. */
 #define B_SYNC      0x0002
+/* B_STEP is an argument beside it: write one buffer and return, for a caller
+ * that flushes a block at a time and comes back for the next. */
+#define B_STEP      0x4000
 
 #endif /* _BUF_H_ */

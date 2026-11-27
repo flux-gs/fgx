@@ -1853,6 +1853,8 @@ char *linkname;
  * list; only the per-mount VFS_SYNC crosses, which is exactly how getfsstat(2)
  * is split.
  */
+static struct vfsops *vfssw[];          /* the type switch, below */
+
 int
 vfs_sync1(mp)
 struct mount *mp;
@@ -1860,6 +1862,10 @@ struct mount *mp;
     if (mp == (struct mount *)0)
         return (EINVAL);
     if (mp->mnt_flag & MNT_RDONLY)
+        return (0);
+    /* A stepped sync is UFS's alone; any other filesystem has nothing to step
+     * and is left to the full walk. */
+    if ((mp->mnt_flag & MNT_STEPSYNC) && mp->mnt_op != vfssw[MOUNT_UFS])
         return (0);
     return (VFS_SYNC(mp, MNT_NOWAIT));
 }

@@ -135,6 +135,7 @@ extern char _libc_lstrBufB[];
 #include "fchown.c"
 #include "fchmod.c"
 #include "vhangup.c"
+#include "syncstep.c"
 #include "wait.c"
 #include "stdlib.c"
 #include "strtol.c"

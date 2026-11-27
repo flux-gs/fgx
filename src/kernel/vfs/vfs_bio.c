@@ -764,10 +764,12 @@ loop:
             bawrite(bp);
         } else {
             bwrite(bp);
+            if (flags & B_STEP)
+                return;                 /* one block, and the caller asks again */
             goto loop;
         }
     }
-    if ((flags & B_SYNC) == 0)
+    if ((flags & B_SYNC) == 0 || (flags & B_STEP))
         return;
     /* Wait for the writes to reach the disk.  On synchronous I/O they already
      * have: biodone ran inside bio_strategy and took v_numoutput to zero

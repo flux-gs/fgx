@@ -26,6 +26,7 @@
  * vfsops attach and describe a filesystem.
  */
 extern int          ufs_iflushall();   /* ufs_inode.c -- update()'s walk */
+extern int          ufs_iflush1();     /* ufs_inode.c -- one inode of it */
 
 #include "fsparam.h"
 #include "vnode.h"
@@ -953,6 +954,27 @@ int           waitfor;
     ump = VFSTOUFS(mp);
     if (ump == (struct ufsmount *)0)
         return (EINVAL);
+
+    /* THE STEPPED SYNC WRITES ONE BLOCK AND SAYS SO: the next thing the full
+     * walk below would write, in the walk's own order -- a delayed block, then
+     * an inode, then the superblock -- and -1 for "there may be more".  The
+     * transfer is synchronous and nothing else runs during it, so a caller
+     * that sleeps between steps (update(8)) gives the machine back between
+     * blocks, which the one long walk cannot.  0 means this mount is clean. */
+    if (mp->mnt_flag & MNT_STEPSYNC) {
+        if (ump->um_devvp->v_dirtyblkhd) {
+            vflushbuf(ump->um_devvp, B_SYNC | B_STEP);
+            return (-1);
+        }
+        if (ufs_iflush1())
+            return (-1);
+        if (ump->um_sb.sb_fmod) {
+            ump->um_sb.sb_fmod = 0;
+            (void)ufs_sbupdate(ump->um_devvp, &ump->um_sb);
+            return (-1);
+        }
+        return (0);
+    }
     vflushbuf(ump->um_devvp, B_SYNC);
 
     /* THE INODES NEXT, and they are not optional: every operation that

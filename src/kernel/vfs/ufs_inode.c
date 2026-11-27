@@ -187,6 +187,40 @@ int waitfor;
 }
 
 
+/* ufs_iflush1 -- write the first inode ufs_iflushall would, and no more.
+ * Returns 1 when it found one; device nodes are passed over.  The stepped sync (ufs_sync under
+ * MNT_STEPSYNC) calls it once a step, so the walk starts over each time and
+ * holds no chain pointer across the write. */
+int
+ufs_iflush1()
+{
+    struct ihead *hd;
+    struct inode *ip;
+    int           i;
+
+    for (i = 0; i < INOHSZ; i++) {
+        hd = &ihashtbl[i];
+        for (ip = hd->ih_chain[0]; ip != (struct inode *)hd;
+             ip = ip->i_chain[0]) {
+            if ((ip->i_flag & (IMOD | IACC | IUPD | ICHG)) == 0)
+                continue;
+            /* A DEVICE NODE WAITS FOR THE FULL SYNC.  Every read and write of
+             * a terminal stamps its node, so a session in use has one dirty
+             * again each second and a step would rewrite its inode block each
+             * second for the sake of a time. */
+            if ((ip->i_mode & IFMT) == IFCHR || (ip->i_mode & IFMT) == IFBLK)
+                continue;
+            (void)iupdat(ip, MNT_NOWAIT);
+            /* An inode iupdat declined to write keeps its flags; it must not
+             * hold every later step at this entry. */
+            if ((ip->i_flag & (IMOD | IACC | IUPD | ICHG)) == 0)
+                return (1);
+        }
+    }
+    return (0);
+}
+
+
 /* ufs_idecode and ufs_iencode MOVED TO ufs_sb.c at UFS 2.1, and the move is
  * the on-target fsck's doing rather than a tidying.  That file's selection
  * rule -- "hand it a block of bytes and it tells you what the PDP-11 meant by
