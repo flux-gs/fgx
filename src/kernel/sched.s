@@ -454,6 +454,16 @@ swtch_nosave    ENT
                 ; _Lbolt_Wake below.
                 JSR     _Lbolt_Wake
                 JSR     _Klog_Wake              ; /dev/klog's reader, likewise
+                ; ...and an alarm that expired while nothing could run.  The
+                ; check at @sw_ckAlarm is made on the way INTO swtch, and with
+                ; every task blocked nothing enters it: the task waiting for
+                ; this alarm is one of the sleepers.  2.11BSD's schedcpu calls
+                ; psignal(p, SIGALRM) from the clock (sys/kern_synch.c), which
+                ; makes the sleeper runnable whatever else the machine is doing.
+                LDA     _kAlarmFiredAny
+                BEQ     @sw_idle_ckTimer
+                STZ     _kAlarmFiredAny
+                JSR     _Sig_AlarmDeliver
 @sw_idle_ckTimer ; Wake any expired nanosleep timer (lone-sleeper case: a `sleep`
                 ; that is the only task idles here on the 60 Hz heartbeat until
                 ; its deadline passes, then wakes itself).
