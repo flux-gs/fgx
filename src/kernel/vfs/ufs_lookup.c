@@ -197,22 +197,26 @@ off_t             start;        /* where to begin, a multiple of DIRBLKSIZ */
 int              *errp;         /* OUT: an I/O error, distinct from a miss */
 {
     struct buf    *bp;
-    struct direct *e;
+    register struct direct *e;
+    register char *dirbuf;
     daddr_t        lbn;
     off_t          base;
-    off_t          prevoff;
     off_t          enduseful;
     off_t          slotoffset;
-    int            off;
-    int            blkend;
-    int            avail;
-    int            reclen;
+    register unsigned off;      /* these four are offsets in one fs block */
+    register unsigned blkend;
+    unsigned       prevo;
+    unsigned       endu;
+    unsigned       avail;
+    register unsigned reclen;
+    unsigned       namlen;
     int            size;
     int            slotstatus;
     int            slotfreespace;
     int            slotsize;
     int            error;
-    int            firstoff;
+    unsigned       firstoff;
+    int            c0;
     off_t          endsearch;
     ino_t          found;
 
@@ -222,10 +226,10 @@ int              *errp;         /* OUT: an I/O error, distinct from a miss */
      * names in the order it read them finds each one a little past the last. */
     found         = (ino_t)0;
     base          = start & ~((off_t)(FS_BLKSIZE - 1));
-    firstoff      = (int)(start & (off_t)(FS_BLKSIZE - 1));
+    firstoff      = (unsigned)(start & (off_t)(FS_BLKSIZE - 1));
     endsearch     = ip->i_size;
-    prevoff       = 0L;
     enduseful     = 0L;
+    c0            = nm[0];
     slotoffset    = (off_t)-1;
     slotstatus    = SLOT_NONE;
     slotfreespace = 0;
@@ -257,32 +261,37 @@ searchloop:
          * last one is short whenever i_size is not a multiple of 1024. */
         avail = FS_BLKSIZE;
         if (endsearch - base < (off_t)FS_BLKSIZE)
-            avail = (int)(endsearch - base);
+            avail = (unsigned)(endsearch - base);
 
-        off = firstoff;
+        dirbuf   = bp->b_addr;
+        off      = firstoff;
         firstoff = 0;
+        blkend   = 0;
+        prevo    = 0;
+        endu     = 0;
         while (off < avail) {
-            /* The end of the 512-byte directory block this entry lives in.
-             * An entry may not cross it, so this is the bound every length
-             * below is checked against -- and the point the walk resumes from
-             * if one is bad. */
-            blkend = (off / DIRBLKSIZ) * DIRBLKSIZ + DIRBLKSIZ;
-            if (blkend > avail)
-                blkend = avail;
-
-            /* A fresh 512-byte block: any run of free space started in the
-             * previous one ends here and cannot be carried across. */
-            if (slotstatus == SLOT_NONE && (off & (DIRBLKSIZ - 1)) == 0) {
-                slotoffset    = (off_t)-1;
-                slotfreespace = 0;
+            if (off >= blkend) {
+                /* Into a 512-byte directory block.  An entry may not cross
+                 * its end, so that is the bound every length below is
+                 * checked against -- and the point the walk resumes from if
+                 * one is bad. */
+                blkend = (off & ~(DIRBLKSIZ - 1)) + DIRBLKSIZ;
+                if (blkend > avail)
+                    blkend = avail;
+                /* Any run of free space started in the previous block ends
+                 * here and cannot be carried across. */
+                if (slotstatus == SLOT_NONE && (off & (DIRBLKSIZ - 1)) == 0) {
+                    slotoffset    = (off_t)-1;
+                    slotfreespace = 0;
+                }
             }
 
             if (off + DIRHDRSIZ > blkend) {
                 off = blkend;               /* no room for a header: skip on */
                 continue;
             }
-            e = (struct direct *)&bp->b_addr[off];
-            reclen = (int)e->d_reclen;
+            e = (struct direct *)(dirbuf + off);
+            reclen = e->d_reclen;
             /* A length that is zero, unaligned, shorter than a header or past
              * the end of its own block is corrupt.  Resynchronise at the next
              * DIRBLKSIZ boundary rather than trusting it. */
@@ -293,21 +302,22 @@ searchloop:
             }
             /* ...and a name that does not fit inside its own record is the
              * same kind of corruption, one level in. */
-            if (DIRHDRSIZ + (int)e->d_namlen > reclen) {
+            namlen = e->d_namlen;
+            if (DIRHDRSIZ + namlen > reclen) {
                 off = blkend;
                 continue;
             }
 
             /* --- the slot search, upstream's :247-274 --------------------- */
             if (slotstatus != SLOT_FOUND) {
-                size = reclen;
+                size = (int)reclen;
                 if (e->d_ino != (ino_t)0)
-                    size -= DIRSIZ((int)e->d_namlen);
+                    size -= DIRSIZ((int)namlen);
                 if (size > 0) {
                     if (size >= slotneeded) {
                         slotstatus = SLOT_FOUND;
                         slotoffset = base + (off_t)off;
-                        slotsize   = reclen;
+                        slotsize   = (int)reclen;
                     } else if (slotstatus == SLOT_NONE) {
                         slotfreespace += size;
                         if (slotoffset == (off_t)-1)
@@ -324,8 +334,8 @@ searchloop:
             /* The length and the first character are compared here: most
              * entries fail one of them, and the call is for the few that
              * do not. */
-            if (e->d_ino != (ino_t)0 && (int)e->d_namlen == n &&
-                e->d_name[0] == nm[0] && ufs_dirmatch(e, nm, n)) {
+            if (namlen == (unsigned)n && e->d_name[0] == c0 &&
+                e->d_ino != (ino_t)0 && ufs_dirmatch(e, nm, n)) {
                 found = e->d_ino;
                 if (ndp != (struct nameidata *)0) {
                     ndp->ni_offset       = base + (off_t)off;
@@ -337,16 +347,18 @@ searchloop:
                     if ((off & (DIRBLKSIZ - 1)) == 0)
                         ndp->ni_count = 0;
                     else
-                        ndp->ni_count = (int)((base + (off_t)off) - prevoff);
+                        ndp->ni_count = (int)(off - prevo);
                 }
                 break;
             }
 
-            prevoff = base + (off_t)off;
+            prevo = off;
             off = off + reclen;
             if (e->d_ino != (ino_t)0)
-                enduseful = base + (off_t)off;
+                endu = off;         /* the end of the last entry in use */
         }
+        if (endu != 0)
+            enduseful = base + (off_t)endu;
         brelse(bp);
         if (found != (ino_t)0)
             return (found);
