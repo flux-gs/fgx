@@ -557,7 +557,7 @@
   "ptrstructassign": 42,
   "ptrsub": 42,
   "putcsize": 42,
-  "qsortops": 42,
+  "qsortops": 84,
   "realloc_grow": 42,
   "renameover": 42,
   "ret_charpp": 242,
