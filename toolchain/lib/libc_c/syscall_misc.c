@@ -100,13 +100,15 @@ int getppid(void)
     return (int)__syscall(39, 0, 0, 0);
 }
 
-/* pause() — suspend until a signal.  FGX has no SYS_PAUSE; approximate with an
- * interruptible ~1s nanosleep (a pending SIGALRM wakes it EINTR) so sh's
- * `alarm(10); pause()` fork-retry throttles instead of tight-spinning.  Always
- * returns -1, as BSD pause does (it only returns via an interrupting signal). */
+/* pause() -- suspend until a signal: 2.11BSD's lib/libc/compat-4.1/pause.c,
+ * which is sigsuspend with nothing blocked.  Returns -1 with errno EINTR,
+ * and only after a signal has been delivered. */
 int pause(void)
 {
-    nanosleep(60);
+    sigset_t set;
+
+    set = 0L;                   /* upstream's sigemptyset(&set) */
+    (void)sigsuspend(&set);
     return -1;
 }
 
