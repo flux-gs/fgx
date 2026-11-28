@@ -193,7 +193,7 @@ char             *nm;
 int               n;
 struct nameidata *ndp;          /* may be 0: a pure lookup records nothing */
 int               slotneeded;   /* 0: do not track a slot at all */
-off_t             start;        /* where to begin, a multiple of DIRBLKSIZ */
+off_t             start;        /* where to begin: the start of an entry */
 int              *errp;         /* OUT: an I/O error, distinct from a miss */
 {
     struct buf    *bp;
@@ -222,8 +222,10 @@ int              *errp;         /* OUT: an I/O error, distinct from a miss */
 
     /* TWO PASSES WHEN THE CALLER NAMES A STARTING POINT, as Reno's ufs_lookup
      * makes them (ufs/ufs_lookup.c, numdirpasses): from `start' to the end,
-     * then from the top up to `start'.  A program that looks up a directory's
-     * names in the order it read them finds each one a little past the last. */
+     * then from the top up to `start'.  Only a LOOKUP names one, so a scan
+     * that starts inside a directory block is never tracking a slot, and the
+     * distance back to the previous entry, which it cannot know for the
+     * first entry it examines, is never read. */
     found         = (ino_t)0;
     base          = start & ~((off_t)(FS_BLKSIZE - 1));
     firstoff      = (unsigned)(start & (off_t)(FS_BLKSIZE - 1));
@@ -638,8 +640,17 @@ struct nameidata *ndp;
     if ((op == CREATE || op == RENAME) && lastcomponent)
         slotneeded = DIRSIZ(n);
     error = 0;
-    /* Reno starts a LOOKUP where the last one in this directory was found,
-     * unless that offset is unset or past the directory's end. */
+    /* A LOOKUP STARTS AT THE ENTRY AFTER THE ONE THE LAST LOOKUP FOUND, unless
+     * that offset is unset or past the directory's end.  Reno starts at the
+     * top of that entry's 512-byte block (ufs/ufs_lookup.c, `i_diroff =
+     * ni_offset &~ (DIRBLKSIZ - 1)'), as 2.11BSD and every later BSD do,
+     * and so walks half a block to reach the next name.  The exact offset is
+     * the one FreeBSD's and NetBSD's ufs_dirhash.c keep as dh_seqoff, "the
+     * offset of the directory entry immediately following the last entry
+     * that was looked up": a program that takes a directory's names in the
+     * order it read them finds each at the first entry examined.  It stays an
+     * entry boundary because direnter and dirremove, which move boundaries
+     * inside a block, round it back down to the block. */
     start = 0L;
     if (op == LOOKUP && dp->i_diroff != 0L && dp->i_diroff <= dp->i_size)
         start = dp->i_diroff;
@@ -647,7 +658,7 @@ struct nameidata *ndp;
     if (error)
         return (error);         /* a read failure, not a free name */
     if (ino != (ino_t)0 && lastcomponent && op == LOOKUP)
-        dp->i_diroff = ndp->ni_offset & ~((off_t)(DIRBLKSIZ - 1));
+        dp->i_diroff = ndp->ni_offset + (off_t)ndp->ni_dent.d_reclen;
     if (ino == (ino_t)0) {
         /* THE MISS HAS TWO DISPOSALS AND THEY ARE OPPOSITE, and they are
          * upstream's rather than re-derived: a
@@ -919,6 +930,9 @@ struct nameidata *ndp;
     int            error;
 
     dp = VTOI(ndp->ni_dvp);
+    /* Entries are about to move inside a block: the lookup hint keeps only
+     * the block, whose start is always an entry. */
+    dp->i_diroff &= ~((off_t)(DIRBLKSIZ - 1));
     ndp->ni_dent.d_ino = ip->i_number;
     newentrysize = DIRSIZ((int)ndp->ni_dent.d_namlen);
 
@@ -1038,6 +1052,9 @@ struct nameidata *ndp;
     int            error;
 
     dp = VTOI(ndp->ni_dvp);
+    /* An entry is about to be absorbed by the one before it: the lookup hint
+     * keeps only the block, whose start is always an entry. */
+    dp->i_diroff &= ~((off_t)(DIRBLKSIZ - 1));
 
     if (ndp->ni_count == 0) {
         /* First in its block: mark it free in place.  Only the header is

@@ -56,7 +56,7 @@ struct inode {
     dev_t           i_dev;          /* device where inode resides */
     ino_t           i_number;       /* i number */
     struct fs      *i_fs;           /* filesystem this inode belongs to */
-    long            i_diroff;       /* offset of last found dir entry */
+    long            i_diroff;       /* where the next lookup starts */
     off_t           i_endoff;       /* end of useful stuff in directory */
     struct dinode   i_din;          /* the on-disk inode */
 };
