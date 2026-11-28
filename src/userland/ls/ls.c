@@ -7,7 +7,11 @@
  *   All rights reserved.  UCB notice retained per the BSD license; the FGX
  *   header above is BSD-2-Clause (see LICENSE / docs/PROVENANCE.md).
  *
- * NOT ONE LINE OF THE BODY IS CHANGED.  The trimmed port that stood here
+ * ONE DECLARATION OF THE BODY IS CHANGED: rflg, which -r sets to -1 and fcmp
+ * multiplies by, is an int as it is in the Berkeley ls SunOS 4.1.3 ships
+ * (usr.bin/ls.c), where 2.11BSD packed it in with the char flags.  fcc's plain char is unsigned (K&R A.4.2 leaves
+ * that to the implementation), so a char holds 255 there and nothing is
+ * reversed.  The trimmed port that stood here
  * before dropped -L, -o and -u along with the symlink, st_flags and atime
  * concepts ProDOS could not carry; the UFS root carries all three, so the
  * reason for trimming is gone.  Everything this file needs was added to the
@@ -75,7 +79,8 @@ struct subdirs {
 	struct	subdirs *sd_next;
 } *subdirs;
 
-char	aflg, dflg, gflg, lflg, sflg, tflg, uflg, iflg, fflg, cflg, rflg = 1;
+char	aflg, dflg, gflg, lflg, sflg, tflg, uflg, iflg, fflg, cflg;
+int	rflg = 1;
 char	oflg, qflg, Aflg, Cflg, Fflg, Lflg, Rflg, usetabs;
 
 time_t	now, sixmonthsago;
