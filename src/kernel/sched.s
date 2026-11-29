@@ -1272,11 +1272,15 @@ _Sys_Yield      ENT
 ; _Sys_Nanosleep (SYS_NANOSLEEP = 83) - block the caller for A ticks (60 Hz).
 ;
 ; Idle-blocks via _sleep(WCHAN_TIMER); _Timer_WakeExpired wakes us once
-; _kSystemTicks reaches our deadline.  A signal (e.g. ^C -> SIGINT) can wake us
-; early -> EINTR.  MX %00.
+; _kSystemTicks reaches our deadline.  A signal that will act on the task
+; (e.g. ^C -> SIGINT) ends the wait early -> EINTR.  A signal that will not --
+; ignored, blocked, or one whose default is to do nothing -- also makes the
+; task runnable (_Kill_Apply), and the wait is then resumed for what is left
+; of it, as 2.11BSD's select1 goes round again when its tsleep reports no
+; error (sys/sys_generic.c: `if (error == 0) goto retry;').  MX %00.
 ;   In:  A = duration in ticks (16-bit).  A=0 returns immediately.
-;   Out: C=1 + A=0 when the deadline passes; C=0 + A=EINTR if a signal woke us
-;        first (now < deadline on resume).
+;   Out: C=1 + A=0 when the deadline passes; C=0 + A=EINTR if a signal that
+;        acts on the task came first.
 ;
 ; The post-_sleep seoff is RECOMPUTED from _curTask, never read from a static:
 ; another task's nanosleep would clobber a shared scratch across our block (the
@@ -1313,14 +1317,15 @@ _Sys_Nanosleep  ENT
                 LDA     _kSystemTicks+2
                 ADC     #0                      ; + carry from low add
                 STA     [_schedTblPtr],Y
-                INC     _nTimerSleepers         ; arm the per-swtch timer scan
+@ns_wait        INC     _nTimerSleepers         ; arm the per-swtch timer scan
                 STZ     _kTimerNext             ; and make the next one walk
                 STZ     _kTimerNext+2
                 LDA     #WCHAN_TIMER
                 JSR     _sleep                  ; blocks; back here on wake
-                DEC     _nTimerSleepers
-                ; Expired (success) or signal-woken early (EINTR)?  Recompute our
-                ; seoff (a shared scratch may have been clobbered during the block).
+                DEC     _nTimerSleepers         ; (leaves _sleep's carry)
+                PHP                             ; C=1: a signal will act
+                ; Expired (success), or woken early?  Recompute our seoff (a
+                ; shared scratch may have been clobbered during the block).
                 LDA     _curTask
                 AND     #$00FF
                 DEC
@@ -1339,11 +1344,14 @@ _Sys_Nanosleep  ENT
                 INY
                 LDA     _kSystemTicks+2
                 SBC     [_schedTblPtr],Y
-                BCC     @ns_eintr               ; now < deadline -> a signal woke us
+                BCC     @ns_early               ; now < deadline -> a signal woke us
+                PLP
 @ns_now         LDA     #0
                 SEC
                 RTS
-@ns_eintr       LDA     #EINTR
+@ns_early       PLP                             ; _sleep's answer
+                BCC     @ns_wait                ; nothing will act: sleep on
+                LDA     #EINTR
                 CLC
                 RTS
 
