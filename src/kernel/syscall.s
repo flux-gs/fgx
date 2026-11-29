@@ -1570,7 +1570,8 @@ _Sel_Expired    MX      %00                     ; C=1 iff _kSystemTicks >= deadl
                 RTS
 ; _Sel_ArmTimo - set the caller's SE_WakeTime for a sleep on WCHAN_SELECT: the
 ; deadline at argblk+16 for a timed select (A=1), else a time that never comes
-; (A=0).  _selPresent is current.  Clobbers Y, _selTmp, _libcTmp2.
+; (A=0).  A deadline clears _kTimerNext (_Timer_WakeExpired).  _selPresent is
+; current.  Clobbers Y, _selTmp, _libcTmp2.
 _Sel_ArmTimo    MX      %00
                 JSR     _Sel_SetPtr
                 LDA     _curTask
@@ -1598,6 +1599,8 @@ _Sel_ArmTimo    MX      %00
                 INY
                 PLA
                 STA     [_schedTblPtr],Y
+                STZ     _kTimerNext             ; the timer walk at this
+                STZ     _kTimerNext+2           ;   sleep's switch counts it
                 LDA     #1
                 RTS
 @sat_never      LDY     _selTmp

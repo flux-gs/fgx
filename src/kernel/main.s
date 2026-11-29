@@ -1740,6 +1740,8 @@ _AllocSchedTbl
                 BCC     @asc_zL
                 REP     #$20
                 STZ     _nTimerSleepers         ; no nanosleep timers pending yet
+                STZ     _kTimerNext             ; the first timer check walks
+                STZ     _kTimerNext+2
                 PLP
                 RTS
 

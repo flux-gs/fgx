@@ -1107,14 +1107,36 @@ _lvCexp         DW      235,251,254             ; 256*exp(-1/12), -1/60, -1/180:
 
 ;=============================================================================
 ; _Timer_WakeExpired - mark every task blocked on WCHAN_TIMER or WCHAN_SELECT
-; whose SE_WakeTime deadline has passed (32-bit _kSystemTicks >= SE_WakeTime) READY.  A timer-
-; specialized _wakeup: same scan, plus the deadline compare.  Called from swtch
-; (@sw_save, gated on _nTimerSleepers, so a busy bg task can't starve a sleeper)
-; and the idle loop (@sw_idle, lone-sleeper case).  Runs under SEI (callers mask
-; IRQs across swtch), so _kSystemTicks is stable across the 32-bit compare.
+; whose SE_WakeTime deadline has passed (32-bit _kSystemTicks >= SE_WakeTime)
+; READY.  A timer-specialized _wakeup: same scan, plus the deadline compare.
+;
+; Called from swtch (@sw_ckTimer, so a busy background task cannot starve a
+; sleeper) and from the idle loop (the lone-sleeper case), both gated on
+; _nTimerSleepers.  It walks the table only when the earliest deadline has
+; come: _kTimerNext holds the earliest deadline among the sleepers the last
+; walk saw, and until the clock reaches it the call is one compare.  2.11BSD's
+; softclock looks at the head of its sorted callout list in the same way
+; (sys/kern_clock.c: `(p1 = calltodo.c_next) == 0 || p1->c_time > 0').
+;
+; A task that arms a deadline clears _kTimerNext, which forces the walk at the
+; switch its own sleep makes; by then it is BLOCKED and the walk counts it.
+; A sleeper woken early leaves its deadline in _kTimerNext, which costs one
+; walk at that time and nothing else.  An untimed select carries $FFFFFFFF.
+;
+; Runs under SEI (callers mask IRQs across swtch), so _kSystemTicks is stable
+; across the 32-bit compare.
 ; MX %00.  DBR=kernel-bank.  Clobbers A, X, Y.
 ;=============================================================================
 _Timer_WakeExpired MX   %00
+                LDA     _kSystemTicks           ; now - earliest deadline
+                CMP     _kTimerNext
+                LDA     _kSystemTicks+2
+                SBC     _kTimerNext+2
+                BCS     @tw_walk                ; no borrow: it has come
+                RTS
+@tw_walk        LDA     #$FFFF                  ; earliest deadline still ahead
+                STA     _twMin
+                STA     _twMin+2
                 LDX     #FGX_TASK_TBL_OFF
 @tw_loop        LDA:    TCB_Status,X
                 CMP     #TASK_BLOCKED
@@ -1146,8 +1168,26 @@ _Timer_WakeExpired MX   %00
                 INY                             ; Y -> SE_WakeTime high word
                 LDA     _kSystemTicks+2
                 SBC     [_schedTblPtr],Y        ; now.hi - deadline.hi (borrow chain)
-                BCC     @tw_next                ; borrow -> now < deadline -> not expired
-                ; expired: SE_WaitChan = 0, TCB_Status = READY
+                BCS     @tw_expired             ; no borrow -> now >= deadline
+                ; Still ahead: keep it if it is the earliest so far.
+                LDA     [_schedTblPtr],Y        ; deadline.hi
+                CMP     _twMin+2
+                BCC     @tw_earlier
+                BNE     @tw_next
+                DEY
+                DEY
+                LDA     [_schedTblPtr],Y        ; deadline.lo, high words equal
+                CMP     _twMin
+                BCS     @tw_next
+                STA     _twMin
+                BRA     @tw_next
+@tw_earlier     STA     _twMin+2
+                DEY
+                DEY
+                LDA     [_schedTblPtr],Y
+                STA     _twMin
+                BRA     @tw_next
+@tw_expired     ; SE_WaitChan = 0, TCB_Status = READY
                 LDA     _twSeoff
                 CLC
                 ADC     #SE_WaitChan
@@ -1162,6 +1202,10 @@ _Timer_WakeExpired MX   %00
                 TAX
                 CPX     #FGX_TASK_TBL_OFF+{TASK_MAX_SLOTS*TCB_SIZE}
                 BCC     @tw_loop
+                LDA     _twMin
+                STA     _kTimerNext
+                LDA     _twMin+2
+                STA     _kTimerNext+2
                 RTS
 
 ;=============================================================================
@@ -1239,6 +1283,8 @@ _Sys_Nanosleep  ENT
                 ADC     #0                      ; + carry from low add
                 STA     [_schedTblPtr],Y
                 INC     _nTimerSleepers         ; arm the per-swtch timer scan
+                STZ     _kTimerNext             ; and make the next one walk
+                STZ     _kTimerNext+2
                 LDA     #WCHAN_TIMER
                 JSR     _sleep                  ; blocks; back here on wake
                 DEC     _nTimerSleepers
@@ -1427,6 +1473,9 @@ _twSeoff        DS      2                       ; _Timer_WakeExpired seoff scrat
 _nTimerSleepers DS      2                       ; count of tasks in nanosleep (gates the
                                                 ; per-swtch timer scan; init 0 in
                                                 ; _AllocSchedTbl, ++/-- in _Sys_Nanosleep)
+_kTimerNext     DS      4                       ; earliest deadline the last timer
+                                                ; walk left pending; 0 forces a walk
+_twMin          DS      4                       ; _Timer_WakeExpired: earliest so far
 _klogWakeHead   DS      2                       ; the ring head _Klog_Wake last announced
 _nSelSleepers   DS      2                       ; count of tasks asleep in
                                                 ; select (gates every WCHAN_SELECT
