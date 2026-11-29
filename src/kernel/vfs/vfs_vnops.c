@@ -454,18 +454,28 @@ struct uio  *uio;
     struct vnode *vp;
     int           count;
     int           error;
+    int           ioflag;
 
     vp = (struct vnode *)fp->f_data;
-    VOP_LOCK(vp);
+    ioflag = (fp->f_flag & FNDELAY) ? IO_NDELAY : 0;
+    /* A CHARACTER DEVICE IS NOT LOCKED, which is 2.11BSD's rule and not
+     * Reno's: `if ((ip->i_mode&IFMT) != IFCHR) ILOCK(ip);' (ino_rw,
+     * usr/sys/sys/sys_inode.c:46).  Reno locks here and has spec_read unlock
+     * again around the driver, so a read of a terminal takes and gives up a
+     * lock twice to hold it across nothing: the inode's part of the read is
+     * one flag, and a device has no offset another reader could disturb.
+     * IO_UNLOCKED tells spec_read there is no lock to give up.  The type is
+     * read once: a vnode revoked during the read is VBAD after it. */
+    if (vp->v_type == VCHR)
+        ioflag |= IO_UNLOCKED;
+    else
+        VOP_LOCK(vp);
     uio->uio_offset = fp->f_offset;
     count = uio->uio_resid;
-    /* ioctl(FIONBIO) sets FNDELAY now, so this arm is LIVE -- but only as far
-     * as spec_read, which drops the ioflag for a VCHR vnode.  A regular file
-     * reads it; a character device under /dev does not.  apple/fgx#310. */
-    error = VOP_READ(vp, uio, (fp->f_flag & FNDELAY) ? IO_NDELAY : 0,
-                     (char *)0);
+    error = VOP_READ(vp, uio, ioflag, (char *)0);
     fp->f_offset += count - uio->uio_resid;
-    VOP_UNLOCK(vp);
+    if ((ioflag & IO_UNLOCKED) == 0)
+        VOP_UNLOCK(vp);
     return (error);
 }
 
@@ -495,9 +505,12 @@ struct uio  *uio;
     vp = (struct vnode *)fp->f_data;
     if (vp->v_type == VREG && (fp->f_flag & FAPPEND))
         ioflag |= IO_APPEND;
-    if (fp->f_flag & FNDELAY)           /* live, but see vn_read on VCHR */
+    if (fp->f_flag & FNDELAY)
         ioflag |= IO_NDELAY;
-    VOP_LOCK(vp);
+    if (vp->v_type == VCHR)             /* not locked: see vn_read */
+        ioflag |= IO_UNLOCKED;
+    else
+        VOP_LOCK(vp);
     uio->uio_offset = fp->f_offset;
     count = uio->uio_resid;
     error = VOP_WRITE(vp, uio, ioflag, (char *)0);
@@ -505,7 +518,8 @@ struct uio  *uio;
         fp->f_offset = uio->uio_offset;
     else
         fp->f_offset += count - uio->uio_resid;
-    VOP_UNLOCK(vp);
+    if ((ioflag & IO_UNLOCKED) == 0)
+        VOP_UNLOCK(vp);
     return (error);
 }
 

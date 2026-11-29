@@ -789,7 +789,12 @@ int spec_read(vp, uio, ioflag, cred)
          * a tty read sleeps until the next keystroke -- and holding the inode
          * lock across it makes every other opener of that device wait for a
          * line to be typed.  On /dev/console that is every process with a
-         * console fd, which is all of them.  apple/fgx#311. */
+         * console fd, which is all of them.  apple/fgx#311.
+         *
+         * vn_read does not lock a character device at all and says so with
+         * IO_UNLOCKED; the pair is for a caller that did lock, vn_rdwr. */
+        if (ioflag & IO_UNLOCKED)
+            return (spec_chread(vp, uio, ioflag));
         VOP_UNLOCK(vp);
         error = spec_chread(vp, uio, ioflag);
         VOP_LOCK(vp);
@@ -850,6 +855,8 @@ int spec_write(vp, uio, ioflag, cred)
      * returns sees both -- which is how this was found. */
     if (vp->v_type == VCHR) {
         /* The write half of the same rule -- Reno kern/spec_vnops.c:252-255. */
+        if (ioflag & IO_UNLOCKED)
+            return (spec_chwrite(vp, uio, ioflag));
         VOP_UNLOCK(vp);
         error = spec_chwrite(vp, uio, ioflag);
         VOP_LOCK(vp);

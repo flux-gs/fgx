@@ -275,6 +275,9 @@ struct vnodeops {
 #define IO_SYNC         0x04    /* do I/O synchronously */
 #define IO_NODELOCKED   0x08    /* underlying node already locked */
 #define IO_NDELAY       0x10    /* FNDELAY flag set in file table */
+#define IO_UNLOCKED     0x20    /* FGX: the caller holds no lock on the vnode;
+                                 * vn_read and vn_write, for a character
+                                 * device only (see vn_read) */
 
 #define SKIPSYSTEM      0x0001  /* vflush: skip vnodes marked VSYSTEM */
 #define FORCECLOSE      0x0002  /* vflush: close files rather than fail busy */
