@@ -994,6 +994,7 @@ _selBit        DS  4                    ; 32-bit rotating bit (1<<fd)
 _selWanted     DS  2                    ; per-fd requested bits (b0 rd,b1 wr,b2 ex)
 _selReady      DS  2                    ; per-fd readiness bits from _Sel_Classify
 _selTmp        DS  2                    ; bit-in-mask test scratch
+_selAny        DS  4                    ; union of the requested sets
 _selCdIdx      DS  2                    ; chardev idx for the op _Chardev_Poll
                                         ;   dispatches: the dispatcher clobbers A
                                         ;   working out the table offset, so the
@@ -1658,11 +1659,44 @@ _Sel_Scan       MX      %00
                 LDA     #1
                 STA     _selBit
                 STZ     _selBit+2
+                ; _selAny = every descriptor some requested set names.  One
+                ; test against it passes over the rest, as 2.11BSD's selscan
+                ; visits only the set bits (sys/sys_generic.c, `ffs(bits)').
+                STZ     _selAny
+                STZ     _selAny+2
+                LDA     _selPresent
+                LSR
+                BCC     @sscan_aWr
+                LDA     _selRdIn
+                STA     _selAny
+                LDA     _selRdIn+2
+                STA     _selAny+2
+@sscan_aWr      LDA     _selPresent
+                AND     #2
+                BEQ     @sscan_aEx
+                LDA     _selWrIn
+                TSB     _selAny
+                LDA     _selWrIn+2
+                TSB     _selAny+2
+@sscan_aEx      LDA     _selPresent
+                AND     #4
+                BEQ     @sscan_loop
+                LDA     _selExIn
+                TSB     _selAny
+                LDA     _selExIn+2
+                TSB     _selAny+2
 @sscan_loop        LDA     _selFd
                 CMP     _selNfds
                 BCC     @sscan_body
                 BRL     @sscan_done             ; fd >= nfds (long branch out)
-@sscan_body     STZ     _selWanted
+@sscan_body     LDA     _selAny
+                AND     _selBit
+                BNE     @sscan_named
+                LDA     _selAny+2
+                AND     _selBit+2
+                BNE     @sscan_named
+                BRL     @sscan_next             ; in no requested set
+@sscan_named    STZ     _selWanted
                 LDA     _selPresent             ; rd wanted?
                 AND     #1
                 BEQ     @sscan_wr
