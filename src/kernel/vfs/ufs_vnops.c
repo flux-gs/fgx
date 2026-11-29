@@ -1118,6 +1118,14 @@ struct vnode *vp;
         return (0);
     }
 
+    /* NOTHING TO DO for a live inode with no flag set, which is what a stat
+     * leaves behind: it is not locked, nothing in it wants writing, and the
+     * wipe below would store the zero that is already there.  Reno reaches the
+     * same end through ILOCK, an IUPDAT whose flag test is inline and IUNLOCK
+     * (ufs/ufs_inode.c:262-276); here each of the three is a call. */
+    if (ip->i_flag == 0 && ip->i_nlink > 0)
+        return (0);
+
     /* AFTER the stale-handle arm above and not before it, which is Reno's
      * order: that arm calls vgone, and vgone's vclean takes this same lock. */
     ufs_lock(vp);
