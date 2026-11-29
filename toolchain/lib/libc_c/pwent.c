@@ -21,6 +21,7 @@
 
 static FILE         *_pw_fp;
 static int           _pw_stayopen;
+static int           _pw_rewind;    /* rewind before the next entry is read */
 static struct passwd _pw_passwd;
 static char          _pw_line[_PW_LINEMAX];
 
@@ -47,13 +48,17 @@ static char *_pw_field(char **bp)
 
 
 /* 2.11BSD's start_pw (lib/libc/gen/getpwent.c) without the ndbm half: open
- * the file, or rewind it if it is already open. */
+ * the file, or rewind it if it is already open.  The rewind is NOTED here and
+ * made by getpwent, as upstream's ndbm arm notes it (`_pw_rewind = 1;'):
+ * ls(1) calls setpassent before it looks in its own cache, once for every
+ * file it lists, and a rewind is a seek. */
 static int _pw_start()
 {
     if (_pw_fp != (FILE *)0) {
-        rewind(_pw_fp);
+        _pw_rewind = 1;
         return 1;
     }
+    _pw_rewind = 0;
     _pw_fp = fopen(_PATH_PASSWD, "r");
     return _pw_fp != (FILE *)0;
 }
@@ -88,6 +93,10 @@ struct passwd *getpwent()
 
     if (_pw_fp == (FILE *)0 && !_pw_start())
         return (struct passwd *)0;
+    if (_pw_rewind) {
+        rewind(_pw_fp);
+        _pw_rewind = 0;
+    }
     for (;;) {
         if (fgets(_pw_line, _PW_LINEMAX, _pw_fp) == (char *)0)
             return (struct passwd *)0;
