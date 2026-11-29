@@ -935,6 +935,11 @@ KMem_AlarmReload_canary DS      1
 ;------------------------------------------------------------------------------
 _kAlarmFired            DS      32          ; NPROC (32) x 1 byte
 _kAlarmFiredAny         DS      2           ; 0 = nothing expired since last scan
+; _kAlarmArmed is the gate on the scan itself: nonzero while some task may hold
+; a running alarm.  alarm(2) and setitimer(2) raise it when they store a
+; counter; each scan recounts it from the counters it found running, so it
+; falls back to zero one tick after the last of them stops.
+_kAlarmArmed            DS      2
 
 ;------------------------------------------------------------------------------
 ; FST FOP table pointer — 3 bytes (lo, mid, bank).  Lives in bank-$02 static

@@ -1048,6 +1048,7 @@ _Sys_Alarm      ENT
                 STA     _kAlarmTicks,Y
                 LDA     #0
                 STA     _kAlarmTicks+2,Y
+                INC     _kAlarmArmed                ; the heartbeat has a counter to scan
                 ; AND CLEAR ANY setitimer(2) INTERVAL, because that is what
                 ; alarm(3) is upstream: `timerclear(&itp->it_interval)' followed
                 ; by setitimer with the seconds in it_value
@@ -1793,8 +1794,9 @@ _Sig_ResetOnExec ENT
 ; reaches 0 (and was non-zero), OR the SIGALRM bit into that task's
 ; TCB_PendingSig so the next syscall exit will deliver.
 ;
-; Iterates all MAX_TASKS=16 slots so it's O(16) per tick regardless of
-; alarm activity.  Skips zero counters (no decrement, no delivery).
+; Iterates every task slot, and skips zero counters (no decrement, no
+; delivery).  The heartbeat calls it only while _kAlarmArmed says a counter
+; may be running, and each pass recounts that from what it found.
 ;------------------------------------------------------------------------------
 _Sys_AlarmTickAll ENT
                 MX      %00
@@ -1803,6 +1805,7 @@ _Sys_AlarmTickAll ENT
                 PHY
                 REP     #$30
                 MX      %00
+                STZ     _kAlarmArmed                ; recounted below
                 LDY     #0                          ; Y = task idx (0..15)
 @sat_loop       TYA
                 ASL
@@ -1811,6 +1814,7 @@ _Sys_AlarmTickAll ENT
                 LDA     _kAlarmTicks,X
                 ORA     _kAlarmTicks+2,X
                 BEQ     @sat_skip
+                INC     _kAlarmArmed                ; running, or reloaded below: scan again
                 ; Decrement 32-bit counter.
                 LDA     _kAlarmTicks,X
                 BNE     @sat_loDec

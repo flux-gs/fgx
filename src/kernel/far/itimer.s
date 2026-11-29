@@ -123,6 +123,8 @@ _cfp903         STAL    _kAlarmReload,X
 _cfp904         STAL    _kAlarmTicks,X
                 LDA     _itvTickHi
 _cfp905         STAL    _kAlarmTicks+2,X
+                LDA     #1                      ; the heartbeat has a counter to scan
+_cfp906         STAL    _kAlarmArmed
 
                 LDA     _itvOldLo
                 LDY     _itvOldHi
