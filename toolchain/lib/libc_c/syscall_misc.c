@@ -74,13 +74,32 @@ int nanosleep(int ticks)                      /* SYS_NANOSLEEP=83: 0 / -1 (EINTR
     return 0;
 }
 
-/* sleep(sec) — coarse second-granularity sleep on the 60 Hz tick.  Looped
- * per-second so a large count can't overflow the 16-bit tick arg, and an
- * EINTR wake just moves to the next second.  Returns 0. */
+/* sleep(sec) -- 2.11BSD's sleep(3), vendor/2.11BSD/usr/lib/libc/gen/sleep.c:
+ * one blocking call for the whole interval, which "returns the amount of time
+ * left unslept if an interrupt occurs", the time taken with gettimeofday on
+ * each side of it.  The blocking call is nanosleep(2) where upstream's is a
+ * select with no descriptors.  nanosleep takes 16-bit ticks, so an interval
+ * over SLEEP_PIECE seconds is slept that many at a time.  A sleeping process
+ * is woken once, when its time comes or a signal does. */
+#define SLEEP_PIECE 500                 /* 30000 ticks: fits an int */
 int sleep(int sec)
 {
-    while (sec > 0) { nanosleep(60); sec--; }
-    return 0;
+    struct timeval f, s;
+    int left, n;
+
+    if (sec <= 0)
+        return 0;
+    (void)gettimeofday(&f, (struct timezone *)0);
+    for (left = sec; left > 0; left -= n) {
+        n = left > SLEEP_PIECE ? SLEEP_PIECE : left;
+        if (nanosleep(n * 60) < 0)
+            break;                      /* a signal */
+    }
+    if (left <= 0)
+        return 0;
+    (void)gettimeofday(&s, (struct timezone *)0);
+    sec -= (int)(s.tv_sec - f.tv_sec);
+    return sec < 0 ? 0 : sec;
 }
 
 /* alarm(sec) — arm a SIGALRM after `sec` seconds (0 cancels).  SYS_ALARM=64,
