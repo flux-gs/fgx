@@ -31,6 +31,10 @@
  * 50 + the case number, so no failure can land on the pass code.
  */
 
+/* The pools this fixture was written against: both arenas are static here
+ * and share one data segment (fsparam.h, at VNODE_POOL). */
+#define VNODE_POOL 64
+#define NBUF 44
 #include "../../../src/kernel/vfs/fsparam.h"
 #include "../../../src/kernel/vfs/vnode.h"
 #include "../../../src/kernel/vfs/mount.h"

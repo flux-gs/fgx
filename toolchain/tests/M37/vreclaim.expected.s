@@ -12764,7 +12764,7 @@ _vreclaim_nchbucket_stkok        TCS
                 ELSE
                 LDA     6+_vreclaim_nchbucket_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                LDX     #15
+                LDX     #63
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
@@ -13666,7 +13666,7 @@ _vreclaim_L291
                 LDA     _fcc_img20
                 TAX
                 SEC
-                SBC     #16
+                SBC     #64
                 BVC     _vreclaim_L294
                 EOR     #$8000
 _vreclaim_L294
@@ -14317,7 +14317,7 @@ _vreclaim_L308
                 LDA     _fcc_img0
                 TAX
                 SEC
-                SBC     #16
+                SBC     #64
                 BVC     _vreclaim_L311
                 EOR     #$8000
 _vreclaim_L311
@@ -14477,7 +14477,7 @@ _vreclaim_L316
                 LDA     _fcc_img22
                 TAX
                 SEC
-                SBC     #16
+                SBC     #64
                 BVC     _vreclaim_L319
                 EOR     #$8000
 _vreclaim_L319

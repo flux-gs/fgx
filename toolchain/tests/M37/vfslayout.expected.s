@@ -1545,9 +1545,9 @@ _vfslayout_L51
                 TYA
                 RTL
 _vfslayout_L52
-                LDA     #16
+                LDA     #64
                 TAX
-                LDA     #16
+                LDA     #64
                 TAY
                 TYA
                 DEC
@@ -2424,7 +2424,7 @@ _vfslayout_L83
                 TYA
                 RTL
 _vfslayout_L84
-                LDA     #64
+                LDA     #160
                 TAX
                 LDA     #32
                 TAY
@@ -2450,7 +2450,7 @@ _vfslayout_L86
                 TYA
                 RTL
 _vfslayout_L85
-                LDA     #64
+                LDA     #160
                 JSR     _fcc_long_from_int
                 LDX     #164
                 STX     _fcc_long_b_lo
@@ -2462,7 +2462,7 @@ _vfslayout_L85
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_add
-                LDX     #2200
+                LDX     #3000
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
@@ -2491,7 +2491,7 @@ _vfslayout_L88
                 TYA
                 RTL
 _vfslayout_L87
-                LDA     #44
+                LDA     #60
                 JSR     _fcc_long_from_int
                 ASL
                 ROL     _fcc_long_hi

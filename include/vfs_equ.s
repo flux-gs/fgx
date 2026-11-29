@@ -6,9 +6,9 @@
 ; The C header is the authority; these follow it so there is no second copy
 ; to keep in step.
 ;==============================================================================
-VFS_NBUF        EQU     44          ; buffers in the pool
+VFS_NBUF        EQU     60          ; buffers in the pool
 VFS_BLKSIZE     EQU     1024        ; filesystem block, bytes
-VFS_ARENA_SIZE  EQU     45056       ; NBUF * FS_BLKSIZE
+VFS_ARENA_SIZE  EQU     61440       ; NBUF * FS_BLKSIZE
 
 ; vnode.h's IO_* flags, for driver assembly.  Only the one a bulk chardev
 ; op actually tests is emitted; the rest have no assembly reader.
@@ -21,13 +21,13 @@ VFS_IO_NDELAY   EQU     16          ; vnode.h IO_NDELAY
 ; The struct sizes are pinned by toolchain/tests/M37/vfslayout.c, so this
 ; total cannot drift behind a layout change without that fixture failing.
 VFS_VNODE_SIZE  EQU     164         ; 60 + VN_MAXPRIVATE
-VFS_POOL_BYTES  EQU     37888      ; vnode 64*164 + specinfo 64*14 + namei 32*2*(158+2*128)
+VFS_POOL_BYTES  EQU     54976      ; vnode 160*164 + specinfo 160*14 + namei 32*2*(158+2*128)
 
 ; The name cache's arena, ufsdir.mod's since the cache moved there to sit
 ; beside ufs_lookup.c -- the only caller of cache_lookup and cache_enter.
 ; A SEPARATE Kmalloc, not a slice of VFS_POOL_BYTES: the two banks cannot
 ; share one carve, because the pointer that walks it is DBR-relative.
-NC_POOL_BYTES   EQU     4096       ; ncache 64*64
+NC_POOL_BYTES   EQU     10240       ; ncache 160*64
 
 ; struct file, for the SYSCALL LAYER'S ASSEMBLY (UFS 1.7d-I2).  The C
 ; and the assembly now read the same descriptor, so the offsets have to

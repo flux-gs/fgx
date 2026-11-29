@@ -116,7 +116,7 @@ nd_pool         DS      4
 nd_bufs         DS      4
 vnode_next_id   DS      4
 namecache_pool  DS      4
-nchashtbl       DS      128
+nchashtbl       DS      512
 nchhead         DS      4
 nchtail         DS      4
 nchstats        DS      32
@@ -126,7 +126,7 @@ ufs_cacheops    FGX2_LONG_PTR _Fa;cache_purge;0
 mnt_a           DS      130
 mnt_b           DS      130
 nd              DS      158
-_namecache_nc_arena DS      15488
+_namecache_nc_arena DS      38720
 main_sl_toolong DS      39
 main_sl_nm      DS      4
 

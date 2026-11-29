@@ -24,11 +24,10 @@
  * 1.1 for exactly this: the hash walk casts the head to an inode and follows
  * the same two words.
  *
- * INOHSZ IS 16, WHERE RENO USES 512.  Reno sizes its table for a machine with
- * thousands of inodes in core; the ceiling here is the VNODE POOL, which is 32.
- * A 512-entry table would be 2 KB of module bank to hold at most 32 entries,
- * and the chains would be empty rather than short.  16 is the next power of two
- * below the ceiling, so the mask form of INOHASH still applies.
+ * INOHSZ IS 64, WHERE RENO USES 512.  Reno sizes its table for a machine with
+ * thousands of inodes in core; the ceiling here is VNODE_POOL (fsparam.h).
+ * 64 buckets keep a full pool's chains two or three long, and a power of two
+ * keeps the mask form of INOHASH.
  */
 
 #include "fsparam.h"
@@ -98,7 +97,7 @@ ino_t  ino;
 extern long         kern_time();
 
 
-#define INOHSZ      16
+#define INOHSZ      64
 #define INOHASH(dev, ino)   ((((int)(dev)) + ((int)(ino))) & (INOHSZ - 1))
 
 /* THE HASH HEADS ARE FAKE INODES, which is Reno's trick and reads as a hack

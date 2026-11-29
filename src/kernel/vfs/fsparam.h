@@ -114,11 +114,25 @@ typedef long            off_t;
  *   2.11BSD's ratio is dominated by processes that share a cwd and this
  *   mount table is proportionally much larger.
  *
- * So 64 is the floor plus a working set of open files (eighteen).  The pool
- * is a heap arena (VFS_POOL_BYTES, sized by tools/gen_vfs_equ.py), so the
- * size costs no bank.  A machine that runs out reports ENFILE rather than
- * wedging. */
-#define VNODE_POOL      64
+ * So 46 is the floor, and the rest is the working set: 160 leaves 114.  What
+ * sizes the working set is not the open files but a LISTING.  `ls -l' stats
+ * every name of a directory in one pass, each stat takes a vnode, and a free
+ * vnode keeps its inode and its name cache entry until it is reused -- so a
+ * pass longer than the free part of the pool comes round and reclaims its own
+ * first entries, and the next listing of the same directory finds none of
+ * them.  /bin has about 105 names.  The pool is a heap arena (VFS_POOL_BYTES,
+ * sized by tools/gen_vfs_equ.py) and has to stay under a bank; 160 vnodes with
+ * their specinfos and the pathname buffers is about 55 KB.  A machine that
+ * runs out reports ENFILE rather than wedging.
+ *
+ * A UNIT FIXTURE MAY DEFINE ITS OWN, here and for NBUF below.  The fixtures
+ * under toolchain/tests/M37 link the vnode arena and the buffer arena as
+ * static arrays in one 64 KB data segment, which the kernel's two heap blocks
+ * do not have to share; what they exercise is the list logic, and that does
+ * not depend on the count. */
+#ifndef VNODE_POOL
+#define VNODE_POOL      160
+#endif
 
 /* Device vnodes: the alias hash and the specinfo pool.
  *
@@ -157,11 +171,13 @@ typedef long            off_t;
  * that is 2 KB, which is the largest single thing the far bank gives the VFS
  * after the buffer arena -- and the arena is heap, so this one is real.
  *
- * NCHASH must stay a power of two: the index is (ni_hash & (NCHASH - 1)).  A
+ * NCHASH is Reno's proportion, a bucket for every two vnodes (nchinit sizes
+ * its table as `(desiredvnodes + 1) * sizeof *nchp / 2', kern/vfs_cache.c),
+ * taken down to a power of two: the index is (ni_hash & (NCHASH - 1)).  A
  * bucket is a `struct nchash`, TWO POINTERS, not a whole entry -- see namei.h
- * -- so 16 buckets cost 128 bytes and not a kilobyte. */
+ * -- so 64 buckets cost 512 bytes. */
 #define NNAMECACHE      VNODE_POOL
-#define NCHASH          16      /* name hash buckets; power of two */
+#define NCHASH          64      /* name hash buckets; power of two */
 
 /* The open-file table (UFS 1.2c).  Derived the same two ways VNODE_POOL was,
  * and here the two AGREE rather than one governing:
@@ -204,8 +220,15 @@ typedef long            off_t;
  * property of a LINEAR SCAN.  2.11BSD's buffer pool is hash-chained
  * (binshash/bremhash in its sys/buf.h), so a lookup does not walk the pool and
  * growth is affordable in a way it was not before.  Both facts belong next to
- * this number or the next person re-learns one of them. */
-#define NBUF            44
+ * this number or the next person re-learns one of them.
+ *
+ * THE CEILING IS A BANK.  The arena is one heap block of NBUF * FS_BLKSIZE
+ * bytes (VFS_ARENA_SIZE), and a heap block cannot span banks: 60 is the most
+ * that fits with the allocator's own header.  More than that needs a second
+ * arena, and b_addr already carries a bank, so nothing else would change. */
+#ifndef NBUF
+#define NBUF            60
+#endif
 #define FS_BLKSIZE      1024    /* 2.11BSD fs block; measured on the machine */
 
 /* lblkno and blkoff -- an offset's block, and its position within that block.

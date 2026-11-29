@@ -769,7 +769,7 @@ vntblinit_stkok        TCS
                 STA     vnode_pool
                 LDA     _fcc_fpr0+2
                 STA     vnode_pool+2
-                LDA     #10496
+                LDA     #26240
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -818,7 +818,7 @@ _vnodepool_L11
                 INC     _fcc_img18
                 BRA     _vnodepool_L10
 _vnodepool_L12
-                LDA     #896
+                LDA     #2240
                 PHA
                 SEP     #$20
                 MX      %10
@@ -855,11 +855,11 @@ _vnodepool_L12
                 STA     vnode_free_tail
                 LDA     _fcc_fpr0+2
                 STA     vnode_free_tail+2
-                LDA     #64
+                LDA     #160
                 STA     numvnodes
                 LDA     #0
                 STA     freevnodes
-                LDA     #10496
+                LDA     #26240
                 PHA
                 SEP     #$20
                 MX      %10
@@ -884,7 +884,7 @@ _vnodepool_L14
                 LDA     _fcc_img18
                 TAX
                 SEC
-                SBC     #64
+                SBC     #160
                 BVC     _vnodepool_L17
                 EOR     #$8000
 _vnodepool_L17
@@ -952,10 +952,10 @@ _vnodepool_L16
                 LDA     6+vntblinit_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 STA     _fcc_fpr0
-                LDA     #10496
+                LDA     #26240
                 TAX
                 CLC
-                ADC     #896
+                ADC     #2240
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -2435,7 +2435,7 @@ _vnodepool_L40
                 LDA     _fcc_img16
                 TAX
                 SEC
-                SBC     #64
+                SBC     #160
                 BVC     _vnodepool_L43
                 EOR     #$8000
 _vnodepool_L43
@@ -6602,7 +6602,7 @@ _vnodepool_nchbucket_stkok        TCS
                 ELSE
                 LDA     6+_vnodepool_nchbucket_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                LDX     #15
+                LDX     #63
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
@@ -7504,7 +7504,7 @@ _vnodepool_L154
                 LDA     _fcc_img20
                 TAX
                 SEC
-                SBC     #16
+                SBC     #64
                 BVC     _vnodepool_L157
                 EOR     #$8000
 _vnodepool_L157
@@ -7594,7 +7594,7 @@ _vnodepool_L156
                 TCS
                 BRL     nchinit_bandx
 _vnodepool_L158
-                LDA     #64
+                LDA     #160
                 TAX
                 SEC
                 SBC     #1
@@ -7724,7 +7724,7 @@ _vnodepool_L161
                 MX      %00
                 LDA     namecache_pool
                 STA     _fcc_fpr0
-                LDA     #64
+                LDA     #160
                 ASL
                 ASL
                 ASL
@@ -8155,7 +8155,7 @@ _vnodepool_L171
                 LDA     _fcc_img0
                 TAX
                 SEC
-                SBC     #16
+                SBC     #64
                 BVC     _vnodepool_L174
                 EOR     #$8000
 _vnodepool_L174
@@ -8315,7 +8315,7 @@ _vnodepool_L179
                 LDA     _fcc_img22
                 TAX
                 SEC
-                SBC     #16
+                SBC     #64
                 BVC     _vnodepool_L182
                 EOR     #$8000
 _vnodepool_L182
@@ -9570,7 +9570,7 @@ main_stkok        TCS
                 PLY
                 LDA     freevnodes
                 TAX
-                CMP     #64
+                CMP     #160
                 BEQ     _vnodepool_L216
                 LDA     #51
                 TAY
@@ -9765,7 +9765,7 @@ _vnodepool_L222
 _vnodepool_L223
                 LDA     freevnodes
                 TAX
-                LDA     #64
+                LDA     #160
                 TAY
                 TYA
                 DEC
@@ -9928,7 +9928,7 @@ _vnodepool_L227
 _vnodepool_L228
                 LDA     freevnodes
                 TAX
-                LDA     #64
+                LDA     #160
                 TAY
                 TYA
                 DEC
@@ -9971,7 +9971,7 @@ _vnodepool_L229
 _vnodepool_L230
                 LDA     freevnodes
                 TAX
-                LDA     #64
+                LDA     #160
                 TAY
                 TYA
                 DEC
@@ -11236,7 +11236,7 @@ _vnodepool_L279
                 LDA     _fcc_img16
                 TAX
                 SEC
-                SBC     #64
+                SBC     #160
                 BVC     _vnodepool_L282
                 EOR     #$8000
 _vnodepool_L282

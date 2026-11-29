@@ -1012,7 +1012,7 @@ vntblinit_stkok        TCS
                 STA     vnode_pool
                 LDA     _fcc_fpr0+2
                 STA     vnode_pool+2
-                LDA     #10496
+                LDA     #26240
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -1061,7 +1061,7 @@ _specalias_L18
                 INC     _fcc_img18
                 BRA     _specalias_L17
 _specalias_L19
-                LDA     #896
+                LDA     #2240
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1098,11 +1098,11 @@ _specalias_L19
                 STA     vnode_free_tail
                 LDA     _fcc_fpr0+2
                 STA     vnode_free_tail+2
-                LDA     #64
+                LDA     #160
                 STA     numvnodes
                 LDA     #0
                 STA     freevnodes
-                LDA     #10496
+                LDA     #26240
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1127,7 +1127,7 @@ _specalias_L21
                 LDA     _fcc_img18
                 TAX
                 SEC
-                SBC     #64
+                SBC     #160
                 BVC     _specalias_L24
                 EOR     #$8000
 _specalias_L24
@@ -1195,10 +1195,10 @@ _specalias_L23
                 LDA     6+vntblinit_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 STA     _fcc_fpr0
-                LDA     #10496
+                LDA     #26240
                 TAX
                 CLC
-                ADC     #896
+                ADC     #2240
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -2678,7 +2678,7 @@ _specalias_L47
                 LDA     _fcc_img16
                 TAX
                 SEC
-                SBC     #64
+                SBC     #160
                 BVC     _specalias_L50
                 EOR     #$8000
 _specalias_L50
@@ -6845,7 +6845,7 @@ _specalias_nchbucket_stkok        TCS
                 ELSE
                 LDA     6+_specalias_nchbucket_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                LDX     #15
+                LDX     #63
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
@@ -7747,7 +7747,7 @@ _specalias_L161
                 LDA     _fcc_img20
                 TAX
                 SEC
-                SBC     #16
+                SBC     #64
                 BVC     _specalias_L164
                 EOR     #$8000
 _specalias_L164
@@ -7837,7 +7837,7 @@ _specalias_L163
                 TCS
                 BRL     nchinit_bandx
 _specalias_L165
-                LDA     #64
+                LDA     #160
                 TAX
                 SEC
                 SBC     #1
@@ -7967,7 +7967,7 @@ _specalias_L168
                 MX      %00
                 LDA     namecache_pool
                 STA     _fcc_fpr0
-                LDA     #64
+                LDA     #160
                 ASL
                 ASL
                 ASL
@@ -8398,7 +8398,7 @@ _specalias_L178
                 LDA     _fcc_img0
                 TAX
                 SEC
-                SBC     #16
+                SBC     #64
                 BVC     _specalias_L181
                 EOR     #$8000
 _specalias_L181
@@ -8558,7 +8558,7 @@ _specalias_L186
                 LDA     _fcc_img22
                 TAX
                 SEC
-                SBC     #16
+                SBC     #64
                 BVC     _specalias_L189
                 EOR     #$8000
 _specalias_L189
@@ -9772,7 +9772,7 @@ _specalias_L223
                 LDA     _fcc_img0
                 TAX
                 SEC
-                SBC     #64
+                SBC     #160
                 BVC     _specalias_L226
                 EOR     #$8000
 _specalias_L226
@@ -9883,7 +9883,7 @@ _specalias_L228
                 INC
                 STA     _fcc_img0
                 PHA
-                LDA     #64
+                LDA     #160
                 INC
                 INC
                 STA     _fcc_tmp_b

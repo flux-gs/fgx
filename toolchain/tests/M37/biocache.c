@@ -38,6 +38,9 @@ void kc_panic(msg)   char *msg;  { stub_panic++; }
 
 /* The headers first, so the fake disk below can see struct buf.  vfs_bio.c
  * includes them too; the guards make that a no-op. */
+/* The pools this fixture was written against: both arenas are static here
+ * and share one data segment (fsparam.h, at VNODE_POOL). */
+#define NBUF 44
 #include "../../../src/kernel/vfs/fsparam.h"
 #include "../../../src/kernel/vfs/vnode.h"
 #include "../../../src/kernel/vfs/buf.h"

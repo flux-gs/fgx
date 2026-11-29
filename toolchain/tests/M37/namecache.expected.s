@@ -613,7 +613,7 @@ vntblinit_stkok        TCS
                 STA     vnode_pool
                 LDA     _fcc_fpr0+2
                 STA     vnode_pool+2
-                LDA     #10496
+                LDA     #26240
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -662,7 +662,7 @@ _namecache_L11
                 INC     _fcc_img18
                 BRA     _namecache_L10
 _namecache_L12
-                LDA     #896
+                LDA     #2240
                 PHA
                 SEP     #$20
                 MX      %10
@@ -699,11 +699,11 @@ _namecache_L12
                 STA     vnode_free_tail
                 LDA     _fcc_fpr0+2
                 STA     vnode_free_tail+2
-                LDA     #64
+                LDA     #160
                 STA     numvnodes
                 LDA     #0
                 STA     freevnodes
-                LDA     #10496
+                LDA     #26240
                 PHA
                 SEP     #$20
                 MX      %10
@@ -728,7 +728,7 @@ _namecache_L14
                 LDA     _fcc_img18
                 TAX
                 SEC
-                SBC     #64
+                SBC     #160
                 BVC     _namecache_L17
                 EOR     #$8000
 _namecache_L17
@@ -796,10 +796,10 @@ _namecache_L16
                 LDA     6+vntblinit_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 STA     _fcc_fpr0
-                LDA     #10496
+                LDA     #26240
                 TAX
                 CLC
-                ADC     #896
+                ADC     #2240
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -2279,7 +2279,7 @@ _namecache_L40
                 LDA     _fcc_img16
                 TAX
                 SEC
-                SBC     #64
+                SBC     #160
                 BVC     _namecache_L43
                 EOR     #$8000
 _namecache_L43
@@ -6446,7 +6446,7 @@ _namecache_nchbucket_stkok        TCS
                 ELSE
                 LDA     6+_namecache_nchbucket_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                LDX     #15
+                LDX     #63
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
@@ -7348,7 +7348,7 @@ _namecache_L154
                 LDA     _fcc_img20
                 TAX
                 SEC
-                SBC     #16
+                SBC     #64
                 BVC     _namecache_L157
                 EOR     #$8000
 _namecache_L157
@@ -7438,7 +7438,7 @@ _namecache_L156
                 TCS
                 BRL     nchinit_bandx
 _namecache_L158
-                LDA     #64
+                LDA     #160
                 TAX
                 SEC
                 SBC     #1
@@ -7568,7 +7568,7 @@ _namecache_L161
                 MX      %00
                 LDA     namecache_pool
                 STA     _fcc_fpr0
-                LDA     #64
+                LDA     #160
                 ASL
                 ASL
                 ASL
@@ -7999,7 +7999,7 @@ _namecache_L171
                 LDA     _fcc_img0
                 TAX
                 SEC
-                SBC     #16
+                SBC     #64
                 BVC     _namecache_L174
                 EOR     #$8000
 _namecache_L174
@@ -8159,7 +8159,7 @@ _namecache_L179
                 LDA     _fcc_img22
                 TAX
                 SEC
-                SBC     #16
+                SBC     #64
                 BVC     _namecache_L182
                 EOR     #$8000
 _namecache_L182
@@ -9529,7 +9529,7 @@ _namecache_L218
                 LDA     _fcc_img0
                 TAX
                 SEC
-                SBC     #16
+                SBC     #64
                 BVC     _namecache_L221
                 EOR     #$8000
 _namecache_L221
@@ -9583,7 +9583,7 @@ _namecache_L225
                 INC
                 STA     _fcc_img1
                 PHA
-                LDA     #64
+                LDA     #160
                 INC
                 INC
                 STA     _fcc_tmp_b
@@ -9732,7 +9732,7 @@ _namecache_L231
                 INC
                 STA     _fcc_img0
                 PHA
-                LDA     #64
+                LDA     #160
                 INC
                 INC
                 STA     _fcc_tmp_b
@@ -9985,7 +9985,7 @@ _namecache_L239
                 FGX2_FARCALL _namecache_reset
                 FGX2_FARCALL _namecache_lrulen
                 TAX
-                CMP     #64
+                CMP     #160
                 BEQ     _namecache_L240
                 LDA     #55
                 TAY
@@ -11858,7 +11858,7 @@ _namecache_L288
                 LDA     _fcc_img16
                 TAX
                 SEC
-                SBC     #64
+                SBC     #160
                 BVC     _namecache_L291
                 EOR     #$8000
 _namecache_L291
@@ -11986,7 +11986,7 @@ _namecache_L289
 _namecache_L290
                 FGX2_FARCALL _namecache_hashed
                 TAX
-                CMP     #64
+                CMP     #160
                 BEQ     _namecache_L292
                 LDA     #91
                 TAY
@@ -11998,7 +11998,7 @@ _namecache_L290
 _namecache_L292
                 FGX2_FARCALL _namecache_lrulen
                 TAX
-                CMP     #64
+                CMP     #160
                 BEQ     _namecache_L293
                 LDA     #92
                 TAY
@@ -12334,7 +12334,7 @@ _namecache_L295
 _namecache_L296
                 FGX2_FARCALL _namecache_hashed
                 TAX
-                CMP     #64
+                CMP     #160
                 BEQ     _namecache_L297
                 LDA     #96
                 TAY
@@ -12346,7 +12346,7 @@ _namecache_L296
 _namecache_L297
                 FGX2_FARCALL _namecache_lrulen
                 TAX
-                CMP     #64
+                CMP     #160
                 BEQ     _namecache_L298
                 LDA     #97
                 TAY
@@ -12785,7 +12785,7 @@ _namecache_L304
 _namecache_L305
                 FGX2_FARCALL _namecache_lrulen
                 TAX
-                CMP     #64
+                CMP     #160
                 BEQ     _namecache_L306
                 LDA     #106
                 TAY

@@ -126,7 +126,7 @@ nd_pool         DS      4
 nd_bufs         DS      4
 vnode_next_id   DS      4
 namecache_pool  DS      4
-nchashtbl       DS      128
+nchashtbl       DS      512
 nchhead         DS      4
 nchtail         DS      4
 nchstats        DS      32

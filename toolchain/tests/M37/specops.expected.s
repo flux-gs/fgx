@@ -16633,7 +16633,7 @@ _specops_nchbucket_stkok        TCS
                 ELSE
                 LDA     6+_specops_nchbucket_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                LDX     #15
+                LDX     #63
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
@@ -17535,7 +17535,7 @@ _specops_L389
                 LDA     _fcc_img20
                 TAX
                 SEC
-                SBC     #16
+                SBC     #64
                 BVC     _specops_L392
                 EOR     #$8000
 _specops_L392
@@ -18186,7 +18186,7 @@ _specops_L406
                 LDA     _fcc_img0
                 TAX
                 SEC
-                SBC     #16
+                SBC     #64
                 BVC     _specops_L409
                 EOR     #$8000
 _specops_L409
@@ -18346,7 +18346,7 @@ _specops_L414
                 LDA     _fcc_img22
                 TAX
                 SEC
-                SBC     #16
+                SBC     #64
                 BVC     _specops_L417
                 EOR     #$8000
 _specops_L417
