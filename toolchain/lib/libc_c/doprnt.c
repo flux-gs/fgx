@@ -21,6 +21,8 @@
  *   hex by mask and shift, decimal by a loop that leaves the last digit
  *   undivided.  A decimal value that fits in 16 bits finishes in u_int,
  *   where the division is the machine's word, not a 32-bit routine.
+ *   Each decimal digit costs one division, not a division and a modulus:
+ *   it is the value less ten times the quotient, by two shifts and an add.
  * - %s's memchr is <string.h>'s: upstream's block-scope `char *memchr()'
  *   hid the prototype, and prec, an int, went where a size_t is read.
  * - `*buf = '\0'', where upstream assigns NULL, which is a pointer here.
@@ -96,6 +98,8 @@ _doprnt(fmt0, argp, fp)
 	register char *t;	/* buffer pointer */
 	u_long _ulong;		/* integer arguments %[diouxX] */
 	u_int _uint;		/* FGX: _ulong once it fits in 16 bits */
+	u_long _lq;		/* FGX: a decimal quotient, 32 bits */
+	u_int _iq;		/* FGX: and 16 */
 	unsigned _quad[4];	/* FGX: %q[diouxX] */
 	int base;		/* base for [diouxX] conversion */
 	int dprec;		/* decimal precision in [diouxX] */
@@ -384,17 +388,23 @@ number:			if ((dprec = prec) >= 0)
 					} while (_ulong);
 					break;
 				case 10:
+					/* One division a digit: the digit is
+					 * what ten times the quotient leaves. */
 					while (_ulong > 0xffff) {
-						*--t = digs[_ulong % 10];
-						_ulong /= 10;
+						_lq = _ulong / 10;
+						*--t = tochar((int)(_ulong -
+						    ((_lq << 3) + (_lq << 1))));
+						_ulong = _lq;
 					}
 					/* many numbers are 1 digit */
 					_uint = _ulong;
 					while (_uint >= 10) {
-						*--t = digs[_uint % 10];
-						_uint /= 10;
+						_iq = _uint / 10;
+						*--t = tochar(_uint -
+						    ((_iq << 3) + (_iq << 1)));
+						_uint = _iq;
 					}
-					*--t = digs[_uint];
+					*--t = tochar(_uint);
 					break;
 				default:
 					do {
