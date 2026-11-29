@@ -1044,11 +1044,21 @@ _Sys_Alarm      ENT
                 SEC
                 SBC     _shTmp1                     ; s*60
 
-                ; Store 32-bit (high word = 0 since max 15300 fits in 16-bit).
-                STA     _kAlarmTicks,Y
+                ; Store 32-bit (high word = 0: 15300 and a lag of at most
+                ; $7FFF fit in 16 bits).  The lag goes on because the next scan
+                ; takes it off every counter; alarm(0) stores a plain zero.
+                PHP
+                SEI                                 ; lag, counter and due as one
+                CMP     #0
+                BEQ     @sa_store
+                CLC
+                ADC     _kAlarmLag
+@sa_store       STA     _kAlarmTicks,Y
                 LDA     #0
                 STA     _kAlarmTicks+2,Y
-                INC     _kAlarmArmed                ; the heartbeat has a counter to scan
+                INC     _kAlarmArmed                ; the heartbeat has a counter to count
+                STZ     _kAlarmDue                  ; and scans at the next tick
+                PLP
                 ; AND CLEAR ANY setitimer(2) INTERVAL, because that is what
                 ; alarm(3) is upstream: `timerclear(&itp->it_interval)' followed
                 ; by setitimer with the seconds in it_value
@@ -1789,14 +1799,19 @@ _Sig_ResetOnExec ENT
                 RTS
 
 ;------------------------------------------------------------------------------
-; _Sys_AlarmTickAll - decrement every task's alarm counter by 1.  Called
-; from the heartbeat task once per VBL tick (60 Hz).  When a counter
-; reaches 0 (and was non-zero), OR the SIGALRM bit into that task's
-; TCB_PendingSig so the next syscall exit will deliver.
+; _Sys_AlarmTickAll - take the ticks counted since the last scan off every
+; running alarm counter, and record the ones that reach zero.
 ;
-; Iterates every task slot, and skips zero counters (no decrement, no
-; delivery).  The heartbeat calls it only while _kAlarmArmed says a counter
-; may be running, and each pass recounts that from what it found.
+; Called from the heartbeat when _kAlarmLag reaches _kAlarmDue, so the scan
+; runs at the tick the earliest alarm expires and not at the ticks before it.
+; 2.11BSD pays for its timers the same way: softclock looks only at the head of
+; a callout list sorted by time (sys/kern_clock.c), and schedcpu visits every
+; process's p_realtimer once a second, not once a tick (sys/kern_synch.c).
+;
+; A zero counter is not running and is passed over.  Each pass recounts
+; _kAlarmArmed and leaves _kAlarmDue at the smallest counter still running.
+; No counter is below the lag when the scan runs; one that were would be
+; treated as expired.
 ;------------------------------------------------------------------------------
 _Sys_AlarmTickAll ENT
                 MX      %00
@@ -1806,7 +1821,9 @@ _Sys_AlarmTickAll ENT
                 REP     #$30
                 MX      %00
                 STZ     _kAlarmArmed                ; recounted below
-                LDY     #0                          ; Y = task idx (0..15)
+                LDA     #$7FFF
+                STA     _satMin                     ; smallest counter still running
+                LDY     #0                          ; Y = task idx
 @sat_loop       TYA
                 ASL
                 ASL                                 ; Y*4 = tick-slot offset
@@ -1814,40 +1831,26 @@ _Sys_AlarmTickAll ENT
                 LDA     _kAlarmTicks,X
                 ORA     _kAlarmTicks+2,X
                 BEQ     @sat_skip
-                INC     _kAlarmArmed                ; running, or reloaded below: scan again
-                ; Decrement 32-bit counter.
+                ; counter -= lag, 32-bit
                 LDA     _kAlarmTicks,X
-                BNE     @sat_loDec
-                ; Lo word is 0; borrow from hi.
+                SEC
+                SBC     _kAlarmLag
+                STA     _kAlarmTicks,X
                 LDA     _kAlarmTicks+2,X
-                DEC
+                SBC     #0
                 STA     _kAlarmTicks+2,X
-                LDA     #$FFFF
-                STA     _kAlarmTicks,X
-                BRA     @sat_chkZero
-@sat_loDec      DEC
-                STA     _kAlarmTicks,X
-@sat_chkZero    ; Did we hit zero?
-                LDA     _kAlarmTicks,X
-                ORA     _kAlarmTicks+2,X
-                BNE     @sat_skip
-                ; RECORD the expiry; do not post the signal here (#152).
+                BCC     @sat_fire                   ; below zero: expired
+                ORA     _kAlarmTicks,X
+                BNE     @sat_live
+@sat_fire       ; RECORD the expiry; do not post the signal here (#152).
                 ;
-                ; This used to OR the SIGALRM bit straight into TCB_PendingSig
-                ; and stop, which is only half of what posting a signal means:
-                ; the kill(2) path also WAKES a TASK_BLOCKED target so its
-                ; interruptible _sleep re-checks and can bail.  Without the wake
-                ; a task blocked on a channel with no other waker slept through
-                ; its own alarm forever -- and the timeout case is precisely the
-                ; one where no other waker fires.
-                ;
-                ; It cannot post-and-wake here instead: WE ARE IN THE HEARTBEAT
-                ; INTERRUPT (toolbox.s), and _Kill_PostOne walks the scheduler
-                ; table that a syscall may be part-way through.  So record the
-                ; expiry and let swtch deliver it in scheduler context.
-                ;
-                ; The live-slot test moved to _Sig_AlarmDeliver with the rest of
-                ; the decision; all this arm needs is the index.
+                ; Posting a signal also WAKES a TASK_BLOCKED target so its
+                ; interruptible _sleep re-checks and can bail, and that cannot
+                ; be done here: WE ARE IN THE HEARTBEAT INTERRUPT (toolbox.s),
+                ; and _Kill_PostOne walks the scheduler table that a syscall
+                ; may be part-way through.  So record the expiry and let swtch
+                ; deliver it in scheduler context (_Sig_AlarmDeliver, which
+                ; also holds the live-slot test).
                 SEP     #$20
                 MX      %10
                 LDA     #1
@@ -1857,16 +1860,14 @@ _Sys_AlarmTickAll ENT
                 MX      %00
                 ; RE-ARM from the interval (setitimer(2), ITIMER_REAL).  Copied
                 ; UNCONDITIONALLY, as upstream copies it -- a zero reload leaves
-                ; the counter zero and the timer stays the one-shot alarm(2) is,
-                ; so there is nothing here to branch on:
+                ; the counter zero and the timer stays the one-shot alarm(2) is:
                 ;     p->p_realtimer.it_value = p->p_realtimer.it_interval;
                 ;               -- vendor/2.11BSD/usr/sys/sys/kern_synch.c:50
                 ;
                 ; X holds idx*4 (SEP #$20 narrowed the ACCUMULATOR only, and
                 ; nothing in this arm touches X); the reload is indexed idx*2,
                 ; so it is X halved and then doubled back.  Y is the loop
-                ; counter and is left alone.  The expiry recorded just above is
-                ; delivered once whatever is reloaded here.
+                ; counter and is left alone.
                 TXA
                 LSR                                 ; idx*2
                 TAX
@@ -1878,13 +1879,25 @@ _Sys_AlarmTickAll ENT
                 PLA
                 STA     _kAlarmTicks,X
                 STZ     _kAlarmTicks+2,X            ; reload is 16-bit; hi = 0
+                BEQ     @sat_skip                   ; a one-shot: stopped
+@sat_live       INC     _kAlarmArmed
+                LDA     _kAlarmTicks+2,X
+                BNE     @sat_skip                   ; past the 16-bit due
+                LDA     _kAlarmTicks,X
+                CMP     _satMin
+                BCS     @sat_skip
+                STA     _satMin
 @sat_skip       INY
                 CPY     #TASK_MAX_SLOTS
                 BCC     @sat_loop
+                STZ     _kAlarmLag
+                LDA     _satMin
+                STA     _kAlarmDue
                 PLY
                 PLX
                 PLP
                 RTS
+_satMin         DS      2
 
 ;------------------------------------------------------------------------------
 ; _Sig_AlarmDeliver - deliver the alarm expiries the heartbeat recorded.

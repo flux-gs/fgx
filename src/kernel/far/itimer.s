@@ -7,7 +7,7 @@
 ;
 ; THE TIMER ITSELF IS THE ONE alarm(2) ALREADY HAD.  `_kAlarmTicks'
 ; (include/memmap.s) is a per-task 32-bit tick countdown that the heartbeat
-; decrements at 60 Hz, and `_kAlarmReload' (src/kernel/signal.s) is the 16-bit
+; runs down at 60 Hz, and `_kAlarmReload' (src/kernel/signal.s) is the 16-bit
 ; per-task reload this call adds.  When the counter reaches zero
 ; `_Sys_AlarmTickAll' copies the reload into it UNCONDITIONALLY, which is
 ; upstream's own rule and the whole of its ITIMER_REAL engine:
@@ -38,6 +38,7 @@ _itvSlot4       DS      2               ; (pid-1)*4, the counter's index
 _itvSlot2       DS      2               ; (pid-1)*2, the reload's index
 _itvOldLo       DS      2               ; the counter as found, for the return
 _itvOldHi       DS      2
+_itvLag         DS      2               ; `_kAlarmLag' as this call found it
 _itvTickLo      DS      2               ; seconds*60, 32-bit
 _itvTickHi      DS      2
 _itvT0          DS      2               ; the multiplier's own scratch
@@ -86,12 +87,12 @@ _Sys_SetITimerFar ENT
                 CMP     #ITIMER_MAX_INTERVAL+1
                 BCC     @sit_intOK
                 LDA     #EINVAL
-                BRA     @sit_fail
+                BRL     @sit_fail
 @sit_intOK      LDA     _curTask
                 AND     #$00FF
                 BNE     @sit_haveTask
                 LDA     #ESRCH                  ; the kernel's own page reads 0
-                BRA     @sit_fail
+                BRL     @sit_fail
 @sit_haveTask   DEC
                 ASL
                 ASL                             ; (pid-1)*4
@@ -100,11 +101,30 @@ _Sys_SetITimerFar ENT
                 STA     _itvSlot2
 
                 ; THE OLD REMAINDER FIRST, before either store overwrites it.
+                ; The heartbeat scans the counters only when the earliest is
+                ; due and counts the ticks between in `_kAlarmLag', so a
+                ; running counter reads high by the lag: taken off what is
+                ; read here, added to what is stored below, with the heartbeat
+                ; held off across both.
+                PHP
+                SEI
+_cfp907         LDAL    _kAlarmLag
+                STA     _itvLag
                 LDX     _itvSlot4
 _cfp901         LDAL    _kAlarmTicks,X
                 STA     _itvOldLo
 _cfp902         LDAL    _kAlarmTicks+2,X
                 STA     _itvOldHi
+                ORA     _itvOldLo
+                BEQ     @sit_oldDone            ; not running
+                SEC
+                LDA     _itvOldLo
+                SBC     _itvLag
+                STA     _itvOldLo
+                LDA     _itvOldHi
+                SBC     #0
+                STA     _itvOldHi
+@sit_oldDone
 
                 ; The reload, 16-bit ticks.  Written BEFORE the counter so that
                 ; a zero it_value cannot be re-armed by a reload landing after
@@ -120,11 +140,24 @@ _cfp903         STAL    _kAlarmReload,X
                 JSR     _Itv_Ticks32
                 LDX     _itvSlot4
                 LDA     _itvTickLo
+                ORA     _itvTickHi
+                BEQ     @sit_put                ; zero stops the timer
+                CLC
+                LDA     _itvTickLo
+                ADC     _itvLag
+                STA     _itvTickLo
+                LDA     _itvTickHi
+                ADC     #0
+                STA     _itvTickHi
+@sit_put        LDA     _itvTickLo
 _cfp904         STAL    _kAlarmTicks,X
                 LDA     _itvTickHi
 _cfp905         STAL    _kAlarmTicks+2,X
-                LDA     #1                      ; the heartbeat has a counter to scan
+                LDA     #1                      ; the heartbeat has a counter to count
 _cfp906         STAL    _kAlarmArmed
+                LDA     #0                      ; and scans at the next tick
+_cfp908         STAL    _kAlarmDue
+                PLP
 
                 LDA     _itvOldLo
                 LDY     _itvOldHi

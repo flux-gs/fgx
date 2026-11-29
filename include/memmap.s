@@ -935,11 +935,18 @@ KMem_AlarmReload_canary DS      1
 ;------------------------------------------------------------------------------
 _kAlarmFired            DS      32          ; NPROC (32) x 1 byte
 _kAlarmFiredAny         DS      2           ; 0 = nothing expired since last scan
-; _kAlarmArmed is the gate on the scan itself: nonzero while some task may hold
-; a running alarm.  alarm(2) and setitimer(2) raise it when they store a
-; counter; each scan recounts it from the counters it found running, so it
-; falls back to zero one tick after the last of them stops.
+; _kAlarmArmed is the gate on the heartbeat's alarm work: nonzero while some
+; task may hold a running alarm.  alarm(2) and setitimer(2) raise it when they
+; store a counter; each scan recounts it from the counters it found running.
+;
+; While it is raised the heartbeat counts ticks in _kAlarmLag and scans only
+; when the count reaches _kAlarmDue, the smallest running counter the last scan
+; saw (at most $7FFF).  A counter therefore reads high by _kAlarmLag between
+; scans: whoever stores one adds the lag, whoever reads one takes it off, and
+; a store clears _kAlarmDue so the next tick scans and counts the newcomer.
 _kAlarmArmed            DS      2
+_kAlarmLag              DS      2
+_kAlarmDue              DS      2
 
 ;------------------------------------------------------------------------------
 ; FST FOP table pointer — 3 bytes (lo, mid, bank).  Lives in bank-$02 static
