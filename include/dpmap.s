@@ -310,7 +310,7 @@ _kTtyRdPtr      DS      2                   ; $B6 tty entry ptr for the ACTIVE
                                             ;     key-wait helpers save it on the
                                             ;     per-task stack — pty P1b.
                                             ;     Reclaims legacy _pnBestTCB.)
-_pnScan         DS      2                   ; $B8 pick_next: round-robin scan cursor
+_pnBest         DS      2                   ; $B8 pick_next: TCB offset of the choice so far
 _shTmp0         DS      2                   ; $BA
 _shTmp1         DS      2                   ; $BC
 _shTmp2         DS      2                   ; $BE

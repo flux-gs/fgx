@@ -8,10 +8,10 @@
 ; The BSD counterparts are sleep/wakeup/swtch in vendor/2.11BSD/usr/sys/sys/
 ; kern_synch.c.  docs/scheduler.md describes the whole model.
 ;
-;   pick_next   Two passes over the TCB table: pass 1 finds the lowest
-;               TCB_Priority among READY tasks, pass 2 round-robins among the
-;               tasks at that priority starting after _schedLastSlot.  Both
-;               skip a task whose parked user stack cannot come back now.
+;   pick_next   One pass over the TCB table, starting after _schedLastSlot:
+;               the first READY task at the lowest TCB_Priority wins, so
+;               tasks at one priority take turns.  A task whose parked user
+;               stack cannot come back now is skipped.
 ;   swtch       Save the outgoing task's kernel SP and resume carryover, run on
 ;               the switch stack (FGX_STK_SWITCH), pick, restore the chosen
 ;               task's user stack, kernel image and carryover, and RTS into its
@@ -25,97 +25,84 @@
 ;=============================================================================
 ; pick_next - choose the highest-priority READY task.
 ;
-; Scans all TASK_MAX_SLOTS TCBs.  "Highest priority" = lowest TCB_Priority
-; value (PRIO_REALTIME=0 .. PRIO_IDLE=7).  Ties round-robin, starting after
-; _schedLastSlot.
+; "Highest priority" = lowest TCB_Priority value (PRIO_REALTIME=0 ..
+; PRIO_IDLE=7).  Ties round-robin: the scan starts at the slot after
+; _schedLastSlot and wraps, and only a strictly better priority replaces the
+; choice, so among equals the first one met wins.  A busy task that yields
+; therefore does not immediately win again, and a foreground command is not
+; starved by a background job in a lower slot.
+;
+; It is one pass, as 2.11BSD's swtch makes one pass over its run queue
+; (sys/kern_synch.c: "search for highest-priority runnable process",
+; `p->p_pri < n').
+;
+; A task whose bytes are parked and cannot be brought back right now --
+; somebody pinned is sitting on its addresses -- is not a candidate
+; (Uimg_CanRun).  It is asked only of a task that would otherwise replace the
+; choice.
 ;
 ; Out: C=1 + X = TCB byte offset (within the kernel bank) of the chosen task.
 ;      C=0 if no task is READY.
-; Caller MX %00.  Clobbers A, X, Y, _pnBestPri.  Runs DBR=kernel-bank.
+; Caller MX %00.  Clobbers A, X, Y, _pnBestPri, _pnBest.  Runs DBR=kernel-bank.
 ;=============================================================================
 pick_next       MX      %00
                 REP     #$30
                 MX      %00
-                ; ---- Pass 1: find the best (lowest) priority among READY tasks.
                 LDA     #$FFFF
                 STA     _pnBestPri
-                LDX     #FGX_TASK_TBL_OFF
-                LDY     #0                      ; slot counter 0..TASK_MAX_SLOTS-1
-@pn_p1          LDA:    TCB_Status,X
-                CMP     #TASK_READY
-                BNE     @pn_p1n
-                ; A task whose bytes are parked and cannot be brought back
-                ; right now -- somebody pinned is sitting on its addresses --
-                ; is not a candidate.  It must be excluded HERE as well as in
-                ; pass 2 -- otherwise it can win _pnBestPri, pass 2 then finds
-                ; nobody at that priority, and pick_next returns "nothing
-                ; READY" while a runnable lower-priority task sits there.
-                ; (B3 scope 4.2b: the borrower case forces this predicate
-                ; whatever the trigger, so refusing it bought nothing.)
-                JSR     Uimg_CanRun             ; preserves X and Y
-                BCC     @pn_p1n
-                LDA:    TCB_Priority,X
-                AND     #$00FF
-                CMP     _pnBestPri              ; strictly lower than best?
-                BCS     @pn_p1n
-                STA     _pnBestPri
-@pn_p1n         TXA
-                CLC
-                ADC     #TCB_SIZE
-                TAX
-                INY
-                CPY     #TASK_MAX_SLOTS
-                BCC     @pn_p1
-                LDA     _pnBestPri
-                CMP     #$FFFF
-                BEQ     @pn_none                ; no READY task
-
-                ; ---- Pass 2: round-robin among READY tasks at _pnBestPri,
-                ; starting just AFTER _schedLastSlot.  This is the fairness fix:
-                ; a busy task that yields no longer immediately re-wins (it was
-                ; always lowest-slot before), so a foreground command is not
-                ; starved by a lower-slot background job that spins.
-                LDA     _schedLastSlot
-                INC
+                LDA     _schedLastSlot          ; X = the slot after the last
+                INC                             ;   one scheduled, wrapped
                 CMP     #TASK_MAX_SLOTS
-                BCC     @pn_startOK
+                BCC     @pn_start
                 LDA     #0
-@pn_startOK     STA     _pnScan                 ; first slot index to examine
-                LDY     #0                      ; iteration count
-@pn_p2          ; X = $0800 + _pnScan*64
-                LDA     _pnScan
+@pn_start       ASL
                 ASL
                 ASL
                 ASL
                 ASL
-                ASL
-                ASL
+                ASL                             ; slot * TCB_SIZE
                 CLC
                 ADC     #FGX_TASK_TBL_OFF
                 TAX
-                LDA:    TCB_Status,X
+                LDY     #TASK_MAX_SLOTS
+@pn_loop        LDA:    TCB_Status,X
                 CMP     #TASK_READY
-                BNE     @pn_p2n
+                BNE     @pn_next
                 LDA:    TCB_Priority,X
                 AND     #$00FF
-                CMP     _pnBestPri
-                BNE     @pn_p2n
-                JSR     Uimg_CanRun             ; same test as pass 1
-                BCC     @pn_p2n
-                ; Found the round-robin winner at the best priority.
-                LDA     _pnScan
+                CMP     _pnBestPri              ; strictly lower than best?
+                BCS     @pn_next
+                JSR     Uimg_CanRun             ; preserves X and Y
+                BCC     @pn_next
+                LDA:    TCB_Priority,X
+                AND     #$00FF
+                STA     _pnBestPri
+                STX     _pnBest
+@pn_next        TXA
+                CLC
+                ADC     #TCB_SIZE
+                CMP     #FGX_TASK_TBL_OFF+{TASK_MAX_SLOTS*TCB_SIZE}
+                BCC     @pn_inTbl
+                LDA     #FGX_TASK_TBL_OFF       ; wrap to slot 0
+@pn_inTbl       TAX
+                DEY
+                BNE     @pn_loop
+                LDA     _pnBestPri
+                CMP     #$FFFF
+                BEQ     @pn_none                ; no READY task
+                LDA     _pnBest
+                TAX                             ; X = chosen TCB offset
+                SEC
+                SBC     #FGX_TASK_TBL_OFF
+                LSR
+                LSR
+                LSR
+                LSR
+                LSR
+                LSR                             ; its slot
                 STA     _schedLastSlot          ; advance the cursor
                 SEC
-                RTS                             ; X = chosen TCB offset
-@pn_p2n         LDA     _pnScan
-                INC
-                CMP     #TASK_MAX_SLOTS
-                BCC     @pn_p2nok
-                LDA     #0
-@pn_p2nok       STA     _pnScan
-                INY
-                CPY     #TASK_MAX_SLOTS
-                BCC     @pn_p2
+                RTS
 @pn_none        CLC
                 RTS
 
