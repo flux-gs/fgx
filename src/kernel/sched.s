@@ -683,6 +683,14 @@ _Slp_Block
                 TAY
                 LDA     _slpChan
                 STA     [_schedTblPtr],Y
+                ; ...and in _slpChanOf, the copy _wakeup scans
+                LDA     _curTask
+                AND     #$00FF
+                DEC
+                ASL
+                TAY
+                LDA     _slpChan
+                STA    |_slpChanOf,Y
                 ; TCB_Status[_curTask] = TASK_BLOCKED  (X = its TCB, from above)
                 LDA     #TASK_BLOCKED
                 STA:    TCB_Status,X
@@ -780,16 +788,44 @@ _slpNoTaskMsg   ASC     'PANIC tsleep: no task for pid ',$00
 ;
 ; PLP RESTORES, it does not enable: a caller already holding SEI (swtch, and
 ; every ISR that will reach here at T6) gets SEI back.
+;
+; THE SCAN IS OVER _slpChanOf, one word a task: the channel it last slept on,
+; written by _Slp_Block, the only place a task blocks.  2.11BSD's wakeup walks
+; the one hash chain the channel names (sys/kern_synch.c, `slpque[HASH(chan)]')
+; and not the process table; this is that for a table of TASK_MAX_SLOTS, where
+; a compare against a packed array costs less than a hash.  The table is a
+; hint and the sched entry is the truth: a task woken some other way -- its
+; deadline, a signal, select's wake -- leaves its word behind, so a match is
+; confirmed against TCB_Status and SE_WaitChan before anything is changed, and
+; the word is cleared either way.  A word can be stale; it cannot be missing.
 ;=============================================================================
 _wakeup         ENT
                 MX      %00
                 PHP
                 SEI
                 STA     _wkChan
-                LDX     #FGX_TASK_TBL_OFF
-@wk_loop        LDA:    TCB_Status,X
+                LDX     #{TASK_MAX_SLOTS-1}*2
+@wk_loop        CMP    |_slpChanOf,X            ; A = chan across the scan
+                BEQ     @wk_hit
+@wk_next        DEX
+                DEX
+                BPL     @wk_loop
+                PLP                             ; see the header: restores, and
+                RTS                             ;   does not enable
+@wk_hit         STZ    |_slpChanOf,X            ; used up, or stale
+                PHX
+                TXA
+                ASL
+                ASL
+                ASL
+                ASL
+                ASL                             ; (pid-1) * TCB_SIZE
+                CLC
+                ADC     #FGX_TASK_TBL_OFF
+                TAX                             ; X = its TCB
+                LDA:    TCB_Status,X
                 CMP     #TASK_BLOCKED
-                BNE     @wk_next
+                BNE     @wk_stale
                 ; seoff+SE_WaitChan -> Y ; compare SE_WaitChan to chan
                 TXA
                 SEC
@@ -800,19 +836,14 @@ _wakeup         ENT
                 TAY
                 LDA     [_schedTblPtr],Y
                 CMP     _wkChan
-                BNE     @wk_next
+                BNE     @wk_stale
                 LDA     #0
                 STA     [_schedTblPtr],Y        ; SE_WaitChan = 0 (no longer waiting)
                 LDA     #TASK_READY
                 STA:    TCB_Status,X
-@wk_next        TXA
-                CLC
-                ADC     #TCB_SIZE
-                TAX
-                CPX     #FGX_TASK_TBL_OFF+{TASK_MAX_SLOTS*TCB_SIZE}
-                BCC     @wk_loop
-                PLP                             ; see the header: restores, and
-                RTS                             ;   does not enable
+@wk_stale       PLX
+                LDA     _wkChan
+                BRA     @wk_next
 
 ;=============================================================================
 ; _Lbolt_Wake - BSD's `wakeup((caddr_t)&lbolt)'.  apple/fgx#108 T3.
@@ -1469,6 +1500,8 @@ _KcDp_Rest      ENT
 @kdr_out        RTS
 _slpChan        DS      2                       ; _sleep wait channel stash
 _wkChan         DS      2                       ; _wakeup target channel
+_slpChanOf      DS      TASK_MAX_SLOTS*2        ; by pid-1: the channel each task
+                                                ; last slept on (_wakeup's scan)
 _twSeoff        DS      2                       ; _Timer_WakeExpired seoff scratch
 _nTimerSleepers DS      2                       ; count of tasks in nanosleep (gates the
                                                 ; per-swtch timer scan; init 0 in
