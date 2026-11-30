@@ -488,6 +488,7 @@
   "pf_long": 42,
   "pfdigits": 42,
   "pfsign": 42,
+  "pfpad": 42,
   "pfvar": 42,
   "pidx_char": 66,
   "pidx_mutidx": 7,

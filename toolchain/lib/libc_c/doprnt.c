@@ -26,6 +26,14 @@
  * - %s's memchr is <string.h>'s: upstream's block-scope `char *memchr()'
  *   hid the prototype, and prec, an int, went where a size_t is read.
  * - `*buf = '\0'', where upstream assigns NULL, which is a pointer here.
+ * - A run of ordinary characters is found first and copied at once, and
+ *   padding is one memset, when the buffer has the room and is not line
+ *   buffered: 4.4BSD's shape (netbsd-0-9 vfprintf.c scans to the `%' and
+ *   PRINTs the run, and PADs from a block of blanks).  Its is_digit reads
+ *   a width or precision in place of isascii and isdigit.
+ * - The cases a format uses most (s, d, a width, -, a precision, l, u, c)
+ *   stand first in the switch.  The compiler tests the cases in the order
+ *   they are written.
  */
 /* 11-bit exponent (VAX G floating point) is 308 decimal digits */
 #define	MAXEXP		308
@@ -44,10 +52,30 @@
 	    (basetype)va_arg(argp, int)
 
 #define	todigit(c)	((c) - '0')
+#define	is_digit(c)	((unsigned)todigit(c) <= 9)
 #define	tochar(n)	((n) + '0')
 
-/* have to deal with the negative buffer count kludge */
-#define	NEGATIVE_COUNT_KLUDGE
+/* FGX: n bytes from t, and n copies of one byte, in one move when the buffer
+ * has the room and is not line buffered; through putc when not. */
+#define	ROOM()		(fp->_cnt - n >= 0 && (fp->_flag & _IOLBF) == 0)
+#define	PRINT() \
+	if (ROOM()) { \
+		fp->_cnt -= n; \
+		bcopy(t, (char *)fp->_ptr, n); \
+		fp->_ptr += n; \
+	} else \
+		while (--n >= 0) \
+			PUTC(*t++)
+#define	PAD(howmany, with) \
+	if ((n = (howmany)) > 0) { \
+		if (ROOM()) { \
+			fp->_cnt -= n; \
+			memset((char *)fp->_ptr, with, n); \
+			fp->_ptr += n; \
+		} else \
+			while (--n >= 0) \
+				PUTC(with); \
+	}
 
 #define	LONGINT		0x01		/* long integer */
 #define	LONGDBL		0x02		/* long double; unimplemented */
@@ -125,23 +153,12 @@ _doprnt(fmt0, argp, fp)
 	fmt = fmt0;
 	digs = "0123456789abcdef";
 	for (cnt = 0;; ++fmt) {
-		n = fp->_cnt;
-		for (t = (char *)fp->_ptr; (ch = *fmt) && ch != '%';
-		     ++cnt, ++fmt)
-			if (--n < 0
-#ifdef NEGATIVE_COUNT_KLUDGE
-			    && (!(fp->_flag & _IOLBF) || -n >= fp->_bufsiz)
-#endif
-			    || ch == '\n' && fp->_flag & _IOLBF) {
-				fp->_cnt = n;
-				fp->_ptr = t;
-				(void) _flsbuf((u_char)ch, fp);
-				n = fp->_cnt;
-				t = (char *)fp->_ptr;
-			} else
-				*t++ = ch;
-		fp->_cnt = n;
-		fp->_ptr = t;
+		for (t = (char *)fmt; (ch = *fmt) && ch != '%'; ++fmt)
+			/* void */;
+		if ((n = (char *)fmt - t) != 0) {
+			cnt += n;
+			PRINT();
+		}
 		if (!ch)
 			return (cnt);
 
@@ -150,80 +167,25 @@ _doprnt(fmt0, argp, fp)
 		sign = '\0';
 
 rflag:		switch (*++fmt) {
-		case ' ':
-			/*
-			 * ``If the space and + flags both appear, the space
-			 * flag will be ignored.''
-			 *	-- ANSI X3J11
-			 */
-			if (!sign)
-				sign = ' ';
-			goto rflag;
-		case '#':
-			flags |= ALT;
-			goto rflag;
-		case '*':
-			/*
-			 * ``A negative field width argument is taken as a
-			 * - flag followed by a  positive field width.''
-			 *	-- ANSI X3J11
-			 * They don't exclude field widths read from args.
-			 */
-			if ((width = va_arg(argp, int)) >= 0)
-				goto rflag;
-			width = -width;
-			/* FALLTHROUGH */
-		case '-':
-			flags |= LADJUST;
-			goto rflag;
-		case '+':
-			sign = '+';
-			goto rflag;
-		case '.':
-			if (*++fmt == '*')
-				n = va_arg(argp, int);
-			else {
-				n = 0;
-				while (isascii(*fmt) && isdigit(*fmt))
-					n = 10 * n + todigit(*fmt++);
-				--fmt;
-			}
-			prec = n < 0 ? -1 : n;
-			goto rflag;
-		case '0':
-			/*
-			 * ``Note that 0 is taken as a flag, not as the
-			 * beginning of a field width.''
-			 *	-- ANSI X3J11
-			 */
-			flags |= ZEROPAD;
-			goto rflag;
-		case '1': case '2': case '3': case '4':
-		case '5': case '6': case '7': case '8': case '9':
-			n = 0;
-			do {
-				n = 10 * n + todigit(*fmt);
-			} while (isascii(*++fmt) && isdigit(*fmt));
-			width = n;
-			--fmt;
-			goto rflag;
-		case 'L':
-			flags |= LONGDBL;
-			goto rflag;
-		case 'h':
-			flags |= SHORTINT;
-			goto rflag;
-		case 'l':
-			if (flags & LONGINT)
-				flags |= QUADINT;
-			flags |= LONGINT;
-			goto rflag;
-		case 'q':
-			flags |= QUADINT;
-			goto rflag;
-		case 'c':
-			*(t = buf) = va_arg(argp, int);
-			size = 1;
+		case 's':
+			if (!(t = va_arg(argp, char *)))
+				t = "(null)";
+			if (prec >= 0) {
+				/*
+				 * can't use strlen; can only look for the
+				 * NUL in the first `prec' characters, and
+				 * strlen() will go further.
+				 */
+				char *p;
+
+				if (p = memchr(t, 0, prec)) {
+					size = p - t;
+					if (size > prec)
+						size = prec;
+				} else
+					size = prec;
+			} else
+				size = strlen(t);
 			sign = '\0';
 			goto pforw;
 		case 'D':
@@ -250,6 +212,92 @@ rflag:		switch (*++fmt) {
 			}
 			base = 10;
 			goto number;
+		case '1': case '2': case '3': case '4':
+		case '5': case '6': case '7': case '8': case '9':
+			n = 0;
+			do {
+				n = 10 * n + todigit(*fmt);
+			} while (is_digit(*++fmt));
+			width = n;
+			--fmt;
+			goto rflag;
+		case '*':
+			/*
+			 * ``A negative field width argument is taken as a
+			 * - flag followed by a  positive field width.''
+			 *	-- ANSI X3J11
+			 * They don't exclude field widths read from args.
+			 */
+			if ((width = va_arg(argp, int)) >= 0)
+				goto rflag;
+			width = -width;
+			/* FALLTHROUGH */
+		case '-':
+			flags |= LADJUST;
+			goto rflag;
+		case '.':
+			if (*++fmt == '*')
+				n = va_arg(argp, int);
+			else {
+				n = 0;
+				while (is_digit(*fmt))
+					n = 10 * n + todigit(*fmt++);
+				--fmt;
+			}
+			prec = n < 0 ? -1 : n;
+			goto rflag;
+		case 'l':
+			if (flags & LONGINT)
+				flags |= QUADINT;
+			flags |= LONGINT;
+			goto rflag;
+		case 'U':
+			flags |= LONGINT;
+			/*FALLTHROUGH*/
+		case 'u':
+			if (flags & QUADINT)
+				QARG();
+			else
+				ARG(unsigned);
+			base = 10;
+			goto nosign;
+		case 'c':
+			*(t = buf) = va_arg(argp, int);
+			size = 1;
+			sign = '\0';
+			goto pforw;
+		case ' ':
+			/*
+			 * ``If the space and + flags both appear, the space
+			 * flag will be ignored.''
+			 *	-- ANSI X3J11
+			 */
+			if (!sign)
+				sign = ' ';
+			goto rflag;
+		case '#':
+			flags |= ALT;
+			goto rflag;
+		case '+':
+			sign = '+';
+			goto rflag;
+		case '0':
+			/*
+			 * ``Note that 0 is taken as a flag, not as the
+			 * beginning of a field width.''
+			 *	-- ANSI X3J11
+			 */
+			flags |= ZEROPAD;
+			goto rflag;
+		case 'L':
+			flags |= LONGDBL;
+			goto rflag;
+		case 'h':
+			flags |= SHORTINT;
+			goto rflag;
+		case 'q':
+			flags |= QUADINT;
+			goto rflag;
 		case 'e':
 		case 'E':
 		case 'f':
@@ -303,37 +351,6 @@ rflag:		switch (*++fmt) {
 			/* NOSTRICT */
 			_ulong = (u_long)va_arg(argp, void *);
 			base = 16;
-			goto nosign;
-		case 's':
-			if (!(t = va_arg(argp, char *)))
-				t = "(null)";
-			if (prec >= 0) {
-				/*
-				 * can't use strlen; can only look for the
-				 * NUL in the first `prec' characters, and
-				 * strlen() will go further.
-				 */
-				char *p;
-
-				if (p = memchr(t, 0, prec)) {
-					size = p - t;
-					if (size > prec)
-						size = prec;
-				} else
-					size = prec;
-			} else
-				size = strlen(t);
-			sign = '\0';
-			goto pforw;
-		case 'U':
-			flags |= LONGINT;
-			/*FALLTHROUGH*/
-		case 'u':
-			if (flags & QUADINT)
-				QARG();
-			else
-				ARG(unsigned);
-			base = 10;
 			goto nosign;
 		case 'X':
 			digs = "0123456789ABCDEF";
@@ -446,9 +463,8 @@ pforw:
 			realsz = dprec > fieldsz ? dprec : fieldsz;
 
 			/* right-adjusting blank padding */
-			if ((flags & (LADJUST|ZEROPAD)) == 0 && width)
-				for (n = realsz; n < width; n++)
-					PUTC(' ');
+			if ((flags & (LADJUST|ZEROPAD)) == 0)
+				PAD(width - realsz, ' ');
 			/* prefix */
 			if (sign)
 				PUTC(sign);
@@ -458,28 +474,18 @@ pforw:
 			}
 			/* right-adjusting zero padding */
 			if ((flags & (LADJUST|ZEROPAD)) == ZEROPAD)
-				for (n = realsz; n < width; n++)
-					PUTC('0');
+				PAD(width - realsz, '0');
 			/* leading zeroes from decimal precision */
-			for (n = fieldsz; n < dprec; n++)
-				PUTC('0');
+			PAD(dprec - fieldsz, '0');
 
 			/* the string or number proper */
 			n = size;
-			if (fp->_cnt - n >= 0 && (fp->_flag & _IOLBF) == 0) {
-				fp->_cnt -= n;
-				bcopy(t, (char *)fp->_ptr, n);
-				fp->_ptr += n;
-			} else
-				while (--n >= 0)
-					PUTC(*t++);
+			PRINT();
 			/* trailing f.p. zeroes */
-			while (--fpprec >= 0)
-				PUTC('0');
+			PAD(fpprec, '0');
 			/* left-adjusting padding (always blank) */
 			if (flags & LADJUST)
-				for (n = realsz; n < width; n++)
-					PUTC(' ');
+				PAD(width - realsz, ' ');
 			/* finally, adjust cnt */
 			cnt += width > realsz ? width : realsz;
 			break;
@@ -502,7 +508,10 @@ pforw:
 #undef	ARG
 #undef	todigit
 #undef	tochar
-#undef	NEGATIVE_COUNT_KLUDGE
+#undef	is_digit
+#undef	ROOM
+#undef	PRINT
+#undef	PAD
 #undef	LONGINT
 #undef	LONGDBL
 #undef	SHORTINT
