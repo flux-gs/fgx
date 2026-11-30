@@ -27,10 +27,10 @@
  *   hid the prototype, and prec, an int, went where a size_t is read.
  * - `*buf = '\0'', where upstream assigns NULL, which is a pointer here.
  * - A run of ordinary characters is found first and copied at once, and
- *   padding is one memset, when the buffer has the room and is not line
- *   buffered: 4.4BSD's shape (netbsd-0-9 vfprintf.c scans to the `%' and
- *   PRINTs the run, and PADs from a block of blanks).  Its is_digit reads
- *   a width or precision in place of isascii and isdigit.
+ *   padding is one memset, when the buffer has the room: 4.4BSD's shape
+ *   (netbsd-0-9 vfprintf.c scans to the `%' and PRINTs the run, and PADs
+ *   from a block of blanks).  Its is_digit reads a width or precision in
+ *   place of isascii and isdigit.
  * - The cases a format uses most (s, d, a width, -, a precision, l, u, c)
  *   stand first in the switch.  The compiler tests the cases in the order
  *   they are written.
@@ -56,10 +56,14 @@
 #define	tochar(n)	((n) + '0')
 
 /* FGX: n bytes from t, and n copies of one byte, in one move when the buffer
- * has the room and is not line buffered; through putc when not. */
-#define	ROOM()		(fp->_cnt - n >= 0 && (fp->_flag & _IOLBF) == 0)
+ * has the room; through putc when not.  A line-buffered stream counts down
+ * from zero, as putc's own test has it (<stdio.h>), and takes a newline
+ * through putc, which is what writes the line out. */
+#define	ROOM() \
+	(fp->_flag & _IOLBF ? -(fp->_cnt - n) < fp->_bufsiz : fp->_cnt - n >= 0)
 #define	PRINT() \
-	if (ROOM()) { \
+	if (ROOM() && \
+	    ((fp->_flag & _IOLBF) == 0 || memchr(t, '\n', n) == 0)) { \
 		fp->_cnt -= n; \
 		bcopy(t, (char *)fp->_ptr, n); \
 		fp->_ptr += n; \
