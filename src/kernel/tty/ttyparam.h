@@ -62,34 +62,34 @@ typedef unsigned short  u_short;
 
 /* CBLOCK is the size of a clist block, must be power of 2 (param.h:73-76).
  *
- * CBSIZE COMES OUT SMALLER HERE THAN UPSTREAM, and the arithmetic is upstream's
- * unchanged: a cblock is one link plus the rest, and the link is a pointer.  On
- * the PDP-11 that is 2 bytes and CBSIZE is 30; on fcc it is 4 and CBSIZE is 28.
- * sizeof(struct cblock) stays 32 either way, which is the property every
- * CROUND mask in tty_subr.c depends on -- so the block size is what is pinned,
- * and the payload is what gives.
+ * 64 IS 4.3BSD'S, NOT 2.11BSD'S 32 (4.3BSD-Reno sys/param.h:107, `#define
+ * CBLOCK 64').  Every block is a turn of b_to_q's loop on the way in and a
+ * ndqb, a uiomove across two banks and a ndflush on the way out, so the block
+ * size sets how often a stream of output pays for those; the PDP-11 kept 32
+ * for its 8 KB clist segment, which is not a limit here.  The pool's bytes are
+ * NCLIST's business, below.
+ *
+ * CBSIZE is the block less its link, upstream's arithmetic unchanged: the link
+ * is a 4-byte pointer on fcc, so CBSIZE is 60.  sizeof(struct cblock) is
+ * CBLOCK, which is the property every CROUND mask in tty_subr.c depends on.
  */
-#define CBLOCK  32
+#define CBLOCK  64
 #define CBSIZE  (CBLOCK - sizeof(struct cblock *))      /* data chars/clist */
 #define CROUND  (CBLOCK - 1)                            /* clist rounding */
 
 /* NCLIST -- how many cblocks exist, for all lines together.
  *
- * 32 blocks is 1,024 bytes, which is the number that makes the eventual swap
- * memory-neutral: today's _ttyTable is DS 5*302 = 1,510 bytes, 1,280 of it five
- * FIXED 256-byte TTY_CanonBuf.  A shared pool of 1,024 covers the same five
- * lines and does not reserve the worst case per line.
- *
- * SIZED 2026-08-26, AND UPSTREAM'S FORMULA IS NOT THE ANSWER HERE.  2.11BSD
+ * UPSTREAM'S FORMULA IS NOT THE ANSWER HERE.  2.11BSD
  * `usr/sys/conf/param.c:54' is
  *
  *      #define NCLIST (20 + 8 * MAXUSERS)
  *      #if NCLIST > (8192 / 32)        -- 8K / sizeof (struct cblock)
  *
- * and the SAME FILE sizes NPROC as `(10 + 7 * MAXUSERS)'.  FGX's NPROC is 12,
- * which solves to MAXUSERS below one; at MAXUSERS 1 upstream would give NPROC
- * 17 and NCLIST 28, so the old 32 was already MORE generous than upstream's
- * smallest configuration, and the formula alone says do not grow.
+ * and the SAME FILE sizes NPROC as `(10 + 7 * MAXUSERS)'.  At MAXUSERS 1
+ * upstream would give NPROC 17 and NCLIST 28, which is 840 characters at its
+ * 30 a block; this pool's 32 blocks of 60 hold 1,920, so it is already MORE
+ * generous than upstream's smallest configuration, and the formula alone says
+ * do not grow.
  *
  * WHAT A MISS COSTS, AND THE FIRST WRITING OF THIS COMMENT GOT IT WRONG.  It
  * said a pool miss costs a PDP-11 a clock tick and FGX a second.  It costs both
@@ -105,8 +105,8 @@ typedef unsigned short  u_short;
  * exhaustion is rare -- and upstream sizes BELOW the sum of the watermarks on
  * purpose (GENERIC's 52 blocks are 1,456 bytes against one EXTB line's hiwat of
  * 2,000), accepting stutter under load on a machine with sixteen terminals.
- * FGX has five lines and 32 bytes a block against a bank with headroom, so the
- * trade upstream had to make is one this machine can decline.
+ * FGX has five lines against a bank with headroom, so the trade upstream had
+ * to make is one this machine can decline.
  *
  * WHAT IS GENUINELY FGX'S IS THE TAIL, not the second, AND IT IS NARROWER THAN
  * IT SOUNDS.  2.11BSD writes `++runrun' beside the wake -- its own comment
@@ -129,30 +129,19 @@ typedef unsigned short  u_short;
  * preemption model.  `_Lbolt_Wake's header in sched.s states the divergence;
  * this file only inherits it.
  *
- * MEASURED, not projected.  Six frame-sampled reads of the free chain through
- * a vi-over-pty session found the pool ENTIRELY UNUSED -- 64 of 64 free at
- * every sample -- because `tty_oproc' drains `t_outq' inside `ttstart' and the
- * pty rings hold what would otherwise be queued.  So today's usage cannot size
- * anything: the demand T4 moves into this pool is NEW demand.  The numbers it
- * was sized against instead:
+ * WHAT IT IS SIZED AGAINST, at CBSIZE 60:
  *
- *      one pty at hiwat, B9600      650 bytes    24 blocks
- *      both ptys at hiwat         1,300 bytes    47 blocks
- *      parity with today's rings    256 bytes    10 blocks (2 x PTY_RING_SZ)
+ *      one pty at hiwat, B9600      650 bytes    11 blocks
+ *      both ptys at hiwat         1,300 bytes    22 blocks
  *
- * 64 holds both ptys at their watermark with room over, and it costs 32 bytes
- * a block in EVERY config -- the binding constraint being the tightest probe
- * half, not the shipping bank.  Measured across the four halves: 48 leaves
- * ttyprobe2 with 2,168 free, 64 leaves 1,656, and 96 leaves 632, which is the
- * neighbourhood where this campaign has already watched a half stop being able
- * to take a case.
+ * 32 holds both ptys at their watermark with ten blocks over for the input
+ * queues, and the pool is 2,048 bytes in EVERY config -- the binding
+ * constraint being the tightest probe half, not the shipping bank.
  *
  * The failure mode stays visible rather than silent (putc returns -1 and the
- * caller waits), and `clist_probe' case 64 asserts that every block the pool
- * was sized for actually reached the chain -- cases 3-5 pass just as well on
- * half a pool.
+ * caller waits).
  */
-#define NCLIST  64
+#define NCLIST  32
 
 /* Baud-rate CODES, `usr/sys/h/ttydev.h'.  Only the one FGX seeds is here: no
  * FGX line has a baud rate, so `t_ispeed'/`t_ospeed' are a nominal value that
