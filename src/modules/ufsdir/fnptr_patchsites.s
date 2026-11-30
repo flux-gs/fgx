@@ -40,24 +40,6 @@ _modFnPtrTab    ANOP
                 DA      $2C83
                 DA      $2C87
                 DA      $2C8B
-                DA      $6D1E
-                DA      $6D22
-                DA      $6D26
-                DA      $6D2A
-                DA      $6D2E
-                DA      $6D32
-                DA      $6D36
-                DA      $6D3A
-                DA      $6D3E
-                DA      $6D42
-                DA      $6D46
-                DA      $6D4A
-                DA      $6D4E
-                DA      $6D52
-                DA      $6D56
-                DA      $6D5A
-                DA      $6D5E
-                DA      $6D62
                 DA      $6D66
                 DA      $6D6A
                 DA      $6D6E
@@ -104,6 +86,24 @@ _modFnPtrTab    ANOP
                 DA      $6E12
                 DA      $6E16
                 DA      $6E1A
-                DA      $AD8D
-                DA      $AD91
+                DA      $6E1E
+                DA      $6E22
+                DA      $6E26
+                DA      $6E2A
+                DA      $6E2E
+                DA      $6E32
+                DA      $6E36
+                DA      $6E3A
+                DA      $6E3E
+                DA      $6E42
+                DA      $6E46
+                DA      $6E4A
+                DA      $6E4E
+                DA      $6E52
+                DA      $6E56
+                DA      $6E5A
+                DA      $6E5E
+                DA      $6E62
+                DA      $ADD5
+                DA      $ADD9
 _modFnPtrBytes  EQU     196      ; 98 cell(s), 2 bytes of table each

@@ -736,18 +736,46 @@ char         *cred;
         /* THE BUFFER GOES OUT EVEN ON A uiomove ERROR.  Its block is already
          * threaded into the inode, so releasing it unwritten would leave a
          * block the file owns holding the previous owner's bytes -- worse than
-         * the partial copy this preserves.  bwrite releases it either way. */
-        werror = bwrite(bp);
+         * the partial copy this preserves.  Each arm releases it.
+         *
+         * WHEN IT GOES OUT IS UPSTREAM'S THREE-WAY CHOICE, Reno
+         * ufs_vnops.c:729-735 and 2.11BSD sys_inode.c:286-299 alike:
+         *
+         *      if (ioflag & IO_SYNC)
+         *              (void) bwrite(bp);
+         *      else if (n + on == fs->fs_bsize) {
+         *              bp->b_flags |= B_AGE;
+         *              bawrite(bp);
+         *      } else
+         *              bdwrite(bp);
+         *
+         * A block the write has filled to its end is written now and aged,
+         * so a long write does not push everything else out of the cache.  A
+         * block it has only partly filled is a DELAYED write: the next write
+         * to the file usually lands in the same block, and the buffer goes to
+         * the disk once -- at a sync, at an fsync, when the cache wants the
+         * buffer back, or when the vnode is reclaimed.  A crash before then
+         * loses those bytes.
+         *
+         * bawrite IS bwrite HERE.  The transfer is synchronous whichever is
+         * called (vfs_bio.c), so the full block takes bwrite and keeps the
+         * error upstream's asynchronous write cannot report. */
+        if (ioflag & IO_SYNC)
+            werror = bwrite(bp);
+        else if (n + on == FS_BLKSIZE) {
+            bp->b_flags |= B_AGE;
+            werror = bwrite(bp);
+        } else {
+            bdwrite(bp);
+            werror = 0;
+        }
         if (error == 0)
             error = werror;
     } while (error == 0 && uio->uio_resid > 0 && n != 0);
 
-    /* THE INODE IS LEFT DIRTY, which is upstream's arrangement and is new at
-     * 1.12b.  1.12a wrote it back on every call because nothing else in the
-     * tree would -- close and inactive were both ufs_nullop -- and said in as
-     * many words that the line came out when ufs_inactive landed.  It has.  A
-     * write now marks IUPD|ICHG and the write-back happens at the last vrele,
-     * or here and now if the caller asked for IO_SYNC, which is Reno's
+    /* THE INODE IS LEFT DIRTY, which is upstream's arrangement.  A write marks
+     * IUPD|ICHG and the write-back happens at the last vrele or a sync, or
+     * here and now if the caller asked for IO_SYNC, which is Reno's
      * `if (!error && (ioflag & IO_SYNC)) iupdat(...)`. */
     if (error == 0 && (ioflag & IO_SYNC)) {
         vflushbuf(ip->i_devvp, B_SYNC);     /* indirect blocks, then the inode */
@@ -761,21 +789,22 @@ char         *cred;
 
 /* ufs_fsync -- everything this file has is on the platter when this returns.
  *
- * 4.3BSD-Reno ufs/ufs_vnops.c:791-803.
+ * 4.3BSD-Reno ufs/ufs_vnops.c:791-803:
  *
- * vflushbuf IS CALLED ON THE DEVICE VNODE, NOT THE FILE'S.  Reno's line
- * pushes the file vnode's dirty buffers; here ufs_write bwrites every data
- * buffer before it returns, so a file's vnode never has one.  What can be
- * dirty is an INDIRECT block: ufs_bmapx delays the write of the one a plain
- * file's new data block is threaded into, and an indirect block belongs to
- * the device.  It goes out BEFORE the inode, so the inode on the platter never
- * names an indirect block that is not there yet.  The push takes every delayed
- * block on the device with it, which is more than this file's and never less.
+ *      vflushbuf(vp, waitfor == MNT_WAIT ? B_SYNC : 0);
+ *      return (iupdat(ip, &time, &time, waitfor == MNT_WAIT));
+ *
+ * THE FILE'S OWN BUFFERS FIRST, which is upstream's line: ufs_write leaves a
+ * partly filled block as a delayed write on the file's vnode.  THEN THE
+ * DEVICE VNODE'S, which upstream does not need here: ufs_bmapx delays the
+ * write of the indirect block a plain file's new data block is threaded into,
+ * and an indirect block belongs to the device.  Both go out BEFORE the inode,
+ * so the inode on the platter never names a block that is not there yet.  The
+ * device push takes every delayed block on the device with it, which is more
+ * than this file's and never less.
  *
  * fflags & FWRITE SETS ICHG upstream, because fsync(2) on a descriptor opened
- * for writing is a change to the file even if nothing was written.  FWRITE is
- * file.h's, and no caller here passes it yet; the arm is carried so the flag
- * has a reader when 1.7's syscall layer starts supplying one.
+ * for writing is a change to the file even if nothing was written.
  */
 int
 ufs_fsync(vp, fflags, cred, waitfor)
@@ -789,6 +818,7 @@ int           waitfor;
     ip = VTOI(vp);
     if (fflags & FWRITE)
         ip->i_flag |= ICHG;
+    vflushbuf(vp, B_SYNC);
     vflushbuf(ip->i_devvp, B_SYNC);
     return (iupdat(ip, waitfor));
 }
@@ -1138,17 +1168,13 @@ struct vnode *vp;
         ufs_ifree(&ump->um_sb, ip->i_number);
     }
 
-    /* THE DELAYED INDIRECT BLOCKS FIRST, for the reason ufs_fsync gives: a
-     * written file's last reference is going, its inode is about to be put on
-     * the platter, and the blocks that inode leads to must be there before
-     * it.  Only for an inode a write has marked, so closing a file that was
-     * merely read walks nothing. */
-    if (ip->i_flag & IUPD)
-        vflushbuf(ip->i_devvp, B_SYNC);
-
-    /* Reno's IUPDAT: write it back if any of the four dirty flags is set.
-     * iupdat makes that test itself, so the call is unconditional here and the
-     * guard lives in one place. */
+    /* Reno's `IUPDAT(ip, &time, &time, 0)' (ufs/ufs_inode.c:275): the inode
+     * goes into its block's buffer if any of the four dirty flags is set, and
+     * the buffer is a delayed write.  Nothing is forced to the disk at a last
+     * close, as nothing is upstream: the file's delayed blocks, the indirect
+     * blocks and this inode's block go at the next sync, or sooner when the
+     * cache wants a buffer back.  iupdat makes the flag test itself, so the
+     * call is unconditional here and the guard lives in one place. */
     uerror = iupdat(ip, 0);
     if (error == 0)
         error = uerror;

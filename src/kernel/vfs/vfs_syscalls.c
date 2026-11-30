@@ -597,23 +597,13 @@ vfs_mountinit()
  * out rather than written as an always-false test, because an unmount that
  * ever does set it needs this arm ADDED and reviewed, not silently present.
  *
- * AND THE BUFFER CACHE, WHICH THE MOUNT WALK DOES NOT REACH (apple/fgx#398).
- * Reno flushes a mount's delayed writes inside ufs_sync -- vflushbuf over each
- * dirty vnode on `mp->mnt_mounth' (ufs/ufs_vfsops.c:571) and then over the
- * mount's own device vnode (:580).  Neither line ports: there is no mnt_mounth
- * here, and a MOUNTED device's block node cannot be opened by anyone
- * (spec_open's VBLK arm answers EBUSY through mountedon), so the only writer
- * that could dirty a buffer on one is the filesystem itself and every write it
- * makes is already a bwrite.  A per-mount flush would have nothing to do.
- *
- * WHAT IS ACTUALLY LEFT DIRTY lives on an UNMOUNTED spindle, which no mount
- * list visits: spec_write's partial-block arm is the one bdwrite in the tree,
- * and it fires when something writes fewer than FS_BLKSIZE bytes to a
- * /dev/sd<n> node.  Until then the bytes reach the platter only when getnewbuf
- * happens to recycle the buffer.  sync(2)'s contract is "all information in
- * core memory that should be on disk", update(8) has been calling it every
- * thirty seconds on the strength of that since apple/fgx#389, and 2.11BSD's
- * own bflush (usr/sys/sys/ufs_bio.c:426) is the shape that keeps it.
+ * AND THE BUFFER CACHE FIRST, EVERY DEVICE'S (apple/fgx#398).  bflush(NODEV)
+ * writes every delayed block in the pool, whichever vnode holds it: a file's
+ * partly filled blocks, the indirect and inode blocks of a mounted volume,
+ * and the blocks of an UNMOUNTED spindle, which no mount list visits --
+ * spec_write's partial-block arm leaves those on the vnode of whoever opened
+ * /dev/sd<n>.  2.11BSD's bflush (usr/sys/sys/ufs_bio.c:426) is the shape.
+ * ufs_sync then puts each dirty inode into its block and writes those.
  *
  * BEFORE THE EARLY RETURN, so a machine with nothing mounted still flushes.
  */

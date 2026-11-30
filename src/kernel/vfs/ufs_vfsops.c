@@ -896,16 +896,11 @@ ufs_init()
 /* ufs_sync -- write back what the write path deferred.  4.3BSD-Reno
  * ufs/ufs_vfsops.c:526.  UFS 2.6, apple/fgx#332.
  *
- * THE SUPERBLOCK IS THE WHOLE OF IT HERE, and the reason the other half of
- * upstream's function is absent is worth stating rather than leaving as a
- * silence.  Reno's ufs_sync does two things: write the superblock when
- * `fs_fmod' is set, then walk `mp->mnt_mounth' -- the mount's list of its own
- * vnodes -- calling iupdat and vflushbuf on each dirty one.  This tree keeps
- * no such per-mount vnode list, and its write path updates an inode inside
- * ufs_inactive and ufs_write rather than deferring it; the buffer cache's
- * dirty blocks reach the platter through bwrite/bdwrite on their own path.
- * What was left with no writer at all is the superblock, which is exactly the
- * defect #332 measures.
+ * UPSTREAM'S TWO HALVES ARE BOTH HERE.  Reno's ufs_sync writes the superblock
+ * when `fs_fmod' is set, then walks `mp->mnt_mounth' -- the mount's list of
+ * its own vnodes -- calling vflushbuf and iupdat on each dirty one.  This
+ * tree keeps no such per-mount vnode list; ufs_iflushall walks the inode hash,
+ * which holds the same set, and does the same two things to each.
  *
  * WHY IT MATTERS THAT IT IS THE SUPERBLOCK.  ufs_alloc hands out blocks from a
  * batch of up to fifty read into `sb_free[]', writing the block back to disk
@@ -928,12 +923,12 @@ ufs_init()
  *
  *      vflushbuf(ump->um_devvp, waitfor == MNT_WAIT ? B_SYNC : 0);
  *
- * The delayed writes on a mounted device are the indirect blocks ufs_bmapx
- * threads a plain file's new data block into, and they hang off um_devvp.
- * They go out AHEAD of the inodes, so an inode this pass writes never names an
- * indirect block that is still only in core -- the order ufs_fsync and
- * ufs_inactive keep for one file -- and always synchronously, the transfer
- * being synchronous whatever is asked.
+ * The delayed writes that hang off um_devvp are the indirect blocks
+ * ufs_bmapx threads a plain file's new data block into, and the inode blocks
+ * iupdat left for later.  The indirect blocks go out AHEAD of the inodes, so
+ * an inode this pass writes never names an indirect block that is still only
+ * in core -- the order ufs_fsync keeps for one file -- and always
+ * synchronously, the transfer being synchronous whatever is asked.
  *
  * A write made through /dev/sd<n> hangs off the vnode the WRITER opened, an
  * alias of um_devvp and not the same vnode, and a mounted filesystem's block
@@ -956,8 +951,9 @@ int           waitfor;
         return (EINVAL);
 
     /* THE STEPPED SYNC WRITES ONE BLOCK AND SAYS SO: the next thing the full
-     * walk below would write, in the walk's own order -- a delayed block, then
-     * an inode, then the superblock -- and -1 for "there may be more".  The
+     * walk below would write, in the walk's own order -- a delayed block of
+     * the device, then a file's delayed block or an inode, then the superblock
+     * -- and -1 for "there may be more".  The
      * transfer is synchronous and nothing else runs during it, so a caller
      * that sleeps between steps (update(8)) gives the machine back between
      * blocks, which the one long walk cannot.  0 means this mount is clean. */
@@ -984,9 +980,9 @@ int           waitfor;
      * reached the platter, so `mkdir d; rmdir d' left the parent's link count
      * wrong on disk.  ufs_iflushall's header carries the measurement. */
     allerror = ufs_iflushall(waitfor);
-    /* ...and the blocks that walk left delayed: an inode whose access time
-     * alone changed is a delayed write (iupdat), and a sync is when it goes.
-     * Reno's ufs_sync flushes the device vnode here, after the inodes. */
+    /* ...and the blocks that walk left delayed: an inode nobody waits for is
+     * a delayed write (iupdat), and a sync is when it goes.  Reno's ufs_sync
+     * flushes the device vnode here, after the inodes. */
     vflushbuf(ump->um_devvp, B_SYNC);
 
     /* THE SHUTDOWN SYNC MARKS THE VOLUME CLEAN, which is 2.11BSD update #456's
