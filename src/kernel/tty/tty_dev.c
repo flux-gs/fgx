@@ -212,20 +212,30 @@ register int n;
 
 /* scanc -- how many of the next `size' bytes are NOT special.
  *
- * Ported from 4.3BSD-Reno ufs/ufs_subr.c:160, and the tree is deliberate.
- * 2.11BSD's scanc is PDP-11 assembly (machine/mch_xxx.s), outside what this
- * campaign ports from; Reno carries a portable C version under
- * `#if !defined(vax) && !defined(tahoe) && !defined(hp300)', headed "C
- * definitions of special instructions", which is exactly the case a 65816 is
- * in.  So this is upstream's own C for a non-VAX, not a local reimplementation
- * -- the same reason bzero above is hand-written and this one is not.
+ * 2.11BSD's scanc is assembly (usr/sys/pdp/mch_xxx.s:565), and its loop is
+ * this one:
  *
- * It returns bytes REMAINING, not the index, which is why ttwrite spells its
- * use `ce = cc - scanc(...)'.
+ *      clr     r4              / if (table[*str++] & mask)
+ *      bisb    (r1)+,r4
+ *      add     r2,r4
+ *      bitb    r3,(r4)
+ *      bne     2f              /   break;
+ *      sob     r0,1b           / while (--size != 0)
+ *
+ * 4.3BSD-Reno carries the same routine in C for machines without one
+ * (ufs/ufs_subr.c:160, `while (cp < end && (table[*cp] & mask) == 0)').
+ *
+ * It returns bytes REMAINING, the stopping byte among them, not the index,
+ * which is why ttwrite spells its use `ce = cc - scanc(...)'.
  *
  * `table[*cp]' INDEXES WITH AN UNMASKED BYTE, which is why partab carries all
  * 256 entries and tty.c says so beside it.
  */
+extern char *__asm_p0;          /* fcc's staging cells; tty_subr.c says why */
+extern char *__asm_p1;          /* they are safe at interrupt level too */
+extern int   __asm_w0;
+extern int   __asm_w1;
+
 int
 scanc(size, cp, table, mask)
 unsigned size;
@@ -233,12 +243,36 @@ register unsigned char *cp;
 register unsigned char table[];
 register unsigned char mask;
 {
-    register unsigned char *end;
-
-    end = &cp[size];
-    while (cp < end && (table[*cp] & mask) == 0)
-        cp++;
-    return (end - cp);
+    if (size == 0)
+        return (0);
+    __asm_p0 = (char *)cp;
+    __asm_p1 = (char *)table;
+    __asm_w0 = size;
+    __asm_w1 = mask;
+    __asm(
+        "LDA __asm_p0",
+        "STA _fcc_fp",
+        "LDA __asm_p0+2",
+        "STA _fcc_fp+2",
+        "LDA __asm_p1",
+        "STA _fcc_ptr2",
+        "LDA __asm_p1+2",
+        "STA _fcc_ptr2+2",
+        "LDX __asm_w0",             /* bytes left */
+        "@scn_lp",
+        "LDA [_fcc_fp]",
+        "AND #$00FF",
+        "TAY",
+        "LDA [_fcc_ptr2],Y",        /* table[*cp]; the mask's high byte is 0 */
+        "AND __asm_w1",
+        "BNE @scn_out",
+        "INC _fcc_fp",
+        "DEX",
+        "BNE @scn_lp",
+        "@scn_out",
+        "STX __asm_w0"
+    );
+    return (__asm_w0);
 }
 
 /* tty_find -- the `struct tty *' for a chardev index, or NULL.
