@@ -1,7 +1,9 @@
 /* _doprnt's runs, padding and %.Ns, and memchr: an ordinary run copied at
  * once, a pad written as one fill, the precision's search for the NUL when
  * it is there and when it is not, and the cases the switch tests first.
- * Host clang cross-checks every string: 3+3+3+3+3+3+3+3+3+3+3+3+3+3 = 42. */
+ * A precision on a number counts digits, not the sign or the 0x (K&R B1.2).
+ * Host clang cross-checks every string: eleven at 3, the precision's 3 and
+ * memchr's three at 2 = 42. */
 #include <stdio.h>
 #include <string.h>
 
@@ -55,15 +57,19 @@ int main(void)
     n = snprintf(buf, 8, "%-12s|%5d", "abc", 9);
     if (streq(buf, "abc    ") && n == 18) r += 3;
 
+    sprintf(buf, "[%.3d][%5.3d][%-7.4d|][%+.3d][%#.4x][%.3ld][%07.3d]",
+        -5, -5, -12, 5, 255, -70000L, -5);
+    if (streq(buf, "[-005][ -005][-0012  |][+005][0x00ff][-70000][   -005]")) r += 3;
+
     if ((char *)memchr(abc, 'c', 3) == abc + 2 && memchr(abc, 'z', 3) == 0 &&
-        (char *)memchr(abc, 0, 10) == abc + 3) r += 3;
+        (char *)memchr(abc, 0, 10) == abc + 3) r += 2;
 
     if (memchr(abc, 'a', 0) == 0 && (char *)memchr(abc, 'a', 1) == abc &&
-        memchr(abc, 'b', 1) == 0) r += 3;
+        memchr(abc, 'b', 1) == 0) r += 2;
 
     raw[0] = (char)0x80; raw[1] = (char)0xff; raw[2] = 0; raw[3] = (char)0xff;
     if ((char *)memchr(raw, 0xff, 4) == raw + 1 && (char *)memchr(raw, 0x80, 4) == raw &&
-        (char *)memchr(raw, 0x1ff, 4) == raw + 1) r += 3;
+        (char *)memchr(raw, 0x1ff, 4) == raw + 1) r += 2;
 
     return r;
 }

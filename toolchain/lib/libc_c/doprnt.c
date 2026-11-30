@@ -26,6 +26,10 @@
  * - %s's memchr is <string.h>'s: upstream's block-scope `char *memchr()'
  *   hid the prototype, and prec, an int, went where a size_t is read.
  * - `*buf = '\0'', where upstream assigns NULL, which is a pointer here.
+ * - A precision on [diouxX] counts digits, K&R B1.2: "the number of digits
+ *   to be printed for an integer (leading 0s will be added to make up the
+ *   necessary width)".  Upstream, and 4.4BSD after it, count the sign and
+ *   the 0x prefix as part of that number.
  * - A run of ordinary characters is found first and copied at once, and
  *   padding is one memset, when the buffer has the room: 4.4BSD's shape
  *   (netbsd-0-9 vfprintf.c scans to the `%' and PRINTs the run, and PADs
@@ -484,17 +488,9 @@ _doprnt(fmt0, argp, fp)
 			    "LDA __asm_w0",
 			    "INC",
 			    "BEQ @pf_nz",
-			    "LDA #8",
-			    "AND __asm_w2",
-			    "BEQ @pf_ng",
-			    "LDA #1",
-			    "@pf_ng",
-			    "CLC",
-			    "ADC _fcc_ptr2",
-			    "STA _fcc_ptr2+2",	/* digits and sign */
-			    "LDA __asm_w0",
+			    "DEC",
 			    "SEC",
-			    "SBC _fcc_ptr2+2",
+			    "SBC _fcc_ptr2",	/* the precision counts digits */
 			    "BCS @pf_nw",
 			    "LDA #0",
 			    "@pf_nw",
@@ -1333,13 +1329,20 @@ pforw:
 			/*
 			 * compute actual size, so we know how much to pad
 			 * fieldsz excludes decimal prec; realsz includes it
+			 *
+			 * FGX: dprec becomes the zeroes the precision adds,
+			 * and it adds them to the digits alone.  Upstream
+			 * takes the sign and the 0x off the precision first
+			 * (realsz = dprec > fieldsz ? dprec : fieldsz), so
+			 * its %.3d of -5 is -05.
 			 */
 			fieldsz = size + fpprec;
 			if (sign)
 				fieldsz++;
 			if (flags & HEXPREFIX)
 				fieldsz += 2;
-			realsz = dprec > fieldsz ? dprec : fieldsz;
+			dprec = dprec > size ? dprec - size : 0;
+			realsz = fieldsz + dprec;
 
 			/* right-adjusting blank padding */
 			if ((flags & (LADJUST|ZEROPAD)) == 0)
@@ -1355,7 +1358,7 @@ pforw:
 			if ((flags & (LADJUST|ZEROPAD)) == ZEROPAD)
 				PAD(width - realsz, '0');
 			/* leading zeroes from decimal precision */
-			PAD(dprec - fieldsz, '0');
+			PAD(dprec, '0');
 
 			/* the string or number proper */
 			n = size;
