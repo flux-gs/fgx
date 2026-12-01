@@ -1,6 +1,8 @@
 # Elastic memory: caches that use what is free
 
-Status: proposed 2026-11-30, awaiting approval.  Nothing here is built.
+Status: approved 2026-11-30, with the condition that every stage is tested
+on both the ROM 01 and the ROM 03 machine in MAME.  Stage 0 is done; its
+results are below.  Nothing else is built.
 
 ## Why
 
@@ -83,28 +85,54 @@ file; ranking the list by use comes after.
 
 **Callers that bypass the kernel.**  Toolbox internals and desk accessories
 call the Memory Manager directly.  For them the cache keeps a low-water mark
-free, two banks, checked on update(8)'s one-second tick.  If ROM 03's Memory
-Manager has the out-of-memory queue (`AddToOOMQueue`, Toolbox Reference vol. 3
-p. 241) without GS/OS's patches, that hook replaces the tick; this is not yet
-tested.
+free, two banks, checked on update(8)'s one-second tick.  The out-of-memory
+queue (`AddToOOMQueue`, Toolbox Reference vol. 3 p. 241) would be an exact
+hook, but only ROM 03 has it (stage 0), so the tick is the mechanism on both
+machines and the queue is at most a later refinement for ROM 03.
 
 **RAM disk.**  No handling.  The ROM creates it before FGX loads, so its
 memory is never in the free total; without one, that memory is free and the
 cache takes it.
 
 **Boot claim.**  The fixed program pool drops from 56 banks to a small
-minimum and grows by Memory Manager grants, as it already can.  Otherwise a
-4 MB machine has no free memory for cache at all.
+minimum and grows by Memory Manager grants, as it already can.  Stage 0 shows
+this is not optional: on 4 MB the fixed claim leaves 159 KB free, and with a
+1 MB RAM disk the machine cannot fork.
 
 ## Stages
 
-0. **Measure and verify.**  Free memory and largest block at an idle prompt on
-   8 MB with and without a RAM disk; whether the out-of-memory queue exists on
-   ROM 03; how many grant rows the block table has (16 by its comment); whether
-   whole banks remain obtainable once memory is fragmented.
-1. **Elastic file cache**, wired into the reclaim chain and the tick.
-2. **Preload** of a fixed list at boot, then ranking by use.
-3. **Smaller boot claim**, with the program pool growing on demand.
+0. **Measure and verify.**  Done; see below.
+1. **Smaller boot claim**, with the program pool growing on demand.  Moved
+   ahead of the cache by stage 0: without it a 4 MB machine has nothing to
+   cache into, and one with a RAM disk does not run at all.
+2. **Elastic file cache**, wired into the reclaim chain and the tick.
+3. **Preload** of a fixed list at boot, then ranking by use.
+
+Every stage is run on `apple2gs` (ROM 03) and `apple2gsr1` (ROM 01), at 8 MB
+and at 4 MB (`FGX_MAME_MACHINE`, `FGX_MAME_RAM`).
+
+## Stage 0 results (2026-11-30, MAME, idle console prompt, `vmstat -m`)
+
+| Machine | RAM | RAM disk | Free | Largest block | |
+|---|---|---|---|---|---|
+| ROM 03 | 8 MB | 1 MB, made from the Control Panel setting | 2,847 KB | 2,687 KB | |
+| ROM 01 | 8 MB | none | 3,871 KB | 3,712 KB | |
+| ROM 03 | 4 MB | 1 MB | - | - | `fork refused`; getty cannot be spawned on the virtual consoles; a pipeline does not run |
+| ROM 01 | 4 MB | none | 159 KB | 64 KB | boots and runs |
+
+- FGX boots and passes `smoke` on both ROMs.  The boot claim is 63 banks at
+  $3C on both; the kernel heap is three banks, all nearly full, one of them
+  the file cache's 60 KB.
+- The out-of-memory queue: read from each ROM's Memory Manager function table
+  (system tool table at $E103C0, tool 2).  ROM 03 has routines of their own at
+  functions $0C, $0D and $2F (AddToOOMQueue, DeleteFromOOMQueue, RealFreeMem);
+  on ROM 01 all three are the shared not-implemented entry.  This is the
+  table's evidence, not a call that was made.
+- At idle the largest block is within 160 KB of the free total on both, so
+  whole banks are obtainable from a fresh boot.  What long use does to that is
+  not measured yet and belongs to stage 2's tests.
+- The block table's row count is still to be read (16 by its comment in
+  `include/memmap.s`); a row can describe a run of banks.
 
 ## How we will know it works
 
