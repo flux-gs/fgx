@@ -95,18 +95,20 @@ memory is never in the free total; without one, that memory is free and the
 cache takes it.
 
 **Boot claim.**  The fixed program pool drops from 56 banks to a small
-minimum and grows by Memory Manager grants, as it already can.  Stage 0 shows
-this is not optional: on 4 MB the fixed claim leaves 159 KB free, and with a
-1 MB RAM disk the machine cannot fork.
+minimum and grows by Memory Manager grants, as it already can.  On a 4 MB
+machine with no RAM disk the fixed claim leaves 159 KB free while about
+fourteen pool banks stand idle, which is what this stage gives to the cache.
+It does not help the 4 MB machine with a RAM disk (stage 0): that one is
+short of memory for processes, not of a way to share it.
 
 ## Stages
 
 0. **Measure and verify.**  Done; see below.
-1. **Smaller boot claim**, with the program pool growing on demand.  Moved
-   ahead of the cache by stage 0: without it a 4 MB machine has nothing to
-   cache into, and one with a RAM disk does not run at all.
-2. **Elastic file cache**, wired into the reclaim chain and the tick.
-3. **Preload** of a fixed list at boot, then ranking by use.
+1. **Elastic file cache**, wired into the reclaim chain and the tick.  An
+   8 MB machine has 2.8 to 3.9 MB free for it today.
+2. **Preload** of a fixed list at boot, then ranking by use.
+3. **Smaller boot claim**, with the program pool growing on demand, for the
+   machines where the fixed claim takes everything.
 
 Every stage is run on `apple2gs` (ROM 03) and `apple2gsr1` (ROM 01), at 8 MB
 and at 4 MB (`FGX_MAME_MACHINE`, `FGX_MAME_RAM`).
@@ -131,6 +133,12 @@ and at 4 MB (`FGX_MAME_MACHINE`, `FGX_MAME_RAM`).
 - At idle the largest block is within 160 KB of the free total on both, so
   whole banks are obtainable from a fresh boot.  What long use does to that is
   not measured yet and belongs to stage 2's tests.
+- Why the 4 MB ROM 03 machine cannot fork: the loader's claim shrinks to 41
+  banks at $02, a pool of 34, and an idle system's process images already
+  fill it -- the free map holds no whole bank -- while the Memory Manager has
+  nothing left to grant.  The idle footprint, about 34 banks with every
+  process holding a whole data bank, is what a small machine cannot afford.
+  That is outside this design (flux-gs/fgx#54).
 - The block table's row count is still to be read (16 by its comment in
   `include/memmap.s`); a row can describe a run of banks.
 
