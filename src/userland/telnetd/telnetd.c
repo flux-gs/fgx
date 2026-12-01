@@ -29,6 +29,11 @@
  * it nothing with one suboption in a session; a window size after a terminal
  * type, or a second window size, would be read as the bytes before it.
  *
+ * PTY OUTPUT GOES TO THE NETWORK BUFFER A RUN AT A TIME.  Upstream's loop
+ * moves one byte an iteration and tests each for IAC and carriage return.
+ * Here memchr finds the next of either and bcopy moves what lies before it;
+ * the byte that stopped the run goes through upstream's statements.
+ *
  * fatal()'s buffer is static: a task's stack comes out of one bank-0 arena.
  */
 
@@ -487,6 +492,8 @@ telnet(f, p)
 	for (;;) {
 		fd_set ibits, obits, xbits;
 		register int c;
+		register int n;		/* FGX: the run copy below */
+		char *cp;
 
 		if (ncc < 0 && pcc < 0)
 			break;
@@ -625,6 +632,26 @@ telnet(f, p)
 		while (pcc > 0) {
 			if ((&netobuf[BUFSIZ] - nfrontp) < 2)
 				break;
+			/*
+			 * FGX: the bytes up to the next carriage return
+			 * or IAC, or as many as fit, go across in one
+			 * copy; the byte that stopped the run takes the
+			 * statements below.
+			 */
+			n = &netobuf[BUFSIZ] - nfrontp;
+			if (n > pcc)
+				n = pcc;
+			if ((cp = memchr(ptyip, '\r', n)) != NULL)
+				n = cp - ptyip;
+			if (n > 0 && (cp = memchr(ptyip, IAC, n)) != NULL)
+				n = cp - ptyip;
+			if (n > 0) {
+				bcopy(ptyip, nfrontp, n);
+				ptyip += n;
+				nfrontp += n;
+				pcc -= n;
+				continue;
+			}
 			c = *ptyip++ & 0377, pcc--;
 			if (c == IAC)
 				*nfrontp++ = c;
