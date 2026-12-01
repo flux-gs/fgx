@@ -1,6 +1,6 @@
 # elvis (vi) translation units: netbsd-0-9's elvis 1.x from
 # vendor/netbsd-0-9/usr.bin/elvis (ruled the porting source for this tool),
-# with five TUs replaced by FGX copies in this directory.  main.c is the entry
+# with seven TUs replaced by FGX copies in this directory.  main.c is the entry
 # (manifest "main"); these are the rest.
 #
 # system.c is the machine-layer seam.  modify.c is verbatim except that add()'s
@@ -14,7 +14,7 @@ vendor/netbsd-0-9/usr.bin/elvis/curses.c
 vendor/netbsd-0-9/usr.bin/elvis/cut.c
 vendor/netbsd-0-9/usr.bin/elvis/ex.c
 vendor/netbsd-0-9/usr.bin/elvis/input.c
-vendor/netbsd-0-9/usr.bin/elvis/misc.c
+src/userland/elvis/misc.c
 vendor/netbsd-0-9/usr.bin/elvis/move1.c
 vendor/netbsd-0-9/usr.bin/elvis/move2.c
 vendor/netbsd-0-9/usr.bin/elvis/move3.c
@@ -26,7 +26,7 @@ vendor/netbsd-0-9/usr.bin/elvis/regexp.c
 vendor/netbsd-0-9/usr.bin/elvis/regsub.c
 vendor/netbsd-0-9/usr.bin/elvis/tio.c
 vendor/netbsd-0-9/usr.bin/elvis/unix.c
-vendor/netbsd-0-9/usr.bin/elvis/tmp.c
+src/userland/elvis/tmp.c
 vendor/netbsd-0-9/usr.bin/elvis/vars.c
 vendor/netbsd-0-9/usr.bin/elvis/vcmd.c
 vendor/netbsd-0-9/usr.bin/elvis/vi.c

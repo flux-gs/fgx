@@ -8,8 +8,10 @@
  *   source form or executable form.  There are no restrictions on how you may
  *   use it."  FGX's changes are BSD-2-Clause.
  *
- * VERBATIM EXCEPT FOR ONE WORD: undo()'s `oldhdr` is `static` here instead of
- * automatic.  A diff against the vendored file should show exactly that hunk.
+ * VERBATIM EXCEPT IN TWO PLACES: undo()'s `oldhdr` is `static` here instead
+ * of automatic, and blkdirty() counts a block's lines with memchr, newline to
+ * newline, where upstream tests every character; it runs on each change to
+ * the text, so once a keystroke in input mode.
  *
  * WHY.  BLKSIZE is 2048, so that one local is a 2 KB stack frame.  It is not
  * merely large, it is on the chain that SETS vi's stack size.  stack_measure's
@@ -256,12 +258,14 @@ void blkdirty(bp)
 	}
 
 	/* count lines in this block */
-	for (j = 0, scan = bp->c; *scan && scan < bp->c + BLKSIZE; scan++)
+	/* FGX: the text's end and each newline found by memchr */
+	scan = (char *)memchr(bp->c, 0, BLKSIZE);
+	k = scan ? scan - bp->c : BLKSIZE;
+	for (j = 0, scan = bp->c;
+	     (scan = (char *)memchr(scan, '\n', k - (int)(scan - bp->c))) != (char *)0;
+	     scan++)
 	{
-		if (*scan == '\n')
-		{
-			j++;
-		}
+		j++;
 	}
 
 	/* adjust lnum, if necessary */
