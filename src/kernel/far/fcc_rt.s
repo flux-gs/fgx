@@ -764,35 +764,75 @@ _fcc_long_mods  MX      %00
 @lmods_dn       RTS
 
 ;------------------------------------------------------------------------------
-; _fcc_long_shl - (A, _fcc_long_hi) <<= _fcc_long_b_lo (count, low byte).
+; _fcc_long_shl - (A, _fcc_long_hi) <<= _fcc_long_b_lo (the count).
+;
+; A count of 16 or more moves the low word into the high one and leaves that
+; word alone to shift, in A.  A count of 8 to 15 first moves three bytes up one
+; place.  What is left goes a bit at a time with the low word in A.
+; Clobbers X and _fcc_long_b_hi.
 ;------------------------------------------------------------------------------
 _fcc_long_shl   MX      %00
-                STA     _fcc_long_b_hi          ; reuse: stash low (b_hi was count high, unused)
                 LDX     _fcc_long_b_lo
                 BEQ     @lsl_dn
-@lsl_lp         ASL     _fcc_long_b_hi
+                CPX     #16
+                BCS     @lsl_word
+                CPX     #8
+                BCC     @lsl_lp
+                STA     _fcc_long_b_hi          ; the low word
+                SEP     #$20
+                MX      %10
+                LDA     _fcc_long_hi
+                STA     _fcc_long_hi+1
+                LDA     _fcc_long_b_hi+1
+                STA     _fcc_long_hi
+                REP     #$20
+                MX      %00
+                TXA
+                SBC     #8                      ; C=1 from the CPX
+                TAX
+                LDA     _fcc_long_b_hi
+                XBA
+                AND     #$FF00
+                CPX     #0
+                BEQ     @lsl_dn
+@lsl_lp         ASL
                 ROL     _fcc_long_hi
                 DEX
                 BNE     @lsl_lp
-@lsl_dn         LDA     _fcc_long_b_hi
+@lsl_dn         RTS
+@lsl_word       BEQ     @lsl_wdn                ; Z from the CPX #16
+@lsl_wlp        ASL
+                DEX
+                CPX     #16
+                BNE     @lsl_wlp
+@lsl_wdn        STA     _fcc_long_hi
+                LDA     #0
                 RTS
 
 ;------------------------------------------------------------------------------
 ; _fcc_long_shr - arithmetic right shift (sign-preserving).
+;
+; A nonnegative value shifts as _fcc_long_shru shifts it.  A negative one is
+; complemented, shifted and complemented again: ~x is nonnegative, and the
+; zeroes the logical shift brings in at the top come back as ones.
 ;------------------------------------------------------------------------------
 _fcc_long_shr   MX      %00
-                STA     _fcc_long_b_hi
-                LDX     _fcc_long_b_lo
-                BEQ     @lsr_dn
-@lsr_lp         LDA     _fcc_long_hi
-                AND     #$8000
-                LSR     _fcc_long_hi
-                ROR     _fcc_long_b_hi
-                ORA     _fcc_long_hi
+                LDX     _fcc_long_hi
+                BMI     @lsr_neg
+                JMP     _fcc_long_shru
+@lsr_neg        EOR     #$FFFF
+                PHA
+                TXA
+                EOR     #$FFFF
                 STA     _fcc_long_hi
-                DEX
-                BNE     @lsr_lp
-@lsr_dn         LDA     _fcc_long_b_hi
+                PLA
+                JSR     _fcc_long_shru
+                EOR     #$FFFF
+                PHA
+                LDA     _fcc_long_hi
+                EOR     #$FFFF
+                STA     _fcc_long_hi
+                PLA
                 RTS
 
 ;------------------------------------------------------------------------------
@@ -1006,19 +1046,51 @@ _fcc_long_modu  MX      %00
                 RTS
 
 ;------------------------------------------------------------------------------
-; _fcc_long_shru - LOGICAL right shift (zero-filling) — unsigned long >>.
-; (The arithmetic _fcc_long_shr sign-fills; wrong for unsigned.)
+; _fcc_long_shru - LOGICAL right shift (zero-filling) -- unsigned long >>.
+;
+; The steps are _fcc_long_shl's, the other way: 16 or more moves the high word
+; into the low one, 8 to 15 moves three bytes down one place, and the rest is a
+; bit at a time with the low word in A.  Clobbers X and _fcc_long_b_hi.
 ;------------------------------------------------------------------------------
 _fcc_long_shru  MX      %00
-                STA     _fcc_long_b_hi          ; stash low (count is in b_lo)
                 LDX     _fcc_long_b_lo
                 BEQ     @lsru_dn
+                CPX     #16
+                BCS     @lsru_word
+                CPX     #8
+                BCC     @lsru_lp
+                STA     _fcc_long_b_hi          ; the low word
+                TXA
+                SBC     #8                      ; C=1 from the CPX
+                TAX
+                SEP     #$20
+                MX      %10
+                LDA     _fcc_long_b_hi+1
+                STA     _fcc_long_b_hi
+                LDA     _fcc_long_hi
+                STA     _fcc_long_b_hi+1
+                LDA     _fcc_long_hi+1
+                STA     _fcc_long_hi
+                STZ     _fcc_long_hi+1
+                REP     #$20
+                MX      %00
+                LDA     _fcc_long_b_hi
+                CPX     #0
+                BEQ     @lsru_dn
 @lsru_lp        LSR     _fcc_long_hi
-                ROR     _fcc_long_b_hi
+                ROR
                 DEX
                 BNE     @lsru_lp
-@lsru_dn        LDA     _fcc_long_b_hi
-                RTS
+@lsru_dn        RTS
+@lsru_word      LDA     _fcc_long_hi            ; the high word becomes the low
+                STZ     _fcc_long_hi
+                CPX     #16
+                BEQ     @lsru_wdn
+@lsru_wlp       LSR
+                DEX
+                CPX     #16
+                BNE     @lsru_wlp
+@lsru_wdn       RTS
 
 ;------------------------------------------------------------------------------
 ; _fcc_shrs16 - ARITHMETIC 16-bit right shift (sign-preserving) — signed >>.

@@ -4977,13 +4977,37 @@ emit_binop_shr(void)
 
 /* T1.2: inline constant shift on A (int).  LSHIFT -> ASL×k ; UNSIGNED RSHIFT ->
  * LSR×k (implied-accumulator forms, as used by index scaling).  Caller
- * guarantees an int (not long/float) LHS in A, 1<=k<=15, and for RSHIFT that the
- * LHS is unsigned (signed >> keeps the libcall).  Preserves signedness. */
+ * guarantees an int (not long/float) LHS in A and 1<=k<=15.  Preserves
+ * signedness.
+ *
+ * mode 2 is the SIGNED right shift.  K&R 2nd ed A.7.8 (p.167): "The right
+ * shift is equivalent to division by 2^E2 if E1 is unsigned or it has a
+ * nonnegative value; otherwise the result is implementation-defined."  FGX's
+ * choice is _fcc_shrs16's, which keeps the sign, and this is that routine's
+ * step -- CMP #$8000 sets carry exactly when bit 15 is set and ROR rotates it
+ * back in -- written out k times.  Eight places at once are a byte swap: the
+ * high byte becomes the low, and (b ^ $80) - $80 extends its sign through the
+ * word. */
 static void
-emit_shift_const_lower(unsigned is_lsr, unsigned k)
+emit_shift_const_lower(unsigned mode, unsigned k)
 {
     unsigned i;
-    const char *mn = is_lsr ? "LSR" : "ASL";
+    const char *mn = mode ? "LSR" : "ASL";
+    if (mode == 2) {
+        if (k >= 8) {
+            ir_emitf("                XBA\n");
+            ir_emitf("                AND     #$00FF\n");
+            ir_emitf("                EOR     #$0080\n");
+            ir_emitf("                SEC\n");
+            ir_emitf("                SBC     #$0080\n");
+            k -= 8;
+        }
+        for (i = 0; i < k; i++) {
+            ir_emitf("                CMP     #$8000\n");
+            ir_emitf("                ROR\n");
+        }
+        return;
+    }
     for (i = 0; i < k; i++)
         ir_emitf("                %s\n", mn);
 }
@@ -4993,7 +5017,8 @@ emit_inline_shift(TokKind op, int is_unsigned, unsigned k)
 {
     g_expr_type = LT_INT;
     g_expr_unsigned = is_unsigned;
-    ir_record_op2(IR_SHIFT_CONST, (op == TOK_LSHIFT) ? 0u : 1u, k);
+    ir_record_op2(IR_SHIFT_CONST,
+                  (op == TOK_LSHIFT) ? 0u : is_unsigned ? 1u : 2u, k);
 }
 
 /* T1.2/Tier-1: is A*k cheaper inline than the _fcc_mul16 libcall?  {0,1} and any

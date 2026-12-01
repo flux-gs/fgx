@@ -357,11 +357,11 @@ _ufssb_L0
                 TYA
                 PHA
                 LDA     _fcc_img0
-                TAX
-                LDA     #8
-                STA     _fcc_tmp_b
-                TXA
-                JSR     _fcc_shrs16
+                XBA
+                AND     #$00FF
+                EOR     #$0080
+                SEC
+                SBC     #$0080
                 AND     #255
                 AND     #$00FF
                 TAY
@@ -484,11 +484,11 @@ _ufssb_L0
                 TYA
                 PHA
                 LDA     _fcc_img1
-                TAX
-                LDA     #8
-                STA     _fcc_tmp_b
-                TXA
-                JSR     _fcc_shrs16
+                XBA
+                AND     #$00FF
+                EOR     #$0080
+                SEC
+                SBC     #$0080
                 TAX
                 AND     #255
                 AND     #$00FF
@@ -653,11 +653,11 @@ _ufssb_sb_p16_stkok        TCS
                 ELSE
                 LDA     16+_ufssb_sb_p16_FRAMESIZE,S   ; fccstk d=4 b=12 fs
                 FIN
-                TAX
-                LDA     #8
-                STA     _fcc_tmp_b
-                TXA
-                JSR     _fcc_shrs16
+                XBA
+                AND     #$00FF
+                EOR     #$0080
+                SEC
+                SBC     #$0080
                 TAX
                 AND     #255
                 AND     #$00FF

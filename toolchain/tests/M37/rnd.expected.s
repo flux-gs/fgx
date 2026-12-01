@@ -137,18 +137,28 @@ _rnd_L5
                 FGX2_FARCALL srand
                 PLY
                 FGX2_FARCALL rand
-                TAX
-                LDA     #5
-                STA     _fcc_tmp_b
-                TXA
-                JSR     _fcc_shrs16
+                CMP     #$8000
+                ROR
+                CMP     #$8000
+                ROR
+                CMP     #$8000
+                ROR
+                CMP     #$8000
+                ROR
+                CMP     #$8000
+                ROR
                 PHA
                 FGX2_FARCALL rand
-                TAX
-                LDA     #5
-                STA     _fcc_tmp_b
-                TXA
-                JSR     _fcc_shrs16
+                CMP     #$8000
+                ROR
+                CMP     #$8000
+                ROR
+                CMP     #$8000
+                ROR
+                CMP     #$8000
+                ROR
+                CMP     #$8000
+                ROR
                 STA     _fcc_tmp_b
                 PLA
                 CLC

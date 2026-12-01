@@ -321,11 +321,10 @@ _vreclaim_bufhashof_stkok        TCS
                 LDA     6+_vreclaim_bufhashof_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 STA     _fcc_fpr0
-                TAX
-                LDA     #2
-                STA     _fcc_tmp_b
-                TXA
-                JSR     _fcc_shrs16
+                CMP     #$8000
+                ROR
+                CMP     #$8000
+                ROR
                 PHA
                 DO      14+_vreclaim_bufhashof_FRAMESIZE/256
                 TSC

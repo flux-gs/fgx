@@ -77,11 +77,10 @@ main_stkok        TCS
                 LDA     #0
                 STA     5,S   ; fccstk d=0 b=5
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
-                LDA     #2
-                STA     _fcc_tmp_b
-                TXA
-                JSR     _fcc_shrs16
+                CMP     #$8000
+                ROR
+                CMP     #$8000
+                ROR
                 TAX
                 CMP     #42
                 BNE     _aud_shr_or_L0

@@ -785,11 +785,10 @@ _specops_bufhashof_stkok        TCS
                 LDA     6+_specops_bufhashof_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 STA     _fcc_fpr0
-                TAX
-                LDA     #2
-                STA     _fcc_tmp_b
-                TXA
-                JSR     _fcc_shrs16
+                CMP     #$8000
+                ROR
+                CMP     #$8000
+                ROR
                 PHA
                 DO      14+_specops_bufhashof_FRAMESIZE/256
                 TSC
@@ -7784,11 +7783,11 @@ _specops_L162
                 STA     _fcc_fpr0
                 LDY     #12
                 LDA     [_fcc_fpr0],Y
-                TAX
-                LDA     #8
-                STA     _fcc_tmp_b
-                TXA
-                JSR     _fcc_shrs16
+                XBA
+                AND     #$00FF
+                EOR     #$0080
+                SEC
+                SBC     #$0080
                 AND     #255
                 TAX
                 SEC
@@ -8829,11 +8828,11 @@ _specops_spec_chread_stkok        TCS
                 PLY
                 PLY
                 STA     _fcc_img20
-                TAX
-                LDA     #8
-                STA     _fcc_tmp_b
-                TXA
-                JSR     _fcc_shrs16
+                XBA
+                AND     #$00FF
+                EOR     #$0080
+                SEC
+                SBC     #$0080
                 AND     #255
                 STA     _fcc_img21
                 TAX
@@ -8861,7 +8860,6 @@ _specops_L185
                 STA     _fcc_fpr0
                 LDY     #10
                 LDA     [_fcc_fpr0],Y
-                CMP     #0
                 BNE     *+5
                 BRL     _specops_L186
                 DO      14+_specops_spec_chread_FRAMESIZE/256
@@ -8891,11 +8889,11 @@ _specops_L185
                 PLY
                 PLY
                 STA     _fcc_img20
-                TAX
-                LDA     #8
-                STA     _fcc_tmp_b
-                TXA
-                JSR     _fcc_shrs16
+                XBA
+                AND     #$00FF
+                EOR     #$0080
+                SEC
+                SBC     #$0080
                 AND     #255
                 STA     _fcc_img21
                 TAX
@@ -9096,11 +9094,11 @@ _specops_spec_chwrite_stkok        TCS
                 PLY
                 PLY
                 STA     _fcc_img20
-                TAX
-                LDA     #8
-                STA     _fcc_tmp_b
-                TXA
-                JSR     _fcc_shrs16
+                XBA
+                AND     #$00FF
+                EOR     #$0080
+                SEC
+                SBC     #$0080
                 AND     #255
                 TAX
                 CMP     #1

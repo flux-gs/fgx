@@ -8,42 +8,42 @@
 ; single-bank image already is.
 
 _modFnPtrTab    ANOP
-                DA      $2334
-                DA      $2338
-                DA      $233C
-                DA      $2340
-                DA      $2344
-                DA      $2348
-                DA      $234C
-                DA      $2350
-                DA      $2354
-                DA      $2358
-                DA      $235C
-                DA      $2360
-                DA      $2364
-                DA      $2368
-                DA      $236C
-                DA      $2370
-                DA      $2374
-                DA      $2378
-                DA      $237C
-                DA      $2380
-                DA      $2384
-                DA      $2388
-                DA      $238C
-                DA      $2390
-                DA      $2394
-                DA      $2398
-                DA      $239C
                 DA      $23A0
                 DA      $23A4
                 DA      $23A8
                 DA      $23AC
                 DA      $23B0
-                DA      $3578
-                DA      $357C
-                DA      $3580
-                DA      $3584
-                DA      $3588
-                DA      $358C
+                DA      $23B4
+                DA      $23B8
+                DA      $23BC
+                DA      $23C0
+                DA      $23C4
+                DA      $23C8
+                DA      $23CC
+                DA      $23D0
+                DA      $23D4
+                DA      $23D8
+                DA      $23DC
+                DA      $23E0
+                DA      $23E4
+                DA      $23E8
+                DA      $23EC
+                DA      $23F0
+                DA      $23F4
+                DA      $23F8
+                DA      $23FC
+                DA      $2400
+                DA      $2404
+                DA      $2408
+                DA      $240C
+                DA      $2410
+                DA      $2414
+                DA      $2418
+                DA      $241C
+                DA      $35E4
+                DA      $35E8
+                DA      $35EC
+                DA      $35F0
+                DA      $35F4
+                DA      $35F8
 _modFnPtrBytes  EQU     76      ; 38 cell(s), 2 bytes of table each

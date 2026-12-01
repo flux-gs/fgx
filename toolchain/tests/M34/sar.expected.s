@@ -23,11 +23,10 @@ main_stkok        TCS
                 STA     _fcc_img0
                 LDA     #$FFF0
                 STA     si
-                TAX
-                LDA     #2
-                STA     _fcc_tmp_b
-                TXA
-                JSR     _fcc_shrs16
+                CMP     #$8000
+                ROR
+                CMP     #$8000
+                ROR
                 CMP     #$FFFC
                 BNE     _sar_L0
                 LDA     _fcc_img0
@@ -37,11 +36,8 @@ main_stkok        TCS
 _sar_L0
                 LDA     #$FFFF
                 STA     si
-                TAX
-                LDA     #1
-                STA     _fcc_tmp_b
-                TXA
-                JSR     _fcc_shrs16
+                CMP     #$8000
+                ROR
                 CMP     #$FFFF
                 BNE     _sar_L1
                 LDA     _fcc_img0

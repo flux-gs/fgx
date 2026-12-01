@@ -83,11 +83,11 @@ _sysops_L0
                 ADC     #8
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
-                LDA     #8
-                STA     _fcc_tmp_b
-                TXA
-                JSR     _fcc_shrs16
+                XBA
+                AND     #$00FF
+                EOR     #$0080
+                SEC
+                SBC     #$0080
                 AND     #255
                 TAX
                 CMP     #1

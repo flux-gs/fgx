@@ -6243,7 +6243,7 @@ build_shift_expr(void)
                 continue;
             }
             if (bare && lhs_type != LT_LONG && lhs_type != LT_LLONG &&
-                k >= 1 && k <= 15 && (op == TOK_LSHIFT || lhs_u)) {
+                k >= 1 && k <= 15) {
                 next_tok();
                 int n = ast_new(N_SHIFT_INLINE, op_line, op_col);
                 g_ast[n].a = lhs; g_ast[n].op = op; g_ast[n].val = k;
@@ -6254,6 +6254,29 @@ build_shift_expr(void)
         }
         int rhs = build_add_expr();
         require_mulshift_operand(rhs, op, op_line, op_col);
+        {
+            /* The count is built now, so a constant behind parentheses, a
+             * cast or a macro's arithmetic is visible, as it is to the `*'
+             * arm of build_mul_expr; the rhs node is left unused, as there.
+             * The type is the left operand's whatever the count's is (A.7.8:
+             * "The type of the result is that of the promoted left
+             * operand"). */
+            long kc;
+            if (lhs_type != LT_FLOAT && lhs_type != LT_DOUBLE &&
+                lhs_type != LT_LLONG && ast_const_int(rhs, &kc) &&
+                kc >= 1 && kc <= 31 &&
+                (lhs_type == LT_LONG
+                 ? long_shift_inlineable(op == TOK_LSHIFT, lhs_u, (unsigned)kc)
+                 : kc <= 15)) {
+                int cn = ast_new(N_SHIFT_INLINE, op_line, op_col);
+                g_ast[cn].a = lhs; g_ast[cn].op = op;
+                g_ast[cn].val = (unsigned)kc;
+                g_ast[cn].type = (lhs_type == LT_LONG) ? LT_LONG : LT_INT;
+                g_ast[cn].is_unsigned = lhs_u;
+                lhs = cn;
+                continue;
+            }
+        }
         int n = ast_new(N_BINOP, op_line, op_col);
         g_ast[n].a = lhs; g_ast[n].b = rhs; g_ast[n].op = op;
         ast_type_scalar_binop(n, 0, lhs_type, lhs_u,
