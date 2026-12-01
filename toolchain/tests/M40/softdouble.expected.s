@@ -12420,17 +12420,9 @@ _softdouble_L134
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img18
-                PHA
-                LDA     #2400
-                PHA
-                LDA     #50
-                STA     _fcc_tmp_b
-                PLA
-                JSR     _fcc_divs16
-                STA     _fcc_tmp_b
-                PLA
+                TAX
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     #48
                 BVC     _softdouble_L137
                 EOR     #$8000
 _softdouble_L137
@@ -12954,17 +12946,9 @@ _softdouble_L144
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img18
-                PHA
-                LDA     #144
-                PHA
-                LDA     #16
-                STA     _fcc_tmp_b
-                PLA
-                JSR     _fcc_divs16
-                STA     _fcc_tmp_b
-                PLA
+                TAX
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     #9
                 BVC     _softdouble_L147
                 EOR     #$8000
 _softdouble_L147
@@ -13156,17 +13140,9 @@ _softdouble_L151
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img18
-                PHA
-                LDA     #80
-                PHA
-                LDA     #16
-                STA     _fcc_tmp_b
-                PLA
-                JSR     _fcc_divs16
-                STA     _fcc_tmp_b
-                PLA
+                TAX
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     #5
                 BVC     _softdouble_L154
                 EOR     #$8000
 _softdouble_L154

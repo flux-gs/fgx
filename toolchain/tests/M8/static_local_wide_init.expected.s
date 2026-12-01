@@ -272,17 +272,9 @@ f_stkok        TCS
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                PHA
-                LDA     #8
-                PHA
-                LDA     #4
-                STA     _fcc_tmp_b
-                PLA
-                JSR     _fcc_divs16
-                STA     _fcc_tmp_b
-                PLA
-                CLC
-                ADC     _fcc_tmp_b
+                TAX
+                INC
+                INC
                 TAY
                 TSC
                 CLC

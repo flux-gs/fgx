@@ -492,6 +492,7 @@
   "pffast": 42,
   "shiftops": 42,
   "longopk": 42,
+  "sizeofdiv": 42,
   "pfvar": 42,
   "pidx_char": 66,
   "pidx_mutidx": 7,

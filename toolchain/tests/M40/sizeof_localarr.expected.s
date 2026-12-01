@@ -61,12 +61,7 @@ _sizeof_localarr_L2
                 TAX
                 CMP     #16
                 BNE     _sizeof_localarr_L4
-                LDA     #16
-                PHA
                 LDA     #4
-                STA     _fcc_tmp_b
-                PLA
-                JSR     _fcc_divs16
                 TAX
                 CMP     #4
                 BNE     _sizeof_localarr_L4
@@ -89,12 +84,7 @@ _sizeof_localarr_L3
                 TAX
                 CMP     #12
                 BNE     _sizeof_localarr_L6
-                LDA     #12
-                PHA
-                LDA     #4
-                STA     _fcc_tmp_b
-                PLA
-                JSR     _fcc_divs16
+                LDA     #3
                 TAX
                 CMP     #3
                 BEQ     _sizeof_localarr_L5
@@ -129,12 +119,7 @@ _sizeof_localarr_L7
                 TAX
                 CMP     #12
                 BNE     _sizeof_localarr_L9
-                LDA     #12
-                PHA
-                LDA     #4
-                STA     _fcc_tmp_b
-                PLA
-                JSR     _fcc_divs16
+                LDA     #3
                 TAX
                 CMP     #3
                 BEQ     _sizeof_localarr_L8
@@ -169,12 +154,7 @@ _sizeof_localarr_L10
                 TAX
                 CMP     #24
                 BNE     _sizeof_localarr_L12
-                LDA     #24
-                PHA
-                LDA     #12
-                STA     _fcc_tmp_b
-                PLA
-                JSR     _fcc_divs16
+                LDA     #2
                 TAX
                 CMP     #2
                 BEQ     _sizeof_localarr_L11
@@ -214,12 +194,7 @@ _sizeof_localarr_L13
                 TAX
                 CMP     #10
                 BNE     _sizeof_localarr_L16
-                LDA     #40
-                PHA
-                LDA     #10
-                STA     _fcc_tmp_b
-                PLA
-                JSR     _fcc_divs16
+                LDA     #4
                 TAX
                 CMP     #4
                 BNE     _sizeof_localarr_L16

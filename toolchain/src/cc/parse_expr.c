@@ -675,6 +675,36 @@ divs_pow2_inlineable(unsigned k)
     return (k >= 2 && (k & (k - 1)) == 0 && k <= 4096u);
 }
 
+/* An int `*', `/' or `%' whose operands are both constants is the constant.
+ * The bare-literal arms of build_mul_expr fold a literal against a literal;
+ * this catches the rest -- `BLKSIZE / sizeof (short)', and the array-count
+ * idiom `sizeof a / sizeof a[0]', each of which was a division at run time on
+ * every evaluation, a loop bound among them.  K&R 2nd ed A.7.19 (p.170):
+ * "Constant expressions may not contain assignments, increment or decrement
+ * operators, function calls, or comma operators; except in an operand of
+ * sizeof", so the operands ast_const_int accepts are constant expressions and
+ * so is the node.  Only nonnegative operands are folded: for those the
+ * signed and unsigned results agree, so the usual arithmetic conversions
+ * (A.6.5) cannot change the answer. */
+static int
+ast_fold_mul(int n)
+{
+    long a, b, v;
+    int c;
+
+    if (g_ast[n].kind != N_BINOP || g_ast[n].type != LT_INT)
+        return n;
+    if (!ast_const_int(g_ast[n].a, &a) || !ast_const_int(g_ast[n].b, &b) ||
+        a < 0 || b < 0 || !ast_const_int(n, &v))
+        return n;
+    c = ast_new(N_LIT_INT, g_ast[n].line, g_ast[n].col);
+    g_ast[c].val = (unsigned)((unsigned long)v & 0xFFFFuL);
+    g_ast[c].val_hi = 0;
+    g_ast[c].type = LT_INT;
+    g_ast[c].is_unsigned = g_ast[n].is_unsigned;
+    return c;
+}
+
 /* Builder for the multiplicative level — the 3a EXEMPLAR pair (build here,
  * emission in walk_expr below).  Decision structure transcribed from
  * parse_mul_expr; sub-expression types come from node->type instead of
@@ -6081,7 +6111,7 @@ build_mul_expr(void)
                               : LT_INT;
                 g_ast[n].is_unsigned = arith_unsigned(lhs_type, lhs_u, rt,
                                                       g_ast[rhs].is_unsigned);
-                lhs = n;
+                lhs = ast_fold_mul(n);
                 continue;
             }
         }
@@ -6100,7 +6130,7 @@ build_mul_expr(void)
                           : LT_INT;
             g_ast[n].is_unsigned = arith_unsigned(lhs_type, lhs_u, rt,
                                                   g_ast[rhs].is_unsigned);
-            lhs = n;
+            lhs = ast_fold_mul(n);
         }
     }
     return lhs;
