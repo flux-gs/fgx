@@ -115,11 +115,13 @@ main_stkok        TCS
                 LDA     21,S   ; fccstk d=0 b=21
                 STA     _fcc_long_hi
                 LDA     19,S   ; fccstk d=0 b=19
-                LDX     #4454
-                STX     _fcc_long_b_lo
-                LDX     #1
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_sub
+                SEC
+                SBC     #4454
+                TAX
+                LDA     _fcc_long_hi
+                SBC     #1
+                STA     _fcc_long_hi
+                TXA
                 STA     25,S   ; fccstk d=0 b=25
                 LDA     [_fcc_img16]
                 PHA

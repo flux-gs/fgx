@@ -608,11 +608,6 @@ a11_stkok        TCS
                 AND     #$00FF
                 LDX     #0
                 STX     _fcc_long_hi
-                LDX     #0
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_add
                 TAY
                 TSC
                 CLC

@@ -59,11 +59,11 @@ main_stkok        TCS
                 LDA     _fcc_img2
                 STA     _fcc_long_hi
                 LDA     _fcc_img1
-                LDX     #65535
-                STX     _fcc_long_b_lo
-                LDX     #255
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                TAX
+                LDA     _fcc_long_hi
+                AND     #255
+                STA     _fcc_long_hi
+                TXA
                 LDX     #8192
                 STX     _fcc_long_b_lo
                 LDX     #225
@@ -81,11 +81,11 @@ _ptrinit_const_L0
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                LDX     #65535
-                STX     _fcc_long_b_lo
-                LDX     #255
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                TAX
+                LDA     _fcc_long_hi
+                AND     #255
+                STA     _fcc_long_hi
+                TXA
                 LDX     #8196
                 STX     _fcc_long_b_lo
                 LDX     #225

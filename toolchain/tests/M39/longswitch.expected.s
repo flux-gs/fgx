@@ -197,21 +197,13 @@ main_stkok        TCS
                 ASL
                 STA     _fcc_long_hi
                 LDA     #0
-                LDX     #0
-                STX     _fcc_long_b_lo
-                LDX     #77
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_or
-                LDX     #25856
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_or
-                LDX     #109
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_or
+                TAX
+                LDA     _fcc_long_hi
+                ORA     #77
+                STA     _fcc_long_hi
+                TXA
+                ORA     #25856
+                ORA     #109
                 TAY
                 LDA     _fcc_long_hi
                 PHA
@@ -246,21 +238,13 @@ _longswitch_L12
                 ASL
                 STA     _fcc_long_hi
                 LDA     #0
-                LDX     #0
-                STX     _fcc_long_b_lo
-                LDX     #77
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_or
-                LDX     #25856
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_or
-                LDX     #109
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_or
+                TAX
+                LDA     _fcc_long_hi
+                ORA     #77
+                STA     _fcc_long_hi
+                TXA
+                ORA     #25856
+                ORA     #109
                 TAY
                 LDA     _fcc_long_hi
                 PHA
@@ -295,21 +279,13 @@ _longswitch_L13
                 ASL
                 STA     _fcc_long_hi
                 LDA     #0
-                LDX     #0
-                STX     _fcc_long_b_lo
-                LDX     #116
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_or
-                LDX     #27392
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_or
-                LDX     #115
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_or
+                TAX
+                LDA     _fcc_long_hi
+                ORA     #116
+                STA     _fcc_long_hi
+                TXA
+                ORA     #27392
+                ORA     #115
                 TAY
                 LDA     _fcc_long_hi
                 PHA
@@ -393,21 +369,13 @@ _longswitch_L16
                 ASL
                 STA     _fcc_long_hi
                 LDA     #0
-                LDX     #0
-                STX     _fcc_long_b_lo
-                LDX     #78
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_or
-                LDX     #19968
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_or
-                LDX     #79
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_or
+                TAX
+                LDA     _fcc_long_hi
+                ORA     #78
+                STA     _fcc_long_hi
+                TXA
+                ORA     #19968
+                ORA     #79
                 TAY
                 LDA     _fcc_long_hi
                 PHA

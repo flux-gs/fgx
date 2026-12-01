@@ -9671,11 +9671,8 @@ __extendsfdf2_stkok        TCS
                 LSR
                 LSR
                 STZ     _fcc_long_hi
-                LDX     #255
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                AND     #255
+                STZ     _fcc_long_hi
                 STA     9,S   ; fccstk d=0 b=9
                 DO      8+__extendsfdf2_FRAMESIZE/256
                 TSC
@@ -9698,11 +9695,11 @@ __extendsfdf2_stkok        TCS
                 ELSE
                 LDA     6+__extendsfdf2_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                LDX     #65535
-                STX     _fcc_long_b_lo
-                LDX     #127
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                TAX
+                LDA     _fcc_long_hi
+                AND     #127
+                STA     _fcc_long_hi
+                TXA
                 STA     11,S   ; fccstk d=0 b=11
                 TAY
                 LDA     _fcc_long_hi
@@ -10379,11 +10376,11 @@ _softdouble_L93
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                LDX     #0
-                STX     _fcc_long_b_lo
-                LDX     #32640
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_or
+                TAX
+                LDA     _fcc_long_hi
+                ORA     #32640
+                STA     _fcc_long_hi
+                TXA
                 TAY
                 LDA     _fcc_long_hi
                 PHA
@@ -10484,11 +10481,11 @@ _softdouble_L94
                 LDA     13,S   ; fccstk d=0 b=13
                 STA     _fcc_long_hi
                 LDA     11,S   ; fccstk d=0 b=11
-                LDX     #65535
-                STX     _fcc_long_b_lo
-                LDX     #8191
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                TAX
+                LDA     _fcc_long_hi
+                AND     #8191
+                STA     _fcc_long_hi
+                TXA
                 STA     31,S   ; fccstk d=0 b=31
                 TAY
                 LDA     _fcc_long_hi
@@ -10522,11 +10519,8 @@ _softdouble_L94
                 LDA     29,S   ; fccstk d=0 b=29
                 STA     _fcc_long_hi
                 LDA     27,S   ; fccstk d=0 b=27
-                LDX     #1
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                AND     #1
+                STZ     _fcc_long_hi
                 ORA     _fcc_long_hi
                 BEQ     _softdouble_L96
 _softdouble_L97
@@ -10584,11 +10578,11 @@ _softdouble_L100
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                LDX     #0
-                STX     _fcc_long_b_lo
-                LDX     #32640
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_or
+                TAX
+                LDA     _fcc_long_hi
+                ORA     #32640
+                STA     _fcc_long_hi
+                TXA
                 TAY
                 TSC
                 CLC

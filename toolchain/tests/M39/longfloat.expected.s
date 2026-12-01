@@ -110,11 +110,8 @@ _longfloat_L0
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
                 LDA     _fcc_img0
-                LDX     #32767
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                AND     #32767
+                STZ     _fcc_long_hi
                 LDX     #0
                 STX     _fcc_long_b_lo
                 LDX     #0

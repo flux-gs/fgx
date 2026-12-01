@@ -397,14 +397,9 @@ _lc_inetnet_L14
                 TYA
                 RTL
 _lc_inetnet_L13
-                LDA     #$7F00
-                STA     _fcc_long_hi
                 LDA     #$0001
-                LDX     #255
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                AND     #255
+                STZ     _fcc_long_hi
                 ASL
                 ASL
                 ASL
@@ -415,21 +410,7 @@ _lc_inetnet_L13
                 ASL
                 STA     _fcc_long_hi
                 LDA     #0
-                LDX     #0
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_or
-                LDX     #0
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_or
-                LDX     #127
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_or
+                ORA     #127
                 STA     _fcc_tmp_b
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     _fcc_long_hi
@@ -490,14 +471,9 @@ _lc_inetnet_L17
                 TYA
                 RTL
 _lc_inetnet_L15
-                LDA     #$800A
-                STA     _fcc_long_hi
                 LDA     #$0002
-                LDX     #255
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                AND     #255
+                STZ     _fcc_long_hi
                 ASL
                 ASL
                 ASL
@@ -508,21 +484,8 @@ _lc_inetnet_L15
                 ASL
                 STA     _fcc_long_hi
                 LDA     #0
-                LDX     #0
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_or
-                LDX     #2560
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_or
-                LDX     #128
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_or
+                ORA     #2560
+                ORA     #128
                 STA     _fcc_tmp_b
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     _fcc_long_hi
@@ -583,14 +546,9 @@ _lc_inetnet_L20
                 TYA
                 RTL
 _lc_inetnet_L18
-                LDA     #$C0A8
-                STA     _fcc_long_hi
                 LDA     #$0409
-                LDX     #255
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                AND     #255
+                STZ     _fcc_long_hi
                 ASL
                 ASL
                 ASL
@@ -601,21 +559,13 @@ _lc_inetnet_L18
                 ASL
                 STA     _fcc_long_hi
                 LDA     #0
-                LDX     #0
-                STX     _fcc_long_b_lo
-                LDX     #4
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_or
-                LDX     #43008
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_or
-                LDX     #192
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_or
+                TAX
+                LDA     _fcc_long_hi
+                ORA     #4
+                STA     _fcc_long_hi
+                TXA
+                ORA     #43008
+                ORA     #192
                 STA     _fcc_tmp_b
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     _fcc_long_hi

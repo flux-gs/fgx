@@ -383,17 +383,17 @@ _p33_soft_addr_L4
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_b_lo
                 LDA     _fcc_ptr
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_ptr
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_hi
                 LDA     _fcc_long_b_lo
-                LDX     #1
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_add
+                CLC
+                ADC     #1
+                BCC     _p33_soft_addr_L6
+                INC     _fcc_long_hi
+_p33_soft_addr_L6
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
@@ -427,10 +427,10 @@ _p33_soft_addr_L4
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _p33_soft_addr_L7
+                BVC     _p33_soft_addr_L8
                 EOR     #$8000
-_p33_soft_addr_L7
-                BPL     _p33_soft_addr_L6
+_p33_soft_addr_L8
+                BPL     _p33_soft_addr_L7
                 SEP     #$20
                 MX      %10
                 REP     #$20
@@ -504,7 +504,7 @@ _p33_soft_addr_L7
                 STA     _fcc_fb
                 TYA
                 RTL
-_p33_soft_addr_L6
+_p33_soft_addr_L7
                 SEP     #$20
                 MX      %10
                 REP     #$20
@@ -591,7 +591,7 @@ rowsum_sfok         STA     _fcc_sfp
                 LDA     6+rowsum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 STA     _fcc_img1
-_p33_soft_addr_L8
+_p33_soft_addr_L9
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -599,10 +599,10 @@ _p33_soft_addr_L8
                 TAX
                 SEC
                 SBC     #3
-                BVC     _p33_soft_addr_L11
+                BVC     _p33_soft_addr_L12
                 EOR     #$8000
-_p33_soft_addr_L11
-                BPL     _p33_soft_addr_L10
+_p33_soft_addr_L12
+                BPL     _p33_soft_addr_L11
                 SEP     #$20
                 MX      %10
                 REP     #$20
@@ -678,10 +678,10 @@ _p33_soft_addr_L11
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-_p33_soft_addr_L9
-                INC     _fcc_img0
-                BRL     _p33_soft_addr_L8
 _p33_soft_addr_L10
+                INC     _fcc_img0
+                BRL     _p33_soft_addr_L9
+_p33_soft_addr_L11
                 LDA     _fcc_img0
                 LDY     #4
                 STA     [_fcc_sfp],Y
@@ -795,10 +795,10 @@ _p33_soft_addr_L10
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _p33_soft_addr_L13
+                BVC     _p33_soft_addr_L14
                 EOR     #$8000
-_p33_soft_addr_L13
-                BPL     _p33_soft_addr_L12
+_p33_soft_addr_L14
+                BPL     _p33_soft_addr_L13
                 LDY     #6
                 LDA     [_fcc_sfp],Y
                 PHA
@@ -823,7 +823,7 @@ _p33_soft_addr_L13
                 ADC     _fcc_tmp_b
                 LDY     #6
                 STA     [_fcc_sfp],Y
-_p33_soft_addr_L12
+_p33_soft_addr_L13
                 LDY     #6
                 LDA     [_fcc_sfp],Y
                 TAY
@@ -927,7 +927,7 @@ crosspath_sfok         STA     _fcc_sfp
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _p33_soft_addr_L14
+                BEQ     _p33_soft_addr_L15
                 LDA     #$FFFF
                 TAY
                 LDA     _fcc_sfp
@@ -942,7 +942,7 @@ crosspath_sfok         STA     _fcc_sfp
                 STA     _fcc_fb
                 TYA
                 RTL
-_p33_soft_addr_L14
+_p33_soft_addr_L15
                 DO      6+crosspath_FRAMESIZE/256
                 TSC
                 CLC
@@ -958,10 +958,10 @@ _p33_soft_addr_L14
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _p33_soft_addr_L16
+                BVC     _p33_soft_addr_L17
                 EOR     #$8000
-_p33_soft_addr_L16
-                BPL     _p33_soft_addr_L15
+_p33_soft_addr_L17
+                BPL     _p33_soft_addr_L16
                 DO      6+crosspath_FRAMESIZE/256
                 TSC
                 CLC
@@ -981,7 +981,7 @@ _p33_soft_addr_L16
                 STA     [_fcc_sfp],Y
                 LDY     #6
                 LDA     [_fcc_sfp],Y
-                BPL     _p33_soft_addr_L17
+                BPL     _p33_soft_addr_L18
                 LDA     #$FFFF
                 TAY
                 LDA     _fcc_sfp
@@ -996,7 +996,7 @@ _p33_soft_addr_L16
                 STA     _fcc_fb
                 TYA
                 RTL
-_p33_soft_addr_L17
+_p33_soft_addr_L18
                 LDY     #4
                 LDA     [_fcc_sfp],Y
                 LDY     #6
@@ -1004,7 +1004,7 @@ _p33_soft_addr_L17
                 ADC     [_fcc_sfp],Y
                 LDY     #4
                 STA     [_fcc_sfp],Y
-_p33_soft_addr_L15
+_p33_soft_addr_L16
                 LDY     #4
                 LDA     [_fcc_sfp],Y
                 TAY
@@ -1044,33 +1044,8 @@ main_stkok        TCS
                 PLY
                 TAX
                 CMP     #6
-                BEQ     _p33_soft_addr_L18
-                LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
-                RTL
-_p33_soft_addr_L18
-                LDA     #2
-                PHA
-                FGX2_FARCALL elems
-                PLY
-                LDX     #15
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                CMP     _fcc_long_b_lo
-                BNE     _p33_soft_addr_L20
-                LDA     _fcc_long_hi
-                CMP     _fcc_long_b_hi
                 BEQ     _p33_soft_addr_L19
-_p33_soft_addr_L20
-                LDA     #2
+                LDA     #1
                 TAY
                 TSC
                 CLC
@@ -1083,11 +1058,36 @@ _p33_soft_addr_L20
 _p33_soft_addr_L19
                 LDA     #2
                 PHA
+                FGX2_FARCALL elems
+                PLY
+                LDX     #15
+                STX     _fcc_long_b_lo
+                LDX     #0
+                STX     _fcc_long_b_hi
+                CMP     _fcc_long_b_lo
+                BNE     _p33_soft_addr_L21
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _p33_soft_addr_L20
+_p33_soft_addr_L21
+                LDA     #2
+                TAY
+                TSC
+                CLC
+                ADC     #main_FRAMESIZE
+                TCS
+                PLA
+                STA     _fcc_fb
+                TYA
+                RTL
+_p33_soft_addr_L20
+                LDA     #2
+                PHA
                 FGX2_FARCALL rowsum
                 PLY
                 TAX
                 CMP     #18
-                BEQ     _p33_soft_addr_L21
+                BEQ     _p33_soft_addr_L22
                 LDA     #3
                 TAY
                 TSC
@@ -1098,14 +1098,14 @@ _p33_soft_addr_L19
                 STA     _fcc_fb
                 TYA
                 RTL
-_p33_soft_addr_L21
+_p33_soft_addr_L22
                 LDA     #2
                 PHA
                 FGX2_FARCALL crosspath
                 PLY
                 TAX
                 CMP     #9
-                BEQ     _p33_soft_addr_L22
+                BEQ     _p33_soft_addr_L23
                 LDA     #4
                 TAY
                 TSC
@@ -1116,7 +1116,7 @@ _p33_soft_addr_L21
                 STA     _fcc_fb
                 TYA
                 RTL
-_p33_soft_addr_L22
+_p33_soft_addr_L23
                 LDA     #42
                 TAY
                 TSC

@@ -28,8 +28,6 @@ main_stkok        TCS
                 TYA
                 SEP     #$20
                 MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
                 REP     #$20
                 MX      %00
                 LDA     _fcc_fb
@@ -46,11 +44,8 @@ main_stkok        TCS
                 LDA     5,S   ; fccstk d=2 b=3
                 STA     _fcc_long_hi
                 LDA     3,S   ; fccstk d=2 b=1
-                LDX     #255
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                AND     #255
+                STZ     _fcc_long_hi
                 AND     #$00FF
                 TAY
                 LDA     1,S

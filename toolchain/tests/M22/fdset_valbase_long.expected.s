@@ -253,11 +253,8 @@ main_stkok        TCS
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
-                LDX     #8
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                AND     #8
+                STZ     _fcc_long_hi
                 LDX     #0
                 STX     _fcc_long_b_lo
                 LDX     #0
@@ -299,11 +296,12 @@ _fdset_valbase_long_L0
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
-                LDX     #0
-                STX     _fcc_long_b_lo
-                LDX     #16384
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                AND     #0
+                TAX
+                LDA     _fcc_long_hi
+                AND     #16384
+                STA     _fcc_long_hi
+                TXA
                 LDX     #0
                 STX     _fcc_long_b_lo
                 LDX     #0

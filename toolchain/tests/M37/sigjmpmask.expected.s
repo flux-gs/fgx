@@ -123,11 +123,8 @@ _sigjmpmask_L4
                 FGX2_FARCALL sigblock
                 PLY
                 PLY
-                LDX     #2
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                AND     #2
+                STZ     _fcc_long_hi
                 LDX     #0
                 STX     _fcc_long_b_lo
                 LDX     #0

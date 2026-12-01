@@ -4671,9 +4671,66 @@ emit_stage_long_b(long k)
     ir_emitf("                STX     _fcc_long_b_hi\n");
 }
 
+/* A long `&', `|', `^', `+' or `-' by the constant k, written on the two
+ * words where they sit: the low word is in A and takes an immediate, and the
+ * high word is fetched only if k changes it.  `& 0x20L' is an AND and a STZ,
+ * `| 0x20L' one ORA, `+ 1L' an ADC and a carry into the high word.  Answers 0
+ * for any other operation, which keeps the runtime call.  X is free here as
+ * it is inside the routines this replaces, each of which parks A in it. */
+static int
+emit_long_const_inline(long k, void (*fn)(void))
+{
+    unsigned lo = (unsigned)((unsigned long)k & 0xFFFFuL);
+    unsigned hi = (unsigned)(((unsigned long)k >> 16) & 0xFFFFuL);
+    const char *mn;
+    unsigned same;                  /* the operand that changes nothing */
+    int lab;
+
+    if (fn == emit_binop_add || fn == emit_binop_sub) {
+        int add = (fn == emit_binop_add);
+        if (k == 0) return 1;
+        ir_emitf("                %s\n", add ? "CLC" : "SEC");
+        ir_emitf("                %s     #%u\n", add ? "ADC" : "SBC", lo);
+        if (hi == 0) {
+            lab = new_label();
+            ir_emitf("                %s     %s_L%d\n", add ? "BCC" : "BCS",
+                     g_tu_prefix, lab);
+            ir_emitf("                %s     _fcc_long_hi\n",
+                     add ? "INC" : "DEC");
+            ir_emitf("%s_L%d\n", g_tu_prefix, lab);
+        } else {
+            ir_emitf("                TAX\n");
+            ir_emitf("                LDA     _fcc_long_hi\n");
+            ir_emitf("                %s     #%u\n", add ? "ADC" : "SBC", hi);
+            ir_emitf("                STA     _fcc_long_hi\n");
+            ir_emitf("                TXA\n");
+        }
+        return 1;
+    }
+    if (fn == emit_binop_band)      { mn = "AND"; same = 0xFFFFu; }
+    else if (fn == emit_binop_bor)  { mn = "ORA"; same = 0; }
+    else if (fn == emit_binop_bxor) { mn = "EOR"; same = 0; }
+    else return 0;
+    if (lo != same)
+        ir_emitf("                %s     #%u\n", mn, lo);
+    if (hi != same) {
+        if (fn == emit_binop_band && hi == 0) {
+            ir_emitf("                STZ     _fcc_long_hi\n");
+        } else {
+            ir_emitf("                TAX\n");
+            ir_emitf("                LDA     _fcc_long_hi\n");
+            ir_emitf("                %s     #%u\n", mn, hi);
+            ir_emitf("                STA     _fcc_long_hi\n");
+            ir_emitf("                TXA\n");
+        }
+    }
+    return 1;
+}
+
 /* A long operation whose right operand is the constant k: the left operand
  * stays in A:_fcc_long_hi and k goes straight to the second-operand cells,
- * with no push, pop or runtime widening between. */
+ * with no push, pop or runtime widening between -- or, for the operations
+ * emit_long_const_inline writes out, into the instructions themselves. */
 void
 emit_long_binop_const(int lhs_unsigned, LocalType rhs_type, int rhs_unsigned,
                       long k, void (*fn)(void))
@@ -4683,9 +4740,11 @@ emit_long_binop_const(int lhs_unsigned, LocalType rhs_type, int rhs_unsigned,
     else
         g_binop_unsigned = arith_unsigned(LT_LONG, lhs_unsigned,
                                           rhs_type, rhs_unsigned);
-    emit_stage_long_b(k);
     g_expr_type = LT_LONG;
-    fn();
+    if (!emit_long_const_inline(k, fn)) {
+        emit_stage_long_b(k);
+        fn();
+    }
     g_expr_unsigned = g_binop_unsigned;
 }
 

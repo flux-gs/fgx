@@ -146,11 +146,11 @@ _longginc_L4
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
                 LDA     _fcc_img0
-                LDX     #40
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_sub
+                SEC
+                SBC     #40
+                BCS     _longginc_L6
+                DEC     _fcc_long_hi
+_longginc_L6
                 TAY
                 LDA     _fcc_long_hi
                 PHA

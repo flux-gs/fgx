@@ -203,11 +203,13 @@ main_stkok        TCS
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                LDX     #37814
-                STX     _fcc_long_b_lo
-                LDX     #4
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_sub
+                SEC
+                SBC     #37814
+                TAX
+                LDA     _fcc_long_hi
+                SBC     #4
+                STA     _fcc_long_hi
+                TXA
                 STA     1,S   ; fccstk d=0 b=1
                 TAY
                 LDA     _fcc_long_hi

@@ -96,11 +96,11 @@ _longbitnot_L2
                 LDA     hv+2
                 STA     _fcc_long_hi
                 LDA     hv
-                LDX     #65535
-                STX     _fcc_long_b_lo
-                LDX     #65407
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                TAX
+                LDA     _fcc_long_hi
+                AND     #65407
+                STA     _fcc_long_hi
+                TXA
                 STA     hv
                 TAY
                 LDA     _fcc_long_hi

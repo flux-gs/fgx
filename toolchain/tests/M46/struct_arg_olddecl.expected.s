@@ -706,11 +706,8 @@ mid_stkok        TCS
                 ELSE
                 LDA     10+mid_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 FIN
-                LDX     #255
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                AND     #255
+                STZ     _fcc_long_hi
                 STA     _fcc_tmp_b
                 PLA
                 CLC
@@ -854,11 +851,8 @@ _struct_arg_olddecl_L25
                 LDA     9,S   ; fccstk d=2 b=7
                 STA     _fcc_long_hi
                 LDA     7,S   ; fccstk d=2 b=5
-                LDX     #255
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                AND     #255
+                STZ     _fcc_long_hi
                 STA     _fcc_tmp_b
                 PLA
                 CLC

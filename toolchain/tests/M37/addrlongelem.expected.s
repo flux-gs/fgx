@@ -302,11 +302,7 @@ _addrlongelem_L12
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_ptr]
-                LDX     #65535
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                STZ     _fcc_long_hi
                 TAX
                 CMP     #4
                 BEQ     _addrlongelem_L14

@@ -8,6 +8,20 @@
 ; single-bank image already is.
 
 _modFnPtrTab    ANOP
+                DA      $2C48
+                DA      $2C4C
+                DA      $2C50
+                DA      $2C54
+                DA      $2C58
+                DA      $2C5C
+                DA      $2C60
+                DA      $2C64
+                DA      $2C68
+                DA      $2C6C
+                DA      $2C70
+                DA      $2C74
+                DA      $2C78
+                DA      $2C7C
                 DA      $2C80
                 DA      $2C84
                 DA      $2C88
@@ -26,20 +40,36 @@ _modFnPtrTab    ANOP
                 DA      $2CBC
                 DA      $2CC0
                 DA      $2CC4
-                DA      $2CC8
-                DA      $2CCC
-                DA      $2CD0
-                DA      $2CD4
-                DA      $2CD8
-                DA      $2CDC
-                DA      $2CE0
-                DA      $2CE4
-                DA      $2CE8
-                DA      $2CEC
-                DA      $2CF0
-                DA      $2CF4
-                DA      $2CF8
-                DA      $2CFC
+                DA      $6D5F
+                DA      $6D63
+                DA      $6D67
+                DA      $6D6B
+                DA      $6D6F
+                DA      $6D73
+                DA      $6D77
+                DA      $6D7B
+                DA      $6D7F
+                DA      $6D83
+                DA      $6D87
+                DA      $6D8B
+                DA      $6D8F
+                DA      $6D93
+                DA      $6D97
+                DA      $6D9B
+                DA      $6D9F
+                DA      $6DA3
+                DA      $6DA7
+                DA      $6DAB
+                DA      $6DAF
+                DA      $6DB3
+                DA      $6DB7
+                DA      $6DBB
+                DA      $6DBF
+                DA      $6DC3
+                DA      $6DC7
+                DA      $6DCB
+                DA      $6DCF
+                DA      $6DD3
                 DA      $6DD7
                 DA      $6DDB
                 DA      $6DDF
@@ -74,36 +104,6 @@ _modFnPtrTab    ANOP
                 DA      $6E53
                 DA      $6E57
                 DA      $6E5B
-                DA      $6E5F
-                DA      $6E63
-                DA      $6E67
-                DA      $6E6B
-                DA      $6E6F
-                DA      $6E73
-                DA      $6E77
-                DA      $6E7B
-                DA      $6E7F
-                DA      $6E83
-                DA      $6E87
-                DA      $6E8B
-                DA      $6E8F
-                DA      $6E93
-                DA      $6E97
-                DA      $6E9B
-                DA      $6E9F
-                DA      $6EA3
-                DA      $6EA7
-                DA      $6EAB
-                DA      $6EAF
-                DA      $6EB3
-                DA      $6EB7
-                DA      $6EBB
-                DA      $6EBF
-                DA      $6EC3
-                DA      $6EC7
-                DA      $6ECB
-                DA      $6ECF
-                DA      $6ED3
-                DA      $AE46
-                DA      $AE4A
+                DA      $AD67
+                DA      $AD6B
 _modFnPtrBytes  EQU     196      ; 98 cell(s), 2 bytes of table each

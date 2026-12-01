@@ -400,11 +400,11 @@ main_stkok        TCS
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                LDX     #65408
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_add
+                CLC
+                ADC     #65408
+                BCC     _long_ptr_add_L0
+                INC     _fcc_long_hi
+_long_ptr_add_L0
                 STA     5,S   ; fccstk d=0 b=5
                 TAY
                 LDA     _fcc_long_hi
@@ -429,22 +429,6 @@ main_stkok        TCS
                 LDX     #96
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _long_ptr_add_L0
-                LDA     _fcc_long_hi
-                CMP     _fcc_long_b_hi
-                BNE     _long_ptr_add_L0
-                LDA     9,S   ; fccstk d=0 b=9
-                TAX
-                CLC
-                ADC     #10
-                STA     9,S   ; fccstk d=0 b=9
-_long_ptr_add_L0
-                FGX2_FARCALL viaglobal
-                LDX     #27264
-                STX     _fcc_long_b_lo
-                LDX     #96
-                STX     _fcc_long_b_hi
-                CMP     _fcc_long_b_lo
                 BNE     _long_ptr_add_L1
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
@@ -455,6 +439,22 @@ _long_ptr_add_L0
                 ADC     #10
                 STA     9,S   ; fccstk d=0 b=9
 _long_ptr_add_L1
+                FGX2_FARCALL viaglobal
+                LDX     #27264
+                STX     _fcc_long_b_lo
+                LDX     #96
+                STX     _fcc_long_b_hi
+                CMP     _fcc_long_b_lo
+                BNE     _long_ptr_add_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _long_ptr_add_L2
+                LDA     9,S   ; fccstk d=0 b=9
+                TAX
+                CLC
+                ADC     #10
+                STA     9,S   ; fccstk d=0 b=9
+_long_ptr_add_L2
                 PHA
                 SEP     #$20
                 MX      %10
@@ -488,16 +488,16 @@ _long_ptr_add_L1
                 STA     _fcc_long_hi
                 TYA
                 CMP     _fcc_long_b_lo
-                BNE     _long_ptr_add_L2
+                BNE     _long_ptr_add_L3
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _long_ptr_add_L2
+                BNE     _long_ptr_add_L3
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 CLC
                 ADC     #10
                 STA     9,S   ; fccstk d=0 b=9
-_long_ptr_add_L2
+_long_ptr_add_L3
                 PHA
                 SEP     #$20
                 MX      %10
@@ -519,34 +519,10 @@ _long_ptr_add_L2
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _long_ptr_add_L3
+                BNE     _long_ptr_add_L4
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _long_ptr_add_L3
-                LDA     9,S   ; fccstk d=0 b=9
-                TAX
-                CLC
-                ADC     #4
-                STA     9,S   ; fccstk d=0 b=9
-_long_ptr_add_L3
-                PHA
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     #g
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL parencmp
-                PLY
-                PLY
-                CMP     #0
-                BEQ     _long_ptr_add_L4
+                BNE     _long_ptr_add_L4
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 CLC
@@ -566,18 +542,42 @@ _long_ptr_add_L4
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                FGX2_FARCALL parenshift
+                FGX2_FARCALL parencmp
                 PLY
                 PLY
-                TAX
-                CMP     #255
-                BNE     _long_ptr_add_L5
+                CMP     #0
+                BEQ     _long_ptr_add_L5
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 CLC
                 ADC     #4
                 STA     9,S   ; fccstk d=0 b=9
 _long_ptr_add_L5
+                PHA
+                SEP     #$20
+                MX      %10
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                REP     #$20
+                MX      %00
+                LDA     #g
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL parenshift
+                PLY
+                PLY
+                TAX
+                CMP     #255
+                BNE     _long_ptr_add_L6
+                LDA     9,S   ; fccstk d=0 b=9
+                TAX
+                CLC
+                ADC     #4
+                STA     9,S   ; fccstk d=0 b=9
+_long_ptr_add_L6
                 LDA     9,S   ; fccstk d=0 b=9
                 TAY
                 TSC

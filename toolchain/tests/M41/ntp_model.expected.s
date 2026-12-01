@@ -1640,7 +1640,6 @@ _ntp_model_L6
                 LDA     #0
                 BRA     *+5
                 LDA     #1
-                CMP     #0
                 BEQ     _ntp_model_L7
                 LDA     #2
                 TAY
@@ -1653,11 +1652,13 @@ _ntp_model_L7
                 LDA     19,S   ; fccstk d=0 b=19
                 STA     _fcc_long_hi
                 LDA     17,S   ; fccstk d=0 b=17
-                LDX     #32384
-                STX     _fcc_long_b_lo
-                LDX     #33706
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_sub
+                SEC
+                SBC     #32384
+                TAX
+                LDA     _fcc_long_hi
+                SBC     #33706
+                STA     _fcc_long_hi
+                TXA
                 FGX2_FARCALL _fcc_dfromul
                 TAY
                 LDA     _fcc_q3
@@ -1709,11 +1710,13 @@ _ntp_model_L7
                 LDA     23,S   ; fccstk d=4 b=19
                 STA     _fcc_long_hi
                 LDA     21,S   ; fccstk d=4 b=17
-                LDX     #32384
-                STX     _fcc_long_b_lo
-                LDX     #33706
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_sub
+                SEC
+                SBC     #32384
+                TAX
+                LDA     _fcc_long_hi
+                SBC     #33706
+                STA     _fcc_long_hi
+                TXA
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi

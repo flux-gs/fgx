@@ -9881,11 +9881,8 @@ _vreclaim_L207
                 STA     _fcc_long_hi
                 LDY     #8
                 LDA     [_fcc_fpr0],Y
-                LDX     #1
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                AND     #1
+                STZ     _fcc_long_hi
                 ORA     _fcc_long_hi
                 BEQ     _vreclaim_L209
                 LDA     #16
@@ -11533,11 +11530,12 @@ vflush_stkok        TCS
                 STA     _fcc_long_hi
                 LDY     #20
                 LDA     [_fcc_img18],Y
-                LDX     #0
-                STX     _fcc_long_b_lo
-                LDX     #64
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                AND     #0
+                TAX
+                LDA     _fcc_long_hi
+                AND     #64
+                STA     _fcc_long_hi
+                TXA
                 LDX     #0
                 STX     _fcc_long_b_lo
                 LDX     #0
@@ -12763,11 +12761,8 @@ _vreclaim_nchbucket_stkok        TCS
                 ELSE
                 LDA     6+_vreclaim_nchbucket_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                LDX     #63
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                AND     #63
+                STZ     _fcc_long_hi
                 ASL
                 ASL
                 ASL

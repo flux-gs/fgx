@@ -280,11 +280,7 @@ _longparamseed_L9
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                LDX     #65535
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                STZ     _fcc_long_hi
                 STA     _fcc_tmp_b
                 PLA
                 CLC

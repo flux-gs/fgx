@@ -85,17 +85,17 @@ cl_hash_idiom_stkok        TCS
                 ELSE
                 LDA     6+cl_hash_idiom_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                LDX     #16
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_sub
+                SEC
+                SBC     #16
+                BCS     _clhash_L0
+                DEC     _fcc_long_hi
+_clhash_L0
                 STA     _fcc_img2
                 TAY
                 LDA     _fcc_long_hi
                 STA     _fcc_img3
                 TYA
-_clhash_L0
+_clhash_L1
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -451,7 +451,7 @@ _clhash_L0
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
-_clhash_L1
+_clhash_L2
                 LDA     _fcc_img3
                 STA     _fcc_long_hi
                 LDA     _fcc_img2
@@ -472,12 +472,12 @@ _clhash_L1
                 CMP     _fcc_long_b_lo
                 LDA     _fcc_long_hi
                 SBC     _fcc_long_b_hi
-                BVC     _clhash_L3
+                BVC     _clhash_L4
                 EOR     #$8000
+_clhash_L4
+                BMI     _clhash_L3
+                BRL     _clhash_L1
 _clhash_L3
-                BMI     _clhash_L2
-                BRL     _clhash_L0
-_clhash_L2
                 LDA     _fcc_img3
                 STA     _fcc_long_hi
                 LDA     _fcc_img2
@@ -491,7 +491,7 @@ _clhash_L2
                 LDA     _fcc_long_hi
                 STA     _fcc_img3
                 TYA
-_clhash_L4
+_clhash_L5
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -507,10 +507,10 @@ _clhash_L4
                 CMP     _fcc_long_gts_tmp_lo
                 LDA     _fcc_long_b_hi
                 SBC     _fcc_long_hi
-                BVC     _clhash_L7
+                BVC     _clhash_L8
                 EOR     #$8000
-_clhash_L7
-                BPL     _clhash_L6
+_clhash_L8
+                BPL     _clhash_L7
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_ptr+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -533,7 +533,7 @@ _clhash_L7
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-_clhash_L5
+_clhash_L6
                 LDA     #$FFFF
                 JSR     _fcc_long_from_int
                 STA     _fcc_long_b_lo
@@ -548,8 +548,8 @@ _clhash_L5
                 LDA     _fcc_long_hi
                 STA     _fcc_img3
                 TYA
-                BRA     _clhash_L4
-_clhash_L6
+                BRA     _clhash_L5
+_clhash_L7
                 LDA     #0
                 TAY
                 TSC
@@ -580,7 +580,7 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img16
-_clhash_L8
+_clhash_L9
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -588,10 +588,10 @@ _clhash_L8
                 TAX
                 SEC
                 SBC     #5006
-                BVC     _clhash_L11
+                BVC     _clhash_L12
                 EOR     #$8000
-_clhash_L11
-                BPL     _clhash_L10
+_clhash_L12
+                BPL     _clhash_L11
                 LDA     #arr
                 PHA
                 LDA     _fcc_img16
@@ -614,10 +614,10 @@ _clhash_L11
                 LDA     _fcc_long_hi
                 STA:    $0002,X
                 PLA
-_clhash_L9
-                INC     _fcc_img16
-                BRA     _clhash_L8
 _clhash_L10
+                INC     _fcc_img16
+                BRA     _clhash_L9
+_clhash_L11
                 LDA     #1
                 ASL
                 ASL
@@ -658,11 +658,11 @@ _clhash_L10
                 LDX     #21845
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _clhash_L13
+                BNE     _clhash_L14
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _clhash_L12
-_clhash_L13
+                BEQ     _clhash_L13
+_clhash_L14
                 LDA     #1
                 TAY
                 TSC
@@ -670,7 +670,7 @@ _clhash_L13
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_clhash_L12
+_clhash_L13
                 LDA     #5004
                 ASL
                 ASL
@@ -683,11 +683,11 @@ _clhash_L12
                 LDX     #21845
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _clhash_L15
+                BNE     _clhash_L16
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _clhash_L14
-_clhash_L15
+                BEQ     _clhash_L15
+_clhash_L16
                 LDA     #2
                 TAY
                 TSC
@@ -695,7 +695,7 @@ _clhash_L15
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_clhash_L14
+_clhash_L15
                 LDA     #5005
                 ASL
                 ASL
@@ -708,11 +708,11 @@ _clhash_L14
                 LDX     #21845
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _clhash_L17
+                BNE     _clhash_L18
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _clhash_L16
-_clhash_L17
+                BEQ     _clhash_L17
+_clhash_L18
                 LDA     #3
                 TAY
                 TSC
@@ -720,10 +720,10 @@ _clhash_L17
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRA     main_bandx
-_clhash_L16
+_clhash_L17
                 LDA     #0
                 STA     _fcc_img16
-_clhash_L18
+_clhash_L19
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -731,10 +731,10 @@ _clhash_L18
                 TAX
                 SEC
                 SBC     #5003
-                BVC     _clhash_L21
+                BVC     _clhash_L22
                 EOR     #$8000
-_clhash_L21
-                BPL     _clhash_L20
+_clhash_L22
+                BPL     _clhash_L21
                 LDA     #1
                 CLC
                 ADC     _fcc_img16
@@ -749,11 +749,11 @@ _clhash_L21
                 LDX     #65535
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _clhash_L23
+                BNE     _clhash_L24
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _clhash_L22
-_clhash_L23
+                BEQ     _clhash_L23
+_clhash_L24
                 LDA     #4
                 TAY
                 TSC
@@ -761,11 +761,11 @@ _clhash_L23
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRA     main_bandx
-_clhash_L22
-_clhash_L19
-                INC     _fcc_img16
-                BRA     _clhash_L18
+_clhash_L23
 _clhash_L20
+                INC     _fcc_img16
+                BRA     _clhash_L19
+_clhash_L21
                 LDA     #42
                 TAY
                 TSC

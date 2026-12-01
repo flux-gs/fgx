@@ -22,11 +22,13 @@ main_stkok        TCS
                 LDA     g+2
                 STA     _fcc_long_hi
                 LDA     g
-                LDX     #16918
-                STX     _fcc_long_b_lo
-                LDX     #15
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_sub
+                SEC
+                SBC     #16918
+                TAX
+                LDA     _fcc_long_hi
+                SBC     #15
+                STA     _fcc_long_hi
+                TXA
                 STA     _fcc_img0
                 TAY
                 LDA     _fcc_long_hi

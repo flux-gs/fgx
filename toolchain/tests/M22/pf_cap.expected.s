@@ -166,11 +166,13 @@ main_stkok        TCS
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$0000
-                LDX     #34464
-                STX     _fcc_long_b_lo
-                LDX     #1
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_sub
+                SEC
+                SBC     #34464
+                TAX
+                LDA     _fcc_long_hi
+                SBC     #1
+                STA     _fcc_long_hi
+                TXA
                 STA     1,S   ; fccstk d=0 b=1
                 TAY
                 LDA     _fcc_long_hi

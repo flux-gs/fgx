@@ -1636,11 +1636,11 @@ _long_cmp_branch_L40
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
                 JSR     _fcc_long_neg
-                LDX     #1
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_sub
+                SEC
+                SBC     #1
+                BCS     _long_cmp_branch_L41
+                DEC     _fcc_long_hi
+_long_cmp_branch_L41
                 STA     5,S   ; fccstk d=0 b=5
                 TAY
                 LDA     _fcc_long_hi
@@ -1669,43 +1669,8 @@ _long_cmp_branch_L40
                 PLY
                 TAX
                 CMP     #44
-                BEQ     _long_cmp_branch_L41
-                LDA     #10
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
-                RTL
-_long_cmp_branch_L41
-                LDA     3,S   ; fccstk d=0 b=3
-                STA     _fcc_long_hi
-                LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     11,S   ; fccstk d=4 b=7
-                STA     _fcc_long_hi
-                LDA     9,S   ; fccstk d=4 b=5
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                FGX2_FARCALL lsel
-                PLY
-                PLY
-                PLY
-                PLY
-                TAX
-                CMP     #35
                 BEQ     _long_cmp_branch_L42
-                LDA     #11
+                LDA     #10
                 TAY
                 TSC
                 CLC
@@ -1732,15 +1697,15 @@ _long_cmp_branch_L42
                 PHA
                 TYA
                 PHA
-                FGX2_FARCALL usel
+                FGX2_FARCALL lsel
                 PLY
                 PLY
                 PLY
                 PLY
                 TAX
-                CMP     #44
+                CMP     #35
                 BEQ     _long_cmp_branch_L43
-                LDA     #12
+                LDA     #11
                 TAY
                 TSC
                 CLC
@@ -1751,6 +1716,41 @@ _long_cmp_branch_L42
                 TYA
                 RTL
 _long_cmp_branch_L43
+                LDA     3,S   ; fccstk d=0 b=3
+                STA     _fcc_long_hi
+                LDA     1,S   ; fccstk d=0 b=1
+                TAY
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     11,S   ; fccstk d=4 b=7
+                STA     _fcc_long_hi
+                LDA     9,S   ; fccstk d=4 b=5
+                TAY
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                FGX2_FARCALL usel
+                PLY
+                PLY
+                PLY
+                PLY
+                TAX
+                CMP     #44
+                BEQ     _long_cmp_branch_L44
+                LDA     #12
+                TAY
+                TSC
+                CLC
+                ADC     #main_FRAMESIZE
+                TCS
+                PLA
+                STA     _fcc_fb
+                TYA
+                RTL
+_long_cmp_branch_L44
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_long_hi
                 LDA     5,S   ; fccstk d=0 b=5
@@ -1774,7 +1774,7 @@ _long_cmp_branch_L43
                 PLY
                 TAX
                 CMP     #26
-                BEQ     _long_cmp_branch_L44
+                BEQ     _long_cmp_branch_L45
                 LDA     #13
                 TAY
                 TSC
@@ -1785,7 +1785,7 @@ _long_cmp_branch_L43
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_cmp_branch_L44
+_long_cmp_branch_L45
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1819,7 +1819,7 @@ _long_cmp_branch_L44
                 PLY
                 TAX
                 CMP     #35
-                BEQ     _long_cmp_branch_L45
+                BEQ     _long_cmp_branch_L46
                 LDA     #14
                 TAY
                 TSC
@@ -1830,7 +1830,7 @@ _long_cmp_branch_L44
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_cmp_branch_L45
+_long_cmp_branch_L46
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1864,7 +1864,7 @@ _long_cmp_branch_L45
                 PLY
                 TAX
                 CMP     #26
-                BEQ     _long_cmp_branch_L46
+                BEQ     _long_cmp_branch_L47
                 LDA     #15
                 TAY
                 TSC
@@ -1875,7 +1875,7 @@ _long_cmp_branch_L45
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_cmp_branch_L46
+_long_cmp_branch_L47
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1909,7 +1909,7 @@ _long_cmp_branch_L46
                 PLY
                 TAX
                 CMP     #44
-                BEQ     _long_cmp_branch_L47
+                BEQ     _long_cmp_branch_L48
                 LDA     #16
                 TAY
                 TSC
@@ -1920,7 +1920,7 @@ _long_cmp_branch_L46
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_cmp_branch_L47
+_long_cmp_branch_L48
                 LDA     #$0008
                 STA     _fcc_long_hi
                 LDA     #$FF00
@@ -1954,7 +1954,7 @@ _long_cmp_branch_L47
                 PLY
                 TAX
                 CMP     #44
-                BEQ     _long_cmp_branch_L48
+                BEQ     _long_cmp_branch_L49
                 LDA     #17
                 TAY
                 TSC
@@ -1965,7 +1965,7 @@ _long_cmp_branch_L47
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_cmp_branch_L48
+_long_cmp_branch_L49
                 LDA     #$0009
                 STA     _fcc_long_hi
                 LDA     #$0003
@@ -1999,7 +1999,7 @@ _long_cmp_branch_L48
                 PLY
                 TAX
                 CMP     #35
-                BEQ     _long_cmp_branch_L49
+                BEQ     _long_cmp_branch_L50
                 LDA     #18
                 TAY
                 TSC
@@ -2010,7 +2010,7 @@ _long_cmp_branch_L48
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_cmp_branch_L49
+_long_cmp_branch_L50
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$0004
@@ -2044,7 +2044,7 @@ _long_cmp_branch_L49
                 TYA
                 TAX
                 CMP     #1
-                BEQ     _long_cmp_branch_L50
+                BEQ     _long_cmp_branch_L51
                 LDA     #19
                 TAY
                 TSC
@@ -2055,7 +2055,7 @@ _long_cmp_branch_L49
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_cmp_branch_L50
+_long_cmp_branch_L51
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$0004
@@ -2087,7 +2087,7 @@ _long_cmp_branch_L50
                 ADC     #12
                 TCS
                 TYA
-                BEQ     _long_cmp_branch_L51
+                BEQ     _long_cmp_branch_L52
                 LDA     #20
                 TAY
                 TSC
@@ -2098,7 +2098,7 @@ _long_cmp_branch_L50
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_cmp_branch_L51
+_long_cmp_branch_L52
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$0002
@@ -2130,7 +2130,7 @@ _long_cmp_branch_L51
                 ADC     #12
                 TCS
                 TYA
-                BEQ     _long_cmp_branch_L52
+                BEQ     _long_cmp_branch_L53
                 LDA     #21
                 TAY
                 TSC
@@ -2141,7 +2141,7 @@ _long_cmp_branch_L51
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_cmp_branch_L52
+_long_cmp_branch_L53
                 PHA
                 SEP     #$20
                 MX      %10
@@ -2175,7 +2175,7 @@ _long_cmp_branch_L52
                 PLY
                 TAX
                 CMP     #5
-                BEQ     _long_cmp_branch_L53
+                BEQ     _long_cmp_branch_L54
                 LDA     #22
                 TAY
                 TSC
@@ -2186,7 +2186,7 @@ _long_cmp_branch_L52
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_cmp_branch_L53
+_long_cmp_branch_L54
                 PHA
                 SEP     #$20
                 MX      %10
@@ -2219,7 +2219,7 @@ _long_cmp_branch_L53
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _long_cmp_branch_L54
+                BEQ     _long_cmp_branch_L55
                 LDA     #23
                 TAY
                 TSC
@@ -2230,7 +2230,7 @@ _long_cmp_branch_L53
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_cmp_branch_L54
+_long_cmp_branch_L55
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$86A0
@@ -2251,10 +2251,10 @@ _long_cmp_branch_L54
                 CMP     _fcc_long_gts_tmp_lo
                 LDA     _fcc_long_b_hi
                 SBC     _fcc_long_hi
-                BVC     _long_cmp_branch_L56
+                BVC     _long_cmp_branch_L57
                 EOR     #$8000
-_long_cmp_branch_L56
-                BPL     _long_cmp_branch_L55
+_long_cmp_branch_L57
+                BPL     _long_cmp_branch_L56
                 LDA     #24
                 TAY
                 TSC
@@ -2265,7 +2265,7 @@ _long_cmp_branch_L56
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_cmp_branch_L55
+_long_cmp_branch_L56
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
@@ -2276,10 +2276,10 @@ _long_cmp_branch_L55
                 CMP     _fcc_long_b_lo
                 LDA     _fcc_long_hi
                 SBC     _fcc_long_b_hi
-                BVC     _long_cmp_branch_L58
+                BVC     _long_cmp_branch_L59
                 EOR     #$8000
-_long_cmp_branch_L58
-                BPL     _long_cmp_branch_L57
+_long_cmp_branch_L59
+                BPL     _long_cmp_branch_L58
                 LDA     #25
                 TAY
                 TSC
@@ -2290,7 +2290,7 @@ _long_cmp_branch_L58
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_cmp_branch_L57
+_long_cmp_branch_L58
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
@@ -2301,10 +2301,10 @@ _long_cmp_branch_L57
                 CMP     _fcc_long_b_lo
                 LDA     _fcc_long_hi
                 SBC     _fcc_long_b_hi
-                BVC     _long_cmp_branch_L60
+                BVC     _long_cmp_branch_L61
                 EOR     #$8000
-_long_cmp_branch_L60
-                BPL     _long_cmp_branch_L59
+_long_cmp_branch_L61
+                BPL     _long_cmp_branch_L60
                 LDA     #26
                 TAY
                 TSC
@@ -2315,7 +2315,7 @@ _long_cmp_branch_L60
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_cmp_branch_L59
+_long_cmp_branch_L60
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
@@ -2324,11 +2324,11 @@ _long_cmp_branch_L59
                 LDX     #1
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _long_cmp_branch_L62
+                BNE     _long_cmp_branch_L63
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _long_cmp_branch_L61
-_long_cmp_branch_L62
+                BEQ     _long_cmp_branch_L62
+_long_cmp_branch_L63
                 LDA     #27
                 TAY
                 TSC
@@ -2339,7 +2339,7 @@ _long_cmp_branch_L62
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_cmp_branch_L61
+_long_cmp_branch_L62
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
@@ -2348,10 +2348,10 @@ _long_cmp_branch_L61
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _long_cmp_branch_L63
+                BNE     _long_cmp_branch_L64
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _long_cmp_branch_L63
+                BNE     _long_cmp_branch_L64
                 LDA     #28
                 TAY
                 TSC
@@ -2362,7 +2362,7 @@ _long_cmp_branch_L61
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_cmp_branch_L63
+_long_cmp_branch_L64
                 LDA     #$FFFF
                 STA     9,S   ; fccstk d=0 b=9
                 LDA     #$0000
@@ -2402,10 +2402,10 @@ _long_cmp_branch_L63
                 CMP     _fcc_long_b_lo
                 LDA     _fcc_long_hi
                 SBC     _fcc_long_b_hi
-                BVC     _long_cmp_branch_L65
+                BVC     _long_cmp_branch_L66
                 EOR     #$8000
-_long_cmp_branch_L65
-                BMI     _long_cmp_branch_L64
+_long_cmp_branch_L66
+                BMI     _long_cmp_branch_L65
                 LDA     #29
                 TAY
                 TSC
@@ -2416,7 +2416,7 @@ _long_cmp_branch_L65
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_cmp_branch_L64
+_long_cmp_branch_L65
                 LDA     #$FFFF
                 STA     11,S   ; fccstk d=0 b=11
                 PHA
@@ -2450,10 +2450,10 @@ _long_cmp_branch_L64
                 CMP     _fcc_long_gts_tmp_lo
                 LDA     _fcc_long_b_hi
                 SBC     _fcc_long_hi
-                BVC     _long_cmp_branch_L67
+                BVC     _long_cmp_branch_L68
                 EOR     #$8000
-_long_cmp_branch_L67
-                BMI     _long_cmp_branch_L66
+_long_cmp_branch_L68
+                BMI     _long_cmp_branch_L67
                 LDA     #30
                 TAY
                 TSC
@@ -2464,7 +2464,7 @@ _long_cmp_branch_L67
                 STA     _fcc_fb
                 TYA
                 RTL
-_long_cmp_branch_L66
+_long_cmp_branch_L67
                 LDA     #42
                 TAY
                 TSC

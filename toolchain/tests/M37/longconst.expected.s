@@ -24,11 +24,7 @@ main_stkok        TCS
                 LDA     l+2
                 STA     _fcc_long_hi
                 LDA     l
-                LDX     #65535
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                STZ     _fcc_long_hi
                 LDX     #22136
                 STX     _fcc_long_b_lo
                 LDX     #0
@@ -46,11 +42,6 @@ _longconst_L0
                 LDA     l+2
                 STA     _fcc_long_hi
                 LDA     l
-                LDX     #65535
-                STX     _fcc_long_b_lo
-                LDX     #65535
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
                 TAY
                 LDA     _fcc_long_hi
                 PHA
@@ -80,11 +71,13 @@ _longconst_L1
                 LDA     l+2
                 STA     _fcc_long_hi
                 LDA     l
-                LDX     #65534
-                STX     _fcc_long_b_lo
-                LDX     #65535
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_add
+                CLC
+                ADC     #65534
+                TAX
+                LDA     _fcc_long_hi
+                ADC     #65535
+                STA     _fcc_long_hi
+                TXA
                 LDX     #22134
                 STX     _fcc_long_b_lo
                 LDX     #4660
