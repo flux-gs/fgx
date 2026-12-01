@@ -55,6 +55,10 @@ static int nslept = 0;
 
 void kc_panic(msg)  char *msg;  { npanic++; }
 void kc_sleep(chan) char *chan; { nslept++; }
+/* The cache's request for another bank: none here, so the pool stays the one
+ * this fixture hands bufinit. */
+char *kc_cachegrant() { return ((char *)0); }
+void kc_cachefree(p) char *p; { }
 void kc_wakeup(chan) char *chan; { }
 /* UFS 1.2: vfs_subr.c's ndget asks the kernel which process is running.
  * A fixture is single-process, so pid 1 -- a VALID pid, not a sentinel:

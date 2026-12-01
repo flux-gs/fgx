@@ -658,7 +658,14 @@ KSVC_SELWAITING         EQU     63  ; A = a pid or 0 -> C=1 + A = 1 when that
                                     ;   process sleeps in select, else 0: the
                                     ;   test an object makes of its recorded
                                     ;   selector (sched.s _Sel_Waiting).
-KSVC_COUNT              EQU     64
+KSVC_CACHEGRANT         EQU     64  ; -> C=1 + A = a whole bank from the
+                                    ;   Memory Manager, given only while that
+                                    ;   leaves it two banks free and the block
+                                    ;   table a quarter of its rows; C=0 none.
+                                    ;   No reclaim is run for it.  The buffer
+                                    ;   cache's growth (vfs_bio.c bufgrow);
+                                    ;   KSVC_BANKFREE takes it back.
+KSVC_COUNT              EQU     65
 SYS_BLKREAD             EQU     MOD_JT_BASE+$16
 SYS_BLKWRITE            EQU     MOD_JT_BASE+$1A
 SYS_BLKSTATUS           EQU     MOD_JT_BASE+$1E
@@ -1098,7 +1105,14 @@ VFSCORE_VattrNull       EQU     152         ; vattr_null(vap)
 ; block the cache does not hold.  APPENDED.
 VFSCORE_Incore          EQU     154         ; incore(vp, blkno) -> 1 if resident
 
-VFSCORE_COUNT           EQU     78
+; The buffer cache's elastic half, vfs_bio.c: buftick(low) once a second from
+; the far bank's idle flush, and bufreclaim() from Bank_Alloc's dry-pool chain
+; and _Kmalloc_Big, which gives a cache bank back to the Memory Manager.
+; APPENDED.
+VFSCORE_Buftick         EQU     156         ; buftick(low)
+VFSCORE_Bufreclaim      EQU     158         ; bufreclaim() -> 1 when a bank went back
+VFSCORE_Bufroomy        EQU     160         ; bufroomy() -> 1 when file blocks are worth caching
+VFSCORE_COUNT           EQU     81
 
 ; UFSCORE_* -- ufs.mod's exported C entry points, indexed into the table
 ; ufsprobe.mod copies out of VT_UFSCORE.  Added at UFS 1.12c.

@@ -381,6 +381,39 @@ kc_time1        LDX     #KSVC_TIME
                 RTL
 
 ;------------------------------------------------------------------------------
+; kc_cachegrant() -> a pointer to the first byte of a whole bank, or null.
+; kc_cachefree(p) - give that bank back.
+;
+; The buffer cache's growth (vfs_bio.c bufgrow, bufshrink).  KSVC_CACHEGRANT
+; answers a bank number in A, which is the pointer's bank word over an offset
+; of zero.  fcc takes a returned pointer from its pointer register `_fcc_fpr0',
+; offset word then bank word, on the page D names once LEAVEK has run -- not
+; from A, where a long comes back.  The return goes through KSVC_BANKFREE,
+; with the bank read from the pointer argument's high word: 6,S is the offset
+; after ENTERK's PHD, so 8,S.
+;------------------------------------------------------------------------------
+kc_cachegrant   MX      %00
+                ENTERK
+                LDX     #KSVC_CACHEGRANT
+                JSL     SYS_KCALL               ; C=1 + A = bank
+                LEAVEK                          ; PLD: the carry stands
+                BCS     @cg_got
+                LDA     #0
+@cg_got         AND     #$00FF
+                STA     _fcc_fpr0+2
+                STZ     _fcc_fpr0
+                RTL
+
+kc_cachefree    MX      %00
+                ENTERK
+                LDA     8,S                     ; the pointer's bank word
+                AND     #$00FF
+                LDX     #KSVC_BANKFREE
+                JSL     SYS_KCALL
+                LEAVEK
+                RTL
+
+;------------------------------------------------------------------------------
 ; kc_ticks(buf) - the 60 Hz tick counter, 32 bits, into a 4-byte MODULE buffer.
 ;
 ; apple/fgx#182.  This exists so kern_time() can stop paying a firmware

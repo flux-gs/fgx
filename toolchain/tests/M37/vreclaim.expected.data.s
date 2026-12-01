@@ -12,8 +12,14 @@ _vreclaim_fake_disk DS      64
 _vreclaim_fake_reads DA      $0000
 _vreclaim_fake_writes DA      $0000
 bfreelist       DS      150
-bufhash         DS      800
+bufhash         DS      2560
+_vreclaim_bufbankp DS      192
+_vreclaim_bufbankuse DS      96
+_vreclaim_bufclock DS      2
+_vreclaim_bufnogrow DS      1
+nbufbank        DS      2
 buf             DS      2200
+bufshrink_sl_skip DS      48
 _vreclaim_trace DS      32
 _vreclaim_n_trace DA      $0000
 _vreclaim_fs_reclaim_fails DA      $0000

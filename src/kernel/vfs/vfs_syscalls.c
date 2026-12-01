@@ -497,6 +497,8 @@ int  *cntp;
  * section says why it is over there. */
 extern int vfs_statfs1();
 extern int vfs_sync1();      /* vfs.mod, VFSCORE_Sync1 -- apple/fgx#332 */
+extern void buftick();       /* vfs.mod, VFSCORE_Buftick */
+extern int kc_memlow();      /* far/kc_sys.s */
 
 static struct mount vfs_mounttab[VFS_NMOUNT];
 
@@ -651,6 +653,9 @@ vfs_syncstep()
 
     if (rootfs == (struct mount *)0)
         return (0);
+    /* The buffer cache's tick rides this call, which update makes each
+     * second the machine is idle: vfs_bio.c buftick. */
+    buftick(kc_memlow());
     mp = rootfs;
     do {
         mp->mnt_flag |= MNT_STEPSYNC;

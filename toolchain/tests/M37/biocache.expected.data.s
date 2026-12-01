@@ -8,6 +8,11 @@
 ;-------------------------------
 _biocache_stub_slept DA      $0000
 _biocache_stub_panic DA      $0000
+_biocache_fakebank DS      10240
+_biocache_fake_held DS      2
+_biocache_fake_allow DA      $0000
+_biocache_fake_grants DA      $0000
+_biocache_fake_frees DA      $0000
 _biocache_fake_disk DS      64
 _biocache_fake_reads DA      $0000
 _biocache_fake_writes DA      $0000
@@ -44,8 +49,14 @@ fakeops         FGX2_LONG_PTR _Fa;_biocache_fake_nop;0
                 FGX2_LONG_PTR _Fa;_biocache_fake_nop;0
                 FGX2_LONG_PTR _Fa;_biocache_fake_nop;0
 bfreelist       DS      150
-bufhash         DS      800
+bufhash         DS      2560
+_biocache_bufbankp DS      192
+_biocache_bufbankuse DS      96
+_biocache_bufclock DS      2
+_biocache_bufnogrow DS      1
+nbufbank        DS      2
 buf             DS      2200
+bufshrink_sl_skip DS      48
 fixarena        DS      45056
 vn              DS      492
 

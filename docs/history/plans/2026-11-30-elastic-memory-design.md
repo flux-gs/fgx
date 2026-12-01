@@ -1,8 +1,8 @@
 # Elastic memory: caches that use what is free
 
 Status: approved 2026-11-30, with the condition that every stage is tested
-on both the ROM 01 and the ROM 03 machine in MAME.  Stage 0 is done; its
-results are below.  Nothing else is built.
+on both the ROM 01 and the ROM 03 machine in MAME.  Stage 0 is done and
+stage 1, the elastic file cache, is built; their results are below.
 
 ## Why
 
@@ -155,3 +155,44 @@ and at 4 MB (`FGX_MAME_MACHINE`, `FGX_MAME_RAM`).
 - The hash size rule, and whether cache banks are granted singly or in runs.
 - How "used longest ago" is kept per bank.
 - The preload call's interface.
+
+## Stage 1 as built (2026-12-01)
+
+The elastic file cache is `src/kernel/vfs/vfs_bio.c` (bufgrow, bufshrink,
+bufreclaim, buftick, bufroomy), with KSVC_CACHEGRANT in the core and far slot
+85 for the reclaim.  Where it differs from the design above:
+
+- The hash table is a fixed 256 chains, with Reno's three-member heads, not
+  sized at boot.
+- The cache's ceiling is 48 banks, 3 MB, and it stops while the block table
+  keeps a quarter of its rows.
+- Cache banks are Memory Manager grants only, never banks of the program
+  pool, so until stage 3 the pool's idle banks are not cache.
+- The reclaim a refused claim makes writes nothing: it runs in the middle of
+  process creation, so a bank holding a delayed write waits for the tick.
+- The kernel heap's own growth is not hooked; the two-bank reserve covers it.
+- `ufs_read` sent whole blocks of large reads straight to the caller, which
+  kept file data out of the cache; it does so now only when the cache is at
+  its floor and has been refused a bank.
+
+Results, MAME at 7 MHz:
+
+| | |
+|---|---|
+| ROM 03, 8 MB, idle prompt | 23 cache banks; 38 after reading 1.8 MB |
+| ROM 01, 4 MB | no cache banks; the direct read as before |
+| 128 KB and 256 KB allocations with 159 KB free | succeed, ROM 01 6 MB and ROM 03 8 MB |
+| 22 background processes with the cache full | start, ROM 03 8 MB, ROM 01 8 MB and 6 MB |
+| cat of 585 KB to /dev/null, repeated | 6.91 s each time -> 1.95 s once read |
+| ls -l /bin over telnet | unchanged |
+| first vi open after boot | 5.3 -> 5.2 s: unchanged, which is stage 2's |
+
+A crash: after eight idle seconds the volume checks clean with the files
+whole.  Cut off immediately after two copies, both new files are lost and
+their 582 blocks leaked, where the 60-buffer pool lost one file and 182
+blocks: a small pool forced delayed writes out early.  The window in time is
+unchanged, one to two idle seconds and thirty busy ones.
+
+smoke passes on ROM 01 at 4 and 8 MB and ROM 03 at 8 MB; ROM 03 at 4 MB fails
+as it did before (flux-gs/fgx#54).
+

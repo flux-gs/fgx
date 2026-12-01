@@ -35,8 +35,14 @@ _specops_fake_iov DS      6
 _specops_fake_reads DA      $0000
 _specops_fake_writes DA      $0000
 bfreelist       DS      150
-bufhash         DS      800
+bufhash         DS      2560
+_specops_bufbankp DS      192
+_specops_bufbankuse DS      96
+_specops_bufclock DS      2
+_specops_bufnogrow DS      1
+nbufbank        DS      2
 buf             DS      2200
+bufshrink_sl_skip DS      48
 dead_vnodeops   FGX2_LONG_PTR _Fa;dead_lookup;0
                 FGX2_LONG_PTR _Fa;dead_badop;0
                 FGX2_LONG_PTR _Fa;dead_badop;0

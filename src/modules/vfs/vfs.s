@@ -279,6 +279,11 @@ vfscore_ops     DA      bread                   ; VFSCORE_Bread
                 DA      vfs_setvfsops           ; VFSCORE_Setvfsops
                 DA      vattr_null              ; VFSCORE_VattrNull
                 DA      incore                  ; VFSCORE_Incore
+                ; The cache's banks (vfs_bio.c): the once-a-second tick and
+                ; the reclaim, both from the kernel.
+                DA      buftick                 ; VFSCORE_Buftick
+                DA      bufreclaim              ; VFSCORE_Bufreclaim
+                DA      bufroomy                ; VFSCORE_Bufroomy
                 ; The table and the offsets that index it must agree.  Merlin's
                 ; ERR fires on a NON-ZERO expression.
                 ;

@@ -362,7 +362,7 @@ _Sys_KCallImpl      MX  %00
 
                 ; One entry a service, in KSVC_ order (include/modules.s).  A
                 ; number with no arm answers ENOSYS.
-                ERR     KSVC_COUNT-64
+                ERR     KSVC_COUNT-65
 @kc_tab
                 DA      @kc_malloc              ; 0
                 DA      @kc_free                ; 1
@@ -428,6 +428,7 @@ _Sys_KCallImpl      MX  %00
                 DA      @kc_sleepunr            ; 61
                 DA      @kc_selwakeup           ; 62
                 DA      @kc_selwaiting          ; 63
+                DA      @kc_cachegrant          ; 64
 
                 ; --- KSVC_KMALLOC: A = bytes, Y = M_* type ---
 @kc_malloc      CPY     #M_LAST
@@ -804,6 +805,33 @@ _ktp105         JSL     KTTY_TOD_NOW
 @kc_bankfree    JSR     Bank_Free               ; A = bank; preserves X/Y
                 PLB
                 SEC
+                RTL
+
+                ; --- KSVC_CACHEGRANT: a bank for the buffer cache, which
+                ; takes only what nothing else wants.  Refused once the block
+                ; table is three quarters full, and unless the Memory Manager
+                ; has three whole banks free, so that two stay for callers
+                ; the kernel does not see.  The row is a grant's, kind 3,
+                ; which Bank_Free disposes of by lookup. ---
+@kc_cachegrant  LDA     _kBlkCount
+                AND     #$00FF
+                CMP     #BLKTAB_ROWS-16
+                BCS     @kc_cgno
+                PHA                             ; result space
+                PHA
+                LDX     #$1B02                  ; _FreeMem
+                JSL     $E10000
+                PLA                             ; low word
+                PLA                             ; high word: whole banks free
+                CMP     #3
+                BCC     @kc_cgno
+                LDA     #1                      ; one bank
+                LDX     #3                      ; kind 3 = grant
+                JSR     _MM_ClaimBanksToRow     ; C=1 + A = bank
+                PLB
+                RTL
+@kc_cgno        CLC
+                PLB
                 RTL
 
                 ; --- KSVC_BLKSTALE / KSVC_BLKIOCTL: A = block dev_t (dev.s) ---

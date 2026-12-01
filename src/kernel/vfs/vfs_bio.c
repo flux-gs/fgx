@@ -67,11 +67,57 @@ struct buf bfreelist[BQ_COUNT];
 /* The hash chains.  Reno's BUFHASH mixes the vnode pointer with the logical
  * block; the pointer is 4 bytes here and its low bits are the ones that vary,
  * so the mix uses those.  BUFHASHSZ is a power of two so the modulo is a mask.
+ *
+ * A chain's head is the first three members of a buffer and no more, which is
+ * 4.3BSD-Reno's struct bufhd (sys/buf.h: "We only need three words for these,
+ * so this abbreviated definition saves some space").  The list code reaches a
+ * head only through b_forw and b_back, so BUFHEAD's cast is sound; it is what
+ * lets the table have a chain for every dozen buffers of a cache that has
+ * grown to its largest.
  */
-#define BUFHASHSZ   16
+#define BUFHASHSZ   256
 #define BUFHASHMASK (BUFHASHSZ - 1)
 
-struct buf bufhash[BUFHASHSZ];
+struct bufhd {
+    short       b_flags;
+    struct buf *b_forw;
+    struct buf *b_back;
+};
+struct bufhd bufhash[BUFHASHSZ];
+#define BUFHEAD(i)  ((struct buf *)&bufhash[i])
+
+/* ---- cache banks ----------------------------------------------------------
+ *
+ * The pool bufinit builds is the cache's floor.  Past it the cache grows a
+ * bank at a time into memory nothing else is using, and gives a bank back when
+ * something else wants the memory: more RAM, or a smaller RAM disk, is simply
+ * more cache, with no number to set (docs/history/plans/
+ * 2026-11-30-elastic-memory-design.md).
+ *
+ * A cache bank holds its own headers, then its blocks: 61 of each fill a bank
+ * exactly, 3,072 bytes of headers and 62,464 of blocks.  b_pad names the
+ * bank's slot, less one, in each of its buffers; a buffer of the first pool
+ * has 0 there.  bufbankuse is when a buffer of the bank was last taken, by
+ * bufclock, a count of takings, and the bank used longest ago is the one
+ * bufshrink gives back.
+ */
+#ifndef NBUFBANK
+#define NBUFBANK    61
+#endif
+#define BUFBANKHDR  ((NBUFBANK * sizeof (struct buf) + 1023) & ~1023)
+#define MAXBUFBANK  48
+
+static char *bufbankp[MAXBUFBANK];          /* a bank's start; null = free slot */
+static unsigned short bufbankuse[MAXBUFBANK];
+static unsigned short bufclock;
+static char bufnogrow;                      /* a grant was refused; see buftick */
+int nbufbank;
+
+/* The kernel's: a whole bank that nothing else is using and that leaves the
+ * Memory Manager its reserve, as a pointer to its first byte, or null; and
+ * its return. */
+extern char *kc_cachegrant();
+extern void kc_cachefree();
 
 /* The buffers themselves.  The headers are small and the arena is not, which
  * is exactly why struct buf does not embed its block: the two are placed
@@ -259,10 +305,15 @@ char *arena;
         dp->av_back = dp;
     }
     for (i = 0; i < BUFHASHSZ; i++) {
-        dp = &bufhash[i];
+        dp = BUFHEAD(i);
         dp->b_forw = dp;
         dp->b_back = dp;
     }
+    for (i = 0; i < MAXBUFBANK; i++)
+        bufbankp[i] = (char *)0;
+    nbufbank = 0;
+    bufclock = 0;
+    bufnogrow = 0;
     dp = &bfreelist[BQ_AGE];
     for (i = 0; i < NBUF; i++) {
         bp = &buf[i];
@@ -273,6 +324,7 @@ char *arena;
         bp->b_blkno = 0;
         bp->b_bcount = FS_BLKSIZE;
         bp->b_error = 0;
+        bp->b_pad = 0;
         bp->b_resid = 0;
         /* &arena[n], NOT arena + n.  Pointer arithmetic has dropped the bank
          * byte here before; the address-of-subscript form is the one fcc
@@ -306,7 +358,7 @@ incore(vp, blkno)
     register struct buf *bp;
     register struct buf *dp;
 
-    dp = &bufhash[bufhashof(vp, blkno)];
+    dp = BUFHEAD(bufhashof(vp, blkno));
     for (bp = dp->b_forw; bp != dp; bp = bp->b_forw)
         if (bp->b_lblkno == blkno && bp->b_vp == vp &&
             (bp->b_flags & B_INVAL) == 0)
@@ -320,15 +372,188 @@ incore(vp, blkno)
  *
  * Reno sleeps here when every list is empty.  So does this, and it is a LOCK
  * wait, not an I/O wait: it is woken by brelse putting a buffer back. */
+/* Add a bank to the cache.  Its buffers arrive invalid and free, as bufinit's
+ * do, and at the head of the aged list, ahead of any block held there.  0 when no slot or no bank is to be had; a refusal is remembered until
+ * buftick, so a machine with no memory to spare is not asked on every miss. */
+static int
+bufgrow()
+{
+    register struct buf *bp;
+    struct buf *hb;
+    char *arena;
+    register int i;
+    int slot;
+
+    for (slot = 0; slot < MAXBUFBANK; slot++)
+        if (bufbankp[slot] == (char *)0)
+            break;
+    if (slot == MAXBUFBANK)
+        return (0);
+    arena = kc_cachegrant();
+    if (arena == (char *)0) {
+        bufnogrow = 1;
+        return (0);
+    }
+    bufbankp[slot] = arena;
+    bufbankuse[slot] = ++bufclock;
+    nbufbank++;
+    hb = (struct buf *)arena;
+    arena = &arena[BUFBANKHDR];
+    for (i = NBUFBANK - 1; i >= 0; i--) {       /* the first ends up at the head */
+        bp = &hb[i];
+        bp->b_flags = B_INVAL;
+        bp->b_dev = 0;
+        bp->b_vp = 0;
+        bp->b_lblkno = 0;
+        bp->b_blkno = 0;
+        bp->b_bcount = FS_BLKSIZE;
+        bp->b_error = 0;
+        bp->b_pad = slot + 1;
+        bp->b_resid = 0;
+        bp->b_addr = &arena[i * FS_BLKSIZE];    /* as bufinit forms it */
+        bp->b_forw = bp;
+        bp->b_back = bp;
+        bp->b_blockf = 0;
+        bp->b_blockb = 0;
+        binsheadfree(bp, &bfreelist[BQ_AGE]);
+    }
+    return (1);
+}
+
+/* Give the bank used longest ago back.  A bank with a buffer in use is passed
+ * over, since its holder has the buffer's address; a delayed write in the
+ * bank goes to disk before the bank does, when `flush' allows a write, and
+ * keeps the bank otherwise.  1 when a bank was returned, 0 when the cache
+ * holds none that can go.  A bank with a locked buffer stays too.
+ *
+ * bwrite releases its buffer, which puts it back on a free list, so the pass
+ * that empties the bank comes after every write, and a buffer made busy by
+ * someone else meanwhile sends the bank back into service untouched. */
+int
+bufshrink(flush)
+    int flush;
+{
+    register struct buf *bp;
+    struct buf *hb;
+    register int i;
+    int slot, best, tries;
+    unsigned short age, bestage;
+    static char skip[MAXBUFBANK];   /* static: a kernel stack has no room */
+
+    for (i = 0; i < MAXBUFBANK; i++)
+        skip[i] = 0;
+    for (tries = 0; tries < MAXBUFBANK; tries++) {
+        best = -1;
+        bestage = 0;
+        for (slot = 0; slot < MAXBUFBANK; slot++) {
+            if (bufbankp[slot] == (char *)0 || skip[slot])
+                continue;
+            age = bufclock - bufbankuse[slot];
+            if (best < 0 || age > bestage) {
+                best = slot;
+                bestage = age;
+            }
+        }
+        if (best < 0)
+            return (0);
+        skip[best] = 1;
+        hb = (struct buf *)bufbankp[best];
+        for (i = 0; i < NBUFBANK; i++)
+            if ((hb[i].b_flags & (B_BUSY | B_LOCKED)) ||
+                (flush == 0 && (hb[i].b_flags & B_DELWRI)))
+                break;
+        if (i < NBUFBANK)
+            continue;
+        for (i = 0; i < NBUFBANK; i++) {
+            bp = &hb[i];
+            if (bp->b_flags & B_DELWRI) {
+                bremfree(bp);
+                bp->b_flags |= B_BUSY;
+                bwrite(bp);
+            }
+        }
+        for (i = 0; i < NBUFBANK; i++)
+            if (hb[i].b_flags & (B_BUSY | B_LOCKED | B_DELWRI))
+                break;
+        if (i < NBUFBANK)
+            continue;
+        for (i = 0; i < NBUFBANK; i++) {
+            bp = &hb[i];
+            bremfree(bp);
+            if (bp->b_vp)
+                brelvp(bp);
+            bremhash(bp);
+        }
+        kc_cachefree(bufbankp[best]);
+        bufbankp[best] = (char *)0;
+        nbufbank--;
+        return (1);
+    }
+    return (0);
+}
+
+/* Whether a file's blocks are worth a buffer each: the cache holds a bank past
+ * its floor, or has not been refused one.  ufs_read sends a whole block of a
+ * large request straight to its caller when this is 0 -- the machine with no
+ * memory to spare, where a pool of sixty would only be churned by it. */
+int
+bufroomy()
+{
+    return (nbufbank != 0 || bufnogrow == 0);
+}
+
+/* Once a second, from the system's idle flush: a refused grant may be asked
+ * for again, and when the Memory Manager is down to its reserve -- taken by a
+ * caller the kernel does not see, the toolbox or a desk accessory -- the
+ * cache gives a bank back.  `low' is the kernel's word on that. */
+void
+buftick(low)
+    int low;
+{
+    bufnogrow = 0;
+    if (low && nbufbank)
+        (void)bufshrink(1);
+}
+
+/* The kernel could not get a bank for a process or a large allocation, and
+ * asks for one back before it refuses (Bank_Alloc and _Kmalloc_Big, through
+ * far slot 85).  No write is made on this path, which runs in the middle of
+ * process creation: a bank with a delayed write waits for buftick.  1 when a
+ * bank went back to the Memory Manager. */
+int
+bufreclaim()
+{
+    if (nbufbank == 0)
+        return (0);
+    return (bufshrink(0));
+}
+
 static struct buf *
 getnewbuf()
 {
     register struct buf *bp;
     register struct buf *dp;
+    register int n;
 
 again:
     for (;;) {
         dp = &bfreelist[BQ_AGE];
+        /* A buffer that holds nothing is taken first.  One arrives at the
+         * head of the aged list and so does an aged block, so the few at the
+         * head are looked through for it. */
+        for (bp = dp->av_forw, n = 0; bp != dp && n < 8; bp = bp->av_forw, n++)
+            if (bp->b_flags & B_INVAL)
+                break;
+        if (bp != dp && (bp->b_flags & B_INVAL))
+            goto take;
+        /* The next buffer holds a block: an aged one, which a block written
+         * to its end leaves behind, or the least recently used.  Either may
+         * be read again, so a bank nothing else is using is taken first, if
+         * there is one; bufgrow puts its buffers at the head of this list.
+         * With none to be had the order is upstream's, aged before least
+         * recently used. */
+        if (bufnogrow == 0 && bufgrow())
+            continue;
         if (dp->av_forw == dp)
             dp = &bfreelist[BQ_LRU];
         if (dp->av_forw != dp)
@@ -338,6 +563,7 @@ again:
         kc_sleep((char *)dp);
     }
     bp = dp->av_forw;
+take:
     bremfree(bp);
     bp->b_flags |= B_BUSY;
     /* A delayed write must reach the disk before its buffer is reused, or the
@@ -362,6 +588,8 @@ again:
     bp->b_flags = B_BUSY;
     bp->b_error = 0;
     bp->b_resid = 0;
+    if (bp->b_pad)
+        bufbankuse[bp->b_pad - 1] = ++bufclock;
     return (bp);
 }
 
@@ -411,7 +639,7 @@ getblk(vp, blkno)
     if (vp->v_op == (struct vnodeops *)0)
         kc_panic("getblk: vnode with no vector");
 
-    dp = &bufhash[bufhashof(vp, blkno)];
+    dp = BUFHEAD(bufhashof(vp, blkno));
 loop:
     for (bp = dp->b_forw; bp != dp; bp = bp->b_forw) {
         if (bp->b_lblkno != blkno || bp->b_vp != vp ||
@@ -427,6 +655,8 @@ loop:
         }
         bremfree(bp);
         bp->b_flags |= B_BUSY;
+        if (bp->b_pad)
+            bufbankuse[bp->b_pad - 1] = ++bufclock;
         return (bp);
     }
     bp = getnewbuf();

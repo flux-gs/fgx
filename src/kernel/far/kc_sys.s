@@ -87,6 +87,26 @@ _cfp131         JSL     _FarSh_CurPid           ; A = pid; shim owns the DBR
                 RTL
 
 ;------------------------------------------------------------------------------
+; kc_memlow() -> 1 when the Memory Manager has under two whole banks free,
+; which is the reserve the buffer cache leaves for callers the kernel does not
+; see, the toolbox and the desk accessories; else 0.  _FreeMem answers a long,
+; and its high word is whole banks.  The call takes nothing from this page or
+; this bank: its result space and its answer are on the stack.
+;------------------------------------------------------------------------------
+kc_memlow       MX      %00
+                PHA                             ; result space
+                PHA
+                LDX     #$1B02                  ; _FreeMem
+                JSL     $E10000
+                PLA                             ; low word
+                PLA                             ; high word
+                CMP     #2
+                LDA     #0
+                BCS     @ml_ok
+                INC
+@ml_ok          RTL
+
+;------------------------------------------------------------------------------
 kc_sleep        MX      %00
                 LDA     4,S                     ; chan = pointer OFFSET
                 PHD                             ; save the kernel-C page

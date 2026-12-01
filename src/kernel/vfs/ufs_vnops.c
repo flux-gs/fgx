@@ -103,6 +103,7 @@ extern void vgone();
 /* vfs.mod, through src/modules/ufs/vfs_import.s.  uiomove and biodone are new
  * at 1.11b and are why VFSCORE_COUNT moved from 9 to 11. */
 extern int  bread();
+extern int  bufroomy();
 extern int  bwrite();
 extern int  vflushbuf();
 extern struct buf *getblk();
@@ -495,17 +496,21 @@ char         *cred;
             return (0);
         if (diff < (off_t)n)
             n = (int)diff;
-        /* A WHOLE BLOCK OF A LARGE REQUEST GOES STRAIGHT TO THE CALLER.  The
-         * device transfer is aimed at the caller's buffer through a buf header
-         * of this function's own, so the block is neither copied nor given a
-         * cache buffer.  Only a block the cache does not hold may go this
-         * way: a resident one can be newer than the disk.  A hole has nothing
+        /* A WHOLE BLOCK OF A LARGE REQUEST GOES STRAIGHT TO THE CALLER when
+         * the cache has no room for it (bufroomy, vfs_bio.c): the pool is at
+         * its floor and no bank is to be had.  The device transfer is aimed
+         * at the caller's buffer through a buf header of this function's
+         * own, so the block is neither copied nor given a cache buffer.  With
+         * room, the block goes through the cache and is there for the next
+         * reader, which a program's file usually has.  Only a block the cache
+         * does not hold may go straight: a resident one can be newer than the
+         * disk.  A hole has nothing
          * to transfer and takes the ordinary path, which zeroes it.  The
          * header is static because the transfer never sleeps; ufs_bmap, which
          * can, is finished before the header is filled. */
         if (on == 0 && n == FS_BLKSIZE && uio->uio_resid >= UFS_DIRECTMIN
             && type == IFREG && uio->uio_iov->iov_len >= FS_BLKSIZE
-            && incore(vp, lbn) == 0) {
+            && bufroomy() == 0 && incore(vp, lbn) == 0) {
             error = ufs_bmap(ip->i_devvp, ip->i_addr, lbn, &dblk);
             if (error)
                 return (error);

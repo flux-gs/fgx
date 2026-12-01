@@ -1121,12 +1121,20 @@ _Kmalloc_Big    MX      %00
                 CPY     #0
                 BEQ     @kb_exact
                 INC                             ; ceil to whole banks
-@kb_exact       LDX     #4                      ; kind 4 = dedicated big block
+@kb_exact       STA     _kbBanks
+@kb_claim       LDA     _kbBanks
+                LDX     #4                      ; kind 4 = dedicated big block
                 JSR     _MM_ClaimBanksToRow
                 BCS     @kb_ok
+                ; Refused: the buffer cache gives a bank back and the claim is
+                ; made again, until the cache has none left to give.
+_kfp1102        JSL     KFAR_BUFRECLAIM         ; slot 85; bank byte patched
+                CMP     #0
+                BNE     @kb_claim
                 LDA     #ENOMEM
                 CLC
                 RTS
+_kbBanks        DA      0                       ; the request, across a reclaim
 @kb_ok          STA     _libcTmp2               ; base bank
                 LDA     #0
                 STA     _kmallocResult          ; offset 0

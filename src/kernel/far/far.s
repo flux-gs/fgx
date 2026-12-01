@@ -381,8 +381,12 @@
                 JMP     _Vfs_SyncStep           ; slot 84
                 DFB     0
 
-                ; --- slots 85.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
-                LUP     KFAR_SLOT_COUNT-85
+                ; --- slot 85: the buffer cache gives a bank back ---
+                JMP     _Buf_Reclaim            ; slot 85
+                DFB     0
+
+                ; --- slots 86.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
+                LUP     KFAR_SLOT_COUNT-86
                 JMP     _Far_StubHalt
                 DFB     0
                 --^
