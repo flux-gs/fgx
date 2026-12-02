@@ -372,15 +372,21 @@ int spec_close(vp, flag, cred)
     switch (vp->v_type) {
 
     case VCHR:
-        /* TWO COUNTS, AND THEY ANSWER DIFFERENT QUESTIONS.  vcount asks how
-         * many VNODES name this device -- /dev/console and /dev/tty0 can be
-         * two -- and returning early here is what stops one path's close
-         * tearing the driver down under another.  The registry keeps its own
-         * count of OPENS and gates the driver's teardown on that.  Neither
-         * subsumes the other, and apple/fgx#76 is what happens when the second
-         * is mistaken for "the last close of a file handle". */
-        if (vcount(vp) > 1 && (vp->v_flag & VXLOCK) == 0)
-            return (0);
+        /* EVERY CLOSE IS REPORTED, because every open was.  spec_open hands
+         * each open(2) to the registry, which counts it; the registry runs the
+         * driver's close when that count returns to zero, and that is the last
+         * close of the DEVICE whatever vnodes and descriptors named it --
+         * 2.11BSD's closei (usr/sys/sys/sys_inode.c), which looks through the
+         * file table for another open file on the same device and calls
+         * d_close only when it finds none.
+         *
+         * RENO'S `if (vcount(vp) > 1 && (vp->v_flag & VXLOCK) == 0) return (0)'
+         * IS NOT HERE.  It is how Reno finds the last close, and Reno keeps no
+         * count beside it.  With the registry counting, a close withheld here
+         * is a count never given back: telnetd opens a pty slave twice, the
+         * first descriptor's close found two references and returned, and
+         * the slave was never closed again -- its TS_ISOPEN, its queues and
+         * the last session's process group all met the next login. */
         return (kc_cdclose((int)vp->v_rdev));
 
     case VBLK:
