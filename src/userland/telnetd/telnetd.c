@@ -269,6 +269,11 @@ getterminaltype()
 /*
  * Get a pty, scan input lines.
  */
+#define	PTYBULK	48		/* FGX: see telnet()'s loop */
+#define	PTYRUN	6
+#define	PTYHOLD	100000L		/* microseconds */
+int	ptyhold, ptyrun;
+
 doit(f, who)
 	int f;
 	struct sockaddr_in *who;
@@ -510,6 +515,29 @@ telnet(f, p)
 		if (ncc < 0 && pcc < 0)
 			break;
 
+		/*
+		 * FGX: PTYRUN reads of the pty in a row that each brought
+		 * PTYBULK bytes or more, with nothing from the network
+		 * between, are output in full flow.  From then on, once a
+		 * read is on its way, wait PTYHOLD for more to gather before
+		 * looking at the pty again; anything from the network ends
+		 * the wait and the run.  Each turn of this loop costs a 65816
+		 * tens of milliseconds, and a writer that is fetched from a
+		 * line at a time gets half the machine.  A screen update is
+		 * shorter than the run and is not held.
+		 */
+		if (ptyhold && pcc <= 0 && nfrontp == nbackp) {
+			static struct timeval hold;
+
+			ptyhold = 0;
+			FD_ZERO(&ibits);
+			FD_SET(f, &ibits);
+			hold.tv_sec = 0;
+			hold.tv_usec = PTYHOLD;
+			(void) select(16, &ibits, (fd_set *)0, (fd_set *)0,
+			    &hold);
+		}
+
 		FD_ZERO(&ibits);
 		FD_ZERO(&obits);
 		FD_ZERO(&xbits);
@@ -616,6 +644,7 @@ telnet(f, p)
 			    break;
 			}
 			netip = netibuf;
+			ptyrun = 0;	/* FGX: see the top of the loop */
 		    }
 		}
 
@@ -638,6 +667,10 @@ telnet(f, p)
 			        }
 				pcc--;
 				ptyip = ptyibuf+1;
+				if (pcc < PTYBULK)
+					ptyrun = 0;
+				else if (++ptyrun >= PTYRUN)
+					ptyhold = 1;
 			}
 		}
 
