@@ -2163,14 +2163,7 @@ _vreclaim_L31
                 TCS
                 BRL     _vreclaim_bufgrow_bandx
 _vreclaim_L34
-                FGX2_FARCALL kc_cachegrant
-                LDA     _fcc_fpr0+2
-                STA     _fcc_img19
-                LDA     _fcc_fpr0
-                STA     _fcc_img18
-                LDA     _fcc_img19
-                AND     #$00FF
-                ORA     _fcc_img18
+                LDA     #0
                 BNE     _vreclaim_L35
                 LDA     #1
                 SEP     #$20
@@ -2186,6 +2179,29 @@ _vreclaim_L34
                 TCS
                 BRL     _vreclaim_bufgrow_bandx
 _vreclaim_L35
+                FGX2_FARCALL kc_cachegrant
+                LDA     _fcc_fpr0+2
+                STA     _fcc_img19
+                LDA     _fcc_fpr0
+                STA     _fcc_img18
+                LDA     _fcc_img19
+                AND     #$00FF
+                ORA     _fcc_img18
+                BNE     _vreclaim_L36
+                LDA     #1
+                SEP     #$20
+                MX      %10
+                STA     _vreclaim_bufnogrow
+                REP     #$20
+                MX      %00
+                LDA     #0
+                TAY
+                TSC
+                CLC
+                ADC     #_vreclaim_bufgrow_FRAMESIZE-16
+                TCS
+                BRL     _vreclaim_bufgrow_bandx
+_vreclaim_L36
                 LDA     #_vreclaim_bufbankp
                 PHA
                 LDA     _fcc_img22
@@ -2268,13 +2284,13 @@ _vreclaim_L35
                 SEC
                 SBC     #1
                 STA     _fcc_img23
-_vreclaim_L36
+_vreclaim_L37
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img23
                 BPL     *+5
-                BRL     _vreclaim_L38
+                BRL     _vreclaim_L39
                 LDA     _fcc_img21
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img20
@@ -2454,10 +2470,10 @@ _vreclaim_L36
                 PLY
                 PLY
                 PLY
-_vreclaim_L37
-                DEC     _fcc_img23
-                BRL     _vreclaim_L36
 _vreclaim_L38
+                DEC     _fcc_img23
+                BRL     _vreclaim_L37
+_vreclaim_L39
                 LDA     #1
                 TAY
                 TSC
@@ -2514,7 +2530,7 @@ bufshrink_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img20
-_vreclaim_L39
+_vreclaim_L40
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -2522,10 +2538,10 @@ _vreclaim_L39
                 TAX
                 SEC
                 SBC     #48
-                BVC     _vreclaim_L42
+                BVC     _vreclaim_L43
                 EOR     #$8000
-_vreclaim_L42
-                BPL     _vreclaim_L41
+_vreclaim_L43
+                BPL     _vreclaim_L42
                 LDA     #bufshrink_sl_skip
                 PHA
                 LDA     _fcc_img20
@@ -2546,13 +2562,13 @@ _vreclaim_L42
                 REP     #$20
                 MX      %00
                 PLA
-_vreclaim_L40
-                INC     _fcc_img20
-                BRA     _vreclaim_L39
 _vreclaim_L41
+                INC     _fcc_img20
+                BRA     _vreclaim_L40
+_vreclaim_L42
                 LDA     #0
                 STA     _fcc_img23
-_vreclaim_L43
+_vreclaim_L44
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -2560,18 +2576,18 @@ _vreclaim_L43
                 TAX
                 SEC
                 SBC     #48
-                BVC     _vreclaim_L46
+                BVC     _vreclaim_L47
                 EOR     #$8000
-_vreclaim_L46
+_vreclaim_L47
                 BMI     *+5
-                BRL     _vreclaim_L45
+                BRL     _vreclaim_L46
                 LDA     #$FFFF
                 STA     _fcc_img21
                 LDA     #0
                 STA     _fcc_img24
                 LDA     #0
                 STA     _fcc_img22
-_vreclaim_L47
+_vreclaim_L48
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -2579,10 +2595,10 @@ _vreclaim_L47
                 TAX
                 SEC
                 SBC     #48
-                BVC     _vreclaim_L50
+                BVC     _vreclaim_L51
                 EOR     #$8000
-_vreclaim_L50
-                BPL     _vreclaim_L49
+_vreclaim_L51
+                BPL     _vreclaim_L50
                 LDA     _fcc_img22
                 ASL
                 ASL
@@ -2599,16 +2615,16 @@ _vreclaim_L50
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vreclaim_L52
+                BEQ     _vreclaim_L53
                 LDA     _fcc_img22
                 TAX
                 LDA:    bufshrink_sl_skip,X
                 AND     #$00FF
                 CMP     #0
-                BEQ     _vreclaim_L51
+                BEQ     _vreclaim_L52
+_vreclaim_L53
+                BRA     _vreclaim_L49
 _vreclaim_L52
-                BRA     _vreclaim_L48
-_vreclaim_L51
                 LDA     _vreclaim_bufclock
                 PHA
                 LDA     _fcc_img22
@@ -2622,7 +2638,7 @@ _vreclaim_L51
                 STA     _fcc_img25
                 LDA     _fcc_img21
                 CMP     #0
-                BMI     _vreclaim_L54
+                BMI     _vreclaim_L55
                 LDA     _fcc_img25
                 TAX
                 LDA     _fcc_img24
@@ -2632,19 +2648,19 @@ _vreclaim_L51
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BCS     _vreclaim_L53
-_vreclaim_L54
+                BCS     _vreclaim_L54
+_vreclaim_L55
                 LDA     _fcc_img22
                 STA     _fcc_img21
                 LDA     _fcc_img25
                 STA     _fcc_img24
-_vreclaim_L53
-_vreclaim_L48
-                INC     _fcc_img22
-                BRL     _vreclaim_L47
+_vreclaim_L54
 _vreclaim_L49
+                INC     _fcc_img22
+                BRL     _vreclaim_L48
+_vreclaim_L50
                 LDA     _fcc_img21
-                BPL     _vreclaim_L55
+                BPL     _vreclaim_L56
                 LDA     #0
                 TAY
                 TSC
@@ -2652,7 +2668,7 @@ _vreclaim_L49
                 ADC     #bufshrink_FRAMESIZE-20
                 TCS
                 BRL     bufshrink_bandx
-_vreclaim_L55
+_vreclaim_L56
                 LDA     #bufshrink_sl_skip
                 PHA
                 LDA     _fcc_img21
@@ -2703,17 +2719,17 @@ _vreclaim_L55
                 LDA     6+bufshrink_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 STA     _fcc_img0
-_vreclaim_L56
+_vreclaim_L57
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img20
                 SEC
                 SBC     #61
-                BVC     _vreclaim_L59
+                BVC     _vreclaim_L60
                 EOR     #$8000
-_vreclaim_L59
-                BPL     _vreclaim_L58
+_vreclaim_L60
+                BPL     _vreclaim_L59
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
@@ -2740,10 +2756,10 @@ _vreclaim_L59
                 STA     _fcc_tmp_b
                 PLA
                 AND     _fcc_tmp_b
-                BNE     _vreclaim_L61
+                BNE     _vreclaim_L62
                 LDA     _fcc_img0
                 CMP     #0
-                BNE     _vreclaim_L60
+                BNE     _vreclaim_L61
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
@@ -2766,14 +2782,14 @@ _vreclaim_L59
                 TAX
                 AND     #512
                 CMP     #0
-                BEQ     _vreclaim_L60
+                BEQ     _vreclaim_L61
+_vreclaim_L62
+                BRA     _vreclaim_L59
 _vreclaim_L61
-                BRA     _vreclaim_L58
-_vreclaim_L60
-_vreclaim_L57
-                INC     _fcc_img20
-                BRL     _vreclaim_L56
 _vreclaim_L58
+                INC     _fcc_img20
+                BRL     _vreclaim_L57
+_vreclaim_L59
                 LDA     _fcc_img0
                 DO      6+bufshrink_FRAMESIZE/256
                 PHA
@@ -2791,15 +2807,15 @@ _vreclaim_L58
                 TAX
                 SEC
                 SBC     #61
-                BVC     _vreclaim_L63
+                BVC     _vreclaim_L64
                 EOR     #$8000
+_vreclaim_L64
+                BPL     _vreclaim_L63
+                BRL     _vreclaim_L45
 _vreclaim_L63
-                BPL     _vreclaim_L62
-                BRL     _vreclaim_L44
-_vreclaim_L62
                 LDA     #0
                 STA     _fcc_img20
-_vreclaim_L64
+_vreclaim_L65
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -2807,10 +2823,10 @@ _vreclaim_L64
                 TAX
                 SEC
                 SBC     #61
-                BVC     _vreclaim_L67
+                BVC     _vreclaim_L68
                 EOR     #$8000
-_vreclaim_L67
-                BPL     _vreclaim_L66
+_vreclaim_L68
+                BPL     _vreclaim_L67
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
@@ -2841,7 +2857,7 @@ _vreclaim_L67
                 TAX
                 AND     #512
                 CMP     #0
-                BEQ     _vreclaim_L68
+                BEQ     _vreclaim_L69
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -2858,24 +2874,24 @@ _vreclaim_L67
                 FGX2_FARCALL bwrite
                 PLY
                 PLY
-_vreclaim_L68
-_vreclaim_L65
-                INC     _fcc_img20
-                BRA     _vreclaim_L64
+_vreclaim_L69
 _vreclaim_L66
+                INC     _fcc_img20
+                BRA     _vreclaim_L65
+_vreclaim_L67
                 LDA     #0
                 STA     _fcc_img20
-_vreclaim_L69
+_vreclaim_L70
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img20
                 SEC
                 SBC     #61
-                BVC     _vreclaim_L72
+                BVC     _vreclaim_L73
                 EOR     #$8000
-_vreclaim_L72
-                BPL     _vreclaim_L71
+_vreclaim_L73
+                BPL     _vreclaim_L72
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
@@ -2904,26 +2920,26 @@ _vreclaim_L72
                 PLA
                 AND     _fcc_tmp_b
                 CMP     #0
-                BEQ     _vreclaim_L73
-                BRA     _vreclaim_L71
-_vreclaim_L73
-_vreclaim_L70
-                INC     _fcc_img20
-                BRA     _vreclaim_L69
+                BEQ     _vreclaim_L74
+                BRA     _vreclaim_L72
+_vreclaim_L74
 _vreclaim_L71
+                INC     _fcc_img20
+                BRA     _vreclaim_L70
+_vreclaim_L72
                 LDA     _fcc_img20
                 TAX
                 SEC
                 SBC     #61
-                BVC     _vreclaim_L75
+                BVC     _vreclaim_L76
                 EOR     #$8000
+_vreclaim_L76
+                BPL     _vreclaim_L75
+                BRL     _vreclaim_L45
 _vreclaim_L75
-                BPL     _vreclaim_L74
-                BRL     _vreclaim_L44
-_vreclaim_L74
                 LDA     #0
                 STA     _fcc_img20
-_vreclaim_L76
+_vreclaim_L77
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -2931,10 +2947,10 @@ _vreclaim_L76
                 TAX
                 SEC
                 SBC     #61
-                BVC     _vreclaim_L79
+                BVC     _vreclaim_L80
                 EOR     #$8000
-_vreclaim_L79
-                BPL     _vreclaim_L78
+_vreclaim_L80
+                BPL     _vreclaim_L79
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
@@ -2974,24 +2990,24 @@ _vreclaim_L79
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vreclaim_L80
+                BEQ     _vreclaim_L81
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL brelvp
                 PLY
                 PLY
-_vreclaim_L80
+_vreclaim_L81
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _vreclaim_bremhash
                 PLY
                 PLY
-_vreclaim_L77
-                INC     _fcc_img20
-                BRA     _vreclaim_L76
 _vreclaim_L78
+                INC     _fcc_img20
+                BRA     _vreclaim_L77
+_vreclaim_L79
                 LDA     _fcc_img21
                 ASL
                 ASL
@@ -3053,10 +3069,10 @@ _vreclaim_L78
                 ADC     #bufshrink_FRAMESIZE-20
                 TCS
                 BRA     bufshrink_bandx
-_vreclaim_L44
-                INC     _fcc_img23
-                BRL     _vreclaim_L43
 _vreclaim_L45
+                INC     _fcc_img23
+                BRL     _vreclaim_L44
+_vreclaim_L46
                 LDA     #0
                 TAY
                 TSC
@@ -3106,15 +3122,15 @@ bufroomy_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     nbufbank
-                BNE     _vreclaim_L81
+                BNE     _vreclaim_L82
                 LDA     _vreclaim_bufnogrow
                 AND     #$00FF
-                BEQ     _vreclaim_L81
+                BEQ     _vreclaim_L82
                 LDA     #0
-                BRA     _vreclaim_L82
-_vreclaim_L81
-                LDA     #1
+                BRA     _vreclaim_L83
 _vreclaim_L82
+                LDA     #1
+_vreclaim_L83
                 TAY
                 TSC
                 CLC
@@ -3158,14 +3174,14 @@ buftick_stkok        TCS
                 LDA     6+buftick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 CMP     #0
-                BEQ     _vreclaim_L83
+                BEQ     _vreclaim_L84
                 LDA     nbufbank
-                BEQ     _vreclaim_L83
+                BEQ     _vreclaim_L84
                 LDA     #1
                 PHA
                 FGX2_FARCALL bufshrink
                 PLY
-_vreclaim_L83
+_vreclaim_L84
                 TAY
                 TSC
                 CLC
@@ -3193,7 +3209,7 @@ bufreclaim_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     nbufbank
-                BNE     _vreclaim_L84
+                BNE     _vreclaim_L85
                 LDA     #0
                 TAY
                 TSC
@@ -3204,7 +3220,7 @@ bufreclaim_stkok        TCS
                 STA     _fcc_fb
                 TYA
                 RTL
-_vreclaim_L84
+_vreclaim_L85
                 LDA     #0
                 PHA
                 FGX2_FARCALL bufshrink
@@ -3241,7 +3257,7 @@ _vreclaim_getnewbuf_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
 _vreclaim_getnewbuf_uL_again
-_vreclaim_L85
+_vreclaim_L86
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -3275,37 +3291,37 @@ _vreclaim_L85
                 STA     _fcc_img16
                 LDA     #0
                 STA     _fcc_img20
-_vreclaim_L88
+_vreclaim_L89
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
                 CMP     _fcc_img18
-                BNE     _vreclaim_L91
+                BNE     _vreclaim_L92
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_img17
                 CMP     _fcc_img19
                 REP     #$20
                 MX      %00
-                BEQ     _vreclaim_L90
-_vreclaim_L91
+                BEQ     _vreclaim_L91
+_vreclaim_L92
                 LDA     _fcc_img20
                 TAX
                 SEC
                 SBC     #8
-                BVC     _vreclaim_L92
+                BVC     _vreclaim_L93
                 EOR     #$8000
-_vreclaim_L92
-                BPL     _vreclaim_L90
+_vreclaim_L93
+                BPL     _vreclaim_L91
                 LDA     [_fcc_img16]
                 TAX
                 AND     #2048
                 CMP     #0
-                BEQ     _vreclaim_L93
-                BRA     _vreclaim_L90
-_vreclaim_L93
-_vreclaim_L89
+                BEQ     _vreclaim_L94
+                BRA     _vreclaim_L91
+_vreclaim_L94
+_vreclaim_L90
                 LDY     #10
                 LDA     [_fcc_img16],Y
                 PHA
@@ -3320,33 +3336,33 @@ _vreclaim_L89
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
                 INC     _fcc_img20
-                BRA     _vreclaim_L88
-_vreclaim_L90
+                BRA     _vreclaim_L89
+_vreclaim_L91
                 LDA     _fcc_img16
                 CMP     _fcc_img18
-                BNE     _vreclaim_L95
+                BNE     _vreclaim_L96
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_img17
                 CMP     _fcc_img19
                 REP     #$20
                 MX      %00
-                BEQ     _vreclaim_L94
-_vreclaim_L95
+                BEQ     _vreclaim_L95
+_vreclaim_L96
                 LDA     [_fcc_img16]
                 TAX
                 AND     #2048
-                BEQ     _vreclaim_L94
+                BEQ     _vreclaim_L95
                 BRL     _vreclaim_getnewbuf_uL_take
-_vreclaim_L94
+_vreclaim_L95
                 LDA     _vreclaim_bufnogrow
                 AND     #$00FF
-                BNE     _vreclaim_L96
+                BNE     _vreclaim_L97
                 FGX2_FARCALL _vreclaim_bufgrow
                 CMP     #0
-                BEQ     _vreclaim_L96
-                BRA     _vreclaim_L86
-_vreclaim_L96
+                BEQ     _vreclaim_L97
+                BRA     _vreclaim_L87
+_vreclaim_L97
                 LDY     #10
                 LDA     [_fcc_img18],Y
                 PHA
@@ -3358,14 +3374,14 @@ _vreclaim_L96
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0
                 CMP     _fcc_img18
-                BNE     _vreclaim_L97
+                BNE     _vreclaim_L98
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_img19
                 REP     #$20
                 MX      %00
-                BNE     _vreclaim_L97
+                BNE     _vreclaim_L98
                 PHA
                 SEP     #$20
                 MX      %10
@@ -3381,7 +3397,7 @@ _vreclaim_L96
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-_vreclaim_L97
+_vreclaim_L98
                 LDY     #10
                 LDA     [_fcc_img18],Y
                 PHA
@@ -3393,17 +3409,17 @@ _vreclaim_L97
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0
                 CMP     _fcc_img18
-                BNE     _vreclaim_L99
+                BNE     _vreclaim_L100
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_img19
                 REP     #$20
                 MX      %00
-                BEQ     _vreclaim_L98
+                BEQ     _vreclaim_L99
+_vreclaim_L100
+                BRA     _vreclaim_L88
 _vreclaim_L99
-                BRA     _vreclaim_L87
-_vreclaim_L98
                 LDA     [_fcc_img18]
                 TAX
                 ORA     #64
@@ -3414,9 +3430,9 @@ _vreclaim_L98
                 FGX2_FARCALL kc_sleep
                 PLY
                 PLY
-_vreclaim_L86
-                BRL     _vreclaim_L85
 _vreclaim_L87
+                BRL     _vreclaim_L86
+_vreclaim_L88
                 LDY     #10
                 LDA     [_fcc_img18],Y
                 PHA
@@ -3444,7 +3460,7 @@ _vreclaim_getnewbuf_uL_take
                 TAX
                 AND     #512
                 CMP     #0
-                BEQ     _vreclaim_L100
+                BEQ     _vreclaim_L101
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -3455,7 +3471,7 @@ _vreclaim_getnewbuf_uL_take
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 BRL     _vreclaim_getnewbuf_uL_again
-_vreclaim_L100
+_vreclaim_L101
                 LDY     #38
                 LDA     [_fcc_img16],Y
                 PHA
@@ -3468,14 +3484,14 @@ _vreclaim_L100
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vreclaim_L101
+                BEQ     _vreclaim_L102
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL brelvp
                 PLY
                 PLY
-_vreclaim_L101
+_vreclaim_L102
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -3521,7 +3537,7 @@ _vreclaim_L101
                 LDY     #21
                 LDA     [_fcc_img16],Y
                 AND     #$00FF
-                BEQ     _vreclaim_L102
+                BEQ     _vreclaim_L103
                 LDA     #_vreclaim_bufbankuse
                 PHA
                 LDY     #21
@@ -3545,7 +3561,7 @@ _vreclaim_L101
                 TYA
                 STA:    $0000,X
                 PLA
-_vreclaim_L102
+_vreclaim_L103
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -3650,7 +3666,7 @@ getblk_stkok        TCS
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BNE     _vreclaim_L103
+                BNE     _vreclaim_L104
                 SEP     #$20
                 MX      %10
                 PHB
@@ -3665,7 +3681,7 @@ getblk_stkok        TCS
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_vreclaim_L103
+_vreclaim_L104
                 PHA
                 SEP     #$20
                 MX      %10
@@ -3728,13 +3744,13 @@ getblk_uL_loop
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_vreclaim_L104
+_vreclaim_L105
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
                 CMP     _fcc_img20
-                BNE     _vreclaim_L107
+                BNE     _vreclaim_L108
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_img17
@@ -3742,8 +3758,8 @@ _vreclaim_L104
                 REP     #$20
                 MX      %00
                 BNE     *+5
-                BRL     _vreclaim_L106
-_vreclaim_L107
+                BRL     _vreclaim_L107
+_vreclaim_L108
                 LDY     #30
                 LDA     [_fcc_img16],Y
                 STA     _fcc_long_hi
@@ -3766,10 +3782,10 @@ _vreclaim_L107
                 STA     _fcc_long_hi
                 TYA
                 CMP     _fcc_long_b_lo
-                BNE     _vreclaim_L109
+                BNE     _vreclaim_L110
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _vreclaim_L109
+                BNE     _vreclaim_L110
                 LDY     #38
                 LDA     [_fcc_img16],Y
                 PHA
@@ -3781,27 +3797,27 @@ _vreclaim_L107
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0
                 CMP     _fcc_img18
-                BNE     _vreclaim_L109
+                BNE     _vreclaim_L110
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_img19
                 REP     #$20
                 MX      %00
-                BNE     _vreclaim_L109
+                BNE     _vreclaim_L110
                 LDA     [_fcc_img16]
                 TAX
                 AND     #2048
                 CMP     #0
-                BEQ     _vreclaim_L108
+                BEQ     _vreclaim_L109
+_vreclaim_L110
+                BRL     _vreclaim_L106
 _vreclaim_L109
-                BRL     _vreclaim_L105
-_vreclaim_L108
                 LDA     [_fcc_img16]
                 TAX
                 AND     #8
                 CMP     #0
-                BEQ     _vreclaim_L110
+                BEQ     _vreclaim_L111
                 LDA     [_fcc_img16]
                 TAX
                 ORA     #64
@@ -3816,7 +3832,7 @@ _vreclaim_L108
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 BRL     getblk_uL_loop
-_vreclaim_L110
+_vreclaim_L111
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -3830,7 +3846,7 @@ _vreclaim_L110
                 LDY     #21
                 LDA     [_fcc_img16],Y
                 AND     #$00FF
-                BEQ     _vreclaim_L111
+                BEQ     _vreclaim_L112
                 LDA     #_vreclaim_bufbankuse
                 PHA
                 LDY     #21
@@ -3854,7 +3870,7 @@ _vreclaim_L110
                 TYA
                 STA:    $0000,X
                 PLA
-_vreclaim_L111
+_vreclaim_L112
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -3865,7 +3881,7 @@ _vreclaim_L111
                 ADC     #getblk_FRAMESIZE-16
                 TCS
                 BRL     getblk_bandx
-_vreclaim_L105
+_vreclaim_L106
                 LDY     #2
                 LDA     [_fcc_img16],Y
                 PHA
@@ -3879,8 +3895,8 @@ _vreclaim_L105
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                BRL     _vreclaim_L104
-_vreclaim_L106
+                BRL     _vreclaim_L105
+_vreclaim_L107
                 FGX2_FARCALL _vreclaim_getnewbuf
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img17
@@ -4003,14 +4019,14 @@ brelse_stkok        TCS
                 LDA     [_fcc_img16]
                 TAX
                 AND     #64
-                BEQ     _vreclaim_L112
+                BEQ     _vreclaim_L113
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL kc_wakeup
                 PLY
                 PLY
-_vreclaim_L112
+_vreclaim_L113
                 LDA     #2
                 STA     _fcc_tmp_b
                 ASL
@@ -4035,7 +4051,7 @@ _vreclaim_L112
                 LDA     [_fcc_fpr0]
                 TAX
                 AND     #64
-                BEQ     _vreclaim_L113
+                BEQ     _vreclaim_L114
                 LDA     #2
                 STA     _fcc_tmp_b
                 ASL
@@ -4081,7 +4097,7 @@ _vreclaim_L112
                 FGX2_FARCALL kc_wakeup
                 PLY
                 PLY
-_vreclaim_L113
+_vreclaim_L114
                 LDA     #1
                 STA     _fcc_tmp_b
                 ASL
@@ -4106,7 +4122,7 @@ _vreclaim_L113
                 LDA     [_fcc_fpr0]
                 TAX
                 AND     #64
-                BEQ     _vreclaim_L114
+                BEQ     _vreclaim_L115
                 LDA     #1
                 STA     _fcc_tmp_b
                 ASL
@@ -4152,18 +4168,18 @@ _vreclaim_L113
                 FGX2_FARCALL kc_wakeup
                 PLY
                 PLY
-_vreclaim_L114
+_vreclaim_L115
                 LDA     [_fcc_img16]
                 AND     #4
-                BEQ     _vreclaim_L115
+                BEQ     _vreclaim_L116
                 LDA     [_fcc_img16]
                 ORA     #2048
                 STA     [_fcc_img16]
-_vreclaim_L115
+_vreclaim_L116
                 LDA     [_fcc_img16]
                 TAX
                 AND     #2048
-                BEQ     _vreclaim_L116
+                BEQ     _vreclaim_L117
                 LDY     #38
                 LDA     [_fcc_img16],Y
                 PHA
@@ -4176,14 +4192,14 @@ _vreclaim_L115
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vreclaim_L117
+                BEQ     _vreclaim_L118
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL brelvp
                 PLY
                 PLY
-_vreclaim_L117
+_vreclaim_L118
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -4222,10 +4238,10 @@ _vreclaim_L117
                 PLA
                 AND     _fcc_tmp_b
                 STA     [_fcc_img16]
-_vreclaim_L116
+_vreclaim_L117
                 LDA     [_fcc_img16]
                 AND     #2048
-                BEQ     _vreclaim_L118
+                BEQ     _vreclaim_L119
                 PHA
                 SEP     #$20
                 MX      %10
@@ -4241,11 +4257,11 @@ _vreclaim_L116
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                BRA     _vreclaim_L119
-_vreclaim_L118
+                BRA     _vreclaim_L120
+_vreclaim_L119
                 LDA     [_fcc_img16]
                 AND     #8192
-                BEQ     _vreclaim_L120
+                BEQ     _vreclaim_L121
                 PHA
                 SEP     #$20
                 MX      %10
@@ -4261,11 +4277,11 @@ _vreclaim_L118
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                BRA     _vreclaim_L121
-_vreclaim_L120
+                BRA     _vreclaim_L122
+_vreclaim_L121
                 LDA     [_fcc_img16]
                 AND     #128
-                BEQ     _vreclaim_L122
+                BEQ     _vreclaim_L123
                 PHA
                 SEP     #$20
                 MX      %10
@@ -4281,8 +4297,8 @@ _vreclaim_L120
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                BRA     _vreclaim_L123
-_vreclaim_L122
+                BRA     _vreclaim_L124
+_vreclaim_L123
                 PHA
                 SEP     #$20
                 MX      %10
@@ -4298,9 +4314,9 @@ _vreclaim_L122
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-_vreclaim_L123
-_vreclaim_L121
-_vreclaim_L119
+_vreclaim_L124
+_vreclaim_L122
+_vreclaim_L120
                 LDA     [_fcc_img16]
                 PHA
                 LDA     #2048
@@ -4309,7 +4325,7 @@ _vreclaim_L119
                 STA     _fcc_tmp_b
                 PLA
                 AND     _fcc_tmp_b
-                BEQ     _vreclaim_L124
+                BEQ     _vreclaim_L125
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
@@ -4321,8 +4337,8 @@ _vreclaim_L119
                 PLY
                 PLY
                 PLY
-                BRA     _vreclaim_L125
-_vreclaim_L124
+                BRA     _vreclaim_L126
+_vreclaim_L125
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
@@ -4334,7 +4350,7 @@ _vreclaim_L124
                 PLY
                 PLY
                 PLY
-_vreclaim_L125
+_vreclaim_L126
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -4409,7 +4425,7 @@ biowait_stkok        TCS
                 LDA     8+biowait_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 STA     _fcc_img17
-_vreclaim_L126
+_vreclaim_L127
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -4417,15 +4433,15 @@ _vreclaim_L126
                 TAX
                 AND     #2
                 CMP     #0
-                BNE     _vreclaim_L127
+                BNE     _vreclaim_L128
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL kc_sleep
                 PLY
                 PLY
-                BRA     _vreclaim_L126
-_vreclaim_L127
+                BRA     _vreclaim_L127
+_vreclaim_L128
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -4433,7 +4449,7 @@ _vreclaim_L127
                 LDA     [_fcc_fpr0]
                 TAX
                 AND     #4
-                BNE     _vreclaim_L128
+                BNE     _vreclaim_L129
                 LDA     #0
                 TAY
                 TSC
@@ -4441,26 +4457,26 @@ _vreclaim_L127
                 ADC     #biowait_FRAMESIZE-4
                 TCS
                 BRA     biowait_bandx
-_vreclaim_L128
-                LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDY     #20
-                LDA     [_fcc_fpr0],Y
-                AND     #$00FF
-                BEQ     _vreclaim_L129
-                LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDY     #20
-                LDA     [_fcc_fpr0],Y
-                AND     #$00FF
-                BRA     _vreclaim_L130
 _vreclaim_L129
-                LDA     #5
+                LDA     _fcc_img17
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img16
+                STA     _fcc_fpr0
+                LDY     #20
+                LDA     [_fcc_fpr0],Y
+                AND     #$00FF
+                BEQ     _vreclaim_L130
+                LDA     _fcc_img17
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img16
+                STA     _fcc_fpr0
+                LDY     #20
+                LDA     [_fcc_fpr0],Y
+                AND     #$00FF
+                BRA     _vreclaim_L131
 _vreclaim_L130
+                LDA     #5
+_vreclaim_L131
                 TAY
                 TSC
                 CLC
@@ -4521,7 +4537,7 @@ biodone_stkok        TCS
                 LDA     [_fcc_img16]
                 TAX
                 AND     #2
-                BEQ     _vreclaim_L131
+                BEQ     _vreclaim_L132
                 SEP     #$20
                 MX      %10
                 PHB
@@ -4536,14 +4552,14 @@ biodone_stkok        TCS
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_vreclaim_L131
+_vreclaim_L132
                 LDA     [_fcc_img16]
                 ORA     #2
                 STA     [_fcc_img16]
                 LDA     [_fcc_img16]
                 AND     #1
                 BEQ     *+5
-                BRL     _vreclaim_L132
+                BRL     _vreclaim_L133
                 LDY     #38
                 LDA     [_fcc_img16],Y
                 PHA
@@ -4557,7 +4573,7 @@ _vreclaim_L131
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     *+5
-                BRL     _vreclaim_L132
+                BRL     _vreclaim_L133
                 LDY     #38
                 LDA     [_fcc_img16],Y
                 PHA
@@ -4578,7 +4594,7 @@ _vreclaim_L131
                 STA     [_fcc_img18],Y
                 LDA     [_fcc_img18]
                 AND     #1024
-                BEQ     _vreclaim_L133
+                BEQ     _vreclaim_L134
                 LDY     #50
                 LDA     [_fcc_img18],Y
                 LDX     #0
@@ -4586,13 +4602,13 @@ _vreclaim_L131
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _vreclaim_L134
+                BVC     _vreclaim_L135
                 EOR     #$8000
-_vreclaim_L134
-                BMI     _vreclaim_L133
+_vreclaim_L135
+                BMI     _vreclaim_L134
                 LDY     #50
                 LDA     [_fcc_img18],Y
-                BPL     _vreclaim_L135
+                BPL     _vreclaim_L136
                 SEP     #$20
                 MX      %10
                 PHB
@@ -4607,7 +4623,7 @@ _vreclaim_L134
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_vreclaim_L135
+_vreclaim_L136
                 LDA     [_fcc_img18]
                 PHA
                 LDA     #1024
@@ -4627,12 +4643,12 @@ _vreclaim_L135
                 FGX2_FARCALL kc_wakeup
                 PLY
                 PLY
+_vreclaim_L134
 _vreclaim_L133
-_vreclaim_L132
                 LDA     [_fcc_img16]
                 TAX
                 AND     #256
-                BEQ     _vreclaim_L136
+                BEQ     _vreclaim_L137
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -4645,7 +4661,7 @@ _vreclaim_L132
                 ADC     #biodone_FRAMESIZE-8
                 TCS
                 BRA     biodone_bandx
-_vreclaim_L136
+_vreclaim_L137
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -4653,7 +4669,7 @@ _vreclaim_L136
                 LDA     [_fcc_fpr0]
                 TAX
                 AND     #64
-                BEQ     _vreclaim_L137
+                BEQ     _vreclaim_L138
                 LDA     [_fcc_img16]
                 PHA
                 LDA     #64
@@ -4668,7 +4684,7 @@ _vreclaim_L136
                 FGX2_FARCALL kc_wakeup
                 PLY
                 PLY
-_vreclaim_L137
+_vreclaim_L138
                 TAY
                 TSC
                 CLC
@@ -4808,7 +4824,7 @@ bread_stkok        TCS
                 STA     _fcc_tmp_b
                 PLA
                 AND     _fcc_tmp_b
-                BEQ     _vreclaim_L138
+                BEQ     _vreclaim_L139
                 LDA     #0
                 TAY
                 TSC
@@ -4816,7 +4832,7 @@ bread_stkok        TCS
                 ADC     #bread_FRAMESIZE-4
                 TCS
                 BRA     bread_bandx
-_vreclaim_L138
+_vreclaim_L139
                 LDA     [_fcc_img16]
                 TAX
                 ORA     #1
@@ -4861,7 +4877,7 @@ _vreclaim_L138
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _vreclaim_L139-1
+                PEA     _vreclaim_L140-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -4872,7 +4888,7 @@ _vreclaim_L138
                 DEC
                 PHA
                 RTL
-_vreclaim_L139
+_vreclaim_L140
                 TAY
                 TSC
                 CLC
@@ -4959,7 +4975,7 @@ bwrite_stkok        TCS
                 AND     _fcc_tmp_b
                 STA     [_fcc_img16]
                 LDA     5,S   ; fccstk d=0 b=5
-                BEQ     _vreclaim_L140
+                BEQ     _vreclaim_L141
                 LDY     #38
                 LDA     [_fcc_img16],Y
                 PHA
@@ -4979,7 +4995,7 @@ bwrite_stkok        TCS
                 PLY
                 PLY
                 PLY
-_vreclaim_L140
+_vreclaim_L141
                 LDA     #0
                 LDY     #36
                 STA     [_fcc_img16],Y
@@ -5034,7 +5050,7 @@ _vreclaim_L140
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _vreclaim_L141-1
+                PEA     _vreclaim_L142-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -5045,7 +5061,7 @@ _vreclaim_L140
                 DEC
                 PHA
                 RTL
-_vreclaim_L141
+_vreclaim_L142
                 TAY
                 TSC
                 CLC
@@ -5053,7 +5069,7 @@ _vreclaim_L141
                 TCS
                 TYA
                 LDA     3,S   ; fccstk d=0 b=3
-                BEQ     _vreclaim_L142
+                BEQ     _vreclaim_L143
                 LDA     #0
                 TAY
                 TSC
@@ -5061,7 +5077,7 @@ _vreclaim_L141
                 ADC     #bwrite_FRAMESIZE-4
                 TCS
                 BRA     bwrite_bandx
-_vreclaim_L142
+_vreclaim_L143
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -5133,7 +5149,7 @@ bdwrite_stkok        TCS
                 STA     _fcc_img17
                 LDA     [_fcc_img16]
                 AND     #512
-                BNE     _vreclaim_L143
+                BNE     _vreclaim_L144
                 LDA     [_fcc_img16]
                 TAX
                 ORA     #512
@@ -5157,7 +5173,7 @@ bdwrite_stkok        TCS
                 PLY
                 PLY
                 PLY
-_vreclaim_L143
+_vreclaim_L144
                 LDA     [_fcc_img16]
                 TAX
                 ORA     #2
@@ -5316,7 +5332,7 @@ bgetvp_stkok        TCS
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vreclaim_L144
+                BEQ     _vreclaim_L145
                 SEP     #$20
                 MX      %10
                 PHB
@@ -5331,7 +5347,7 @@ bgetvp_stkok        TCS
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_vreclaim_L144
+_vreclaim_L145
                 LDA     _fcc_img16
                 LDY     #38
                 STA     [_fcc_img18],Y
@@ -5350,13 +5366,13 @@ _vreclaim_L144
                 LDA     [_fcc_img16],Y
                 TAX
                 CMP     #3
-                BEQ     _vreclaim_L146
+                BEQ     _vreclaim_L147
                 LDY     #52
                 LDA     [_fcc_img16],Y
                 TAX
                 CMP     #4
-                BNE     _vreclaim_L145
-_vreclaim_L146
+                BNE     _vreclaim_L146
+_vreclaim_L147
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -5370,12 +5386,12 @@ _vreclaim_L146
                 LDA     [_fcc_fpr1],Y
                 LDY     #22
                 STA     [_fcc_img18],Y
-                BRA     _vreclaim_L147
-_vreclaim_L145
+                BRA     _vreclaim_L148
+_vreclaim_L146
                 LDA     #65535
                 LDY     #22
                 STA     [_fcc_img18],Y
-_vreclaim_L147
+_vreclaim_L148
                 LDY     #4
                 LDA     [_fcc_img16],Y
                 INC
@@ -5469,14 +5485,14 @@ brelvp_stkok        TCS
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BNE     _vreclaim_L148
+                BNE     _vreclaim_L149
                 TAY
                 TSC
                 CLC
                 ADC     #brelvp_FRAMESIZE-8
                 TCS
                 BRA     brelvp_bandx
-_vreclaim_L148
+_vreclaim_L149
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -5515,7 +5531,7 @@ _vreclaim_L148
                 STA     _fcc_fpr0
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
-                BEQ     _vreclaim_L149
+                BEQ     _vreclaim_L150
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
@@ -5526,7 +5542,7 @@ _vreclaim_L148
                 SBC     #1
                 LDY     #4
                 STA     [_fcc_fpr0],Y
-_vreclaim_L149
+_vreclaim_L150
                 TAY
                 TSC
                 CLC
@@ -5613,7 +5629,7 @@ reassignbuf_stkok        TCS
                 LDA     _fcc_img19
                 AND     #$00FF
                 ORA     _fcc_img18
-                BNE     _vreclaim_L150
+                BNE     _vreclaim_L151
                 SEP     #$20
                 MX      %10
                 PHB
@@ -5628,7 +5644,7 @@ reassignbuf_stkok        TCS
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_vreclaim_L150
+_vreclaim_L151
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -5638,7 +5654,7 @@ _vreclaim_L150
                 LDA     [_fcc_img16]
                 TAX
                 AND     #512
-                BEQ     _vreclaim_L151
+                BEQ     _vreclaim_L152
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
@@ -5655,8 +5671,8 @@ _vreclaim_L150
                 PLY
                 PLY
                 PLY
-                BRA     _vreclaim_L152
-_vreclaim_L151
+                BRA     _vreclaim_L153
+_vreclaim_L152
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
@@ -5673,7 +5689,7 @@ _vreclaim_L151
                 PLY
                 PLY
                 PLY
-_vreclaim_L152
+_vreclaim_L153
                 TAY
                 TSC
                 CLC
@@ -5762,7 +5778,7 @@ vflushbuf_uL_loop
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_vreclaim_L153
+_vreclaim_L154
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -5770,7 +5786,7 @@ _vreclaim_L153
                 AND     #$00FF
                 ORA     _fcc_img16
                 BNE     *+5
-                BRL     _vreclaim_L155
+                BRL     _vreclaim_L156
                 LDY     #42
                 LDA     [_fcc_img16],Y
                 PHA
@@ -5788,13 +5804,13 @@ _vreclaim_L153
                 TAX
                 AND     #8
                 CMP     #0
-                BEQ     _vreclaim_L156
-                BRA     _vreclaim_L154
-_vreclaim_L156
+                BEQ     _vreclaim_L157
+                BRA     _vreclaim_L155
+_vreclaim_L157
                 LDA     [_fcc_img16]
                 TAX
                 AND     #512
-                BNE     _vreclaim_L157
+                BNE     _vreclaim_L158
                 SEP     #$20
                 MX      %10
                 PHB
@@ -5809,7 +5825,7 @@ _vreclaim_L156
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_vreclaim_L157
+_vreclaim_L158
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -5823,15 +5839,15 @@ _vreclaim_L157
                 TAX
                 AND     #2
                 CMP     #0
-                BNE     _vreclaim_L158
+                BNE     _vreclaim_L159
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL bawrite
                 PLY
                 PLY
-                BRA     _vreclaim_L159
-_vreclaim_L158
+                BRA     _vreclaim_L160
+_vreclaim_L159
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -5842,20 +5858,20 @@ _vreclaim_L158
                 TAX
                 AND     #16384
                 CMP     #0
-                BEQ     _vreclaim_L160
+                BEQ     _vreclaim_L161
                 TAY
                 TSC
                 CLC
                 ADC     #vflushbuf_FRAMESIZE-14
                 TCS
                 BRL     vflushbuf_bandx
-_vreclaim_L160
+_vreclaim_L161
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 BRL     vflushbuf_uL_loop
-_vreclaim_L159
-_vreclaim_L154
+_vreclaim_L160
+_vreclaim_L155
                 LDA     _fcc_img21
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img20
@@ -5864,33 +5880,33 @@ _vreclaim_L154
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                BRL     _vreclaim_L153
-_vreclaim_L155
+                BRL     _vreclaim_L154
+_vreclaim_L156
                 LDA     _fcc_img22
                 TAX
                 AND     #2
-                BEQ     _vreclaim_L162
+                BEQ     _vreclaim_L163
                 LDA     _fcc_img22
                 TAX
                 AND     #16384
                 CMP     #0
-                BEQ     _vreclaim_L161
-_vreclaim_L162
+                BEQ     _vreclaim_L162
+_vreclaim_L163
                 TAY
                 TSC
                 CLC
                 ADC     #vflushbuf_FRAMESIZE-14
                 TCS
                 BRA     vflushbuf_bandx
-_vreclaim_L161
-_vreclaim_L163
+_vreclaim_L162
+_vreclaim_L164
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDY     #50
                 LDA     [_fcc_img18],Y
                 CMP     #0
-                BEQ     _vreclaim_L164
+                BEQ     _vreclaim_L165
                 LDA     [_fcc_img18]
                 TAX
                 ORA     #1024
@@ -5906,8 +5922,8 @@ _vreclaim_L163
                 FGX2_FARCALL kc_sleep
                 PLY
                 PLY
-                BRA     _vreclaim_L163
-_vreclaim_L164
+                BRA     _vreclaim_L164
+_vreclaim_L165
                 LDY     #46
                 LDA     [_fcc_img18],Y
                 PHA
@@ -5920,12 +5936,12 @@ _vreclaim_L164
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vreclaim_L165
+                BEQ     _vreclaim_L166
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 BRL     vflushbuf_uL_loop
-_vreclaim_L165
+_vreclaim_L166
                 TAY
                 TSC
                 CLC
@@ -5997,7 +6013,7 @@ bflush_uL_loop
                 STA     7,S   ; fccstk d=0 b=7
                 LDA     _fcc_fpr0
                 STA     5,S   ; fccstk d=0 b=5
-_vreclaim_L166
+_vreclaim_L167
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -6025,7 +6041,7 @@ _vreclaim_L166
                 REP     #$20
                 MX      %00
                 BCC     *+5
-                BRL     _vreclaim_L168
+                BRL     _vreclaim_L169
                 LDY     #10
                 LDA     [_fcc_fpr0],Y
                 PHA
@@ -6039,7 +6055,7 @@ _vreclaim_L166
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_vreclaim_L169
+_vreclaim_L170
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -6049,26 +6065,26 @@ _vreclaim_L169
                 STA     _fcc_fpr1
                 LDA     _fcc_img16
                 CMP     _fcc_fpr1
-                BNE     _vreclaim_L172
+                BNE     _vreclaim_L173
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_img17
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     _vreclaim_L171
-_vreclaim_L172
+                BEQ     _vreclaim_L172
+_vreclaim_L173
                 LDA     [_fcc_img16]
                 TAX
                 AND     #512
                 CMP     #0
-                BNE     _vreclaim_L173
-                BRA     _vreclaim_L170
-_vreclaim_L173
+                BNE     _vreclaim_L174
+                BRA     _vreclaim_L171
+_vreclaim_L174
                 LDA     _fcc_img18
                 TAX
                 CMP     #65535
-                BEQ     _vreclaim_L174
+                BEQ     _vreclaim_L175
                 LDY     #22
                 LDA     [_fcc_img16],Y
                 TAX
@@ -6076,9 +6092,9 @@ _vreclaim_L173
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _vreclaim_L174
-                BRA     _vreclaim_L170
-_vreclaim_L174
+                BEQ     _vreclaim_L175
+                BRA     _vreclaim_L171
+_vreclaim_L175
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -6099,7 +6115,7 @@ _vreclaim_L174
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 BRL     bflush_uL_loop
-_vreclaim_L170
+_vreclaim_L171
                 LDY     #10
                 LDA     [_fcc_img16],Y
                 PHA
@@ -6113,17 +6129,17 @@ _vreclaim_L170
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                BRL     _vreclaim_L169
-_vreclaim_L171
-_vreclaim_L167
+                BRL     _vreclaim_L170
+_vreclaim_L172
+_vreclaim_L168
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_ptr+2
                 LDA     5,S   ; fccstk d=0 b=5
                 CLC
                 ADC     #50
                 STA     5,S   ; fccstk d=0 b=5
-                BRL     _vreclaim_L166
-_vreclaim_L168
+                BRL     _vreclaim_L167
+_vreclaim_L169
                 TAY
                 TSC
                 CLC
@@ -6188,7 +6204,7 @@ vinvalbuf_stkok        TCS
                 STA     _fcc_img19
                 LDA     #0
                 STA     13,S   ; fccstk d=0 b=13
-_vreclaim_L175
+_vreclaim_L176
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -6208,9 +6224,9 @@ _vreclaim_L175
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vreclaim_L178
-                BRA     _vreclaim_L179
-_vreclaim_L178
+                BEQ     _vreclaim_L179
+                BRA     _vreclaim_L180
+_vreclaim_L179
                 LDY     #42
                 LDA     [_fcc_img18],Y
                 PHA
@@ -6227,12 +6243,12 @@ _vreclaim_L178
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vreclaim_L180
-                BRA     _vreclaim_L181
-_vreclaim_L180
-                BRL     _vreclaim_L177
+                BEQ     _vreclaim_L181
+                BRA     _vreclaim_L182
 _vreclaim_L181
-_vreclaim_L179
+                BRL     _vreclaim_L178
+_vreclaim_L182
+_vreclaim_L180
                 LDA     _fcc_img21
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img20
@@ -6241,7 +6257,7 @@ _vreclaim_L179
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_vreclaim_L182
+_vreclaim_L183
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -6249,7 +6265,7 @@ _vreclaim_L182
                 AND     #$00FF
                 ORA     _fcc_img16
                 BNE     *+5
-                BRL     _vreclaim_L184
+                BRL     _vreclaim_L185
                 LDY     #42
                 LDA     [_fcc_img16],Y
                 PHA
@@ -6267,7 +6283,7 @@ _vreclaim_L182
                 TAX
                 AND     #8
                 CMP     #0
-                BEQ     _vreclaim_L185
+                BEQ     _vreclaim_L186
                 LDA     [_fcc_img16]
                 TAX
                 ORA     #64
@@ -6278,8 +6294,8 @@ _vreclaim_L182
                 FGX2_FARCALL kc_sleep
                 PLY
                 PLY
-                BRL     _vreclaim_L184
-_vreclaim_L185
+                BRL     _vreclaim_L185
+_vreclaim_L186
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -6301,11 +6317,11 @@ _vreclaim_L185
                 LDA     10+vinvalbuf_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 FIN
                 CMP     #0
-                BEQ     _vreclaim_L186
+                BEQ     _vreclaim_L187
                 LDA     [_fcc_img16]
                 TAX
                 AND     #512
-                BEQ     _vreclaim_L186
+                BEQ     _vreclaim_L187
                 LDA     13,S   ; fccstk d=0 b=13
                 CLC
                 ADC     #1
@@ -6316,8 +6332,8 @@ _vreclaim_L185
                 FGX2_FARCALL bwrite
                 PLY
                 PLY
-                BRA     _vreclaim_L184
-_vreclaim_L186
+                BRA     _vreclaim_L185
+_vreclaim_L187
                 LDY     #38
                 LDA     [_fcc_img16],Y
                 PHA
@@ -6329,15 +6345,15 @@ _vreclaim_L186
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0
                 CMP     _fcc_img18
-                BNE     _vreclaim_L188
+                BNE     _vreclaim_L189
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_img19
                 REP     #$20
                 MX      %00
-                BEQ     _vreclaim_L187
-_vreclaim_L188
+                BEQ     _vreclaim_L188
+_vreclaim_L189
                 LDY     #38
                 LDA     [_fcc_img16],Y
                 PHA
@@ -6357,20 +6373,20 @@ _vreclaim_L188
                 PLY
                 PLY
                 PLY
-                BRA     _vreclaim_L189
-_vreclaim_L187
+                BRA     _vreclaim_L190
+_vreclaim_L188
                 LDA     [_fcc_img16]
                 TAX
                 ORA     #2048
                 STA     [_fcc_img16]
-_vreclaim_L189
+_vreclaim_L190
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL brelse
                 PLY
                 PLY
-_vreclaim_L183
+_vreclaim_L184
                 LDA     _fcc_img23
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img22
@@ -6379,11 +6395,11 @@ _vreclaim_L183
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                BRL     _vreclaim_L182
-_vreclaim_L184
-_vreclaim_L176
-                BRL     _vreclaim_L175
+                BRL     _vreclaim_L183
+_vreclaim_L185
 _vreclaim_L177
+                BRL     _vreclaim_L176
+_vreclaim_L178
                 LDY     #46
                 LDA     [_fcc_img18],Y
                 PHA
@@ -6396,7 +6412,7 @@ _vreclaim_L177
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BNE     _vreclaim_L191
+                BNE     _vreclaim_L192
                 LDY     #42
                 LDA     [_fcc_img18],Y
                 PHA
@@ -6409,8 +6425,8 @@ _vreclaim_L177
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vreclaim_L190
-_vreclaim_L191
+                BEQ     _vreclaim_L191
+_vreclaim_L192
                 SEP     #$20
                 MX      %10
                 PHB
@@ -6425,7 +6441,7 @@ _vreclaim_L191
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_vreclaim_L190
+_vreclaim_L191
                 LDA     13,S   ; fccstk d=0 b=13
                 TAY
                 TSC
@@ -6473,10 +6489,10 @@ _vreclaim_note_stkok        TCS
                 TAX
                 SEC
                 SBC     #16
-                BVC     _vreclaim_L193
+                BVC     _vreclaim_L194
                 EOR     #$8000
-_vreclaim_L193
-                BPL     _vreclaim_L192
+_vreclaim_L194
+                BPL     _vreclaim_L193
                 LDA     #_vreclaim_trace
                 PHA
                 LDA     _vreclaim_n_trace
@@ -6507,7 +6523,7 @@ _vreclaim_L193
                 TYA
                 STA:    $0000,X
                 PLA
-_vreclaim_L192
+_vreclaim_L193
                 TAY
                 TSC
                 CLC
@@ -6796,7 +6812,7 @@ _vreclaim_chkvnlock_stkok        TCS
                 STA     _fcc_img17
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
-_vreclaim_L194
+_vreclaim_L195
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -6808,7 +6824,7 @@ _vreclaim_L194
                 TAX
                 AND     #256
                 CMP     #0
-                BEQ     _vreclaim_L195
+                BEQ     _vreclaim_L196
                 LDA     [_fcc_img16]
                 TAX
                 ORA     #512
@@ -6821,8 +6837,8 @@ _vreclaim_L194
                 PLY
                 LDA     #1
                 STA     1,S   ; fccstk d=0 b=1
-                BRA     _vreclaim_L194
-_vreclaim_L195
+                BRA     _vreclaim_L195
+_vreclaim_L196
                 LDA     1,S   ; fccstk d=0 b=1
                 TAY
                 TSC
@@ -6936,7 +6952,7 @@ dead_read_stkok        TCS
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _vreclaim_L196
+                BEQ     _vreclaim_L197
                 SEP     #$20
                 MX      %10
                 PHB
@@ -6951,7 +6967,7 @@ dead_read_stkok        TCS
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_vreclaim_L196
+_vreclaim_L197
                 DO      8+dead_read_FRAMESIZE/256
                 TSC
                 CLC
@@ -6978,7 +6994,7 @@ _vreclaim_L196
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #4
-                BEQ     _vreclaim_L197
+                BEQ     _vreclaim_L198
                 LDA     #5
                 TAY
                 TSC
@@ -6989,7 +7005,7 @@ _vreclaim_L196
                 STA     _fcc_fb
                 TYA
                 RTL
-_vreclaim_L197
+_vreclaim_L198
                 LDA     #0
                 TAY
                 TSC
@@ -7045,7 +7061,7 @@ dead_write_stkok        TCS
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _vreclaim_L198
+                BEQ     _vreclaim_L199
                 SEP     #$20
                 MX      %10
                 PHB
@@ -7060,7 +7076,7 @@ dead_write_stkok        TCS
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_vreclaim_L198
+_vreclaim_L199
                 LDA     #5
                 TAY
                 TSC
@@ -7119,7 +7135,7 @@ dead_ioctl_stkok        TCS
                 PLY
                 PLY
                 CMP     #0
-                BNE     _vreclaim_L199
+                BNE     _vreclaim_L200
                 LDA     #9
                 TAY
                 TSC
@@ -7127,7 +7143,7 @@ dead_ioctl_stkok        TCS
                 ADC     #dead_ioctl_FRAMESIZE-4
                 TCS
                 BRL     dead_ioctl_bandx
-_vreclaim_L199
+_vreclaim_L200
                 LDY     #22
                 LDA     [_fcc_img16],Y
                 PHA
@@ -7226,7 +7242,7 @@ _vreclaim_L199
                 LDA     19,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _vreclaim_L200-1
+                PEA     _vreclaim_L201-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -7237,7 +7253,7 @@ _vreclaim_L199
                 DEC
                 PHA
                 RTL
-_vreclaim_L200
+_vreclaim_L201
                 TAY
                 TSC
                 CLC
@@ -7338,7 +7354,7 @@ dead_strategy_stkok        TCS
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vreclaim_L202
+                BEQ     _vreclaim_L203
                 LDY     #38
                 LDA     [_fcc_img16],Y
                 PHA
@@ -7354,8 +7370,8 @@ dead_strategy_stkok        TCS
                 PLY
                 PLY
                 CMP     #0
-                BNE     _vreclaim_L201
-_vreclaim_L202
+                BNE     _vreclaim_L202
+_vreclaim_L203
                 LDA     [_fcc_img16]
                 TAX
                 ORA     #4
@@ -7373,7 +7389,7 @@ _vreclaim_L202
                 ADC     #dead_strategy_FRAMESIZE-4
                 TCS
                 BRA     dead_strategy_bandx
-_vreclaim_L201
+_vreclaim_L202
                 LDY     #38
                 LDA     [_fcc_img16],Y
                 PHA
@@ -7411,7 +7427,7 @@ _vreclaim_L201
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _vreclaim_L203-1
+                PEA     _vreclaim_L204-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -7422,7 +7438,7 @@ _vreclaim_L201
                 DEC
                 PHA
                 RTL
-_vreclaim_L203
+_vreclaim_L204
                 TAY
                 TSC
                 CLC
@@ -7491,7 +7507,7 @@ dead_lock_stkok        TCS
                 PLY
                 PLY
                 CMP     #0
-                BNE     _vreclaim_L204
+                BNE     _vreclaim_L205
                 LDA     #0
                 TAY
                 TSC
@@ -7499,7 +7515,7 @@ dead_lock_stkok        TCS
                 ADC     #dead_lock_FRAMESIZE-4
                 TCS
                 BRA     dead_lock_bandx
-_vreclaim_L204
+_vreclaim_L205
                 LDY     #22
                 LDA     [_fcc_img16],Y
                 PHA
@@ -7528,7 +7544,7 @@ _vreclaim_L204
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _vreclaim_L205-1
+                PEA     _vreclaim_L206-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -7539,7 +7555,7 @@ _vreclaim_L204
                 DEC
                 PHA
                 RTL
-_vreclaim_L205
+_vreclaim_L206
                 TAY
                 TSC
                 CLC
@@ -7608,7 +7624,7 @@ dead_bmap_stkok        TCS
                 PLY
                 PLY
                 CMP     #0
-                BNE     _vreclaim_L206
+                BNE     _vreclaim_L207
                 LDA     #5
                 TAY
                 TSC
@@ -7616,7 +7632,7 @@ dead_bmap_stkok        TCS
                 ADC     #dead_bmap_FRAMESIZE-4
                 TCS
                 BRL     dead_bmap_bandx
-_vreclaim_L206
+_vreclaim_L207
                 LDY     #22
                 LDA     [_fcc_img16],Y
                 PHA
@@ -7719,7 +7735,7 @@ _vreclaim_L206
                 LDA     19,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _vreclaim_L207-1
+                PEA     _vreclaim_L208-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -7730,7 +7746,7 @@ _vreclaim_L206
                 DEC
                 PHA
                 RTL
-_vreclaim_L207
+_vreclaim_L208
                 TAY
                 TSC
                 CLC
@@ -7902,32 +7918,8 @@ chrtoblk_stkok        TCS
                 FIN
                 TAX
                 CMP     #10
-                BNE     _vreclaim_L208
-                LDA     #0
-                TAY
-                TSC
-                CLC
-                ADC     #chrtoblk_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
-                RTL
-_vreclaim_L208
-                DO      6+chrtoblk_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+chrtoblk_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+chrtoblk_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
-                CMP     #11
                 BNE     _vreclaim_L209
-                LDA     #1
+                LDA     #0
                 TAY
                 TSC
                 CLC
@@ -7949,9 +7941,9 @@ _vreclaim_L209
                 LDA     6+chrtoblk_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAX
-                CMP     #12
+                CMP     #11
                 BNE     _vreclaim_L210
-                LDA     #2
+                LDA     #1
                 TAY
                 TSC
                 CLC
@@ -7973,9 +7965,9 @@ _vreclaim_L210
                 LDA     6+chrtoblk_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAX
-                CMP     #13
+                CMP     #12
                 BNE     _vreclaim_L211
-                LDA     #3
+                LDA     #2
                 TAY
                 TSC
                 CLC
@@ -7997,9 +7989,9 @@ _vreclaim_L211
                 LDA     6+chrtoblk_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAX
-                CMP     #14
+                CMP     #13
                 BNE     _vreclaim_L212
-                LDA     #4
+                LDA     #3
                 TAY
                 TSC
                 CLC
@@ -8021,9 +8013,9 @@ _vreclaim_L212
                 LDA     6+chrtoblk_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAX
-                CMP     #15
+                CMP     #14
                 BNE     _vreclaim_L213
-                LDA     #5
+                LDA     #4
                 TAY
                 TSC
                 CLC
@@ -8045,9 +8037,9 @@ _vreclaim_L213
                 LDA     6+chrtoblk_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAX
-                CMP     #16
+                CMP     #15
                 BNE     _vreclaim_L214
-                LDA     #6
+                LDA     #5
                 TAY
                 TSC
                 CLC
@@ -8069,9 +8061,9 @@ _vreclaim_L214
                 LDA     6+chrtoblk_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAX
-                CMP     #17
+                CMP     #16
                 BNE     _vreclaim_L215
-                LDA     #7
+                LDA     #6
                 TAY
                 TSC
                 CLC
@@ -8082,6 +8074,30 @@ _vreclaim_L214
                 TYA
                 RTL
 _vreclaim_L215
+                DO      6+chrtoblk_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #6+chrtoblk_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     6+chrtoblk_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                FIN
+                TAX
+                CMP     #17
+                BNE     _vreclaim_L216
+                LDA     #7
+                TAY
+                TSC
+                CLC
+                ADC     #chrtoblk_FRAMESIZE
+                TCS
+                PLA
+                STA     _fcc_fb
+                TYA
+                RTL
+_vreclaim_L216
                 LDA     #65535
                 TAY
                 TSC
@@ -8244,7 +8260,7 @@ _vreclaim_zerobytes_stkok        TCS
                 LDA     8+_vreclaim_zerobytes_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 STA     _fcc_img2
-_vreclaim_L216
+_vreclaim_L217
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -8257,7 +8273,7 @@ _vreclaim_L216
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BCS     _vreclaim_L217
+                BCS     _vreclaim_L218
                 LDA     #0
                 SEP     #$20
                 MX      %10
@@ -8265,8 +8281,8 @@ _vreclaim_L216
                 REP     #$20
                 MX      %00
                 INC     _fcc_img1
-                BRA     _vreclaim_L216
-_vreclaim_L217
+                BRA     _vreclaim_L217
+_vreclaim_L218
                 TAY
                 TSC
                 CLC
@@ -8330,7 +8346,7 @@ vntblinit_stkok        TCS
                 STA     specinfo_pool+2
                 LDA     #0
                 STA     _fcc_img18
-_vreclaim_L218
+_vreclaim_L219
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -8338,10 +8354,10 @@ _vreclaim_L218
                 TAX
                 SEC
                 SBC     #8
-                BVC     _vreclaim_L221
+                BVC     _vreclaim_L222
                 EOR     #$8000
-_vreclaim_L221
-                BPL     _vreclaim_L220
+_vreclaim_L222
+                BPL     _vreclaim_L221
                 LDA     #speclisth
                 PHA
                 LDA     _fcc_img18
@@ -8366,10 +8382,10 @@ _vreclaim_L221
                 REP     #$20
                 MX      %00
                 PLA
-_vreclaim_L219
-                INC     _fcc_img18
-                BRA     _vreclaim_L218
 _vreclaim_L220
+                INC     _fcc_img18
+                BRA     _vreclaim_L219
+_vreclaim_L221
                 LDA     #896
                 PHA
                 SEP     #$20
@@ -8429,7 +8445,7 @@ _vreclaim_L220
                 PLY
                 LDA     #0
                 STA     _fcc_img18
-_vreclaim_L222
+_vreclaim_L223
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -8437,10 +8453,10 @@ _vreclaim_L222
                 TAX
                 SEC
                 SBC     #64
-                BVC     _vreclaim_L225
+                BVC     _vreclaim_L226
                 EOR     #$8000
-_vreclaim_L225
-                BPL     _vreclaim_L224
+_vreclaim_L226
+                BPL     _vreclaim_L225
                 SEP     #$20
                 MX      %10
                 LDA     vnode_pool+2
@@ -8478,10 +8494,10 @@ _vreclaim_L225
                 FGX2_FARCALL vfree
                 PLY
                 PLY
-_vreclaim_L223
-                INC     _fcc_img18
-                BRA     _vreclaim_L222
 _vreclaim_L224
+                INC     _fcc_img18
+                BRA     _vreclaim_L223
+_vreclaim_L225
                 DO      8+vntblinit_FRAMESIZE/256
                 TSC
                 CLC
@@ -8712,7 +8728,7 @@ vremfree_stkok        TCS
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vreclaim_L226
+                BEQ     _vreclaim_L227
                 LDY     #26
                 LDA     [_fcc_img0],Y
                 PHA
@@ -8740,8 +8756,8 @@ vremfree_stkok        TCS
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                BRA     _vreclaim_L227
-_vreclaim_L226
+                BRA     _vreclaim_L228
+_vreclaim_L227
                 LDY     #30
                 LDA     [_fcc_img0],Y
                 PHA
@@ -8754,7 +8770,7 @@ _vreclaim_L226
                 STA     vnode_free_tail
                 LDA     _fcc_fpr0+2
                 STA     vnode_free_tail+2
-_vreclaim_L227
+_vreclaim_L228
                 LDA     #0
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
@@ -8823,7 +8839,7 @@ getnewvnode_stkok        TCS
                 LDA     _fcc_img17
                 AND     #$00FF
                 ORA     _fcc_img16
-                BNE     _vreclaim_L228
+                BNE     _vreclaim_L229
                 DO      18+getnewvnode_FRAMESIZE/256
                 TSC
                 CLC
@@ -8865,10 +8881,10 @@ getnewvnode_stkok        TCS
                 ADC     #getnewvnode_FRAMESIZE-4
                 TCS
                 BRL     getnewvnode_bandx
-_vreclaim_L228
+_vreclaim_L229
                 LDY     #2
                 LDA     [_fcc_img16],Y
-                BEQ     _vreclaim_L229
+                BEQ     _vreclaim_L230
                 SEP     #$20
                 MX      %10
                 PHB
@@ -8883,7 +8899,7 @@ _vreclaim_L228
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_vreclaim_L229
+_vreclaim_L230
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -8894,14 +8910,14 @@ _vreclaim_L229
                 LDA     [_fcc_img16],Y
                 TAX
                 CMP     #8
-                BEQ     _vreclaim_L230
+                BEQ     _vreclaim_L231
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vgone
                 PLY
                 PLY
-_vreclaim_L230
+_vreclaim_L231
                 LDA     #0
                 STA     [_fcc_img16]
                 LDA     #1
@@ -9035,7 +9051,7 @@ _vreclaim_L230
                 LDA     _vreclaim_vfs_cacheops+2
                 AND     #$00FF
                 ORA     _vreclaim_vfs_cacheops
-                BEQ     _vreclaim_L231
+                BEQ     _vreclaim_L232
                 SEP     #$20
                 MX      %10
                 LDA     _vreclaim_vfs_cacheops+2
@@ -9061,7 +9077,7 @@ _vreclaim_L230
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _vreclaim_L232-1
+                PEA     _vreclaim_L233-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -9072,14 +9088,14 @@ _vreclaim_L230
                 DEC
                 PHA
                 RTL
-_vreclaim_L232
+_vreclaim_L233
                 TAY
                 TSC
                 CLC
                 ADC     #8
                 TCS
                 TYA
-_vreclaim_L231
+_vreclaim_L232
                 DO      10+getnewvnode_FRAMESIZE/256
                 TSC
                 CLC
@@ -9204,10 +9220,10 @@ vref_stkok        TCS
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _vreclaim_L234
+                BVC     _vreclaim_L235
                 EOR     #$8000
-_vreclaim_L234
-                BMI     _vreclaim_L233
+_vreclaim_L235
+                BMI     _vreclaim_L234
                 SEP     #$20
                 MX      %10
                 PHB
@@ -9222,7 +9238,7 @@ _vreclaim_L234
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_vreclaim_L233
+_vreclaim_L234
                 DO      8+vref_FRAMESIZE/256
                 TSC
                 CLC
@@ -9303,7 +9319,7 @@ vget_stkok        TCS
                 LDA     [_fcc_img16]
                 TAX
                 AND     #256
-                BEQ     _vreclaim_L235
+                BEQ     _vreclaim_L236
                 LDA     [_fcc_img16]
                 TAX
                 ORA     #512
@@ -9321,17 +9337,17 @@ vget_stkok        TCS
                 ADC     #vget_FRAMESIZE-4
                 TCS
                 BRA     vget_bandx
-_vreclaim_L235
+_vreclaim_L236
                 LDY     #2
                 LDA     [_fcc_img16],Y
-                BNE     _vreclaim_L236
+                BNE     _vreclaim_L237
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vremfree
                 PLY
                 PLY
-_vreclaim_L236
+_vreclaim_L237
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -9404,10 +9420,10 @@ vrele_stkok        TCS
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _vreclaim_L238
+                BVC     _vreclaim_L239
                 EOR     #$8000
-_vreclaim_L238
-                BMI     _vreclaim_L237
+_vreclaim_L239
+                BMI     _vreclaim_L238
                 SEP     #$20
                 MX      %10
                 PHB
@@ -9422,7 +9438,7 @@ _vreclaim_L238
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_vreclaim_L237
+_vreclaim_L238
                 LDY     #2
                 LDA     [_fcc_img16],Y
                 DEC
@@ -9439,17 +9455,17 @@ _vreclaim_L237
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _vreclaim_L240
+                BVC     _vreclaim_L241
                 EOR     #$8000
-_vreclaim_L240
-                BPL     _vreclaim_L239
+_vreclaim_L241
+                BPL     _vreclaim_L240
                 TAY
                 TSC
                 CLC
                 ADC     #vrele_FRAMESIZE-4
                 TCS
                 BRA     vrele_bandx
-_vreclaim_L239
+_vreclaim_L240
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -9484,7 +9500,7 @@ _vreclaim_L239
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _vreclaim_L241-1
+                PEA     _vreclaim_L242-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -9495,7 +9511,7 @@ _vreclaim_L239
                 DEC
                 PHA
                 RTL
-_vreclaim_L241
+_vreclaim_L242
                 TAY
                 TSC
                 CLC
@@ -9615,10 +9631,10 @@ holdrele_stkok        TCS
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _vreclaim_L243
+                BVC     _vreclaim_L244
                 EOR     #$8000
-_vreclaim_L243
-                BMI     _vreclaim_L242
+_vreclaim_L244
+                BMI     _vreclaim_L243
                 SEP     #$20
                 MX      %10
                 PHB
@@ -9633,7 +9649,7 @@ _vreclaim_L243
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_vreclaim_L242
+_vreclaim_L243
                 DO      8+holdrele_FRAMESIZE/256
                 TSC
                 CLC
@@ -9743,7 +9759,7 @@ insmntque_stkok        TCS
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vreclaim_L244
+                BEQ     _vreclaim_L245
                 LDY     #38
                 LDA     [_fcc_img0],Y
                 PHA
@@ -9782,7 +9798,7 @@ insmntque_stkok        TCS
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vreclaim_L245
+                BEQ     _vreclaim_L246
                 LDY     #34
                 LDA     [_fcc_img0],Y
                 PHA
@@ -9810,8 +9826,8 @@ insmntque_stkok        TCS
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
+_vreclaim_L246
 _vreclaim_L245
-_vreclaim_L244
                 LDA     #0
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
@@ -9855,7 +9871,7 @@ _vreclaim_L244
                 LDA     _fcc_img3
                 AND     #$00FF
                 ORA     _fcc_img2
-                BNE     _vreclaim_L246
+                BNE     _vreclaim_L247
                 TAY
                 TSC
                 CLC
@@ -9865,7 +9881,7 @@ _vreclaim_L244
                 STA     _fcc_fb
                 TYA
                 RTL
-_vreclaim_L246
+_vreclaim_L247
                 LDY     #16
                 LDA     [_fcc_img2],Y
                 PHA
@@ -9896,7 +9912,7 @@ _vreclaim_L246
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vreclaim_L247
+                BEQ     _vreclaim_L248
                 LDY     #16
                 LDA     [_fcc_img2],Y
                 PHA
@@ -9921,7 +9937,7 @@ _vreclaim_L246
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-_vreclaim_L247
+_vreclaim_L248
                 LDA     _fcc_img0
                 LDY     #16
                 STA     [_fcc_img2],Y
@@ -9980,7 +9996,7 @@ _vreclaim_specalloc_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img16
-_vreclaim_L248
+_vreclaim_L249
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -9988,11 +10004,11 @@ _vreclaim_L248
                 TAX
                 SEC
                 SBC     #64
-                BVC     _vreclaim_L251
+                BVC     _vreclaim_L252
                 EOR     #$8000
-_vreclaim_L251
+_vreclaim_L252
                 BMI     *+5
-                BRL     _vreclaim_L250
+                BRL     _vreclaim_L251
                 SEP     #$20
                 MX      %10
                 LDA     specinfo_pool+2
@@ -10023,7 +10039,7 @@ _vreclaim_L251
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BNE     _vreclaim_L252
+                BNE     _vreclaim_L253
                 SEP     #$20
                 MX      %10
                 LDA     specinfo_pool+2
@@ -10096,11 +10112,11 @@ _vreclaim_L251
                 ADC     #_vreclaim_specalloc_FRAMESIZE-2
                 TCS
                 BRA     _vreclaim_specalloc_bandx
-_vreclaim_L252
-_vreclaim_L249
-                INC     _fcc_img16
-                BRL     _vreclaim_L248
+_vreclaim_L253
 _vreclaim_L250
+                INC     _fcc_img16
+                BRL     _vreclaim_L249
+_vreclaim_L251
                 SEP     #$20
                 MX      %10
                 PHB
@@ -10269,12 +10285,12 @@ checkalias_stkok        TCS
                 LDY     #52
                 LDA     [_fcc_img18],Y
                 CMP     #3
-                BEQ     _vreclaim_L253
+                BEQ     _vreclaim_L254
                 LDY     #52
                 LDA     [_fcc_img18],Y
                 TAX
                 CMP     #4
-                BEQ     _vreclaim_L253
+                BEQ     _vreclaim_L254
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
@@ -10284,7 +10300,7 @@ checkalias_stkok        TCS
                 ADC     #checkalias_FRAMESIZE-8
                 TCS
                 BRL     checkalias_bandx
-_vreclaim_L253
+_vreclaim_L254
                 DO      10+checkalias_FRAMESIZE/256
                 TSC
                 CLC
@@ -10365,7 +10381,7 @@ checkalias_uL_loop
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_vreclaim_L254
+_vreclaim_L255
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -10373,7 +10389,7 @@ _vreclaim_L254
                 AND     #$00FF
                 ORA     _fcc_img16
                 BNE     *+5
-                BRL     _vreclaim_L256
+                BRL     _vreclaim_L257
                 DO      10+checkalias_FRAMESIZE/256
                 TSC
                 CLC
@@ -10399,7 +10415,7 @@ _vreclaim_L254
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BNE     _vreclaim_L258
+                BNE     _vreclaim_L259
                 LDY     #52
                 LDA     [_fcc_img18],Y
                 PHA
@@ -10408,14 +10424,14 @@ _vreclaim_L254
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _vreclaim_L257
+                BEQ     _vreclaim_L258
+_vreclaim_L259
+                BRA     _vreclaim_L256
 _vreclaim_L258
-                BRA     _vreclaim_L255
-_vreclaim_L257
                 LDY     #2
                 LDA     [_fcc_img16],Y
                 CMP     #0
-                BNE     _vreclaim_L259
+                BNE     _vreclaim_L260
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -10426,7 +10442,7 @@ _vreclaim_L257
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 BRL     checkalias_uL_loop
-_vreclaim_L259
+_vreclaim_L260
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -10434,14 +10450,14 @@ _vreclaim_L259
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _vreclaim_L260
+                BEQ     _vreclaim_L261
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 BRL     checkalias_uL_loop
-_vreclaim_L260
-                BRA     _vreclaim_L256
-_vreclaim_L255
+_vreclaim_L261
+                BRA     _vreclaim_L257
+_vreclaim_L256
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -10464,18 +10480,18 @@ _vreclaim_L255
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                BRL     _vreclaim_L254
-_vreclaim_L256
+                BRL     _vreclaim_L255
+_vreclaim_L257
                 LDA     _fcc_img17
                 AND     #$00FF
                 ORA     _fcc_img16
-                BEQ     _vreclaim_L262
+                BEQ     _vreclaim_L263
                 LDY     #58
                 LDA     [_fcc_img16],Y
                 CMP     #0
                 BNE     *+5
-                BRL     _vreclaim_L261
-_vreclaim_L262
+                BRL     _vreclaim_L262
+_vreclaim_L263
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
@@ -10603,7 +10619,7 @@ _vreclaim_L262
                 LDA     _fcc_img17
                 AND     #$00FF
                 ORA     _fcc_img16
-                BEQ     _vreclaim_L263
+                BEQ     _vreclaim_L264
                 LDA     [_fcc_img18]
                 ORA     #2048
                 STA     [_fcc_img18]
@@ -10617,7 +10633,7 @@ _vreclaim_L262
                 FGX2_FARCALL vrele
                 PLY
                 PLY
-_vreclaim_L263
+_vreclaim_L264
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
@@ -10627,7 +10643,7 @@ _vreclaim_L263
                 ADC     #checkalias_FRAMESIZE-8
                 TCS
                 BRA     checkalias_bandx
-_vreclaim_L261
+_vreclaim_L262
                 LDA     #0
                 PHA
                 LDA     _fcc_img16
@@ -10762,7 +10778,7 @@ bdevvp_stkok        TCS
                 LDA     _vreclaim_vfs_specops+2
                 AND     #$00FF
                 ORA     _vreclaim_vfs_specops
-                BNE     _vreclaim_L264
+                BNE     _vreclaim_L265
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
@@ -10786,7 +10802,7 @@ bdevvp_stkok        TCS
                 ADC     #bdevvp_FRAMESIZE-8
                 TCS
                 BRL     bdevvp_bandx
-_vreclaim_L264
+_vreclaim_L265
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -10824,7 +10840,7 @@ _vreclaim_L264
                 TCS
                 TYA
                 STA     9,S   ; fccstk d=0 b=9
-                BEQ     _vreclaim_L265
+                BEQ     _vreclaim_L266
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
@@ -10848,7 +10864,7 @@ _vreclaim_L264
                 ADC     #bdevvp_FRAMESIZE-8
                 TCS
                 BRL     bdevvp_bandx
-_vreclaim_L265
+_vreclaim_L266
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -10897,7 +10913,7 @@ _vreclaim_L265
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vreclaim_L266
+                BEQ     _vreclaim_L267
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -10912,7 +10928,7 @@ _vreclaim_L265
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_vreclaim_L266
+_vreclaim_L267
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
@@ -11017,7 +11033,7 @@ vfinddev_stkok        TCS
                 STA     _fcc_img3
                 LDA     _fcc_fpr0
                 STA     _fcc_img2
-_vreclaim_L267
+_vreclaim_L268
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -11025,7 +11041,7 @@ _vreclaim_L267
                 AND     #$00FF
                 ORA     _fcc_img2
                 BNE     *+5
-                BRL     _vreclaim_L269
+                BRL     _vreclaim_L270
                 LDA     _fcc_img0
                 PHA
                 LDY     #54
@@ -11042,7 +11058,7 @@ _vreclaim_L267
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BNE     _vreclaim_L271
+                BNE     _vreclaim_L272
                 LDA     _fcc_img1
                 PHA
                 LDY     #52
@@ -11050,10 +11066,10 @@ _vreclaim_L267
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _vreclaim_L270
+                BEQ     _vreclaim_L271
+_vreclaim_L272
+                BRA     _vreclaim_L269
 _vreclaim_L271
-                BRA     _vreclaim_L268
-_vreclaim_L270
                 DO      12+vfinddev_FRAMESIZE/256
                 TSC
                 CLC
@@ -11095,7 +11111,7 @@ _vreclaim_L270
                 STA     _fcc_fb
                 TYA
                 RTL
-_vreclaim_L268
+_vreclaim_L269
                 LDY     #54
                 LDA     [_fcc_img2],Y
                 PHA
@@ -11118,8 +11134,8 @@ _vreclaim_L268
                 STA     _fcc_img3
                 LDA     _fcc_fpr0
                 STA     _fcc_img2
-                BRL     _vreclaim_L267
-_vreclaim_L269
+                BRL     _vreclaim_L268
+_vreclaim_L270
                 LDA     #1
                 TAY
                 TSC
@@ -11154,10 +11170,10 @@ spec_securechr_stkok        TCS
                 TAX
                 SEC
                 SBC     #1
-                BVC     _vreclaim_L273
+                BVC     _vreclaim_L274
                 EOR     #$8000
-_vreclaim_L273
-                BPL     _vreclaim_L272
+_vreclaim_L274
+                BPL     _vreclaim_L273
                 LDA     #0
                 TAY
                 TSC
@@ -11165,7 +11181,7 @@ _vreclaim_L273
                 ADC     #spec_securechr_FRAMESIZE-6
                 TCS
                 BRL     spec_securechr_bandx
-_vreclaim_L272
+_vreclaim_L273
                 DO      6+spec_securechr_FRAMESIZE/256
                 TSC
                 CLC
@@ -11182,7 +11198,7 @@ _vreclaim_L272
                 STA     _fcc_img18
                 TAX
                 CMP     #65535
-                BNE     _vreclaim_L274
+                BNE     _vreclaim_L275
                 LDA     #0
                 TAY
                 TSC
@@ -11190,7 +11206,7 @@ _vreclaim_L272
                 ADC     #spec_securechr_FRAMESIZE-6
                 TCS
                 BRL     spec_securechr_bandx
-_vreclaim_L274
+_vreclaim_L275
                 LDA     _fcc_img18
                 LSR
                 LSR
@@ -11224,7 +11240,7 @@ _vreclaim_L274
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_vreclaim_L275
+_vreclaim_L276
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -11232,7 +11248,7 @@ _vreclaim_L275
                 AND     #$00FF
                 ORA     _fcc_img16
                 BNE     *+5
-                BRL     _vreclaim_L277
+                BRL     _vreclaim_L278
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -11249,15 +11265,15 @@ _vreclaim_L275
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BNE     _vreclaim_L279
+                BNE     _vreclaim_L280
                 LDY     #52
                 LDA     [_fcc_img16],Y
                 TAX
                 CMP     #3
-                BEQ     _vreclaim_L278
+                BEQ     _vreclaim_L279
+_vreclaim_L280
+                BRA     _vreclaim_L277
 _vreclaim_L279
-                BRA     _vreclaim_L276
-_vreclaim_L278
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -11275,7 +11291,7 @@ _vreclaim_L278
                 AND     #1
                 STZ     _fcc_long_hi
                 ORA     _fcc_long_hi
-                BEQ     _vreclaim_L280
+                BEQ     _vreclaim_L281
                 LDA     #16
                 TAY
                 TSC
@@ -11283,8 +11299,8 @@ _vreclaim_L278
                 ADC     #spec_securechr_FRAMESIZE-6
                 TCS
                 BRA     spec_securechr_bandx
-_vreclaim_L280
-_vreclaim_L276
+_vreclaim_L281
+_vreclaim_L277
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -11307,8 +11323,8 @@ _vreclaim_L276
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                BRL     _vreclaim_L275
-_vreclaim_L277
+                BRL     _vreclaim_L276
+_vreclaim_L278
                 LDA     #0
                 TAY
                 TSC
@@ -11385,10 +11401,10 @@ vfs_setsecurelevel_stkok        TCS
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _vreclaim_L282
+                BVC     _vreclaim_L283
                 EOR     #$8000
-_vreclaim_L282
-                BPL     _vreclaim_L281
+_vreclaim_L283
+                BPL     _vreclaim_L282
                 LDA     #22
                 TAY
                 TSC
@@ -11399,7 +11415,7 @@ _vreclaim_L282
                 STA     _fcc_fb
                 TYA
                 RTL
-_vreclaim_L281
+_vreclaim_L282
                 DO      6+vfs_setsecurelevel_FRAMESIZE/256
                 TSC
                 CLC
@@ -11469,7 +11485,7 @@ vcount_stkok        TCS
                 TAX
                 AND     #2048
                 CMP     #0
-                BNE     _vreclaim_L283
+                BNE     _vreclaim_L284
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
@@ -11482,7 +11498,7 @@ vcount_stkok        TCS
                 ADC     #vcount_FRAMESIZE-10
                 TCS
                 BRL     vcount_bandx
-_vreclaim_L283
+_vreclaim_L284
 vcount_uL_loop
                 LDA     #0
                 STA     _fcc_img20
@@ -11513,7 +11529,7 @@ vcount_uL_loop
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_vreclaim_L284
+_vreclaim_L285
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -11521,7 +11537,7 @@ _vreclaim_L284
                 AND     #$00FF
                 ORA     _fcc_img16
                 BNE     *+5
-                BRL     _vreclaim_L286
+                BRL     _vreclaim_L287
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -11548,7 +11564,7 @@ _vreclaim_L284
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BNE     _vreclaim_L288
+                BNE     _vreclaim_L289
                 LDY     #52
                 LDA     [_fcc_img16],Y
                 PHA
@@ -11557,14 +11573,14 @@ _vreclaim_L284
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _vreclaim_L287
+                BEQ     _vreclaim_L288
+_vreclaim_L289
+                BRA     _vreclaim_L286
 _vreclaim_L288
-                BRA     _vreclaim_L285
-_vreclaim_L287
                 LDY     #2
                 LDA     [_fcc_img16],Y
                 CMP     #0
-                BNE     _vreclaim_L289
+                BNE     _vreclaim_L290
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -11575,7 +11591,7 @@ _vreclaim_L287
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 BRL     vcount_uL_loop
-_vreclaim_L289
+_vreclaim_L290
                 LDA     _fcc_img20
                 PHA
                 LDY     #2
@@ -11585,7 +11601,7 @@ _vreclaim_L289
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_img20
-_vreclaim_L285
+_vreclaim_L286
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -11608,8 +11624,8 @@ _vreclaim_L285
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                BRL     _vreclaim_L284
-_vreclaim_L286
+                BRL     _vreclaim_L285
+_vreclaim_L287
                 LDA     _fcc_img20
                 TAY
                 TSC
@@ -11700,7 +11716,7 @@ vput_stkok        TCS
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _vreclaim_L290-1
+                PEA     _vreclaim_L291-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -11711,7 +11727,7 @@ vput_stkok        TCS
                 DEC
                 PHA
                 RTL
-_vreclaim_L290
+_vreclaim_L291
                 TAY
                 TSC
                 CLC
@@ -11783,18 +11799,18 @@ vclean_stkok        TCS
                 LDY     #2
                 LDA     [_fcc_img16],Y
                 STA     5,S   ; fccstk d=0 b=5
-                BEQ     _vreclaim_L291
+                BEQ     _vreclaim_L292
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vref
                 PLY
                 PLY
-_vreclaim_L291
+_vreclaim_L292
                 LDA     [_fcc_img16]
                 TAX
                 AND     #256
-                BEQ     _vreclaim_L292
+                BEQ     _vreclaim_L293
                 SEP     #$20
                 MX      %10
                 PHB
@@ -11809,7 +11825,7 @@ _vreclaim_L291
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_vreclaim_L292
+_vreclaim_L293
                 LDA     [_fcc_img16]
                 TAX
                 ORA     #256
@@ -11842,7 +11858,7 @@ _vreclaim_L292
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _vreclaim_L293-1
+                PEA     _vreclaim_L294-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -11853,7 +11869,7 @@ _vreclaim_L292
                 DEC
                 PHA
                 RTL
-_vreclaim_L293
+_vreclaim_L294
                 TAY
                 TSC
                 CLC
@@ -11872,7 +11888,7 @@ _vreclaim_L293
                 FIN
                 TAX
                 AND     #4
-                BEQ     _vreclaim_L294
+                BEQ     _vreclaim_L295
                 LDA     #1
                 PHA
                 LDA     _fcc_img16
@@ -11882,7 +11898,7 @@ _vreclaim_L293
                 PLY
                 PLY
                 PLY
-_vreclaim_L294
+_vreclaim_L295
                 LDY     #22
                 LDA     [_fcc_img16],Y
                 PHA
@@ -11940,7 +11956,7 @@ _vreclaim_L294
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _vreclaim_L295-1
+                PEA     _vreclaim_L296-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -11951,7 +11967,7 @@ _vreclaim_L294
                 DEC
                 PHA
                 RTL
-_vreclaim_L295
+_vreclaim_L296
                 TAY
                 TSC
                 CLC
@@ -11960,7 +11976,7 @@ _vreclaim_L295
                 TYA
                 LDA     5,S   ; fccstk d=0 b=5
                 BNE     *+5
-                BRL     _vreclaim_L296
+                BRL     _vreclaim_L297
                 DO      10+vclean_FRAMESIZE/256
                 TSC
                 CLC
@@ -11973,7 +11989,7 @@ _vreclaim_L295
                 FIN
                 TAX
                 AND     #4
-                BEQ     _vreclaim_L297
+                BEQ     _vreclaim_L298
                 LDY     #16
                 LDA     [_fcc_img18],Y
                 PHA
@@ -12000,7 +12016,7 @@ _vreclaim_L295
                 LDA     13,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _vreclaim_L298-1
+                PEA     _vreclaim_L299-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -12011,14 +12027,14 @@ _vreclaim_L295
                 DEC
                 PHA
                 RTL
-_vreclaim_L298
+_vreclaim_L299
                 TAY
                 TSC
                 CLC
                 ADC     #14
                 TCS
                 TYA
-_vreclaim_L297
+_vreclaim_L298
                 LDY     #96
                 LDA     [_fcc_img18],Y
                 PHA
@@ -12038,7 +12054,7 @@ _vreclaim_L297
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _vreclaim_L299-1
+                PEA     _vreclaim_L300-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -12049,14 +12065,14 @@ _vreclaim_L297
                 DEC
                 PHA
                 RTL
-_vreclaim_L299
+_vreclaim_L300
                 TAY
                 TSC
                 CLC
                 ADC     #8
                 TCS
                 TYA
-_vreclaim_L296
+_vreclaim_L297
                 LDY     #100
                 LDA     [_fcc_img18],Y
                 PHA
@@ -12076,7 +12092,7 @@ _vreclaim_L296
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _vreclaim_L301-1
+                PEA     _vreclaim_L302-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -12087,14 +12103,14 @@ _vreclaim_L296
                 DEC
                 PHA
                 RTL
-_vreclaim_L301
+_vreclaim_L302
                 TAY
                 TSC
                 CLC
                 ADC     #8
                 TCS
                 TYA
-                BEQ     _vreclaim_L300
+                BEQ     _vreclaim_L301
                 SEP     #$20
                 MX      %10
                 PHB
@@ -12109,16 +12125,16 @@ _vreclaim_L301
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_vreclaim_L300
+_vreclaim_L301
                 LDA     5,S   ; fccstk d=0 b=5
-                BEQ     _vreclaim_L302
+                BEQ     _vreclaim_L303
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vrele
                 PLY
                 PLY
-_vreclaim_L302
+_vreclaim_L303
                 LDA     [_fcc_img16]
                 PHA
                 LDA     #256
@@ -12134,7 +12150,7 @@ _vreclaim_L302
                 LDA     [_fcc_fpr0]
                 TAX
                 AND     #512
-                BEQ     _vreclaim_L303
+                BEQ     _vreclaim_L304
                 LDA     [_fcc_img16]
                 PHA
                 LDA     #512
@@ -12149,7 +12165,7 @@ _vreclaim_L302
                 FGX2_FARCALL kc_wakeup
                 PLY
                 PLY
-_vreclaim_L303
+_vreclaim_L304
                 TAY
                 TSC
                 CLC
@@ -12215,7 +12231,7 @@ vgone_stkok        TCS
                 LDA     [_fcc_img16]
                 TAX
                 AND     #256
-                BEQ     _vreclaim_L304
+                BEQ     _vreclaim_L305
                 LDA     [_fcc_img16]
                 TAX
                 ORA     #512
@@ -12232,7 +12248,7 @@ vgone_stkok        TCS
                 ADC     #vgone_FRAMESIZE-12
                 TCS
                 BRL     vgone_bandx
-_vreclaim_L304
+_vreclaim_L305
                 LDA     #4
                 PHA
                 LDA     _fcc_img16
@@ -12259,14 +12275,14 @@ _vreclaim_L304
                 LDA     [_fcc_img16],Y
                 TAX
                 CMP     #3
-                BEQ     _vreclaim_L306
+                BEQ     _vreclaim_L307
                 LDY     #52
                 LDA     [_fcc_img16],Y
                 TAX
                 CMP     #4
                 BEQ     *+5
-                BRL     _vreclaim_L305
-_vreclaim_L306
+                BRL     _vreclaim_L306
+_vreclaim_L307
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -12279,7 +12295,7 @@ _vreclaim_L306
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BNE     _vreclaim_L307
+                BNE     _vreclaim_L308
                 SEP     #$20
                 MX      %10
                 PHB
@@ -12294,7 +12310,7 @@ _vreclaim_L306
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_vreclaim_L307
+_vreclaim_L308
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -12320,14 +12336,14 @@ _vreclaim_L307
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0
                 CMP     _fcc_img16
-                BNE     _vreclaim_L308
+                BNE     _vreclaim_L309
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_img17
                 REP     #$20
                 MX      %00
-                BNE     _vreclaim_L308
+                BNE     _vreclaim_L309
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -12370,8 +12386,8 @@ _vreclaim_L307
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                BRL     _vreclaim_L309
-_vreclaim_L308
+                BRL     _vreclaim_L310
+_vreclaim_L309
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -12399,7 +12415,7 @@ _vreclaim_L308
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-_vreclaim_L310
+_vreclaim_L311
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -12407,7 +12423,7 @@ _vreclaim_L310
                 AND     #$00FF
                 ORA     _fcc_img18
                 BNE     *+5
-                BRL     _vreclaim_L312
+                BRL     _vreclaim_L313
                 LDY     #54
                 LDA     [_fcc_img18],Y
                 PHA
@@ -12428,17 +12444,17 @@ _vreclaim_L310
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0
                 CMP     _fcc_img16
-                BNE     _vreclaim_L314
+                BNE     _vreclaim_L315
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_img17
                 REP     #$20
                 MX      %00
-                BEQ     _vreclaim_L313
+                BEQ     _vreclaim_L314
+_vreclaim_L315
+                BRA     _vreclaim_L312
 _vreclaim_L314
-                BRA     _vreclaim_L311
-_vreclaim_L313
                 LDY     #54
                 LDA     [_fcc_img18],Y
                 PHA
@@ -12475,8 +12491,8 @@ _vreclaim_L313
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                BRA     _vreclaim_L312
-_vreclaim_L311
+                BRA     _vreclaim_L313
+_vreclaim_L312
                 LDY     #54
                 LDA     [_fcc_img18],Y
                 PHA
@@ -12499,12 +12515,12 @@ _vreclaim_L311
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                BRL     _vreclaim_L310
-_vreclaim_L312
+                BRL     _vreclaim_L311
+_vreclaim_L313
                 LDA     _fcc_img19
                 AND     #$00FF
                 ORA     _fcc_img18
-                BNE     _vreclaim_L315
+                BNE     _vreclaim_L316
                 SEP     #$20
                 MX      %10
                 PHB
@@ -12519,14 +12535,14 @@ _vreclaim_L312
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_vreclaim_L315
-_vreclaim_L309
+_vreclaim_L316
+_vreclaim_L310
                 LDA     [_fcc_img16]
                 TAX
                 AND     #2048
                 CMP     #0
                 BNE     *+5
-                BRL     _vreclaim_L316
+                BRL     _vreclaim_L317
                 LDA     #0
                 STA     9,S   ; fccstk d=0 b=9
                 LDA     #0
@@ -12564,7 +12580,7 @@ _vreclaim_L309
                 STA     _fcc_img18
                 LDA     9,S   ; fccstk d=0 b=9
                 STA     _fcc_img0
-_vreclaim_L317
+_vreclaim_L318
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -12572,7 +12588,7 @@ _vreclaim_L317
                 AND     #$00FF
                 ORA     _fcc_img18
                 BNE     *+5
-                BRL     _vreclaim_L319
+                BRL     _vreclaim_L320
                 LDY     #54
                 LDA     [_fcc_img18],Y
                 PHA
@@ -12599,7 +12615,7 @@ _vreclaim_L317
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BNE     _vreclaim_L321
+                BNE     _vreclaim_L322
                 LDY     #52
                 LDA     [_fcc_img18],Y
                 PHA
@@ -12608,16 +12624,16 @@ _vreclaim_L317
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _vreclaim_L320
+                BEQ     _vreclaim_L321
+_vreclaim_L322
+                BRA     _vreclaim_L319
 _vreclaim_L321
-                BRA     _vreclaim_L318
-_vreclaim_L320
                 INC     _fcc_img0
                 LDA     _fcc_img19
                 STA     _fcc_img21
                 LDA     _fcc_img18
                 STA     _fcc_img20
-_vreclaim_L318
+_vreclaim_L319
                 LDY     #54
                 LDA     [_fcc_img18],Y
                 PHA
@@ -12640,11 +12656,11 @@ _vreclaim_L318
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                BRL     _vreclaim_L317
-_vreclaim_L319
+                BRL     _vreclaim_L318
+_vreclaim_L320
                 LDA     _fcc_img0
                 STA     9,S   ; fccstk d=0 b=9
-                BNE     _vreclaim_L322
+                BNE     _vreclaim_L323
                 SEP     #$20
                 MX      %10
                 PHB
@@ -12659,11 +12675,11 @@ _vreclaim_L319
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_vreclaim_L322
+_vreclaim_L323
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 CMP     #1
-                BNE     _vreclaim_L323
+                BNE     _vreclaim_L324
                 LDA     [_fcc_img20]
                 PHA
                 LDA     #2048
@@ -12672,7 +12688,7 @@ _vreclaim_L322
                 PLA
                 AND     _fcc_tmp_b
                 STA     [_fcc_img20]
-_vreclaim_L323
+_vreclaim_L324
                 LDA     [_fcc_img16]
                 PHA
                 LDA     #2048
@@ -12681,7 +12697,7 @@ _vreclaim_L323
                 PLA
                 AND     _fcc_tmp_b
                 STA     [_fcc_img16]
-_vreclaim_L316
+_vreclaim_L317
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -12713,7 +12729,7 @@ _vreclaim_L316
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr1+2
                 STA     _fcc_fpr0+2
-_vreclaim_L305
+_vreclaim_L306
                 LDY     #30
                 LDA     [_fcc_img16],Y
                 PHA
@@ -12727,7 +12743,7 @@ _vreclaim_L305
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     *+5
-                BRL     _vreclaim_L324
+                BRL     _vreclaim_L325
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -12781,7 +12797,7 @@ _vreclaim_L305
                 LDA     vnode_free_head+2
                 AND     #$00FF
                 ORA     vnode_free_head
-                BEQ     _vreclaim_L325
+                BEQ     _vreclaim_L326
                 SEP     #$20
                 MX      %10
                 LDA     vnode_free_head+2
@@ -12809,8 +12825,8 @@ _vreclaim_L305
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr1+2
                 STA     _fcc_fpr0+2
-                BRA     _vreclaim_L326
-_vreclaim_L325
+                BRA     _vreclaim_L327
+_vreclaim_L326
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -12820,7 +12836,7 @@ _vreclaim_L325
                 STA     vnode_free_tail
                 LDA     _fcc_fpr0+2
                 STA     vnode_free_tail+2
-_vreclaim_L326
+_vreclaim_L327
                 LDA     _fcc_img16
                 STA     vnode_free_head
                 LDA     _fcc_img17
@@ -12829,7 +12845,7 @@ _vreclaim_L326
                 CLC
                 ADC     #1
                 STA     freevnodes
-_vreclaim_L324
+_vreclaim_L325
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -12932,10 +12948,10 @@ vflush_stkok        TCS
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _vreclaim_L327
+                BNE     _vreclaim_L328
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _vreclaim_L327
+                BNE     _vreclaim_L328
                 SEP     #$20
                 MX      %10
                 PHB
@@ -12950,7 +12966,7 @@ vflush_stkok        TCS
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_vreclaim_L327
+_vreclaim_L328
                 LDA     #0
                 STA     9,S   ; fccstk d=0 b=9
 vflush_uL_loop
@@ -12967,7 +12983,7 @@ vflush_uL_loop
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_vreclaim_L328
+_vreclaim_L329
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -12975,7 +12991,7 @@ _vreclaim_L328
                 AND     #$00FF
                 ORA     _fcc_img16
                 BNE     *+5
-                BRL     _vreclaim_L330
+                BRL     _vreclaim_L331
                 LDY     #18
                 LDA     [_fcc_img16],Y
                 PHA
@@ -12987,20 +13003,20 @@ _vreclaim_L328
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0
                 CMP     _fcc_img18
-                BNE     _vreclaim_L332
+                BNE     _vreclaim_L333
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_img19
                 REP     #$20
                 MX      %00
-                BEQ     _vreclaim_L331
-_vreclaim_L332
+                BEQ     _vreclaim_L332
+_vreclaim_L333
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 BRA     vflush_uL_loop
-_vreclaim_L331
+_vreclaim_L332
                 LDY     #34
                 LDA     [_fcc_img16],Y
                 PHA
@@ -13039,62 +13055,62 @@ _vreclaim_L331
                 STA     _fcc_fpr1
                 LDA     _fcc_img16
                 CMP     _fcc_fpr1
-                BNE     _vreclaim_L333
+                BNE     _vreclaim_L334
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_img17
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vreclaim_L333
-                BRL     _vreclaim_L329
-_vreclaim_L333
+                BNE     _vreclaim_L334
+                BRL     _vreclaim_L330
+_vreclaim_L334
                 LDA     _fcc_img22
                 TAX
                 AND     #1
-                BEQ     _vreclaim_L334
+                BEQ     _vreclaim_L335
                 LDA     [_fcc_img16]
                 TAX
                 AND     #4
                 CMP     #0
-                BEQ     _vreclaim_L334
-                BRL     _vreclaim_L329
-_vreclaim_L334
+                BEQ     _vreclaim_L335
+                BRL     _vreclaim_L330
+_vreclaim_L335
                 LDY     #2
                 LDA     [_fcc_img16],Y
                 CMP     #0
-                BNE     _vreclaim_L335
+                BNE     _vreclaim_L336
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vgone
                 PLY
                 PLY
-                BRL     _vreclaim_L329
-_vreclaim_L335
+                BRL     _vreclaim_L330
+_vreclaim_L336
                 LDA     _fcc_img22
                 TAX
                 AND     #2
                 BNE     *+5
-                BRL     _vreclaim_L336
+                BRL     _vreclaim_L337
                 LDY     #52
                 LDA     [_fcc_img16],Y
                 TAX
                 CMP     #3
-                BEQ     _vreclaim_L337
+                BEQ     _vreclaim_L338
                 LDY     #52
                 LDA     [_fcc_img16],Y
                 TAX
                 CMP     #4
-                BEQ     _vreclaim_L337
+                BEQ     _vreclaim_L338
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vgone
                 PLY
                 PLY
-                BRA     _vreclaim_L338
-_vreclaim_L337
+                BRA     _vreclaim_L339
+_vreclaim_L338
                 LDA     #0
                 PHA
                 LDA     _fcc_img16
@@ -13107,15 +13123,15 @@ _vreclaim_L337
                 LDA     _vreclaim_vfs_specops+2
                 AND     #$00FF
                 ORA     _vreclaim_vfs_specops
-                BNE     _vreclaim_L339
+                BNE     _vreclaim_L340
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vgone
                 PLY
                 PLY
-                BRA     _vreclaim_L329
-_vreclaim_L339
+                BRA     _vreclaim_L330
+_vreclaim_L340
                 LDA     _fcc_img16
                 SEP     #$20
                 MX      %10
@@ -13149,14 +13165,14 @@ _vreclaim_L339
                 PLY
                 PLY
                 PLY
-_vreclaim_L338
-                BRA     _vreclaim_L329
-_vreclaim_L336
+_vreclaim_L339
+                BRA     _vreclaim_L330
+_vreclaim_L337
                 LDA     9,S   ; fccstk d=0 b=9
                 CLC
                 ADC     #1
                 STA     9,S   ; fccstk d=0 b=9
-_vreclaim_L329
+_vreclaim_L330
                 LDA     _fcc_img21
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img20
@@ -13165,10 +13181,10 @@ _vreclaim_L329
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                BRL     _vreclaim_L328
-_vreclaim_L330
+                BRL     _vreclaim_L329
+_vreclaim_L331
                 LDA     9,S   ; fccstk d=0 b=9
-                BEQ     _vreclaim_L340
+                BEQ     _vreclaim_L341
                 LDA     #16
                 TAY
                 TSC
@@ -13176,7 +13192,7 @@ _vreclaim_L330
                 ADC     #vflush_FRAMESIZE-14
                 TCS
                 BRA     vflush_bandx
-_vreclaim_L340
+_vreclaim_L341
                 LDA     #0
                 TAY
                 TSC
@@ -13322,7 +13338,7 @@ ndslot_stkok        TCS
                 LDA     8+ndslot_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 CMP     #0
-                BMI     _vreclaim_L342
+                BMI     _vreclaim_L343
                 DO      8+ndslot_FRAMESIZE/256
                 TSC
                 CLC
@@ -13336,11 +13352,11 @@ ndslot_stkok        TCS
                 TAX
                 SEC
                 SBC     #2
-                BVC     _vreclaim_L343
+                BVC     _vreclaim_L344
                 EOR     #$8000
+_vreclaim_L344
+                BMI     _vreclaim_L342
 _vreclaim_L343
-                BMI     _vreclaim_L341
-_vreclaim_L342
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
@@ -13350,7 +13366,7 @@ _vreclaim_L342
                 ADC     #ndslot_FRAMESIZE-4
                 TCS
                 BRL     ndslot_bandx
-_vreclaim_L341
+_vreclaim_L342
                 DO      6+ndslot_FRAMESIZE/256
                 TSC
                 CLC
@@ -13364,10 +13380,10 @@ _vreclaim_L341
                 TAX
                 SEC
                 SBC     #1
-                BVC     _vreclaim_L346
+                BVC     _vreclaim_L347
                 EOR     #$8000
-_vreclaim_L346
-                BMI     _vreclaim_L345
+_vreclaim_L347
+                BMI     _vreclaim_L346
                 DO      6+ndslot_FRAMESIZE/256
                 TSC
                 CLC
@@ -13383,11 +13399,11 @@ _vreclaim_L346
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _vreclaim_L347
+                BVC     _vreclaim_L348
                 EOR     #$8000
-_vreclaim_L347
-                BPL     _vreclaim_L344
-_vreclaim_L345
+_vreclaim_L348
+                BPL     _vreclaim_L345
+_vreclaim_L346
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
@@ -13397,11 +13413,11 @@ _vreclaim_L345
                 ADC     #ndslot_FRAMESIZE-4
                 TCS
                 BRL     ndslot_bandx
-_vreclaim_L344
+_vreclaim_L345
                 LDA     nd_pool+2
                 AND     #$00FF
                 ORA     nd_pool
-                BNE     _vreclaim_L348
+                BNE     _vreclaim_L349
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
@@ -13411,7 +13427,7 @@ _vreclaim_L344
                 ADC     #ndslot_FRAMESIZE-4
                 TCS
                 BRL     ndslot_bandx
-_vreclaim_L348
+_vreclaim_L349
                 DO      6+ndslot_FRAMESIZE/256
                 TSC
                 CLC
@@ -13700,7 +13716,7 @@ vfs_dounmount_stkok        TCS
                 LDA     _fcc_img17
                 AND     #$00FF
                 ORA     _fcc_img16
-                BEQ     _vreclaim_L350
+                BEQ     _vreclaim_L351
                 LDY     #8
                 LDA     [_fcc_img16],Y
                 PHA
@@ -13713,8 +13729,8 @@ vfs_dounmount_stkok        TCS
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BNE     _vreclaim_L349
-_vreclaim_L350
+                BNE     _vreclaim_L350
+_vreclaim_L351
                 LDA     #22
                 TAY
                 TSC
@@ -13722,7 +13738,7 @@ _vreclaim_L350
                 ADC     #vfs_dounmount_FRAMESIZE-8
                 TCS
                 BRL     vfs_dounmount_bandx
-_vreclaim_L349
+_vreclaim_L350
                 LDY     #12
                 LDA     [_fcc_img16],Y
                 PHA
@@ -13768,7 +13784,7 @@ _vreclaim_L349
                 LDA     _vreclaim_vfs_cacheops+2
                 AND     #$00FF
                 ORA     _vreclaim_vfs_cacheops
-                BEQ     _vreclaim_L351
+                BEQ     _vreclaim_L352
                 SEP     #$20
                 MX      %10
                 LDA     _vreclaim_vfs_cacheops+2
@@ -13796,7 +13812,7 @@ _vreclaim_L349
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _vreclaim_L352-1
+                PEA     _vreclaim_L353-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -13807,14 +13823,14 @@ _vreclaim_L349
                 DEC
                 PHA
                 RTL
-_vreclaim_L352
+_vreclaim_L353
                 TAY
                 TSC
                 CLC
                 ADC     #8
                 TCS
                 TYA
-_vreclaim_L351
+_vreclaim_L352
                 LDY     #8
                 LDA     [_fcc_img16],Y
                 PHA
@@ -13854,7 +13870,7 @@ _vreclaim_L351
                 LDA     9,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _vreclaim_L353-1
+                PEA     _vreclaim_L354-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -13865,7 +13881,7 @@ _vreclaim_L351
                 DEC
                 PHA
                 RTL
-_vreclaim_L353
+_vreclaim_L354
                 TAY
                 TSC
                 CLC
@@ -13874,7 +13890,7 @@ _vreclaim_L353
                 TYA
                 STA     5,S   ; fccstk d=0 b=5
                 CMP     #0
-                BEQ     _vreclaim_L354
+                BEQ     _vreclaim_L355
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -13916,7 +13932,7 @@ _vreclaim_L353
                 ADC     #vfs_dounmount_FRAMESIZE-8
                 TCS
                 BRL     vfs_dounmount_bandx
-_vreclaim_L354
+_vreclaim_L355
                 LDA     [_fcc_img16]
                 PHA
                 LDY     #2
@@ -13928,7 +13944,7 @@ _vreclaim_L354
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     *+5
-                BRL     _vreclaim_L355
+                BRL     _vreclaim_L356
                 LDY     #4
                 LDA     [_fcc_img16],Y
                 PHA
@@ -13942,7 +13958,7 @@ _vreclaim_L354
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     *+5
-                BRL     _vreclaim_L355
+                BRL     _vreclaim_L356
                 LDY     #4
                 LDA     [_fcc_img16],Y
                 PHA
@@ -14019,11 +14035,11 @@ _vreclaim_L354
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr1+2
                 STA     _fcc_fpr0+2
-_vreclaim_L355
+_vreclaim_L356
                 LDA     _fcc_img19
                 AND     #$00FF
                 ORA     _fcc_img18
-                BEQ     _vreclaim_L356
+                BEQ     _vreclaim_L357
                 LDA     #0
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
@@ -14060,7 +14076,7 @@ _vreclaim_L355
                 FGX2_FARCALL vrele
                 PLY
                 PLY
-_vreclaim_L356
+_vreclaim_L357
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -14449,7 +14465,7 @@ _vreclaim_nclru_totail_stkok        TCS
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BNE     _vreclaim_L357
+                BNE     _vreclaim_L358
                 TAY
                 TSC
                 CLC
@@ -14459,7 +14475,7 @@ _vreclaim_nclru_totail_stkok        TCS
                 STA     _fcc_fb
                 TYA
                 RTL
-_vreclaim_L357
+_vreclaim_L358
                 LDY     #12
                 LDA     [_fcc_img0],Y
                 PHA
@@ -14655,7 +14671,7 @@ _vreclaim_nclru_remove_stkok        TCS
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vreclaim_L358
+                BEQ     _vreclaim_L359
                 LDY     #8
                 LDA     [_fcc_img0],Y
                 PHA
@@ -14683,8 +14699,8 @@ _vreclaim_nclru_remove_stkok        TCS
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                BRA     _vreclaim_L359
-_vreclaim_L358
+                BRA     _vreclaim_L360
+_vreclaim_L359
                 LDY     #12
                 LDA     [_fcc_img0],Y
                 PHA
@@ -14697,7 +14713,7 @@ _vreclaim_L358
                 STA     nchtail
                 LDA     _fcc_fpr0+2
                 STA     nchtail+2
-_vreclaim_L359
+_vreclaim_L360
                 TAY
                 TSC
                 CLC
@@ -14793,7 +14809,7 @@ _vreclaim_nclru_tohead_stkok        TCS
                 LDA     nchhead+2
                 AND     #$00FF
                 ORA     nchhead
-                BEQ     _vreclaim_L360
+                BEQ     _vreclaim_L361
                 SEP     #$20
                 MX      %10
                 LDA     nchhead+2
@@ -14821,8 +14837,8 @@ _vreclaim_nclru_tohead_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr1+2
                 STA     _fcc_fpr0+2
-                BRA     _vreclaim_L361
-_vreclaim_L360
+                BRA     _vreclaim_L362
+_vreclaim_L361
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
@@ -14832,7 +14848,7 @@ _vreclaim_L360
                 STA     nchtail
                 LDA     _fcc_fpr0+2
                 STA     nchtail+2
-_vreclaim_L361
+_vreclaim_L362
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
@@ -15044,7 +15060,7 @@ nchinit_stkok        TCS
                 TYA
                 LDA     #0
                 STA     _fcc_img20
-_vreclaim_L362
+_vreclaim_L363
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -15052,10 +15068,10 @@ _vreclaim_L362
                 TAX
                 SEC
                 SBC     #64
-                BVC     _vreclaim_L365
+                BVC     _vreclaim_L366
                 EOR     #$8000
-_vreclaim_L365
-                BPL     _vreclaim_L364
+_vreclaim_L366
+                BPL     _vreclaim_L365
                 LDA     _fcc_img20
                 ASL
                 ASL
@@ -15100,10 +15116,10 @@ _vreclaim_L365
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr1+2
                 STA     _fcc_fpr0+2
-_vreclaim_L363
-                INC     _fcc_img20
-                BRA     _vreclaim_L362
 _vreclaim_L364
+                INC     _fcc_img20
+                BRA     _vreclaim_L363
+_vreclaim_L365
                 LDA     #0
                 STA     nchhead
                 TAY
@@ -15128,7 +15144,7 @@ _vreclaim_L364
                 LDA     namecache_pool+2
                 AND     #$00FF
                 ORA     namecache_pool
-                BNE     _vreclaim_L366
+                BNE     _vreclaim_L367
                 LDA     #0
                 STA     doingcache
                 LDA     #0
@@ -15140,19 +15156,19 @@ _vreclaim_L364
                 ADC     #nchinit_FRAMESIZE-10
                 TCS
                 BRL     nchinit_bandx
-_vreclaim_L366
+_vreclaim_L367
                 LDA     #64
                 TAX
                 SEC
                 SBC     #1
                 STA     _fcc_img20
-_vreclaim_L367
+_vreclaim_L368
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img20
                 BPL     *+5
-                BRL     _vreclaim_L369
+                BRL     _vreclaim_L370
                 SEP     #$20
                 MX      %10
                 LDA     namecache_pool+2
@@ -15259,10 +15275,10 @@ _vreclaim_L367
                 FGX2_FARCALL _vreclaim_nclru_tohead
                 PLY
                 PLY
-_vreclaim_L368
-                DEC     _fcc_img20
-                BRL     _vreclaim_L367
 _vreclaim_L369
+                DEC     _fcc_img20
+                BRL     _vreclaim_L368
+_vreclaim_L370
                 SEP     #$20
                 MX      %10
                 LDA     namecache_pool+2
@@ -15360,7 +15376,7 @@ namehash_stkok        TCS
                 TYA
                 LDA     #0
                 STA     _fcc_img0
-_vreclaim_L370
+_vreclaim_L371
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -15371,11 +15387,11 @@ _vreclaim_L370
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _vreclaim_L373
+                BVC     _vreclaim_L374
                 EOR     #$8000
-_vreclaim_L373
+_vreclaim_L374
                 BMI     *+5
-                BRL     _vreclaim_L372
+                BRL     _vreclaim_L373
                 LDA     _fcc_img5
                 STA     _fcc_long_hi
                 LDA     _fcc_img4
@@ -15465,10 +15481,10 @@ _vreclaim_L373
                 LDA     _fcc_long_hi
                 STA     _fcc_img5
                 TYA
-_vreclaim_L371
-                INC     _fcc_img0
-                BRL     _vreclaim_L370
 _vreclaim_L372
+                INC     _fcc_img0
+                BRL     _vreclaim_L371
+_vreclaim_L373
                 LDA     _fcc_img5
                 STA     _fcc_long_hi
                 LDA     _fcc_img4
@@ -15553,7 +15569,7 @@ _vreclaim_namecmp_stkok        TCS
                 LDA     12+_vreclaim_namecmp_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 FIN
                 STA     _fcc_img4
-_vreclaim_L374
+_vreclaim_L375
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -15562,7 +15578,7 @@ _vreclaim_L374
                 DEC
                 STA     _fcc_img0
                 LDA     _fcc_tmp_b
-                BEQ     _vreclaim_L375
+                BEQ     _vreclaim_L376
                 LDA     [_fcc_img1]
                 INC     _fcc_img1
                 AND     #$00FF
@@ -15573,7 +15589,7 @@ _vreclaim_L374
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _vreclaim_L376
+                BEQ     _vreclaim_L377
                 LDA     #1
                 TAY
                 TSC
@@ -15584,9 +15600,9 @@ _vreclaim_L374
                 STA     _fcc_fb
                 TYA
                 RTL
+_vreclaim_L377
+                BRA     _vreclaim_L375
 _vreclaim_L376
-                BRA     _vreclaim_L374
-_vreclaim_L375
                 LDA     #0
                 TAY
                 TSC
@@ -15678,11 +15694,11 @@ cache_purge_stkok        TCS
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _vreclaim_L378
+                BNE     _vreclaim_L379
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _vreclaim_L377
-_vreclaim_L378
+                BEQ     _vreclaim_L378
+_vreclaim_L379
                 TAY
                 TSC
                 CLC
@@ -15692,10 +15708,10 @@ _vreclaim_L378
                 STA     _fcc_fb
                 TYA
                 RTL
-_vreclaim_L377
+_vreclaim_L378
                 LDA     #0
                 STA     _fcc_img0
-_vreclaim_L379
+_vreclaim_L380
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -15703,11 +15719,11 @@ _vreclaim_L379
                 TAX
                 SEC
                 SBC     #64
-                BVC     _vreclaim_L382
+                BVC     _vreclaim_L383
                 EOR     #$8000
-_vreclaim_L382
+_vreclaim_L383
                 BMI     *+5
-                BRL     _vreclaim_L381
+                BRL     _vreclaim_L382
                 LDA     _fcc_img0
                 ASL
                 ASL
@@ -15737,21 +15753,21 @@ _vreclaim_L382
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-_vreclaim_L383
+_vreclaim_L384
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img1
                 CMP     _fcc_img5
-                BNE     _vreclaim_L386
+                BNE     _vreclaim_L387
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_img2
                 CMP     _fcc_img6
                 REP     #$20
                 MX      %00
-                BEQ     _vreclaim_L385
-_vreclaim_L386
+                BEQ     _vreclaim_L386
+_vreclaim_L387
                 LDA     #0
                 JSR     _fcc_long_from_int
                 LDY     #28
@@ -15770,7 +15786,7 @@ _vreclaim_L386
                 LDY     #22
                 STA     [_fcc_img1],Y
                 TXA
-_vreclaim_L384
+_vreclaim_L385
                 LDA     [_fcc_img1]
                 PHA
                 LDY     #2
@@ -15782,12 +15798,12 @@ _vreclaim_L384
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-                BRA     _vreclaim_L383
-_vreclaim_L385
-_vreclaim_L380
-                INC     _fcc_img0
-                BRL     _vreclaim_L379
+                BRA     _vreclaim_L384
+_vreclaim_L386
 _vreclaim_L381
+                INC     _fcc_img0
+                BRL     _vreclaim_L380
+_vreclaim_L382
                 LDA     _fcc_img4
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img3
@@ -15855,7 +15871,7 @@ cache_purgevfs_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img22
-_vreclaim_L387
+_vreclaim_L388
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -15863,11 +15879,11 @@ _vreclaim_L387
                 TAX
                 SEC
                 SBC     #64
-                BVC     _vreclaim_L390
+                BVC     _vreclaim_L391
                 EOR     #$8000
-_vreclaim_L390
+_vreclaim_L391
                 BMI     *+5
-                BRL     _vreclaim_L389
+                BRL     _vreclaim_L390
                 LDA     _fcc_img22
                 ASL
                 ASL
@@ -15897,13 +15913,13 @@ _vreclaim_L390
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_vreclaim_L391
+_vreclaim_L392
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
                 CMP     _fcc_img18
-                BNE     _vreclaim_L394
+                BNE     _vreclaim_L395
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_img17
@@ -15911,8 +15927,8 @@ _vreclaim_L391
                 REP     #$20
                 MX      %00
                 BNE     *+5
-                BRL     _vreclaim_L393
-_vreclaim_L394
+                BRL     _vreclaim_L394
+_vreclaim_L395
                 LDA     [_fcc_img16]
                 PHA
                 LDY     #2
@@ -15936,7 +15952,7 @@ _vreclaim_L394
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vreclaim_L396
+                BEQ     _vreclaim_L397
                 LDY     #16
                 LDA     [_fcc_img16],Y
                 PHA
@@ -15979,18 +15995,18 @@ _vreclaim_L394
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vreclaim_L397
+                BNE     _vreclaim_L398
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     _vreclaim_L395
+                BEQ     _vreclaim_L396
+_vreclaim_L398
 _vreclaim_L397
+                BRA     _vreclaim_L393
 _vreclaim_L396
-                BRA     _vreclaim_L392
-_vreclaim_L395
                 LDA     #0
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
@@ -16046,7 +16062,7 @@ _vreclaim_L395
                 FGX2_FARCALL _vreclaim_nclru_tohead
                 PLY
                 PLY
-_vreclaim_L392
+_vreclaim_L393
                 LDA     _fcc_img21
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img20
@@ -16055,12 +16071,12 @@ _vreclaim_L392
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                BRL     _vreclaim_L391
-_vreclaim_L393
-_vreclaim_L388
-                INC     _fcc_img22
-                BRL     _vreclaim_L387
+                BRL     _vreclaim_L392
+_vreclaim_L394
 _vreclaim_L389
+                INC     _fcc_img22
+                BRL     _vreclaim_L388
+_vreclaim_L390
                 TAY
                 TSC
                 CLC
@@ -16132,7 +16148,7 @@ cache_lookup_stkok        TCS
                 FIN
                 STA     _fcc_img19
                 LDA     doingcache
-                BNE     _vreclaim_L398
+                BNE     _vreclaim_L399
                 LDA     #0
                 TAY
                 TSC
@@ -16140,7 +16156,7 @@ cache_lookup_stkok        TCS
                 ADC     #cache_lookup_FRAMESIZE-16
                 TCS
                 BRL     cache_lookup_bandx
-_vreclaim_L398
+_vreclaim_L399
                 LDY     #42
                 LDA     [_fcc_img18],Y
                 LDX     #31
@@ -16148,10 +16164,10 @@ _vreclaim_L398
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _vreclaim_L400
+                BVC     _vreclaim_L401
                 EOR     #$8000
-_vreclaim_L400
-                BPL     _vreclaim_L399
+_vreclaim_L401
+                BPL     _vreclaim_L400
                 PHA
                 SEP     #$20
                 MX      %10
@@ -16197,7 +16213,7 @@ _vreclaim_L400
                 ADC     #cache_lookup_FRAMESIZE-16
                 TCS
                 BRL     cache_lookup_bandx
-_vreclaim_L399
+_vreclaim_L400
                 LDY     #52
                 LDA     [_fcc_img18],Y
                 PHA
@@ -16239,13 +16255,13 @@ _vreclaim_L399
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_vreclaim_L401
+_vreclaim_L402
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
                 CMP     _fcc_img20
-                BNE     _vreclaim_L404
+                BNE     _vreclaim_L405
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_img17
@@ -16253,8 +16269,8 @@ _vreclaim_L401
                 REP     #$20
                 MX      %00
                 BNE     *+5
-                BRL     _vreclaim_L403
-_vreclaim_L404
+                BRL     _vreclaim_L404
+_vreclaim_L405
                 LDY     #16
                 LDA     [_fcc_img16],Y
                 PHA
@@ -16267,7 +16283,7 @@ _vreclaim_L404
                 LDA     _fcc_fpr0
                 CMP     _fcc_img22
                 BEQ     *+5
-                BRL     _vreclaim_L405
+                BRL     _vreclaim_L406
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -16275,7 +16291,7 @@ _vreclaim_L404
                 REP     #$20
                 MX      %00
                 BEQ     *+5
-                BRL     _vreclaim_L405
+                BRL     _vreclaim_L406
                 LDY     #22
                 LDA     [_fcc_img16],Y
                 STA     _fcc_long_hi
@@ -16300,10 +16316,10 @@ _vreclaim_L404
                 STA     _fcc_long_hi
                 TYA
                 CMP     _fcc_long_b_lo
-                BNE     _vreclaim_L405
+                BNE     _vreclaim_L406
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _vreclaim_L405
+                BNE     _vreclaim_L406
                 LDY     #32
                 LDA     [_fcc_img16],Y
                 AND     #$00FF
@@ -16313,7 +16329,7 @@ _vreclaim_L404
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BNE     _vreclaim_L405
+                BNE     _vreclaim_L406
                 LDY     #32
                 LDA     [_fcc_img16],Y
                 AND     #$00FF
@@ -16345,10 +16361,10 @@ _vreclaim_L404
                 TCS
                 TYA
                 CMP     #0
-                BNE     _vreclaim_L405
-                BRA     _vreclaim_L403
-_vreclaim_L405
-_vreclaim_L402
+                BNE     _vreclaim_L406
+                BRA     _vreclaim_L404
+_vreclaim_L406
+_vreclaim_L403
                 LDA     [_fcc_img16]
                 PHA
                 LDY     #2
@@ -16360,18 +16376,18 @@ _vreclaim_L402
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                BRL     _vreclaim_L401
-_vreclaim_L403
+                BRL     _vreclaim_L402
+_vreclaim_L404
                 LDA     _fcc_img16
                 CMP     _fcc_img20
-                BNE     _vreclaim_L406
+                BNE     _vreclaim_L407
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_img17
                 CMP     _fcc_img21
                 REP     #$20
                 MX      %00
-                BNE     _vreclaim_L406
+                BNE     _vreclaim_L407
                 PHA
                 SEP     #$20
                 MX      %10
@@ -16406,12 +16422,12 @@ _vreclaim_L403
                 ADC     #cache_lookup_FRAMESIZE-16
                 TCS
                 BRL     cache_lookup_bandx
-_vreclaim_L406
+_vreclaim_L407
                 LDY     #46
                 LDA     [_fcc_img18],Y
                 AND     #$00FF
                 CMP     #0
-                BNE     _vreclaim_L407
+                BNE     _vreclaim_L408
                 PHA
                 SEP     #$20
                 MX      %10
@@ -16439,8 +16455,8 @@ _vreclaim_L406
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                BRL     _vreclaim_L408
-_vreclaim_L407
+                BRL     _vreclaim_L409
+_vreclaim_L408
                 LDY     #24
                 LDA     [_fcc_img16],Y
                 PHA
@@ -16453,7 +16469,7 @@ _vreclaim_L407
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BNE     _vreclaim_L409
+                BNE     _vreclaim_L410
                 PHA
                 SEP     #$20
                 MX      %10
@@ -16494,8 +16510,8 @@ _vreclaim_L407
                 ADC     #cache_lookup_FRAMESIZE-16
                 TCS
                 BRL     cache_lookup_bandx
-                BRL     _vreclaim_L410
-_vreclaim_L409
+                BRL     _vreclaim_L411
+_vreclaim_L410
                 LDY     #30
                 LDA     [_fcc_img16],Y
                 STA     _fcc_long_hi
@@ -16529,11 +16545,11 @@ _vreclaim_L409
                 STA     _fcc_long_hi
                 TYA
                 CMP     _fcc_long_b_lo
-                BNE     _vreclaim_L412
+                BNE     _vreclaim_L413
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _vreclaim_L411
-_vreclaim_L412
+                BEQ     _vreclaim_L412
+_vreclaim_L413
                 PHA
                 SEP     #$20
                 MX      %10
@@ -16561,8 +16577,8 @@ _vreclaim_L412
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                BRA     _vreclaim_L413
-_vreclaim_L411
+                BRA     _vreclaim_L414
+_vreclaim_L412
                 PHA
                 SEP     #$20
                 MX      %10
@@ -16625,9 +16641,9 @@ _vreclaim_L411
                 ADC     #cache_lookup_FRAMESIZE-16
                 TCS
                 BRA     cache_lookup_bandx
-_vreclaim_L413
-_vreclaim_L410
-_vreclaim_L408
+_vreclaim_L414
+_vreclaim_L411
+_vreclaim_L409
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -16718,14 +16734,14 @@ cache_enter_stkok        TCS
                 FIN
                 STA     _fcc_img19
                 LDA     doingcache
-                BNE     _vreclaim_L414
+                BNE     _vreclaim_L415
                 TAY
                 TSC
                 CLC
                 ADC     #cache_enter_FRAMESIZE-10
                 TCS
                 BRL     cache_enter_bandx
-_vreclaim_L414
+_vreclaim_L415
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
@@ -16737,17 +16753,17 @@ _vreclaim_L414
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _vreclaim_L416
+                BVC     _vreclaim_L417
                 EOR     #$8000
-_vreclaim_L416
-                BPL     _vreclaim_L415
+_vreclaim_L417
+                BPL     _vreclaim_L416
                 TAY
                 TSC
                 CLC
                 ADC     #cache_enter_FRAMESIZE-10
                 TCS
                 BRL     cache_enter_bandx
-_vreclaim_L415
+_vreclaim_L416
                 LDA     nchhead+2
                 STA     _fcc_img17
                 LDA     nchhead
@@ -16755,14 +16771,14 @@ _vreclaim_L415
                 LDA     _fcc_img17
                 AND     #$00FF
                 ORA     _fcc_img16
-                BNE     _vreclaim_L417
+                BNE     _vreclaim_L418
                 TAY
                 TSC
                 CLC
                 ADC     #cache_enter_FRAMESIZE-10
                 TCS
                 BRL     cache_enter_bandx
-_vreclaim_L417
+_vreclaim_L418
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -16805,7 +16821,7 @@ _vreclaim_L417
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vreclaim_L418
+                BEQ     _vreclaim_L419
                 LDY     #48
                 LDA     [_fcc_img18],Y
                 PHA
@@ -16827,8 +16843,8 @@ _vreclaim_L417
                 LDY     #30
                 STA     [_fcc_img16],Y
                 TXA
-                BRA     _vreclaim_L419
-_vreclaim_L418
+                BRA     _vreclaim_L420
+_vreclaim_L419
                 LDA     #0
                 JSR     _fcc_long_from_int
                 LDY     #28
@@ -16838,7 +16854,7 @@ _vreclaim_L418
                 LDY     #30
                 STA     [_fcc_img16],Y
                 TXA
-_vreclaim_L419
+_vreclaim_L420
                 LDY     #52
                 LDA     [_fcc_img18],Y
                 PHA
@@ -16897,7 +16913,7 @@ _vreclaim_L419
                 MX      %00
                 LDA     #0
                 STA     _fcc_img20
-_vreclaim_L420
+_vreclaim_L421
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -16909,10 +16925,10 @@ _vreclaim_L420
                 PLA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _vreclaim_L423
+                BVC     _vreclaim_L424
                 EOR     #$8000
-_vreclaim_L423
-                BPL     _vreclaim_L422
+_vreclaim_L424
+                BPL     _vreclaim_L423
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -16943,10 +16959,10 @@ _vreclaim_L423
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-_vreclaim_L421
-                INC     _fcc_img20
-                BRA     _vreclaim_L420
 _vreclaim_L422
+                INC     _fcc_img20
+                BRA     _vreclaim_L421
+_vreclaim_L423
                 LDA     #0
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
@@ -17110,7 +17126,7 @@ _vreclaim_blkcount_stkok        TCS
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-_vreclaim_L424
+_vreclaim_L425
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -17118,7 +17134,7 @@ _vreclaim_L424
                 AND     #$00FF
                 ORA     _fcc_img1
                 BNE     *+5
-                BRL     _vreclaim_L426
+                BRL     _vreclaim_L427
                 LDY     #46
                 LDA     [_fcc_img1],Y
                 PHA
@@ -17131,7 +17147,7 @@ _vreclaim_L424
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vreclaim_L428
+                BEQ     _vreclaim_L429
                 LDY     #46
                 LDA     [_fcc_img1],Y
                 PHA
@@ -17150,16 +17166,16 @@ _vreclaim_L424
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0
                 CMP     _fcc_img1
-                BNE     _vreclaim_L429
+                BNE     _vreclaim_L430
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_img2
                 REP     #$20
                 MX      %00
-                BEQ     _vreclaim_L427
+                BEQ     _vreclaim_L428
+_vreclaim_L430
 _vreclaim_L429
-_vreclaim_L428
                 LDA     #$FFFF
                 TAY
                 TSC
@@ -17170,7 +17186,7 @@ _vreclaim_L428
                 STA     _fcc_fb
                 TYA
                 RTL
-_vreclaim_L427
+_vreclaim_L428
                 LDA     _fcc_img0
                 INC
                 STA     _fcc_img0
@@ -17185,10 +17201,10 @@ _vreclaim_L427
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _vreclaim_L431
+                BVC     _vreclaim_L432
                 EOR     #$8000
-_vreclaim_L431
-                BPL     _vreclaim_L430
+_vreclaim_L432
+                BPL     _vreclaim_L431
                 LDA     #$FFFF
                 TAY
                 TSC
@@ -17199,8 +17215,8 @@ _vreclaim_L431
                 STA     _fcc_fb
                 TYA
                 RTL
-_vreclaim_L430
-_vreclaim_L425
+_vreclaim_L431
+_vreclaim_L426
                 LDY     #42
                 LDA     [_fcc_img1],Y
                 PHA
@@ -17214,8 +17230,8 @@ _vreclaim_L425
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-                BRL     _vreclaim_L424
-_vreclaim_L426
+                BRL     _vreclaim_L425
+_vreclaim_L427
                 LDA     _fcc_img0
                 TAY
                 TSC
@@ -17376,7 +17392,7 @@ main_stkok        TCS
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _vreclaim_L432
+                BEQ     _vreclaim_L433
                 LDA     #51
                 TAY
                 TSC
@@ -17384,7 +17400,7 @@ main_stkok        TCS
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L432
+_vreclaim_L433
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -17407,7 +17423,7 @@ _vreclaim_L432
                 LDA     _vreclaim_n_trace
                 TAX
                 CMP     #5
-                BEQ     _vreclaim_L433
+                BEQ     _vreclaim_L434
                 LDA     #52
                 TAY
                 TSC
@@ -17415,14 +17431,14 @@ _vreclaim_L432
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L433
+_vreclaim_L434
                 LDA     #0
                 ASL
                 TAX
                 LDA:    _vreclaim_trace,X
                 TAX
                 CMP     #1
-                BEQ     _vreclaim_L434
+                BEQ     _vreclaim_L435
                 LDA     #53
                 TAY
                 TSC
@@ -17430,14 +17446,14 @@ _vreclaim_L433
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L434
+_vreclaim_L435
                 LDA     #1
                 ASL
                 TAX
                 LDA:    _vreclaim_trace,X
                 TAX
                 CMP     #2
-                BEQ     _vreclaim_L435
+                BEQ     _vreclaim_L436
                 LDA     #54
                 TAY
                 TSC
@@ -17445,14 +17461,14 @@ _vreclaim_L434
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L435
+_vreclaim_L436
                 LDA     #2
                 ASL
                 TAX
                 LDA:    _vreclaim_trace,X
                 TAX
                 CMP     #3
-                BEQ     _vreclaim_L436
+                BEQ     _vreclaim_L437
                 LDA     #55
                 TAY
                 TSC
@@ -17460,14 +17476,14 @@ _vreclaim_L435
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L436
+_vreclaim_L437
                 LDA     #3
                 ASL
                 TAX
                 LDA:    _vreclaim_trace,X
                 TAX
                 CMP     #4
-                BEQ     _vreclaim_L437
+                BEQ     _vreclaim_L438
                 LDA     #56
                 TAY
                 TSC
@@ -17475,14 +17491,14 @@ _vreclaim_L436
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L437
+_vreclaim_L438
                 LDA     #4
                 ASL
                 TAX
                 LDA:    _vreclaim_trace,X
                 TAX
                 CMP     #5
-                BEQ     _vreclaim_L438
+                BEQ     _vreclaim_L439
                 LDA     #57
                 TAY
                 TSC
@@ -17490,7 +17506,7 @@ _vreclaim_L437
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L438
+_vreclaim_L439
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -17517,15 +17533,15 @@ _vreclaim_L438
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vreclaim_L440
+                BNE     _vreclaim_L441
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     _vreclaim_L439
-_vreclaim_L440
+                BEQ     _vreclaim_L440
+_vreclaim_L441
                 LDA     #58
                 TAY
                 TSC
@@ -17533,14 +17549,14 @@ _vreclaim_L440
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L439
+_vreclaim_L440
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
                 STA     _fcc_fpr0
                 LDY     #58
                 LDA     [_fcc_fpr0],Y
-                BEQ     _vreclaim_L441
+                BEQ     _vreclaim_L442
                 LDA     #59
                 TAY
                 TSC
@@ -17548,7 +17564,7 @@ _vreclaim_L439
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L441
+_vreclaim_L442
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -17556,7 +17572,7 @@ _vreclaim_L441
                 LDA     [_fcc_fpr0]
                 TAX
                 AND     #256
-                BEQ     _vreclaim_L442
+                BEQ     _vreclaim_L443
                 LDA     #60
                 TAY
                 TSC
@@ -17564,7 +17580,7 @@ _vreclaim_L441
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L442
+_vreclaim_L443
                 LDA     _vreclaim_n_trace
                 STA     _fcc_img19
                 LDA     3,S   ; fccstk d=0 b=3
@@ -17609,7 +17625,7 @@ _vreclaim_L442
                 LDA     13,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _vreclaim_L444-1
+                PEA     _vreclaim_L445-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -17620,7 +17636,7 @@ _vreclaim_L442
                 DEC
                 PHA
                 RTL
-_vreclaim_L444
+_vreclaim_L445
                 TAY
                 TSC
                 CLC
@@ -17629,7 +17645,7 @@ _vreclaim_L444
                 TYA
                 TAX
                 CMP     #9
-                BEQ     _vreclaim_L443
+                BEQ     _vreclaim_L444
                 LDA     #61
                 TAY
                 TSC
@@ -17637,7 +17653,7 @@ _vreclaim_L444
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L443
+_vreclaim_L444
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -17685,7 +17701,7 @@ _vreclaim_L443
                 LDA     17,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _vreclaim_L446-1
+                PEA     _vreclaim_L447-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -17696,7 +17712,7 @@ _vreclaim_L443
                 DEC
                 PHA
                 RTL
-_vreclaim_L446
+_vreclaim_L447
                 TAY
                 TSC
                 CLC
@@ -17705,7 +17721,7 @@ _vreclaim_L446
                 TYA
                 TAX
                 CMP     #5
-                BEQ     _vreclaim_L445
+                BEQ     _vreclaim_L446
                 LDA     #62
                 TAY
                 TSC
@@ -17713,7 +17729,7 @@ _vreclaim_L446
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L445
+_vreclaim_L446
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -17756,7 +17772,7 @@ _vreclaim_L445
                 LDA     13,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _vreclaim_L448-1
+                PEA     _vreclaim_L449-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -17767,14 +17783,14 @@ _vreclaim_L445
                 DEC
                 PHA
                 RTL
-_vreclaim_L448
+_vreclaim_L449
                 TAY
                 TSC
                 CLC
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _vreclaim_L447
+                BEQ     _vreclaim_L448
                 LDA     #63
                 TAY
                 TSC
@@ -17782,14 +17798,14 @@ _vreclaim_L448
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L447
+_vreclaim_L448
                 LDA     _vreclaim_n_trace
                 TAX
                 LDA     _fcc_img19
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _vreclaim_L449
+                BEQ     _vreclaim_L450
                 LDA     #64
                 TAY
                 TSC
@@ -17797,7 +17813,7 @@ _vreclaim_L447
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L449
+_vreclaim_L450
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -17852,7 +17868,7 @@ _vreclaim_L449
                 LDA     17,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _vreclaim_L451-1
+                PEA     _vreclaim_L452-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -17863,14 +17879,14 @@ _vreclaim_L449
                 DEC
                 PHA
                 RTL
-_vreclaim_L451
+_vreclaim_L452
                 TAY
                 TSC
                 CLC
                 ADC     #18
                 TCS
                 TYA
-                BEQ     _vreclaim_L450
+                BEQ     _vreclaim_L451
                 LDA     #65
                 TAY
                 TSC
@@ -17878,7 +17894,7 @@ _vreclaim_L451
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L450
+_vreclaim_L451
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -17934,7 +17950,7 @@ _vreclaim_L450
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _vreclaim_L452
+                BEQ     _vreclaim_L453
                 LDA     #66
                 TAY
                 TSC
@@ -17942,7 +17958,7 @@ _vreclaim_L450
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L452
+_vreclaim_L453
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -17965,7 +17981,7 @@ _vreclaim_L452
                 LDA     _vreclaim_n_trace
                 TAX
                 CMP     #4
-                BEQ     _vreclaim_L453
+                BEQ     _vreclaim_L454
                 LDA     #67
                 TAY
                 TSC
@@ -17973,10 +17989,10 @@ _vreclaim_L452
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L453
+_vreclaim_L454
                 LDA     #0
                 STA     _fcc_img18
-_vreclaim_L454
+_vreclaim_L455
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -17987,17 +18003,17 @@ _vreclaim_L454
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _vreclaim_L457
+                BVC     _vreclaim_L458
                 EOR     #$8000
-_vreclaim_L457
-                BPL     _vreclaim_L456
+_vreclaim_L458
+                BPL     _vreclaim_L457
                 LDA     _fcc_img18
                 ASL
                 TAX
                 LDA:    _vreclaim_trace,X
                 TAX
                 CMP     #3
-                BNE     _vreclaim_L458
+                BNE     _vreclaim_L459
                 LDA     #68
                 TAY
                 TSC
@@ -18005,11 +18021,11 @@ _vreclaim_L457
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L458
-_vreclaim_L455
-                INC     _fcc_img18
-                BRA     _vreclaim_L454
+_vreclaim_L459
 _vreclaim_L456
+                INC     _fcc_img18
+                BRA     _vreclaim_L455
+_vreclaim_L457
                 FGX2_FARCALL _vreclaim_reset
                 SEP     #$20
                 MX      %10
@@ -18058,7 +18074,7 @@ _vreclaim_L456
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _vreclaim_L459
+                BEQ     _vreclaim_L460
                 LDA     #69
                 TAY
                 TSC
@@ -18066,7 +18082,7 @@ _vreclaim_L456
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L459
+_vreclaim_L460
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -18114,7 +18130,7 @@ _vreclaim_L459
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _vreclaim_L460
+                BEQ     _vreclaim_L461
                 LDA     #70
                 TAY
                 TSC
@@ -18122,7 +18138,7 @@ _vreclaim_L459
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L460
+_vreclaim_L461
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -18161,14 +18177,14 @@ _vreclaim_L460
                 STA     _fcc_fpr1
                 LDA     vnode_free_head
                 CMP     _fcc_fpr1
-                BNE     _vreclaim_L461
+                BNE     _vreclaim_L462
                 SEP     #$20
                 MX      %10
                 LDA     vnode_free_head+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vreclaim_L461
+                BNE     _vreclaim_L462
                 LDA     #114
                 TAY
                 TSC
@@ -18176,7 +18192,7 @@ _vreclaim_L460
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L461
+_vreclaim_L462
                 LDA     freevnodes
                 STA     _fcc_img19
                 LDA     3,S   ; fccstk d=0 b=3
@@ -18194,31 +18210,8 @@ _vreclaim_L461
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _vreclaim_L462
-                LDA     #71
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
-                BRL     main_bandx
-_vreclaim_L462
-                LDA     3,S   ; fccstk d=0 b=3
-                STA     _fcc_fpr1+2
-                LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr1
-                LDA     vnode_free_head
-                CMP     _fcc_fpr1
-                BNE     _vreclaim_L464
-                SEP     #$20
-                MX      %10
-                LDA     vnode_free_head+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 BEQ     _vreclaim_L463
-_vreclaim_L464
-                LDA     #72
+                LDA     #71
                 TAY
                 TSC
                 CLC
@@ -18227,6 +18220,29 @@ _vreclaim_L464
                 BRL     main_bandx
 _vreclaim_L463
                 LDA     3,S   ; fccstk d=0 b=3
+                STA     _fcc_fpr1+2
+                LDA     1,S   ; fccstk d=0 b=1
+                STA     _fcc_fpr1
+                LDA     vnode_free_head
+                CMP     _fcc_fpr1
+                BNE     _vreclaim_L465
+                SEP     #$20
+                MX      %10
+                LDA     vnode_free_head+2
+                CMP     _fcc_fpr1+2
+                REP     #$20
+                MX      %00
+                BEQ     _vreclaim_L464
+_vreclaim_L465
+                LDA     #72
+                TAY
+                TSC
+                CLC
+                ADC     #main_FRAMESIZE-8
+                TCS
+                BRL     main_bandx
+_vreclaim_L464
+                LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
                 STA     _fcc_fpr0
@@ -18234,7 +18250,7 @@ _vreclaim_L463
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #8
-                BEQ     _vreclaim_L465
+                BEQ     _vreclaim_L466
                 LDA     #73
                 TAY
                 TSC
@@ -18242,7 +18258,7 @@ _vreclaim_L463
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L465
+_vreclaim_L466
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -18259,7 +18275,7 @@ _vreclaim_L465
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vreclaim_L466
+                BEQ     _vreclaim_L467
                 LDA     #74
                 TAY
                 TSC
@@ -18267,7 +18283,7 @@ _vreclaim_L465
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L466
+_vreclaim_L467
                 LDA     mnt_a+18
                 STA     _fcc_fpr0+2
                 LDA     mnt_a+16
@@ -18278,14 +18294,14 @@ _vreclaim_L466
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vreclaim_L467
+                BNE     _vreclaim_L468
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _vreclaim_L467
+                BNE     _vreclaim_L468
                 LDA     #75
                 TAY
                 TSC
@@ -18293,7 +18309,7 @@ _vreclaim_L466
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L467
+_vreclaim_L468
                 LDA     #0
                 STA     _fcc_img19
                 SEP     #$20
@@ -18308,14 +18324,14 @@ _vreclaim_L467
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_vreclaim_L468
+_vreclaim_L469
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img17
                 AND     #$00FF
                 ORA     _fcc_img16
-                BEQ     _vreclaim_L470
+                BEQ     _vreclaim_L471
                 LDA     _fcc_img19
                 INC
                 STA     _fcc_img19
@@ -18330,10 +18346,10 @@ _vreclaim_L468
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _vreclaim_L472
+                BVC     _vreclaim_L473
                 EOR     #$8000
-_vreclaim_L472
-                BPL     _vreclaim_L471
+_vreclaim_L473
+                BPL     _vreclaim_L472
                 LDA     #76
                 TAY
                 TSC
@@ -18341,8 +18357,8 @@ _vreclaim_L472
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L471
-_vreclaim_L469
+_vreclaim_L472
+_vreclaim_L470
                 LDY     #26
                 LDA     [_fcc_img16],Y
                 PHA
@@ -18356,15 +18372,15 @@ _vreclaim_L469
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                BRA     _vreclaim_L468
-_vreclaim_L470
+                BRA     _vreclaim_L469
+_vreclaim_L471
                 LDA     _fcc_img19
                 TAX
                 LDA     freevnodes
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _vreclaim_L473
+                BEQ     _vreclaim_L474
                 LDA     #77
                 TAY
                 TSC
@@ -18372,7 +18388,7 @@ _vreclaim_L470
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L473
+_vreclaim_L474
                 FGX2_FARCALL _vreclaim_reset
                 SEP     #$20
                 MX      %10
@@ -18421,7 +18437,7 @@ _vreclaim_L473
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _vreclaim_L474
+                BEQ     _vreclaim_L475
                 LDA     #78
                 TAY
                 TSC
@@ -18429,7 +18445,7 @@ _vreclaim_L473
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L474
+_vreclaim_L475
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -18467,7 +18483,7 @@ _vreclaim_L474
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _vreclaim_L475
+                BEQ     _vreclaim_L476
                 LDA     #79
                 TAY
                 TSC
@@ -18475,14 +18491,14 @@ _vreclaim_L474
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L475
+_vreclaim_L476
                 LDA     _vreclaim_n_trace
                 TAX
                 LDA     _fcc_img19
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _vreclaim_L476
+                BEQ     _vreclaim_L477
                 LDA     #80
                 TAY
                 TSC
@@ -18490,7 +18506,7 @@ _vreclaim_L475
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L476
+_vreclaim_L477
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -18498,7 +18514,7 @@ _vreclaim_L476
                 LDA     [_fcc_fpr0]
                 TAX
                 AND     #512
-                BNE     _vreclaim_L477
+                BNE     _vreclaim_L478
                 LDA     #81
                 TAY
                 TSC
@@ -18506,7 +18522,7 @@ _vreclaim_L476
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L477
+_vreclaim_L478
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -18591,7 +18607,7 @@ _vreclaim_L477
                 TCS
                 TYA
                 CMP     #0
-                BEQ     _vreclaim_L478
+                BEQ     _vreclaim_L479
                 LDA     #82
                 TAY
                 TSC
@@ -18599,7 +18615,7 @@ _vreclaim_L477
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L478
+_vreclaim_L479
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -18675,7 +18691,7 @@ _vreclaim_L478
                 PLY
                 TAX
                 CMP     #1
-                BEQ     _vreclaim_L479
+                BEQ     _vreclaim_L480
                 LDA     #83
                 TAY
                 TSC
@@ -18683,7 +18699,7 @@ _vreclaim_L478
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L479
+_vreclaim_L480
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -18692,7 +18708,7 @@ _vreclaim_L479
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #1
-                BEQ     _vreclaim_L480
+                BEQ     _vreclaim_L481
                 LDA     #84
                 TAY
                 TSC
@@ -18700,7 +18716,7 @@ _vreclaim_L479
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L480
+_vreclaim_L481
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -18730,7 +18746,7 @@ _vreclaim_L480
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _vreclaim_L481
+                BEQ     _vreclaim_L482
                 LDA     #85
                 TAY
                 TSC
@@ -18738,7 +18754,7 @@ _vreclaim_L480
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L481
+_vreclaim_L482
                 LDA     #20
                 TAX
                 LDA:    _vreclaim_fake_disk,X
@@ -18749,7 +18765,7 @@ _vreclaim_L481
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _vreclaim_L482
+                BEQ     _vreclaim_L483
                 LDA     #86
                 TAY
                 TSC
@@ -18757,7 +18773,7 @@ _vreclaim_L481
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L482
+_vreclaim_L483
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -18770,7 +18786,7 @@ _vreclaim_L482
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _vreclaim_L483
+                BEQ     _vreclaim_L484
                 LDA     #87
                 TAY
                 TSC
@@ -18778,7 +18794,7 @@ _vreclaim_L482
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L483
+_vreclaim_L484
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -18791,7 +18807,7 @@ _vreclaim_L483
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _vreclaim_L484
+                BEQ     _vreclaim_L485
                 LDA     #88
                 TAY
                 TSC
@@ -18799,14 +18815,14 @@ _vreclaim_L483
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L484
+_vreclaim_L485
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
                 STA     _fcc_fpr0
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
-                BEQ     _vreclaim_L485
+                BEQ     _vreclaim_L486
                 LDA     #89
                 TAY
                 TSC
@@ -18814,7 +18830,7 @@ _vreclaim_L484
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L485
+_vreclaim_L486
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -18862,7 +18878,7 @@ _vreclaim_L485
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _vreclaim_L486
+                BEQ     _vreclaim_L487
                 LDA     #90
                 TAY
                 TSC
@@ -18870,7 +18886,7 @@ _vreclaim_L485
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L486
+_vreclaim_L487
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -18881,15 +18897,15 @@ _vreclaim_L486
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _vreclaim_L488
+                BNE     _vreclaim_L489
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     _vreclaim_L487
-_vreclaim_L488
+                BEQ     _vreclaim_L488
+_vreclaim_L489
                 LDA     #91
                 TAY
                 TSC
@@ -18897,7 +18913,7 @@ _vreclaim_L488
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L487
+_vreclaim_L488
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -18939,7 +18955,7 @@ _vreclaim_L487
                 ADC     #12
                 TCS
                 TYA
-                BEQ     _vreclaim_L489
+                BEQ     _vreclaim_L490
                 LDA     #92
                 TAY
                 TSC
@@ -18947,7 +18963,7 @@ _vreclaim_L487
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L489
+_vreclaim_L490
                 LDA     _vreclaim_fake_reads
                 TAX
                 LDA     _fcc_img19
@@ -18957,7 +18973,7 @@ _vreclaim_L489
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _vreclaim_L490
+                BEQ     _vreclaim_L491
                 LDA     #93
                 TAY
                 TSC
@@ -18965,7 +18981,7 @@ _vreclaim_L489
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L490
+_vreclaim_L491
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_fpr0+2
                 LDA     13,S   ; fccstk d=0 b=13
@@ -18991,7 +19007,7 @@ _vreclaim_L490
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _vreclaim_L491
+                BEQ     _vreclaim_L492
                 LDA     #94
                 TAY
                 TSC
@@ -18999,7 +19015,7 @@ _vreclaim_L490
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L491
+_vreclaim_L492
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_fpr0+2
                 LDA     13,S   ; fccstk d=0 b=13
@@ -19079,7 +19095,7 @@ _vreclaim_L491
                 TCS
                 TYA
                 CMP     #0
-                BEQ     _vreclaim_L492
+                BEQ     _vreclaim_L493
                 LDA     #95
                 TAY
                 TSC
@@ -19087,7 +19103,7 @@ _vreclaim_L491
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L492
+_vreclaim_L493
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -19163,7 +19179,7 @@ _vreclaim_L492
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _vreclaim_L493
+                BEQ     _vreclaim_L494
                 LDA     #96
                 TAY
                 TSC
@@ -19171,9 +19187,9 @@ _vreclaim_L492
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L493
+_vreclaim_L494
                 LDA     _vreclaim_fake_writes
-                BEQ     _vreclaim_L494
+                BEQ     _vreclaim_L495
                 LDA     #97
                 TAY
                 TSC
@@ -19181,7 +19197,7 @@ _vreclaim_L493
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L494
+_vreclaim_L495
                 LDA     #21
                 TAX
                 LDA:    _vreclaim_fake_disk,X
@@ -19192,7 +19208,7 @@ _vreclaim_L494
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _vreclaim_L495
+                BEQ     _vreclaim_L496
                 LDA     #98
                 TAY
                 TSC
@@ -19200,7 +19216,7 @@ _vreclaim_L494
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L495
+_vreclaim_L496
                 FGX2_FARCALL _vreclaim_reset
                 LDA     #$0040
                 STA     _fcc_long_hi
@@ -19257,7 +19273,7 @@ _vreclaim_L495
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _vreclaim_L496
+                BEQ     _vreclaim_L497
                 LDA     #100
                 TAY
                 TSC
@@ -19265,7 +19281,7 @@ _vreclaim_L495
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L496
+_vreclaim_L497
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -19313,7 +19329,7 @@ _vreclaim_L496
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _vreclaim_L497
+                BEQ     _vreclaim_L498
                 LDA     #101
                 TAY
                 TSC
@@ -19321,7 +19337,7 @@ _vreclaim_L496
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L497
+_vreclaim_L498
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -19374,7 +19390,7 @@ _vreclaim_L497
                 TYA
                 TAX
                 CMP     #16
-                BEQ     _vreclaim_L498
+                BEQ     _vreclaim_L499
                 LDA     #102
                 TAY
                 TSC
@@ -19382,7 +19398,7 @@ _vreclaim_L497
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L498
+_vreclaim_L499
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -19391,7 +19407,7 @@ _vreclaim_L498
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #1
-                BEQ     _vreclaim_L499
+                BEQ     _vreclaim_L500
                 LDA     #103
                 TAY
                 TSC
@@ -19399,7 +19415,7 @@ _vreclaim_L498
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L499
+_vreclaim_L500
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -19408,7 +19424,7 @@ _vreclaim_L499
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #8
-                BEQ     _vreclaim_L500
+                BEQ     _vreclaim_L501
                 LDA     #104
                 TAY
                 TSC
@@ -19416,7 +19432,7 @@ _vreclaim_L499
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L500
+_vreclaim_L501
                 LDA     #2
                 PHA
                 LDA     #0
@@ -19444,7 +19460,7 @@ _vreclaim_L500
                 ADC     #10
                 TCS
                 TYA
-                BEQ     _vreclaim_L501
+                BEQ     _vreclaim_L502
                 LDA     #105
                 TAY
                 TSC
@@ -19452,7 +19468,7 @@ _vreclaim_L500
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L501
+_vreclaim_L502
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -19461,7 +19477,7 @@ _vreclaim_L501
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #8
-                BEQ     _vreclaim_L502
+                BEQ     _vreclaim_L503
                 LDA     #106
                 TAY
                 TSC
@@ -19469,7 +19485,7 @@ _vreclaim_L501
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L502
+_vreclaim_L503
                 LDA     mnt_a+18
                 STA     _fcc_fpr0+2
                 LDA     mnt_a+16
@@ -19477,7 +19493,7 @@ _vreclaim_L502
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _vreclaim_L503
+                BEQ     _vreclaim_L504
                 LDA     #107
                 TAY
                 TSC
@@ -19485,7 +19501,7 @@ _vreclaim_L502
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L503
+_vreclaim_L504
                 FGX2_FARCALL _vreclaim_reset
                 LDA     #$0040
                 STA     _fcc_long_hi
@@ -19542,7 +19558,7 @@ _vreclaim_L503
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _vreclaim_L504
+                BEQ     _vreclaim_L505
                 LDA     #108
                 TAY
                 TSC
@@ -19550,7 +19566,7 @@ _vreclaim_L503
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L504
+_vreclaim_L505
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -19598,7 +19614,7 @@ _vreclaim_L504
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _vreclaim_L505
+                BEQ     _vreclaim_L506
                 LDA     #109
                 TAY
                 TSC
@@ -19606,7 +19622,7 @@ _vreclaim_L504
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_vreclaim_L505
+_vreclaim_L506
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -19675,7 +19691,7 @@ _vreclaim_L505
                 ADC     #10
                 TCS
                 TYA
-                BEQ     _vreclaim_L506
+                BEQ     _vreclaim_L507
                 LDA     #110
                 TAY
                 TSC
@@ -19683,7 +19699,7 @@ _vreclaim_L505
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRA     main_bandx
-_vreclaim_L506
+_vreclaim_L507
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -19692,7 +19708,7 @@ _vreclaim_L506
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #1
-                BEQ     _vreclaim_L507
+                BEQ     _vreclaim_L508
                 LDA     #111
                 TAY
                 TSC
@@ -19700,7 +19716,7 @@ _vreclaim_L506
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRA     main_bandx
-_vreclaim_L507
+_vreclaim_L508
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -19709,7 +19725,7 @@ _vreclaim_L507
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #1
-                BEQ     _vreclaim_L508
+                BEQ     _vreclaim_L509
                 LDA     #112
                 TAY
                 TSC
@@ -19717,11 +19733,11 @@ _vreclaim_L507
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRA     main_bandx
-_vreclaim_L508
+_vreclaim_L509
                 LDA     _vreclaim_nslept
                 TAX
                 CMP     #1
-                BEQ     _vreclaim_L509
+                BEQ     _vreclaim_L510
                 LDA     #113
                 TAY
                 TSC
@@ -19729,7 +19745,7 @@ _vreclaim_L508
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRA     main_bandx
-_vreclaim_L509
+_vreclaim_L510
                 LDA     #42
                 TAY
                 TSC

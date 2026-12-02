@@ -106,6 +106,14 @@ struct bufhd bufhash[BUFHASHSZ];
 #endif
 #define BUFBANKHDR  ((NBUFBANK * sizeof (struct buf) + 1023) & ~1023)
 #define MAXBUFBANK  48
+/* BUFGROW IS 0: THE CACHE STAYS AT ITS FLOOR.  With growth on, a boot that
+ * runs `tcsh -c true; ls -l /bin; cat /bin/vi' leaves a later login shell
+ * unable to wake when a child tcsh exits, and the machine then crashes; with
+ * it off the same boot is sound (flux-gs/fgx#55).  Everything below is kept
+ * and the fixture builds it with growth on. */
+#ifndef BUFGROW
+#define BUFGROW     0
+#endif
 
 static char *bufbankp[MAXBUFBANK];          /* a bank's start; null = free slot */
 static unsigned short bufbankuse[MAXBUFBANK];
@@ -389,6 +397,10 @@ bufgrow()
             break;
     if (slot == MAXBUFBANK)
         return (0);
+    if (BUFGROW == 0) {
+        bufnogrow = 1;
+        return (0);
+    }
     arena = kc_cachegrant();
     if (arena == (char *)0) {
         bufnogrow = 1;
