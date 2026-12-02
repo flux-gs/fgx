@@ -336,6 +336,18 @@ gotpty:
 	 */
 	getterminaltype();
 
+	/*
+	 * FGX: the echo option is taken up here, before the fork; upstream's
+	 * telnet() takes it up after.  dooption sets ECHO|CRMOD through the
+	 * master, and a stty by the controller discards the slave's queued
+	 * output (2.11BSD tty_pty.c, ptyioctl: "IF CONTROLLER STTY THEN MUST
+	 * FLUSH TO PREVENT A HANG").  The child of a fork runs first here, so
+	 * a login started from cache has its "login: " in that queue by the
+	 * time the parent runs.
+	 */
+	if (!myopts[TELOPT_ECHO])
+		dooption(TELOPT_ECHO);
+
 	if ((i = fork()) < 0)
 		fatalperror(f, "fork");
 	if (i)
