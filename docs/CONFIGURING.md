@@ -8,6 +8,15 @@ depends on hardware a machine may not have, or that opens the machine to the
 network, is listed in `/etc/rc.local` and commented out.  `/etc/rc` runs that
 file last, as 2.11BSD's `rc` does; remove the `#` from a line to turn it on.
 
+One line there is on as shipped, the first use warm-up:
+
+    (tcsh -c true; ls -l /bin; cat /bin/vi) >/dev/null 2>&1 &
+
+It runs in the background while the machine finishes booting and reads the
+login shell, `ls` and `vi` into memory, so the first login and the first
+commands do not wait for the disk.  Put a `#` in front of it to turn it off;
+add a program to the `cat` to have it read too.
+
 ## Logins and passwords
 
 The console (Option-1) is a root shell as soon as the machine has booted.  The

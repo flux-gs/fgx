@@ -1,8 +1,9 @@
 # Elastic memory: caches that use what is free
 
 Status: approved 2026-11-30, with the condition that every stage is tested
-on both the ROM 01 and the ROM 03 machine in MAME.  Stage 0 is done and
-stage 1, the elastic file cache, is built; their results are below.
+on both the ROM 01 and the ROM 03 machine in MAME.  Stage 0 is done, stage
+1, the elastic file cache, is built, and stage 2 is a line in `/etc/rc.local`;
+their results are below.
 
 ## Why
 
@@ -195,4 +196,36 @@ unchanged, one to two idle seconds and thirty busy ones.
 
 smoke passes on ROM 01 at 4 and 8 MB and ROM 03 at 8 MB; ROM 03 at 4 MB fails
 as it did before (flux-gs/fgx#54).
+
+## Stage 2 as built (2026-12-03)
+
+The preload is one line of `/etc/rc.local`, run in the background at boot:
+
+    (tcsh -c true; ls -l /bin; cat /bin/vi) >/dev/null 2>&1 &
+
+It leaves tcsh's text in the shared-text table, and ls, what `ls -l /bin`
+reads and vi's blocks in the file cache.  Where it differs from the design
+above: there is no call that loads a program's code without running it, no
+tool and no list file, and nothing ranks the list by use.  The line is the
+list, and a site edits it.
+
+Results, MAME at 7 MHz, 8 MB, by telnet, without and with the line:
+
+| | ROM 03 | ROM 01 |
+|---|---|---|
+| first login, password to prompt | 5.5 -> 1.7 s | 5.5 -> 1.8 s |
+| first `ls -l /bin` | 3.7 -> 3.0 s | 3.6 -> 2.8 s |
+| first vi open | 5.2 -> 3.4 s | not measured |
+| a later login; a later vi open | 1.1 to 1.3 s; 2.5 s | 1.1 to 1.3 s |
+
+- The telnet port answered five to six seconds later after boot with the
+  line, by a probe every five seconds: the reads compete with the end of the
+  boot.
+- ROM 01 at 4 MB boots and runs with the line; the first login there is no
+  faster (5.6 s).  That machine has no cache banks (stage 1).
+- A first vi open with the line is still 0.9 s slower than a later one.
+
+The warm-up's own sequence is what exposed flux-gs/fgx#55, a fault in the
+bank-0 stack overlay and not in the cache; stage 1's growth was held at its
+floor for two days on that account and is on again.
 

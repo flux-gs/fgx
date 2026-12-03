@@ -13,6 +13,10 @@
 # desk accessories, /dev/cda
 #/sbin/modload cda >/dev/console 2>&1
 
+# first use warm-up, in the background: the login shell, ls and vi are read
+# into memory while nobody is waiting for them
+(tcsh -c true; ls -l /bin; cat /bin/vi) >/dev/null 2>&1 &
+
 if [ "$INET" = YES ]
 then
 	# telnet logins
