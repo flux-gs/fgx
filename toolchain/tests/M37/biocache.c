@@ -41,7 +41,6 @@ void kc_panic(msg)   char *msg;  { stub_panic++; }
  * kernel's is 61 buffers and a whole bank.  fake_allow is how many grants the
  * next requests may have, so the tests written against a fixed pool see none. */
 #define NBUFBANK   4
-#define BUFGROW    1               /* the kernel builds it off: #55 */
 #define FAKEBANKSZ 5120
 static char fakebank[2][FAKEBANKSZ];
 static char fake_held[2];

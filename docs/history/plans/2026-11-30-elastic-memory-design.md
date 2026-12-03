@@ -4,11 +4,6 @@ Status: approved 2026-11-30, with the condition that every stage is tested
 on both the ROM 01 and the ROM 03 machine in MAME.  Stage 0 is done and
 stage 1, the elastic file cache, is built; their results are below.
 
-**Stage 1 is switched off** (`BUFGROW` 0 in `src/kernel/vfs/vfs_bio.c`): with
-the cache growing, one boot sequence leaves a login shell unable to wake when
-a child shell exits and the machine then crashes (flux-gs/fgx#55).  The cache
-stays at its 61-buffer floor until that is understood.
-
 ## Why
 
 FGX sizes its memory at build time.  The loader claims a fixed 66 banks
