@@ -3545,11 +3545,20 @@ _kfp998         JSL     KFAR_LA_SETSTAGEBASE
 
 ;------------------------------------------------------------------------------
 ; Uimg_DPPtr - _libcTmp2 = where the task at X's direct page lives right now:
-; bank 0 at TCB_DirectPage while its bytes are at their own addresses (or it
-; is a fork child, on its parent's), else the copy in its home.  The kernel
-; writes a not-yet-run task's page through this -- the zero at the carve, the
-; stack floor, the soft-frame seed -- because a task placed while somebody
-; pinned still holds its range is built in its home until its first pick.
+; bank 0 at TCB_DirectPage while its range is resident, else the copy in its
+; home.  The kernel writes a not-yet-run task's page through this -- the zero
+; at the carve, the stack floor, the soft-frame seed -- because a task placed
+; while somebody pinned still holds its range is built in its home until its
+; first pick.
+;
+; _uiResident ALONE DECIDES, not _Uimg_Held.  A vfork child is "held" on its
+; parent's bytes whatever its own mark says, which is what the scheduler has
+; to know; but its exec carves it a range of its own, and when that range is
+; deferred (Task_AllocStack marks it parked) its page is in its home.  The
+; bank-0 page at that address belongs to whoever is resident there, and when
+; the new range starts where the parent's does that is the parent's direct
+; page.  Every caller asks about a task whose range Task_AllocStack has
+; just carved, in spawn or in exec, and the carve sets the mark either way.
 ; Preserves X/Y; clobbers A.
 ;------------------------------------------------------------------------------
 Uimg_DPPtr      ENT
@@ -3557,17 +3566,17 @@ Uimg_DPPtr      ENT
                 PHY
                 LDA:    TCB_DirectPage,X
                 STA     _libcTmp2
-                SEP     #$20
-                MX      %10
-                STZ     _libcTmp2+2             ; bank 0
-                REP     #$20
-                MX      %00
-                JSR     _Uimg_Held              ; C=1: at its own addresses
-                BCS     @udp_done
                 LDA:    TCB_TaskID,X
                 AND     #$00FF
                 DEC
                 TAY
+                SEP     #$20
+                MX      %10
+                STZ     _libcTmp2+2             ; bank 0
+                LDA    |_uiResident,Y
+                REP     #$20
+                MX      %00
+                BNE     @udp_done               ; at its own addresses
                 SEP     #$20
                 MX      %10
                 LDA    |_uiHomeBank,Y
