@@ -2,8 +2,8 @@
 
 Status: approved 2026-11-30, with the condition that every stage is tested
 on both the ROM 01 and the ROM 03 machine in MAME.  Stage 0 is done, stage
-1, the elastic file cache, is built, and stage 2 is a line in `/etc/rc.local`;
-their results are below.
+1, the elastic file cache, is built, stage 2 is a line in `/etc/rc.local`,
+and stage 3 was measured and not built; the results are below.
 
 ## Why
 
@@ -229,3 +229,47 @@ The warm-up's own sequence is what exposed flux-gs/fgx#55, a fault in the
 bank-0 stack overlay and not in the cache; stage 1's growth was held at its
 floor for two days on that account and is on again.
 
+## Stage 3: measured, not built (2026-12-03)
+
+The design took the program pool's unused banks to be idle and meant to hand
+them to the file cache.  They are not idle.  With one telnet session open
+after a round of ordinary commands the pool holds, in banks:
+
+| | pool | process data, modules, consoles, swap | code in use | code nobody runs | free |
+|---|---|---|---|---|---|
+| ROM 03, 8 MB | 56 | 34.0 | 10.1 | 9.2 | 2.6 |
+| ROM 01, 4 MB | 50 | 34.0 | 10.1 | 2.8 | 3.1 |
+
+- A program's code, and a copy of its initial data, are placed by the page in
+  the pool's map and nowhere else; a Memory Manager grant is a whole bank and
+  is not in the map.  What the pool does not need for processes it fills with
+  programs that have exited, which is the program cache of this design.  A
+  smaller pool would trade that cache for file cache, bank for bank.
+- On the 4 MB machine the loader already shrinks its claim to what the
+  Memory Manager has (57 banks, a pool of 50, 159 KB left).  About eight banks
+  are spare in the whole machine with one session, and a second session does
+  not fit: either its login is refused for memory, or it logs in and every
+  later command is.  What binds there is a whole data bank for each process
+  (thirteen at an idle prompt), which is flux-gs/fgx#54 and not the split
+  between the pool and the cache.
+- With the 60-buffer floor that machine runs a round of nine commands as
+  fast as the 8 MB one, 7.5 to 7.7 s against 7.4 to 7.7 s; its first login
+  is 2.2 to 2.8 s, once 6.0 s.
+
+One change to the order of sacrifice was tried and dropped.  `Bank_Alloc`,
+finding no whole bank in the map, frees programs nobody runs before it asks
+the Memory Manager; asking first, and the cache next, kept those programs
+loaded through a busy moment (a second login, vi, a pipeline).  The round of
+commands after it was 0.3 s slower than the round before under either order:
+with the binaries in the file cache, loading a program again costs about
+35 ms.
+
+What the measuring found instead, both fixed:
+
+- A refused exec left its process without a swap home, and the kernel halted
+  when that process was next parked (flux-gs/fgx#57).  It needs the stack
+  overlay's home pool to be out of room: a second login on the 4 MB machine,
+  or a login after five nested shells on the 8 MB one.
+- telnetd started to catch SIGCHLD after its fork.  The child of a fork runs
+  first, so a child that could not exec login for memory was gone before the
+  handler was set, and the session stayed open with nobody behind it.
