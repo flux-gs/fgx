@@ -2832,6 +2832,8 @@ _ui_i           DS      2               ; home alloc/free: map cursor
 _ui_cand        DS      2               ; overlap: candidate first page
 _ui_step        DS      2               ; overlap: +1 upward, -1 downward
 _ui_over        DS      2               ; overlap: 1 = the range was taken over
+_ui_obase       DS      2               ; the range whose home Uimg_HomeAlloc
+_ui_opages      DS      2               ;   dropped for another, and its pages
 
 ;------------------------------------------------------------------------------
 ; Uimg_Init - every task resident with no home, no swap bank taken.  From
@@ -3281,16 +3283,17 @@ _Uimg_Overlap   MX      %00
                 JMP     @uo_no
 @uo_passNext    INC    |_ui_pass                ; 2: READY tasks too; 3: anybody
                 JMP     @uo_pass
-@uo_found       ; The new task's home first, then everybody else's: a pool
-                ; that runs out here has changed nothing.
+@uo_found       ; The new task's home first, then everybody else's, so a
+                ; pool that runs out has parked nobody.
                 LDA    |_ui_lo
                 STA    |_ui_hbase
                 LDA    |_tas_rpages
                 STA    |_ui_hpages
+                STZ    |_ui_obase
                 LDA    |_ui_pid
                 JSR     Uimg_HomeAlloc
                 BCS     @uo_haveHome
-                JMP     @uo_no
+                JMP     @uo_back
 @uo_haveHome    LDA     #UI_COMMIT
                 LDX    |_ui_pass
                 CPX     #3
@@ -3302,7 +3305,19 @@ _Uimg_Overlap   MX      %00
                 BCS     @uo_ok
                 LDA    |_ui_pid
                 JSR     Uimg_HomeFree
-                JMP     @uo_no
+@uo_back        ; On exec the placer already holds a home, for the range it
+                ; is standing on, and Uimg_HomeAlloc gave that up for this
+                ; one.  It takes it back: the image the exec returns to is
+                ; parked like any other.  The units it gave up are free.
+                LDA    |_ui_obase
+                BEQ     @uo_gone
+                STA    |_ui_hbase
+                LDA    |_ui_opages
+                STA    |_ui_hpages
+                LDA    |_ui_pid
+                JSR     Uimg_HomeAlloc
+@uo_gone        CLC
+                RTS
 @uo_ok
                 LDA    |_ui_cand
                 STA    |_tas_firstpage
@@ -3619,9 +3634,11 @@ Uimg_SetResident ENT
 ; Uimg_HomeAlloc - give pid A a home for the range _ui_hbase of _ui_hpages
 ; pages: a run of ceil(pages/8) units in a swap bank, first fit, taking a
 ; fresh Bank_Alloc bank when the ones held are full.  A home the pid already
-; holds is kept if it is this range's and dropped if it is another's.
+; holds is kept if it is this range's and dropped if it is another's; the
+; range dropped is left in _ui_obase and _ui_opages.
 ;
-; Out: C=1 ok, C=0 out of banks or units.  Preserves X/Y.
+; Out: C=1 ok, C=0 out of banks or units, with a home of another range's
+;      dropped all the same.  Preserves X/Y.
 ;------------------------------------------------------------------------------
 Uimg_HomeAlloc  ENT
                 MX      %00
@@ -3645,9 +3662,19 @@ Uimg_HomeAlloc  ENT
                 CMP    |_ui_hbase
                 BNE     @uha_other
                 JMP     @uha_ok                 ; this range's already
-@uha_other      LDA    |_ui_hpid
+@uha_other      STA    |_ui_obase               ; another range's: drop it,
+                TYA                             ;   and say which, for a
+                LSR                             ;   caller that has to take
+                TAY                             ;   it back
+                LDA    |_uiHomeUnits,Y
+                AND     #$00FF
+                ASL
+                ASL
+                ASL                             ; units * UIMG_UNIT_PAGES
+                STA    |_ui_opages
+                LDA    |_ui_hpid
                 PHA
-                JSR     Uimg_HomeFree           ; another range's: drop it
+                JSR     Uimg_HomeFree
                 PLA                             ; HomeFree leaves pid-1 in
                 STA    |_ui_hpid                ;   _ui_hpid, its own scratch
 @uha_new        LDA    |_ui_hpages
