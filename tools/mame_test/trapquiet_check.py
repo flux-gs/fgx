@@ -13,6 +13,9 @@ main.s zeroes them before the first guarded prologue can fire.  So:
     magic $0000  no trap fired this boot
     magic $C5D0  _fcc_stkoflow -- hardware stack
     magic $C5D1  _fcc_sfoflow  -- soft frame
+    magic $C5D2  _Trap_Brk     -- a BRK or a COP in the kernel (far.s); the D
+                                  cell is the program bank, the floor cell the
+                                  instruction's address
 
 THE ZERO IS WHAT MAKES THE REPORT MEAN ANYTHING.  Without it these are whatever
 the last run left, and a reader is told a trap fired whenever the bytes happen
@@ -31,6 +34,7 @@ import sys
 
 MAGICS = {0xC5D0: "_fcc_stkoflow (kernel-C HARDWARE stack)",
           0xC5D1: "_fcc_sfoflow (kernel-C SOFT frame)"}
+MAGIC_BRK = 0xC5D2
 
 
 def main(path="dump.json"):
@@ -49,6 +53,10 @@ def main(path="dump.json"):
     if magic == 0:
         print(f"trapquiet: PASS -- magic $0000 at ${r['addr']:06X}, no trap fired")
         return 0
+    if magic == MAGIC_BRK:
+        print(f"trapquiet: FAIL -- the kernel ran into a BRK or a COP at "
+              f"${dp & 0xFF:02X}/{floor:04X}, S=${sp:04X} (far.s _Trap_Brk).")
+        return 1
     who = MAGICS.get(magic)
     if who is None:
         print(f"trapquiet: FAIL -- magic ${magic:04X} is not zero and not a "

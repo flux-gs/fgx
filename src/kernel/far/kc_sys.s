@@ -107,6 +107,32 @@ kc_memlow       MX      %00
 @ml_ok          RTL
 
 ;------------------------------------------------------------------------------
+; kc_strayck() - say so when an interrupt came that no handler claimed, as
+; trap() does: `printf("Random intr ignored\n")' (usr/sys/pdp/trap.c).  The
+; ROM leaves such an interrupt through $03FE, where Trap_Init's stub (far.s)
+; counts it.  DBR is this bank's, the message's.
+;------------------------------------------------------------------------------
+kc_strayck      MX      %00
+                LDAL    KFGX_STRAY_COUNT
+                AND     #$00FF
+                BEQ     @sc_none
+                SEP     #$20
+                MX      %10
+                LDA     #0
+                STAL    KFGX_STRAY_COUNT
+                REP     #$20
+                MX      %00
+                PHD
+_cfp993         JSL     _FarSh_KernDP           ; _conStrPtr is on the kernel's page
+                TCD
+                LDA     #@sc_msg
+                STA     _conStrPtr
+_cfp961         JSL     _FarSh_LogStr
+                PLD
+@sc_none        RTL
+@sc_msg         ASC     'Random intr ignored',00
+
+;------------------------------------------------------------------------------
 kc_sleep        MX      %00
                 LDA     4,S                     ; chan = pointer OFFSET
                 PHD                             ; save the kernel-C page

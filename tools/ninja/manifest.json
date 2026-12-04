@@ -700,6 +700,9 @@
    "name": "clkrate"
   },
   {
+   "name": "trapme"
+  },
+  {
    "name": "rtcread"
   },
   {
@@ -1758,6 +1761,10 @@
   {
    "src": "bin/clkrate.bin",
    "dst": "disk_src/testbin/clkrate"
+  },
+  {
+   "src": "bin/trapme.bin",
+   "dst": "disk_src/testbin/trapme"
   },
   {
    "src": "bin/rtcread.bin",

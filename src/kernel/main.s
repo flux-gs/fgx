@@ -553,6 +553,8 @@ _kfp903         JSL     KFAR_VFS_FILEINIT       ; slot 31; bank byte patched
                 JSR     _KernIrq_Install        ; patch $E10010 with our IRQ
                                                 ; trampoline (passthrough in
                                                 ; phase 1; SCC dispatch later)
+_kfp990         JSL     KFAR_TRAP_INIT          ; slot 86: a BRK, a COP and an
+                                                ;   unclaimed interrupt come to us
                 ; THE DOC IS QUIETED BEFORE THE CLI.  Its registers are whatever
                 ; the ROM and the boot left, and an oscillator with its interrupt
                 ; enabled interrupts through $E1002C, whose firmware default is

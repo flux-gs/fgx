@@ -14,6 +14,9 @@
 ; moves is re-resolved by the assembler instead of going stale silently.
 ;==============================================================================
 _CorePatchTbl
+                DA      _cfp960+3
+                DA      _cfp991+3
+                DA      _cfp992+3
                 DA      _cfp401+3
                 DA      _cfp402+3
                 DA      _cfp400+3
@@ -43,6 +46,8 @@ _CorePatchTbl
                 DA      _cfp996+3
                 DA      _cfp130+3
                 DA      _cfp131+3
+                DA      _cfp993+3
+                DA      _cfp961+3
                 DA      _cfp121+3
                 DA      _cfp115+3
                 DA      _cfp122+3
@@ -152,5 +157,5 @@ _CorePatchTbl
                 DA      _cfp024+3
                 DA      _cfp013+3
                 DA      _cfp014+3
-_CorePatchEntries EQU 138
-_CorePatchBytes   EQU 276
+_CorePatchEntries EQU 143
+_CorePatchBytes   EQU 286

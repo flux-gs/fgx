@@ -120,6 +120,8 @@ MANIFESTS = {
         ('_FarSh_FcbRef',    '_FarSh_FcbRef',    0, 'abs24'),
         ('_FarSh_FcbSock',   '_FarSh_FcbSock',   0, 'abs24'),
         ('_FarSh_FdInstall', '_FarSh_FdInstall', 0, 'abs24'),
+        # _Trap_Brk (far.s): whether a BRK found a process or the kernel.
+        ('_kCpState', '_kCpState', 0, 'abs24'),
     ],
     # tty: the TTY KERNEL BANK (src/kernel/tty, bin/fgxtty.bin).  A THIRD
     # statically linked kernel image, at live kernel bank + 2.  See

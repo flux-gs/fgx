@@ -459,6 +459,14 @@ KFGX_TRAP_MAGIC EQU     $000310         ; 0 = no trap fired this boot
 KFGX_TRAP_D     EQU     $000312         ; D at the trap
 KFGX_TRAP_S     EQU     $000314         ; S at the trap
 KFGX_TRAP_FLOOR EQU     $000316         ; _fcc_stkfloor through the caller's DP
+; After a BRK or a COP in the kernel (far.s _Trap_Brk, magic $C5D2) the D cell
+; holds the program bank and the FLOOR cell the instruction's address.
+;
+; AN INTERRUPT NO HANDLER CLAIMS leaves the ROM through the vector at $03FE.
+; Trap_Init (far.s) points that at four bytes here, INC KFGX_STRAY_COUNT and
+; RTI, in the gap memmap.s holds between the chardev and network trampolines.
+KFGX_STRAY_STUB  EQU    $0003BD
+KFGX_STRAY_COUNT EQU    $0003C1         ; a byte: the ones not yet reported
 
 ; THE RUNNING TASK'S KERNEL SLOT PAGE, IN BANK 0 SO A MODULE CAN READ IT.
 ;

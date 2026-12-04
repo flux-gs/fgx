@@ -98,7 +98,7 @@
                 DFB     0
                 JMP     _Sys_RtcRead
                 DFB     0
-                JMP     _Far_StubHalt           ; slot 7: unassigned
+                JMP     _Trap_Brk               ; slot 7: a BRK or a COP
                 DFB     0
 
                 ; --- slot 8: boot-state reporting ---
@@ -385,8 +385,12 @@
                 JMP     _Buf_Reclaim            ; slot 85
                 DFB     0
 
-                ; --- slots 86.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
-                LUP     KFAR_SLOT_COUNT-86
+                ; --- slot 86: the trap vectors, once the interrupt hook is in ---
+                JMP     Trap_Init               ; slot 86
+                DFB     0
+
+                ; --- slots 87.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
+                LUP     KFAR_SLOT_COUNT-87
                 JMP     _Far_StubHalt
                 DFB     0
                 --^
@@ -634,6 +638,212 @@ _Fpsim_Absent   MX      %00
                 JSL     SYS_TRAMP
                 DFB     SYS_KILL                ; A = pid, X = sig
                 RTL
+
+;==============================================================================
+; A BRK or a COP, and an interrupt no handler claims: 2.11BSD's trap()
+; (usr/sys/pdp/trap.c).
+;
+; The ROM takes all three.  Its BRK and COP end in the Monitor, and so does an
+; interrupt none of its sources owns, through the vector at $03FE (Firmware
+; Reference ch.8; Technical Note #105).  The Monitor draws on the text page,
+; which is not on the screen, runs on a zero page that is not its own, and waits
+; for a key with interrupts masked.
+;==============================================================================
+KTRAP_MAGIC_BRK EQU     $C5D2           ; KFGX_TRAP_MAGIC after the kernel's own
+
+;------------------------------------------------------------------------------
+; Trap_Init (KFAR_TRAP_INIT) - point the ROM's COP cell, its
+; unclaimed-interrupt vector and bank 0's own vectors here.  Called once the
+; interrupt hook is at $E10010 and the language card's RAM is mapped.
+; MX %00 in and out.  Clobbers A.
+;------------------------------------------------------------------------------
+Trap_Init       MX      %00
+                SEP     #$20
+                MX      %10
+                ; A COP reaches the ROM's cell at $E10014, a JML as the
+                ; interrupt's at $E10010 is.
+                LDA     #$5C
+                STAL    $E10014
+                LDA     #<_Trap_CopStub
+                STAL    $E10015
+                LDA     #>_Trap_CopStub
+                STAL    $E10016
+                PHK
+                PLA
+                STAL    $E10017
+                ; The ROM enters the $03FE routine in emulation mode with DBR 0
+                ; and wants an RTI from it.  Four bytes in bank 0 count the
+                ; interrupt and give it back, which is what trap() does with
+                ; T_RANDOMTRAP; kc_strayck (kc_sys.s) says so on the console.
+                LDA     #$EE                    ; INC KFGX_STRAY_COUNT
+                STAL    KFGX_STRAY_STUB
+                LDA     #<KFGX_STRAY_COUNT
+                STAL    KFGX_STRAY_STUB+1
+                LDA     #>KFGX_STRAY_COUNT
+                STAL    KFGX_STRAY_STUB+2
+                LDA     #$40                    ; RTI
+                STAL    KFGX_STRAY_STUB+3
+                LDA     #0
+                STAL    KFGX_STRAY_COUNT
+                REP     #$20
+                MX      %00
+                LDA     #KFGX_STRAY_STUB
+                STAL    $0003FE
+                ; The processor takes its vectors from the ROM while I/O
+                ; shadowing is on (Firmware Reference ch.8), and the ROM's
+                ; send a BRK and an interrupt to $E10010 as the two entries
+                ; written here do.  Bank 0's are the ones read with shadowing
+                ; off, and by an emulator that reads a BRK's from RAM.
+                LDA     #$40E2                  ; SEP #$40
+                STAL    $00FF00
+                LDA     #$105C                  ; JML $E10010
+                STAL    $00FF02
+                LDA     #$E100
+                STAL    $00FF04
+                LDA     #$5CB8                  ; CLV; JML $E10010
+                STAL    $00FF06
+                LDA     #$0010
+                STAL    $00FF08
+                LDA     #$00E1
+                STAL    $00FF0A
+                LDA     #$FF00
+                STAL    $00FFE4                 ; COP
+                STAL    $00FFE6                 ; BRK
+                STAL    $00FFF4                 ; COP, emulation mode
+                LDA     #$FF06
+                STAL    $00FFEE                 ; IRQ
+                STAL    $00FFFE                 ; IRQ and BRK, emulation mode
+                RTL
+
+; V marks a COP as the ROM's own stub marks a BRK, and the interrupt's cell
+; takes both to _KernIrq_Dispatch.
+_Trap_CopStub   SEP     #$40
+                JML     $E10010
+
+;------------------------------------------------------------------------------
+; _Trap_Brk (KFAR_TRAP) - a BRK or a COP has been executed.
+;
+; A process's own is trap()'s `case T_BPTTRAP + USER: i = SIGTRAP;': the frame
+; is turned to _Trap_Gate, which signals it.  The kernel's is the default arm,
+; which prints what trapped and where and panics.
+;
+; From _KernIrq_Dispatch: MX %11, DBR the core bank, interrupts masked.  On the
+; stack are this call's three bytes, then the dispatcher's three -- its P is at
+; 6,S, with C set when the processor was in emulation mode -- then the
+; processor's frame: P at 7,S, PC at 8,S, the program bank at 10,S.
+;
+; Returns only for a process's trap: MX %11, DBR and the stack as they came.
+; A COP is taken as a BRK is.
+;------------------------------------------------------------------------------
+_Trap_Brk       MX      %11
+_cfp960         LDAL    _kCpState
+                BNE     @tb_kern                ; in a system call, or idle
+                LDA     6,S
+                LSR
+                BCS     @tb_kern                ; emulation mode: firmware
+                LDA     10,S
+                CMP     #$E0
+                BCS     @tb_kern                ; the ROM's banks and the I/O's
+                PHB
+                PLA                             ; the core bank
+                EOR     #$FF
+                SEC
+                ADC     10,S                    ; the trap's bank less the core's
+                CMP     #3
+                BCC     @tb_kern                ; the core, far or tty bank
+                REP     #$20
+                MX      %01
+                LDA     #_Trap_Gate
+                STA     8,S                     ; where the process goes on
+                SEP     #$20
+                MX      %11
+                PHK
+                PLA
+                STA     10,S
+                LDA     #0                      ; native, 16-bit, interrupts on
+                STA     7,S
+                RTL
+
+@tb_kern        REP     #$30
+                MX      %00
+                LDAL    KFGX_TRAP_MAGIC
+                BNE     @tb_spin                ; a trap inside this report
+                TSC
+                CLC
+                ADC     #10
+                STAL    KFGX_TRAP_S             ; S as the trap found it
+                LDA     10,S
+                AND     #$00FF
+                STAL    KFGX_TRAP_D             ; the program bank
+                LDA     8,S
+                DEC
+                DEC
+                STAL    KFGX_TRAP_FLOOR         ; the instruction's address
+                LDA     #KTRAP_MAGIC_BRK        ; last, as fcc_ktrap.s writes it
+                STAL    KFGX_TRAP_MAGIC
+                SEP     #$20
+                MX      %10
+                LDA     #$09                    ; orange
+                STAL    $E0C034
+                PHK
+                PLB                             ; the message is in this bank
+                LDY     #_trapMsgAt-_trapMsg
+                LDA     10,S
+                JSR     @tb_hex
+                INY                             ; the slash
+                LDAL    KFGX_TRAP_FLOOR+1
+                JSR     @tb_hex
+                LDAL    KFGX_TRAP_FLOOR
+                JSR     @tb_hex
+                REP     #$20
+                MX      %00
+                LDAL    KFGX_CUR_KDP            ; _conStrPtr is on the kernel's page
+                TCD
+                LDA     #_trapMsg
+                STA     _conStrPtr
+_cfp991         JSL     _FarSh_LogStr
+_cfp992         JSL     _FarSh_Halt
+@tb_spin        BRA     @tb_spin
+
+; A.lo as two hex digits at _trapMsg,Y.  M8, X16; Y is left after them.
+@tb_hex         MX      %10
+                PHA
+                LSR
+                LSR
+                LSR
+                LSR
+                JSR     @tb_nib
+                PLA
+                AND     #$0F
+@tb_nib         CMP     #10
+                BCC     @tb_dig
+                ADC     #6                      ; with the carry, seven
+@tb_dig         ADC     #$30
+                STA     _trapMsg,Y
+                INY
+                RTS
+
+_trapMsg        ASC     $0A,'panic: trap at '
+_trapMsgAt      ASC     '00/0000',00
+
+;------------------------------------------------------------------------------
+; _Trap_Gate - where a process goes on after its BRK or COP, in its own
+; context, as _Fpsim_Absent runs: kill(getpid(), SIGTRAP).  The signal is
+; delivered on that call's return and its default action ends the process.
+;
+; ponytail: a handler that returns, or SIG_IGN, ends the process as well, where
+; trap() resumes it after the BPT.  That takes the trap's frame kept for the
+; way back; add it when something sets breakpoints.
+;------------------------------------------------------------------------------
+_Trap_Gate      MX      %00
+                JSL     SYS_TRAMP
+                DFB     SYS_GETPID              ; A = pid
+                LDX     #SIGTRAP
+                JSL     SYS_TRAMP
+                DFB     SYS_KILL                ; A = pid, X = sig
+                LDA     #128+SIGTRAP
+                JSL     SYS_TRAMP
+                DFB     SYS_EXIT
 
 ;--- Far_BankInit scratch.  In the far bank's own statics, reached DBR-relative
 ;--- while DBR == far bank inside the routine above.

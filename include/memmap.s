@@ -1369,7 +1369,6 @@ _simChanOwned     DS  1                 ; OR of all live masks (gno ourSerFlag)
 
 ; ROM-version-cached JML targets — populated by _SimInitExitTable at boot.
 ; Each is "JML $FFxxxx" = 4 bytes ($5C opcode + 24-bit addr).
-_simExitBrk       DS  4                 ; ROM 01: $FFB85F / ROM 03: $FFBD16
 _simExitHandled   DS  4                 ; ROM 01: $FFBA86 / ROM 03: $FFBF58
 _simExitSccChn    DS  4                 ; ROM 01: $FFB85E / ROM 03: $FFBD15
 _simExitMain      DS  4                 ; ROM 01: $FFB843 / ROM 03: $FFBCFA
@@ -1887,11 +1886,12 @@ _simTramp       DS      4                       ; $03B4 SIM IRQ handler trampoli
 ; the JSL + STAL self-consistent.  Each = JSL <target> + RTL; the $22/$6B opcodes
 ; are written once by _JT_Init, the 24-bit target (+1/+2/+3) per dispatch.
 _cdTrampJSL     DS      5                       ; $03B8 chardev dispatch (chardev.s)
-                DS      5                       ; $03BD-$03C1 — RESERVED GAP
+_KFGX_STRAY_RSV DS      5                       ; $03BD..$03C1, see kernel.s
+                ERR     _KFGX_STRAY_RSV-KFGX_STRAY_STUB
 _netTrampJSL    DS      5                       ; $03C2 net op dispatch (net_dispatch.s)
                 DS      5                       ; $03C7-$03CB — RESERVED GAP; $03C8 is in the
                                                 ;   firmware scratch zone anyway.
-                                                ; BOTH GAPS ARE HELD RATHER THAN RECLAIMED so
+                                                ; THIS GAP IS HELD RATHER THAN RECLAIMED so
                                                 ; KFGX_REST_ANCHOR stays at $03CC: the BOOT
                                                 ; LOADER writes that address, so it is an
                                                 ; agreement with a program this build does not

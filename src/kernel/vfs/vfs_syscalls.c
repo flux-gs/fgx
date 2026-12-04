@@ -499,6 +499,7 @@ extern int vfs_statfs1();
 extern int vfs_sync1();      /* vfs.mod, VFSCORE_Sync1 -- apple/fgx#332 */
 extern void buftick();       /* vfs.mod, VFSCORE_Buftick */
 extern int kc_memlow();      /* far/kc_sys.s */
+extern int kc_strayck();
 
 static struct mount vfs_mounttab[VFS_NMOUNT];
 
@@ -656,6 +657,7 @@ vfs_syncstep()
     /* The buffer cache's tick rides this call, which update makes each
      * second the machine is idle: vfs_bio.c buftick. */
     buftick(kc_memlow());
+    (void) kc_strayck();        /* and trap()'s word on a random interrupt */
     mp = rootfs;
     do {
         mp->mnt_flag |= MNT_STEPSYNC;
