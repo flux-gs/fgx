@@ -32,9 +32,8 @@ int wait(int *status)                     /* reap any child */
  * than filled.  Zeroing is deliberate: BSD callers read the struct
  * unconditionally, so leaving it untouched would hand them stack garbage.  A
  * caller that PRINTS it therefore reports zeros -- that is tcsh's `time`
- * builtin, which is not in the FGX tcsh build.  (getrusage(2) is declared in
- * sys/resource.h but has no implementation; a port calling it still fails to
- * link, which is the honest outcome until FGX has accounting to report.) */
+ * builtin, whose user and system figures are 0.0 beside a measured elapsed
+ * time.  getrusage(2), in rlimit.c, zero-fills likewise. */
 int wait3(int *status, int options, struct rusage *rusage)
 {
     if (rusage != (struct rusage *)0) {

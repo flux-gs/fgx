@@ -41,3 +41,17 @@ int setpriority(int which, int who, int prio)
     return 0;
 }
 
+
+/* getrusage(who, rup) -- 2.11BSD kern_resource.c getrusage().  The kernel
+ * counts a process's user and system ticks but hands a child's back to no
+ * one, so the structure is zero-filled, as wait3's is. */
+int getrusage(int who, struct rusage *rup)
+{
+    char *p = (char *)rup;
+    int   n = (int)sizeof(struct rusage);
+
+    (void)who;
+    while (n-- > 0)
+        *p++ = 0;
+    return 0;
+}
