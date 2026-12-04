@@ -365,7 +365,7 @@ def _shared_inputs_hash(no_state):
 
 
 # EVERY TEST BOOT TURNS THE OPTIONAL DEVICES AND DAEMONS ON.  The image's own
-# /etc/rc.local ships them commented out; the suite tests them, so each boot
+# /etc/rc.local ships all but inetd commented out; the suite tests them, so each boot
 # stages this one over it, first, before the manifest's own stage_files.
 TEST_RC_LOCAL = {"host": "tools/mame_test/rc.local", "prodos_dir": "/FGX/ETC",
                  "name": "rc.local"}

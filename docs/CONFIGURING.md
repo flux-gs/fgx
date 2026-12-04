@@ -3,12 +3,14 @@
 What a running FGX machine starts at boot, and how to change it.  Every change
 here is made on the machine itself, as root, and takes effect at the next boot.
 
-The image ships with only what every machine needs turned on.  Everything that
-depends on hardware a machine may not have, or that opens the machine to the
-network, is listed in `/etc/rc.local` and commented out.  `/etc/rc` runs that
-file last, as 2.11BSD's `rc` does; remove the `#` from a line to turn it on.
+The image ships with what every machine needs turned on, and telnet logins.
+Everything that depends on hardware a machine may not have is listed in
+`/etc/rc.local` and commented out, and so is the network time daemon.
+`/etc/rc` runs that file last, as 2.11BSD's `rc` does; remove the `#` from a
+line to turn it on, or put one in front to turn it off.
 
-One line there is on as shipped, the first use warm-up:
+Two lines there are on as shipped.  One is `/sbin/inetd`, under
+[Network services](#network-services).  The other is the first use warm-up:
 
     (tcsh -c true; ls -l /bin; cat /bin/vi) >/dev/null 2>&1 &
 
@@ -133,12 +135,13 @@ machine restarts.
 
 ## Network services
 
-`inetd(8)` accepts telnet logins, as `/etc/inetd.conf` lists them.  It is off by
-default: a telnet login is a password sent in the clear, and FGX's telnet daemon
-is the one from `/testbin`.  To turn it on, remove the `#` from its line in
-`/etc/rc.local`:
+`inetd(8)` accepts telnet logins, as `/etc/inetd.conf` lists them.  It is on as
+shipped, as 2.11BSD's `rc` starts it.  A telnet login is a password sent in the
+clear, and the image's accounts ship with known passwords, so change them with
+`passwd(1)` on a machine other people can reach, or turn the daemon off by
+putting a `#` in front of its line in `/etc/rc.local`:
 
-    #/sbin/inetd
+    /sbin/inetd
 
 Like `ntpd`, it runs only when the network came up at boot.  The network itself
 is always started (`/etc/netstart`, DHCP through `dhclient(8)`); see

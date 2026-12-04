@@ -20,7 +20,7 @@
 if [ "$INET" = YES ]
 then
 	# telnet logins
-	#/sbin/inetd
+	/sbin/inetd
 	# network time
 	#/sbin/ntpd
 	:
