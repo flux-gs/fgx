@@ -389,8 +389,12 @@
                 JMP     Trap_Init               ; slot 86
                 DFB     0
 
-                ; --- slots 87.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
-                LUP     KFAR_SLOT_COUNT-87
+                ; --- slot 87: devices quiet before the ROM's cold start ---
+                JMP     _Dev_Reset              ; slot 87
+                DFB     0
+
+                ; --- slots 88.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
+                LUP     KFAR_SLOT_COUNT-88
                 JMP     _Far_StubHalt
                 DFB     0
                 --^
@@ -835,6 +839,35 @@ _trapMsgAt      ASC     '00/0000',00
 ; trap() resumes it after the BPT.  That takes the trap's frame kept for the
 ; way back; add it when something sets breakpoints.
 ;------------------------------------------------------------------------------
+;------------------------------------------------------------------------------
+; _Dev_Reset (KFAR_DEV_RESET) - devices stop interrupting before the ROM's cold
+; start.  2.11BSD's _doboot (usr/sys/conf/boot/rlboot.s and its siblings)
+; executes RESET on its way to the boot block, the PDP-11 instruction that
+; initializes every device on the bus.  PWRUP does not pull the slots' reset
+; line, and the W5100 is the device with an interrupt armed that the ROM's
+; handlers do not know: one frame after PWRUP has interrupts back on would hold
+; the line for good.  Its mode register's reset bit closes every socket and
+; clears the mask.  From _Kern_Doboot: MX %00 in and out, interrupts masked.
+;------------------------------------------------------------------------------
+_Dev_Reset      MX      %00
+                SEP     #$30
+                MX      %11
+_cfp962         LDAL    _u2Slot
+                BEQ     @dr_none                ; no card
+                ASL
+                ASL
+                ASL
+                ASL
+                TAX                             ; the slot, as w5_asm.s indexes it
+                LDAL    $E0C02D                 ; SLTROMSEL: the card, not the port
+_cfp963         ORAL    _u2SltBit
+                STAL    $E0C02D
+                LDA     #$80
+                STAL    $E0C084,X               ; MR: reset
+@dr_none        REP     #$30
+                MX      %00
+                RTL
+
 _Trap_Gate      MX      %00
                 JSL     SYS_TRAMP
                 DFB     SYS_GETPID              ; A = pid

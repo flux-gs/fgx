@@ -1231,6 +1231,8 @@ _Kern_Doboot    MX      %00
                 JSR     Kern_LogStr
                 REP     #$30
                 MX      %00
+_kfp978         JSL     KFAR_DEV_RESET          ; slot 87: no device is left
+                                                ;   interrupting into the ROM
                 LDA     #$0000
                 TCD                             ; D = $0000
                 SEP     #$30
