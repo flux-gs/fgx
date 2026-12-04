@@ -353,6 +353,14 @@ gotpty:
 	if (!myopts[TELOPT_ECHO])
 		dooption(TELOPT_ECHO);
 
+	/*
+	 * FGX: SIGCHLD is caught from here; upstream's telnet() starts to
+	 * catch it after the fork.  The child of a fork runs first here, so
+	 * one that cannot exec login is gone before the parent is back from
+	 * fork; a handler set after that never hears of it, and the session
+	 * stays open with nobody behind it.
+	 */
+	signal(SIGCHLD, cleanup);
 	if ((i = fork()) < 0)
 		fatalperror(f, "fork");
 	if (i)
