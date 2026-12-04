@@ -7,56 +7,65 @@
  *   All rights reserved.  UCB notice retained per the BSD license; FGX
  *   changes are BSD-2-Clause (see LICENSE / docs/PROVENANCE.md).
  *
- * H1 of the hand-asm retirement roadmap; replaces the hand-asm time.s.
- *
- * FGX adaptations (missing-OS-concept scopes):
- *   - No fork/execvp: spawnvp (libc's execvp-shaped $PATH walk over
- *     the kernel spawn).
- *   - No rusage/CPU accounting: only the "real" line is printed (the
- *     hand-asm time did the same); user/sys need per-process tick
- *     accounting the kernel does not keep.
- *   - Timing via the 60 Hz SYS_TICKS counter (gettimeofday is 1 s-
- *     granular on the IIgs RTC); printed as seconds.tenths like BSD.
+ * vendor/2.11BSD/usr/bin/time.c, verbatim below this comment.
+ */
+#ifndef lint
+static	char *sccsid = "@(#)time.c	4.5 (Berkeley) 7/1/83";
+#endif
+
+/*
+ * time
  */
 #include <stdio.h>
 #include <signal.h>
+#include <sys/types.h>
+#include <sys/time.h>
+#include <sys/resource.h>
 
-long ticks();
-extern int optind;
-
-static char *cargv[18];
-
-int main(argc, argv)
-	int	argc;
-	char	**argv;
+main(argc, argv)
+	int argc;
+	char **argv;
 {
-	int status, p, i;
-	long before, after;
+	int status;
+	register int p;
+	struct timeval before, after;
+	struct rusage ru;
 
-	if (argc <= 1)
+	if (argc<=1)
 		exit(0);
-	if (argc > 17) {
-		fprintf(stderr, "time: too many arguments\n");
+	gettimeofday(&before, 0);
+	p = fork();
+	if (p < 0) {
+		perror("time");
 		exit(1);
 	}
-	for (i = 1; i < argc; i++)
-		cargv[i - 1] = (unsigned long)argv[i];
-	cargv[argc - 1] = (char *)0;
-
-	before = ticks();
-	p = spawnvp(argv[1], cargv);
-	if (p < 0) {
+	if (p == 0) {
+		execvp(argv[1], &argv[1]);
 		perror(argv[1]);
 		exit(1);
 	}
 	signal(SIGINT, SIG_IGN);
 	signal(SIGQUIT, SIG_IGN);
-	while (waitpid(p, &status, 0) != p)
+	while (wait3(&status, 0, &ru) != p)
 		;
-	after = ticks() - before;
-	if ((status & 0377) != 0)
+	gettimeofday(&after, 0);
+	if ((status&0377) != 0)
 		fprintf(stderr, "Command terminated abnormally.\n");
-	fprintf(stderr, "%9ld.%01ld real\n",
-		after / 60L, (after % 60L) * 10L / 60L);
-	exit((status >> 8) & 0xFF);
+	after.tv_sec -= before.tv_sec;
+	after.tv_usec -= before.tv_usec;
+	if (after.tv_usec < 0)
+		after.tv_sec--, after.tv_usec += 1000000;
+	printt("real", &after);
+	printt("user", &ru.ru_utime);
+	printt("sys ", &ru.ru_stime);
+	fprintf(stderr, "\n");
+	exit (status>>8);
+}
+
+printt(s, tv)
+	char *s;
+	struct timeval *tv;
+{
+
+	fprintf(stderr, "%9ld.%01ld %s ", tv->tv_sec, tv->tv_usec/100000, s);
 }
