@@ -974,12 +974,40 @@ sizeof_star_is_bare_name(void)
     }
 }
 
+/* At a `(' inside sizeof's own parentheses: is the first thing within the
+ * run of parentheses a struct or union keyword, the member-cast form? */
+static int
+sizeof_paren_is_struct_cast(void)
+{
+    int i = g_tok_idx - 1;
+    while (g_toks[i].kind == TOK_LPAREN) i++;
+    return g_toks[i].kind == TOK_STRUCT_KW || g_toks[i].kind == TOK_UNION_KW;
+}
+
+/* At a `(' inside sizeof's own parentheses: how many parentheses wrap a
+ * bare name that is the whole operand, `((tab))'?  Such a name is sized as
+ * the unparenthesized one is, so an array keeps its whole size (A.7.4.8:
+ * "when applied to an array, the result is the total number of bytes in the
+ * array"). */
+static int
+sizeof_paren_name_depth(void)
+{
+    int i = g_tok_idx - 1, n = 0, k;
+    while (g_toks[i].kind == TOK_LPAREN) { i++; n++; }
+    if (n == 0 || g_toks[i].kind != TOK_IDENT) return 0;
+    for (k = 1; k <= n + 1; k++)
+        if (g_toks[i + k].kind != TOK_RPAREN) return 0;
+    return n;
+}
+
 static int
 sizeof_operand_size(void)
 {
     int sz = 0;
     if (g_cur.kind == TOK_LPAREN) {
             next_tok();
+            int grp = sizeof_paren_name_depth();
+            for (int k = 0; k < grp; k++) next_tok();
             int is_type = cur_begins_type();
             if (!is_type && (sizeof_paren_has_operator() ||
                              sizeof_is_constant_token())) {
@@ -1073,6 +1101,12 @@ sizeof_operand_size(void)
                  * HELPINDENT = sizeof("connect")). */
                 sz = g_cur.str_len + 1;
                 next_tok();
+            } else if (g_cur.kind == TOK_LPAREN && !sizeof_paren_is_struct_cast()) {
+                /* K&R A.7.2: "A parenthesized expression is a primary
+                 * expression whose type and value are identical to those of
+                 * the unadorned expression."  `((a)[0])' is sized as any
+                 * other expression is. */
+                sz = sizeof_node_size(build_comma_entry());
             } else if (g_cur.kind == TOK_LPAREN) {
                 /* sizeof( (struct TAG *) <expr> ->field[ ->field | .field ]* )
                  * — "size of a struct member without an instance" (tcsh tc.who
@@ -1135,6 +1169,7 @@ sizeof_operand_size(void)
                 die(g_cur.line, g_cur.col,
                     "sizeof(expr) not supported — use sizeof IDENT or sizeof(type)");
             }
+            while (grp-- > 0) expect(TOK_RPAREN, "')'");
             expect(TOK_RPAREN, "')'");
         } else if (g_cur.kind == TOK_STAR && !sizeof_star_is_bare_name()) {
             sz = sizeof_node_size(build_unary());
