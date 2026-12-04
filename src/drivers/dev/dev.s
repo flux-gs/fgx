@@ -436,6 +436,7 @@ _dev_enumBus    MX      %10
                 ORA     #$01                    ; a device answered
                 STA    |_devExtOk
                 LDAL    BLK_STAGE+DIB_Type
+                BEQ     @deu_ram                ; type $00: a RAM disk
                 CMP     #SP_DEVTYPE_CDROM
                 BEQ     @deu_cd
                 BRA     @deu_disk
@@ -486,6 +487,22 @@ _dev_enumBus    MX      %10
 @deu_skip       JSR     _dev_logSkip
                 MX      %10                     ; its exit width
                 BRA     @deu_next
+
+                ; THE ROM'S RAM DISK IS ramdisk.mod's, AS /dev/ram0.  The ROM
+                ; keeps it across a reset, so this scan meets it on port 5
+                ; after a reboot and not after power-on, when the module has
+                ; the ROM make it.  An sd row for it would be a second name
+                ; for the same blocks, with its own cache.  A memory card in
+                ; another slot is a disk like any other.
+@deu_ram        JSR     _dev_busOff
+                LDA    |_busTable+BS_Slot,X
+                CMP     #5
+                BNE     @deu_disk
+                REP     #$20
+                MX      %00
+                LDA     #_devRamStr
+                BRA     @deu_skip
+                MX      %10
 
 @deu_real       JSR     _dev_logHead
                 JSR     _dev_allocDevEntry      ; populates, ends the line
@@ -1043,6 +1060,7 @@ _dev_logSkip    MX      %00
                 RTS
 
 _devNoMediaStr  ASC     'no media',00
+_devRamStr      ASC     'see /dev/ram0',00
 _devNoRowStr    ASC     'not attached, every unit number in use',00
 _dlh_pfx        ASC     'sd',00
 _dlh_cdpfx      ASC     'cd',00
