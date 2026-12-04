@@ -589,6 +589,10 @@ TCB_SIZE        EQU     *               ; Total TCB size (computed)
 
                 ERR     TCB_SIZE-1/$40  ; assembly error if TCB > 64 bytes
 
+FGX_TASK_TBL_OFF EQU    $0800           ; offset of the TCB table within the
+                                        ;   kernel bank; pid P's TCB is at
+                                        ;   FGX_TASK_TBL_OFF + {P-1}*TCB_SIZE
+
 ;==============================================================================
 ; v1 PROCESS-MODEL ALIASES
 ;

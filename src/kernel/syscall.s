@@ -1150,6 +1150,7 @@ _Syscall_Table  DA      _Sys_Stub               ; 0:  unused
                 DA      _Sys_Recvmsg            ; 132: SYS_RECVMSG
                 DA      _thunk_Vhangup          ; 133: SYS_VHANGUP (tty slot 66)
                 DA      _Sys_SyncStep           ; 134: SYS_SYNCSTEP (far slot 84)
+                DA      _thunk_Ru               ; 135: SYS_RUTIME (tty slot 68)
 
 ;------------------------------------------------------------------------------
 ; _Sys_ScreenCtl (SYS_SCREEN_CTL = 101) - console screen claim.  A = 1 claims
@@ -6737,6 +6738,11 @@ _thunk_Stod     MX      %00
                 RTS
 @stod_priv      LDX     _Sys_CallerBank
 _ktp102         JSL     KTTY_TOD_STOD
+                RTS
+
+; rutime(sel): kern_ru.s, in the tty bank.
+_thunk_Ru       MX      %00
+_ktp130         JSL     KTTY_RU_GET
                 RTS
 
 ; vhangup(2), 2.11BSD sys_inode.c:706, opens `if (!suser()) return;'.  The

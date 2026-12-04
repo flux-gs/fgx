@@ -24,7 +24,6 @@
 ;   TCB, or $0000 when no user task is running (kernel context / idle).
 ;==============================================================================
 
-FGX_TASK_TBL_OFF EQU    $0800               ; offset of FGX_TASK_TBL within the kernel bank
 TASK_MAX_SLOTS  EQU     NPROC               ; single knob (cfg/system.cfg kernel.nproc)
 
 ;------------------------------------------------------------------------------

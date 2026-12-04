@@ -4563,8 +4563,10 @@ _waitpid_core   LDA     _curTask
                 LDA:     TCB_ExitCode,X
                 STA     _wt_status
                 JSR     _waitpid_WriteStatus
-                ; Free zombie's TCB slot (bank already freed in _exit).
+                ; Free zombie's TCB slot (bank already freed in _exit).  Its
+                ; processor time goes to its parent first (kern_ru.s).
                 LDX     _wt_childTCB
+_ktp129         JSL     KTTY_RU_REAP
                 JSR     Task_Free                   ; X = TCB offset
                 LDY     _wt_status                  ; P3-4 I3: RETURN status in Y (see above)
                 LDA     _wt_childPid

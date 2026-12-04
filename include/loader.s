@@ -867,7 +867,15 @@ SYS_SYNCSTEP    EQU     134                 ; syncstep(): write one block of wha
                                             ; block was written, 0 when the UFS
                                             ; mounts are clean.  FGX's own, for
                                             ; update(8).
-SYS_NUM_MAX     EQU     SYS_SYNCSTEP        ; highest implemented (134)
+SYS_RUTIME      EQU     135                 ; rutime(sel): one of the caller's
+                                            ; processor times, in ticks.  A = 0
+                                            ; user, 1 system (its own); 2, 3 the
+                                            ; children it has reaped; 4, 5 the
+                                            ; child it reaped last.  C=1 + A =
+                                            ; low word, Y = high; C=0 + A =
+                                            ; EINVAL.  FGX's own, under
+                                            ; getrusage(2), wait3(2), times(3).
+SYS_NUM_MAX     EQU     SYS_RUTIME          ; highest implemented (135)
 
 ; fcntl(2)'s commands (Reno sys/fcntl.h:26-40), the flags it touches -- FNDELAY
 ; (Reno's O_NONBLOCK, src/kernel/vfs/file.h), FCNTLCANT (Reno sys/file.h:70:

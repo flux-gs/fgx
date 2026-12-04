@@ -149,12 +149,45 @@ int umask(int mask)
     return (int)__syscall(104, (unsigned)mask, 0, 0);
 }
 
-/* times(buf) — process/child CPU times (user, sys, cuser, csys) on the 60 Hz
- * clock.  FGX has no per-process CPU accounting yet, so report zero (sh's
- * `times` builtin then prints 0m0s).  buf is a long[4] (sh's L_INT t[4]). */
+/* __rutime(sel) -- one of the caller's processor times in 60 Hz ticks
+ * (SYS_RUTIME, 135; src/kernel/tty/kern_ru.s): 0 user, 1 system for the
+ * process itself; 2, 3 for the children it has reaped; 4, 5 for the child
+ * it reaped last.  The high word comes back in Y. */
+long __rutime(int sel)
+{
+    unsigned lo = (unsigned)__syscall(135, (unsigned)sel, 0, 0);
+
+    if (__syscall_c() == 0)
+        return 0L;
+    return ((long)__syscall_y() << 16) | (long)lo;
+}
+
+/* __rufill(rup, sel) -- a struct rusage whose two times are counts sel and
+ * sel+1; the kernel keeps nothing else of it, so the rest is zero. */
+void __rufill(struct rusage *rup, int sel)
+{
+    char *p = (char *)rup;
+    int   n = (int)sizeof(struct rusage);
+    long  t;
+
+    while (n-- > 0)
+        *p++ = 0;
+    t = __rutime(sel);
+    rup->ru_utime.tv_sec = t / 60L;
+    rup->ru_utime.tv_usec = (t % 60L) * 16667L;
+    t = __rutime(sel + 1);
+    rup->ru_stime.tv_sec = t / 60L;
+    rup->ru_stime.tv_usec = (t % 60L) * 16667L;
+}
+
+/* times(buf) -- the process's and its reaped children's CPU times (user,
+ * sys, cuser, csys) in 60 Hz ticks.  buf is a long[4] (sh's L_INT t[4]). */
 int times(long *buf)
 {
-    buf[0] = buf[1] = buf[2] = buf[3] = 0;
+    int i;
+
+    for (i = 0; i < 4; i++)
+        buf[i] = __rutime(i);
     return 0;
 }
 

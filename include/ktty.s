@@ -114,6 +114,11 @@ KTTY_TEXT_FILL      EQU     KTTY_SLOT0+4*62
 ; Slot 63: vmtotal()'s text sums, in pages -> A = t_vmtxt (= t_rmtxt),
 ; X = t_avmtxt, Y = t_armtxt.
 KTTY_TEXT_TOTAL     EQU     KTTY_SLOT0+4*63
+; Slots 67-68: a child's processor time (src/kernel/tty/kern_ru.s).
+; Slot 67: X = a zombie's TCB offset, at its reap.  Preserves X, Y.
+KTTY_RU_REAP        EQU     KTTY_SLOT0+4*67
+; Slot 68: rutime(2): A = which count -> C=1, A:Y = ticks; C=0, A = EINVAL.
+KTTY_RU_GET         EQU     KTTY_SLOT0+4*68
 KTTY_SLOT_COUNT     EQU     72              ; reserved from the start, so adding
                                             ;   an export is never a layout change.
                                             ;   32 -> 40 on 2026-08-26 when slot

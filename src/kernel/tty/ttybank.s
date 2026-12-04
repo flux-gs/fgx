@@ -401,11 +401,17 @@
                 JMP     _KTty_Vhangup           ; 66
                 DFB     0
 
-                ; --- slots 67.. unassigned, stride 4 (3-byte JMP + 1 pad).
+                ; --- slots 67-68: a child's processor time, kern_ru.s. ---
+                JMP     _KTty_RuReap            ; 67
+                DFB     0
+                JMP     _KTty_RuGet             ; 68
+                DFB     0
+
+                ; --- slots 69.. unassigned, stride 4 (3-byte JMP + 1 pad).
                 ; Growing KTTY_SLOT_COUNT is on the terms include/ktty.s states:
                 ; it moves where the bank's code starts and renumbers nothing --
                 ; slot n is KTTY_SLOT0 + 4n and KTTY_SLOT0 is fixed. ---
-                LUP     KTTY_SLOT_COUNT-67
+                LUP     KTTY_SLOT_COUNT-69
                 JMP     _Ktty_StubHalt
                 DFB     0
                 --^
@@ -1345,6 +1351,7 @@ _kttyScrSave    DS      _kttyScrHi-_kttyScrLo+1
 
 ;--- The shared-text table: a tenant for this bank's room, like the clock.
                 PUT     text.s
+                PUT     kern_ru.s
 
 
 ;--- Generated: CORE symbol addresses (tools/gen_kernel_exports.py, 'tty'
