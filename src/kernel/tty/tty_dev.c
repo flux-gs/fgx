@@ -88,11 +88,13 @@ extern void kc_cdstop_now();    /* kc_sys.s -- d_stop, WITHOUT the rail */
  * terminal silently unbound.  A probe that counts what the loop was willing to
  * visit cannot see a line the loop never reached.
  *
- * tools/check_ntty.py holds all three copies together now -- this one,
- * tty_probe.h's, and include/kernel.s's.
+ * tools/check_ntty.py holds the copies together: NTTY here against
+ * include/kernel.s's, and CHARDEV_MAX here against include/chardev.s's.  A
+ * CHARDEV_MAX short of the registry's leaves every line whose device index is
+ * past it unbound -- `tty_devbind' never asks the registry about it.
  */
 #define NTTY            7
-#define CHARDEV_MAX     16
+#define CHARDEV_MAX     32
 
 struct tty ttys[NTTY];
 
@@ -820,7 +822,7 @@ kc_vhangup()
     tp = tty_byidx(idx);
     if (tp == (struct tty *)0)
         return (0);
-    for (dev = 0; dev < 32; dev++)      /* CHARDEV_MAX, include/chardev.s */
+    for (dev = 0; dev < CHARDEV_MAX; dev++)
         if (kc_cdttyidx(dev) == idx)
             (void) kc_forceclose(dev);
     if (tp->t_state & TS_ISOPEN)
