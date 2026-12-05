@@ -2063,7 +2063,8 @@ def emit(tools, out_path):
     # A module too big for one bank is built as several images.  They are
     # build intermediates under build/modparts; what ships is one file named
     # for the module, the images in this order (the modcat edge).
-    MODPARTS = {"bsdnet": ("bsdnetd", "bsdnet0", "bsdnet1", "bsdnet2",
+    # bsdnet: the system calls' entry (src/modules/net), then the stack.
+    MODPARTS = {"bsdnet": ("net", "bsdnetd", "bsdnet0", "bsdnet1", "bsdnet2",
                            "bsdnet3"),
                 "prodos": ("prodos", "prodosw")}
     _parts = {p for ps in MODPARTS.values() for p in ps}
@@ -2187,7 +2188,7 @@ def emit(tools, out_path):
         bn_all.append(f"{_b}.s")
         if _s in bn_link:
             bn_objs += [f"{_b}.s", f"{_b}.data.s", f"{_b}.comm"]
-    bn_outs = [modimg(n) for n in MODPARTS["bsdnet"]]
+    bn_outs = [modimg(n) for n in MODPARTS["bsdnet"] if n != "net"]
     lines.append(f"build {' '.join(bn_outs)}: bsdnet {' '.join(bn_objs)} | "
                  + " ".join(bn_all) + " "
                  "build/bsdnet/kernel_exports.s "

@@ -104,9 +104,11 @@ one FGX had the ROM make, `ramdisk: none` for no size set.
 ## Devices
 
 These modules drive hardware a machine may not have, so `/etc/rc.local` loads
-them only when they are turned on.  `/etc/rc` loads the rest -- `net` (sockets
-and `pipe(2)`), `ramdisk` (the Control Panel's RAM disk, when there is one),
-`pty`, `klog` and `fpsim` -- on every machine.
+them only when they are turned on.  `/etc/rc` loads the rest -- `bsdnet` (the
+network), `ramdisk` (the Control Panel's RAM disk, when there is one),
+`pty`, `klog`, `mem` and `fpsim` -- on every machine.  None of them is needed
+to reach a shell: a machine with no network card can take `bsdnet` off the
+`modload` line in `/etc/rc` and runs without sockets.
 
 | Device | Module | What it gives you |
 |---|---|---|
