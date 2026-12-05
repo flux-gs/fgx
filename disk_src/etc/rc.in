@@ -94,9 +94,11 @@ do
 done
 
 # each name goes up before its daemon is started, as 4.3BSD-Reno's rc has it
-echo -n 'standard daemons: update' >/dev/console 2>&1
+echo -n 'standard daemons:' >/dev/console 2>&1
+echo -n ' update' >/dev/console 2>&1
 /sbin/update
-echo ' cron.' >/dev/console 2>&1
+echo -n ' cron' >/dev/console 2>&1
 /sbin/cron
+echo '.' >/dev/console 2>&1
 
 [ -f /etc/rc.local ] && . /etc/rc.local
