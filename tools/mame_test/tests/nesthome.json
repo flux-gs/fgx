@@ -1,0 +1,14 @@
+{
+ "name": "nesthome",
+ "description": "EIGHT NESTED tcsh, AND THE HEAP ENDS WITH THE BANKS IT STARTED WITH.  A tcsh reserves 85 pages of the 165-page bank-0 stack arena, so of eight shells each waiting on the next all but the running one are parked in a home image: a Kmalloc block as long as the range.  Seven of those are about 150 KB, more than the heap holds at a prompt, so Kmalloc has to take banks for them, and when the shells exit Kfree has to return each bank it empties (_Kmem_DropArena).  /testdata/nesthome counts the arena rows of `vmstat -m' before, at the deepest shell and after: HEAPGREW says the homes really came from new banks, HEAPBACK that the count is what it was, NEST7DEEP that the eighth shell ran.  Every marker is built by expansion in a file, so the typed line cannot satisfy one.  Discriminates: a home pool with a fixed ceiling (the sixth tcsh was refused with four banks of 2 KB units), and a heap that keeps its grown arenas (HEAPBACK missing).",
+ "command": "sh /testdata/nesthome",
+ "timeout_s": 120,
+ "memory_regions": [
+  {"name": "klog", "ptr_addr_hex": "CFG_DP_KKERN+B0", "len": 4096}
+ ],
+ "expect": {
+  "screen_contains": ["NEST7DEEP", "HEAPGREW", "HEAPBACK"],
+  "screen_lacks": ["Cannot allocate", "out of memory", "PANIC", "BRK"],
+  "klog_lacks": ["stk ENOMEM", "HEAP", "PANIC"]
+ }
+}

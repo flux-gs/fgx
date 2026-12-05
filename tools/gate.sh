@@ -636,7 +636,7 @@ GATE_TESTS="smoke blkprobe heapcap mbig mallocmax bigfork bigforkx fkiso \
             fknest fkbg fkbadex sbrktest pipegrow srcdepth_loud \
             mutstk mutstk_deep heapkill softfork softexec czcorrupt coninv \
             rename sockleak sockemfile trunkfree devnode ptyflush ptyoutq \
-            ptypkt ptyremote ptysrsel ptyswsel dbgbank curtrack devpty \
+            ptypkt ptyremote ptysrsel ptyswsel nesthome curtrack devpty \
             vccurstype trapquiet bootstk ticksprobe ufsboot \
             statenoent kslots ssansi unixdgram"
 

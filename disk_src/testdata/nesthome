@@ -1,0 +1,11 @@
+# Stack homes and the heap's banks: eight tcsh, each waiting on the next, are
+# more stack than bank 0 holds, so all but the last are parked in homes from
+# the kernel heap, which has to take banks for them and give them back.
+N=`vmstat -m | grep -c 65528`
+tcsh -f /testdata/nestdeep
+P=`cat /tmp/nestpeak`
+M=`vmstat -m | grep -c 65528`
+A=HEAP
+[ "$P" -gt "$N" ] && echo ${A}GREW
+[ "$M" = "$N" ] && echo ${A}BACK
+echo arenas $N $P $M
