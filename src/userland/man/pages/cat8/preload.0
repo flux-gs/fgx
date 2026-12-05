@@ -16,7 +16,8 @@ DESCRIPTION
      that has already been run does.  Shared libraries the program
      needs are loaded with it.
 
-     With -v preload prints a line for each file when it is done:
+     With -v preload prints each file's name as its load starts
+     and finishes the line when it is done:
 
           /bin/vi: 226224 bytes, loaded in 2.48 seconds
 

@@ -36,12 +36,18 @@ preload(path, vflag)
         fprintf(stderr, "preload: %s: %s\n", path, strerror(errno));
         return 1;
     }
+    if (vflag) {                /* the name first: the load takes a while */
+        printf("%s: ", path);
+        fflush(stdout);
+    }
     gettimeofday(&t0, (struct timezone *)0);
     av[0] = path;
     av[1] = 0;
     xerr = 0;
     pid = vfork();
     if (pid < 0) {
+        if (vflag)
+            printf("not loaded\n");
         fprintf(stderr, "preload: %s: %s\n", path, strerror(errno));
         return 1;
     }
@@ -55,6 +61,8 @@ preload(path, vflag)
     while ((w = wait(&st)) != pid && w >= 0)
         ;
     if (st != 0) {
+        if (vflag)
+            printf("not loaded\n");
         fprintf(stderr, "preload: %s: %s\n", path,
             xerr ? strerror(xerr) : "not loaded");
         return 1;
@@ -63,7 +71,7 @@ preload(path, vflag)
         gettimeofday(&t1, (struct timezone *)0);
         cs = (t1.tv_sec - t0.tv_sec) * 100L +
             (t1.tv_usec - t0.tv_usec) / 10000L;
-        printf("%s: %ld bytes, loaded in %ld.%02ld seconds\n", path,
+        printf("%ld bytes, loaded in %ld.%02ld seconds\n",
             (long)sb.st_size, cs / 100L, cs % 100L);
         fflush(stdout);
     }

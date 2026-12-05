@@ -93,7 +93,10 @@ do
 	sleep 1
 done
 
+# each name goes up before its daemon is started, as 4.3BSD-Reno's rc has it
+echo -n 'standard daemons: update' >/dev/console 2>&1
 /sbin/update
+echo ' cron.' >/dev/console 2>&1
 /sbin/cron
 
 [ -f /etc/rc.local ] && . /etc/rc.local
