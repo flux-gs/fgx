@@ -605,6 +605,9 @@
    "name": "update"
   },
   {
+   "name": "preload"
+  },
+  {
    "name": "cron",
    "flags": "-I src/userland/cron",
    "tu_list": "src/userland/cron/tu.list"
@@ -953,6 +956,10 @@
   {
    "src": "bin/update.bin",
    "dst": "disk_src/sbin/update"
+  },
+  {
+   "src": "bin/preload.bin",
+   "dst": "disk_src/sbin/preload"
   },
   {
    "src": "bin/cron.bin",
