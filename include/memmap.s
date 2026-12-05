@@ -704,8 +704,9 @@ MM_CLAIM_MAX_BANKS      EQU  $20             ; single-claim ceiling for _MM_Clai
                                               ;  Kmalloc would return ENOMEM, it
                                               ;  asks Bank_Alloc for a free
                                               ;  user-pool bank and turns it
-                                              ;  into a fresh arena.  A grown
-                                              ;  arena is not given back.
+                                              ;  into a fresh arena.  Kfree gives
+                                              ;  the bank back when the arena
+                                              ;  is empty again.
 KMEM_BOOT_ARENAS        EQU  2                ; banks $08-$09 — populated at
                                               ;  Kmem_Init time before any user
                                               ;  task spawns.  Must not eat
