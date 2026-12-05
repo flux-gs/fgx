@@ -1245,9 +1245,6 @@ NETOP_SoRead            EQU     36          ; read(2) on a socket: sorw -> sorec
 NETOP_SockTeardown      EQU     39          ; Fs_Close FCB_FL_SOCKET -> _Sock_Teardown
 NETOP_SockStatus        EQU     42          ; select(2): non-blocking readiness poll
 NETOP_Shutdown          EQU     45          ; SYS_SHUTDOWN: TCP half-close (CR_DISCON)
-; net_loop.s + pipe.s moved into net.mod 2026-08-11.  Their entry points are
-; ordinary NETOPs, so they cross on the EXISTING _NetThunkExec -- which already
-; answers ENOSYS when net.mod is absent, and needs no new patch machinery.
 ; APPEND ONLY, like the KSVC block above.
 NETOP_LoopBind          EQU     48
 NETOP_LoopConnect       EQU     51
@@ -1259,10 +1256,8 @@ NETOP_LoopRead          EQU     66          ;   the slots stay so the numbers af
 NETOP_LoopWrite         EQU     69          ;   them do not move, and answer EINVAL
 NETOP_LoopStatus        EQU     72
 NETOP_LoopClose         EQU     75
-NETOP_PipeRead          EQU     78          ; fd staged in _pipeThunkFd (A is
-NETOP_PipeWrite         EQU     81          ;   clobbered by _Net_Dispatch)
-NETOP_PipeTeardown      EQU     84
-NETOP_SysPipe           EQU     87          ; the pipe(2) syscall-table entry
+                                            ; 78..87 RETIRED: pipe(2) is the
+                                            ;   kernel's own (tty/pipe.s)
 NETOP_GetPeerName       EQU     90          ; SYS_GETPEERNAME (#108)
 NETOP_GetSockName       EQU     93          ; SYS_GETSOCKNAME (#109)
 NETOP_IfIoctl           EQU     96          ; ioctl(2) SIOCGIF* on a socket

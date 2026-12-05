@@ -206,6 +206,38 @@ MANIFESTS = {
         ('_FarSh_Halt',     '_FarSh_Halt',     0, 'abs24'),
         # The shared-text table's reclaim (text.s) gives a text's pages back.
         ('_FarSh_Core_Free','_FarSh_Core_Free',0, 'abs24'),
+        # pipe(2), tty/pipe.s: the statics are the core's (src/kernel/pipe.s,
+        # which syscall.s stages arguments in), reached DBR-relative.
+        ('_pipeRecOff', '_pipeRecOff', 0, 'lo16'),
+        ('_pipeReqLen', '_pipeReqLen', 0, 'lo16'),
+        ('_pipeDone', '_pipeDone', 0, 'lo16'),
+        ('_pipeBufOff', '_pipeBufOff', 0, 'lo16'),
+        ('_pipeBufBank', '_pipeBufBank', 0, 'lo16'),
+        ('_pipeUio', '_pipeUio', 0, 'lo16'),
+        ('_pipeKIov', '_pipeKIov', 0, 'lo16'),
+        ('_pipeKUio', '_pipeKUio', 0, 'lo16'),
+        ('_pipeUioBank', '_pipeUioBank', 0, 'lo16'),
+        ('_pipeSeg', '_pipeSeg', 0, 'lo16'),
+        ('_netVfsUiomove', '_netVfsUiomove', 0, 'lo16'),
+        ('_netVfsBank', '_netVfsBank', 0, 'lo16'),
+        ('_netUioCp', '_netUioCp', 0, 'lo16'),
+        ('_pipeChunk', '_pipeChunk', 0, 'lo16'),
+        ('_pipeCur', '_pipeCur', 0, 'lo16'),
+        ('_pipeCount', '_pipeCount', 0, 'lo16'),
+        ('_pipeAllocIdx', '_pipeAllocIdx', 0, 'lo16'),
+        ('_pipeRdFd', '_pipeRdFd', 0, 'lo16'),
+        ('_pipeWrFd', '_pipeWrFd', 0, 'lo16'),
+        ('_pipeUserFdOff', '_pipeUserFdOff', 0, 'lo16'),
+        ('_pipeBothTmp', '_pipeBothTmp', 0, 'lo16'),
+        ('_pipeNonBlk', '_pipeNonBlk', 0, 'lo16'),
+        ('_pipeBufSz', '_pipeBufSz', 0, 'lo16'),
+        ('_pgNew', '_pgNew', 0, 'lo16'),
+        ('_pgNewSz', '_pgNewSz', 0, 'lo16'),
+        ('_pgHead', '_pgHead', 0, 'lo16'),
+        ('_pgCount', '_pgCount', 0, 'lo16'),
+        ('_Sys_SavedX', '_Sys_SavedX', 0, 'lo16'),
+        ('_Sys_CallerBank', '_Sys_CallerBank', 0, 'lo16'),
+        ('_pipeThunkFd', '_pipeThunkFd', 0, 'lo16'),
     ],
     'serial': [
         ('_sccRxCountB', '_sccRxCountB', 0, 'lo16'),
@@ -322,51 +354,8 @@ MANIFESTS = {
         ('_u2Slot',   '_u2Slot',   0, 'lo16'),
         # Additional _sock* statics the transport cores read+write.
         ('_sockRxLen', '_sockRxLen', 0, 'lo16'),
-        # select(2)'s block-forever count: a pipe op wakes WCHAN_SELECT only
-        # when someone sleeps there (pipe.s _Pipe_Wake), as pty.mod does.
-        ('_nSelSleepers', '_nSelSleepers', 0, 'lo16'),
-        # net_loop.s + pipe.s moved into net.mod 2026-08-11.  Their STATICS
-        # stayed in the core bank (syscall.s / fs.s / net_dispatch.s write them
-        # directly, and they are how arguments reach the moved bodies --
-        # _Net_Dispatch clobbers A, so nothing travels in a register).
-        # unp.s -- AF_UNIX SOCK_DGRAM.  Statics stay in the core bank for the
-        # same reason the loopback ones do, and _unpHdr additionally MUST: it is
-        # the source buffer _Pipe_WriteAt copies the record header from, so it
-        # has to live in a bank the module can name an address in.
-        #
-        # THE ORDER HERE IS IRRELEVANT but the order in src/kernel/unp.s is not:
-        # they are one contiguous block that a blocking recv saves on the task's
-        # stack, and _unpBlkEnd anchors its length.
-        ('_pipeThunkFd', '_pipeThunkFd', 0, 'lo16'),
-        ('_pipeRecOff', '_pipeRecOff', 0, 'lo16'),
-        ('_pipeReqLen', '_pipeReqLen', 0, 'lo16'),
-        ('_pipeDone', '_pipeDone', 0, 'lo16'),
-        ('_pipeBufOff', '_pipeBufOff', 0, 'lo16'),
-        ('_pipeBufBank', '_pipeBufBank', 0, 'lo16'),
-        ('_pipeUio', '_pipeUio', 0, 'lo16'),
-        ('_pipeKIov', '_pipeKIov', 0, 'lo16'),
-        ('_pipeKUio', '_pipeKUio', 0, 'lo16'),
         ('_sockUio', '_sockUio', 0, 'lo16'),
         ('_sockUioBank', '_sockUioBank', 0, 'lo16'),
-        ('_pipeUioBank', '_pipeUioBank', 0, 'lo16'),
-        ('_pipeSeg', '_pipeSeg', 0, 'lo16'),
-        ('_netVfsUiomove', '_netVfsUiomove', 0, 'lo16'),
-        ('_netVfsBank', '_netVfsBank', 0, 'lo16'),
-        ('_netUioCp', '_netUioCp', 0, 'lo16'),
-        ('_pipeChunk', '_pipeChunk', 0, 'lo16'),
-        ('_pipeCur', '_pipeCur', 0, 'lo16'),
-        ('_pipeCount', '_pipeCount', 0, 'lo16'),
-        ('_pipeAllocIdx', '_pipeAllocIdx', 0, 'lo16'),
-        ('_pipeRdFd', '_pipeRdFd', 0, 'lo16'),
-        ('_pipeWrFd', '_pipeWrFd', 0, 'lo16'),
-        ('_pipeUserFdOff', '_pipeUserFdOff', 0, 'lo16'),
-        ('_pipeBothTmp', '_pipeBothTmp', 0, 'lo16'),
-        ('_pipeNonBlk', '_pipeNonBlk', 0, 'lo16'),
-        ('_pipeBufSz', '_pipeBufSz', 0, 'lo16'),
-        ('_pgNew', '_pgNew', 0, 'lo16'),
-        ('_pgNewSz', '_pgNewSz', 0, 'lo16'),
-        ('_pgHead', '_pgHead', 0, 'lo16'),
-        ('_pgCount', '_pgCount', 0, 'lo16'),
     ],
     # ramdisk: the /RAM5 driver, lifted out of the core bank 2026-08-11.  All
     # lo16: the module runs at DBR = kernel bank (Mod_Load JSLs mod_init

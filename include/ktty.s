@@ -119,6 +119,12 @@ KTTY_TEXT_TOTAL     EQU     KTTY_SLOT0+4*63
 KTTY_RU_REAP        EQU     KTTY_SLOT0+4*67
 ; Slot 68: rutime(2): A = which count -> C=1, A:Y = ticks; C=0, A = EINVAL.
 KTTY_RU_GET         EQU     KTTY_SLOT0+4*68
+; pipe(2), tty/pipe.s.  Y = PIPEOP_*; A, X and the carry are the entry's own.
+KTTY_PIPE           EQU     KTTY_SLOT0+4*69
+PIPEOP_SYS          EQU     0               ; _Sys_Pipe
+PIPEOP_READ         EQU     2               ; _Pipe_Read, fd in _pipeThunkFd
+PIPEOP_WRITE        EQU     4               ; _Pipe_Write, fd in _pipeThunkFd
+PIPEOP_TEARDOWN     EQU     6               ; _Pipe_Teardown
 KTTY_SLOT_COUNT     EQU     72              ; reserved from the start, so adding
                                             ;   an export is never a layout change.
                                             ;   32 -> 40 on 2026-08-26 when slot

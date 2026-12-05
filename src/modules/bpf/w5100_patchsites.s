@@ -11,72 +11,72 @@
 ;
 ; Counts: 0 MR, 7 ARH, 7 ARL, 20 DAT (34 total).
 _w5PatchTbl     ENT
-                DA  $1533
+                DA  $0F33
                 DFB 1           ; ARH
-                DA  $1539
+                DA  $0F39
                 DFB 2           ; ARL
-                DA  $153F
+                DA  $0F3F
                 DFB 3           ; DAT
-                DA  $1559
+                DA  $0F59
                 DFB 1           ; ARH
-                DA  $155F
+                DA  $0F5F
                 DFB 2           ; ARL
-                DA  $1566
+                DA  $0F66
                 DFB 3           ; DAT
-                DA  $157D
+                DA  $0F7D
                 DFB 1           ; ARH
-                DA  $1583
+                DA  $0F83
                 DFB 2           ; ARL
-                DA  $158A
+                DA  $0F8A
                 DFB 3           ; DAT
-                DA  $16A9
+                DA  $10A9
                 DFB 1           ; ARH
-                DA  $16AE
+                DA  $10AE
                 DFB 2           ; ARL
-                DA  $16B9
+                DA  $10B9
                 DFB 3           ; DAT
-                DA  $16BE
+                DA  $10BE
                 DFB 3           ; DAT
-                DA  $16E4
+                DA  $10E4
                 DFB 3           ; DAT
-                DA  $16F4
+                DA  $10F4
                 DFB 3           ; DAT
-                DA  $1705
+                DA  $1105
                 DFB 3           ; DAT
-                DA  $1723
+                DA  $1123
                 DFB 3           ; DAT
-                DA  $1754
+                DA  $1154
                 DFB 3           ; DAT
-                DA  $1764
+                DA  $1164
                 DFB 3           ; DAT
-                DA  $178C
+                DA  $118C
                 DFB 1           ; ARH
-                DA  $1792
+                DA  $1192
                 DFB 2           ; ARL
-                DA  $1798
+                DA  $1198
                 DFB 3           ; DAT
-                DA  $17B2
+                DA  $11B2
                 DFB 1           ; ARH
-                DA  $17B8
+                DA  $11B8
                 DFB 2           ; ARL
-                DA  $17BF
+                DA  $11BF
                 DFB 3           ; DAT
-                DA  $17F9
+                DA  $11F9
                 DFB 3           ; DAT
-                DA  $1808
+                DA  $1208
                 DFB 3           ; DAT
-                DA  $184C
+                DA  $124C
                 DFB 3           ; DAT
-                DA  $1888
+                DA  $1288
                 DFB 3           ; DAT
-                DA  $188D
+                DA  $128D
                 DFB 3           ; DAT
-                DA  $189D
+                DA  $129D
                 DFB 3           ; DAT
-                DA  $18AE
+                DA  $12AE
                 DFB 1           ; ARH
-                DA  $18B4
+                DA  $12B4
                 DFB 2           ; ARL
-                DA  $18BB
+                DA  $12BB
                 DFB 3           ; DAT
                 DA  $FFFF        ; sentinel (no DFB)

@@ -172,7 +172,7 @@ def check_module_carried(m, where=None, sleepy=None, saved=None):
 MODULE_SLEEP_ALLOWLIST = {
     "_NlKC_Sleep":
         "pass-through shim: three instructions, holds no scratch of its own "
-        "(net_kcall.s).",
+        "(tty/pipe_kcall.s).",
     "_PtyKC_Sleep":
         "pass-through shim: LDX #KSVC_SLEEP / JSL SYS_KCALL / RTS (pty.s).",
     # The two below became visible with apple/fgx#458: their arms reach

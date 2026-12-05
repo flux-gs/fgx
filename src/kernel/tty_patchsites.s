@@ -38,6 +38,7 @@ _TtyPatchTbl
                 DA      _ktp047+3
                 DA      _ktp051+3
                 DA      _ktp062+3
+                DA      _ktp131+3
                 DA      _ktp114+3
                 DA      _ktp111+3
                 DA      _ktp125+3
@@ -82,5 +83,5 @@ _TtyPatchTbl
                 DA      _ktp117+3
                 DA      _ktp124+3
                 DA      _ktp118+3
-_TtyPatchEntries EQU 68
-_TtyPatchBytes   EQU 136
+_TtyPatchEntries EQU 69
+_TtyPatchBytes   EQU 138

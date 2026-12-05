@@ -407,11 +407,15 @@
                 JMP     _KTty_RuGet             ; 68
                 DFB     0
 
-                ; --- slots 69.. unassigned, stride 4 (3-byte JMP + 1 pad).
+                ; --- slot 69: pipe(2), pipe.s. ---
+                JMP     _KTty_Pipe              ; 69
+                DFB     0
+
+                ; --- slots 70.. unassigned, stride 4 (3-byte JMP + 1 pad).
                 ; Growing KTTY_SLOT_COUNT is on the terms include/ktty.s states:
                 ; it moves where the bank's code starts and renumbers nothing --
                 ; slot n is KTTY_SLOT0 + 4n and KTTY_SLOT0 is fixed. ---
-                LUP     KTTY_SLOT_COUNT-69
+                LUP     KTTY_SLOT_COUNT-70
                 JMP     _Ktty_StubHalt
                 DFB     0
                 --^
@@ -1352,6 +1356,14 @@ _kttyScrSave    DS      _kttyScrHi-_kttyScrLo+1
 ;--- The shared-text table: a tenant for this bank's room, like the clock.
                 PUT     text.s
                 PUT     kern_ru.s
+
+;--- pipe(2): a tenant for this bank's room, so a pipe needs no module.  The
+;--- three headers are EQU-only and are what pipe.s needs beyond this bank's own.
+                PUT     ../../../include/fs.s           ; FCB_*
+                PUT     ../../../include/modules.s      ; SYS_KCALL, KSVC_*, SYS_NETKC_*
+                PUT     ../../../include/chardev.s      ; UIO_*
+                PUT     pipe.s
+                PUT     pipe_kcall.s
 
 
 ;--- Generated: CORE symbol addresses (tools/gen_kernel_exports.py, 'tty'

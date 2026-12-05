@@ -2241,7 +2241,6 @@ def emit(tools, out_path):
         # built module would also work and would re-run less precisely.
         "build build/.thunk_y_checked: thunkyargs "
         "src/modules/net/net.s src/modules/net/net_kso.s "
-        "src/modules/net/pipe.s "
         "| tools/check_thunk_y_args.py")
     mod_checked.append("build/.thunk_y_checked")
     lines.append(

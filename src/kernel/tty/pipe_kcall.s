@@ -1,14 +1,9 @@
 ;==============================================================================
-; net_kcall.s - pipe.s's calls into the kernel.  PUT by net.s.
+; pipe_kcall.s - pipe.s's calls into the core.  PUT by ttybank.s.
 ;
-; Three routes, and which one a call takes is not a style choice:
-;   - SYS_NETKC_* : bank-0 JT slots that already existed for net.mod;
-;   - SYS_KCALL   : the multiplexed service slot, X = service number;
-;   - nothing     : Kmalloc/Kern_LogStr/_Halt/_SoftGlob_ValidatePtr were only
-;                   ever called from _AllocPipeTable, which stays in the core
-;                   bank -- so they are not here at all.
-;
-; Each shim keeps the caller's register contract exactly as a kernel JSR does.
+; Each goes through a bank-0 slot, which needs no patch site: SYS_NETKC_* for
+; the three that have one, SYS_KCALL (X = service number) for the rest.  Each
+; shim keeps the caller's register contract exactly as a core JSR does.
 ;==============================================================================
 _NlKC_FcbAlloc  MX      %00
                 JSL     SYS_NETKC_FCBALLOC

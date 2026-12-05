@@ -1,14 +1,8 @@
 ;==============================================================================
-; pipe.s - WHAT THE PIPE RINGS LEAVE IN THE CORE BANK.  The implementation
-; is src/modules/net/pipe.s (moved 2026-08-11 with net_loop.s).  What stays:
-; _AllocPipeTable (main.s calls it at boot, before Mod_LoadConf -- and it is
-; the only caller of Kmalloc/Kern_LogStr/_Halt/_SoftGlob_ValidatePtr here, so
-; leaving it removed four kernel callbacks), every scratch static (syscall.s
-; stages them, which is how arguments still arrive), and the stubs below.
-;
-; original header follows.
-; pipe.s - BSD pipe(2) core + the kernel pipe object (SYS_PIPE handler + the
-; blocking read/write path that SYS_READ/SYS_WRITE route to for pipe fds).
+; pipe.s - what pipe(2) keeps in the core bank.  The implementation is in the
+; tty bank (tty/pipe.s).  Here: _AllocPipeTable, which main.s calls at boot,
+; every scratch static (syscall.s stages the caller's uio in them, which is how
+; arguments arrive), and the four stubs that enter the tty bank.
 ;
 ; A pipe is a kernel-resident byte ring with two fd endpoints:
 ;   - the read end  (FCB_FL_PIPE)               -> _Pipe_Read
@@ -19,16 +13,8 @@
 ; [_pipeTablePtr],Y with Y = idx<<4.  The ring itself is a separate
 ; Kmalloc(PIPE_BUFSZ) block reached via PIPE_BufPtr.
 ;
-; Read/write block cooperatively on WCHAN_PIPE (no ISR — the only wakers are
-; the peer's _Pipe_Read/_Pipe_Write/_Pipe_Teardown), so there is no lost-wakeup
-; race: a cooperative task can't be preempted between testing the ring and
-; calling _sleep.  Cross-block scratch (the contiguous _pipeRecOff.. block) is
-; saved on the per-task kernel stack across the _sleep by _Pipe_PollIntr,
-; mirroring _Sock_PollIntr — concurrent pipe users must not clobber each
-; other's in-flight state (the cross-block-global-state class).
-;
 ; Fs_Close routes FCB_FL_PIPE -> _Pipe_Teardown at refcount-0 (NOT on every
-; close — pipe ends get dup'd by the shell, so an early teardown would free a
+; close -- pipe ends get dup'd by the shell, so an early teardown would free a
 ; ring the other dup still uses).
 ;
 ; PUT by src/kernel/main.s (after socket.s).
@@ -152,31 +138,29 @@ _pgHead         DS      2               ; Stage P: old Head at grow time
 _pgCount        DS      2               ; Stage P: resident bytes at grow time
 
 ;==============================================================================
-; DISPATCH STUBS.  Bodies in src/modules/net/pipe.s; see the note on the
-; net_loop.s stubs for why a tail JMP through _NetThunkExec is all this takes.
-;
-; _Pipe_Read and _Pipe_Write are the ONLY two entries that took an argument in
-; a REGISTER (A = fd).  _Net_Dispatch clobbers A, so the fd is staged in
-; _pipeThunkFd here and the module's op reads it back.  Everything else already
-; travelled in the statics above.
+; THE FOUR ENTRIES.  The bodies are in the tty bank (tty/pipe.s), behind one
+; slot: Y = PIPEOP_*.  _Pipe_Read and _Pipe_Write take the fd in A, and it
+; travels in _pipeThunkFd; everything else is already in the statics above.
 ;==============================================================================
-_pipeThunkFd    DS      2               ; A = fd, staged across the thunk
+_pipeThunkFd    DS      2               ; A = fd, staged for the tty bank
 
 _Sys_Pipe       ENT
                 MX      %00
-                LDY     #NETOP_SysPipe
-                JMP     _NetThunkExec
+                LDY     #PIPEOP_SYS
+                BRA     _Pipe_Enter
 _Pipe_Read      ENT
                 MX      %00
                 STA     _pipeThunkFd
-                LDY     #NETOP_PipeRead
-                JMP     _NetThunkExec
+                LDY     #PIPEOP_READ
+                BRA     _Pipe_Enter
 _Pipe_Write     ENT
                 MX      %00
                 STA     _pipeThunkFd
-                LDY     #NETOP_PipeWrite
-                JMP     _NetThunkExec
+                LDY     #PIPEOP_WRITE
+                BRA     _Pipe_Enter
 _Pipe_Teardown  ENT
                 MX      %00
-                LDY     #NETOP_PipeTeardown
-                JMP     _NetThunkExec
+                LDY     #PIPEOP_TEARDOWN
+_Pipe_Enter
+_ktp131         JSL     KTTY_PIPE
+                RTS
