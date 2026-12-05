@@ -41,7 +41,7 @@ realistic minimum is 4 MB of RAM; 8 MB is comfortable.
 +--------------------------------------------------------------------+
 | FGXM modules (loaded by /etc/rc, or on demand)                     |
 |   ld  serial  bpf  net  ramdisk  pty  sscon  cda  klog  fpsim      |
-|   prodos/prodosw (mount_prodos)                                    |
+|   bsdnet (rc)   prodos (mount_prodos)   isofs (mount_isofs)        |
 +--------------------------------------------------------------------+
 | FGXM modules staged inside /fgxunix:  vfs  ufs  ufsdir             |
 +--------------------------------------------------------------------+
@@ -126,8 +126,8 @@ reached through the 4.3BSD-Reno VFS. The VFS and UFS code is kernel C in
 `src/kernel/vfs/`, built into the vfs, ufs and ufsdir modules; each filesystem
 type registers its operations with the VFS switch through `vfs_setvfsops`.
 `mount(2)` takes Reno's arguments, and `fsck` checks the root at boot. ProDOS
-volumes mount through the loadable `prodos` filesystem type, plus `prodosw`
-for its write half; `mount_prodos(8)` loads them on demand and mounts
+volumes mount through the loadable `prodos` filesystem type;
+`mount_prodos(8)` loads it on demand and mounts
 read-only unless asked for `-o write`.
 
 Each task's descriptor slots and the per-open FCBs are FGX's

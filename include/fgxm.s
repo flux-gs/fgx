@@ -53,6 +53,10 @@ FGXM_OFF_MODVER EQU     32                  ; v2: 2-byte module version (reserve
 ; $0000 = NOT BUILD-LOCKED: the module bakes no kernel addresses and has no
 ; kernel_exports.s (hello.mod).  Taken from the v2 reserved bytes at +34.
 FGXM_OFF_COREBUILD EQU  34                  ; 2 bytes: kernel build identity
+; Nonzero in an image that is one part of a larger module and not the last:
+; it is loaded without the `module: <name> loaded' line, which the last image
+; prints under the module's name.  Set by tools/modcat.py.
+FGXM_OFF_PART   EQU     36                  ; 1 byte:  part of a module, not its last
 FGXM_HDR_FMT_VER EQU    2                   ; current header format version
 
 ;------------------------------------------------------------------------------

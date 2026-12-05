@@ -35,8 +35,8 @@ Every directory under `src/modules/`:
 | `klog` | 0 | `/dev/klog`, the kernel log ring for syslogd; port of 2.11BSD `usr/sys/sys/subr_log.c` | `/etc/rc` |
 | `fpsim` | 0 | the floating point simulator: one shared copy of fcc's soft double, reached through `FPSIM_TRAMP` (`$000324`); until it loads a double operation raises SIGILL (FGX's counterpart of 2.11BSD `usr/sys/pdp/mch_fpsim.s`) | `/etc/rc` |
 | `ufsprobe` | 3 | filesystem self-tests; assembles to a bare header unless a probe gate in `cfg/system.cfg` is on, and is staged only then | `/etc/rc`, last, when present |
-| `prodos` | 5 | the ProDOS filesystem type under the VFS: mount, lookup, read, readdir (`vfssw[MOUNT_PRODOS]`) | `mount_prodos(8)` |
-| `prodosw` | 6 | the write half of the ProDOS type (bitmap, write, create, remove, rename, truncate) | `mount_prodos(8)`, for a writable mount |
+| `prodos` | 5, 6 | the ProDOS filesystem type under the VFS (`vfssw[MOUNT_PRODOS]`), two images in one file: mount, lookup, read and readdir in ordinal 5 (`src/modules/prodos`), the write half -- bitmap, write, create, remove, rename, truncate -- in ordinal 6 (`src/modules/prodosw`) | `mount_prodos(8)` |
+| `bsdnet` | -- | 2.11BSD's network stack, five images in one file: a data bank (`bsdnetd`) and four code banks (`bsdnet0`-`bsdnet3`), linked by `tools/build_bsdnet.py` | `/etc/rc` |
 | `isofs` | 7 | the ISO 9660 filesystem type, with Rock Ridge: mount, lookup, read, readdir, readlink (`vfssw[MOUNT_ISOFS]`) | `mount_isofs(8)` |
 | `common` | -- | not a module: `kc_sys.s` (the C-to-kernel seam every C module shares) and `probe_dev.s` (the probe disk scan), `PUT` into the modules that need them | -- |
 
@@ -117,8 +117,12 @@ At boot:
    list in the same order and `tools/check_modload_lists.py` fails the build
    if they disagree; **`rc.in` and `rc.local` are the list that runs**.
 3. `mount_prodos(8)` and `mount_isofs(8)` run `modload(8)` when the kernel
-   answers `ENODEV` (no such filesystem type): `prodos`, plus `prodosw` for a
-   writable mount, and `isofs`.
+   answers `ENODEV` (no such filesystem type): `prodos` and `isofs`.
+
+A module too big for one bank is built as several images, and its file in
+`/lib/modules` holds them end to end in load order (`tools/modcat.py`).
+`modload(8)` loads every image in the file, and the kernel prints one
+`module: <name> loaded` line, when the last is in.
 
 **`modload(8)`** (`src/userland/modload/modload.c`) opens
 `/lib/modules/<name>` and streams it to the kernel through `SYS_MODLOAD` (110):

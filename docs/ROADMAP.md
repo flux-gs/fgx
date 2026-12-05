@@ -265,12 +265,6 @@ archived tracker; new work is tracked in GitHub Issues.
 
 ### Kernel / memory
 
-- **Multi-bank module container** (deferred 2026-09-20): one `.mod` carrying
-  several bank images, so `prodos` + `prodosw` is one `modload`.  `bin/fgxunix`
-  (`tools/mkfgxunix.py`) already carries six bank overlays; generalising its
-  segment table into FGXM is the likelier route than widening the pre-stage
-  window.  Motivate it by atomicity, not module count (apple/fgx#463 was a wild
-  store, not a count limit).
 - **Classic desk accessories -- the remainder.**  `cda.mod`, `/dev/cda` and
   `loadcda` run DocVue unmodified, with its GS/OS and Loader calls served from
   memory.  **Open:** set the firmware busy flag ($E1/00FF) around kernel
