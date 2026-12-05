@@ -83,7 +83,9 @@ UFSPROBE=
 # set hostname and INET, turn on network
 . /etc/netstart
 
-echo 'starting system logger' >/dev/console 2>&1
+# each name goes up before its daemon is started, as 4.3BSD-Reno's rc has it
+echo -n 'standard daemons:' >/dev/console 2>&1
+echo -n ' syslogd' >/dev/console 2>&1
 rm -f /dev/log
 /sbin/syslogd
 # wait for syslogd to replay the boot log before the console shell starts
@@ -92,9 +94,6 @@ do
 	test -f /var/run/syslog.pid && break
 	sleep 1
 done
-
-# each name goes up before its daemon is started, as 4.3BSD-Reno's rc has it
-echo -n 'standard daemons:' >/dev/console 2>&1
 echo -n ' update' >/dev/console 2>&1
 /sbin/update
 echo -n ' cron' >/dev/console 2>&1
