@@ -8,8 +8,8 @@ NAME
      pty - pseudo terminal driver
 
 SYNOPSIS
-     /dev/ptyp0, /dev/ptyp1        pseudo-terminal masters
-     /dev/ttyp0, /dev/ttyp1        pseudo-terminal slaves
+     /dev/ptyp0 ... /dev/ptyp3     pseudo-terminal masters
+     /dev/ttyp0 ... /dev/ttyp3     pseudo-terminal slaves
 
 DESCRIPTION
      The pty driver provides support for a device-pair termed a
@@ -33,7 +33,9 @@ DESCRIPTION
      both queues are flushed.  Opening a master that is already
      open fails with EBUSY: a pty pair has one controller.
 
-     FGX provides TWO pairs, numbered 0 and 1.
+     FGX provides four pairs, numbered 0 to 3, where 2.11BSD is
+     configured with sixteen; each telnetd(8) session holds one.
+     Pairs 2 and 3 are registered when the pty module loads.
 
 IOCTLS
      The standard tty(4) ioctls are answered on the SLAVE, which

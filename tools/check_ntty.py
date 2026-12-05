@@ -59,11 +59,11 @@ SOURCES = (
     ("src/kernel/tty/tty_dev.c",     r"^#define\s+NTTY\s+(\d+)"),
 )
 
-# SEF_CTTY_MASK stores "tty index + 1" in three bits (include/kernel.s), so the
-# highest index must still fit: NTTY <= 7.  Growing past that needs that field
+# SEF_CTTY_MASK stores "tty index + 1" in four bits (include/kernel.s), so the
+# highest index must still fit: NTTY <= 15.  Growing past that needs that field
 # widened first, and it would fail silently -- a session's controlling terminal
 # would alias another line's.
-CTTY_CEILING = 7
+CTTY_CEILING = 15
 
 
 # CHARDEV_MAX is restated in the tty bank's C the same way, and bounds the scan
@@ -150,7 +150,7 @@ def check(root):
         return "\n".join(lines)
     n = distinct.pop()
     if n > CTTY_CEILING:
-        return ("NTTY = %d, but SEF_CTTY_MASK holds 'tty index + 1' in THREE "
+        return ("NTTY = %d, but SEF_CTTY_MASK holds 'tty index + 1' in FOUR "
                 "BITS (include/kernel.s), so NTTY may not exceed %d without "
                 "widening that field first." % (n, CTTY_CEILING))
     widths, width, err = read_ttynames(root)
@@ -244,7 +244,7 @@ def self_test():
         write(5, 6)
         if check(root) is None:
             print("self-test FAIL: C-only growth not caught"); fails += 1
-        write(8, 8)
+        write(16, 16)
         if check(root) is None:
             print("self-test FAIL: SEF_CTTY_MASK ceiling not enforced"); fails += 1
         # the table this check was added for: NTTY grew, the records did not

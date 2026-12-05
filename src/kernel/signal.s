@@ -2076,7 +2076,8 @@ _ttyTable       DS  NTTY*TTY_SIZE
 
 ; Device names for FIODGNAME, one TTYNAME_MAX-byte record per tty, in tty-index
 ; order -- tty[0] = the console, tty[1..2] = the pty slaves, tty[3..4] = the
-; virtual consoles, tty[5] = the serial line.  Kept parallel to _ttyTable rather
+; virtual consoles, tty[5] = the serial line, tty[6] = the third virtual
+; console, tty[7..8] = two more pty slaves.  Kept parallel to _ttyTable rather
 ; than as a field inside it: the kernel bank is at its ceiling and a per-entry
 ; field would cost NTTY*TTYNAME_MAX inside a struct that every tty ioctl
 ; indexes, for data only one op reads.  Names carry NO "/dev/" prefix; libc's
@@ -2099,6 +2100,8 @@ _ttyNames       ASC     'console',00
                 ASC     'ttyv2',00,00,00        ; slice D: tty[4] = VC 2
                 ASC     'tty01',00,00,00        ; tty[5] = the SCC chan B serial
                 ASC     'ttyv3',00,00,00        ; tty[6] = VC 3, the card's.
+                ASC     'ttyp2',00,00,00        ; tty[7..8] = pty.mod's pairs
+                ASC     'ttyp3',00,00,00
                                                 ; The serial line's index is
                                                 ; serial.s SER_TTYIDX_B; the
                                                 ; record count is checked by

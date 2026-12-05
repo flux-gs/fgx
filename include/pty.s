@@ -9,7 +9,7 @@
 ; corruption, not a build error.
 ;==============================================================================
 
-PTY_NPAIR       EQU     2
+PTY_NPAIR       EQU     4               ; 2.11BSD's is 16 (tty_pty.c, NPTY)
 ; `PTY_RING_SZ' AND `PTY_RING_MASK' STOOD HERE and went with the last ring at
 ; T6 increment 4a.  A pty's bytes live in `struct tty's clists now in BOTH
 ; directions -- `t_rawq' inbound since the 4a flip, `t_outq' outbound since T4
@@ -21,7 +21,7 @@ PTY_NPAIR       EQU     2
 ; --- pair record ---
                 DUM     0
 PTYR_Flags      DS      2               ; PTYF_* bits
-PTYR_TtyIdx     DS      2               ; owning slave tty index (1 or 2)
+PTYR_TtyIdx     DS      2               ; owning slave tty index (_Pty_Init)
 PTYR_TtyOff     DS      2               ; = TtyIdx * TTY_SIZE (cached)
 ; ALL SIX RING CURSORS STOOD HERE and are gone: PTYR_OutHead/OutTail/OutCount
 ; with the slave->master ring at T4 increment 7, PTYR_InHead/InTail/InCount
@@ -40,6 +40,9 @@ PTYR_Send       DS      2               ; `pt_send': the TIOCPKT_* status bits
 PTYR_SelR       DS      2               ; `pt_selr' and `pt_selw': the pid of
 PTYR_SelW       DS      2               ; the select waiting to read or write
                                         ; the master, 0 for none
+PTYR_MIdx       DS      2               ; the master's chardev index, 0 until
+                                        ; it is registered: index 0 is
+                                        ; /dev/null and never a master
 PTYR_SIZE       EQU     *
                 DEND
 

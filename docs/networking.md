@@ -238,7 +238,7 @@ ICMP/UDP/TCP, and prints a tcpdump-style line per frame.
 | `netdump` | tcpdump-like observer over `/dev/bpf0` | open/read on the bpf chardev |
 | `echod` | TCP **echo server** (re-listens per connection) | socket/bind/listen/accept |
 | `telnet` | 2.11BSD telnet(1) client | connect, select |
-| `telnetd` | 2.11BSD telnetd(8): relays a TCP connection to a login on a pty; started by `inetd` (`/etc/inetd.conf`) | accept via inetd, pty |
+| `telnetd` | 2.11BSD telnetd(8): relays a TCP connection to a login on a pty, of which there are four, so four sessions at once; started by `inetd` (`/etc/inetd.conf`) | accept via inetd, pty |
 | `inetd` | 2.11BSD inetd(8); honours `stream tcp nowait` lines | listen/accept |
 | `ntpd`, `ntpdc`, `ntp` | 2.11BSD's UMD NTP 3.4 daemon, its query tool, and the one-shot client | UDP port 123 |
 | `host` | look up names and addresses through the libc resolver | gethostbyname/gethostbyaddr |

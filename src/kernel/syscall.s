@@ -4158,14 +4158,22 @@ _Io_CdThenTty   ENT
                 ; `_ioPtc' tells `kc_ttioctl' the controller is asking, which
                 ; is what `ptyioctl's `d_open == ptcopen' test decides.
                 LDA    |_ioCdIdx
-                CMP     _ptyMasterIdx0
-                BEQ     @ct_m0
-                CMP     _ptyMasterIdx1
-                BNE     @ct_mrefuse
-                LDX     #TTY_SIZE*2             ; master of pair 1 -> tty[2]
-                BRA     @ct_mgo
-@ct_m0          LDX     #TTY_SIZE               ; master of pair 0 -> tty[1]
-@ct_mgo         LDA     #TTYIO_PTC
+                BEQ     @ct_mrefuse             ; /dev/null: what an unregistered
+                                                ;   pair's PTYR_MIdx also holds
+                LDX     #{PTY_NPAIR-1}*PTYR_SIZE
+@ct_mfind       CMP     _ptyTable+PTYR_MIdx,X
+                BEQ     @ct_mhit
+                PHA
+                TXA
+                SEC
+                SBC     #PTYR_SIZE
+                TAX
+                PLA
+                BCS     @ct_mfind
+                BRA     @ct_mrefuse
+@ct_mhit        LDA     _ptyTable+PTYR_TtyOff,X ; the pair's slave line
+                TAX
+                LDA     #TTYIO_PTC
                 STA    |_ioPtc
                 JMP     _IoOp_TtyAtX
 @ct_mrefuse     ; _Chardev_TtyOff clobbered A, so the refusal is rebuilt rather
@@ -5962,7 +5970,7 @@ _sp_emitTcb     MX      %00
                 STA     [_libcTmp2],Y
 
                 ; --- the controlling terminal's NAME ---
-                ; SEF_CTTY holds "tty index + 1" in bits 8..10, 0 = none.  The
+                ; SEF_CTTY holds "tty index + 1" in bits 8..11, 0 = none.  The
                 ; name is copied out of _ttyNames at TTYNAME_MAX stride, the
                 ; table and stride FIODGNAME copies from, so the two answer
                 ; alike; a task with no terminal gets a field of NULs.
@@ -5984,7 +5992,7 @@ _sp_emitTcb     MX      %00
                 LDA     [_schedTblPtr],Y
                 AND     #SEF_CTTY_MASK
                 BEQ     @prc_noTty              ; A = 0: the field pads with NULs
-                XBA                             ; bits 8..10 -> A.lo = index+1;
+                XBA                             ; bits 8..11 -> A.lo = index+1;
                                                 ;   A.hi = the masked-out low byte, 0
                 DEC                             ; stored as index+1
                 ASL

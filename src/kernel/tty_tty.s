@@ -58,8 +58,7 @@
 ;------------------------------------------------------------------------------
 ; _syttyIdx - chardev idx of /dev/tty, captured at registration.
 ;
-; $FFFF until registered, the same discipline _ptyMasterIdx0/1, _ttyvIdx0/1 and
-; _conIdx keep: a failed registration must not alias chardev idx 0, or every
+; $FFFF until registered, the same discipline _ttyvIdx0/1 and _conIdx keep: a failed registration must not alias chardev idx 0, or every
 ; op on /dev/null would be redirected through here.
 ;------------------------------------------------------------------------------
 _syttyIdx       ENT

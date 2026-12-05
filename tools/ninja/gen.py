@@ -322,7 +322,9 @@ RAW_DISK_NODES = [(f"rsd{u}", 10 + u) for u in ROOT_BLKUNITS]
 # tty00 exists only on such a machine; its slot stays empty elsewhere, and
 # opening the node answers ENXIO (_Chardev_Open).
 MODULE_DEV_NODES = [("cda", 20), ("tty00", 21), ("klog", 22), ("mem", 23),
-                    ("kmem", 24)]
+                    ("kmem", 24),
+                    # pty.mod: the pairs past the two the kernel registers
+                    ("ptyp2", 25), ("ttyp2", 26), ("ptyp3", 27), ("ttyp3", 28)]
 # The rest are 666, as tty01 is.  mem and kmem are 2.11BSD's 0640 root:kmem
 # (the `o' rows below give them the group).
 MODULE_DEV_MODES = {"cda": 600, "mem": 640, "kmem": 640}

@@ -30,3 +30,7 @@ DEVNODE_TTY00        EQU     21
 DEVNODE_KLOG         EQU     22
 DEVNODE_MEM          EQU     23
 DEVNODE_KMEM         EQU     24
+DEVNODE_PTYP2        EQU     25
+DEVNODE_TTYP2        EQU     26
+DEVNODE_PTYP3        EQU     27
+DEVNODE_TTYP3        EQU     28

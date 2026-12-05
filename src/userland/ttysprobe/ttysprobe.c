@@ -44,15 +44,15 @@ main()
     /* 3: ty_getty is the whole command path, not a truncated token. */
     chk(3, t != (struct ttyent *)0 && strcmp(t->ty_getty, "/bin/sh") == 0);
 
-    /* 4: exactly five lines, so comments and blanks are skipped.  The console
-     * plus two virtual consoles plus the two pty slaves -- ttyp0/ttyp1 were
-     * added so login(1) has a real ty_type and a real secure flag to read over
+    /* 4: exactly eight lines, so comments and blanks are skipped.  The console
+     * plus three virtual consoles plus the four pty slaves -- the pty lines are
+     * there so login(1) has a real ty_type and a real secure flag to read over
      * a pty (an absent line silently gets the vt100 fallback and no root
      * gate). */
     n = 1;
     while (getttyent() != (struct ttyent *)0)
         n++;
-    chk(4, n == 6);
+    chk(4, n == 8);
     endttyent();
 
     /* 5: getttynam finds a middle line and reads its type. */

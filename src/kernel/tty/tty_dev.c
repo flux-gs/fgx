@@ -9,7 +9,7 @@
  *============================================================================
  * ONE ARRAY, INDEXED THE WAY _ttyTable IS.  include/kernel.s fixes the order:
  * tty[0] console, tty[1] ttyp0, tty[2] ttyp1, tty[3] ttyv1, tty[4] ttyv2,
- * tty[5] tty01, tty[6] ttyv3.
+ * tty[5] tty01, tty[6] ttyv3, tty[7] ttyp2, tty[8] ttyp3.
  * Upstream would scatter these across their drivers (`struct tty cons[1]',
  * `struct tty pt_tty[NPTY]') and that is where they end up -- T4 moves the pty
  * pair into pty.mod with its driver.  Keeping one array until then means the
@@ -93,7 +93,7 @@ extern void kc_cdstop_now();    /* kc_sys.s -- d_stop, WITHOUT the rail */
  * CHARDEV_MAX short of the registry's leaves every line whose device index is
  * past it unbound -- `tty_devbind' never asks the registry about it.
  */
-#define NTTY            7
+#define NTTY            9
 #define CHARDEV_MAX     32
 
 struct tty ttys[NTTY];

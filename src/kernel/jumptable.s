@@ -1320,8 +1320,19 @@ _ktp062         JSL     KTTY_KC_PTCWRITABLE     ; A = 1 / 0
                 CMP     #NTTY                   ; BOUNDS FIRST: SetTtyOff stores
                 BCS     @kc_cdstBad             ;   whatever it is handed, and an
                 TAX                             ;   offset past the table reads
-                LDA     #0                      ;   plausible answers out of
-                CPX     #0                      ;   whatever follows it
+                                                ;   plausible answers out of
+                                                ;   whatever follows it
+                ; THE LINE'S NODE, which is what /dev/tty resolves a session
+                ; on this line to (_SyTty_Resolve): _Chardev_InitBuiltins notes
+                ; it beside each line the kernel registers, and this is that
+                ; for a line a module does.
+                LDA     1,S                     ; the chardev idx
+                AND     #$00FF
+                PHX
+                JSR     _SyTty_NoteLine
+                PLX
+                LDA     #0
+                CPX     #0
                 BEQ     @kc_cdstHave            ; tty[0] is offset 0
 @kc_cdstMul     CLC
                 ADC     #TTY_SIZE
