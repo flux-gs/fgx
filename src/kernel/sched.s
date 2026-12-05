@@ -1057,6 +1057,20 @@ _Sel_Marked     ENT
                 CMP     #1
                 RTS
 
+; _Sys_ExecLoad - execload(), SYS_EXECLOAD: mark the caller, so that its next
+; exec ends at the commit (_Exec_LoadDone, process.s) with the image loaded
+; and its text in the table.  preload(8) calls it in a fork child.  A fork
+; child starts with the mark clear, and an exec that fails leaves it set.
+_Sys_ExecLoad   ENT
+                MX      %00
+                JSR     @sm_y
+                LDA     [_schedTblPtr],Y
+                ORA     #SEF_EXECLOAD
+                STA     [_schedTblPtr],Y
+                LDA     #0
+                SEC
+                RTS
+
 _selColl        DS      2                       ; `nselcoll'
 
 ;=============================================================================

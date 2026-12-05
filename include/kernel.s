@@ -1047,6 +1047,9 @@ SEF_SELECT      EQU     $0800           ; `P_SELECT' (2.11BSD sys/proc.h): this
                                         ; sleep.  selwakeup clears it, and the
                                         ; select scans again instead of sleeping
 SEF_SELECT_CLR  EQU     $F7FF           ; ~SEF_SELECT
+SEF_EXECLOAD    EQU     $1000           ; execload(): this task's next exec loads
+                                        ; its image and exits with status 0 where
+                                        ; the image would have started
 SEF_FORKREL     EQU     %10000000       ; a snapshot child that has RELEASED its
                                         ; parent: set by Img_Release at its first
                                         ; interruptible sleep or quantum yield, and

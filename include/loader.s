@@ -875,7 +875,12 @@ SYS_RUTIME      EQU     135                 ; rutime(sel): one of the caller's
                                             ; low word, Y = high; C=0 + A =
                                             ; EINVAL.  FGX's own, under
                                             ; getrusage(2), wait3(2), times(3).
-SYS_NUM_MAX     EQU     SYS_RUTIME          ; highest implemented (135)
+SYS_EXECLOAD    EQU     136                 ; execload(): the caller's next exec
+                                            ; loads its image, then exits with
+                                            ; status 0 where the image would
+                                            ; have started.  C=1 + A = 0.  FGX's
+                                            ; own, for preload(8).
+SYS_NUM_MAX     EQU     SYS_EXECLOAD        ; highest implemented (136)
 
 ; fcntl(2)'s commands (Reno sys/fcntl.h:26-40), the flags it touches -- FNDELAY
 ; (Reno's O_NONBLOCK, src/kernel/vfs/file.h), FCNTLCANT (Reno sys/file.h:70:

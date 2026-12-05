@@ -1151,6 +1151,7 @@ _Syscall_Table  DA      _Sys_Stub               ; 0:  unused
                 DA      _thunk_Vhangup          ; 133: SYS_VHANGUP (tty slot 66)
                 DA      _Sys_SyncStep           ; 134: SYS_SYNCSTEP (far slot 84)
                 DA      _thunk_Ru               ; 135: SYS_RUTIME (tty slot 68)
+                DA      _Sys_ExecLoad           ; 136: SYS_EXECLOAD (sched.s)
 
 ;------------------------------------------------------------------------------
 ; _Sys_ScreenCtl (SYS_SCREEN_CTL = 101) - console screen claim.  A = 1 claims

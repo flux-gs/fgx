@@ -3191,8 +3191,12 @@ _ktp122         JSL     KTTY_TEXT_SET
                 ADC     #SE_Flags
                 TAY
                 LDA     [_schedTblPtr],Y
-                AND     #$FF67                      ; the fork-child bits and FORKREL
-                STA     [_schedTblPtr],Y
+                TAX
+                AND     #$EF67                      ; the fork-child bits, FORKREL
+                STA     [_schedTblPtr],Y            ;   and SEF_EXECLOAD
+                TXA
+                AND     #SEF_EXECLOAD
+                STA     _ev_loadOnly                ; read below, with no sleep between
                 ; B3: a vfork child's borrow window ends HERE -- from this point
                 ; the task runs on a stack of its own, so clear SEF_STKBORROW on
                 ; the parent whose bytes it had been using.
@@ -3247,13 +3251,27 @@ _ktp122         JSL     KTTY_TEXT_SET
                 ; Priming is safe from here: it writes the TOP of our per-pid
                 ; kernel stack page, and we are deeper in it, so our own return
                 ; address survives the call.
+                ; A task that called execload() resumes at its exit instead:
+                ; the image is loaded and its text is in the table, and that
+                ; was all it wanted.
                 LDX     _ps_childTCB
-                JSR     Task_PrimeKernStack     ; resume at _Task_FirstRun
+                LDA     #_Task_FirstRun-1
+                LDY     _ev_loadOnly
+                BEQ     @evf_prime
+                LDA     #_Exec_LoadDone-1
+@evf_prime      JSR     Task_PrimeKernStackAt
                 LDX     _ps_childTCB
                 LDA     #TASK_READY
                 STA:    TCB_Status,X
                 SEI
                 JMP     swtch_nosave            ; never returns here
+
+; _Exec_LoadDone - where a load-only exec resumes, in _Task_FirstRun's place
+; and state: MX %00, DBR = kernel, on the task's own kernel stack.
+_Exec_LoadDone  MX      %00
+                CLI
+                LDA     #0
+                JMP     _Sys_Exit
 
                 ; ---- failure roll-downs (deepest first) ----
 @evf_rollBanks  ; free extras and the text reference the load took
@@ -4858,6 +4876,7 @@ _vf_childSe     DS      2                       ; vfork: child sched-entry off
 ; possible block, consumed only on this task's own failure paths.
 _ev_oldDP       DS      2                       ; TCB_DirectPage (the caller's,
                                                 ; or the parent's for a child)
+_ev_loadOnly    DS      2                       ; SEF_EXECLOAD was set at the commit
 _ev_oldStkBank  DS      2
 _ev_oldStkPtr   DS      2
 _ev_oldStkBase  DS      2

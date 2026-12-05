@@ -101,6 +101,7 @@ int   alarm(int sec);
 int   setpgid(int pid, int pgid);
 int   fork(void);
 int   vfork(void);
+int   execload(void);                      /* FGX: the next exec only loads */
 int   execv(char *path, char **argv);
 int   execve(char *path, char **argv, char **envp);
 int   execl(char *path, ...);

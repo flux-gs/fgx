@@ -162,6 +162,17 @@ long __rutime(int sel)
     return ((long)__syscall_y() << 16) | (long)lo;
 }
 
+/* execload() -- the caller's next exec loads its image and exits with status
+ * 0 where the image would have started (SYS_EXECLOAD, 136; _Sys_ExecLoad in
+ * src/kernel/sched.s).  preload(8) calls it in a vfork child. */
+int execload(void)
+{
+    int r = (int)__syscall(136, 0, 0, 0);
+
+    if (__syscall_c() == 0) { errno = r; return -1; }
+    return 0;
+}
+
 /* __rufill(rup, sel) -- a struct rusage whose two times are counts sel and
  * sel+1; the kernel keeps nothing else of it, so the rest is zero. */
 void __rufill(struct rusage *rup, int sel)
