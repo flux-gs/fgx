@@ -12,12 +12,18 @@ line to turn it on, or put one in front to turn it off.
 Two lines there are on as shipped.  One is `/sbin/inetd`, under
 [Network services](#network-services).  The other is the first use warm-up:
 
+    echo 'reading tcsh, ls and vi into memory (6 seconds on a fast IIgs, 15 or more on a stock one)' >/dev/console 2>&1
     (tcsh -c true; ls -l /bin; cat /bin/vi) >/dev/null 2>&1 &
 
-It runs in the background while the machine finishes booting and reads the
-login shell, `ls` and `vi` into memory, so the first login and the first
-commands do not wait for the disk.  Put a `#` in front of it to turn it off;
-add a program to the `cat` to have it read too.
+It reads the login shell, `ls` and `vi` into memory, so the first login and
+the first commands do not wait for the disk.  It is started in the background,
+but the machine does nothing else while `tcsh` loads, so the console prompt
+comes later by that long.  The one hardware measurement is 6 seconds, on a
+15 MHz TransWarp GS with a CFFA3000; the emulator gives 15 at 2.8 MHz, and
+real hardware has run slower than the emulator at the same clock, so a stock
+machine should expect more than that.  The message is there so the pause after `starting
+system logger` is not a mystery.  Put a `#` in front of both lines to turn the
+warm-up off; add a program to the `cat` to have it read too.
 
 ## Logins and passwords
 

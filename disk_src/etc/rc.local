@@ -13,8 +13,11 @@
 # desk accessories, /dev/cda
 #/sbin/modload cda >/dev/console 2>&1
 
-# first use warm-up, in the background: the login shell, ls and vi are read
-# into memory while nobody is waiting for them
+# first use warm-up: the login shell, ls and vi are read into memory, so the
+# first login and the first commands do not wait for the disk.  It is started
+# in the background, but the machine does nothing else while tcsh loads, so
+# the prompt comes that much later; the message says why.
+echo 'reading tcsh, ls and vi into memory (6 seconds on a fast IIgs, 15 or more on a stock one)' >/dev/console 2>&1
 (tcsh -c true; ls -l /bin; cat /bin/vi) >/dev/null 2>&1 &
 
 if [ "$INET" = YES ]
