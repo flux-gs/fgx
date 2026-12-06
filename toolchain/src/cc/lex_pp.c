@@ -2675,6 +2675,36 @@ lex_concat_adjacent_strings(void)
     }
 }
 
+/* A QUALIFIER AFTER `*' IS THE POINTER'S OWN, AND IS DROPPED.  K&R A.8.6.1:
+ * "In a declaration T D where D has the form  * type-qualifier-list(opt) D1
+ * ... Qualifiers following * apply to pointer itself, rather than to the
+ * object to which the pointer points."  fcc keeps no qualifier on any type
+ * -- one before the type is passed over where a declaration is parsed -- so
+ * this one is taken out of the token stream, which serves every place a
+ * declarator is read: an object, a member, a parameter, a typedef, a cast
+ * and sizeof alike.  `const' and `volatile' are keywords (A.2.4) and cannot
+ * begin an operand, so after a `*' they can only be this list. */
+static void
+lex_drop_pointer_qualifiers(void)
+{
+    int i, j;
+    for (i = 0; i < g_n_toks; i++) {
+        if (g_toks[i].kind != TOK_STAR)
+            continue;
+        for (j = i + 1; j < g_n_toks; j++) {
+            if (g_toks[j].kind == TOK_SKIP)
+                continue;
+            if (g_toks[j].kind != TOK_IDENT ||
+                !((g_toks[j].id_len == 5 &&
+                   memcmp(g_toks[j].id_ptr, "const", 5) == 0) ||
+                  (g_toks[j].id_len == 8 &&
+                   memcmp(g_toks[j].id_ptr, "volatile", 8) == 0)))
+                break;
+            g_toks[j].kind = TOK_SKIP;
+        }
+    }
+}
+
 /* CLOSE THE HOLES THE TWO PASSES ABOVE LEAVE.  next_tok() and peek_tok()
  * step over a TOK_SKIP, but the parser's lookahead helpers index g_toks[]
  * directly, and to them a hole reads as whatever it is not -- so `(*p).a[i]
@@ -2701,6 +2731,7 @@ lex_tokenize_all(void)
     lex_append_tok(g_cur);   /* the root buffer's TOK_EOF (sticky sentinel) */
     lex_concat_adjacent_strings();
     lex_normalize_paren_postfix();
+    lex_drop_pointer_qualifiers();
     lex_drop_skips();
     g_tok_idx = 0;
 }
