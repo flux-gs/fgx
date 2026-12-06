@@ -8730,10 +8730,14 @@ parse_func_decl_with_spec(TypeSpec ret_t)
         }
         /* M18: typedef-resolved fn-ptr param: cb_t cb */
         if (pt.base == LT_FN_PTR) {
-            if (g_cur.kind != TOK_IDENT)
-                die(g_cur.line, g_cur.col, "expected parameter name");
-            params[n_params].ptr  = g_cur.id_ptr;
-            params[n_params].len  = g_cur.id_len;
+            /* THE NAME IS OPTIONAL, as for every other parameter type (G7
+             * below).  K&R A.8.6.3: "parameter-declaration:
+             * declaration-specifiers declarator / declaration-specifiers
+             * abstract-declarator(opt)" -- so the typedef name alone,
+             * `int setsig(Trap *, handler_t, int);', declares one. */
+            int fp_named = (g_cur.kind == TOK_IDENT);
+            params[n_params].ptr  = fp_named ? g_cur.id_ptr : "";
+            params[n_params].len  = fp_named ? g_cur.id_len : 0;
             params[n_params].line = g_cur.line;
             params[n_params].col  = g_cur.col;
             params[n_params].type = LT_FN_PTR;
@@ -8742,7 +8746,8 @@ parse_func_decl_with_spec(TypeSpec ret_t)
             params[n_params].row_stride = 0;
             params[n_params].is_unsigned = 0;   /* A-1 */
             n_params++;
-            next_tok();
+            if (fp_named)
+                next_tok();
             if (g_cur.kind == TOK_COMMA) { next_tok();
                 if (g_cur.kind == TOK_ELLIPSIS) {
                     next_tok();
