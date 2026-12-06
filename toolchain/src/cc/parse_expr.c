@@ -6052,7 +6052,16 @@ build_mul_expr(void)
         if (can_inline && lhs_type != LT_FLOAT && !IS_QUAD(lhs_type) &&
             (lhs_type != LT_LONG || long_star)) {
             next_tok();                            /* consume * / % */
-            if (g_cur.kind == TOK_INT_LIT) {
+            /* A LONG literal is not this arm's: it reads the literal's low
+             * word only.  A.2.5.1: "It may also be suffixed by the letter l
+             * or L to specify that it is long", and unsuffixed decimal "has
+             * the first of these types in which its value can be represented:
+             * int, long int, unsigned long int".  A.6.5: "if one operand is
+             * long int, the other is converted to long int".  So `i * 365L'
+             * and `i * 40000' are long products, which the general path below
+             * builds from the whole constant. */
+            if (g_cur.kind == TOK_INT_LIT && !g_cur.is_long &&
+                !g_cur.is_llong) {
                 unsigned k = g_cur.value & 0xFFFF;
                 Tok after = peek_tok();
                 int bare = !(after.kind == TOK_STAR || after.kind == TOK_SLASH ||
