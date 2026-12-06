@@ -61,6 +61,19 @@
 #define KERN_NETDATA    25      /* long: the network stack's data bank, as an address (FGX) */
 #define KERN_MAXID      26      /* number of valid kern ids */
 
+/* CTL_HW identifiers: 2.11BSD usr/sys/h/sysctl.h's.  All are read-only. */
+#define HW_MACHINE       1      /* string: machine class */
+#define HW_MODEL         2      /* string: specific machine model */
+#define HW_NCPU          3      /* int: number of cpus */
+#define HW_BYTEORDER     4      /* int: machine byte order */
+#define HW_PHYSMEM       5      /* long: total memory, bytes */
+#define HW_USERMEM       6      /* long: memory a process can still be given, bytes */
+#define HW_PAGESIZE      7      /* int: software page size */
+#define HW_DISKNAMES     8      /* strings: disk drive names -- not served */
+#define HW_DISKSTATS     9      /* struct: diskstats[] -- not served */
+#define HW_CPUSPEED     10      /* int: cpu speed, tenths of a megahertz (FGX) */
+#define HW_MAXID        11      /* number of valid hw ids */
+
 int sysctl();
 
 #endif /* _SYS_SYSCTL_H */

@@ -107,6 +107,74 @@ kc_memlow       MX      %00
 @ml_ok          RTL
 
 ;------------------------------------------------------------------------------
+; What sysctl(2)'s hw node reports of the machine (root_sysctl.c, hw_sysctl).
+; No arguments.  The first three are cells the core fills at boot.
+;
+; kc_ramkb()    -> RAMSizeKB: the Memory Manager's _TotalMem, in kilobytes.
+; kc_romver()   -> ROMVersion: 0, 1 or 3.
+; kc_cpuspeed() -> CPUSpeedMHz: the measured speed, in tenths of a megahertz.
+; kc_freekb()   -> the memory a process can still be given, in kilobytes: what
+;   the Memory Manager has free (_FreeMem, as kc_memlow asks it) and the free
+;   pages of the coremap, which are 256 bytes each (_Vm_Total, syscall.s).
+;------------------------------------------------------------------------------
+kc_ramkb        MX      %00
+_cfp1110        LDAL    RAMSizeKB
+                RTL
+
+kc_romver       MX      %00
+_cfp1111        LDAL    ROMVersion
+                RTL
+
+kc_cpuspeed     MX      %00
+_cfp1112        LDAL    CPUSpeedMHz
+                RTL
+
+kc_freekb       MX      %00
+                PHA                             ; result space
+                PHA
+                LDX     #$1B02                  ; _FreeMem
+                JSL     $E10000
+                PLA                             ; bytes, low word
+                XBA
+                AND     #$00FF
+                LSR
+                LSR                             ; low >> 10
+                TAX
+                PLA                             ; bytes, high word
+                ASL
+                ASL
+                ASL
+                ASL
+                ASL
+                ASL                             ; high << 6
+                PHX
+                ORA     1,S
+                STA     1,S                     ; the Memory Manager's, in kb
+                LDY     #0                      ; Y = free coremap pages
+                LDX     #0
+@fk_map
+_cfp1113        LDAL    _coremap,X              ; size; 0 ends the map
+                BEQ     @fk_sum
+                PHA
+                TYA
+                CLC
+                ADC     1,S
+                TAY
+                PLA
+                INX
+                INX
+                INX
+                INX
+                BRA     @fk_map
+@fk_sum         TYA
+                LSR
+                LSR                             ; pages / 4 = kb
+                CLC
+                ADC     1,S
+                PLX
+                RTL
+
+;------------------------------------------------------------------------------
 ; kc_strayck() - say so when an interrupt came that no handler claimed, as
 ; trap() does: `printf("Random intr ignored\n")' (usr/sys/pdp/trap.c).  The
 ; ROM leaves such an interrupt through $03FE, where Trap_Init's stub (far.s)
