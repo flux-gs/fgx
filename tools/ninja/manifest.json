@@ -751,6 +751,9 @@
    "name": "forkdeep"
   },
   {
+   "name": "marena"
+  },
+  {
    "name": "forkpair"
   },
   {
@@ -1845,6 +1848,10 @@
   {
    "src": "bin/forkdeep.bin",
    "dst": "disk_src/testbin/forkdeep"
+  },
+  {
+   "src": "bin/marena.bin",
+   "dst": "disk_src/testbin/marena"
   },
   {
    "src": "bin/forkpair.bin",

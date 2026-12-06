@@ -13,9 +13,17 @@
  * p_pid == p_jobid, and pendjob/pprint spun forever after any pipeline
  * (issue #4).  Every forking port had the same landmine under it.
  *
- * BSD semantics kept deliberately: when the break cannot grow, malloc fails
- * with ENOMEM rather than escaping to kernel memory.  The ceiling is the
- * data bank's free span [end, $FFFE) — ~36 KB for tcsh, ~51 KB for bsh.
+ * WHEN THE BREAK CANNOT GROW, the heap continues in an ARENA: a dedicated MM
+ * block of one bank, taken whole and put on the free list, from which small
+ * requests are then cut as they are from the break.  2.11BSD's malloc returns
+ * NULL there (usr/lib/libc/gen/malloc.c:143, `if ((INT)q == -1)
+ * return(NULL);'), its data space being all the memory a process has; here
+ * the data bank's free span [end, LIM) is what the program's own static data
+ * leaves of 64 KB -- ~36 KB for tcsh, ~23 KB for a program with 34 KB of
+ * data -- and the machine has banks beyond it.  A process takes at most
+ * _MARENAS of them, so one that allocates until it is refused stops.  An
+ * arena is a big block like any other to the kernel: fork copies it with the
+ * image and exit frees it.  It is never given back before then.
  *
  * LARGE requests (>= $F000, or anything over 64 KB) cannot come from the break
  * at all — the break lives inside one bank — so they go to SYS_MALLOC32, which
@@ -40,9 +48,10 @@
  * 6-byte header (far next + total size).  Sizes are rounded even — the
  * PDP-11/2.11BSD word-alignment convention fcc already follows.
  *
- * Pointer comparisons use the 16-bit OFFSET only (via unsigned long -> unsigned):
- * the whole heap lives in one bank, so offsets order it correctly, and this
- * avoids leaning on far-pointer relational codegen. */
+ * The list is ordered by the whole address, bank and offset, compared as
+ * unsigned long.  Two blocks join only where one ends at the other's start,
+ * which blocks in different banks never do: no block reaches its bank's
+ * end. */
 
 struct _mblk {
     struct _mblk *m_next;               /* next FREE block, address-ordered */
@@ -55,6 +64,14 @@ static struct _mblk *_mfreelist;        /* per-process (libc statics live in
 #define _MHDR   ((unsigned)sizeof(struct _mblk))
 #define _MBLOCK 1024U                    /* the break grows in these */
 #define _MOFF(p) ((unsigned)(unsigned long)(p))     /* 16-bit heap offset */
+#define _MADDR(p) ((unsigned long)(p))              /* bank and offset */
+#define _MARENA  0xFF00UL               /* an arena: over the big-block
+                                         * threshold, under a bank */
+/* ponytail: a fixed count.  Each arena is one more bank copied at fork, and
+ * fork's descriptor holds eight banks in all; a per-process limit read from
+ * RLIMIT_DATA is the upgrade if a program needs more than this. */
+#define _MARENAS 2
+static int _mnarena;                    /* arenas this process has taken */
 
 /* Grow the break by `need` bytes and return the old break, or NULL.
  *
@@ -154,8 +171,16 @@ void *malloc(unsigned long size)
             p = (struct _mblk *)_mgrow(rest);
         }
         if (p == (struct _mblk *)0) {
-            errno = ENOMEM;
-            return (void *)0;
+            /* The break is at its end: an arena, if the request fits one
+             * and there is one left to take. */
+            if (_mnarena >= _MARENAS || need > (unsigned)_MARENA ||
+                (p = (struct _mblk *)_malloc_big(_MARENA))
+                    == (struct _mblk *)0) {
+                errno = ENOMEM;
+                return (void *)0;
+            }
+            _mnarena++;
+            rest = (unsigned)_MARENA;
         }
         p->m_size = rest;
         free((void *)((char *)p + _MHDR));
@@ -171,7 +196,9 @@ void free(void *ptr)
         return;
     lp = (unsigned long)ptr;
     if ((unsigned)lp == 0) {
-        /* Offset 0 = a dedicated MM block.  SYS_FREE (#63) takes A.lo = bank,
+        /* Offset 0 = a dedicated MM block (an arena's first block starts
+         * there, but its payload is a header past it, so this is never one
+         * of the heap's).  SYS_FREE (#63) takes A.lo = bank,
          * X = offset; the kernel disposes the whole block and tombstones its
          * row.  It honours the free only from the block's OWNER, so a fork
          * child freeing a block it inherited in place is a no-op -- which is
@@ -183,7 +210,7 @@ void free(void *ptr)
 
     prev = (struct _mblk *)0;
     p = _mfreelist;
-    while (p != (struct _mblk *)0 && _MOFF(p) < _MOFF(b)) {
+    while (p != (struct _mblk *)0 && _MADDR(p) < _MADDR(b)) {
         prev = p;
         p = p->m_next;
     }
@@ -194,11 +221,11 @@ void free(void *ptr)
         _mfreelist = b;
 
     /* coalesce forward, then backward */
-    if (p != (struct _mblk *)0 && _MOFF(b) + b->m_size == _MOFF(p)) {
+    if (p != (struct _mblk *)0 && _MADDR(b) + b->m_size == _MADDR(p)) {
         b->m_size += p->m_size;
         b->m_next = p->m_next;
     }
-    if (prev != (struct _mblk *)0 && _MOFF(prev) + prev->m_size == _MOFF(b)) {
+    if (prev != (struct _mblk *)0 && _MADDR(prev) + prev->m_size == _MADDR(b)) {
         prev->m_size += b->m_size;
         prev->m_next = b->m_next;
     }
