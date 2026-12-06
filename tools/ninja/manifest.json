@@ -730,6 +730,9 @@
    "name": "tztest"
   },
   {
+   "name": "forkdeep"
+  },
+  {
    "name": "forkpair"
   },
   {
@@ -1816,6 +1819,10 @@
   {
    "src": "bin/tztest.bin",
    "dst": "disk_src/testbin/tztest"
+  },
+  {
+   "src": "bin/forkdeep.bin",
+   "dst": "disk_src/testbin/forkdeep"
   },
   {
    "src": "bin/forkpair.bin",

@@ -1191,8 +1191,17 @@ _ktp108         JSL     KTTY_LD_FORK
                 ; (sys/kern_fork.c:297-298), below PZERO.  _sleep would
                 ; return at once with a signal pending and this loop would
                 ; spin without ever letting the child run.
+                ;
+                ; AND RELEASING (_sleepUnRel): this parent may itself be a
+                ; snapshot child that has not released ITS parent -- a shell
+                ; in a command substitution that forks again.  It is pinned
+                ; on the group's addresses until it releases, and what it
+                ; waits for here is a child on those same addresses; left
+                ; pinned across this sleep, the wakeup that child's exit
+                ; sends brings it back onto them, it sleeps again for the
+                ; next child down, and nothing below it can ever run.
                 LDA     #WCHAN_VFORK
-                JSR     _sleepUn                    ; blocks; CLIs on wake
+                JSR     _sleepUnRel                 ; blocks; CLIs on wake
                 BRA     @vf_waitLoop
 @vf_done        CLI
                 PLA                                 ; child pid
