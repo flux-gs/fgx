@@ -497,6 +497,7 @@
   "mulconstl": 42,
   "ptrqual": 42,
   "protofnptr": 42,
+  "parenpair": 42,
   "pfvar": 42,
   "pidx_char": 66,
   "pidx_mutidx": 7,

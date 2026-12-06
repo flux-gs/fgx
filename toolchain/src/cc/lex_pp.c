@@ -2589,6 +2589,21 @@ lex_is_postfix_run(int a, int b)
     return lex_is_postfix_run_sel(a, b, NULL);
 }
 
+/* Does the group that opens at `open' and closes at `close' hold a comma of
+ * its own, one not inside a group nested in it? */
+static int
+lex_group_has_comma(int open, int close)
+{
+    int i, depth = 0;
+    for (i = open + 1; i < close; i++) {
+        TokKind k = g_toks[i].kind;
+        if (k == TOK_LPAREN || k == TOK_LBRACKET || k == TOK_LBRACE) depth++;
+        else if (k == TOK_RPAREN || k == TOK_RBRACKET || k == TOK_RBRACE) depth--;
+        else if (k == TOK_COMMA && depth == 0) return 1;
+    }
+    return 0;
+}
+
 static void
 lex_normalize_paren_postfix(void)
 {
@@ -2597,6 +2612,30 @@ lex_normalize_paren_postfix(void)
         if (g_toks[i].kind != TOK_LPAREN) continue;
         int close = lex_match_close(i);
         if (close < 0) continue;
+
+        /* ( ( E ) )   ->   ( E )              K&R A.7.2: "A parenthesized
+         * expression is a primary expression whose type and value are
+         * identical to those of the unadorned expression.  The precedence of
+         * parentheses does not affect whether the expression is an lvalue."
+         * One pair is read everywhere an operand is; a second directly
+         * inside it was not where the operand is assigned to, so
+         * `(((ap)) += n)', which va_arg makes of a parenthesized argument,
+         * stopped at the `+='.  The inner pair is dropped unless it holds a
+         * comma of its own: `f((a, b))' passes one argument. */
+        for (;;) {
+            int in = i + 1, inclose, k;
+            while (in < close && g_toks[in].kind == TOK_SKIP) in++;
+            if (in >= close || g_toks[in].kind != TOK_LPAREN) break;
+            inclose = lex_match_close(in);
+            if (inclose < 0) break;
+            k = inclose + 1;
+            while (k < close && g_toks[k].kind == TOK_SKIP) k++;
+            if (k != close || inclose == in + 1 ||
+                lex_group_has_comma(in, inclose))
+                break;
+            g_toks[in].kind      = TOK_SKIP;
+            g_toks[inclose].kind = TOK_SKIP;
+        }
         int after = close + 1;
         while (after < g_n_toks && g_toks[after].kind == TOK_SKIP) after++;
         if (after >= g_n_toks) continue;
