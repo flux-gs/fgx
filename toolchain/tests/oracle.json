@@ -745,6 +745,7 @@
   "union_kr": 8,
   "uns_long_cast": 42,
   "uresid": 42,
+  "usetjmp": 42,
   "va_args": 42,
   "varargs_lint": 42,
   "variadic_decl": 42,

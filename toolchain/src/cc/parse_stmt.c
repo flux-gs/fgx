@@ -8205,8 +8205,12 @@ build_stmt(void)
             /* setjmp / longjmp builtins at statement level (3b: reuse the
              * expression nodes — emission identical, result discarded). */
             {
-                int sj_set  = (name_len == 6 && memcmp(name_ptr, "setjmp",  6) == 0);
-                int sj_long = (name_len == 7 && memcmp(name_ptr, "longjmp", 7) == 0);
+                int sj_u    = (name_len == 7 && memcmp(name_ptr, "_setjmp",  7) == 0) ||
+                              (name_len == 8 && memcmp(name_ptr, "_longjmp", 8) == 0);
+                int sj_set  = (name_len == 6 && memcmp(name_ptr, "setjmp",  6) == 0) ||
+                              (name_len == 7 && memcmp(name_ptr, "_setjmp", 7) == 0);
+                int sj_long = (name_len == 7 && memcmp(name_ptr, "longjmp", 7) == 0) ||
+                              (name_len == 8 && memcmp(name_ptr, "_longjmp", 8) == 0);
                 if (sj_set || sj_long) {
                     next_tok();                   /* consume '(' */
                     if (g_cur.kind == TOK_IDENT) {
@@ -8229,6 +8233,7 @@ build_stmt(void)
                         expect(TOK_SEMI, "';'");
                         int n = ast_new(N_SETJMP, line, col);
                         g_ast[n].a = env;
+                        g_ast[n].val = (unsigned)sj_u;
                         g_ast[n].type = LT_INT;
                         return n;
                     }
@@ -8238,6 +8243,7 @@ build_stmt(void)
                     expect(TOK_SEMI, "';'");
                     int n = ast_new(N_LONGJMP, line, col);
                     g_ast[n].a = env; g_ast[n].b = val;
+                    g_ast[n].val = (unsigned)sj_u;
                     g_ast[n].type = LT_INT;
                     return n;              /* call-shaped: don't elide */
                 }

@@ -4475,8 +4475,14 @@ build_primary_ast(void)
         }
 
         if (g_cur.kind == TOK_LPAREN) {
-            int is_setjmp  = (name_len == 6 && memcmp(name_ptr, "setjmp",  6) == 0);
-            int is_longjmp = (name_len == 7 && memcmp(name_ptr, "longjmp", 7) == 0);
+            /* _setjmp / _longjmp are the pair that leaves the signal mask
+             * alone; the node's val says which pair was written. */
+            int is_ujmp    = (name_len == 7 && memcmp(name_ptr, "_setjmp",  7) == 0) ||
+                             (name_len == 8 && memcmp(name_ptr, "_longjmp", 8) == 0);
+            int is_setjmp  = (name_len == 6 && memcmp(name_ptr, "setjmp",  6) == 0) ||
+                             (name_len == 7 && memcmp(name_ptr, "_setjmp", 7) == 0);
+            int is_longjmp = (name_len == 7 && memcmp(name_ptr, "longjmp", 7) == 0) ||
+                             (name_len == 8 && memcmp(name_ptr, "_longjmp", 8) == 0);
             if (is_setjmp || is_longjmp) {
                 next_tok();                       /* consume '(' */
                 if (g_cur.kind == TOK_IDENT) {
@@ -4498,6 +4504,7 @@ build_primary_ast(void)
                     expect(TOK_RPAREN, "')' after setjmp(env)");
                     int n = ast_new(N_SETJMP, line, col);
                     g_ast[n].a = env;
+                    g_ast[n].val = (unsigned)is_ujmp;
                     g_ast[n].type = LT_INT;
                     return n;
                 }
@@ -4506,6 +4513,7 @@ build_primary_ast(void)
                 expect(TOK_RPAREN, "')' after longjmp(env, val)");
                 int n = ast_new(N_LONGJMP, line, col);
                 g_ast[n].a = env; g_ast[n].b = val;
+                g_ast[n].val = (unsigned)is_ujmp;
                 g_ast[n].type = LT_INT;
                 return n;
             }
@@ -8925,7 +8933,7 @@ walk_expr_body(int n)
         int nspill = emit_fpr_spill_live();
         walk_val(g_ast[n].a);          /* env -> A = &jmp_buf offset */
         ir_record_raw(IR_TAX, 0, 0, NULL);
-        emit_libc_call("setjmp");
+        emit_libc_call(g_ast[n].val ? "_setjmp" : "setjmp");
         emit_fpr_restore_live(nspill);
         g_expr_type      = LT_INT;
         g_expr_struct_id = -1;
@@ -8939,7 +8947,7 @@ walk_expr_body(int n)
         walk_val(g_ast[n].b);          /* val -> A */
         ir_emitf("                PLX\n");
         g_s_delta -= 2;
-        emit_libc_call("longjmp");
+        emit_libc_call(g_ast[n].val ? "_longjmp" : "longjmp");
         emit_fpr_restore_live(nspill);
         g_expr_type      = LT_INT;
         g_expr_struct_id = -1;

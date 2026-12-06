@@ -804,8 +804,8 @@ typedef enum {
     N_ARROW_CHAIN,        /* value-base '->' chain: a=base, hops in g_ast_fields */
     N_CALL_STASHED,       /* call through fn-ptr VALUE: a=callee, args=kid span */
     /* primary IDENT arm (3a-E part 2) */
-    N_SETJMP,             /* setjmp(env): a=env */
-    N_LONGJMP,            /* longjmp(env,val): a=env, b=val */
+    N_SETJMP,             /* setjmp(env): a=env; val=1 for _setjmp */
+    N_LONGJMP,            /* longjmp(env,val): a=env, b=val; val=1 for _longjmp */
     N_SYSCALL,            /* __syscall[_db](num,...): val=num, kids=a,x,y[,bank] */
     N_SYSCALL_CELL,       /* __syscall_c()/__syscall_y(): val = 0 carry, 1 Y */
     N_CALL_FPVAR,         /* fp(args), fp a fn-ptr var: load-after-args */

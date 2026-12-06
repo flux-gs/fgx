@@ -302,7 +302,9 @@ its frame is gone by the time `longjmp` fires. `setjmp` returns its result in
 0) and is usable in any expression. `longjmp` reinstalls the saved signal mask
 (`SYS_SIGSETMASK`), restores S, D and DBR, and resumes at the saved PB:PC. The
 mask is BSD's contract (2.11BSD `setjmp(3)`, `examples/2.11BSD/usr/man/man3/setjmp.3`: "Setjmp and
-longjmp save and restore the signal mask"); FGX provides no `_setjmp`/`_longjmp`. The band is
+longjmp save and restore the signal mask, while _setjmp and _longjmp manipulate only the C stack
+and registers"); `_setjmp` and `_longjmp` are builtins on the same terms, `_longjmp` leaving the
+mask as it finds it. The band is
 saved and restored as 4.3BSD-Reno's i386 setjmp saves `ebx`, `esi`, `edi` and `ebp`: the functions a
 `longjmp` unwinds never run the epilogues that would have restored their callers' band words.
 
