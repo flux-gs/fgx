@@ -1,0 +1,35 @@
+FGXFETCH(1)                 General Commands Manual                FGXFETCH(1)
+
+NNAAMMEE
+       fgxfetch - display Apple IIgs hardware and FGX system information
+
+SSYYNNOOPPSSIISS
+       ffggxxffeettcchh [-n | -c] [-p] [-v] [-h]
+
+DDEESSCCRRIIPPTTIIOONN
+       Show a logo beside a summary of the machine: the user and host, the FGX
+       release and kernel build, the CPU and its measured speed, the model,
+       the time since boot, memory in use, the load averages, the login shell,
+       the terminal type, the root disk and the number of mounted filesystems.
+
+       Use -p for plain text with no logo, -n for an uncolored logo, or -c to
+       force color.  Color is otherwise used on a terminal whose type is
+       vt100, fgxpty, ansi, or begins with xterm, screen or tmux, unless
+       NO_COLOR is set.  A terminal narrower than 72 columns gets the plain
+       form.
+
+       Memory, CPU speed and model are the kernel's hw.physmem, hw.usermem,
+       hw.cpuspeed and hw.model, as sysctl(2) reports them; memory in use is
+       total memory less what a process could still be given.
+
+FFIILLEESS
+       /etc/version, /etc/build, /etc/hostname
+
+SSEEEE AALLSSOO
+       uname(1), w(1), df(1)
+
+HHIISSTTOORRYY
+       fgxfetch is Dave Plummer's pdpfetch, written for 2.11BSD on the PDP-11,
+       with the machine it describes changed.
+
+FGX                                                                FGXFETCH(1)

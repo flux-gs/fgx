@@ -52,6 +52,9 @@ source is unproblematic (see the licence notes below), so it is simply shipped.
                                               ported to src/userland/novi; its
                                               author states BSD-2-Clause
                                               (docs/PROVENANCE.md)
+    pdpsrc/bsd/pdpfetch                       pdpfetch, his system summary, at
+                                              commit 7fc5a31, ported to
+                                              src/userland/fgxfetch
     pdpsrc/bsd/top, pdpsrc/bsd/pdp11_unistd.h top(1), Dave Plummer's process
                                               monitor at davepl/pdpsrc commit
                                               f489ca9, ported to src/userland/top

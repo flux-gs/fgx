@@ -495,6 +495,9 @@
    "flags": "-I src/userland/patch"
   },
   {
+   "name": "fgxfetch"
+  },
+  {
    "name": "ftp",
    "tu_list": "src/userland/ftp/tu.list",
    "flags": "-I src/userland/ftp",
@@ -941,6 +944,10 @@
   {
    "src": "bin/mkdir.bin",
    "dst": "disk_src/bin/mkdir"
+  },
+  {
+   "src": "bin/fgxfetch.bin",
+   "dst": "disk_src/bin/fgxfetch"
   },
   {
    "src": "bin/less.bin",
