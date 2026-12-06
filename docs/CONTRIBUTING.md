@@ -203,8 +203,9 @@ tracker.
 
 Maintainers cut releases with `release.sh`; [RELEASING.md](/docs/RELEASING.md) has the
 procedure. Pushing a `vX.Y.Z` tag makes CI build the image and publish
-`fgx-X.Y.Z.fs` as the release's download; every push to `main` publishes
-`fgx-main-<commit>.fs` on the rolling `main-latest` pre-release.
+`fgx-X.Y.Z.fs` as the release's download; a push to `main`, other than the merge of a
+release, publishes `fgx-main-<commit>.fs` on the rolling `main-latest`
+pre-release.
 
 ## Where to read next
 

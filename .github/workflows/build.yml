@@ -4,9 +4,11 @@
 # The emulator tests do not run here: they need an Apple IIgs ROM, which cannot
 # be distributed.
 #
-# It runs on a version tag, on every push to main (which is a merged pull
-# request, since main takes nothing else), and by hand (Actions > build > Run
-# workflow).  Pull requests, from forks or otherwise, never start it.
+# It runs on a version tag, on a push to main (which is a merged pull request,
+# since main takes nothing else), and by hand (Actions > build > Run
+# workflow).  The merge of a release pull request is the one push to main it
+# does not build: the tag that follows builds that tree as the release image.
+# Pull requests, from forks or otherwise, never start it.
 name: build
 on:
   push:
@@ -27,6 +29,13 @@ permissions:
 
 jobs:
   build:
+    # release.sh parks a release on release/vX.Y.Z, and the merge commit of
+    # its pull request names that branch.  The jobs below need this one, so
+    # they are skipped with it.
+    if: >-
+      !(github.ref == 'refs/heads/main' &&
+        startsWith(github.event.head_commit.message, 'Merge pull request') &&
+        contains(github.event.head_commit.message, '/release/v'))
     runs-on: ubuntu-24.04
     steps:
       # Full history, so /etc/version is `git describe' against the v* tags
