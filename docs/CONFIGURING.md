@@ -25,15 +25,17 @@ three.  Edit the line to choose the programs, or put a `#` in front of it.
 ## Logins and passwords
 
 The console (Option-1) is a root shell as soon as the machine has booted.  The
-other consoles (Option-2 and Option-3) and telnet ask for a login.  Two
-accounts can log in, and **both passwords are `fgx`**:
+other consoles (Option-2 and Option-3) and telnet ask for a login.  Three
+accounts can log in, and **every password is `fgx`**:
 
 | Account | What it is |
 |---|---|
 | `root` | the super-user |
 | `fgx` | an ordinary user, in group `wheel`, so it can `su` to root |
+| `fgxz` | the same, with zsh as its shell where `fgx` has tcsh |
 
-Change them with `passwd(1)` -- as root, `passwd root` and `passwd fgx` -- before
+Change them with `passwd(1)` -- as root, `passwd root`, `passwd fgx` and
+`passwd fgxz` -- before
 the machine is on a network you do not control, and before turning on telnet
 logins (see [Network services](#network-services)).
 

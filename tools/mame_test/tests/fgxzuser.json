@@ -1,0 +1,53 @@
+{
+ "name": "fgxzuser",
+ "description": "The fgxz account, fgx's twin with zsh as its shell (uid 101, group staff, member of wheel, password `fgx', home /home/fgxz), logs in on a virtual console: getty, login(1), the password, and zsh as the login shell.  It owns what it writes, login gave it SHELL, and it can su to root with root's password.",
+ "command": "pwd",
+ "raw_inject": [
+  [
+   300,
+   50,
+   2
+  ]
+ ],
+ "post_commands": [
+  "fgxz",
+  "fgx",
+  "id; pwd; echo hi > note; ls -l note",
+  "echo SH=$SHELL V=$VERSION U=$USER",
+  "su root",
+  "fgx",
+  "id"
+ ],
+ "post_gap_frames": 900,
+ "exit_on_prompt": false,
+ "timeout_s": 360,
+ "memory_regions": [
+  {
+   "name": "vc1char",
+   "addr_hex": "030000",
+   "len": 2000,
+   "vcbank": 1
+  }
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ],
+  "klog_region": "vc1char",
+  "klog_contains": [
+   "uid=101(fgxz) gid=10(staff)",
+   "/home/fgxz",
+   "-rw-r--r--  1 fgxz",
+   "SH=/bin/zsh V=zsh v2.3.1 U=fgxz",
+   "uid=0(root)"
+  ],
+  "klog_lacks": [
+   "Login incorrect",
+   "You do not have permission to su root",
+   "Sorry",
+   "BAD SU",
+   "out of memory"
+  ]
+ }
+}

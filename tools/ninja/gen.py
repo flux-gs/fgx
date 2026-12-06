@@ -779,6 +779,8 @@ def write_dev_nodes_list(path="build/dev_nodes.list"):
     out.append("d /home - -")
     out.append("d /home/fgx - -")
     out.append("o /home/fgx 100 10")
+    out.append("d /home/fgxz - -")
+    out.append("o /home/fgxz 101 10")
     out += [f"o /dev/{n} 0 2" for n in ("mem", "kmem")]   # group kmem
     write_if_changed(os.path.join(ROOT, path), "\n".join(out) + "\n")
 
