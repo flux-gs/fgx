@@ -240,6 +240,7 @@ extern char _libc_lstrBufB[];
 #include "calloc.c"
 #include "getopt.c"
 #include "setlocale.c"
+#include "regex.c"
 #include "qsort.c"
 #include "ctime.c"
 #include "strftime.c"

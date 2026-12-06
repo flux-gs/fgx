@@ -153,6 +153,8 @@ char *crypt_salt(char *hash);
  * call overwrites, truncated to _PASSWORD_LEN. */
 #define _PASSWORD_LEN 32
 char *getpass();
+char *re_comp();                /* re_comp(s): 0, or the reason s did not compile */
+int   re_exec();                /* re_exec(s): 1 match, 0 none, -1 bad expression */
 
 /* mktemp(3)/mkstemp(3) -- turn a "...XXXXXX" template into a unique name.
  * mkstemp returns an open fd (O_CREAT|O_EXCL, so the name is claimed
