@@ -4863,6 +4863,14 @@ build_primary_ast(void)
                 int n = ast_new(N_ADDR_FUNC, line, col);
                 g_ast[n].val = (unsigned)fn_idx_rv;
                 g_ast[n].type = LT_FN_PTR;
+                /* The function's own signature rides on its value, as a
+                 * function pointer's rides on its symbol, so the value can
+                 * be called wherever it ends up: K&R A.7.3.2, "A function
+                 * call is a postfix expression, called the function
+                 * designator, followed by parentheses", and A.7.1 has made
+                 * the designator a pointer by then.  `(f)(x)' and `(c ? f :
+                 * g)(x)' are such calls. */
+                g_ast[n].fn_sig = g_funcs[fn_idx_rv].fn_sig_id;
                 return n;
             }
             char buf[64];
