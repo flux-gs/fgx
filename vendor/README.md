@@ -31,6 +31,7 @@ source is unproblematic (see the licence notes below), so it is simply shipped.
     netbsd-0-9/usr.bin/elvis                  elvis (vi)
     netbsd-0-9/sys/isofs, sbin/mount_isofs    the ISO 9660 filesystem, ported to
                                               src/kernel/vfs/isofs_*
+    netbsd-0-9/lib/libc/locale, include/locale.h  setlocale(3) and its header
     4.4BSD-Lite2/sys/isofs/cd9660             cd9660, the same code grown: its
                                               node numbering, name handling and
                                               Rock Ridge support

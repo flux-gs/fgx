@@ -239,6 +239,7 @@ extern char _libc_lstrBufB[];
 #include "uid.c"
 #include "calloc.c"
 #include "getopt.c"
+#include "setlocale.c"
 #include "qsort.c"
 #include "ctime.c"
 #include "strftime.c"
