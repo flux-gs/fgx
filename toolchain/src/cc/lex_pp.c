@@ -190,6 +190,28 @@ adv_ch(void)
     return c;
 }
 
+/* The name a directive introduces -- after #define, #ifdef, #ifndef and
+ * #undef, and each parameter of a function-like macro -- taken whole, as
+ * next_tok takes an identifier.  K&R A.2.1: "the next token is the longest
+ * string of characters that could constitute a token"; A.2.3: "Identifiers
+ * may have any length", and macro names are among the internal identifiers
+ * of which "at least the first 31 characters are significant".  Every
+ * character is significant here. */
+#define PP_NAME_MAX 128
+static int
+pp_scan_name(char *buf)
+{
+    int n = 0;
+    while (peek_ch() >= 0 &&
+           (is_ident_start(peek_ch()) || is_ident_cont(peek_ch()))) {
+        if (n >= PP_NAME_MAX - 1)
+            die(g_line, g_col, "name in a preprocessor directive is too long");
+        buf[n++] = (char)adv_ch();
+    }
+    buf[n] = '\0';
+    return n;
+}
+
 /* lint's VARARGSn: a comment that is exactly `VARARGS' or `VARARGSn' says
  * the next function definition takes a variable number of arguments after its
  * first n (none for a bare VARARGS).  2.11BSD marks its forwarders with it --
@@ -724,12 +746,7 @@ scan_tok(void)
 
         if (strcmp(dir, "define") == 0) {
             while (peek_ch() == ' ' || peek_ch() == '\t') adv_ch();
-            char mn[32]; int ml = 0;
-            while (peek_ch() >= 0 && ml < 31 &&
-                   (is_ident_start(peek_ch()) || is_ident_cont(peek_ch()))) {
-                mn[ml++] = (char)adv_ch();
-            }
-            mn[ml] = '\0';
+            char mn[PP_NAME_MAX]; int ml = pp_scan_name(mn);
             if (ml == 0) die(g_line, g_col, "expected name after #define");
             /* Function-like macro: `name(p1, p2, ...)` with NO whitespace
              * between name and `(` (per C standard — `#define X (1)` is
@@ -763,11 +780,7 @@ scan_tok(void)
                         if (n_params >= PP_MAX_FN_PARAMS)
                             die(g_line, g_col,
                                 "too many params in function-like #define (max 8)");
-                        char pn[32]; int pl = 0;
-                        while (peek_ch() >= 0 && pl < 31 &&
-                               (is_ident_start(peek_ch()) || is_ident_cont(peek_ch()))) {
-                            pn[pl++] = (char)adv_ch();
-                        }
+                        char pn[PP_NAME_MAX]; int pl = pp_scan_name(pn);
                         if (pl == 0)
                             die(g_line, g_col,
                                 "expected parameter name in function-like #define");
@@ -855,12 +868,7 @@ scan_tok(void)
         if (strcmp(dir, "ifdef") == 0 || strcmp(dir, "ifndef") == 0) {
             int is_ifdef = (strcmp(dir, "ifdef") == 0);
             while (peek_ch() == ' ' || peek_ch() == '\t') adv_ch();
-            char mn[32]; int ml = 0;
-            while (peek_ch() >= 0 && ml < 31 &&
-                   (is_ident_start(peek_ch()) || is_ident_cont(peek_ch()))) {
-                mn[ml++] = (char)adv_ch();
-            }
-            mn[ml] = '\0';
+            char mn[PP_NAME_MAX]; int ml = pp_scan_name(mn);
             while (peek_ch() >= 0 && peek_ch() != '\n') adv_ch();
             if (peek_ch() == '\n') adv_ch();
             int defined = (pp_macro_lookup(mn, ml) >= 0);
@@ -940,12 +948,7 @@ scan_tok(void)
 
         if (strcmp(dir, "undef") == 0) {
             while (peek_ch() == ' ' || peek_ch() == '\t') adv_ch();
-            char mn[32]; int ml = 0;
-            while (peek_ch() >= 0 && ml < 31 &&
-                   (is_ident_start(peek_ch()) || is_ident_cont(peek_ch()))) {
-                mn[ml++] = (char)adv_ch();
-            }
-            mn[ml] = '\0';
+            char mn[PP_NAME_MAX]; int ml = pp_scan_name(mn);
             while (peek_ch() >= 0 && peek_ch() != '\n') adv_ch();
             if (peek_ch() == '\n') adv_ch();
             int idx = pp_macro_lookup(mn, ml);

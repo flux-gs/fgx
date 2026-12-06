@@ -420,6 +420,9 @@ field_init_is_null(void)
             zeros++;
         else if (k == TOK_CHAR_KW || k == TOK_INT_KW  || k == TOK_VOID_KW ||
                  k == TOK_LONG_KW || k == TOK_STAR ||
+                 /* inside the parentheses only: the parameter list of a
+                  * function pointer cast, `(int (*)(char *, int))0' */
+                 k == TOK_COMMA ||
                  (k == TOK_IDENT &&
                   (typedefs_lookup(g_cur.id_ptr, g_cur.id_len) >= 0 ||
                    is_type_modifier_ident(g_cur.id_ptr, g_cur.id_len))))
@@ -647,6 +650,22 @@ parse_type_spec_base(void)
          * stashed in TypeSpec.struct_id (overload).  parse_decl /
          * parse_global_decl recognise this and pick up the IDENT
          * directly. */
+        if (td->is_func) {
+            /* A function type's name, `typedef void bindfunc(void);'.  It is
+             * "syntactically equivalent to a type specifier keyword for the
+             * associated type" (K&R A.8.9), and the one use taken of it is
+             * the pointer, `bindfunc *', which is the function pointer of
+             * that signature. */
+            next_tok();
+            if (g_cur.kind != TOK_STAR)
+                die(g_cur.line, g_cur.col,
+                    "a function type's typedef name is supported only as "
+                    "`name *', the pointer to it");
+            next_tok();                     /* the '*' is part of the type */
+            t.base = LT_FN_PTR;
+            t.struct_id = td->fn_sig_id;
+            return t;
+        }
         if (fnptr_based(td->base_type)) {   /* `int (*)()', `int (**)()' */
             t.base = td->base_type;
             t.struct_id = td->fn_sig_id;
@@ -4476,8 +4495,17 @@ parse_struct_brace_init(Global *g, int size_from_init, int line, int col)
                     if (field_init_is_null()) {
                         g->init_values[n]    = 0;
                         g->init_values_hi[n] = 1;     /* NULL */
-                    } else if (skip_field_init_cast(),
-                               g_cur.kind == TOK_IDENT) {
+                    } else {
+                        /* The name may be cast and grouped to any depth:
+                         * `((int (*)())(f))', and that again as the operand
+                         * of the same cast (zsh's IFN(IFN(f))).  A.7.19
+                         * allows an initializer its casts, and the function's
+                         * address is the value whatever pointer type they
+                         * name. */
+                        int grp = peel_ptr_init_prefix();
+                        if (g_cur.kind != TOK_IDENT)
+                            die(g_cur.line, g_cur.col,
+                                "fn-ptr field init: need function name or 0");
                         int fi = funcs_lookup(g_cur.id_ptr,
                                               g_cur.id_len);
                         if (fi < 0) {
@@ -4490,9 +4518,12 @@ parse_struct_brace_init(Global *g, int size_from_init, int line, int col)
                         }
                         g->init_values[n]    = (unsigned)fi;
                         g->init_values_hi[n] = 2;     /* function idx */
-                    } else {
-                        die(g_cur.line, g_cur.col,
-                            "fn-ptr field init: need function name or 0");
+                        while (grp-- > 0) {    /* left AT the last ')' */
+                            next_tok();
+                            if (g_cur.kind != TOK_RPAREN)
+                                die(g_cur.line, g_cur.col,
+                                    "expected ')' closing a grouped function name");
+                        }
                     }
                 } else if (ISPTR(fld->type)) {
                     /* Non-char pointer field (int*, void*, struct*, ...):
@@ -4683,6 +4714,10 @@ static_local_global(const char *nm, int nl, LocalType ty, int n_elems,
 }
 
 static void parse_fnptr_global_init(Global *g);
+static Global *parse_fnptr_global_array(const char *name_ptr, int name_len,
+                                        int fn_sig_id, int arr_len,
+                                        int is_static, int is_extern,
+                                        int static_local);
 
 void
 parse_static_local(TypeSpec t)              /* `static <type>' already consumed */
@@ -4702,13 +4737,18 @@ parse_static_local(TypeSpec t)              /* `static <type>' already consumed 
         int fp_nl, fp_sig;
         int fp_line = g_cur.line, fp_col = g_cur.col;
         if (parse_fn_ptr_declarator(t, &fp_nm, &fp_nl, &fp_sig, NULL)) {
-            if (g_fnptr_decl_arr != 0)
-                die(fp_line, fp_col,
-                    "static-local array of function pointers not supported");
-            Global *g = static_local_global(fp_nm, fp_nl, LT_FN_PTR, 1,
-                                            fp_line, fp_col);
-            g->fn_sig_id = fp_sig;
-            parse_fnptr_global_init(g);
+            Global *g;
+            if (g_fnptr_decl_arr != 0) {
+                /* ...and an array of them, `static int (*func[])() = {..};',
+                 * is the file-scope array under the same alias. */
+                g = parse_fnptr_global_array(fp_nm, fp_nl, fp_sig,
+                                             g_fnptr_decl_arr, 0, 0, 1);
+            } else {
+                g = static_local_global(fp_nm, fp_nl, LT_FN_PTR, 1,
+                                        fp_line, fp_col);
+                g->fn_sig_id = fp_sig;
+                parse_fnptr_global_init(g);
+            }
             StaticAlias *a = &g_static_aliases[g_n_static_aliases++];
             a->name = lex_intern_ident(fp_nm, fp_nl);
             a->global_idx = (int)(g - g_globals);
@@ -5769,7 +5809,9 @@ peek_mixed_lvalue_store(void)
                                     : NULL;
         LocalType bt   = blc ? blc->type      : (bgv ? bgv->type      : LT_INT);
         int       bsid = blc ? blc->struct_id : (bgv ? bgv->struct_id : -1);
-        if (is_ptr_array(bt) && bsid >= 0)
+        /* ...or the base is a POINTER to struct pointers, `pp[k]->m = x'
+         * with `struct s **pp': E1[E2] is *((E1)+(E2)) for either E1. */
+        if ((is_ptr_array(bt) || (ISPTR(bt) && ISPTR(DECREF(bt)))) && bsid >= 0)
             index_then_arrow = 1;
     }
     /* (h) a member chain of TWO HOPS OR MORE landing on a POINTER member,
@@ -8442,6 +8484,11 @@ build_stmt(void)
      * discard its value in A — side effects (the inner assignment) are
      * already emitted by the expression layer. */
     if (g_cur.kind == TOK_LPAREN) {
+        /* A comma at the statement's own level makes it a comma expression
+         * (K&R A.7.18), whatever its first operand: `(*argv)--, argv--;'.
+         * The arms below take one parenthesized operand and then a `;'. */
+        if (stmt_has_top_comma())
+            return build_comma_expr_stmt(g_cur.line, g_cur.col);
         /* G21: parenthesized-lvalue assignment, e.g. stevie's
          *   `P(P_SS) = expr;`  where  #define P(n) (params[n].value)
          * expands to `(params[P_SS].value) = expr;`.  A '('-led statement
@@ -9890,9 +9937,10 @@ parse_fnptr_global_init(Global *g)
  * stored as func indices in init_values[] for emit_globals_section.  Indexing
  * a fn-ptr array yields LT_FN_PTR (emit_array_index_read_global), so call it
  * via `cb_t f = conv[i]; f(x);` — the direct `conv[i](x)` sugar is deferred. */
-static void
+static Global *
 parse_fnptr_global_array(const char *name_ptr, int name_len, int fn_sig_id,
-                         int arr_len, int is_static, int is_extern)
+                         int arr_len, int is_static, int is_extern,
+                         int static_local)
 {
     int funcs[MAX_INIT_VALUES];
     int n_init = 0;
@@ -9940,11 +9988,16 @@ parse_fnptr_global_array(const char *name_ptr, int name_len, int fn_sig_id,
     }
     if (n_init > n_elems)
         die(g_cur.line, g_cur.col, "too many fn-ptr array initializers");
-    Global *g = globals_declare(name_ptr, name_len,
-                                INCREF(LT_FN_PTR, DERIV_ARY), n_elems,
-                                g_cur.line, g_cur.col, is_extern);
+    Global *g = static_local
+        ? static_local_global(name_ptr, name_len,
+                              INCREF(LT_FN_PTR, DERIV_ARY), n_elems,
+                              g_cur.line, g_cur.col)
+        : globals_declare(name_ptr, name_len,
+                          INCREF(LT_FN_PTR, DERIV_ARY), n_elems,
+                          g_cur.line, g_cur.col, is_extern);
     g->fn_sig_id = fn_sig_id;
-    g->is_static = is_static;
+    if (!static_local)
+        g->is_static = is_static;
     if (has_init) {
         g->is_initialised = 1;
         for (int j = 0; j < n_init; j++) {
@@ -9958,6 +10011,7 @@ parse_fnptr_global_array(const char *name_ptr, int name_len, int fn_sig_id,
         }
         g->n_init_values = n_init;
     }
+    return g;
 }
 
 void
@@ -9981,7 +10035,7 @@ parse_global_decl(TypeSpec t)
                                        &fn_sig_id, NULL)) {
             if (g_fnptr_decl_arr != 0) {   /* B-7: array of fn-ptrs (conv_vec) */
                 parse_fnptr_global_array(fn_name_ptr, fn_name_len, fn_sig_id,
-                                         g_fnptr_decl_arr, t.is_static, t.is_extern);
+                                         g_fnptr_decl_arr, t.is_static, t.is_extern, 0);
             } else {
                 Global *g = globals_declare(fn_name_ptr, fn_name_len,
                                             LT_FN_PTR, 1, g_cur.line, g_cur.col,
@@ -10037,7 +10091,7 @@ parse_global_decl(TypeSpec t)
                 return;
             }
             parse_fnptr_global_array(name_ptr, name_len, t.struct_id, arr_len,
-                                     t.is_static, t.is_extern);
+                                     t.is_static, t.is_extern, 0);
             expect(TOK_SEMI, "';' after fn-ptr array global decl");
             return;
         }
@@ -10070,7 +10124,7 @@ parse_global_decl(TypeSpec t)
                 if (g_fnptr_decl_arr != 0) {
                     parse_fnptr_global_array(fp_name_ptr, fp_name_len, fp_sig_id,
                                              g_fnptr_decl_arr, t.is_static,
-                                             t.is_extern);
+                                             t.is_extern, 0);
                 } else {
                     Global *fg = globals_declare(fp_name_ptr, fp_name_len,
                                                  LT_FN_PTR, 1, g_cur.line,
@@ -10672,6 +10726,7 @@ parse_typedef_def(void)
             td->base_type = fnptr_ptr_type(td_pp);
             td->struct_id = -1;
             td->fn_sig_id = td_sig_id;
+            td->is_func   = 0;
             td->n_elems   = 1;
             td->is_unsigned = 0;   /* a function pointer has no signedness */
             return;
@@ -10685,8 +10740,27 @@ parse_typedef_def(void)
     Typedef *td = &g_typedefs[g_n_typedefs++];
     int nl = g_cur.id_len < MAX_IDENT - 1 ? g_cur.id_len : MAX_IDENT - 1;
     td->name = lex_intern_ident(g_cur.id_ptr, nl);
+    td->is_func = 0;
+    /* `typedef T name(params);' -- the name is a FUNCTION type.  K&R A.8.9:
+     * "A typedef declaration attributes a type to each name among its
+     * declarators in the usual way (see Par.A.8.6)", and A.8.6.3 is one of
+     * those ways.  The type is kept as its signature; parse_type_spec_base
+     * gives `name *' the pointer to it. */
+    if (g_toks[g_tok_idx].kind == TOK_LPAREN) {
+        next_tok();                         /* past the name, at '(' */
+        td->base_type = LT_FN_PTR;
+        td->struct_id = -1;
+        td->fn_sig_id = parse_fnptr_sig(t, is_ptr);
+        td->is_func   = 1;
+        td->n_elems   = 1;
+        td->is_unsigned = 0;
+        expect(TOK_SEMI, "';' after typedef of a function type");
+        return;
+    }
     td->struct_id = t.struct_id;
-    td->fn_sig_id = -1;
+    /* A typedef of a function-pointer typedef, `typedef F G;', is the same
+     * pointer type: the signature rides in the type specifier's struct_id. */
+    td->fn_sig_id = fnptr_based(t.base) ? t.struct_id : -1;
     td->n_elems   = 1;
     /* Carried even when the base is a pointer or a struct, where it means
      * nothing: the consumers below ask only about integer bases, and a flag

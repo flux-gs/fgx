@@ -419,6 +419,9 @@ typedef struct {
     LocalType  base_type;
     int        struct_id;
     int        fn_sig_id;     /* -1 unless base_type is LT_FN_PTR (M18) */
+    int        is_func;       /* names a FUNCTION type, `typedef T f(params)':
+                               * fn_sig_id is its signature, and the name is
+                               * usable only behind a `*' */
     int        n_elems;
     int        is_unsigned;   /* apple/fgx#399.  base_type is a TWORD and a
                                * TWORD has no room for signedness, so without

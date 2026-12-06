@@ -5481,7 +5481,15 @@ arrow_run_value(LexPeek *pk_base, Local *lc, Global *gv, int cur_sid,
     g_ast[lvh].c = -1;
     g_ast[lvh].sym_lc = lc; g_ast[lvh].sym_gv = gv;
     build_lvalue_suffixes(lvh, lc ? lc->type : gv->type, cur_sid);
-    return lv_chain_value(lvh, line, col);
+    int n = lv_chain_value(lvh, line, col);
+    /* A function-pointer leaf followed by its arguments is a call through
+     * it, `v->pm->gets.fn(v)'.  K&R A.7.3.2: "The postfix expression ... must
+     * be of type ``pointer to function returning T,'' for some type T", and
+     * a member reached by any run of `->' and `.' is such an expression. */
+    if (g_cur.kind == TOK_LPAREN && g_ast[n].type == LT_FN_PTR &&
+        g_ast[n].fn_sig >= 0)
+        return build_postfix_value_chain(n);
+    return n;
 }
 
 /* ptr->field... — g_cur is the '->'. */
