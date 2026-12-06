@@ -819,10 +819,20 @@ SIGHND_CATCH_OFF        EQU     320         ; per-task 32-bit CATCH masks,
                                             ; default action.  BSD's p_sigcatch.
                                             ; This is what makes all 31 signals
                                             ; catchable rather than five.
-SIGHND_BLK_SIZE         EQU     448         ; total block (heap Kmalloc).
-                                            ; = CATCH_OFF + 64.  Highest byte
+SIGHND_INTR_OFF         EQU     448         ; per-task 32-bit INTERRUPT masks,
+                                            ; (pid-1)*4, bit (s-1).  A set bit
+                                            ; means signal s's handler was
+                                            ; installed to interrupt a system
+                                            ; call rather than have it
+                                            ; restarted: BSD's u_sigintr
+                                            ; (2.11BSD sys/kern_sig2.c
+                                            ; setsigvec, kern_synch.c tsleep).
+                                            ; Fourth of the contiguous tables
+                                            ; fork inherits in one loop.
+SIGHND_BLK_SIZE         EQU     576         ; total block (heap Kmalloc).
+                                            ; = INTR_OFF + 128.  Highest byte
                                             ; any access reaches is
-                                            ; CATCH_OFF + (NPROC-1)*4 + 3.
+                                            ; INTR_OFF + (NPROC-1)*4 + 3.
                                             ; Was 288 with the five tables.
 ;
 ; THESE TWO TABLES WERE SIZED FOR 8 TASKS WHILE NPROC WAS 10, and the damage was

@@ -20,9 +20,9 @@ struct sigvec {
     int     sv_flags;            /* SV_* behavior flags */
 };
 #define SV_ONSTACK   0x0001      /* take signal on signal stack */
-#define SV_INTERRUPT 0x0002      /* do not restart syscalls */
-#define SV_BSDSIG    0x0004      /* BSD signal semantics */
-#define SV_RESETHAND 0x0008      /* reset handler to SIG_DFL on delivery */
+#define SV_INTERRUPT 0x0002      /* do not restart system on signal return */
+/* These two are 2.11BSD's whole set (include/signal.h).  SV_BSDSIG is
+ * HP-UX's, and a port that finds it takes the system for one. */
 
 /* Minimal machine context handed to a handler — FGX does not populate it. */
 struct sigcontext {

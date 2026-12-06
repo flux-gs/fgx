@@ -829,6 +829,9 @@
    "name": "marena"
   },
   {
+   "name": "sigintr"
+  },
+  {
    "name": "forkpair"
   },
   {
@@ -1931,6 +1934,10 @@
   {
    "src": "bin/marena.bin",
    "dst": "disk_src/testbin/marena"
+  },
+  {
+   "src": "bin/sigintr.bin",
+   "dst": "disk_src/testbin/sigintr"
   },
   {
    "src": "bin/forkpair.bin",

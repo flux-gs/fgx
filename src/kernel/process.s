@@ -866,7 +866,7 @@ _vf_common
                 ASL     _vf_sigChd
                 LDA     #SIGHND_MASK_OFF
                 STA     _vf_sigBase
-                LDX     #3
+                LDX     #4                          ; ...and the INTERRUPT mask
 @vf_sigML       LDA     _vf_sigBase
                 CLC
                 ADC     _vf_sigPar
