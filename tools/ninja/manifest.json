@@ -416,6 +416,13 @@
    "name": "ldd"
   },
   {
+   "name": "less",
+   "main": "vendor/2.11BSD/usr/local/less/main.c",
+   "tu_list": "src/userland/less/tu.list",
+   "flags": "-I vendor/2.11BSD/usr/local/less -DTERMIO=0 -DSIGSETMASK=1 -Doff_t=long -DVOID=1 -DREGCMP=0 -DRECOMP=1 -DSHELL_ESCAPE=1 -DEDITOR=1 -DEDIT_PGM=\\\"vi\\\" -DHELPFILE=\\\"/usr/share/misc/less.help\\\" -DLOGFILE=1 -DONLY_RETURN=0 -DGLOB=1 -DXENIX=0",
+   "libs": "termlib"
+  },
+  {
    "name": "eject"
   },
   {
@@ -934,6 +941,14 @@
   {
    "src": "bin/mkdir.bin",
    "dst": "disk_src/bin/mkdir"
+  },
+  {
+   "src": "bin/less.bin",
+   "dst": "disk_src/bin/less"
+  },
+  {
+   "src": "vendor/2.11BSD/usr/local/less/less.help",
+   "dst": "disk_src/usr/share/misc/less.help"
   },
   {
    "src": "bin/more.bin",

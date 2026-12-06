@@ -20,6 +20,8 @@ source is unproblematic (see the licence notes below), so it is simply shipped.
     2.11BSD/usr/man                           upstream man pages (sources and
                                               cat pages) for ported tools
     2.11BSD/patches                           individual 2.11BSD patches ported from
+    2.11BSD/usr/local/less, local/man/cat1    less(1), version 61, built from here
+                                              but for two files, and its page
     2.11BSD/README                            upstream's own README
     4.3BSD-Reno/{kern,sys,ufs}                the VFS port SOURCE
     FreeBSD-2.2.8/{sbin/adjkerntz,sys}        adjkerntz(8) and the kernel time

@@ -1,0 +1,18 @@
+# less(1) translation units: 2.11BSD's /usr/local/less, version 61, built
+# from vendor/ with main.c the entry (manifest "main").  The order is its
+# makefile's SRC1 and SRC2.  screen.c, command.c and line.c are FGX copies,
+# each with one change that its header describes.
+vendor/2.11BSD/usr/local/less/option.c
+vendor/2.11BSD/usr/local/less/prim.c
+vendor/2.11BSD/usr/local/less/ch.c
+vendor/2.11BSD/usr/local/less/position.c
+vendor/2.11BSD/usr/local/less/input.c
+vendor/2.11BSD/usr/local/less/output.c
+src/userland/less/screen.c
+vendor/2.11BSD/usr/local/less/prompt.c
+src/userland/less/line.c
+vendor/2.11BSD/usr/local/less/signal.c
+vendor/2.11BSD/usr/local/less/help.c
+vendor/2.11BSD/usr/local/less/ttyin.c
+src/userland/less/command.c
+vendor/2.11BSD/usr/local/less/version.c

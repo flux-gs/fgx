@@ -244,6 +244,7 @@ disk_src/etc/version
 # The zone files and /etc/localtime: tools/ninja/tz.sh zones compiles them.
 disk_src/etc/localtime
 disk_src/usr/share/zoneinfo/
+disk_src/usr/share/misc/
 # Per-machine resolver override (search domain / nameserver).  Tracked template
 # is dhclient.conf.sample; the real file is local so a personal search domain
 # persists on this build's fgxroot.fs without landing in anyone else's download.
