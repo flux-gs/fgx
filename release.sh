@@ -195,6 +195,13 @@ git push -u origin "$REL_BRANCH"
 # section), so awk'ing the working-tree CHANGELOG.md here yields an empty body.
 CL_SECTION="$(git show "$REL_BRANCH:CHANGELOG.md" | awk -v v="${VERSION#v}" '
   $0 ~ "^## \\[" v "\\]" {f=1; next}  /^## \[/ {f=0}  f')"
+# GitHub refuses a description over 65536 characters.  A section that would
+# not fit is given as its entry subjects.
+if [ "${#CL_SECTION}" -gt 50000 ]; then
+  CL_SECTION="$(printf '%s\n' "$CL_SECTION" | grep -E '^(- |### )')
+
+Entry subjects only: the full text of each entry is in CHANGELOG.md on this branch."
+fi
 LANDS="$(git log --oneline --no-decorate "origin/main..$REL_BRANCH")"
 PR_DESC="Release **$VERSION** of FGX (kernel + userland + disk).
 
