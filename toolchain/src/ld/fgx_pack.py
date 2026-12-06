@@ -48,7 +48,9 @@ def split_code(path, out_dir, keep="main"):
     another bank is reached the way another file's would be.  Returns the
     file for segment 0 -- the header and the `keep' section -- and one file
     per other section; each carries the header and its own
-    FGX2_RELOC_COUNT, which fgx_ld checks per file."""
+    FGX2_RELOC_COUNT, which fgx_ld checks per file.  With `keep' None the
+    file is not the program's entry: every section is a pack unit and no
+    segment 0 file is written."""
     import fgx_gc
     lines = open(path).read().split("\n")
     parts = fgx_gc.split_sections(lines, path)
@@ -59,7 +61,7 @@ def split_code(path, out_dir, keep="main"):
         die("%s starts with a section, not its header" % path)
     head = [ln for ln in parts[0][1] if ln.split()[:1] != ["FGX2_RELOC_COUNT"]]
     sects = [p for p in parts if p[0] == "sect"]
-    if keep not in [p[1] for p in sects]:
+    if keep is not None and keep not in [p[1] for p in sects]:
         die("%s has no %s section" % (path, keep))
     base = os.path.splitext(os.path.basename(path))[0]
     os.makedirs(out_dir, exist_ok=True)
@@ -71,7 +73,10 @@ def split_code(path, out_dir, keep="main"):
             f.write("\n".join(rows) + "\n                FGX2_RELOC_COUNT %d\n"
                     % fgx_gc.fgx2_rows(rows))
         return p
-    seg0 = write(base + ".s", [ln for p in sects if p[1] == keep for ln in p[2]])
+    seg0 = None
+    if keep is not None:
+        seg0 = write(base + ".s",
+                     [ln for p in sects if p[1] == keep for ln in p[2]])
     rest = [write("%s.%d.s" % (base, i), p[2])
             for i, p in enumerate(s for s in sects if s[1] != keep)]
     return seg0, rest

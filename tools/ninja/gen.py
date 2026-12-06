@@ -499,6 +499,8 @@ def parse_tools():
     across TUs, coalesced by gen_commons), pack (the linker packs every TU but
     the entry into code segments itself), split (one entry TU too big for a
     bank: compiled with --sections and its functions packed one by one),
+    split_tus (tu.list files of a pack tool that are each too big for a bank,
+    packed the same way),
     stack_pad (bytes), gen + gen_script
     (headers the script writes, given their directory, before any compile;
     gen_deps are what it reads)."""
@@ -514,6 +516,7 @@ def parse_tools():
             static=t.get("static", False),
             main=t.get("main", ""), commons=t.get("commons", False),
             pack=t.get("pack", False), split=t.get("split", False),
+            split_tus=t.get("split_tus", []),
             stack_pad=t.get("stack_pad", 0),
             gen=t.get("gen", []), gen_script=t.get("gen_script", ""),
             gen_deps=t.get("gen_deps", []))
@@ -549,13 +552,20 @@ def direct_link_edges(lines, name, kind, src, tus, rec):
     lines.append(f"build {sigs}: progsigs {src} {' '.join(tus)} | $fcc build/libc.sigs{gen}\n"
                  f"  flags ={flags}")
     comms = []
+    split_tus = set(rec["split_tus"])
+    if split_tus - set(tu_stems):
+        raise SystemExit(f"{name}: split_tus names files not in the tu.list: "
+                         f"{sorted(split_tus - set(tu_stems))}")
+    if split_tus and not rec["pack"]:
+        raise SystemExit(f"{name}: split_tus is for a pack tool")
     for s_, stem in [(src, name)] + list(zip(tus, tu_stems)):
         comm = f"{b}/{stem}.comm" if rec["commons"] else ""
         comms += [comm] if comm else []
+        tflags = flags + (" --sections" if stem in split_tus else "")
         lines.append(
             f"build {b}/{stem}.s | {b}/{stem}.data.s{' ' + comm if comm else ''}: "
             f"fcc_c {s_} | $fcc {sigs}{sccdep}{gen}\n"
-            f"  data = {b}/{stem}.data.s\n  flags ={flags}\n  softscc = {softscc}\n"
+            f"  data = {b}/{stem}.data.s\n  flags ={tflags}\n  softscc = {softscc}\n"
             f"  sigs = {sigs}" + (f"\n  commons = --commons {comm}" if comm else ""))
     seg3 = set(rec.get("seg3_tus", []))
     seg4 = set(rec.get("seg4_tus", []))
@@ -572,7 +582,11 @@ def direct_link_edges(lines, name, kind, src, tus, rec):
         # fgx_pack fills segment 0's room after the entry TU, then further
         # code segments, so no hand-kept segment lists go stale.
         code0 = [f"{b}/{name}.s"]
-        codesegs = " --pack " + ",".join(f"{b}/{t}.s" for t in tu_stems)
+        codesegs = " --pack " + ",".join(f"{b}/{t}.s" for t in tu_stems
+                                         if t not in split_tus)
+        if split_tus:
+            codesegs += " --pack-split " + ",".join(
+                f"{b}/{t}.s" for t in tu_stems if t in split_tus)
     else:
         code0 = [f"{b}/{name}.s"] + [f"{b}/{t}.s" for t in tu_stems if t not in seg3 | seg4]
         codesegs = "".join(
