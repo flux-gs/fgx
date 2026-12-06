@@ -100,21 +100,14 @@ main_stkok        TCS
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _derefparen_L1
+                BNE     _derefparen_L0
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _derefparen_L1
-                LDA     #1
-                BRA     _derefparen_L2
-_derefparen_L1
-                LDA     #0
-_derefparen_L2
-                CMP     #0
-                BEQ     _derefparen_L0
+                BNE     _derefparen_L0
                 LDA     _fcc_img0
                 CLC
                 ADC     #2
@@ -143,13 +136,13 @@ _derefparen_L0
                 JSR     _fcc_ne16
                 STA     _fcc_img1
                 CMP     #1
-                BNE     _derefparen_L3
+                BNE     _derefparen_L1
                 LDA     #0
                 TAX
                 LDA:    buf,X
                 AND     #$00FF
                 CMP     #121
-                BNE     _derefparen_L3
+                BNE     _derefparen_L1
                 LDY     #2
                 LDA     [_fcc_img2],Y
                 PHA
@@ -172,26 +165,19 @@ _derefparen_L0
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _derefparen_L4
+                BNE     _derefparen_L1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _derefparen_L4
-                LDA     #1
-                BRA     _derefparen_L5
-_derefparen_L4
-                LDA     #0
-_derefparen_L5
-                CMP     #0
-                BEQ     _derefparen_L3
+                BNE     _derefparen_L1
                 LDA     _fcc_img0
                 CLC
                 ADC     #4
                 STA     _fcc_img0
-_derefparen_L3
+_derefparen_L1
                 LDY     #2
                 LDA     [_fcc_img2],Y
                 PHA
@@ -215,18 +201,18 @@ _derefparen_L3
                 JSR     _fcc_ne16
                 STA     _fcc_img1
                 CMP     #0
-                BNE     _derefparen_L6
+                BNE     _derefparen_L2
                 LDA     #0
                 TAX
                 LDA:    buf,X
                 AND     #$00FF
                 CMP     #10
-                BNE     _derefparen_L6
+                BNE     _derefparen_L2
                 LDA     _fcc_img0
                 CLC
                 ADC     #8
                 STA     _fcc_img0
-_derefparen_L6
+_derefparen_L2
                 LDA     _fcc_img2
                 PHA
                 SEP     #$20
@@ -281,32 +267,25 @@ _derefparen_L6
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _derefparen_L8
+                BNE     _derefparen_L3
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _derefparen_L8
-                LDA     #1
-                BRA     _derefparen_L9
-_derefparen_L8
-                LDA     #0
-_derefparen_L9
-                CMP     #0
-                BEQ     _derefparen_L7
+                BNE     _derefparen_L3
                 LDA     #0
                 TAX
                 LDA:    buf2,X
                 AND     #$00FF
                 CMP     #122
-                BNE     _derefparen_L7
+                BNE     _derefparen_L3
                 LDA     _fcc_img0
                 CLC
                 ADC     #16
                 STA     _fcc_img0
-_derefparen_L7
+_derefparen_L3
                 LDY     #2
                 LDA     [_fcc_img2],Y
                 STA     _fcc_tmp_b
@@ -328,7 +307,7 @@ _derefparen_L7
                 LDA:    buf2,X
                 AND     #$00FF
                 CMP     #119
-                BNE     _derefparen_L10
+                BNE     _derefparen_L4
                 LDY     #2
                 LDA     [_fcc_img2],Y
                 PHA
@@ -351,35 +330,28 @@ _derefparen_L7
                 MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _derefparen_L11
+                BNE     _derefparen_L4
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _derefparen_L11
-                LDA     #1
-                BRA     _derefparen_L12
-_derefparen_L11
-                LDA     #0
-_derefparen_L12
-                CMP     #0
-                BEQ     _derefparen_L10
+                BNE     _derefparen_L4
                 LDA     _fcc_img0
                 CLC
                 ADC     #12
                 STA     _fcc_img0
-_derefparen_L10
+_derefparen_L4
                 LDA     _fcc_img0
                 TAX
                 CMP     #42
-                BNE     _derefparen_L13
+                BNE     _derefparen_L5
                 LDA     #42
-                BRA     _derefparen_L14
-_derefparen_L13
+                BRA     _derefparen_L6
+_derefparen_L5
                 LDA     _fcc_img0
-_derefparen_L14
+_derefparen_L6
                 TAY
                 TSC
                 CLC

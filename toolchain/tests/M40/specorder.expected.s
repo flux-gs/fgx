@@ -44,9 +44,11 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _specorder_L0
+                CMP     _fcc_long_b_lo
+                BNE     _specorder_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _specorder_L0
                 LDA     _fcc_img0
                 TAX
                 CLC
@@ -71,9 +73,12 @@ _specorder_L1
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_gtu
-                CMP     #0
-                BEQ     _specorder_L2
+                STA     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_lo
+                CMP     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_hi
+                SBC     _fcc_long_hi
+                BCS     _specorder_L2
                 LDA     _fcc_img0
                 CLC
                 ADC     #10
@@ -86,9 +91,11 @@ _specorder_L2
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _specorder_L3
+                CMP     _fcc_long_b_lo
+                BNE     _specorder_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _specorder_L3
                 LDA     _fcc_img0
                 CLC
                 ADC     #5
@@ -120,9 +127,11 @@ _specorder_L3
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _specorder_L4
+                CMP     _fcc_long_b_lo
+                BNE     _specorder_L4
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _specorder_L4
                 LDA     _fcc_img0
                 TAX
                 CLC

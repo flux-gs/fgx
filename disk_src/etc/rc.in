@@ -50,8 +50,9 @@ else
 	date >/dev/console 2>&1
 fi
 
-# the kernel mounts the root read-only
-/sbin/mount -u -w /
+# the kernel mounts the root read-only.  noaccesstime: reading a file does
+# not dirty its inode, so update(8)'s sync writes only what was changed
+/sbin/mount -u -o rw,noaccesstime /
 
 # the IIgs clock keeps local time; see adjkerntz(8)
 /sbin/adjkerntz -i
@@ -69,11 +70,11 @@ cat /etc/motd >/dev/console 2>&1
 # color -bd blue
 # font vga
 
-# the rest of /etc/modload.conf; rc.local loads the optional ones.  The network
-# modules after net: UDP is theirs, and dhclient's socket below is one.
+# the rest of /etc/modload.conf; rc.local loads the optional ones.  bsdnet is
+# the network: without it the system runs with no sockets.
 UFSPROBE=
 [ -f /lib/modules/ufsprobe ] && UFSPROBE=ufsprobe
-/sbin/modload net bsdnetd bsdnet0 bsdnet1 bsdnet2 bsdnet3 ramdisk pty klog mem fpsim $UFSPROBE >/dev/console 2>&1
+/sbin/modload bsdnet ramdisk pty klog mem fpsim $UFSPROBE >/dev/console 2>&1
 
 # the Control Panel's RAM disk, when there is one
 /sbin/mount_prodos -o write /dev/ram0 /ram5 >/dev/null 2>&1 &&
@@ -82,7 +83,9 @@ UFSPROBE=
 # set hostname and INET, turn on network
 . /etc/netstart
 
-echo 'starting system logger' >/dev/console 2>&1
+# each name goes up before its daemon is started, as 4.3BSD-Reno's rc has it
+echo -n 'standard daemons:' >/dev/console 2>&1
+echo -n ' syslogd' >/dev/console 2>&1
 rm -f /dev/log
 /sbin/syslogd
 # wait for syslogd to replay the boot log before the console shell starts
@@ -91,8 +94,10 @@ do
 	test -f /var/run/syslog.pid && break
 	sleep 1
 done
-
+echo -n ' update' >/dev/console 2>&1
 /sbin/update
+echo -n ' cron' >/dev/console 2>&1
 /sbin/cron
+echo '.' >/dev/console 2>&1
 
 [ -f /etc/rc.local ] && . /etc/rc.local

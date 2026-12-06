@@ -994,6 +994,7 @@ _selBit        DS  4                    ; 32-bit rotating bit (1<<fd)
 _selWanted     DS  2                    ; per-fd requested bits (b0 rd,b1 wr,b2 ex)
 _selReady      DS  2                    ; per-fd readiness bits from _Sel_Classify
 _selTmp        DS  2                    ; bit-in-mask test scratch
+_selAny        DS  4                    ; union of the requested sets
 _selCdIdx      DS  2                    ; chardev idx for the op _Chardev_Poll
                                         ;   dispatches: the dispatcher clobbers A
                                         ;   working out the table offset, so the
@@ -1148,6 +1149,9 @@ _Syscall_Table  DA      _Sys_Stub               ; 0:  unused
                 DA      _Sys_Sendmsg            ; 131: SYS_SENDMSG
                 DA      _Sys_Recvmsg            ; 132: SYS_RECVMSG
                 DA      _thunk_Vhangup          ; 133: SYS_VHANGUP (tty slot 66)
+                DA      _Sys_SyncStep           ; 134: SYS_SYNCSTEP (far slot 84)
+                DA      _thunk_Ru               ; 135: SYS_RUTIME (tty slot 68)
+                DA      _Sys_ExecLoad           ; 136: SYS_EXECLOAD (sched.s)
 
 ;------------------------------------------------------------------------------
 ; _Sys_ScreenCtl (SYS_SCREEN_CTL = 101) - console screen claim.  A = 1 claims
@@ -1343,6 +1347,15 @@ _Sys_Sync       MX      %00
                 ; and a filesystem that will not write is not something the
                 ; caller can act on.  C is left as Fs_SyncAll set it.
 _kfp983         JSL     KFAR_VFS_SYNC           ; slot 36; bank byte patched
+                RTS
+
+;------------------------------------------------------------------------------
+; _Sys_SyncStep (#134) - write one block of what sync() would.  C=1 + A = 1
+; when a block was written, 0 when the UFS mounts are clean.
+;------------------------------------------------------------------------------
+_Sys_SyncStep   MX      %00
+_kfp1023        JSL     KFAR_VFS_SYNCSTEP       ; slot 84; bank byte patched
+                SEC
                 RTS
 
 ;------------------------------------------------------------------------------
@@ -1560,7 +1573,8 @@ _Sel_Expired    MX      %00                     ; C=1 iff _kSystemTicks >= deadl
                 RTS
 ; _Sel_ArmTimo - set the caller's SE_WakeTime for a sleep on WCHAN_SELECT: the
 ; deadline at argblk+16 for a timed select (A=1), else a time that never comes
-; (A=0).  _selPresent is current.  Clobbers Y, _selTmp, _libcTmp2.
+; (A=0).  A deadline clears _kTimerNext (_Timer_WakeExpired).  _selPresent is
+; current.  Clobbers Y, _selTmp, _libcTmp2.
 _Sel_ArmTimo    MX      %00
                 JSR     _Sel_SetPtr
                 LDA     _curTask
@@ -1588,6 +1602,8 @@ _Sel_ArmTimo    MX      %00
                 INY
                 PLA
                 STA     [_schedTblPtr],Y
+                STZ     _kTimerNext             ; the timer walk at this
+                STZ     _kTimerNext+2           ;   sleep's switch counts it
                 LDA     #1
                 RTS
 @sat_never      LDY     _selTmp
@@ -1645,11 +1661,44 @@ _Sel_Scan       MX      %00
                 LDA     #1
                 STA     _selBit
                 STZ     _selBit+2
+                ; _selAny = every descriptor some requested set names.  One
+                ; test against it passes over the rest, as 2.11BSD's selscan
+                ; visits only the set bits (sys/sys_generic.c, `ffs(bits)').
+                STZ     _selAny
+                STZ     _selAny+2
+                LDA     _selPresent
+                LSR
+                BCC     @sscan_aWr
+                LDA     _selRdIn
+                STA     _selAny
+                LDA     _selRdIn+2
+                STA     _selAny+2
+@sscan_aWr      LDA     _selPresent
+                AND     #2
+                BEQ     @sscan_aEx
+                LDA     _selWrIn
+                TSB     _selAny
+                LDA     _selWrIn+2
+                TSB     _selAny+2
+@sscan_aEx      LDA     _selPresent
+                AND     #4
+                BEQ     @sscan_loop
+                LDA     _selExIn
+                TSB     _selAny
+                LDA     _selExIn+2
+                TSB     _selAny+2
 @sscan_loop        LDA     _selFd
                 CMP     _selNfds
                 BCC     @sscan_body
                 BRL     @sscan_done             ; fd >= nfds (long branch out)
-@sscan_body     STZ     _selWanted
+@sscan_body     LDA     _selAny
+                AND     _selBit
+                BNE     @sscan_named
+                LDA     _selAny+2
+                AND     _selBit+2
+                BNE     @sscan_named
+                BRL     @sscan_next             ; in no requested set
+@sscan_named    STZ     _selWanted
                 LDA     _selPresent             ; rd wanted?
                 AND     #1
                 BEQ     @sscan_wr
@@ -4109,14 +4158,22 @@ _Io_CdThenTty   ENT
                 ; `_ioPtc' tells `kc_ttioctl' the controller is asking, which
                 ; is what `ptyioctl's `d_open == ptcopen' test decides.
                 LDA    |_ioCdIdx
-                CMP     _ptyMasterIdx0
-                BEQ     @ct_m0
-                CMP     _ptyMasterIdx1
-                BNE     @ct_mrefuse
-                LDX     #TTY_SIZE*2             ; master of pair 1 -> tty[2]
-                BRA     @ct_mgo
-@ct_m0          LDX     #TTY_SIZE               ; master of pair 0 -> tty[1]
-@ct_mgo         LDA     #TTYIO_PTC
+                BEQ     @ct_mrefuse             ; /dev/null: what an unregistered
+                                                ;   pair's PTYR_MIdx also holds
+                LDX     #{PTY_NPAIR-1}*PTYR_SIZE
+@ct_mfind       CMP     _ptyTable+PTYR_MIdx,X
+                BEQ     @ct_mhit
+                PHA
+                TXA
+                SEC
+                SBC     #PTYR_SIZE
+                TAX
+                PLA
+                BCS     @ct_mfind
+                BRA     @ct_mrefuse
+@ct_mhit        LDA     _ptyTable+PTYR_TtyOff,X ; the pair's slave line
+                TAX
+                LDA     #TTYIO_PTC
                 STA    |_ioPtc
                 JMP     _IoOp_TtyAtX
 @ct_mrefuse     ; _Chardev_TtyOff clobbered A, so the refusal is rebuilt rather
@@ -5913,7 +5970,7 @@ _sp_emitTcb     MX      %00
                 STA     [_libcTmp2],Y
 
                 ; --- the controlling terminal's NAME ---
-                ; SEF_CTTY holds "tty index + 1" in bits 8..10, 0 = none.  The
+                ; SEF_CTTY holds "tty index + 1" in bits 8..11, 0 = none.  The
                 ; name is copied out of _ttyNames at TTYNAME_MAX stride, the
                 ; table and stride FIODGNAME copies from, so the two answer
                 ; alike; a task with no terminal gets a field of NULs.
@@ -5935,7 +5992,7 @@ _sp_emitTcb     MX      %00
                 LDA     [_schedTblPtr],Y
                 AND     #SEF_CTTY_MASK
                 BEQ     @prc_noTty              ; A = 0: the field pads with NULs
-                XBA                             ; bits 8..10 -> A.lo = index+1;
+                XBA                             ; bits 8..11 -> A.lo = index+1;
                                                 ;   A.hi = the masked-out low byte, 0
                 DEC                             ; stored as index+1
                 ASL
@@ -6690,6 +6747,11 @@ _thunk_Stod     MX      %00
                 RTS
 @stod_priv      LDX     _Sys_CallerBank
 _ktp102         JSL     KTTY_TOD_STOD
+                RTS
+
+; rutime(sel): kern_ru.s, in the tty bank.
+_thunk_Ru       MX      %00
+_ktp130         JSL     KTTY_RU_GET
                 RTS
 
 ; vhangup(2), 2.11BSD sys_inode.c:706, opens `if (!suser()) return;'.  The

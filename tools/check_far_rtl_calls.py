@@ -52,7 +52,9 @@ BANK_DIRS = (("far", os.path.join(ROOT, "src", "kernel", "far")),
 # A global label starts in column 0 and is not a comment.  Merlin32 locals begin
 # with '@' or ':' and never reset the enclosing routine, so they are skipped.
 _LABEL = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\b")
-_RTL = re.compile(r"^\s+RTL\b", re.IGNORECASE)
+# `RTL ; PILECALL' is not a return: it is a far CALL made through an address the
+# routine has just pushed, and the routine itself goes on to end in RTS.
+_RTL = re.compile(r"^\s+RTL\b(?!\s*;\s*PILECALL)", re.IGNORECASE)
 _JSR = re.compile(r"^[^;]*?\bJSR\s+([A-Za-z_][A-Za-z0-9_]*)", re.IGNORECASE)
 
 
@@ -156,6 +158,17 @@ def _selftest():
     hits, _ = violations(ok)
     if hits:
         fails.append(f"JSL or a comment was flagged: {hits}")
+
+    # A pushed-address far call is not the routine's return.
+    pile = {"far.s": (
+        "Mover           PHK\n"
+        "                RTL                     ; PILECALL\n"
+        "                RTS\n"
+        "Caller          JSR     Mover\n"
+        "                RTS\n")}
+    hits, _ = violations(pile)
+    if hits:
+        fails.append(f"a PILECALL was taken for a return: {hits}")
 
     if fails:
         for f in fails:

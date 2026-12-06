@@ -1,7 +1,7 @@
 /* FGX libc — limits.h.  ISO C implementation limits for the fcc target:
  * 8-bit char, 16-bit int/short, 32-bit long, and 64-bit long long, the C99
- * extension fcc adopts.  char is SIGNED (fcc sign-extends
- * an 8-bit load into a 16-bit register), so CHAR_MIN/MAX follow SCHAR.
+ * extension fcc adopts.  Plain char is UNSIGNED (fcc zero-extends an 8-bit
+ * load into a 16-bit register), so CHAR_MIN/MAX follow UCHAR.
  */
 #ifndef _LIMITS_H
 #define _LIMITS_H
@@ -11,8 +11,8 @@
 #define SCHAR_MIN  (-128)
 #define SCHAR_MAX  127
 #define UCHAR_MAX  255
-#define CHAR_MIN   SCHAR_MIN
-#define CHAR_MAX   SCHAR_MAX
+#define CHAR_MIN   0
+#define CHAR_MAX   UCHAR_MAX
 
 #define SHRT_MIN   (-32768)
 #define SHRT_MAX   32767

@@ -1409,6 +1409,7 @@ _we012          LDAL _mlHeader+FGXM_OFF_ENTRY
                         SEP #$20
                         MX  %10
                         LDA |_modPreStaged
+                        ORA |_mlHeader+FGXM_OFF_PART   ; nor a part of a module
                         STZ |_modPreStaged      ; read once; never leak it on
                         REP #$30
                         MX  %00

@@ -211,11 +211,13 @@ main_stkok        TCS
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$0000
-                LDX     #34464
-                STX     _fcc_long_b_lo
-                LDX     #1
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_sub
+                SEC
+                SBC     #34464
+                TAX
+                LDA     _fcc_long_hi
+                SBC     #1
+                STA     _fcc_long_hi
+                TXA
                 STA     1,S   ; fccstk d=0 b=1
                 TAY
                 LDA     _fcc_long_hi
@@ -306,11 +308,11 @@ main_stkok        TCS
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$0000
-                LDX     #1
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_sub
+                SEC
+                SBC     #1
+                BCS     _pf_long_L2
+                DEC     _fcc_long_hi
+_pf_long_L2
                 STA     1,S   ; fccstk d=0 b=1
                 TAY
                 LDA     _fcc_long_hi
@@ -474,7 +476,7 @@ main_stkok        TCS
                 PLY
                 CMP     #0
                 BNE     *+5
-                BRL     _pf_long_L2
+                BRL     _pf_long_L3
                 SEP     #$20
                 MX      %10
                 PHB
@@ -506,7 +508,7 @@ main_stkok        TCS
                 PLY
                 CMP     #0
                 BNE     *+5
-                BRL     _pf_long_L2
+                BRL     _pf_long_L3
                 SEP     #$20
                 MX      %10
                 PHB
@@ -538,7 +540,7 @@ main_stkok        TCS
                 PLY
                 CMP     #0
                 BNE     *+5
-                BRL     _pf_long_L2
+                BRL     _pf_long_L3
                 SEP     #$20
                 MX      %10
                 PHB
@@ -569,7 +571,7 @@ main_stkok        TCS
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _pf_long_L2
+                BEQ     _pf_long_L3
                 SEP     #$20
                 MX      %10
                 PHB
@@ -600,7 +602,7 @@ main_stkok        TCS
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _pf_long_L2
+                BEQ     _pf_long_L3
                 SEP     #$20
                 MX      %10
                 PHB
@@ -631,7 +633,7 @@ main_stkok        TCS
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _pf_long_L2
+                BEQ     _pf_long_L3
                 LDA     #42
                 TAY
                 TSC
@@ -642,7 +644,7 @@ main_stkok        TCS
                 STA     _fcc_fb
                 TYA
                 RTL
-_pf_long_L2
+_pf_long_L3
                 LDA     #1
                 TAY
                 TSC

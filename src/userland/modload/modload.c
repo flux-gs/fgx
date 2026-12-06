@@ -34,6 +34,7 @@
 #define ML_ABORT    3
 
 #define CHUNK       512     /* what Mod_Load already read at a time */
+#define FGXM_TEXT   10      /* include/fgxm.s FGXM_OFF_TEXT: text bytes, 2 */
 #define FGXM_HDR    40      /* include/fgxm.s FGXM_HEADER_SZ: v1's 16 plus
                              * name[16], modver[2] and 6 reserved */
 
@@ -66,8 +67,10 @@ int   fd;
 static int load_one(name)
 char *name;
 {
-    int fd, n;
+    int fd, n, loaded;
+    unsigned left;
 
+    loaded = 0;
     strcpy(mlpath, "/lib/modules/");
     strcat(mlpath, name);
 
@@ -77,44 +80,63 @@ char *name;
         return (1);
     }
 
-    /* `begin' claims the SESSION, not a bank: which bank this module goes in
-     * is its ordinal's business and is not known until the header arrives. */
-    (void)__syscall(SYS_MODLOAD, ML_BEGIN, 0, 0);
-    if (__syscall_c() == 0) {
-        printf("modload: %s: busy\n", name);
-        close(fd);
-        return (1);
-    }
+    /* A MODULE FILE IS ONE IMAGE OR SEVERAL, END TO END (tools/modcat.py): a
+     * module too big for one bank is several images, and they are loaded here
+     * in the file's order as one module.  An image is its header and the text
+     * bytes the header counts, so the next header follows the last text
+     * byte.  The first image that fails ends the load. */
+    for (;;) {
+        n = read(fd, mlbuf, FGXM_HDR);
+        if (n == 0 && loaded)
+            break;
+        /* `begin' claims the SESSION, not a bank: which bank this image goes
+         * in is its ordinal's business and is not known until the header
+         * arrives. */
+        (void)__syscall(SYS_MODLOAD, ML_BEGIN, 0, 0);
+        if (__syscall_c() == 0) {
+            printf("modload: %s: busy\n", name);
+            close(fd);
+            return (1);
+        }
 
-    /* THE HEADER GOES OVER AS ITS OWN CHUNK, which the kernel requires: it
-     * cannot place the text until it has read the placement offset out of the
-     * header, and reading 40 bytes here is easier than carving them there. */
-    n = read(fd, mlbuf, FGXM_HDR);
-    if (n != FGXM_HDR)
-        return (mlfail(name, "short header", fd));
-    (void)__syscall(SYS_MODLOAD, ML_DATA,
-                    (unsigned)(unsigned long)mlbuf, n);
-    if (__syscall_c() == 0)
-        return (mlfail(name, "header rejected", fd));
-
-    while ((n = read(fd, mlbuf, CHUNK)) > 0) {
+        /* THE HEADER GOES OVER AS ITS OWN CHUNK, which the kernel requires:
+         * it cannot place the text until it has read the placement offset out
+         * of the header. */
+        if (n != FGXM_HDR)
+            return (mlfail(name, "short header", fd));
+        left = (unsigned)(mlbuf[FGXM_TEXT] & 0377) |
+               (unsigned)(mlbuf[FGXM_TEXT + 1] & 0377) << 8;
         (void)__syscall(SYS_MODLOAD, ML_DATA,
                         (unsigned)(unsigned long)mlbuf, n);
         if (__syscall_c() == 0)
-            return (mlfail(name, "write failed", fd));
+            return (mlfail(name, "header rejected", fd));
+
+        while (left > 0) {
+            n = read(fd, mlbuf, left < CHUNK ? left : CHUNK);
+            if (n <= 0)
+                return (mlfail(name, "short image", fd));
+            (void)__syscall(SYS_MODLOAD, ML_DATA,
+                            (unsigned)(unsigned long)mlbuf, n);
+            if (__syscall_c() == 0)
+                return (mlfail(name, "write failed", fd));
+            left -= n;
+        }
+
+        /* `end' zeroes BSS, walks VTDR and runs mod_init.  The header was
+         * validated, placed and its range claimed back at the header chunk
+         * -- before any of this image's bytes were written -- so what can
+         * still fail here is the image itself and its own mod_init.  ML_END
+         * closes the session on both outcomes, so this failure needs no
+         * abort. */
+        (void)__syscall(SYS_MODLOAD, ML_END, 0, 0);
+        if (__syscall_c() == 0) {
+            printf("modload: %s: init failed\n", name);
+            close(fd);
+            return (1);
+        }
+        loaded = 1;
     }
     close(fd);
-
-    /* `end' zeroes BSS, walks VTDR and runs mod_init.  The header was
-     * validated, placed and its range claimed back at the header chunk --
-     * before any of this module's bytes were written -- so what can still fail
-     * here is the image itself and its own mod_init.  ML_END closes the
-     * session on both outcomes, so this failure needs no abort. */
-    (void)__syscall(SYS_MODLOAD, ML_END, 0, 0);
-    if (__syscall_c() == 0) {
-        printf("modload: %s: init failed\n", name);
-        return (1);
-    }
 
     /* SILENT ON SUCCESS.  The KERNEL announces a module that came up --
      * `module: <name> loaded', src/kernel/modload.s, printed only after

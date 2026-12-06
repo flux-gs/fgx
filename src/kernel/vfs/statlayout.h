@@ -68,14 +68,11 @@
  * nothing ENFORCES one (ufs_access is ufs_enotsup). */
 #define S_IPERM     07777
 
-/* FUNCTIONS AND NOT MACROS, and that was measured.  As macros these expanded
- * at every one of the fifteen call sites in root_stat, and each 32-bit store
- * is three shifts a 16-bit machine performs with runtime helper calls -- the
- * far bank went 306 bytes OVER its 60,480-byte ceiling when the struct grew to
- * 2.11BSD's full 52.  One copy of each, called, fits. */
-void sb_put16();
-void sb_put32();
-#define SBSET16(b, off, v) sb_put16((b) + (off), (int)(v))
-#define SBSET32(b, off, v) sb_put32((b) + (off), (long)(v))
+/* STORES THROUGH A CAST, since the stat image's fields are in this machine's
+ * own byte order: a 16-bit field is one store and a 32-bit one is two.  The
+ * image is a char array because its offsets are the layout, so each store
+ * names its width. */
+#define SBSET16(b, off, v) (*(unsigned short *)((b) + (off)) = (unsigned short)(v))
+#define SBSET32(b, off, v) (*(long *)((b) + (off)) = (long)(v))
 
 #endif

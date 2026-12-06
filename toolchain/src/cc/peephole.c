@@ -1642,6 +1642,23 @@ skip_lands_by(Line *lines, size_t n, size_t sk, size_t at)
     return got == want;
 }
 
+/* 1 iff L is the emitter's note that register `kn' is free from here on
+ * every path (emit_ptr_cmp_branch writes one after a comparison's last read). */
+static int
+fpr_dead_note(const Line *L, unsigned kn)
+{
+    unsigned a, b;
+    return sscanf(L->raw, ";__FPRDEAD %u %u", &a, &b) == 2 && (a == kn || b == kn);
+}
+
+/* 1 iff L opens a comparison of register `kn' (see emit_ptr_cmp_branch). */
+static int
+fpr_cmp_note(const Line *L, unsigned kn)
+{
+    unsigned a, b;
+    return sscanf(L->raw, ";__FPRCMP %u %u", &a, &b) == 2 && (a == kn || b == kn);
+}
+
 static void
 pat_img_fpr_alias(Line *lines, size_t n)
 {
@@ -1651,7 +1668,7 @@ pat_img_fpr_alias(Line *lines, size_t n)
         char k[PH_TOK], s0[PH_TOK], s1[PH_TOK];
         unsigned sn, kn;
         size_t j, e, back, rd[256];
-        int nrd = 0, ok = 1, form;
+        int nrd = 0, ok = 1, form, noted = 0, in_cmp = 0;
         if (a->dead || b->dead || c->dead || d->dead) continue;
         if (a->label[0] || b->label[0] || c->label[0] || d->label[0]) continue;
         if (strcmp(a->mnem, "LDA") || strcmp(b->mnem, "STA") ||
@@ -1674,7 +1691,10 @@ pat_img_fpr_alias(Line *lines, size_t n)
         for (j = i + 4; j < n; j++) {
             Line *L = &lines[j];
             if (L->label[0]) break;
+            if (!L->dead && fpr_dead_note(L, kn)) { noted = 1; break; }
+            if (!L->dead && fpr_cmp_note(L, kn)) in_cmp = 1;
             if (L->dead || !L->mnem[0]) continue;
+            if (in_cmp && L->mnem[0] == 'B' && strcmp(L->mnem, "BIT")) continue;
             if (strcmp(L->mnem, "DO") == 0) {          /* a frame gate: see through */
                 size_t f;
                 for (f = j + 1; f < n && strcmp(lines[f].mnem, "FIN"); f++) {
@@ -1703,11 +1723,11 @@ pat_img_fpr_alias(Line *lines, size_t n)
                 insn_size_ub(L) < 0)
                 break;
         }
-        if (!ok) continue;
+        if (!ok || (in_cmp && !noted)) continue;
         e = j;
         g_dop_helpers_pass = 1;
-        ok = e < n && dead_on_paths(lines, n, e, 4, al_effect_lo) &&
-             dead_on_paths(lines, n, e, 4, al_effect_hi);
+        ok = noted || (e < n && dead_on_paths(lines, n, e, 4, al_effect_lo) &&
+                       dead_on_paths(lines, n, e, 4, al_effect_hi));
         g_dop_helpers_pass = 0;
         if (!ok)
             continue;
@@ -1722,6 +1742,107 @@ pat_img_fpr_alias(Line *lines, size_t n)
         }
         a->dead = b->dead = d->dead = 1;               /* c keeps A = offset */
         i += 3;
+    }
+}
+
+/* --- a global pointer's register copy, read in place -------------------------
+ *
+ * A pointer in a global reaches a comparison through a register too:
+ *
+ *      SEP #$20 / LDA g+2 / STA _fcc_fpr{k}+2 / REP #$20 / LDA g / STA _fcc_fpr{k}
+ *
+ * A reader that takes the register's value, `CMP _fcc_fpr{k}' or `SBC
+ * _fcc_fpr{k}+2', can take the global's instead, and the copy goes, all but
+ * the `LDA g' that leaves the offset in A.  The readers taken are the ones up
+ * to the register's next write or anything that could store to the global: a
+ * line naming it other than to read it, a store through a pointer, a call, a
+ * label or a branch.  A reader that goes THROUGH the register keeps the copy,
+ * the global not being a direct-page pointer.  The register must then be
+ * free, by the emitter's note or on every path. */
+static int
+is_plain_symbol(const char *op)
+{
+    const char *p = op;
+    if (!(isalpha((unsigned char)*p) || *p == '_')) return 0;
+    for (; *p; p++)
+        if (!(isalnum((unsigned char)*p) || *p == '_')) return 0;
+    return strncmp(op, "_fcc_", 5) != 0;
+}
+
+static void
+pat_glob_fpr_alias(Line *lines, size_t n)
+{
+    size_t i;
+    for (i = 0; i + 7 < n; i++) {
+        Line *l = &lines[i];
+        char k[PH_TOK], g0[PH_TOK], g2[PH_TOK + 8];
+        unsigned kn;
+        size_t j, e, back, rd[64];
+        int nrd = 0, ok = 1, form, noted = 0, in_cmp = 0, t;
+        for (t = 0; t < 8; t++)
+            if (l[t].dead || l[t].label[0]) break;
+        if (t < 8) continue;
+        if (strcmp(l[0].mnem, "SEP") || strcmp(l[0].operand, "#$20") ||
+            strcmp(l[1].mnem, "MX")  ||
+            strcmp(l[2].mnem, "LDA") || strcmp(l[3].mnem, "STA") ||
+            strcmp(l[4].mnem, "REP") || strcmp(l[4].operand, "#$20") ||
+            strcmp(l[5].mnem, "MX")  ||
+            strcmp(l[6].mnem, "LDA") || strcmp(l[7].mnem, "STA")) continue;
+        if (!is_plain_symbol(l[6].operand) ||
+            sscanf(l[7].operand, "_fcc_fpr%u", &kn) != 1) continue;
+        snprintf(g0, sizeof g0, "%s", l[6].operand);
+        snprintf(g2, sizeof g2, "%s+2", g0);
+        snprintf(k, sizeof k, "_fcc_fpr%u", kn);
+        snprintf(g_al_lo, sizeof g_al_lo, "%s", k);
+        snprintf(g_al_hi, sizeof g_al_hi, "%s+2", k);
+        if (strcmp(l[2].operand, g2) || strcmp(l[3].operand, g_al_hi) ||
+            strcmp(l[7].operand, g_al_lo)) continue;
+        g_al_k0 = (kn == 0);
+        for (back = i; back > 0 && back + 8 > i; back--)
+            if (lines[back - 1].operand[0] == '*' &&
+                !skip_lands_by(lines, n, back - 1, i)) { ok = 0; break; }
+        if (!ok) continue;
+        for (j = i + 8; j < n; j++) {
+            Line *L = &lines[j];
+            if (L->label[0]) break;
+            if (!L->dead && fpr_dead_note(L, kn)) { noted = 1; break; }
+            if (!L->dead && fpr_cmp_note(L, kn)) in_cmp = 1;
+            if (L->dead || !L->mnem[0]) continue;
+            if (in_cmp && L->mnem[0] == 'B' && strcmp(L->mnem, "BIT")) continue;
+            if (names_reg(L->operand, k, &form)) {
+                if (is_store_mn(L->mnem) && (form == 1 || form == 2)) break;
+                if ((form != 1 && form != 2) || is_rmw(L->mnem) ||
+                    !reads_mem(L->mnem) || strcmp(L->mnem, "PEI") == 0 ||
+                    nrd >= 64) { ok = 0; break; }
+                rd[nrd++] = j;
+                continue;
+            }
+            if (names_reg(L->operand, g0, &form)) {
+                if ((form == 1 || form == 2) && reads_mem(L->mnem) &&
+                    !is_rmw(L->mnem)) continue;
+                break;
+            }
+            if ((is_store_mn(L->mnem) || is_rmw(L->mnem)) &&
+                (strchr(L->operand, '[') || strchr(L->operand, '('))) break;
+            if (is_call(L) || is_control(L->mnem) || insn_size_ub(L) < 0 ||
+                strcmp(L->mnem, "DO") == 0 || strcmp(L->mnem, "ELSE") == 0 ||
+                strcmp(L->mnem, "FIN") == 0 || strcmp(L->mnem, "MVN") == 0 ||
+                strcmp(L->mnem, "MVP") == 0)
+                break;
+        }
+        if (!ok || nrd == 0 || (in_cmp && !noted)) continue;
+        e = j;
+        ok = noted || (e < n && dead_on_paths(lines, n, e, 4, al_effect_lo) &&
+                       dead_on_paths(lines, n, e, 4, al_effect_hi));
+        if (!ok) continue;
+        for (j = 0; j < (size_t)nrd; j++) {
+            Line *L = &lines[rd[j]];
+            names_reg(L->operand, k, &form);
+            set_insn(L, L->mnem, form == 2 ? g2 : g0);
+        }
+        for (t = 0; t < 8; t++)
+            if (t != 6) l[t].dead = 1;                  /* l[6] keeps A = offset */
+        i += 7;
     }
 }
 
@@ -1748,8 +1869,18 @@ peephole_optimize(const char *asm_text)
         }
     }
     have_labels = labels_build(lines, n);
-    if (have_labels)
+    if (have_labels) {
         pat_img_fpr_alias(lines, n);
+        pat_glob_fpr_alias(lines, n);
+    }
+    {
+        size_t i;
+        unsigned a, b;
+        for (i = 0; i < n; i++)
+            if (sscanf(lines[i].raw, ";__FPRDEAD %u %u", &a, &b) == 2 ||
+                sscanf(lines[i].raw, ";__FPRCMP %u %u", &a, &b) == 2)
+                lines[i].dead = 1;
+    }
     pat_bra_to_next(lines, n);
     pat_neg_const(lines, n);
     if (tmpb_block_local(lines, n)) {

@@ -497,6 +497,9 @@ it.
 | 131 | `SYS_SENDMSG` | sendmsg(s, msg, flags): A = msg offset (caller bank), X = s, Y = flags. C=1 + A = bytes sent; C=0 + A = errno. 2.11BSD uipc_syscalls.c; its number is 28. |
 | 132 | `SYS_RECVMSG` | recvmsg(s, msg, flags), as sendmsg; msg_namelen and msg_accrightslen are written back. 2.11BSD's number is 27. |
 | 133 | `SYS_VHANGUP` | vhangup(): revoke the caller's controlling terminal from every open file on it and hang up its process group. Super-user only. C=1 + A = 0; C=0 + A = EPERM. 2.11BSD sys_inode.c; number 76. |
+| 134 | `SYS_SYNCSTEP` | syncstep(): write one block of what sync() would. C=1 + A = 1 when a block was written, 0 when the UFS mounts are clean. FGX's own, for update(8). |
+| 135 | `SYS_RUTIME` | rutime(sel): one of the caller's processor times, in ticks. A = 0 user, 1 system (its own); 2, 3 the children it has reaped; 4, 5 the child it reaped last. C=1 + A = low word, Y = high; C=0 + A = EINVAL. FGX's own, under getrusage(2), wait3(2), times(3). |
+| 136 | `SYS_EXECLOAD` | execload(): the caller's next exec loads its image, then exits with status 0 where the image would have started. C=1 + A = 0. FGX's own, for preload(8). |
 <!-- END GENERATED: syscall-table -->
 
 **Note on `SYS_TICKS`:** it returns the high word in **X** (it predates the

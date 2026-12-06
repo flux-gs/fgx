@@ -1,0 +1,10 @@
+{
+  "name": "ptypairs",
+  "description": "EVERY PTY PAIR CARRIES A SESSION.  ptyshell drives a real /bin/sh over a pair: master write, the line discipline, the shell's read and write, and the EOF a ^D gives.  Pair 1 is one of the kernel's own registrations; 2 and 3 are the ones pty.mod registers at load, whose slave lines are tty[7] and tty[8].  The needles are spelled through a variable so the typed line does not hold them.",
+  "command": "G=GOOD; /testbin/ptyshell 2 && echo P2$G; /testbin/ptyshell 3 && echo P3$G; /testbin/ptyshell 1 && echo P1$G",
+  "timeout_s": 120,
+  "expect": {
+    "screen_contains": ["P2GOOD", "P3GOOD", "P1GOOD"],
+    "screen_lacks": ["PANIC", "BRK"]
+  }
+}

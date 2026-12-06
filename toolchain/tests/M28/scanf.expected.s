@@ -387,8 +387,10 @@ _scanf_L2
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _scanf_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BNE     _scanf_L5
                 LDA     15,S   ; fccstk d=0 b=15
                 CMP     #$FFFB
@@ -1718,29 +1720,9 @@ _scanf_L32
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
                 LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _scanf_L35
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _scanf_L35
-                LDA     #1
-                BRA     _scanf_L36
-_scanf_L35
-                LDA     #0
-_scanf_L36
-                CMP     #0
-                BEQ     _scanf_L34
+                AND     #$00FF
+                ORA     _fcc_img16
+                BNE     _scanf_L34
                 LDA     #17
                 TAY
                 TSC
@@ -1806,29 +1788,9 @@ _scanf_L34
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
                 LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _scanf_L38
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _scanf_L38
-                LDA     #1
-                BRA     _scanf_L39
-_scanf_L38
-                LDA     #0
-_scanf_L39
-                CMP     #0
-                BEQ     _scanf_L37
+                AND     #$00FF
+                ORA     _fcc_img16
+                BNE     _scanf_L35
                 LDA     #18
                 TAY
                 TSC
@@ -1836,7 +1798,7 @@ _scanf_L39
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_scanf_L37
+_scanf_L35
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -1885,11 +1847,11 @@ _scanf_L37
                 STA     9,S   ; fccstk d=0 b=9
                 TAX
                 CMP     #2
-                BNE     _scanf_L41
+                BNE     _scanf_L37
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CMP     #42
-                BNE     _scanf_L41
+                BNE     _scanf_L37
                 LDA     29,S   ; fccstk d=0 b=29
                 STA     _fcc_q3
                 LDA     27,S   ; fccstk d=0 b=27
@@ -1934,8 +1896,8 @@ _scanf_L37
                 LDA     #0
                 BRA     *+5
                 LDA     #1
-                BEQ     _scanf_L40
-_scanf_L41
+                BEQ     _scanf_L36
+_scanf_L37
                 LDA     #19
                 TAY
                 TSC
@@ -1943,11 +1905,11 @@ _scanf_L41
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_scanf_L40
+_scanf_L36
                 LDA     [_fcc_img16]
                 DEC
                 STA     [_fcc_img16]
-                BMI     _scanf_L43
+                BMI     _scanf_L39
                 LDY     #2
                 LDA     [_fcc_img16],Y
                 STA     _fcc_tmp_b
@@ -1961,18 +1923,18 @@ _scanf_L40
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                BRA     _scanf_L44
-_scanf_L43
+                BRA     _scanf_L40
+_scanf_L39
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL _filbuf
                 PLY
                 PLY
-_scanf_L44
+_scanf_L40
                 TAX
                 CMP     #10
-                BEQ     _scanf_L42
+                BEQ     _scanf_L38
                 LDA     #20
                 TAY
                 TSC
@@ -1980,7 +1942,7 @@ _scanf_L44
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_scanf_L42
+_scanf_L38
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -2015,7 +1977,7 @@ _scanf_L42
                 TCS
                 TYA
                 CMP     #$FFFF
-                BEQ     _scanf_L45
+                BEQ     _scanf_L41
                 LDA     #21
                 TAY
                 TSC
@@ -2023,7 +1985,7 @@ _scanf_L42
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_scanf_L45
+_scanf_L41
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16

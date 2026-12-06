@@ -199,9 +199,12 @@ _arrmemberassign_L5
                 STX     _fcc_long_b_lo
                 LDX     #4386
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _arrmemberassign_L7
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _arrmemberassign_L6
+_arrmemberassign_L7
                 LDA     #2
                 TAY
                 TSC
@@ -222,27 +225,8 @@ _arrmemberassign_L6
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #22136
-                BEQ     _arrmemberassign_L7
-                LDA     #3
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
-                RTL
-_arrmemberassign_L7
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
-                TAX
-                CMP     #43690
                 BEQ     _arrmemberassign_L8
-                LDA     #4
+                LDA     #3
                 TAY
                 TSC
                 CLC
@@ -257,12 +241,11 @@ _arrmemberassign_L8
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
                 STA     _fcc_fpr0
-                LDY     #10
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_fpr0]
                 TAX
-                CMP     #48059
+                CMP     #43690
                 BEQ     _arrmemberassign_L9
-                LDA     #5
+                LDA     #4
                 TAY
                 TSC
                 CLC
@@ -273,6 +256,26 @@ _arrmemberassign_L8
                 TYA
                 RTL
 _arrmemberassign_L9
+                LDA     _fcc_img2
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img1
+                STA     _fcc_fpr0
+                LDY     #10
+                LDA     [_fcc_fpr0],Y
+                TAX
+                CMP     #48059
+                BEQ     _arrmemberassign_L10
+                LDA     #5
+                TAY
+                TSC
+                CLC
+                ADC     #main_FRAMESIZE
+                TCS
+                PLA
+                STA     _fcc_fb
+                TYA
+                RTL
+_arrmemberassign_L10
                 PHA
                 SEP     #$20
                 MX      %10
@@ -302,9 +305,12 @@ _arrmemberassign_L9
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrmemberassign_L10
+                CMP     _fcc_long_b_lo
+                BNE     _arrmemberassign_L12
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrmemberassign_L11
+_arrmemberassign_L12
                 LDA     #6
                 TAY
                 TSC
@@ -315,7 +321,7 @@ _arrmemberassign_L9
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrmemberassign_L10
+_arrmemberassign_L11
                 PHA
                 SEP     #$20
                 MX      %10
@@ -345,9 +351,12 @@ _arrmemberassign_L10
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrmemberassign_L11
+                CMP     _fcc_long_b_lo
+                BNE     _arrmemberassign_L14
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrmemberassign_L13
+_arrmemberassign_L14
                 LDA     #7
                 TAY
                 TSC
@@ -358,7 +367,7 @@ _arrmemberassign_L10
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrmemberassign_L11
+_arrmemberassign_L13
                 LDA     #42
                 TAY
                 TSC

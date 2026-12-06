@@ -164,21 +164,14 @@ main_stkok        TCS
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _lvalue_computed_base_L2
+                BNE     _lvalue_computed_base_L0
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _lvalue_computed_base_L2
-                LDA     #1
-                BRA     _lvalue_computed_base_L3
-_lvalue_computed_base_L2
-                LDA     #0
-_lvalue_computed_base_L3
-                CMP     #0
-                BEQ     _lvalue_computed_base_L0
+                BNE     _lvalue_computed_base_L0
                 LDA     _fcc_img3
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img2

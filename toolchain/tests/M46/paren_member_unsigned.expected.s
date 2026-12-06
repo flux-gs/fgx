@@ -608,11 +608,6 @@ a11_stkok        TCS
                 AND     #$00FF
                 LDX     #0
                 STX     _fcc_long_hi
-                LDX     #0
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_add
                 TAY
                 TSC
                 CLC
@@ -827,9 +822,11 @@ main_stkok        TCS
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _paren_member_unsigned_L0
+                CMP     _fcc_long_b_lo
+                BNE     _paren_member_unsigned_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _paren_member_unsigned_L0
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
@@ -868,9 +865,11 @@ _paren_member_unsigned_L0
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _paren_member_unsigned_L1
+                CMP     _fcc_long_b_lo
+                BNE     _paren_member_unsigned_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _paren_member_unsigned_L1
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
@@ -909,9 +908,11 @@ _paren_member_unsigned_L1
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _paren_member_unsigned_L2
+                CMP     _fcc_long_b_lo
+                BNE     _paren_member_unsigned_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _paren_member_unsigned_L2
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
@@ -950,9 +951,11 @@ _paren_member_unsigned_L2
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _paren_member_unsigned_L3
+                CMP     _fcc_long_b_lo
+                BNE     _paren_member_unsigned_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _paren_member_unsigned_L3
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
@@ -976,9 +979,11 @@ _paren_member_unsigned_L3
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _paren_member_unsigned_L4
+                CMP     _fcc_long_b_lo
+                BNE     _paren_member_unsigned_L4
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _paren_member_unsigned_L4
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
@@ -1002,9 +1007,11 @@ _paren_member_unsigned_L4
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _paren_member_unsigned_L5
+                CMP     _fcc_long_b_lo
+                BNE     _paren_member_unsigned_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _paren_member_unsigned_L5
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
@@ -1028,9 +1035,11 @@ _paren_member_unsigned_L5
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _paren_member_unsigned_L6
+                CMP     _fcc_long_b_lo
+                BNE     _paren_member_unsigned_L6
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _paren_member_unsigned_L6
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
@@ -1069,9 +1078,11 @@ _paren_member_unsigned_L6
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _paren_member_unsigned_L7
+                CMP     _fcc_long_b_lo
+                BNE     _paren_member_unsigned_L7
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _paren_member_unsigned_L7
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
@@ -1110,9 +1121,11 @@ _paren_member_unsigned_L7
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _paren_member_unsigned_L8
+                CMP     _fcc_long_b_lo
+                BNE     _paren_member_unsigned_L8
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _paren_member_unsigned_L8
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
@@ -1151,9 +1164,11 @@ _paren_member_unsigned_L8
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _paren_member_unsigned_L9
+                CMP     _fcc_long_b_lo
+                BNE     _paren_member_unsigned_L9
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _paren_member_unsigned_L9
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
@@ -1180,9 +1195,11 @@ _paren_member_unsigned_L9
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _paren_member_unsigned_L10
+                CMP     _fcc_long_b_lo
+                BNE     _paren_member_unsigned_L10
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _paren_member_unsigned_L10
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
@@ -1221,9 +1238,11 @@ _paren_member_unsigned_L10
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _paren_member_unsigned_L11
+                CMP     _fcc_long_b_lo
+                BNE     _paren_member_unsigned_L11
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _paren_member_unsigned_L11
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
@@ -1250,9 +1269,11 @@ _paren_member_unsigned_L11
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _paren_member_unsigned_L12
+                CMP     _fcc_long_b_lo
+                BNE     _paren_member_unsigned_L12
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _paren_member_unsigned_L12
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC

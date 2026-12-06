@@ -90,9 +90,12 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _longfloat_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _longfloat_L0
+_longfloat_L1
                 LDA     #1
                 TAY
                 TSC
@@ -107,18 +110,18 @@ _longfloat_L0
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
                 LDA     _fcc_img0
-                LDX     #32767
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                AND     #32767
+                STZ     _fcc_long_hi
                 LDX     #0
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _longfloat_L1
+                CMP     _fcc_long_b_lo
+                BNE     _longfloat_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _longfloat_L2
+_longfloat_L3
                 LDA     #2
                 TAY
                 TSC
@@ -129,7 +132,7 @@ _longfloat_L0
                 STA     _fcc_fb
                 TYA
                 RTL
-_longfloat_L1
+_longfloat_L2
                 LDA     _longfloat_half+2
                 STA     _fcc_long_hi
                 LDA     _longfloat_half
@@ -177,9 +180,12 @@ _longfloat_L1
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _longfloat_L2
+                CMP     _fcc_long_b_lo
+                BNE     _longfloat_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _longfloat_L4
+_longfloat_L5
                 LDA     #3
                 TAY
                 TSC
@@ -190,7 +196,7 @@ _longfloat_L1
                 STA     _fcc_fb
                 TYA
                 RTL
-_longfloat_L2
+_longfloat_L4
                 LDA     #42
                 TAY
                 TSC

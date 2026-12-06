@@ -168,9 +168,11 @@ _long_double_bits_stkok        TCS
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _long_double_L0
+                CMP     _fcc_long_b_lo
+                BNE     _long_double_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _long_double_L0
                 LDA     _fcc_img1
                 STA     _fcc_ptr+2
                 LDA     _fcc_img0
@@ -225,9 +227,11 @@ _long_double_bits_stkok        TCS
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _long_double_L0
+                CMP     _fcc_long_b_lo
+                BNE     _long_double_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _long_double_L0
                 LDA     #1
                 BRA     _long_double_L1
 _long_double_L0

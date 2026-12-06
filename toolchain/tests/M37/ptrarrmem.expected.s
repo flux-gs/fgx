@@ -217,25 +217,9 @@ _ptrarrmem_L4
                 STA     _fcc_fpr0+2
                 LDA     _ptrarrmem_tbl+14
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _ptrarrmem_L6
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _ptrarrmem_L6
-                LDA     #0
-                BRA     _ptrarrmem_L7
-_ptrarrmem_L6
-                LDA     #1
-_ptrarrmem_L7
-                CMP     #0
+                AND     #$00FF
+                ORA     _fcc_fpr0
                 BEQ     _ptrarrmem_L5
                 LDA     #6
                 TAY
@@ -275,26 +259,10 @@ _ptrarrmem_L5
                 STA     _fcc_fpr0+2
                 LDA     _ptrarrmem_tbl+2
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _ptrarrmem_L9
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _ptrarrmem_L9
-                LDA     #0
-                BRA     _ptrarrmem_L10
-_ptrarrmem_L9
-                LDA     #1
-_ptrarrmem_L10
-                CMP     #0
-                BEQ     _ptrarrmem_L8
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BEQ     _ptrarrmem_L6
                 LDA     #7
                 TAY
                 TSC
@@ -305,7 +273,7 @@ _ptrarrmem_L10
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrarrmem_L8
+_ptrarrmem_L6
                 LDA     _ptrarrmem_tbl+8
                 STA     _fcc_fpr0+2
                 LDA     _ptrarrmem_tbl+6
@@ -313,7 +281,7 @@ _ptrarrmem_L8
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #22
-                BEQ     _ptrarrmem_L11
+                BEQ     _ptrarrmem_L7
                 LDA     #8
                 TAY
                 TSC
@@ -324,7 +292,7 @@ _ptrarrmem_L8
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrarrmem_L11
+_ptrarrmem_L7
                 PHA
                 SEP     #$20
                 MX      %10
@@ -420,7 +388,7 @@ _ptrarrmem_L11
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #11
-                BEQ     _ptrarrmem_L12
+                BEQ     _ptrarrmem_L8
                 LDA     #9
                 TAY
                 TSC
@@ -431,7 +399,7 @@ _ptrarrmem_L11
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrarrmem_L12
+_ptrarrmem_L8
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
@@ -451,26 +419,10 @@ _ptrarrmem_L12
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _ptrarrmem_L14
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _ptrarrmem_L14
-                LDA     #0
-                BRA     _ptrarrmem_L15
-_ptrarrmem_L14
-                LDA     #1
-_ptrarrmem_L15
-                CMP     #0
-                BEQ     _ptrarrmem_L13
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BEQ     _ptrarrmem_L9
                 LDA     #11
                 TAY
                 TSC
@@ -481,7 +433,7 @@ _ptrarrmem_L15
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrarrmem_L13
+_ptrarrmem_L9
                 PHA
                 SEP     #$20
                 MX      %10
@@ -515,7 +467,7 @@ _ptrarrmem_L13
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #33
-                BEQ     _ptrarrmem_L16
+                BEQ     _ptrarrmem_L10
                 LDA     #10
                 TAY
                 TSC
@@ -526,7 +478,7 @@ _ptrarrmem_L13
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrarrmem_L16
+_ptrarrmem_L10
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
@@ -546,26 +498,10 @@ _ptrarrmem_L16
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _ptrarrmem_L18
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _ptrarrmem_L18
-                LDA     #0
-                BRA     _ptrarrmem_L19
-_ptrarrmem_L18
-                LDA     #1
-_ptrarrmem_L19
-                CMP     #0
-                BEQ     _ptrarrmem_L17
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BEQ     _ptrarrmem_L11
                 LDA     #12
                 TAY
                 TSC
@@ -576,7 +512,7 @@ _ptrarrmem_L19
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrarrmem_L17
+_ptrarrmem_L11
                 PHA
                 SEP     #$20
                 MX      %10
@@ -642,7 +578,7 @@ _ptrarrmem_L17
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #11
-                BEQ     _ptrarrmem_L20
+                BEQ     _ptrarrmem_L12
                 LDA     #13
                 TAY
                 TSC
@@ -653,7 +589,7 @@ _ptrarrmem_L17
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrarrmem_L20
+_ptrarrmem_L12
                 LDA     _ptrarrmem_tbl+16
                 STA     _fcc_fpr0+2
                 LDA     _ptrarrmem_tbl+14
@@ -661,7 +597,7 @@ _ptrarrmem_L20
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #11
-                BEQ     _ptrarrmem_L21
+                BEQ     _ptrarrmem_L13
                 LDA     #14
                 TAY
                 TSC
@@ -672,7 +608,7 @@ _ptrarrmem_L20
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrarrmem_L21
+_ptrarrmem_L13
                 PHA
                 SEP     #$20
                 MX      %10
@@ -743,7 +679,7 @@ _ptrarrmem_L21
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #22
-                BEQ     _ptrarrmem_L22
+                BEQ     _ptrarrmem_L14
                 LDA     #15
                 TAY
                 TSC
@@ -754,7 +690,7 @@ _ptrarrmem_L21
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrarrmem_L22
+_ptrarrmem_L14
                 LDA     #42
                 TAY
                 TSC

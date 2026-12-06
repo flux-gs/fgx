@@ -459,6 +459,14 @@ KFGX_TRAP_MAGIC EQU     $000310         ; 0 = no trap fired this boot
 KFGX_TRAP_D     EQU     $000312         ; D at the trap
 KFGX_TRAP_S     EQU     $000314         ; S at the trap
 KFGX_TRAP_FLOOR EQU     $000316         ; _fcc_stkfloor through the caller's DP
+; After a BRK or a COP in the kernel (far.s _Trap_Brk, magic $C5D2) the D cell
+; holds the program bank and the FLOOR cell the instruction's address.
+;
+; AN INTERRUPT NO HANDLER CLAIMS leaves the ROM through the vector at $03FE.
+; Trap_Init (far.s) points that at four bytes here, INC KFGX_STRAY_COUNT and
+; RTI, in the gap memmap.s holds between the chardev and network trampolines.
+KFGX_STRAY_STUB  EQU    $0003BD
+KFGX_STRAY_COUNT EQU    $0003C1         ; a byte: the ones not yet reported
 
 ; THE RUNNING TASK'S KERNEL SLOT PAGE, IN BANK 0 SO A MODULE CAN READ IT.
 ;
@@ -580,6 +588,10 @@ TCB_SIZE        EQU     *               ; Total TCB size (computed)
                 DEND
 
                 ERR     TCB_SIZE-1/$40  ; assembly error if TCB > 64 bytes
+
+FGX_TASK_TBL_OFF EQU    $0800           ; offset of the TCB table within the
+                                        ;   kernel bank; pid P's TCB is at
+                                        ;   FGX_TASK_TBL_OFF + {P-1}*TCB_SIZE
 
 ;==============================================================================
 ; v1 PROCESS-MODEL ALIASES
@@ -947,7 +959,8 @@ SEF_VFORKCHILD  EQU     %00001000       ; fork train: this task borrows its pare
 ; --- Controlling terminal (slice D).  Bits 8-10 of SE_Flags hold the task's
 ; controlling tty as INDEX+1, so 0 = none and the field needs no separate slot:
 ; the sched entry is exactly full at 32 bytes (SE_SIZE must stay TCB_SIZE/2 so
-; a slot offset is a shift, not a multiply), while SEF_* uses only bits 0-4.
+; a slot offset is a shift, not a multiply), while SEF_* uses only bits 0-7,
+; 12 and 13.
 ;
 ; ACQUIRED BY OPENING THE TTY, as in BSD -- see _Ttyv_Open.  That is why this is
 ; not a virtual-console hack: a telnetd session opening a pty slave acquires it
@@ -957,8 +970,8 @@ SEF_VFORKCHILD  EQU     %00001000       ; fork train: this task borrows its pare
 ; 0 = none means "the console", preserving every pre-slice-D task's behaviour
 ; without touching spawn.
 SEF_CTTY_SHIFT  EQU     8
-SEF_CTTY_MASK   EQU     %0000011100000000   ; 3 bits: tty index+1, 0..NTTY
-SEF_CTTY_CLEAR  EQU     %1111100011111111   ; ~SEF_CTTY_MASK (Merlin has no ~)
+SEF_CTTY_MASK   EQU     %0000111100000000   ; 4 bits: tty index+1, 0..NTTY
+SEF_CTTY_CLEAR  EQU     %1111000011111111   ; ~SEF_CTTY_MASK (Merlin has no ~)
 ; B3 (docs/history/plans/b3-stack-swap-scope.md section 3.3).  Address-preserving stack swap
 ; is sound only while a PARKED task's stack is untouched by any other context.
 ; This flag says "the kernel is holding a pointer into THIS task's user stack
@@ -1030,11 +1043,14 @@ SEF_STKBORROW_CLR EQU   %1111111110111111   ; ~SEF_STKBORROW
 SEF_SNAPCHILD   EQU     %00010000       ; fork train: a snapshot fork child, a member
                                         ; of its parent's image group (the bank home,
                                         ; process.s) until it execs or exits.
-SEF_SELECT      EQU     $0800           ; `P_SELECT' (2.11BSD sys/proc.h): this
+SEF_SELECT      EQU     $2000           ; `P_SELECT' (2.11BSD sys/proc.h): this
                                         ; task is between select's scan and its
                                         ; sleep.  selwakeup clears it, and the
                                         ; select scans again instead of sleeping
-SEF_SELECT_CLR  EQU     $F7FF           ; ~SEF_SELECT
+SEF_SELECT_CLR  EQU     $DFFF           ; ~SEF_SELECT
+SEF_EXECLOAD    EQU     $1000           ; execload(): this task's next exec loads
+                                        ; its image and exits with status 0 where
+                                        ; the image would have started
 SEF_FORKREL     EQU     %10000000       ; a snapshot child that has RELEASED its
                                         ; parent: set by Img_Release at its first
                                         ; interruptible sleep or quantum yield, and
@@ -1062,9 +1078,11 @@ SEF_FORKREL     EQU     %10000000       ; a snapshot child that has RELEASED its
 ; when ECHO is set -- but it reads t_flags through KTTY_FLAGS_GET.  sg_flags values are
 ; SG_* in include/loader.s.
 ;==============================================================================
-NTTY            EQU     7               ; terminals: tty[0] = console,
+NTTY            EQU     9               ; terminals: tty[0] = console,
                                         ; tty[1..2] = pty slaves (ttyp0/ttyp1;
                                         ; pty subsystem plan 2026-07-20),
+                                        ; tty[7..8] = pty slaves ttyp2/ttyp3,
+                                        ; which pty.mod registers,
                                         ; tty[3..4] = virtual consoles
                                         ; (ttyv1/ttyv2; slice D, ttyv.s),
                                         ; tty[5] = the SCC chan B serial line
@@ -1091,11 +1109,10 @@ VC_CARD         EQU     3
                                         ; pass.  Chan A gets NO slot: it is
                                         ; AppleTalk's and never fires.
                                         ;
-                                        ; CEILING: `SEF_CTTY_MASK' (line 1071)
-                                        ; is THREE BITS holding "tty index+1",
-                                        ; so index+1 must stay under 8.  Six
-                                        ; lines fit and seven would; the eighth
-                                        ; needs that field widened first.
+                                        ; CEILING: `SEF_CTTY_MASK' is FOUR
+                                        ; BITS holding "tty index+1", so
+                                        ; index+1 must stay under 16: fifteen
+                                        ; lines.
                                         ; tty[1..] are explicitly zeroed at
                                         ; boot (main.s @ttyz — DS regions are
                                         ; NOT guaranteed zero in RAM) and take

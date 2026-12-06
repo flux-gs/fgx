@@ -159,21 +159,14 @@ main_stkok        TCS
                 STA     _fcc_img18
                 LDA     #0
                 STA     9,S   ; fccstk d=0 b=9
+                LDA     _memfnptr_FA0
                 SEP     #$20
                 MX      %10
                 LDA     _memfnptr_FA0+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     _memfnptr_FA0
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
+                LDA     _memfnptr_FA0
                 STA     g_in+0
                 TAY
                 LDA     _fcc_ptr+2

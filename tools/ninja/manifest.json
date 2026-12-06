@@ -605,6 +605,9 @@
    "name": "update"
   },
   {
+   "name": "preload"
+  },
+  {
    "name": "cron",
    "flags": "-I src/userland/cron",
    "tu_list": "src/userland/cron/tu.list"
@@ -698,6 +701,9 @@
   },
   {
    "name": "clkrate"
+  },
+  {
+   "name": "trapme"
   },
   {
    "name": "rtcread"
@@ -950,6 +956,10 @@
   {
    "src": "bin/update.bin",
    "dst": "disk_src/sbin/update"
+  },
+  {
+   "src": "bin/preload.bin",
+   "dst": "disk_src/sbin/preload"
   },
   {
    "src": "bin/cron.bin",
@@ -1758,6 +1768,10 @@
   {
    "src": "bin/clkrate.bin",
    "dst": "disk_src/testbin/clkrate"
+  },
+  {
+   "src": "bin/trapme.bin",
+   "dst": "disk_src/testbin/trapme"
   },
   {
    "src": "bin/rtcread.bin",

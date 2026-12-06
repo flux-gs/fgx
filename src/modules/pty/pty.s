@@ -79,6 +79,7 @@
                 PUT     ../../../include/fs.s
                 PUT     ../../../include/kernel.s
                 PUT     ../../../include/pty.s
+                PUT     ../../../include/devnodes.s     ; DEVNODE_PTYP2..TTYP3
                 PUT     ../../../include/vfs_equ.s      ; VFS_IO_NDELAY
                 ; DP soft-globals (_fcbPtr, _libcTmp2, _shTmp2).  One DUM
                 ; block, so it emits nothing -- and unlike the hardcoded
@@ -210,8 +211,67 @@ mod_init        MX      %00
                 ; the bulk op refuses, which is the per-byte behaviour the
                 ; /dev route had before this existed.
                 JSR     _Pty_ResolveVfs
-                SEC
+                ; THE PAIRS PAST THE FIRST TWO ARE THIS MODULE'S OWN.  The
+                ; kernel registers ptyp0/ttyp0 and ptyp1/ttyp1 at boot and
+                ; `_Pty_LoadOpsPtr' points them here; these register from here,
+                ; each at its /dev node's number, and say which line the slave
+                ; is, the way serial.mod does for tty01.  A pair that fails to
+                ; register stays unlinked and its nodes answer ENODEV.
+                LDA     #ptyp2_name
+                LDY     #{{CDF_FIXED+CDF_RECORD+{DEVNODE_PTYP2*4}}*256}+4
+                JSR     _Pty_RegMaster
+                BCC     @mi_done
+                STA    |_ptyTable+{2*PTYR_SIZE}+PTYR_MIdx
+                LDA     #ttyp2_name
+                LDY     #{{CDF_FIXED+{DEVNODE_TTYP2*4}}*256}+5
+                LDX     #7                      ; ttyp2 is tty[7]
+                JSR     _Pty_RegSlave
+                BCC     @mi_done
+                STA    |_ptyTable+{2*PTYR_SIZE}+PTYR_TtyOff
+                LDA     #7
+                STA    |_ptyTable+{2*PTYR_SIZE}+PTYR_TtyIdx
+                LDA     #ptyp3_name
+                LDY     #{{CDF_FIXED+CDF_RECORD+{DEVNODE_PTYP3*4}}*256}+6
+                JSR     _Pty_RegMaster
+                BCC     @mi_done
+                STA    |_ptyTable+{3*PTYR_SIZE}+PTYR_MIdx
+                LDA     #ttyp3_name
+                LDY     #{{CDF_FIXED+{DEVNODE_TTYP3*4}}*256}+7
+                LDX     #8                      ; ttyp3 is tty[8]
+                JSR     _Pty_RegSlave
+                BCC     @mi_done
+                STA    |_ptyTable+{3*PTYR_SIZE}+PTYR_TtyOff
+                LDA     #8
+                STA    |_ptyTable+{3*PTYR_SIZE}+PTYR_TtyIdx
+@mi_done        SEC
                 RTL
+
+; _Pty_RegMaster - A = name, Y = flags and minor.  Out: C=1 + A = the chardev
+; index, C=0 if the registry refused.  MX %00.
+_Pty_RegMaster  MX      %00
+                LDX     #_PtyMOpsMod
+                JSL     MOD_REGISTERCHARDEV
+                AND     #$00FF
+                RTS
+
+; _Pty_RegSlave - A = name, Y = flags and minor, X = the line's tty index.
+; Out: C=1 + A = the line's byte offset in _ttyTable, C=0 if either the
+; registry or the line binding refused.  MX %00.
+_Pty_RegSlave   MX      %00
+                PHX
+                LDX     #_PtySOpsMod
+                JSL     MOD_REGISTERCHARDEV
+                PLY                             ; the tty index
+                BCC     @rs_ret
+                AND     #$00FF
+                LDX     #KSVC_CDSETTTYIDX
+                JSL     SYS_KCALL
+@rs_ret         RTS
+
+ptyp2_name      ASC     'ptyp2',00
+ttyp2_name      ASC     'ttyp2',00
+ptyp3_name      ASC     'ptyp3',00
+ttyp3_name      ASC     'ttyp3',00
 
 ;==============================================================================
 ; _Pty_ResolveVfs - vfs.mod's bank and the address of its uiomove.
@@ -481,12 +541,20 @@ _Pty_PairFromMinor
                 TYA
                 AND     #$00FF
                 LSR                             ; A = pair, C = side bit
-                BEQ     @pf_p0
-                LDX     #PTYR_SIZE              ; pair 1 (only 2 pairs)
-                BRA     @pf_done
-@pf_p0          LDX     #0
-@pf_done        LDA     _shTmp2
+                PHP                             ; the side, across the multiply
+                ASL
+                PHA                             ; pair*2
+                ASL
+                ASL
+                ASL                             ; pair*16
+                SEC
+                SBC     1,S                     ; pair*14
+                TAX
+                PLA
+                PLP
+                LDA     _shTmp2
                 RTS
+                ERR     PTYR_SIZE-14            ; the multiply above
 
 ;------------------------------------------------------------------------------
 ; BOTH PTY BYTE RINGS ARE GONE.  `_Pty_RingSel', `_Pty_InPut' and
@@ -1985,12 +2053,19 @@ _Pty_ArgWord    MX      %00
 ; _libcTmp2 from the ioctl arg.  Clobbers A,Y.
 _Pty_LtcPtr     MX      %00
                 JSR     _Pty_ArgWord            ; stages _libcTmp2 (value unused)
-                CPX     #0
-                BEQ     @lp_p0
-                LDX     #6
-                RTS
-@lp_p0          LDX     #0
-                RTS
+                TXA
+                LDX     #0
+@lp_next        CMP     #PTYR_SIZE
+                BCC     @lp_done
+                SBC     #PTYR_SIZE              ; carry is set
+                INX
+                INX
+                INX
+                INX
+                INX
+                INX
+                BRA     @lp_next
+@lp_done        RTS
 
 ; _Pty_SetNB: A = *arg (0/nonzero) -> set/clear FCB_CDF_NONBLK on [_fcbPtr].
 ; RTLs (shared ioctl tail for both sides).

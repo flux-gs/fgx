@@ -62,10 +62,7 @@ main_stkok        TCS
                 TAX
                 CMP     #58
                 BNE     _preinc_deref_expr_L1
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img0
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -77,23 +74,17 @@ main_stkok        TCS
                 LDA     #buf+2
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img0
                 CMP     _fcc_fpr1
                 BNE     _preinc_deref_expr_L2
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img1
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _preinc_deref_expr_L2
-                LDA     #0
-                BRA     _preinc_deref_expr_L3
-_preinc_deref_expr_L2
-                LDA     #1
-_preinc_deref_expr_L3
-                CMP     #0
                 BEQ     _preinc_deref_expr_L0
+_preinc_deref_expr_L2
 _preinc_deref_expr_L1
                 LDA     #1
                 TAY
@@ -133,11 +124,8 @@ _preinc_deref_expr_L0
                 AND     #$00FF
                 TAX
                 CMP     #56
-                BNE     _preinc_deref_expr_L5
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
+                BNE     _preinc_deref_expr_L4
                 LDA     _fcc_img0
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -149,24 +137,18 @@ _preinc_deref_expr_L0
                 LDA     #buf+1
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img0
                 CMP     _fcc_fpr1
-                BNE     _preinc_deref_expr_L6
+                BNE     _preinc_deref_expr_L5
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img1
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _preinc_deref_expr_L6
-                LDA     #0
-                BRA     _preinc_deref_expr_L7
-_preinc_deref_expr_L6
-                LDA     #1
-_preinc_deref_expr_L7
-                CMP     #0
-                BEQ     _preinc_deref_expr_L4
+                BEQ     _preinc_deref_expr_L3
 _preinc_deref_expr_L5
+_preinc_deref_expr_L4
                 LDA     #2
                 TAY
                 TSC
@@ -177,7 +159,7 @@ _preinc_deref_expr_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_preinc_deref_expr_L4
+_preinc_deref_expr_L3
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
@@ -198,11 +180,8 @@ _preinc_deref_expr_L4
                 AND     #$00FF
                 TAX
                 CMP     #50
-                BNE     _preinc_deref_expr_L9
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
+                BNE     _preinc_deref_expr_L7
                 LDA     _fcc_img0
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -214,24 +193,18 @@ _preinc_deref_expr_L4
                 LDA     #buf+1
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img0
                 CMP     _fcc_fpr1
-                BNE     _preinc_deref_expr_L10
+                BNE     _preinc_deref_expr_L8
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img1
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _preinc_deref_expr_L10
-                LDA     #0
-                BRA     _preinc_deref_expr_L11
-_preinc_deref_expr_L10
-                LDA     #1
-_preinc_deref_expr_L11
-                CMP     #0
-                BEQ     _preinc_deref_expr_L8
-_preinc_deref_expr_L9
+                BEQ     _preinc_deref_expr_L6
+_preinc_deref_expr_L8
+_preinc_deref_expr_L7
                 LDA     #3
                 TAY
                 TSC
@@ -242,7 +215,7 @@ _preinc_deref_expr_L9
                 STA     _fcc_fb
                 TYA
                 RTL
-_preinc_deref_expr_L8
+_preinc_deref_expr_L6
                 LDA     #42
                 TAY
                 TSC

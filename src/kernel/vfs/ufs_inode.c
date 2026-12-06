@@ -24,11 +24,10 @@
  * 1.1 for exactly this: the hash walk casts the head to an inode and follows
  * the same two words.
  *
- * INOHSZ IS 16, WHERE RENO USES 512.  Reno sizes its table for a machine with
- * thousands of inodes in core; the ceiling here is the VNODE POOL, which is 32.
- * A 512-entry table would be 2 KB of module bank to hold at most 32 entries,
- * and the chains would be empty rather than short.  16 is the next power of two
- * below the ceiling, so the mask form of INOHASH still applies.
+ * INOHSZ IS 64, WHERE RENO USES 512.  Reno sizes its table for a machine with
+ * thousands of inodes in core; the ceiling here is VNODE_POOL (fsparam.h).
+ * 64 buckets keep a full pool's chains two or three long, and a power of two
+ * keeps the mask form of INOHASH.
  */
 
 #include "fsparam.h"
@@ -51,10 +50,12 @@ extern void         ufs_dput32();
 extern void         ufs_idecode();     /* both in ufs_sb.c since UFS 2.1 */
 extern void         ufs_iencode();
 extern int          bwrite();
+extern void         bdwrite();
 extern struct buf  *getblk();
 extern void         clrbuf();
 extern int          ufs_ifmttovt();  /* ufs_vnops.c, in the other half */
 extern void         vinvalbuf();
+extern int          vflushbuf();
 extern int          ufs_bfree();
 extern int          ufs_bmapx();
 extern void         kc_panic();
@@ -97,7 +98,7 @@ ino_t  ino;
 extern long         kern_time();
 
 
-#define INOHSZ      16
+#define INOHSZ      64
 #define INOHASH(dev, ino)   ((((int)(dev)) + ((int)(ino))) & (INOHSZ - 1))
 
 /* THE HASH HEADS ARE FAKE INODES, which is Reno's trick and reads as a hack
@@ -175,6 +176,18 @@ int waitfor;
         hd = &ihashtbl[i];
         for (ip = hd->ih_chain[0]; ip != (struct inode *)hd;
              ip = ip->i_chain[0]) {
+            /* Reno's two lines for each vnode of the mount
+             * (ufs/ufs_vfsops.c:570-574): the file's delayed blocks, then
+             * the inode.
+             *
+             *      if (vp->v_dirtyblkhd)
+             *              vflushbuf(vp, 0);
+             *      if ((ip->i_flag & (IMOD|IACC|IUPD|ICHG)) &&
+             *          (error = iupdat(ip, &time, &time, 0)))
+             *              allerror = error;
+             */
+            if (ITOV(ip)->v_dirtyblkhd)
+                vflushbuf(ITOV(ip), 0);
             if ((ip->i_flag & (IMOD | IACC | IUPD | ICHG)) == 0)
                 continue;
             error = iupdat(ip, waitfor);
@@ -183,6 +196,48 @@ int waitfor;
         }
     }
     return (allerror);
+}
+
+
+/* ufs_iflush1 -- do the first thing ufs_iflushall would, and no more: write
+ * one delayed block of a file, or put one dirty inode into its block's
+ * buffer.  Returns 1 when it found either; device nodes are passed over.  The
+ * stepped sync (ufs_sync under MNT_STEPSYNC) calls it once a step, so the
+ * walk starts over each time and holds no chain pointer across the write. */
+int
+ufs_iflush1()
+{
+    struct ihead *hd;
+    struct inode *ip;
+    int           i;
+
+    for (i = 0; i < INOHSZ; i++) {
+        hd = &ihashtbl[i];
+        for (ip = hd->ih_chain[0]; ip != (struct inode *)hd;
+             ip = ip->i_chain[0]) {
+            /* A DEVICE NODE WAITS FOR THE FULL SYNC.  Every read and write of
+             * a terminal stamps its node, so a session in use has one dirty
+             * again each second and a step would rewrite its inode block each
+             * second for the sake of a time. */
+            if ((ip->i_mode & IFMT) == IFCHR || (ip->i_mode & IFMT) == IFBLK)
+                continue;
+            /* Asked before the flags: iupdat clears them when it puts the
+             * inode in its buffer, and the file's own blocks can still be
+             * waiting then. */
+            if (ITOV(ip)->v_dirtyblkhd) {
+                vflushbuf(ITOV(ip), B_SYNC | B_STEP);
+                return (1);
+            }
+            if ((ip->i_flag & (IMOD | IACC | IUPD | ICHG)) == 0)
+                continue;
+            (void)iupdat(ip, MNT_NOWAIT);
+            /* An inode iupdat declined to write keeps its flags; it must not
+             * hold every later step at this entry. */
+            if ((ip->i_flag & (IMOD | IACC | IUPD | ICHG)) == 0)
+                return (1);
+        }
+    }
+    return (0);
 }
 
 
@@ -724,13 +779,8 @@ struct inode *ip;
  * Only a test that reads the bytes BACK can tell the two apart, and the
  * probe's 1.12a section is built that way for exactly that reason.
  *
- * IT WRITES SYNCHRONOUSLY.  Upstream chooses on `waitfor` between bwrite and
- * bdwrite; ufs.mod imports four buffer-cache entries from vfs.mod -- bread,
- * bwrite, brelse and getblk (src/modules/ufs/vfs_import.s) -- and bdwrite is
- * not among them.  The parameter is carried because callers upstream pass it
- * and 1.12b/1.12c will want the distinction, but today both arms are bwrite.
- * ponytail: synchronous always; import bdwrite when a measurement says the
- * inode write-back is what costs, not before.
+ * `waitfor' CHOOSES BETWEEN bwrite AND bdwrite, as it does upstream; the
+ * foot of the function quotes the lines.
  *
  * Returns 0 when there was nothing to do, which is upstream's answer too.
  */
@@ -795,8 +845,28 @@ int           waitfor;
     ip->i_flag &= ~(IUPD | IACC | ICHG | IMOD);
     ufs_iencode(&ip->i_din, bp->b_addr + itoo(ip->i_number) * UFS_DINODESIZE);
 
-    /* bwrite RELEASES THE BUFFER either way, including on error -- vfs_bio.c
+    /* AN UPDATE NOBODY WAITS FOR IS A DELAYED WRITE, Reno's line
+     * (ufs/ufs_inode.c:361-366) and 2.11BSD's (ufs_inode.c:414-417):
+     *
+     *      if (waitfor) {
+     *              return (bwrite(bp));
+     *      } else {
+     *              bdwrite(bp);
+     *              return (0);
+     *      }
+     *
+     * A block holds several inodes, so the ones a sync finds dirty together
+     * go out in one transfer.  A crash before the next sync loses the update:
+     * a size, a block pointer, a link count or a time.  The callers that
+     * create, link, rename or truncate pass a waitfor of 1 and are written
+     * here and now, as they are upstream.
+     *
+     * bwrite and bdwrite RELEASE THE BUFFER, bwrite on error too -- vfs_bio.c
      * says so at its head -- so there is no brelse on this path. */
+    if (waitfor == 0) {
+        bdwrite(bp);
+        return (0);
+    }
     return (bwrite(bp));
 }
 

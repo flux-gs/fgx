@@ -1,5 +1,5 @@
 ;==============================================================================
-; net.s - FGXM module: the socket system calls' entry, and pipes.
+; net.s - FGXM module: the socket system calls' entry.
 ;
 ; The kernel's syscall thunks reach these ops through _Net_Dispatch
 ; (src/kernel/net_dispatch.s) and a VT_NET net_op_table -- the prodos.mod
@@ -47,10 +47,8 @@
                 PUT     ../../../include/errno.s
 
 ;------------------------------------------------------------------------------
-; FCB field offsets / flags.  These were hardcoded here under a "MUST match
-; include/fs.s" comment; pipe.s needs the rest of the set, and a field offset
-; that drifted would corrupt an FCB silently rather than failing the build, so
-; the module PUTs the header instead.  It is DUM/EQU only and emits nothing.
+; FCB field offsets / flags, from the kernel's own header: a field offset that
+; drifted would corrupt an FCB silently.  It is DUM/EQU only and emits nothing.
 ;------------------------------------------------------------------------------
                 PUT     ../../../include/fs.s
                 PUT     ../../../include/loader.s       ; SIGPIPE, sgtty bits
@@ -63,31 +61,27 @@
 ;------------------------------------------------------------------------------
 _libcTmp2       EQU     $54             ; long-ptr scratch (for [dp],Y)
 _fcbPtr         EQU     $94             ; long ptr to current FCB (set by _Fcb_Alloc/_LookupPtr)
-; Added with net_loop.s + pipe.s (2026-08-11).  Values TAKEN FROM THE BUILD
-; LISTING's location counter, not from dpmap.s's per-line comments -- that file
-; warns its own $20-$4F comments run +4, and these hardcodes have rotted once.
+; Values TAKEN FROM THE BUILD LISTING's location counter, not from dpmap.s's
+; per-line comments -- that file warns its own $20-$4F comments run +4.
 _fd_table_ptr   EQU     $48             ; long ptr to fd_table[FS_MAX_FDS]
 _kmallocResult  EQU     $60             ; Kmalloc return: 24-bit ptr
 _kCopyPtr       EQU     $6F             ; transient kernel copy-dest long-ptr
 _curTask        EQU     $9E             ; current PID
 _u              EQU     $A8             ; long ptr to the current task's u-area
-                                        ;   (pipe.s builds its one-entry uio there)
-_pipeTablePtr   EQU     $FB             ; long ptr to heap pipe-descriptor table
 
 ; --- bank-0 module jump-table slots for net's kernel-call wrappers, relocated
 ; from baked-$02 `JSL _Net_KCall_*` (see include/modules.s + net_dispatch.s).
 ; net loads to a dynamic bank, so cross-bank kernel calls must go through the
 ; fixed bank-0 gateway; _JT_Init fills each slot's target bank from PHK. ---
 ; Gateway slots and SYS_KCALL service numbers come from the kernel's own
-; header rather than being hand-copied here.  They were duplicated inline until
-; net_loop.s + pipe.s moved in (2026-08-11) and the KSVC numbers were needed
-; too: a transcribed service number that drifted would call the WRONG kernel
-; routine with this one's arguments, and nothing would say so.  include/
-; modules.s is EQU-only, so PUTting it emits nothing.
+; header rather than being hand-copied here: a transcribed service number that
+; drifted would call the WRONG kernel routine with this one's arguments, and
+; nothing would say so.  include/modules.s is EQU-only, so PUTting it emits
+; nothing.
                 PUT     ../../../include/modules.s
                 PUT     ../../../include/kernel.s       ; WCHAN_*, TTY_*
-                PUT     ../../../include/chardev.s      ; UIO_* (pipe.s's uio)
-                PUT     ../../../include/config.s       ; CFG_DP_KERNELC (_Net_Uio1)
+                PUT     ../../../include/chardev.s      ; UIO_*
+                PUT     ../../../include/config.s
 ; M_KERN is a heap-accounting type, declared with the allocator rather than
 ; in a header.  Copied rather than PUT because alloc_state.s EMITS storage.
 M_KERN          EQU     6               ; keep in step with
@@ -167,7 +161,7 @@ net_op_table    DFB     <net_op_retired,>net_op_retired,^net_op_retired      ; 0
                 DFB     <net_op_sockteardown,>net_op_sockteardown,^net_op_sockteardown ; 39 SockTeardown
                 DFB     <net_op_sockstatus,>net_op_sockstatus,^net_op_sockstatus ; 42 SockStatus
                 DFB     <net_op_shutdown,>net_op_shutdown,^net_op_shutdown     ; 45 Shutdown
-; net_loop.s + pipe.s moved in 2026-08-11 (NETOP 48..87).
+; NETOP 48..87: the old loopback and pipe slots, retired.
                 DFB     <net_op_retired,>net_op_retired,^net_op_retired
                 DFB     <net_op_retired,>net_op_retired,^net_op_retired
                 DFB     <net_op_retired,>net_op_retired,^net_op_retired
@@ -178,10 +172,10 @@ net_op_table    DFB     <net_op_retired,>net_op_retired,^net_op_retired      ; 0
                 DFB     <net_op_retired,>net_op_retired,^net_op_retired      ; 69 LoopWrite
                 DFB     <net_op_retired,>net_op_retired,^net_op_retired
                 DFB     <net_op_retired,>net_op_retired,^net_op_retired
-                DFB     <net_op_piperead,>net_op_piperead,^net_op_piperead
-                DFB     <net_op_pipewrite,>net_op_pipewrite,^net_op_pipewrite
-                DFB     <net_op_pipeteardown,>net_op_pipeteardown,^net_op_pipeteardown
-                DFB     <net_op_syspipe,>net_op_syspipe,^net_op_syspipe
+                DFB     <net_op_retired,>net_op_retired,^net_op_retired
+                DFB     <net_op_retired,>net_op_retired,^net_op_retired
+                DFB     <net_op_retired,>net_op_retired,^net_op_retired
+                DFB     <net_op_retired,>net_op_retired,^net_op_retired
                 DFB     <net_op_getpeername,>net_op_getpeername,^net_op_getpeername   ; 90
                 DFB     <net_op_getsockname,>net_op_getsockname,^net_op_getsockname   ; 93
                 DFB     <net_op_ifioctl,>net_op_ifioctl,^net_op_ifioctl               ; 96
@@ -342,34 +336,12 @@ net_op_sockteardown MX  %00
 @st_none        PLP
                 RTL
 
-;==============================================================================
-; The pipe entries.  Ops are JSL'd, so each RTLs; the bodies keep RTS and stay
-; JSR-able from inside the module.  The read and write entries reload the fd
-; the core-bank stub staged in _pipeThunkFd, because _Net_Dispatch clobbers A.
-;==============================================================================
 ; The old loopback slots (NETOP_LoopBind..LoopClose): nothing dispatches them
 ; since every socket is the kernel stack's.  EINVAL for a stray caller.
 net_op_retired      MX      %00
                 LDA     #EINVAL
                 CLC
                 RTL
-net_op_piperead     MX      %00
-                LDA     _pipeThunkFd
-                JSR     _Pipe_Read
-                RTL
-net_op_pipewrite    MX      %00
-                LDA     _pipeThunkFd
-                JSR     _Pipe_Write
-                RTL
-net_op_pipeteardown MX      %00
-                JSR     _Pipe_Teardown
-                RTL
-net_op_syspipe      MX      %00
-                JSR     _Sys_Pipe
-                RTL
-
-                PUT     net_kcall.s
-                PUT     pipe.s
                 PUT     net_kso.s
 
 

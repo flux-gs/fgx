@@ -220,31 +220,17 @@ _int_to_ptr_implicit_L4
                 PHA
                 FGX2_FARCALL pick
                 PLY
-                SEP     #$20
-                MX      %10
-                LDA     cmdadr+2
-                STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                LDA     cmdadr
-                STA     _fcc_fpr1
                 LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
+                CMP     cmdadr
                 BNE     _int_to_ptr_implicit_L6
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
+                CMP     cmdadr+2
                 REP     #$20
                 MX      %00
-                BNE     _int_to_ptr_implicit_L6
-                LDA     #0
-                BRA     _int_to_ptr_implicit_L7
-_int_to_ptr_implicit_L6
-                LDA     #1
-_int_to_ptr_implicit_L7
-                CMP     #0
                 BEQ     _int_to_ptr_implicit_L5
+_int_to_ptr_implicit_L6
                 LDA     #4
                 TAY
                 TSC
@@ -282,7 +268,7 @@ _int_to_ptr_implicit_L5
                 LDA     guard
                 TAX
                 CMP     #7
-                BEQ     _int_to_ptr_implicit_L8
+                BEQ     _int_to_ptr_implicit_L7
                 LDA     #5
                 TAY
                 TSC
@@ -293,7 +279,7 @@ _int_to_ptr_implicit_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_int_to_ptr_implicit_L8
+_int_to_ptr_implicit_L7
                 LDA     #42
                 TAY
                 TSC

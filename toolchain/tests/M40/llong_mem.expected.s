@@ -99,9 +99,11 @@ _llong_mem_is_stkok        TCS
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _llong_mem_L0
+                CMP     _fcc_long_b_lo
+                BNE     _llong_mem_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _llong_mem_L0
                 LDA     _fcc_img1
                 STA     _fcc_ptr+2
                 LDA     _fcc_img0
@@ -156,9 +158,11 @@ _llong_mem_is_stkok        TCS
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _llong_mem_L0
+                CMP     _fcc_long_b_lo
+                BNE     _llong_mem_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _llong_mem_L0
                 LDA     #1
                 BRA     _llong_mem_L1
 _llong_mem_L0

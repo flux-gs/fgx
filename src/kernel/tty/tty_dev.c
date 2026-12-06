@@ -9,7 +9,7 @@
  *============================================================================
  * ONE ARRAY, INDEXED THE WAY _ttyTable IS.  include/kernel.s fixes the order:
  * tty[0] console, tty[1] ttyp0, tty[2] ttyp1, tty[3] ttyv1, tty[4] ttyv2,
- * tty[5] tty01, tty[6] ttyv3.
+ * tty[5] tty01, tty[6] ttyv3, tty[7] ttyp2, tty[8] ttyp3.
  * Upstream would scatter these across their drivers (`struct tty cons[1]',
  * `struct tty pt_tty[NPTY]') and that is where they end up -- T4 moves the pty
  * pair into pty.mod with its driver.  Keeping one array until then means the
@@ -88,11 +88,13 @@ extern void kc_cdstop_now();    /* kc_sys.s -- d_stop, WITHOUT the rail */
  * terminal silently unbound.  A probe that counts what the loop was willing to
  * visit cannot see a line the loop never reached.
  *
- * tools/check_ntty.py holds all three copies together now -- this one,
- * tty_probe.h's, and include/kernel.s's.
+ * tools/check_ntty.py holds the copies together: NTTY here against
+ * include/kernel.s's, and CHARDEV_MAX here against include/chardev.s's.  A
+ * CHARDEV_MAX short of the registry's leaves every line whose device index is
+ * past it unbound -- `tty_devbind' never asks the registry about it.
  */
-#define NTTY            7
-#define CHARDEV_MAX     16
+#define NTTY            9
+#define CHARDEV_MAX     32
 
 struct tty ttys[NTTY];
 
@@ -212,20 +214,30 @@ register int n;
 
 /* scanc -- how many of the next `size' bytes are NOT special.
  *
- * Ported from 4.3BSD-Reno ufs/ufs_subr.c:160, and the tree is deliberate.
- * 2.11BSD's scanc is PDP-11 assembly (machine/mch_xxx.s), outside what this
- * campaign ports from; Reno carries a portable C version under
- * `#if !defined(vax) && !defined(tahoe) && !defined(hp300)', headed "C
- * definitions of special instructions", which is exactly the case a 65816 is
- * in.  So this is upstream's own C for a non-VAX, not a local reimplementation
- * -- the same reason bzero above is hand-written and this one is not.
+ * 2.11BSD's scanc is assembly (usr/sys/pdp/mch_xxx.s:565), and its loop is
+ * this one:
  *
- * It returns bytes REMAINING, not the index, which is why ttwrite spells its
- * use `ce = cc - scanc(...)'.
+ *      clr     r4              / if (table[*str++] & mask)
+ *      bisb    (r1)+,r4
+ *      add     r2,r4
+ *      bitb    r3,(r4)
+ *      bne     2f              /   break;
+ *      sob     r0,1b           / while (--size != 0)
+ *
+ * 4.3BSD-Reno carries the same routine in C for machines without one
+ * (ufs/ufs_subr.c:160, `while (cp < end && (table[*cp] & mask) == 0)').
+ *
+ * It returns bytes REMAINING, the stopping byte among them, not the index,
+ * which is why ttwrite spells its use `ce = cc - scanc(...)'.
  *
  * `table[*cp]' INDEXES WITH AN UNMASKED BYTE, which is why partab carries all
  * 256 entries and tty.c says so beside it.
  */
+extern char *__asm_p0;          /* fcc's staging cells; tty_subr.c says why */
+extern char *__asm_p1;          /* they are safe at interrupt level too */
+extern int   __asm_w0;
+extern int   __asm_w1;
+
 int
 scanc(size, cp, table, mask)
 unsigned size;
@@ -233,12 +245,36 @@ register unsigned char *cp;
 register unsigned char table[];
 register unsigned char mask;
 {
-    register unsigned char *end;
-
-    end = &cp[size];
-    while (cp < end && (table[*cp] & mask) == 0)
-        cp++;
-    return (end - cp);
+    if (size == 0)
+        return (0);
+    __asm_p0 = (char *)cp;
+    __asm_p1 = (char *)table;
+    __asm_w0 = size;
+    __asm_w1 = mask;
+    __asm(
+        "LDA __asm_p0",
+        "STA _fcc_fp",
+        "LDA __asm_p0+2",
+        "STA _fcc_fp+2",
+        "LDA __asm_p1",
+        "STA _fcc_ptr2",
+        "LDA __asm_p1+2",
+        "STA _fcc_ptr2+2",
+        "LDX __asm_w0",             /* bytes left */
+        "@scn_lp",
+        "LDA [_fcc_fp]",
+        "AND #$00FF",
+        "TAY",
+        "LDA [_fcc_ptr2],Y",        /* table[*cp]; the mask's high byte is 0 */
+        "AND __asm_w1",
+        "BNE @scn_out",
+        "INC _fcc_fp",
+        "DEX",
+        "BNE @scn_lp",
+        "@scn_out",
+        "STX __asm_w0"
+    );
+    return (__asm_w0);
 }
 
 /* tty_find -- the `struct tty *' for a chardev index, or NULL.
@@ -786,7 +822,7 @@ kc_vhangup()
     tp = tty_byidx(idx);
     if (tp == (struct tty *)0)
         return (0);
-    for (dev = 0; dev < 32; dev++)      /* CHARDEV_MAX, include/chardev.s */
+    for (dev = 0; dev < CHARDEV_MAX; dev++)
         if (kc_cdttyidx(dev) == idx)
             (void) kc_forceclose(dev);
     if (tp->t_state & TS_ISOPEN)

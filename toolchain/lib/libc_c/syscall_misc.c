@@ -74,13 +74,32 @@ int nanosleep(int ticks)                      /* SYS_NANOSLEEP=83: 0 / -1 (EINTR
     return 0;
 }
 
-/* sleep(sec) — coarse second-granularity sleep on the 60 Hz tick.  Looped
- * per-second so a large count can't overflow the 16-bit tick arg, and an
- * EINTR wake just moves to the next second.  Returns 0. */
+/* sleep(sec) -- 2.11BSD's sleep(3), vendor/2.11BSD/usr/lib/libc/gen/sleep.c:
+ * one blocking call for the whole interval, which "returns the amount of time
+ * left unslept if an interrupt occurs", the time taken with gettimeofday on
+ * each side of it.  The blocking call is nanosleep(2) where upstream's is a
+ * select with no descriptors.  nanosleep takes 16-bit ticks, so an interval
+ * over SLEEP_PIECE seconds is slept that many at a time.  A sleeping process
+ * is woken once, when its time comes or a signal does. */
+#define SLEEP_PIECE 500                 /* 30000 ticks: fits an int */
 int sleep(int sec)
 {
-    while (sec > 0) { nanosleep(60); sec--; }
-    return 0;
+    struct timeval f, s;
+    int left, n;
+
+    if (sec <= 0)
+        return 0;
+    (void)gettimeofday(&f, (struct timezone *)0);
+    for (left = sec; left > 0; left -= n) {
+        n = left > SLEEP_PIECE ? SLEEP_PIECE : left;
+        if (nanosleep(n * 60) < 0)
+            break;                      /* a signal */
+    }
+    if (left <= 0)
+        return 0;
+    (void)gettimeofday(&s, (struct timezone *)0);
+    sec -= (int)(s.tv_sec - f.tv_sec);
+    return sec < 0 ? 0 : sec;
 }
 
 /* alarm(sec) — arm a SIGALRM after `sec` seconds (0 cancels).  SYS_ALARM=64,
@@ -100,13 +119,15 @@ int getppid(void)
     return (int)__syscall(39, 0, 0, 0);
 }
 
-/* pause() — suspend until a signal.  FGX has no SYS_PAUSE; approximate with an
- * interruptible ~1s nanosleep (a pending SIGALRM wakes it EINTR) so sh's
- * `alarm(10); pause()` fork-retry throttles instead of tight-spinning.  Always
- * returns -1, as BSD pause does (it only returns via an interrupting signal). */
+/* pause() -- suspend until a signal: 2.11BSD's lib/libc/compat-4.1/pause.c,
+ * which is sigsuspend with nothing blocked.  Returns -1 with errno EINTR,
+ * and only after a signal has been delivered. */
 int pause(void)
 {
-    nanosleep(60);
+    sigset_t set;
+
+    set = 0L;                   /* upstream's sigemptyset(&set) */
+    (void)sigsuspend(&set);
     return -1;
 }
 
@@ -128,12 +149,56 @@ int umask(int mask)
     return (int)__syscall(104, (unsigned)mask, 0, 0);
 }
 
-/* times(buf) — process/child CPU times (user, sys, cuser, csys) on the 60 Hz
- * clock.  FGX has no per-process CPU accounting yet, so report zero (sh's
- * `times` builtin then prints 0m0s).  buf is a long[4] (sh's L_INT t[4]). */
+/* __rutime(sel) -- one of the caller's processor times in 60 Hz ticks
+ * (SYS_RUTIME, 135; src/kernel/tty/kern_ru.s): 0 user, 1 system for the
+ * process itself; 2, 3 for the children it has reaped; 4, 5 for the child
+ * it reaped last.  The high word comes back in Y. */
+long __rutime(int sel)
+{
+    unsigned lo = (unsigned)__syscall(135, (unsigned)sel, 0, 0);
+
+    if (__syscall_c() == 0)
+        return 0L;
+    return ((long)__syscall_y() << 16) | (long)lo;
+}
+
+/* execload() -- the caller's next exec loads its image and exits with status
+ * 0 where the image would have started (SYS_EXECLOAD, 136; _Sys_ExecLoad in
+ * src/kernel/sched.s).  preload(8) calls it in a vfork child. */
+int execload(void)
+{
+    int r = (int)__syscall(136, 0, 0, 0);
+
+    if (__syscall_c() == 0) { errno = r; return -1; }
+    return 0;
+}
+
+/* __rufill(rup, sel) -- a struct rusage whose two times are counts sel and
+ * sel+1; the kernel keeps nothing else of it, so the rest is zero. */
+void __rufill(struct rusage *rup, int sel)
+{
+    char *p = (char *)rup;
+    int   n = (int)sizeof(struct rusage);
+    long  t;
+
+    while (n-- > 0)
+        *p++ = 0;
+    t = __rutime(sel);
+    rup->ru_utime.tv_sec = t / 60L;
+    rup->ru_utime.tv_usec = (t % 60L) * 16667L;
+    t = __rutime(sel + 1);
+    rup->ru_stime.tv_sec = t / 60L;
+    rup->ru_stime.tv_usec = (t % 60L) * 16667L;
+}
+
+/* times(buf) -- the process's and its reaped children's CPU times (user,
+ * sys, cuser, csys) in 60 Hz ticks.  buf is a long[4] (sh's L_INT t[4]). */
 int times(long *buf)
 {
-    buf[0] = buf[1] = buf[2] = buf[3] = 0;
+    int i;
+
+    for (i = 0; i < 4; i++)
+        buf[i] = __rutime(i);
     return 0;
 }
 

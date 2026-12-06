@@ -210,14 +210,8 @@ _ptrstructassign_L3
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptrstructassign_L5
-                LDA     #0
-                BRA     _ptrstructassign_L6
-_ptrstructassign_L5
-                LDA     #1
-_ptrstructassign_L6
-                CMP     #0
                 BEQ     _ptrstructassign_L4
+_ptrstructassign_L5
                 LDA     #21
                 TAY
                 TSC
@@ -246,21 +240,15 @@ _ptrstructassign_L4
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _ptrstructassign_L8
+                BNE     _ptrstructassign_L7
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptrstructassign_L8
-                LDA     #0
-                BRA     _ptrstructassign_L9
-_ptrstructassign_L8
-                LDA     #1
-_ptrstructassign_L9
-                CMP     #0
-                BEQ     _ptrstructassign_L7
+                BEQ     _ptrstructassign_L6
+_ptrstructassign_L7
                 LDA     #22
                 TAY
                 TSC
@@ -271,7 +259,7 @@ _ptrstructassign_L9
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrstructassign_L7
+_ptrstructassign_L6
                 LDA     #0
                 STA     35,S   ; fccstk d=0 b=35
                 LDA     #0
@@ -334,16 +322,16 @@ _ptrstructassign_L7
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #8
-_ptrstructassign_L10
+_ptrstructassign_L8
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _ptrstructassign_L10
+                BPL     _ptrstructassign_L8
                 LDA     35,S   ; fccstk d=0 b=35
                 TAX
                 CMP     #4660
-                BEQ     _ptrstructassign_L11
+                BEQ     _ptrstructassign_L9
                 LDA     #23
                 TAY
                 TSC
@@ -354,7 +342,7 @@ _ptrstructassign_L10
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrstructassign_L11
+_ptrstructassign_L9
                 LDA     39,S   ; fccstk d=0 b=39
                 STA     _fcc_fpr0+2
                 LDA     37,S   ; fccstk d=0 b=37
@@ -372,21 +360,15 @@ _ptrstructassign_L11
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _ptrstructassign_L13
+                BNE     _ptrstructassign_L11
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptrstructassign_L13
-                LDA     #0
-                BRA     _ptrstructassign_L14
-_ptrstructassign_L13
-                LDA     #1
-_ptrstructassign_L14
-                CMP     #0
-                BEQ     _ptrstructassign_L12
+                BEQ     _ptrstructassign_L10
+_ptrstructassign_L11
                 LDA     #24
                 TAY
                 TSC
@@ -397,7 +379,7 @@ _ptrstructassign_L14
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrstructassign_L12
+_ptrstructassign_L10
                 LDA     43,S   ; fccstk d=0 b=43
                 STA     _fcc_fpr0+2
                 LDA     41,S   ; fccstk d=0 b=41
@@ -415,21 +397,15 @@ _ptrstructassign_L12
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _ptrstructassign_L16
+                BNE     _ptrstructassign_L13
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptrstructassign_L16
-                LDA     #0
-                BRA     _ptrstructassign_L17
-_ptrstructassign_L16
-                LDA     #1
-_ptrstructassign_L17
-                CMP     #0
-                BEQ     _ptrstructassign_L15
+                BEQ     _ptrstructassign_L12
+_ptrstructassign_L13
                 LDA     #25
                 TAY
                 TSC
@@ -440,7 +416,7 @@ _ptrstructassign_L17
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrstructassign_L15
+_ptrstructassign_L12
                 LDA     #273
                 STA     gw_src+0
                 LDA     #$2222
@@ -494,16 +470,16 @@ _ptrstructassign_L15
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #6
-_ptrstructassign_L18
+_ptrstructassign_L14
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _ptrstructassign_L18
+                BPL     _ptrstructassign_L14
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 CMP     #273
-                BEQ     _ptrstructassign_L19
+                BEQ     _ptrstructassign_L15
                 LDA     #26
                 TAY
                 TSC
@@ -514,7 +490,7 @@ _ptrstructassign_L18
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrstructassign_L19
+_ptrstructassign_L15
                 LDA     13,S   ; fccstk d=0 b=13
                 STA     _fcc_long_hi
                 LDA     11,S   ; fccstk d=0 b=11
@@ -522,9 +498,12 @@ _ptrstructassign_L19
                 STX     _fcc_long_b_lo
                 LDX     #8738
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _ptrstructassign_L20
+                CMP     _fcc_long_b_lo
+                BNE     _ptrstructassign_L17
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _ptrstructassign_L16
+_ptrstructassign_L17
                 LDA     #27
                 TAY
                 TSC
@@ -535,11 +514,11 @@ _ptrstructassign_L19
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrstructassign_L20
+_ptrstructassign_L16
                 LDA     15,S   ; fccstk d=0 b=15
                 TAX
                 CMP     #1092
-                BEQ     _ptrstructassign_L21
+                BEQ     _ptrstructassign_L18
                 LDA     #28
                 TAY
                 TSC
@@ -550,7 +529,7 @@ _ptrstructassign_L20
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrstructassign_L21
+_ptrstructassign_L18
                 LDA     #22136
                 STA     g_one_src+0
                 LDA     #0
@@ -586,16 +565,16 @@ _ptrstructassign_L21
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #0
-_ptrstructassign_L22
+_ptrstructassign_L19
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _ptrstructassign_L22
+                BPL     _ptrstructassign_L19
                 LDA     21,S   ; fccstk d=0 b=21
                 TAX
                 CMP     #22136
-                BEQ     _ptrstructassign_L23
+                BEQ     _ptrstructassign_L20
                 LDA     #29
                 TAY
                 TSC
@@ -606,7 +585,7 @@ _ptrstructassign_L22
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrstructassign_L23
+_ptrstructassign_L20
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -868,12 +847,12 @@ _ptrstructassign_L23
                 ADC     #10
                 STA     31,S   ; fccstk d=0 b=31
                 LDY     #8
-_ptrstructassign_L24
+_ptrstructassign_L21
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _ptrstructassign_L24
+                BPL     _ptrstructassign_L21
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -896,7 +875,7 @@ _ptrstructassign_L24
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #4660
-                BEQ     _ptrstructassign_L25
+                BEQ     _ptrstructassign_L22
                 LDA     #30
                 TAY
                 TSC
@@ -907,7 +886,7 @@ _ptrstructassign_L24
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrstructassign_L25
+_ptrstructassign_L22
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -949,21 +928,15 @@ _ptrstructassign_L25
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _ptrstructassign_L27
+                BNE     _ptrstructassign_L24
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptrstructassign_L27
-                LDA     #0
-                BRA     _ptrstructassign_L28
-_ptrstructassign_L27
-                LDA     #1
-_ptrstructassign_L28
-                CMP     #0
-                BEQ     _ptrstructassign_L26
+                BEQ     _ptrstructassign_L23
+_ptrstructassign_L24
                 LDA     #31
                 TAY
                 TSC
@@ -974,7 +947,7 @@ _ptrstructassign_L28
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrstructassign_L26
+_ptrstructassign_L23
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -1016,21 +989,15 @@ _ptrstructassign_L26
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _ptrstructassign_L30
+                BNE     _ptrstructassign_L26
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptrstructassign_L30
-                LDA     #0
-                BRA     _ptrstructassign_L31
-_ptrstructassign_L30
-                LDA     #1
-_ptrstructassign_L31
-                CMP     #0
-                BEQ     _ptrstructassign_L29
+                BEQ     _ptrstructassign_L25
+_ptrstructassign_L26
                 LDA     #32
                 TAY
                 TSC
@@ -1041,7 +1008,7 @@ _ptrstructassign_L31
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrstructassign_L29
+_ptrstructassign_L25
                 LDA     29,S   ; fccstk d=0 b=29
                 STA     _fcc_fpr0+2
                 LDA     27,S   ; fccstk d=0 b=27
@@ -1060,21 +1027,15 @@ _ptrstructassign_L29
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _ptrstructassign_L33
+                BNE     _ptrstructassign_L28
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptrstructassign_L33
-                LDA     #0
-                BRA     _ptrstructassign_L34
-_ptrstructassign_L33
-                LDA     #1
-_ptrstructassign_L34
-                CMP     #0
-                BEQ     _ptrstructassign_L32
+                BEQ     _ptrstructassign_L27
+_ptrstructassign_L28
                 LDA     #33
                 TAY
                 TSC
@@ -1085,7 +1046,7 @@ _ptrstructassign_L34
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrstructassign_L32
+_ptrstructassign_L27
                 LDA     33,S   ; fccstk d=0 b=33
                 STA     _fcc_fpr0+2
                 LDA     31,S   ; fccstk d=0 b=31
@@ -1107,21 +1068,15 @@ _ptrstructassign_L32
                 MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _ptrstructassign_L36
+                BNE     _ptrstructassign_L30
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptrstructassign_L36
-                LDA     #0
-                BRA     _ptrstructassign_L37
-_ptrstructassign_L36
-                LDA     #1
-_ptrstructassign_L37
-                CMP     #0
-                BEQ     _ptrstructassign_L35
+                BEQ     _ptrstructassign_L29
+_ptrstructassign_L30
                 LDA     #34
                 TAY
                 TSC
@@ -1132,7 +1087,7 @@ _ptrstructassign_L37
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrstructassign_L35
+_ptrstructassign_L29
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -1153,7 +1108,7 @@ _ptrstructassign_L35
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 CMP     #0
-                BEQ     _ptrstructassign_L38
+                BEQ     _ptrstructassign_L31
                 LDA     #35
                 TAY
                 TSC
@@ -1164,7 +1119,7 @@ _ptrstructassign_L35
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrstructassign_L38
+_ptrstructassign_L31
                 LDA     #0
                 STA     g_dst+0
                 LDA     #0
@@ -1222,16 +1177,16 @@ _ptrstructassign_L38
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #8
-_ptrstructassign_L39
+_ptrstructassign_L32
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _ptrstructassign_L39
+                BPL     _ptrstructassign_L32
                 LDA     g_dst+0
                 TAX
                 CMP     #4660
-                BEQ     _ptrstructassign_L40
+                BEQ     _ptrstructassign_L33
                 LDA     #40
                 TAY
                 TSC
@@ -1242,7 +1197,7 @@ _ptrstructassign_L39
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrstructassign_L40
+_ptrstructassign_L33
                 LDA     g_dst+8
                 STA     _fcc_fpr0+2
                 LDA     g_dst+6
@@ -1260,21 +1215,15 @@ _ptrstructassign_L40
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _ptrstructassign_L42
+                BNE     _ptrstructassign_L35
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptrstructassign_L42
-                LDA     #0
-                BRA     _ptrstructassign_L43
-_ptrstructassign_L42
-                LDA     #1
-_ptrstructassign_L43
-                CMP     #0
-                BEQ     _ptrstructassign_L41
+                BEQ     _ptrstructassign_L34
+_ptrstructassign_L35
                 LDA     #41
                 TAY
                 TSC
@@ -1285,7 +1234,7 @@ _ptrstructassign_L43
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrstructassign_L41
+_ptrstructassign_L34
                 LDA     #0
                 STA     45,S   ; fccstk d=0 b=45
                 LDA     #0
@@ -1344,16 +1293,16 @@ _ptrstructassign_L41
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #8
-_ptrstructassign_L44
+_ptrstructassign_L36
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _ptrstructassign_L44
+                BPL     _ptrstructassign_L36
                 LDA     45,S   ; fccstk d=0 b=45
                 TAX
                 CMP     #4660
-                BEQ     _ptrstructassign_L45
+                BEQ     _ptrstructassign_L37
                 LDA     #42
                 TAX
                 INC
@@ -1366,7 +1315,7 @@ _ptrstructassign_L44
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrstructassign_L45
+_ptrstructassign_L37
                 LDA     53,S   ; fccstk d=0 b=53
                 STA     _fcc_fpr0+2
                 LDA     51,S   ; fccstk d=0 b=51
@@ -1384,21 +1333,15 @@ _ptrstructassign_L45
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _ptrstructassign_L47
+                BNE     _ptrstructassign_L39
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptrstructassign_L47
-                LDA     #0
-                BRA     _ptrstructassign_L48
-_ptrstructassign_L47
-                LDA     #1
-_ptrstructassign_L48
-                CMP     #0
-                BEQ     _ptrstructassign_L46
+                BEQ     _ptrstructassign_L38
+_ptrstructassign_L39
                 LDA     #44
                 TAY
                 TSC
@@ -1409,7 +1352,7 @@ _ptrstructassign_L48
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrstructassign_L46
+_ptrstructassign_L38
                 LDA     #0
                 STA     g_dst+0
                 LDA     #0
@@ -1472,16 +1415,16 @@ _ptrstructassign_L46
                 LDA     _fcc_img0
                 STA     _fcc_fpr1
                 LDY     #8
-_ptrstructassign_L49
+_ptrstructassign_L40
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _ptrstructassign_L49
+                BPL     _ptrstructassign_L40
                 LDA     g_dst+0
                 TAX
                 CMP     #4660
-                BEQ     _ptrstructassign_L50
+                BEQ     _ptrstructassign_L41
                 LDA     #45
                 TAY
                 TSC
@@ -1492,7 +1435,7 @@ _ptrstructassign_L49
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrstructassign_L50
+_ptrstructassign_L41
                 LDA     g_dst+8
                 STA     _fcc_fpr0+2
                 LDA     g_dst+6
@@ -1510,21 +1453,15 @@ _ptrstructassign_L50
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _ptrstructassign_L52
+                BNE     _ptrstructassign_L43
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptrstructassign_L52
-                LDA     #0
-                BRA     _ptrstructassign_L53
-_ptrstructassign_L52
-                LDA     #1
-_ptrstructassign_L53
-                CMP     #0
-                BEQ     _ptrstructassign_L51
+                BEQ     _ptrstructassign_L42
+_ptrstructassign_L43
                 LDA     #46
                 TAY
                 TSC
@@ -1535,7 +1472,7 @@ _ptrstructassign_L53
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrstructassign_L51
+_ptrstructassign_L42
                 LDA     #42
                 TAY
                 TSC

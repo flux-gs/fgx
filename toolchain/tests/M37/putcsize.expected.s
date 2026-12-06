@@ -343,21 +343,14 @@ _putcsize_L7
                 MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _putcsize_L9
+                BNE     _putcsize_L8
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _putcsize_L9
-                LDA     #1
-                BRA     _putcsize_L10
-_putcsize_L9
-                LDA     #0
-_putcsize_L10
-                CMP     #0
-                BEQ     _putcsize_L8
+                BNE     _putcsize_L8
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
                 ADC     #20
@@ -369,27 +362,27 @@ _putcsize_L8
                 AND     #$00FF
                 TAX
                 CMP     #97
-                BNE     _putcsize_L11
+                BNE     _putcsize_L9
                 LDA     #1
                 TAX
                 LDA:    b,X
                 AND     #$00FF
                 TAX
                 CMP     #98
-                BNE     _putcsize_L11
+                BNE     _putcsize_L9
                 LDA     #2
                 TAX
                 LDA:    b,X
                 AND     #$00FF
                 TAX
                 CMP     #99
-                BNE     _putcsize_L11
+                BNE     _putcsize_L9
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
                 ADC     #2
                 STA     1,S   ; fccstk d=0 b=1
-_putcsize_L11
+_putcsize_L9
                 LDA     1,S   ; fccstk d=0 b=1
                 TAY
                 TSC

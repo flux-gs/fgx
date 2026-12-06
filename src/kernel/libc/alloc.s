@@ -457,7 +457,8 @@ malloc          MX      %00
 ;------------------------------------------------------------------------------
 ; Kfree - release the allocation whose 24-bit user-ptr is in _kmallocResult.
 ;         Validates guard byte; updates stats; inserts into free list;
-;         coalesces with forward neighbour if free.  Silent on NULL ptr
+;         coalesces with forward neighbour if free; an arena left empty
+;         gives its bank back (_Kmem_DropArena).  Silent on NULL ptr
 ;         (lo+hi+bank all zero).  Logs red "HEAP CORRUPT" on guard mismatch
 ;         or double-free, no halt.
 ;
@@ -598,7 +599,12 @@ Kfree           MX      %00
                 ; `next` wherever it lives.  For simplicity: scan from head.
                 JSR     _Kmem_UnlinkFree_libcSrcPtr
 
-@kf_done        PLP
+@kf_done        ; An arena with nothing left in it gives its bank back.
+                LDY     #ARENA_USED
+                LDA     (_libcDstPtr),Y
+                BNE     @kf_ret
+                JSR     _Kmem_DropArena
+@kf_ret         PLP
                 RTS
 
 @kf_corruptM10  REP     #$20
@@ -678,6 +684,69 @@ Kfree           MX      %00
                                                 ; reads 0 here by definition,
                                                 ; which is the tell that this
                                                 ; is the double-free arm
+
+;------------------------------------------------------------------------------
+; _Kmem_DropArena - the arena at _libcDstPtr is empty: return its bank and
+; close the table over its record.  The boot arenas are kept, and so is any
+; arena while interrupts are masked, because the bank may go back through the
+; Memory Manager, which is not reentrant; it goes at a later free.
+; Clobbers A/X/Y, _libcTmp1, _libcSrcPtr.
+;------------------------------------------------------------------------------
+_Kmem_DropArena MX      %00
+                LDA     _libcDstPtr
+                SEC
+                SBC     #Kmem_Arenas
+                CMP     #KMEM_BOOT_ARENAS*KMEM_ARENA_SIZE
+                BCC     @kda_keep
+                SEP     #$20
+                PHP
+                PLA
+                REP     #$20
+                AND     #$0004                  ; I
+                BNE     @kda_keep
+                PEI     _shTmp0                 ; what the bank's release uses
+                PEI     _shTmp1
+                PEI     _kCopyPtr               ; three bytes each, as two
+                PEI     _kCopyPtr+1             ;   overlapping words
+                PEI     _kHeapCur
+                PEI     _kHeapCur+1
+                LDA     (_libcDstPtr)           ; ARENA_BANK
+                AND     #$00FF
+                PHA
+                DEC     Kmem_ArenaCount         ; the last record fills the gap
+                LDA     Kmem_ArenaCount
+                ASL
+                ASL
+                ASL
+                ASL
+                CLC
+                ADC     #Kmem_Arenas
+                STA     _libcSrcPtr
+                LDY     #KMEM_ARENA_SIZE-2
+@kda_move       LDA     (_libcSrcPtr),Y
+                STA     (_libcDstPtr),Y
+                DEY
+                DEY
+                BPL     @kda_move
+                LDA     1,S
+                LDX     #2                      ; a bank the heap claimed from
+                JSR     _BlkRow_DisposeByBank   ;   the Memory Manager itself
+                PLA
+                BCS     @kda_gone
+                JSR     Bank_Free               ; a pool bank, or a grant
+@kda_gone       PLA
+                STA     _kHeapCur+1
+                PLA
+                STA     _kHeapCur
+                PLA
+                STA     _kCopyPtr+1
+                PLA
+                STA     _kCopyPtr
+                PLA
+                STA     _shTmp1
+                PLA
+                STA     _shTmp0
+@kda_keep       RTS
 
 ;------------------------------------------------------------------------------
 ; _Kmem_ArenaFromBank - given _libcTmp2+2 = bank byte, set _libcDstPtr to
@@ -1121,12 +1190,20 @@ _Kmalloc_Big    MX      %00
                 CPY     #0
                 BEQ     @kb_exact
                 INC                             ; ceil to whole banks
-@kb_exact       LDX     #4                      ; kind 4 = dedicated big block
+@kb_exact       STA     _kbBanks
+@kb_claim       LDA     _kbBanks
+                LDX     #4                      ; kind 4 = dedicated big block
                 JSR     _MM_ClaimBanksToRow
                 BCS     @kb_ok
+                ; Refused: the buffer cache gives a bank back and the claim is
+                ; made again, until the cache has none left to give.
+_kfp1102        JSL     KFAR_BUFRECLAIM         ; slot 85; bank byte patched
+                CMP     #0
+                BNE     @kb_claim
                 LDA     #ENOMEM
                 CLC
                 RTS
+_kbBanks        DA      0                       ; the request, across a reclaim
 @kb_ok          STA     _libcTmp2               ; base bank
                 LDA     #0
                 STA     _kmallocResult          ; offset 0

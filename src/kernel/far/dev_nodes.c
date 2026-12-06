@@ -46,5 +46,9 @@ int *rdevp;
     if (i == 22) { *rdevp = 22; return ("klog"); }
     if (i == 23) { *rdevp = 23; return ("mem"); }
     if (i == 24) { *rdevp = 24; return ("kmem"); }
+    if (i == 25) { *rdevp = 25; return ("ptyp2"); }
+    if (i == 26) { *rdevp = 26; return ("ttyp2"); }
+    if (i == 27) { *rdevp = 27; return ("ptyp3"); }
+    if (i == 28) { *rdevp = 28; return ("ttyp3"); }
     return ((char *)0);
 }

@@ -1,7 +1,11 @@
 /* H1: qsort(3) (shellsort in the pile) — int array via cmp fn, then a
  * struct array sorted by a field (the ls port's afile pattern), then a
  * reverse cmp.  cmp signatures are const-void* so the HOST oracle's own
- * qsort prototype accepts them (fcc skips const).  14+14+14 = 42. */
+ * qsort prototype accepts them (fcc skips const).  Then the sizes the small
+ * cases never reach: 200 scrambled ints, which every gap of the sequence up
+ * to 132 works on; 30 records of 70 bytes, too large to lift out whole and
+ * so exchanged piecewise, each checked to have arrived intact; and arrays
+ * that arrive sorted, reversed and all equal.  6 * 14 = 84. */
 #include <stdlib.h>
 
 struct rec { int key; int tag; };
@@ -23,6 +27,16 @@ int scmp(const void *a, const void *b)
 
 int iv[7];
 struct rec rv[4];
+
+struct big { int key; char pad[68]; };
+
+int bcmp_(const void *a, const void *b)
+{
+    return ((const struct big *)a)->key - ((const struct big *)b)->key;
+}
+
+int lv[200];
+struct big bv[30];
 
 int main(void)
 {
@@ -46,6 +60,52 @@ int main(void)
 
     qsort(iv, 7, sizeof(int), rcmp);
     if (iv[0] == 9 && iv[6] == 0) r += 14;
+
+    {
+        unsigned seed = 12345;
+        long before = 0, after = 0;
+        for (i = 0; i < 200; i++) {
+            seed = seed * 25173 + 13849;
+            lv[i] = (int)((seed >> 4) & 1023);
+            before += lv[i];
+        }
+        qsort(lv, 200, sizeof(int), icmp);
+        ok = 1;
+        for (i = 0; i < 200; i++) {
+            after += lv[i];
+            if (i > 0 && lv[i - 1] > lv[i]) ok = 0;
+        }
+        if (ok && before == after) r += 14;
+    }
+
+    {
+        int j;
+        for (i = 0; i < 30; i++) {
+            bv[i].key = (i * 7) % 30;
+            for (j = 0; j < 68; j++)
+                bv[i].pad[j] = (char)(bv[i].key + j);
+        }
+        qsort(bv, 30, sizeof(struct big), bcmp_);
+        ok = 1;
+        for (i = 0; i < 30; i++) {
+            if (bv[i].key != i) ok = 0;
+            for (j = 0; j < 68; j++)
+                if (bv[i].pad[j] != (char)(i + j)) ok = 0;
+        }
+        if (ok) r += 14;
+    }
+
+    ok = 1;
+    for (i = 0; i < 200; i++) lv[i] = i;
+    qsort(lv, 200, sizeof(int), icmp);
+    for (i = 0; i < 200; i++) if (lv[i] != i) ok = 0;
+    for (i = 0; i < 200; i++) lv[i] = 199 - i;
+    qsort(lv, 200, sizeof(int), icmp);
+    for (i = 0; i < 200; i++) if (lv[i] != i) ok = 0;
+    for (i = 0; i < 200; i++) lv[i] = 5;
+    qsort(lv, 200, sizeof(int), icmp);
+    for (i = 0; i < 200; i++) if (lv[i] != 5) ok = 0;
+    if (ok) r += 14;
 
     return r;
 }

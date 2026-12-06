@@ -1,0 +1,52 @@
+PRELOAD(8)           UNIX Programmer's Manual           PRELOAD(8)
+
+
+
+NAME
+     preload - load programs into memory without running them
+
+SYNOPSIS
+     /sbin/preload [-v] file ...
+
+DESCRIPTION
+     Preload loads each file as exec would and stops there: the
+     program does not run.  The kernel keeps a program's code in
+     memory after its last process has gone, so a program that has
+     been preloaded starts without waiting for the disk, as one
+     that has already been run does.  Shared libraries the program
+     needs are loaded with it.
+
+     With -v preload prints each file's name as its load starts
+     and finishes the line when it is done:
+
+          /bin/vi: 226224 bytes, loaded in 2.48 seconds
+
+     The size is the file's.  A file that is already in memory
+     takes a fraction of a second.
+
+     /etc/rc.local preloads the login shell, ls and vi at boot.
+     The machine does nothing else while a program loads, so the
+     console prompt waits for them; edit that line to choose the
+     programs, or put a `#' in front of it.
+
+     A file that is a script loads its interpreter.
+
+DIAGNOSTICS
+     A file that cannot be loaded is reported with exec's reason
+     and the rest are still loaded.  The exit status is 0 when
+     every file was loaded.
+
+SEE ALSO
+     ldload(8), vmstat(1)
+
+BUGS
+     Nothing is pinned.  Preloaded code is given up, least
+     recently used first, when processes need the memory, and the
+     next start of that program reads the disk again.
+
+     Only the code is kept.  Each start still reads the program's
+     data from its file.
+
+
+
+Printed 12/4/26                                                8

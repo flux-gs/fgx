@@ -77,9 +77,11 @@ main_stkok        TCS
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _uconv_long_L0
+                CMP     _fcc_long_b_lo
+                BNE     _uconv_long_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _uconv_long_L0
                 LDA     _fcc_img0
                 CLC
                 ADC     #1
@@ -104,9 +106,11 @@ _uconv_long_L0
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _uconv_long_L1
+                CMP     _fcc_long_b_lo
+                BNE     _uconv_long_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _uconv_long_L1
                 LDA     _fcc_img0
                 CLC
                 ADC     #2
@@ -131,9 +135,13 @@ _uconv_long_L1
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_lts
-                CMP     #0
-                BEQ     _uconv_long_L2
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _uconv_long_L3
+                EOR     #$8000
+_uconv_long_L3
+                BPL     _uconv_long_L2
                 LDA     _fcc_img0
                 CLC
                 ADC     #4
@@ -166,14 +174,18 @@ _uconv_long_L2
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_lts
-                CMP     #0
-                BNE     _uconv_long_L3
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _uconv_long_L5
+                EOR     #$8000
+_uconv_long_L5
+                BMI     _uconv_long_L4
                 LDA     _fcc_img0
                 CLC
                 ADC     #8
                 STA     _fcc_img0
-_uconv_long_L3
+_uconv_long_L4
                 LDA     U
                 PHA
                 LDA     #$0001
@@ -206,14 +218,16 @@ _uconv_long_L3
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _uconv_long_L4
+                CMP     _fcc_long_b_lo
+                BNE     _uconv_long_L6
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _uconv_long_L6
                 LDA     _fcc_img0
                 CLC
                 ADC     #16
                 STA     _fcc_img0
-_uconv_long_L4
+_uconv_long_L6
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$1170
@@ -238,14 +252,16 @@ _uconv_long_L4
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _uconv_long_L5
+                CMP     _fcc_long_b_lo
+                BNE     _uconv_long_L7
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _uconv_long_L7
                 LDA     _fcc_img0
                 CLC
                 ADC     #32
                 STA     _fcc_img0
-_uconv_long_L5
+_uconv_long_L7
                 LDA     UL+2
                 STA     _fcc_long_hi
                 LDA     UL
@@ -253,14 +269,17 @@ _uconv_long_L5
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_gtu
-                CMP     #0
-                BEQ     _uconv_long_L6
+                STA     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_lo
+                CMP     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_hi
+                SBC     _fcc_long_hi
+                BCS     _uconv_long_L8
                 LDA     _fcc_img0
                 CLC
                 ADC     #64
                 STA     _fcc_img0
-_uconv_long_L6
+_uconv_long_L8
                 LDA     U2
                 PHA
                 LDA     L2+2
@@ -293,15 +312,19 @@ _uconv_long_L6
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_lts
-                CMP     #0
-                BEQ     _uconv_long_L7
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _uconv_long_L10
+                EOR     #$8000
+_uconv_long_L10
+                BPL     _uconv_long_L9
                 LDA     _fcc_img0
                 TAX
                 CLC
                 ADC     #128
                 STA     _fcc_img0
-_uconv_long_L7
+_uconv_long_L9
                 LDA     _fcc_img0
                 TAY
                 TSC

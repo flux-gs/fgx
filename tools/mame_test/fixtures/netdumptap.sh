@@ -3,7 +3,7 @@
 # load here, not at boot, and dhclient's lease gives the probe its gateway
 # while netdump is watching.  The screen shows one of each kind of line, if
 # netdump printed it.
-modload bsdnetd bsdnet0 bsdnet1 bsdnet2 bsdnet3 >/dev/null 2>&1
+modload bsdnet >/dev/null 2>&1
 modload bpf >/dev/null 2>&1
 netdump 30 >/tmp/nd 2>&1 &
 sleep 2

@@ -123,18 +123,17 @@ _sigjmpmask_L4
                 FGX2_FARCALL sigblock
                 PLY
                 PLY
-                LDX     #2
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                AND     #2
+                STZ     _fcc_long_hi
                 LDX     #0
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _sigjmpmask_L5
+                CMP     _fcc_long_b_lo
+                BNE     _sigjmpmask_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _sigjmpmask_L5
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC

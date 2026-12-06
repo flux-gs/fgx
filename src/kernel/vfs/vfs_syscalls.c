@@ -57,6 +57,7 @@
 
 extern struct file  *getf();
 extern void kc_panic();          /* far/kc_sys.s: name it, then halt */
+extern void bzero();             /* common/kc_bzero.s */
 extern struct file **fdbase();
 extern struct nameidata *ndslot();
 extern int  namei();            /* vfs.mod, through vfs_import.s -- 1.8b-2 */
@@ -496,6 +497,9 @@ int  *cntp;
  * section says why it is over there. */
 extern int vfs_statfs1();
 extern int vfs_sync1();      /* vfs.mod, VFSCORE_Sync1 -- apple/fgx#332 */
+extern void buftick();       /* vfs.mod, VFSCORE_Buftick */
+extern int kc_memlow();      /* far/kc_sys.s */
+extern int kc_strayck();
 
 static struct mount vfs_mounttab[VFS_NMOUNT];
 
@@ -596,23 +600,13 @@ vfs_mountinit()
  * out rather than written as an always-false test, because an unmount that
  * ever does set it needs this arm ADDED and reviewed, not silently present.
  *
- * AND THE BUFFER CACHE, WHICH THE MOUNT WALK DOES NOT REACH (apple/fgx#398).
- * Reno flushes a mount's delayed writes inside ufs_sync -- vflushbuf over each
- * dirty vnode on `mp->mnt_mounth' (ufs/ufs_vfsops.c:571) and then over the
- * mount's own device vnode (:580).  Neither line ports: there is no mnt_mounth
- * here, and a MOUNTED device's block node cannot be opened by anyone
- * (spec_open's VBLK arm answers EBUSY through mountedon), so the only writer
- * that could dirty a buffer on one is the filesystem itself and every write it
- * makes is already a bwrite.  A per-mount flush would have nothing to do.
- *
- * WHAT IS ACTUALLY LEFT DIRTY lives on an UNMOUNTED spindle, which no mount
- * list visits: spec_write's partial-block arm is the one bdwrite in the tree,
- * and it fires when something writes fewer than FS_BLKSIZE bytes to a
- * /dev/sd<n> node.  Until then the bytes reach the platter only when getnewbuf
- * happens to recycle the buffer.  sync(2)'s contract is "all information in
- * core memory that should be on disk", update(8) has been calling it every
- * thirty seconds on the strength of that since apple/fgx#389, and 2.11BSD's
- * own bflush (usr/sys/sys/ufs_bio.c:426) is the shape that keeps it.
+ * AND THE BUFFER CACHE FIRST, EVERY DEVICE'S (apple/fgx#398).  bflush(NODEV)
+ * writes every delayed block in the pool, whichever vnode holds it: a file's
+ * partly filled blocks, the indirect and inode blocks of a mounted volume,
+ * and the blocks of an UNMOUNTED spindle, which no mount list visits --
+ * spec_write's partial-block arm leaves those on the vnode of whoever opened
+ * /dev/sd<n>.  2.11BSD's bflush (usr/sys/sys/ufs_bio.c:426) is the shape.
+ * ufs_sync then puts each dirty inode into its block and writes those.
  *
  * BEFORE THE EARLY RETURN, so a machine with nothing mounted still flushes.
  */
@@ -634,6 +628,46 @@ vfs_sync()
         mp->mnt_flag &= ~MNT_CLEANSYNC;
         mp = mp->mnt_prev;
     } while (mp != rootfs);
+}
+
+
+/* vfs_syncstep -- one block of what vfs_sync() would write.  Returns 1 when a
+ * mount wrote something and 0 when every UFS mount is clean.
+ *
+ * FGX's own, with no BSD counterpart: BSD's sync starts the writes and the
+ * disk interrupt finishes them while other processes run.  Here a transfer is
+ * synchronous, so one sync of everything a login dirtied holds the machine for
+ * most of a second.  update(8) calls this a block at a time with a tick's
+ * sleep between, and other processes run in the gaps.
+ *
+ * UFS MOUNTS ONLY, which vfs_sync1 sees to: the bit means something to
+ * ufs_sync and to nothing else, and another filesystem's sync would do its
+ * whole walk on every call.  They,
+ * the unmounted spindles (bflush) and the descriptors are the full sync's,
+ * which update still makes on its old period.
+ */
+int
+vfs_syncstep()
+{
+    struct mount *mp;
+    int           more;
+
+    if (rootfs == (struct mount *)0)
+        return (0);
+    /* The buffer cache's tick rides this call, which update makes each
+     * second the machine is idle: vfs_bio.c buftick. */
+    buftick(kc_memlow());
+    (void) kc_strayck();        /* and trap()'s word on a random interrupt */
+    mp = rootfs;
+    do {
+        mp->mnt_flag |= MNT_STEPSYNC;
+        more = vfs_sync1(mp);
+        mp->mnt_flag &= ~MNT_STEPSYNC;
+        if (more == -1)
+            return (1);
+        mp = mp->mnt_prev;
+    } while (mp != rootfs);
+    return (0);
 }
 
 
@@ -806,7 +840,8 @@ mountalloc()
  *
  * Four of Reno's five are here.  MNT_SYNCHRONOUS has no write path, and a flag
  * that statfs would report while nothing honours it is worse than one that is
- * absent.
+ * absent.  MNT_NOATIME is 2.11BSD's, from the same list there
+ * (sys/ufs_mount.c:99, `_MF').
  */
 static void
 vfs_mountflags(mp, flags)
@@ -829,6 +864,10 @@ int           flags;
         mp->mnt_flag |= MNT_NOSUID;
     else
         mp->mnt_flag &= ~MNT_NOSUID;
+    if (flags & MNT_NOATIME)
+        mp->mnt_flag |= MNT_NOATIME;
+    else
+        mp->mnt_flag &= ~MNT_NOATIME;
 }
 
 
@@ -1573,31 +1612,6 @@ int want;
     return (vn_execsugid((struct vnode *)fp->f_data, want));
 }
 
-/* The two struct-stat stores, little-endian, byte at a time.  `sb' is a char*
- * into the kernel bank with no alignment guarantee and fcc has no unaligned
- * long store, so these are the four byte writes spelled out -- once, here,
- * rather than at each of root_stat's fifteen fields. */
-void
-sb_put16(p, v)
-char *p;
-int   v;
-{
-    p[0] = (char)(v & 0xFF);
-    p[1] = (char)((v >> 8) & 0xFF);
-}
-
-void
-sb_put32(p, v)
-char *p;
-long  v;
-{
-    p[0] = (char)(v & 0xFF);
-    p[1] = (char)((v >> 8) & 0xFF);
-    p[2] = (char)((v >> 16) & 0xFF);
-    p[3] = (char)((v >> 24) & 0xFF);
-}
-
-
 /* root_stat -- stat(2) against the mounted root.  UFS campaign 2.4 / the path
  * syscall conversion.
  *
@@ -1753,14 +1767,12 @@ char         *sb;
     long           blocks;
     unsigned short mode;
     int            error;
-    int            i;
 
     error = vn_getattr(vp, &va);
     if (error)
         return (error);
 
-    for (i = 0; i < STAT_SIZE; i++)
-        sb[i] = 0;
+    bzero(sb, STAT_SIZE);
 
     mode = (unsigned short)(va.va_mode & 07777);
     if (va.va_type == VDIR)
@@ -1806,6 +1818,7 @@ char         *sb;
      * of two; measured at 1,655 bytes of far bank against 737 free. */
     blocks = (va.va_size + 511) >> 9;
     SBSET16(sb, STX_blocks, (unsigned short)blocks);
+    SBSET32(sb, STX_blksize, va.va_blocksize);   /* Reno's vn_stat, :296 */
 
     /* THE DATES, WHICH EVERY FILE REPORTED AS Jan 1 1970 (apple/fgx#319).
      * The inode always had them -- ufs_getattr fills va_mtime from i_mtime --

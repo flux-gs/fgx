@@ -119,10 +119,6 @@ main_stkok        TCS
                 STA     gi
                 INC
                 STA     gi
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
                 LDA     #1
                 CLC
                 ADC     #buf
@@ -134,23 +130,17 @@ main_stkok        TCS
                 STA     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
+                LDA     _fcc_img1
                 CMP     _fcc_fpr1
                 BNE     _paren_preinc_L1
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _paren_preinc_L1
-                LDA     #0
-                BRA     _paren_preinc_L2
-_paren_preinc_L1
-                LDA     #1
-_paren_preinc_L2
-                CMP     #0
                 BEQ     _paren_preinc_L0
+_paren_preinc_L1
                 LDA     #1
                 TAY
                 TSC
@@ -165,7 +155,7 @@ _paren_preinc_L0
                 LDA     _fcc_img0
                 TAX
                 CMP     #41
-                BEQ     _paren_preinc_L3
+                BEQ     _paren_preinc_L2
                 LDA     #2
                 TAY
                 TSC
@@ -176,11 +166,11 @@ _paren_preinc_L0
                 STA     _fcc_fb
                 TYA
                 RTL
-_paren_preinc_L3
+_paren_preinc_L2
                 LDA     gi
                 TAX
                 CMP     #2
-                BEQ     _paren_preinc_L4
+                BEQ     _paren_preinc_L3
                 LDA     #3
                 TAY
                 TSC
@@ -191,7 +181,7 @@ _paren_preinc_L3
                 STA     _fcc_fb
                 TYA
                 RTL
-_paren_preinc_L4
+_paren_preinc_L3
                 LDA     9,S   ; fccstk d=0 b=9
                 SEC
                 SBC     7,S   ; fccstk d=0 b=7

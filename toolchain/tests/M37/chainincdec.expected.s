@@ -431,9 +431,12 @@ _chainincdec_L7
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _chainincdec_L10
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _chainincdec_L9
+_chainincdec_L10
                 LDA     #57
                 TAY
                 TSC
@@ -481,9 +484,12 @@ _chainincdec_L9
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _chainincdec_L10
+                CMP     _fcc_long_b_lo
+                BNE     _chainincdec_L12
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _chainincdec_L11
+_chainincdec_L12
                 LDA     #58
                 TAY
                 TSC
@@ -491,7 +497,7 @@ _chainincdec_L9
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRL     main_bandx
-_chainincdec_L10
+_chainincdec_L11
                 LDA     [_fcc_img16]
                 PHA
                 LDY     #2
@@ -531,9 +537,12 @@ _chainincdec_L10
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _chainincdec_L11
+                CMP     _fcc_long_b_lo
+                BNE     _chainincdec_L14
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _chainincdec_L13
+_chainincdec_L14
                 LDA     #59
                 TAY
                 TSC
@@ -541,7 +550,7 @@ _chainincdec_L10
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRL     main_bandx
-_chainincdec_L11
+_chainincdec_L13
                 LDA     [_fcc_img16]
                 PHA
                 LDY     #2
@@ -570,7 +579,7 @@ _chainincdec_L11
                 AND     #$00FF
                 TAX
                 CMP     #66
-                BEQ     _chainincdec_L12
+                BEQ     _chainincdec_L15
                 LDA     #60
                 TAY
                 TSC
@@ -578,11 +587,11 @@ _chainincdec_L11
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRL     main_bandx
-_chainincdec_L12
+_chainincdec_L15
                 LDA     L+2
                 TAX
                 CMP     #10
-                BEQ     _chainincdec_L13
+                BEQ     _chainincdec_L16
                 LDA     #61
                 TAY
                 TSC
@@ -590,7 +599,7 @@ _chainincdec_L12
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRL     main_bandx
-_chainincdec_L13
+_chainincdec_L16
                 LDA     [_fcc_img16]
                 PHA
                 LDY     #2
@@ -606,7 +615,7 @@ _chainincdec_L13
                 LDA     M+6
                 TAX
                 CMP     #21
-                BEQ     _chainincdec_L14
+                BEQ     _chainincdec_L17
                 LDA     #62
                 TAY
                 TSC
@@ -614,16 +623,16 @@ _chainincdec_L13
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRL     main_bandx
-_chainincdec_L14
+_chainincdec_L17
                 LDA     M+4
                 TAX
                 CMP     #3
-                BNE     _chainincdec_L16
+                BNE     _chainincdec_L19
                 LDA     M+14
                 TAX
                 CMP     #4
-                BEQ     _chainincdec_L15
-_chainincdec_L16
+                BEQ     _chainincdec_L18
+_chainincdec_L19
                 LDA     #63
                 TAY
                 TSC
@@ -631,7 +640,7 @@ _chainincdec_L16
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRL     main_bandx
-_chainincdec_L15
+_chainincdec_L18
                 LDA     [_fcc_img16]
                 PHA
                 LDY     #2
@@ -647,7 +656,7 @@ _chainincdec_L15
                 LDA     M+6
                 TAX
                 CMP     #22
-                BEQ     _chainincdec_L17
+                BEQ     _chainincdec_L20
                 LDA     #64
                 TAY
                 TSC
@@ -655,7 +664,7 @@ _chainincdec_L15
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRL     main_bandx
-_chainincdec_L17
+_chainincdec_L20
                 LDY     #4
                 LDA     [_fcc_img16],Y
                 PHA
@@ -673,7 +682,7 @@ _chainincdec_L17
                 LDA     L+2
                 TAX
                 CMP     #11
-                BEQ     _chainincdec_L18
+                BEQ     _chainincdec_L21
                 LDA     #65
                 TAY
                 TSC
@@ -681,13 +690,13 @@ _chainincdec_L17
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRL     main_bandx
-_chainincdec_L18
+_chainincdec_L21
                 LDA     T+8
                 INC
                 STA     T+8
                 TAX
                 CMP     #6
-                BEQ     _chainincdec_L19
+                BEQ     _chainincdec_L22
                 LDA     #66
                 TAY
                 TSC
@@ -695,11 +704,11 @@ _chainincdec_L18
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRL     main_bandx
-_chainincdec_L19
+_chainincdec_L22
                 LDA     T+10
                 TAX
                 CMP     #30
-                BEQ     _chainincdec_L20
+                BEQ     _chainincdec_L23
                 LDA     #72
                 TAY
                 TSC
@@ -707,7 +716,7 @@ _chainincdec_L19
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRL     main_bandx
-_chainincdec_L20
+_chainincdec_L23
                 PHA
                 SEP     #$20
                 MX      %10
@@ -738,7 +747,7 @@ _chainincdec_L20
                 LDA     L+2
                 TAX
                 CMP     #12
-                BEQ     _chainincdec_L21
+                BEQ     _chainincdec_L24
                 LDA     #67
                 TAY
                 TSC
@@ -746,12 +755,12 @@ _chainincdec_L20
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRL     main_bandx
-_chainincdec_L21
+_chainincdec_L24
                 LDA     #0
                 STA     L+2
                 LDA     #0
                 STA     _fcc_img20
-_chainincdec_L22
+_chainincdec_L25
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -759,10 +768,10 @@ _chainincdec_L22
                 TAX
                 SEC
                 SBC     #5
-                BVC     _chainincdec_L25
+                BVC     _chainincdec_L28
                 EOR     #$8000
-_chainincdec_L25
-                BPL     _chainincdec_L24
+_chainincdec_L28
+                BPL     _chainincdec_L27
                 LDA     [_fcc_img16]
                 PHA
                 LDY     #2
@@ -783,14 +792,14 @@ _chainincdec_L25
                 CLC
                 ADC     #1
                 STA     [_fcc_fpr0]
-_chainincdec_L23
+_chainincdec_L26
                 INC     _fcc_img20
-                BRA     _chainincdec_L22
-_chainincdec_L24
+                BRA     _chainincdec_L25
+_chainincdec_L27
                 LDA     L+2
                 TAX
                 CMP     #5
-                BEQ     _chainincdec_L26
+                BEQ     _chainincdec_L29
                 LDA     #68
                 TAY
                 TSC
@@ -798,16 +807,16 @@ _chainincdec_L24
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRL     main_bandx
-_chainincdec_L26
+_chainincdec_L29
                 LDA     L+0
                 TAX
                 CMP     #1
-                BNE     _chainincdec_L28
+                BNE     _chainincdec_L31
                 LDA     L+10
                 TAX
                 CMP     #2
-                BEQ     _chainincdec_L27
-_chainincdec_L28
+                BEQ     _chainincdec_L30
+_chainincdec_L31
                 LDA     #69
                 TAY
                 TSC
@@ -815,7 +824,7 @@ _chainincdec_L28
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRA     main_bandx
-_chainincdec_L27
+_chainincdec_L30
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
@@ -840,7 +849,7 @@ _chainincdec_L27
                 STA     M+6
                 TAX
                 CMP     #1
-                BEQ     _chainincdec_L29
+                BEQ     _chainincdec_L32
                 LDA     #70
                 TAY
                 TSC
@@ -848,7 +857,7 @@ _chainincdec_L27
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRA     main_bandx
-_chainincdec_L29
+_chainincdec_L32
                 LDA     [_fcc_img18]
                 PHA
                 LDY     #2
@@ -864,7 +873,7 @@ _chainincdec_L29
                 LDA     L+2
                 TAX
                 CMP     #1
-                BEQ     _chainincdec_L30
+                BEQ     _chainincdec_L33
                 LDA     #71
                 TAY
                 TSC
@@ -872,7 +881,7 @@ _chainincdec_L29
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRA     main_bandx
-_chainincdec_L30
+_chainincdec_L33
                 LDA     #42
                 TAY
                 TSC

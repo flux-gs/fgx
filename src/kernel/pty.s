@@ -52,17 +52,24 @@ _ptyTable       DS      PTY_NPAIR*PTYR_SIZE
 ; direction, then everything sleeping on the pty channel.
 ;
 ; In:  A = the line's tty index, Y = PTY_FREAD and/or PTY_FWRITE.  A line that
-;      is no pty slave (not index 1 or 2) has no master: the channel only.
+;      is no pty slave has no master: the channel only.  A pair pty.mod has
+;      not linked holds tty index 0 and no select, so the console finding it
+;      comes to the same thing.
 ; MX %00, the kernel's direct page, DBR the core bank.  Clobbers A/X/Y.
 ;------------------------------------------------------------------------------
 _Ptc_Wakeup     ENT
                 MX      %00
-                LDX     #0
-                CMP     #1
+                LDX     #{PTY_NPAIR-1}*PTYR_SIZE
+@pcw_find       CMP     _ptyTable+PTYR_TtyIdx,X
                 BEQ     @pcw_pair
-                CMP     #2
-                BNE     @pcw_chan
-                LDX     #PTYR_SIZE
+                PHA
+                TXA
+                SEC
+                SBC     #PTYR_SIZE
+                TAX
+                PLA
+                BCS     @pcw_find
+                BRA     @pcw_chan
 @pcw_pair       TYA
                 PHA                             ; the flag
                 AND     #PTY_FREAD
@@ -111,7 +118,8 @@ _Pty_Init       ENT
                 DEX
                 DEX
                 BPL     @pi_zt
-                ; pair 0 -> tty[1], pair 1 -> tty[2]
+                ; pair 0 -> tty[1], pair 1 -> tty[2]; pty.mod links the rest
+                ; when it registers their devices
                 LDA     #1
                 STA     _ptyTable+PTYR_TtyIdx
                 LDA     #TTY_SIZE
@@ -191,18 +199,6 @@ _ptyDrRun       DS      2
 ; beside it: a static staged before a wait and read after one is apple/fgx#89
 ; whatever it holds.
 _ptyNbFlag      DS      2
-; MASTER chardev idxs, same $FFFF-until-registered discipline (apple/fgx#150).
-; Only the WINDOW SIZE pair is routed from a master to its slave's tty entry.
-; In BSD the two ends share one `struct tty`, so telnetd's ioctl(pty,
-; TIOCSWINSZ) on the master IS a set on the line the child reads; here they are
-; separate chardevs, and without this the size a client reports over NAWS has
-; nowhere to land -- telnetd holds the master and never the slave.
-; Deliberately NOT the whole sgtty set: widening the master's ioctl surface is
-; a behaviour change nothing has asked for, and these two are what NAWS needs.
-_ptyMasterIdx0  ENT
-                DS      2
-_ptyMasterIdx1  ENT
-                DS      2
 _ptyLtc         DS      PTY_NPAIR*6             ; ltchars store (round-trip only)
 
 

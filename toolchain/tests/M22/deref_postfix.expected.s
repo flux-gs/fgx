@@ -192,21 +192,14 @@ main_stkok        TCS
                 PLA
                 TYA
                 PHA
+                LDA     g0
                 SEP     #$20
                 MX      %10
                 LDA     g0+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     g0
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
+                LDA     g0
                 TAY
                 LDA     1,S
                 TAX
@@ -230,21 +223,14 @@ main_stkok        TCS
                 PLA
                 TYA
                 PHA
+                LDA     g1
                 SEP     #$20
                 MX      %10
                 LDA     g1+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     g1
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
+                LDA     g1
                 TAY
                 LDA     1,S
                 TAX

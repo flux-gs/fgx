@@ -245,9 +245,11 @@ _llong_muldiv_is_stkok        TCS
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _llong_muldiv_L0
+                CMP     _fcc_long_b_lo
+                BNE     _llong_muldiv_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _llong_muldiv_L0
                 LDA     _fcc_img1
                 STA     _fcc_ptr+2
                 LDA     _fcc_img0
@@ -302,9 +304,11 @@ _llong_muldiv_is_stkok        TCS
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _llong_muldiv_L0
+                CMP     _fcc_long_b_lo
+                BNE     _llong_muldiv_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _llong_muldiv_L0
                 LDA     #1
                 BRA     _llong_muldiv_L1
 _llong_muldiv_L0
@@ -410,9 +414,11 @@ _llong_muldiv_uis_stkok        TCS
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _llong_muldiv_L2
+                CMP     _fcc_long_b_lo
+                BNE     _llong_muldiv_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _llong_muldiv_L2
                 LDA     _fcc_img1
                 STA     _fcc_ptr+2
                 LDA     _fcc_img0
@@ -467,9 +473,11 @@ _llong_muldiv_uis_stkok        TCS
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _llong_muldiv_L2
+                CMP     _fcc_long_b_lo
+                BNE     _llong_muldiv_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _llong_muldiv_L2
                 LDA     #1
                 BRA     _llong_muldiv_L3
 _llong_muldiv_L2

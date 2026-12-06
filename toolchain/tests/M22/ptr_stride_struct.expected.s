@@ -3875,10 +3875,6 @@ _ptr_stride_struct_L56
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                LDA     _fcc_img19
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img18
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -3890,23 +3886,17 @@ _ptr_stride_struct_L56
                 LDA     #t3+6
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img18
                 CMP     _fcc_fpr1
                 BNE     _ptr_stride_struct_L58
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img19
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptr_stride_struct_L58
-                LDA     #0
-                BRA     _ptr_stride_struct_L59
-_ptr_stride_struct_L58
-                LDA     #1
-_ptr_stride_struct_L59
-                CMP     #0
                 BEQ     _ptr_stride_struct_L57
+_ptr_stride_struct_L58
                 LDA     #59
                 TAY
                 TSC
@@ -3942,7 +3932,7 @@ _ptr_stride_struct_L57
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #21
-                BEQ     _ptr_stride_struct_L60
+                BEQ     _ptr_stride_struct_L59
                 LDA     #60
                 TAY
                 TSC
@@ -3950,7 +3940,7 @@ _ptr_stride_struct_L57
                 ADC     #main_FRAMESIZE-32
                 TCS
                 BRL     main_bandx
-_ptr_stride_struct_L60
+_ptr_stride_struct_L59
                 LDY     #8
                 LDA     [_fcc_img16],Y
                 PHA
@@ -3973,10 +3963,6 @@ _ptr_stride_struct_L60
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                LDA     _fcc_img19
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img18
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -3988,23 +3974,17 @@ _ptr_stride_struct_L60
                 LDA     #t3+6
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img18
                 CMP     _fcc_fpr1
-                BNE     _ptr_stride_struct_L62
+                BNE     _ptr_stride_struct_L61
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img19
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptr_stride_struct_L62
-                LDA     #0
-                BRA     _ptr_stride_struct_L63
-_ptr_stride_struct_L62
-                LDA     #1
-_ptr_stride_struct_L63
-                CMP     #0
-                BEQ     _ptr_stride_struct_L61
+                BEQ     _ptr_stride_struct_L60
+_ptr_stride_struct_L61
                 LDA     #61
                 TAY
                 TSC
@@ -4012,7 +3992,7 @@ _ptr_stride_struct_L63
                 ADC     #main_FRAMESIZE-32
                 TCS
                 BRL     main_bandx
-_ptr_stride_struct_L61
+_ptr_stride_struct_L60
                 LDY     #8
                 LDA     [_fcc_img16],Y
                 PHA
@@ -4041,7 +4021,7 @@ _ptr_stride_struct_L61
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #22
-                BEQ     _ptr_stride_struct_L64
+                BEQ     _ptr_stride_struct_L62
                 LDA     #62
                 TAY
                 TSC
@@ -4049,7 +4029,7 @@ _ptr_stride_struct_L61
                 ADC     #main_FRAMESIZE-32
                 TCS
                 BRL     main_bandx
-_ptr_stride_struct_L64
+_ptr_stride_struct_L62
                 PHA
                 SEP     #$20
                 MX      %10
@@ -4090,10 +4070,6 @@ _ptr_stride_struct_L64
                 STA     _fcc_img25
                 LDA     _fcc_fpr0
                 STA     _fcc_img24
-                LDA     _fcc_img25
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img24
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -4105,23 +4081,17 @@ _ptr_stride_struct_L64
                 LDA     #f4+4
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img24
                 CMP     _fcc_fpr1
-                BNE     _ptr_stride_struct_L66
+                BNE     _ptr_stride_struct_L64
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img25
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptr_stride_struct_L66
-                LDA     #0
-                BRA     _ptr_stride_struct_L67
-_ptr_stride_struct_L66
-                LDA     #1
-_ptr_stride_struct_L67
-                CMP     #0
-                BEQ     _ptr_stride_struct_L65
+                BEQ     _ptr_stride_struct_L63
+_ptr_stride_struct_L64
                 LDA     #63
                 TAY
                 TSC
@@ -4129,7 +4099,7 @@ _ptr_stride_struct_L67
                 ADC     #main_FRAMESIZE-32
                 TCS
                 BRL     main_bandx
-_ptr_stride_struct_L65
+_ptr_stride_struct_L63
                 LDA     [_fcc_img16]
                 PHA
                 LDY     #2
@@ -4154,7 +4124,7 @@ _ptr_stride_struct_L65
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #11
-                BEQ     _ptr_stride_struct_L68
+                BEQ     _ptr_stride_struct_L65
                 LDA     #64
                 TAY
                 TSC
@@ -4162,7 +4132,7 @@ _ptr_stride_struct_L65
                 ADC     #main_FRAMESIZE-32
                 TCS
                 BRL     main_bandx
-_ptr_stride_struct_L68
+_ptr_stride_struct_L65
                 PHA
                 SEP     #$20
                 MX      %10
@@ -4216,10 +4186,6 @@ _ptr_stride_struct_L68
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                LDA     _fcc_img19
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img18
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -4231,23 +4197,17 @@ _ptr_stride_struct_L68
                 LDA     #t3+12
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img18
                 CMP     _fcc_fpr1
-                BNE     _ptr_stride_struct_L70
+                BNE     _ptr_stride_struct_L67
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img19
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptr_stride_struct_L70
-                LDA     #0
-                BRA     _ptr_stride_struct_L71
-_ptr_stride_struct_L70
-                LDA     #1
-_ptr_stride_struct_L71
-                CMP     #0
-                BEQ     _ptr_stride_struct_L69
+                BEQ     _ptr_stride_struct_L66
+_ptr_stride_struct_L67
                 LDA     #65
                 TAY
                 TSC
@@ -4255,7 +4215,7 @@ _ptr_stride_struct_L71
                 ADC     #main_FRAMESIZE-32
                 TCS
                 BRL     main_bandx
-_ptr_stride_struct_L69
+_ptr_stride_struct_L66
                 LDY     #4
                 LDA     [_fcc_img16],Y
                 PHA
@@ -4293,7 +4253,7 @@ _ptr_stride_struct_L69
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #22
-                BEQ     _ptr_stride_struct_L72
+                BEQ     _ptr_stride_struct_L68
                 LDA     #66
                 TAY
                 TSC
@@ -4301,7 +4261,7 @@ _ptr_stride_struct_L69
                 ADC     #main_FRAMESIZE-32
                 TCS
                 BRL     main_bandx
-_ptr_stride_struct_L72
+_ptr_stride_struct_L68
                 PHA
                 SEP     #$20
                 MX      %10
@@ -4335,10 +4295,6 @@ _ptr_stride_struct_L72
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                LDA     _fcc_img19
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img18
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -4350,23 +4306,17 @@ _ptr_stride_struct_L72
                 LDA     #t3+6
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img18
                 CMP     _fcc_fpr1
-                BNE     _ptr_stride_struct_L74
+                BNE     _ptr_stride_struct_L70
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img19
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptr_stride_struct_L74
-                LDA     #0
-                BRA     _ptr_stride_struct_L75
-_ptr_stride_struct_L74
-                LDA     #1
-_ptr_stride_struct_L75
-                CMP     #0
-                BEQ     _ptr_stride_struct_L73
+                BEQ     _ptr_stride_struct_L69
+_ptr_stride_struct_L70
                 LDA     #67
                 TAY
                 TSC
@@ -4374,7 +4324,7 @@ _ptr_stride_struct_L75
                 ADC     #main_FRAMESIZE-32
                 TCS
                 BRL     main_bandx
-_ptr_stride_struct_L73
+_ptr_stride_struct_L69
                 LDA     gh+10
                 STA     _fcc_fpr0+2
                 LDA     gh+8
@@ -4399,7 +4349,7 @@ _ptr_stride_struct_L73
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #21
-                BEQ     _ptr_stride_struct_L76
+                BEQ     _ptr_stride_struct_L71
                 LDA     #68
                 TAY
                 TSC
@@ -4407,7 +4357,7 @@ _ptr_stride_struct_L73
                 ADC     #main_FRAMESIZE-32
                 TCS
                 BRL     main_bandx
-_ptr_stride_struct_L76
+_ptr_stride_struct_L71
                 LDA     #2
                 STA     41,S   ; fccstk d=0 b=41
                 PHA
@@ -4453,10 +4403,6 @@ _ptr_stride_struct_L76
                 STA     _fcc_img27
                 LDA     _fcc_fpr0
                 STA     _fcc_img26
-                LDA     _fcc_img27
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img26
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -4468,23 +4414,17 @@ _ptr_stride_struct_L76
                 LDA     #b1+174
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img26
                 CMP     _fcc_fpr1
-                BNE     _ptr_stride_struct_L78
+                BNE     _ptr_stride_struct_L73
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img27
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptr_stride_struct_L78
-                LDA     #0
-                BRA     _ptr_stride_struct_L79
-_ptr_stride_struct_L78
-                LDA     #1
-_ptr_stride_struct_L79
-                CMP     #0
-                BEQ     _ptr_stride_struct_L77
+                BEQ     _ptr_stride_struct_L72
+_ptr_stride_struct_L73
                 LDA     #69
                 TAY
                 TSC
@@ -4492,7 +4432,7 @@ _ptr_stride_struct_L79
                 ADC     #main_FRAMESIZE-32
                 TCS
                 BRL     main_bandx
-_ptr_stride_struct_L77
+_ptr_stride_struct_L72
                 LDY     #12
                 LDA     [_fcc_img16],Y
                 PHA
@@ -4520,7 +4460,7 @@ _ptr_stride_struct_L77
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #62
-                BEQ     _ptr_stride_struct_L80
+                BEQ     _ptr_stride_struct_L74
                 LDA     #70
                 TAY
                 TSC
@@ -4528,7 +4468,7 @@ _ptr_stride_struct_L77
                 ADC     #main_FRAMESIZE-32
                 TCS
                 BRL     main_bandx
-_ptr_stride_struct_L80
+_ptr_stride_struct_L74
                 LDA     #1
                 STA     47,S   ; fccstk d=0 b=47
                 PHA
@@ -4597,10 +4537,6 @@ _ptr_stride_struct_L80
                 STA     _fcc_img21
                 LDA     _fcc_fpr0
                 STA     _fcc_img20
-                LDA     _fcc_img21
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img20
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -4612,23 +4548,17 @@ _ptr_stride_struct_L80
                 LDA     #t3+6
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img20
                 CMP     _fcc_fpr1
-                BNE     _ptr_stride_struct_L82
+                BNE     _ptr_stride_struct_L76
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img21
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptr_stride_struct_L82
-                LDA     #0
-                BRA     _ptr_stride_struct_L83
-_ptr_stride_struct_L82
-                LDA     #1
-_ptr_stride_struct_L83
-                CMP     #0
-                BEQ     _ptr_stride_struct_L81
+                BEQ     _ptr_stride_struct_L75
+_ptr_stride_struct_L76
                 LDA     #71
                 TAY
                 TSC
@@ -4636,7 +4566,7 @@ _ptr_stride_struct_L83
                 ADC     #main_FRAMESIZE-32
                 TCS
                 BRL     main_bandx
-_ptr_stride_struct_L81
+_ptr_stride_struct_L75
                 SEP     #$20
                 MX      %10
                 LDA     gp+2
@@ -4674,7 +4604,7 @@ _ptr_stride_struct_L81
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #21
-                BEQ     _ptr_stride_struct_L84
+                BEQ     _ptr_stride_struct_L77
                 LDA     #72
                 TAY
                 TSC
@@ -4682,7 +4612,7 @@ _ptr_stride_struct_L81
                 ADC     #main_FRAMESIZE-32
                 TCS
                 BRL     main_bandx
-_ptr_stride_struct_L84
+_ptr_stride_struct_L77
                 PHA
                 SEP     #$20
                 MX      %10
@@ -4731,10 +4661,6 @@ _ptr_stride_struct_L84
                 STA     _fcc_img21
                 LDA     _fcc_fpr0
                 STA     _fcc_img20
-                LDA     _fcc_img21
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img20
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -4746,23 +4672,17 @@ _ptr_stride_struct_L84
                 LDA     #t3+6
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img20
                 CMP     _fcc_fpr1
-                BNE     _ptr_stride_struct_L86
+                BNE     _ptr_stride_struct_L79
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img21
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptr_stride_struct_L86
-                LDA     #0
-                BRA     _ptr_stride_struct_L87
-_ptr_stride_struct_L86
-                LDA     #1
-_ptr_stride_struct_L87
-                CMP     #0
-                BEQ     _ptr_stride_struct_L85
+                BEQ     _ptr_stride_struct_L78
+_ptr_stride_struct_L79
                 LDA     #73
                 TAY
                 TSC
@@ -4770,7 +4690,7 @@ _ptr_stride_struct_L87
                 ADC     #main_FRAMESIZE-32
                 TCS
                 BRA     main_bandx
-_ptr_stride_struct_L85
+_ptr_stride_struct_L78
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -4810,7 +4730,7 @@ _ptr_stride_struct_L85
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #21
-                BEQ     _ptr_stride_struct_L88
+                BEQ     _ptr_stride_struct_L80
                 LDA     #74
                 TAY
                 TSC
@@ -4818,7 +4738,7 @@ _ptr_stride_struct_L85
                 ADC     #main_FRAMESIZE-32
                 TCS
                 BRA     main_bandx
-_ptr_stride_struct_L88
+_ptr_stride_struct_L80
                 LDA     #42
                 TAY
                 TSC

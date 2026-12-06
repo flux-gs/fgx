@@ -156,11 +156,8 @@ big_stkok        TCS
                 ELSE
                 LDA     6+big_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                LDX     #15
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                AND     #15
+                STZ     _fcc_long_hi
                 TAY
                 TSC
                 CLC

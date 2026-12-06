@@ -20,6 +20,8 @@
 #define _PW_LINEMAX 256
 
 static FILE         *_pw_fp;
+static int           _pw_stayopen;
+static int           _pw_rewind;    /* rewind before the next entry is read */
 static struct passwd _pw_passwd;
 static char          _pw_line[_PW_LINEMAX];
 
@@ -45,27 +47,36 @@ static char *_pw_field(char **bp)
 }
 
 
-int setpwent()
+/* 2.11BSD's start_pw (lib/libc/gen/getpwent.c) without the ndbm half: open
+ * the file, or rewind it if it is already open.  The rewind is NOTED here and
+ * made by getpwent, as upstream's ndbm arm notes it (`_pw_rewind = 1;'):
+ * ls(1) calls setpassent before it looks in its own cache, once for every
+ * file it lists, and a rewind is a seek. */
+static int _pw_start()
 {
-    if (_pw_fp != (FILE *)0)
-        (void)fclose(_pw_fp);
+    if (_pw_fp != (FILE *)0) {
+        _pw_rewind = 1;
+        return 1;
+    }
+    _pw_rewind = 0;
     _pw_fp = fopen(_PATH_PASSWD, "r");
     return _pw_fp != (FILE *)0;
 }
 
-/* setpassent(3) -- 2.11BSD.  Rewind the database and, if `stayopen' is set,
- * keep it open across getpw* calls so a run of lookups costs one open.
- *
- * FGX HOLDS THE FILE OPEN EITHER WAY.  getpwnam/getpwuid here call setpwent
- * and endpwent around each search, so the flag has nothing to switch off; what
- * this does provide is upstream's REWIND, which is the half callers depend on
- * -- fsck calls setpassent(1) once at startup before any lookup.  Returns 1 on
- * success, 0 if the database cannot be opened, as upstream does. */
+/* setpassent(3) -- 2.11BSD.  Open or rewind the database; with `stayopen' set,
+ * getpwnam and getpwuid leave it open, so a run of lookups costs one open. */
 int setpassent(stayopen)
 int stayopen;
 {
-    (void)stayopen;
-    return (setpwent());
+    if (!_pw_start())
+        return 0;
+    _pw_stayopen = stayopen;
+    return 1;
+}
+
+int setpwent()
+{
+    return (setpassent(0));
 }
 
 void endpwent()
@@ -80,8 +91,12 @@ struct passwd *getpwent()
 {
     char *bp, *cp;
 
-    if (_pw_fp == (FILE *)0 && !setpwent())
+    if (_pw_fp == (FILE *)0 && !_pw_start())
         return (struct passwd *)0;
+    if (_pw_rewind) {
+        rewind(_pw_fp);
+        _pw_rewind = 0;
+    }
     for (;;) {
         if (fgets(_pw_line, _PW_LINEMAX, _pw_fp) == (char *)0)
             return (struct passwd *)0;
@@ -116,12 +131,13 @@ struct passwd *getpwnam(nam)
 {
     struct passwd *pw;
 
-    if (!setpwent())
+    if (!_pw_start())
         return (struct passwd *)0;
     while ((pw = getpwent()) != (struct passwd *)0)
         if (strcmp(nam, pw->pw_name) == 0)
             break;
-    endpwent();               /* the line buffer outlives the close */
+    if (!_pw_stayopen)
+        endpwent();           /* the line buffer outlives the close */
     return pw;
 }
 
@@ -130,11 +146,12 @@ struct passwd *getpwuid(uid)
 {
     struct passwd *pw;
 
-    if (!setpwent())
+    if (!_pw_start())
         return (struct passwd *)0;
     while ((pw = getpwent()) != (struct passwd *)0)
         if (pw->pw_uid == uid)
             break;
-    endpwent();
+    if (!_pw_stayopen)
+        endpwent();
     return pw;
 }

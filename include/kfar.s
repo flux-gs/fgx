@@ -100,7 +100,8 @@ KFAR_SOUND_BEEP     EQU     KFAR_SLOT0+4*3  ; slot 3: Sound_Beep
 KFAR_CAPTURE_BOOTTIME EQU KFAR_SLOT0+4*4  ; slot 4: _KCaptureBootTime
 KFAR_SYS_UPTIME     EQU     KFAR_SLOT0+4*5  ; slot 5: _Sys_Uptime   (#51)
 KFAR_SYS_RTCREAD    EQU     KFAR_SLOT0+4*6  ; slot 6: _Sys_RtcRead  (#31)
-; slot 7: unassigned.  settimeofday(2) is the kernel clock's, in the tty bank.
+KFAR_TRAP           EQU     KFAR_SLOT0+4*7  ; slot 7: _Trap_Brk -- a BRK or a COP,
+                                            ;   from _KernIrq_Dispatch
 KFAR_LOG_STATE      EQU     KFAR_SLOT0+4*8  ; slot 8: Far_LogState
 KFAR_BOOT_CHIME     EQU     KFAR_SLOT0+4*9  ; slot 9: Far_BootChime
 
@@ -185,6 +186,15 @@ KFAR_VFS_DESCMOVE   EQU     KFAR_SLOT0+4*35 ; slot 35: fdmove(pid, old, new)
 ; was left open for a reader tracing an old listing has served that purpose and
 ; is spent on its nearest relative.
 KFAR_VFS_SYNC       EQU     KFAR_SLOT0+4*36
+KFAR_VFS_SYNCSTEP   EQU     KFAR_SLOT0+4*84 ; slot 84: vfs_syncstep() -- one block
+                                            ;   of a sync; A = 1 written, 0 clean
+KFAR_TRAP_INIT      EQU     KFAR_SLOT0+4*86 ; slot 86: Trap_Init -- the COP cell,
+                                            ;   $03FE and bank 0's vectors
+KFAR_DEV_RESET      EQU     KFAR_SLOT0+4*87 ; slot 87: _Dev_Reset -- devices quiet
+                                            ;   before reboot(2)'s cold start
+KFAR_BUFRECLAIM     EQU     KFAR_SLOT0+4*85 ; slot 85: bufreclaim() -- the buffer
+                                            ;   cache gives a bank back to the
+                                            ;   Memory Manager; A = 1 one went
 KFAR_VFS_SYNCCLEAN  EQU     KFAR_SLOT0+4*37 ; slot 37: vfs_syncclean() -- the
                                             ;   sync a machine does on its way
                                             ;   down, leaving every writable

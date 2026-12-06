@@ -3,10 +3,24 @@
 What a running FGX machine starts at boot, and how to change it.  Every change
 here is made on the machine itself, as root, and takes effect at the next boot.
 
-The image ships with only what every machine needs turned on.  Everything that
-depends on hardware a machine may not have, or that opens the machine to the
-network, is listed in `/etc/rc.local` and commented out.  `/etc/rc` runs that
-file last, as 2.11BSD's `rc` does; remove the `#` from a line to turn it on.
+The image ships with what every machine needs turned on, and telnet logins.
+Everything that depends on hardware a machine may not have is listed in
+`/etc/rc.local` and commented out, and so is the network time daemon.
+`/etc/rc` runs that file last, as 2.11BSD's `rc` does; remove the `#` from a
+line to turn it on, or put one in front to turn it off.
+
+Two lines there are on as shipped.  One is `/sbin/inetd`, under
+[Network services](#network-services).  The other loads three programs into memory:
+
+    /sbin/preload -v /bin/tcsh /bin/ls /bin/vi >/dev/console 2>&1
+
+[`preload(8)`](../src/userland/man/pages/cat8/preload.0) loads each program as
+exec would and stops before it runs; the kernel keeps a program's code in
+memory after its last process has gone, so the first login and the first `ls`
+and `vi` do not wait for the disk.  With `-v` it prints a line for each
+program as it finishes, with the time it took on this machine.  The machine
+does nothing else while a program loads, so the console prompt waits for the
+three.  Edit the line to choose the programs, or put a `#` in front of it.
 
 ## Logins and passwords
 
@@ -90,9 +104,11 @@ one FGX had the ROM make, `ramdisk: none` for no size set.
 ## Devices
 
 These modules drive hardware a machine may not have, so `/etc/rc.local` loads
-them only when they are turned on.  `/etc/rc` loads the rest -- `net` (sockets
-and `pipe(2)`), `ramdisk` (the Control Panel's RAM disk, when there is one),
-`pty`, `klog` and `fpsim` -- on every machine.
+them only when they are turned on.  `/etc/rc` loads the rest -- `bsdnet` (the
+network), `ramdisk` (the Control Panel's RAM disk, when there is one),
+`pty`, `klog`, `mem` and `fpsim` -- on every machine.  None of them is needed
+to reach a shell: a machine with no network card can take `bsdnet` off the
+`modload` line in `/etc/rc` and runs without sockets.
 
 | Device | Module | What it gives you |
 |---|---|---|
@@ -124,12 +140,13 @@ machine restarts.
 
 ## Network services
 
-`inetd(8)` accepts telnet logins, as `/etc/inetd.conf` lists them.  It is off by
-default: a telnet login is a password sent in the clear, and FGX's telnet daemon
-is the one from `/testbin`.  To turn it on, remove the `#` from its line in
-`/etc/rc.local`:
+`inetd(8)` accepts telnet logins, as `/etc/inetd.conf` lists them.  It is on as
+shipped, as 2.11BSD's `rc` starts it.  A telnet login is a password sent in the
+clear, and the image's accounts ship with known passwords, so change them with
+`passwd(1)` on a machine other people can reach, or turn the daemon off by
+putting a `#` in front of its line in `/etc/rc.local`:
 
-    #/sbin/inetd
+    /sbin/inetd
 
 Like `ntpd`, it runs only when the network came up at boot.  The network itself
 is always started (`/etc/netstart`, DHCP through `dhclient(8)`); see

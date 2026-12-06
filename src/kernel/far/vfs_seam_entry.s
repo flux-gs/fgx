@@ -1029,6 +1029,50 @@ _VfsSyncRet     PLD
                 PLB
                 RTL
 
+_Vfs_SyncStep   ENT
+                ; far slot 84 -- vfs_syncstep() -> A = 1 when a block was
+                ; written, 0 when the mounts are clean.  _Vfs_Sync's shape: no
+                ; arguments, and the C's result comes back in A.
+                MX      %00
+                PHB
+                PHD
+                PHK
+                PLB                     ; DBR = far bank
+                LDA     #FGX_DP_KERNELC
+                TCD
+
+                PHK
+                PEA     _VfsSyncStepRet-1
+                PHK
+                PEA     vfs_syncstep-1
+                RTL                     ; pile call into the C
+_VfsSyncStepRet PLD
+                PLB
+                RTL
+
+_Buf_Reclaim    ENT
+                ; far slot 85 -- bufreclaim() -> A = 1 when the buffer cache
+                ; gave a bank back to the Memory Manager, 0 when it holds none
+                ; that can go.  Bank_Alloc and _Kmalloc_Big call it when a
+                ; claim is refused.  _Vfs_SyncStep's shape; the C is vfs.mod's,
+                ; reached through this bank's import.
+                MX      %00
+                PHB
+                PHD
+                PHK
+                PLB                     ; DBR = far bank
+                LDA     #FGX_DP_KERNELC
+                TCD
+
+                PHK
+                PEA     _BufReclaimRet-1
+                PHK
+                PEA     bufreclaim-1
+                RTL                     ; pile call into the import
+_BufReclaimRet  PLD
+                PLB
+                RTL
+
 _Vfs_SyncClean  ENT
                 ; far slot 37 -- vfs_syncclean().  apple/fgx#403.
                 ;

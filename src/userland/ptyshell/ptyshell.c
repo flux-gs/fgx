@@ -12,7 +12,8 @@
  * cited only in nottykey.json's prose.  Repointed at /bin/sh, which is the
  * 2.11BSD Bourne shell and syncs on its own `# ' prompt.
  *
- * Opens /dev/ptyp0 (master) and spawns the shell on /dev/ttyp0 (slave) via
+ * Opens /dev/ptypN (master) and spawns the shell on /dev/ttypN (slave), N the
+ * argument and 0 without one, via
  * the LEGACY registry, and apple/fgx#310 is why it is still spelled that way.
  * Moved to /dev and measured 2026-09-03: open, FIONBIO, spawnx and the first
  * prompt all work through the real vnode, and the drain after the first WRITE
@@ -49,6 +50,7 @@ int write(int fd, char *buf, int n);
 int close(int fd);
 int spawnx(char *path, char **argv, unsigned char *acts);
 int nanosleep(int ticks);
+int wait(int *status);
 int ioctl(int fd, int cmd, char *arg);
 extern int errno;
 #define FIONBIO 0x667E
@@ -122,14 +124,20 @@ drain_to_eof(int m, int tries)
 }
 
 int
-main()
+main(argc, av)
+	int argc;
+	char **av;
 {
 	int m, k, poff, on;
 	char *argv[2];         /* char ** since apple/fgx#302 */
 	static char slavepath[] = "/dev/ttyp0";
+	static char masterpath[] = "/dev/ptyp0";
 	static char shpath[] = "/bin/sh";
 
-	m = open("/dev/ptyp0", 2);
+	/* `ptyshell N' drives pair N; pair 0 with no argument. */
+	if (argc > 1)
+		masterpath[9] = slavepath[9] = av[1][0];
+	m = open(masterpath, 2);
 	if (m < 0) { printf("PS1 FAIL master %d\n", m); return 1; }
 	on = 1;
 	ioctl(m, FIONBIO, (char *)&on);
@@ -155,7 +163,16 @@ main()
 	if (spawnx(shpath, argv, fa) < 0) { printf("PS1 FAIL spawn e=%d\n", errno); return 1; }
 
 	acclen = 0; acc[0] = 0;
-	if (drain_to_prompts(m, 1, 800) != 1) { printf("PS1 FAIL no-prompt\n"); return 1; }
+	if (drain_to_prompts(m, 1, 800) != 1) {
+		/* say what became of the shell: a status here means it is gone */
+		int st, w;
+
+		st = 0;
+		close(m);
+		w = wait(&st);
+		printf("PS1 FAIL no-prompt (acc %d bytes; child %d status %x)\n", acclen, w, st);
+		return 1;
+	}
 	printf("PS1 OK\n");
 
 	/* PS2: run echo; sync to the 2nd prompt (proves the shell ran it and

@@ -50,27 +50,13 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
-                SEP     #$20
-                MX      %10
-                LDA     _uresid_FA0+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _uresid_FA0
                 STA     gfp
-                LDA     _fcc_fpr0+2
+                LDA     _uresid_FA0+2
                 STA     gfp+2
-                SEP     #$20
-                MX      %10
                 LDA     _uresid_FA1+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     _uresid_FA1
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 STA     5,S   ; fccstk d=0 b=5
-                LDA     _fcc_fpr0
+                LDA     _uresid_FA1
                 STA     3,S   ; fccstk d=0 b=3
                 SEP     #$20
                 MX      %10
@@ -158,9 +144,13 @@ _uresid_L4
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_ges
-                CMP     #0
-                BEQ     _uresid_L5
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _uresid_L6
+                EOR     #$8000
+_uresid_L6
+                BMI     _uresid_L5
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
                 ADC     #10

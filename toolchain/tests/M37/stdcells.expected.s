@@ -56,10 +56,7 @@ main_stkok        TCS
                 TCS
                 BRL     main_bandx
 _stdcells_L0
-                LDA     _fcc_img19
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img18
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -71,23 +68,17 @@ _stdcells_L0
                 LDA     #_iob+16
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img18
                 CMP     _fcc_fpr1
                 BNE     _stdcells_L2
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img19
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _stdcells_L2
-                LDA     #0
-                BRA     _stdcells_L3
-_stdcells_L2
-                LDA     #1
-_stdcells_L3
-                CMP     #0
                 BEQ     _stdcells_L1
+_stdcells_L2
                 LDA     #2
                 TAY
                 TSC
@@ -128,29 +119,9 @@ _stdcells_L1
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
                 LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _stdcells_L5
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _stdcells_L5
-                LDA     #1
-                BRA     _stdcells_L6
-_stdcells_L5
-                LDA     #0
-_stdcells_L6
-                CMP     #0
-                BEQ     _stdcells_L4
+                AND     #$00FF
+                ORA     _fcc_img16
+                BNE     _stdcells_L3
                 LDA     #3
                 TAY
                 TSC
@@ -158,7 +129,7 @@ _stdcells_L6
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_stdcells_L4
+_stdcells_L3
                 LDA     _fcc_img17
                 AND     #$00FF
                 STA     _fcc_long_hi
@@ -193,9 +164,12 @@ _stdcells_L4
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _stdcells_L7
+                CMP     _fcc_long_b_lo
+                BNE     _stdcells_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _stdcells_L4
+_stdcells_L5
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -223,7 +197,7 @@ _stdcells_L4
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRA     main_bandx
-_stdcells_L7
+_stdcells_L4
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -257,7 +231,7 @@ _stdcells_L7
                 AND     #$00FF
                 TAX
                 CMP     #2
-                BEQ     _stdcells_L8
+                BEQ     _stdcells_L6
                 LDA     #5
                 TAY
                 TSC
@@ -265,10 +239,10 @@ _stdcells_L7
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRA     main_bandx
-_stdcells_L8
+_stdcells_L6
                 LDA     _iob+14
                 AND     #$00FF
-                BEQ     _stdcells_L9
+                BEQ     _stdcells_L7
                 LDA     #6
                 TAY
                 TSC
@@ -276,7 +250,7 @@ _stdcells_L8
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRA     main_bandx
-_stdcells_L9
+_stdcells_L7
                 LDA     #42
                 TAY
                 TSC

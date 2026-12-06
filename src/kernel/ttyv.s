@@ -635,7 +635,7 @@ _TtyvChardev_Ops ENT
 ;------------------------------------------------------------------------------
 ; _ttyvIdx0 / _ttyvIdx1 / _ttyvIdx2 - chardev indices of the three VC lines,
 ; captured at registration.  $FFFF until registered, so a failed registration can never
-; alias chardev idx 0 (the same trap _ptyMasterIdx0/1 guard against).  D1.5's
+; alias chardev idx 0.  D1.5's
 ; ioctl and read dispatch select on these.
 ;------------------------------------------------------------------------------
 _ttyvIdx0       ENT
@@ -1112,12 +1112,12 @@ _ktp021         JSL     KTTY_KC_TTIOCTL         ; slot 12; bank byte patched at
 
 ;------------------------------------------------------------------------------
 ; _Se_SetCtty - A = tty index.  Record it as _curTask's controlling terminal.
-; MX %00.  Clobbers A, X, Y.  Stored as index+1 in SE_Flags bits 8-10 so 0
+; MX %00.  Clobbers A, X, Y.  Stored as index+1 in SE_Flags bits 8-11 so 0
 ; keeps its meaning of "none" for every task that never opened a tty.
 ;------------------------------------------------------------------------------
 _Se_SetCtty     ENT
                 MX      %00
-                AND     #$0007
+                AND     #$000F
                 INC                             ; index+1; 0 stays "none"
                 ASL     A
                 ASL     A
@@ -1526,8 +1526,10 @@ _Vc_CttyNoKeys  ENT
                 BEQ     @vnk_yes                ; no controlling terminal at all
                 CMP     #0                      ; tty[0] = the console
                 BEQ     @vnk_no
-                CMP     #3                      ; tty[1..2] = the pty slaves
+                CMP     #3                      ; tty[1..2] = the pty slaves,
                 BCC     @vnk_yes
+                CMP     #7                      ;   and tty[7..] the rest of them
+                BCS     @vnk_yes
 @vnk_no         CLC
                 RTS
 @vnk_yes        SEC

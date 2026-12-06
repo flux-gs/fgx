@@ -97,9 +97,11 @@ f_stkok        TCS
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _ptrlong_cast_L0
+                CMP     _fcc_long_b_lo
+                BNE     _ptrlong_cast_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _ptrlong_cast_L0
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
@@ -145,9 +147,12 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _ptrlong_cast_L4
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _ptrlong_cast_L2
+_ptrlong_cast_L4
                 LDA     g+2
                 STA     _fcc_long_hi
                 LDA     g
@@ -165,9 +170,11 @@ main_stkok        TCS
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _ptrlong_cast_L2
+                CMP     _fcc_long_b_lo
+                BNE     _ptrlong_cast_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _ptrlong_cast_L2
                 LDA     q+6
                 STA     _fcc_q3
                 LDA     q+4
@@ -191,9 +198,11 @@ main_stkok        TCS
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _ptrlong_cast_L2
+                CMP     _fcc_long_b_lo
+                BNE     _ptrlong_cast_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _ptrlong_cast_L2
                 LDA     #42
                 BRA     _ptrlong_cast_L3
 _ptrlong_cast_L2

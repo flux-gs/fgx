@@ -1475,6 +1475,9 @@ emit_label(int n);
 enum { IRC_BEQ, IRC_BNE, IRC_BCC, IRC_BCS, IRC_BMI, IRC_BPL, IRC_BVC,
        IRC_BVS };                                   /* T2-3: IR_BCOND conds */
 void emit_br(int n, int is_brl);                   /* T2-3: BRA/BRL <tu>_Ln */
+void emit_long_cmp_branch_set(TokKind op, int label, int want_true);
+void emit_long_cmp_branch(void);
+void emit_ptr_cmp_branch(int k1, int k2, TokKind op, int label, int want_true);
 void emit_bcond(int cond, int n, int far);          /* T2-3: Bcc [<tu>_Ln | *+5+BRL] */
 void emit_jsr_rt(const char *name);                 /* T2-3: JSR runtime helper */
 int  fpr_is_sym(int k);                          /* &global+off, not yet built */

@@ -234,11 +234,11 @@ _pfdigits_L1
                 STA     _fcc_long_hi
                 LDA     #$FFFF
                 JSR     _fcc_long_neg
-                LDX     #1
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_sub
+                SEC
+                SBC     #1
+                BCS     _pfdigits_L2
+                DEC     _fcc_long_hi
+_pfdigits_L2
                 TAY
                 LDA     _fcc_long_hi
                 PHA
@@ -296,13 +296,13 @@ _pfdigits_L1
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _pfdigits_L2
+                BEQ     _pfdigits_L3
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
-_pfdigits_L2
+_pfdigits_L3
                 LDA     #0
                 PHA
                 LDA     #$0001
@@ -361,13 +361,13 @@ _pfdigits_L2
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _pfdigits_L3
+                BEQ     _pfdigits_L4
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
-_pfdigits_L3
+_pfdigits_L4
                 LDA     #$FFFF
                 STA     _fcc_long_hi
                 LDA     #$FFFF
@@ -432,13 +432,13 @@ _pfdigits_L3
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _pfdigits_L4
+                BEQ     _pfdigits_L5
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
-_pfdigits_L4
+_pfdigits_L5
                 LDA     #0
                 PHA
                 LDA     #7
@@ -497,13 +497,13 @@ _pfdigits_L4
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _pfdigits_L5
+                BEQ     _pfdigits_L6
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
-_pfdigits_L5
+_pfdigits_L6
                 LDA     #10
                 PHA
                 SEP     #$20
@@ -563,13 +563,13 @@ _pfdigits_L5
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _pfdigits_L6
+                BEQ     _pfdigits_L7
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
-_pfdigits_L6
+_pfdigits_L7
                 LDA     1,S   ; fccstk d=0 b=1
                 TAY
                 TSC

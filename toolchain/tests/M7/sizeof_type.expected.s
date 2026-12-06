@@ -19,12 +19,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #84
-                PHA
-                LDA     #2
-                STA     _fcc_tmp_b
-                PLA
-                JSR     _fcc_divs16
+                LDA     #42
                 TAY
                 TSC
                 CLC

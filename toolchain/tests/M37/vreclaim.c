@@ -28,6 +28,10 @@
  * 50 + the case number, so no failure can land on the pass code.
  */
 
+/* The pools this fixture was written against: both arenas are static here
+ * and share one data segment (fsparam.h, at VNODE_POOL). */
+#define VNODE_POOL 64
+#define NBUF 44
 #include "../../../src/kernel/vfs/fsparam.h"
 #include "../../../src/kernel/vfs/vnode.h"
 #include "../../../src/kernel/vfs/specdev.h"
@@ -38,6 +42,10 @@ static int nslept = 0;
 
 void kc_panic(msg)  char *msg;  { exit(99); }
 void kc_sleep(chan) char *chan; { nslept++; }
+/* The cache's request for another bank: none here, so the pool stays the one
+ * this fixture hands bufinit. */
+char *kc_cachegrant() { return ((char *)0); }
+void kc_cachefree(p) char *p; { }
 void kc_wakeup(chan) char *chan; { }
 /* UFS 1.2: vfs_subr.c's ndget asks the kernel which process is running.
  * A fixture is single-process, so pid 1 -- a VALID pid, not a sentinel:

@@ -862,7 +862,25 @@ SYS_VHANGUP     EQU     133                 ; vhangup(): revoke the caller's
                                             ; C=1 + A = 0; C=0 + A = EPERM.
                                             ; 2.11BSD sys_inode.c; number 76.
 
-SYS_NUM_MAX     EQU     SYS_VHANGUP         ; highest implemented (133)
+SYS_SYNCSTEP    EQU     134                 ; syncstep(): write one block of what
+                                            ; sync() would.  C=1 + A = 1 when a
+                                            ; block was written, 0 when the UFS
+                                            ; mounts are clean.  FGX's own, for
+                                            ; update(8).
+SYS_RUTIME      EQU     135                 ; rutime(sel): one of the caller's
+                                            ; processor times, in ticks.  A = 0
+                                            ; user, 1 system (its own); 2, 3 the
+                                            ; children it has reaped; 4, 5 the
+                                            ; child it reaped last.  C=1 + A =
+                                            ; low word, Y = high; C=0 + A =
+                                            ; EINVAL.  FGX's own, under
+                                            ; getrusage(2), wait3(2), times(3).
+SYS_EXECLOAD    EQU     136                 ; execload(): the caller's next exec
+                                            ; loads its image, then exits with
+                                            ; status 0 where the image would
+                                            ; have started.  C=1 + A = 0.  FGX's
+                                            ; own, for preload(8).
+SYS_NUM_MAX     EQU     SYS_EXECLOAD        ; highest implemented (136)
 
 ; fcntl(2)'s commands (Reno sys/fcntl.h:26-40), the flags it touches -- FNDELAY
 ; (Reno's O_NONBLOCK, src/kernel/vfs/file.h), FCNTLCANT (Reno sys/file.h:70:

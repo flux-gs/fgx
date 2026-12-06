@@ -165,9 +165,12 @@ _arrfieldlong_L2
                 STX     _fcc_long_b_lo
                 LDX     #2571
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _arrfieldlong_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _arrfieldlong_L4
+_arrfieldlong_L5
                 LDA     #50
                 TAY
                 TSC
@@ -199,9 +202,12 @@ _arrfieldlong_L4
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrfieldlong_L5
+                CMP     _fcc_long_b_lo
+                BNE     _arrfieldlong_L7
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrfieldlong_L6
+_arrfieldlong_L7
                 LDA     #51
                 TAY
                 TSC
@@ -212,7 +218,7 @@ _arrfieldlong_L4
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrfieldlong_L5
+_arrfieldlong_L6
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
@@ -233,9 +239,12 @@ _arrfieldlong_L5
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrfieldlong_L6
+                CMP     _fcc_long_b_lo
+                BNE     _arrfieldlong_L9
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrfieldlong_L8
+_arrfieldlong_L9
                 LDA     #52
                 TAY
                 TSC
@@ -246,7 +255,7 @@ _arrfieldlong_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrfieldlong_L6
+_arrfieldlong_L8
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
@@ -265,13 +274,13 @@ _arrfieldlong_L6
                 LDA     _fcc_long_hi
                 LDX     #0
                 CMP     #$8000
-                BCC     _arrfieldlong_L8
+                BCC     _arrfieldlong_L11
                 LDX     #$FFFF
-_arrfieldlong_L8
+_arrfieldlong_L11
                 STX     _fcc_long_hi
                 TAX
                 CMP     #2571
-                BEQ     _arrfieldlong_L7
+                BEQ     _arrfieldlong_L10
                 LDA     #53
                 TAY
                 TSC
@@ -282,7 +291,7 @@ _arrfieldlong_L8
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrfieldlong_L7
+_arrfieldlong_L10
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
@@ -299,14 +308,10 @@ _arrfieldlong_L7
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
-                LDX     #65535
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                STZ     _fcc_long_hi
                 TAX
                 CMP     #3085
-                BEQ     _arrfieldlong_L9
+                BEQ     _arrfieldlong_L12
                 LDA     #54
                 TAY
                 TSC
@@ -317,7 +322,7 @@ _arrfieldlong_L7
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrfieldlong_L9
+_arrfieldlong_L12
                 LDA     #3
                 STA     7,S   ; fccstk d=0 b=7
                 LDA     _fcc_img2
@@ -361,9 +366,12 @@ _arrfieldlong_L9
                 STX     _fcc_long_b_lo
                 LDX     #32365
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrfieldlong_L10
+                CMP     _fcc_long_b_lo
+                BNE     _arrfieldlong_L14
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrfieldlong_L13
+_arrfieldlong_L14
                 LDA     #55
                 TAY
                 TSC
@@ -374,7 +382,7 @@ _arrfieldlong_L9
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrfieldlong_L10
+_arrfieldlong_L13
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
@@ -395,9 +403,12 @@ _arrfieldlong_L10
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrfieldlong_L11
+                CMP     _fcc_long_b_lo
+                BNE     _arrfieldlong_L16
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrfieldlong_L15
+_arrfieldlong_L16
                 LDA     #56
                 TAY
                 TSC
@@ -408,7 +419,7 @@ _arrfieldlong_L10
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrfieldlong_L11
+_arrfieldlong_L15
                 LDA     #4660
                 STA     _fcc_img0
                 LDA     _fcc_img2
@@ -451,9 +462,12 @@ _arrfieldlong_L11
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrfieldlong_L12
+                CMP     _fcc_long_b_lo
+                BNE     _arrfieldlong_L18
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrfieldlong_L17
+_arrfieldlong_L18
                 LDA     #57
                 TAY
                 TSC
@@ -464,7 +478,7 @@ _arrfieldlong_L11
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrfieldlong_L12
+_arrfieldlong_L17
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
@@ -483,12 +497,12 @@ _arrfieldlong_L12
                 LDA     _fcc_long_hi
                 LDX     #0
                 CMP     #$8000
-                BCC     _arrfieldlong_L14
+                BCC     _arrfieldlong_L20
                 LDX     #$FFFF
-_arrfieldlong_L14
+_arrfieldlong_L20
                 STX     _fcc_long_hi
                 CMP     #0
-                BEQ     _arrfieldlong_L13
+                BEQ     _arrfieldlong_L19
                 LDA     #58
                 TAY
                 TSC
@@ -499,7 +513,7 @@ _arrfieldlong_L14
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrfieldlong_L13
+_arrfieldlong_L19
                 LDA     #$FFFE
                 STA     _fcc_img0
                 LDA     _fcc_img2
@@ -542,9 +556,12 @@ _arrfieldlong_L13
                 STX     _fcc_long_b_lo
                 LDX     #65535
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrfieldlong_L15
+                CMP     _fcc_long_b_lo
+                BNE     _arrfieldlong_L22
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrfieldlong_L21
+_arrfieldlong_L22
                 LDA     #59
                 TAY
                 TSC
@@ -555,7 +572,7 @@ _arrfieldlong_L13
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrfieldlong_L15
+_arrfieldlong_L21
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
@@ -583,7 +600,7 @@ _arrfieldlong_L15
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #17185
-                BEQ     _arrfieldlong_L16
+                BEQ     _arrfieldlong_L23
                 LDA     #60
                 TAY
                 TSC
@@ -594,7 +611,7 @@ _arrfieldlong_L15
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrfieldlong_L16
+_arrfieldlong_L23
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
@@ -607,7 +624,7 @@ _arrfieldlong_L16
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                BNE     _arrfieldlong_L18
+                BNE     _arrfieldlong_L25
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
@@ -620,8 +637,8 @@ _arrfieldlong_L16
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                BEQ     _arrfieldlong_L17
-_arrfieldlong_L18
+                BEQ     _arrfieldlong_L24
+_arrfieldlong_L25
                 LDA     #61
                 TAY
                 TSC
@@ -632,7 +649,7 @@ _arrfieldlong_L18
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrfieldlong_L17
+_arrfieldlong_L24
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
@@ -668,7 +685,7 @@ _arrfieldlong_L17
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _arrfieldlong_L19
+                BEQ     _arrfieldlong_L26
                 LDA     #62
                 TAY
                 TSC
@@ -679,7 +696,7 @@ _arrfieldlong_L17
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrfieldlong_L19
+_arrfieldlong_L26
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
@@ -698,7 +715,7 @@ _arrfieldlong_L19
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BNE     _arrfieldlong_L21
+                BNE     _arrfieldlong_L28
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
@@ -717,8 +734,8 @@ _arrfieldlong_L19
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _arrfieldlong_L20
-_arrfieldlong_L21
+                BEQ     _arrfieldlong_L27
+_arrfieldlong_L28
                 LDA     #63
                 TAY
                 TSC
@@ -729,7 +746,7 @@ _arrfieldlong_L21
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrfieldlong_L20
+_arrfieldlong_L27
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
@@ -742,9 +759,12 @@ _arrfieldlong_L20
                 STX     _fcc_long_b_lo
                 LDX     #4369
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrfieldlong_L22
+                CMP     _fcc_long_b_lo
+                BNE     _arrfieldlong_L30
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrfieldlong_L29
+_arrfieldlong_L30
                 LDA     #64
                 TAY
                 TSC
@@ -755,7 +775,7 @@ _arrfieldlong_L20
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrfieldlong_L22
+_arrfieldlong_L29
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
@@ -769,9 +789,12 @@ _arrfieldlong_L22
                 STX     _fcc_long_b_lo
                 LDX     #13107
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrfieldlong_L23
+                CMP     _fcc_long_b_lo
+                BNE     _arrfieldlong_L32
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrfieldlong_L31
+_arrfieldlong_L32
                 LDA     #65
                 TAY
                 TSC
@@ -782,7 +805,7 @@ _arrfieldlong_L22
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrfieldlong_L23
+_arrfieldlong_L31
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
@@ -803,9 +826,12 @@ _arrfieldlong_L23
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrfieldlong_L24
+                CMP     _fcc_long_b_lo
+                BNE     _arrfieldlong_L34
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrfieldlong_L33
+_arrfieldlong_L34
                 LDA     #66
                 TAY
                 TSC
@@ -816,7 +842,7 @@ _arrfieldlong_L23
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrfieldlong_L24
+_arrfieldlong_L33
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
@@ -837,9 +863,12 @@ _arrfieldlong_L24
                 STX     _fcc_long_b_lo
                 LDX     #2571
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrfieldlong_L25
+                CMP     _fcc_long_b_lo
+                BNE     _arrfieldlong_L36
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrfieldlong_L35
+_arrfieldlong_L36
                 LDA     #67
                 TAY
                 TSC
@@ -850,7 +879,7 @@ _arrfieldlong_L24
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrfieldlong_L25
+_arrfieldlong_L35
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
@@ -871,9 +900,12 @@ _arrfieldlong_L25
                 STX     _fcc_long_b_lo
                 LDX     #65535
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrfieldlong_L26
+                CMP     _fcc_long_b_lo
+                BNE     _arrfieldlong_L38
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrfieldlong_L37
+_arrfieldlong_L38
                 LDA     #68
                 TAY
                 TSC
@@ -884,7 +916,7 @@ _arrfieldlong_L25
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrfieldlong_L26
+_arrfieldlong_L37
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
@@ -905,9 +937,12 @@ _arrfieldlong_L26
                 STX     _fcc_long_b_lo
                 LDX     #32365
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrfieldlong_L27
+                CMP     _fcc_long_b_lo
+                BNE     _arrfieldlong_L40
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrfieldlong_L39
+_arrfieldlong_L40
                 LDA     #69
                 TAY
                 TSC
@@ -918,7 +953,7 @@ _arrfieldlong_L26
                 STA     _fcc_fb
                 TYA
                 RTL
-_arrfieldlong_L27
+_arrfieldlong_L39
                 LDA     #42
                 TAY
                 TSC

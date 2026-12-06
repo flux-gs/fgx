@@ -278,6 +278,12 @@ vfscore_ops     DA      bread                   ; VFSCORE_Bread
                 DA      vfs_getvfsops           ; VFSCORE_Getvfsops
                 DA      vfs_setvfsops           ; VFSCORE_Setvfsops
                 DA      vattr_null              ; VFSCORE_VattrNull
+                DA      incore                  ; VFSCORE_Incore
+                ; The cache's banks (vfs_bio.c): the once-a-second tick and
+                ; the reclaim, both from the kernel.
+                DA      buftick                 ; VFSCORE_Buftick
+                DA      bufreclaim              ; VFSCORE_Bufreclaim
+                DA      bufroomy                ; VFSCORE_Bufroomy
                 ; The table and the offsets that index it must agree.  Merlin's
                 ; ERR fires on a NON-ZERO expression.
                 ;
@@ -307,6 +313,7 @@ vfscore_ops     DA      bread                   ; VFSCORE_Bread
 ;--- uiomove.  vfs.mod's own for the same reason as kc_chardev.s: kern_subr.c
 ;--- is in _VFS_C and nothing else calls it.
                 PUT     uio_copy.s
+                PUT     ../common/kc_bzero.s
 
 ;==============================================================================
 ; mod_init - bring the whole VFS up, here, at module load.

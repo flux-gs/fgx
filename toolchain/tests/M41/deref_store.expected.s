@@ -1265,9 +1265,12 @@ _deref_store_L12
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _deref_store_L15
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _deref_store_L14
+_deref_store_L15
                 LDA     #12
                 TAY
                 TSC
@@ -1325,7 +1328,7 @@ _deref_store_L14
                 TYA
                 JSR     _fcc_fne
                 CMP     #0
-                BNE     _deref_store_L16
+                BNE     _deref_store_L17
                 LDA     #1
                 ASL
                 ASL
@@ -1351,8 +1354,8 @@ _deref_store_L14
                 TYA
                 JSR     _fcc_fne
                 CMP     #0
-                BEQ     _deref_store_L15
-_deref_store_L16
+                BEQ     _deref_store_L16
+_deref_store_L17
                 LDA     #13
                 TAY
                 TSC
@@ -1360,7 +1363,7 @@ _deref_store_L16
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_deref_store_L15
+_deref_store_L16
                 SEP     #$20
                 MX      %10
                 LDA     _deref_store_fp+2
@@ -1444,7 +1447,7 @@ _deref_store_L15
                 TYA
                 JSR     _fcc_fne
                 CMP     #0
-                BEQ     _deref_store_L17
+                BEQ     _deref_store_L18
                 LDA     #14
                 TAY
                 TSC
@@ -1452,7 +1455,7 @@ _deref_store_L15
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_deref_store_L17
+_deref_store_L18
                 LDA     #42
                 TAY
                 TSC

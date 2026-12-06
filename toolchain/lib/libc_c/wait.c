@@ -28,22 +28,28 @@ int wait(int *status)                     /* reap any child */
  * C through the real far pointer, honouring whatever bank the caller's object
  * lives in.
  *
- * FGX keeps no per-process resource accounting, so *rusage is ZEROED rather
- * than filled.  Zeroing is deliberate: BSD callers read the struct
- * unconditionally, so leaving it untouched would hand them stack garbage.  A
- * caller that PRINTS it therefore reports zeros -- that is tcsh's `time`
- * builtin, which is not in the FGX tcsh build.  (getrusage(2) is declared in
- * sys/resource.h but has no implementation; a port calling it still fails to
- * link, which is the honest outcome until FGX has accounting to report.) */
+ * *rusage is the reaped child's: its user and system time, with those of the
+ * children it had reaped itself, as 2.11BSD's wait4 copies out p_ru
+ * (usr/sys/sys/kern_exit.c).  The kernel keeps the times and nothing else of
+ * a struct rusage, so the other members are zero. */
 int wait3(int *status, int options, struct rusage *rusage)
 {
+    int st = 0;
+    int pid = waitpid(-1, &st, options);
+
+    if (status != (int *)0)
+        *status = st;
     if (rusage != (struct rusage *)0) {
-        char *p = (char *)rusage;
-        int   n = (int)sizeof(struct rusage);
-        while (n-- > 0)
-            *p++ = 0;
+        if (pid > 0 && !WIFSTOPPED(st))
+            __rufill(rusage, 4);
+        else {
+            char *p = (char *)rusage;
+            int   n = (int)sizeof(struct rusage);
+            while (n-- > 0)
+                *p++ = 0;
+        }
     }
-    return waitpid(-1, status, options);
+    return pid;
 }
 
 int setpgid(int pid, int pgid)            /* SYS_SETPGID=80 */

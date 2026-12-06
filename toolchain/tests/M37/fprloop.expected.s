@@ -117,7 +117,8 @@ _fprloop_L3
                 STA     _fcc_fpr0
                 LDA     _fcc_img16
                 TAX
-                INC
+                CLC
+                ADC     #1
                 STA     [_fcc_fpr0]
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
@@ -169,26 +170,10 @@ _fprloop_L3
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _fprloop_L5
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _fprloop_L5
-                LDA     #1
-                BRA     _fprloop_L6
-_fprloop_L5
-                LDA     #0
-_fprloop_L6
-                CMP     #0
-                BEQ     _fprloop_L4
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BNE     _fprloop_L4
                 LDA     #9
                 TAY
                 TSC
@@ -206,7 +191,7 @@ _fprloop_L4
                 LDA     _fcc_img16
                 TAX
                 CMP     #1
-                BNE     _fprloop_L7
+                BNE     _fprloop_L5
                 PHA
                 SEP     #$20
                 MX      %10
@@ -222,7 +207,7 @@ _fprloop_L4
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
-_fprloop_L7
+_fprloop_L5
 _fprloop_L1
                 INC     _fcc_img16
                 BRL     _fprloop_L0
@@ -249,12 +234,12 @@ _fprloop_L2
                 MX      %00
                 LDA     [_fcc_fpr0]
                 CMP     #1
-                BNE     _fprloop_L8
+                BNE     _fprloop_L6
                 LDA     7,S   ; fccstk d=0 b=7
                 CLC
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
-_fprloop_L8
+_fprloop_L6
                 LDA     #1
                 STA     _fcc_tmp_b
                 ASL
@@ -277,12 +262,12 @@ _fprloop_L8
                 MX      %00
                 LDA     [_fcc_fpr0]
                 CMP     #2
-                BNE     _fprloop_L9
+                BNE     _fprloop_L7
                 LDA     7,S   ; fccstk d=0 b=7
                 CLC
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
-_fprloop_L9
+_fprloop_L7
                 LDA     #0
                 STA     _fcc_tmp_b
                 ASL
@@ -305,12 +290,12 @@ _fprloop_L9
                 MX      %00
                 LDA     [_fcc_fpr0]
                 CMP     #3
-                BNE     _fprloop_L10
+                BNE     _fprloop_L8
                 LDA     7,S   ; fccstk d=0 b=7
                 CLC
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
-_fprloop_L10
+_fprloop_L8
                 LDA     #1
                 STA     _fcc_tmp_b
                 ASL
@@ -333,12 +318,12 @@ _fprloop_L10
                 MX      %00
                 LDA     [_fcc_fpr0]
                 CMP     #4
-                BNE     _fprloop_L11
+                BNE     _fprloop_L9
                 LDA     7,S   ; fccstk d=0 b=7
                 CLC
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
-_fprloop_L11
+_fprloop_L9
                 LDA     #2
                 STA     _fcc_tmp_b
                 ASL
@@ -361,12 +346,12 @@ _fprloop_L11
                 MX      %00
                 LDA     [_fcc_fpr0]
                 CMP     #77
-                BNE     _fprloop_L12
+                BNE     _fprloop_L10
                 LDA     7,S   ; fccstk d=0 b=7
                 CLC
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
-_fprloop_L12
+_fprloop_L10
                 LDA     #3
                 STA     _fcc_tmp_b
                 ASL
@@ -390,13 +375,13 @@ _fprloop_L12
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #78
-                BNE     _fprloop_L13
+                BNE     _fprloop_L11
                 LDA     7,S   ; fccstk d=0 b=7
                 TAX
                 CLC
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
-_fprloop_L13
+_fprloop_L11
                 LDA     #2
                 STA     _fcc_tmp_b
                 ASL
@@ -418,13 +403,13 @@ _fprloop_L13
                 REP     #$20
                 MX      %00
                 LDA     [_fcc_fpr0]
-                BNE     _fprloop_L14
+                BNE     _fprloop_L12
                 LDA     7,S   ; fccstk d=0 b=7
                 TAX
                 CLC
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
-_fprloop_L14
+_fprloop_L12
                 LDA     7,S   ; fccstk d=0 b=7
                 TAY
                 TSC

@@ -26,6 +26,7 @@
  * vfsops attach and describe a filesystem.
  */
 extern int          ufs_iflushall();   /* ufs_inode.c -- update()'s walk */
+extern int          ufs_iflush1();     /* ufs_inode.c -- one inode of it */
 
 #include "fsparam.h"
 #include "vnode.h"
@@ -41,6 +42,7 @@ extern int          ufs_iflushall();   /* ufs_inode.c -- update()'s walk */
 extern long kern_time();    /* kern_time.c, apple/fgx#167 */
 extern int  bread();
 extern int  bwrite();
+extern int  vflushbuf();
 extern void brelse();
 extern void vrele();
 extern int  namei();     /* vfs_lookup.c -- getmdev's whole body is one */
@@ -894,16 +896,11 @@ ufs_init()
 /* ufs_sync -- write back what the write path deferred.  4.3BSD-Reno
  * ufs/ufs_vfsops.c:526.  UFS 2.6, apple/fgx#332.
  *
- * THE SUPERBLOCK IS THE WHOLE OF IT HERE, and the reason the other half of
- * upstream's function is absent is worth stating rather than leaving as a
- * silence.  Reno's ufs_sync does two things: write the superblock when
- * `fs_fmod' is set, then walk `mp->mnt_mounth' -- the mount's list of its own
- * vnodes -- calling iupdat and vflushbuf on each dirty one.  This tree keeps
- * no such per-mount vnode list, and its write path updates an inode inside
- * ufs_inactive and ufs_write rather than deferring it; the buffer cache's
- * dirty blocks reach the platter through bwrite/bdwrite on their own path.
- * What was left with no writer at all is the superblock, which is exactly the
- * defect #332 measures.
+ * UPSTREAM'S TWO HALVES ARE BOTH HERE.  Reno's ufs_sync writes the superblock
+ * when `fs_fmod' is set, then walks `mp->mnt_mounth' -- the mount's list of
+ * its own vnodes -- calling vflushbuf and iupdat on each dirty one.  This
+ * tree keeps no such per-mount vnode list; ufs_iflushall walks the inode hash,
+ * which holds the same set, and does the same two things to each.
  *
  * WHY IT MATTERS THAT IT IS THE SUPERBLOCK.  ufs_alloc hands out blocks from a
  * batch of up to fifty read into `sb_free[]', writing the block back to disk
@@ -922,26 +919,23 @@ ufs_init()
  * for its reason: the flag means "the in-core copy is ahead of the disk", and
  * that stops being true at the moment the encode reads it.
  *
- * UPSTREAM'S LAST LINE IS NOT HERE, and where it went is apple/fgx#398:
+ * UPSTREAM'S LAST LINE IS THIS FUNCTION'S FIRST:
  *
  *      vflushbuf(ump->um_devvp, waitfor == MNT_WAIT ? B_SYNC : 0);
  *
- * Reno reaches a device node's delayed writes in TWO places -- the mnt_mounth
- * walk vflushbufs every dirty vnode of the mount (ufs/ufs_vfsops.c:571), and
- * then the mount's own device vnode (:580).  The FIRST is what covers a write
- * made through /dev/sd<n>, whose buffer hangs off the vnode the WRITER opened
- * rather than off um_devvp; those are aliases, not one vnode.  This tree keeps
- * no mnt_mounth to walk, so the second line alone would find nothing.
+ * The delayed writes that hang off um_devvp are the indirect blocks
+ * ufs_bmapx threads a plain file's new data block into, and the inode blocks
+ * iupdat left for later.  The indirect blocks go out AHEAD of the inodes, so
+ * an inode this pass writes never names an indirect block that is still only
+ * in core -- the order ufs_fsync keeps for one file -- and always
+ * synchronously, the transfer being synchronous whatever is asked.
  *
- * AND PER-MOUNT IS THE WRONG SCOPE HERE ANYWAY, which is a measurement rather
- * than a preference: a mounted filesystem's block device cannot be opened at
- * all (spec_open's VBLK arm answers EBUSY through mountedon), so the only
- * writer that could dirty a buffer on a MOUNTED device is this filesystem, and
- * every write it makes is a bwrite already.  A flush reached through the mount
- * list can therefore never have anything to do.  The delayed writes that do
- * exist are on UNMOUNTED spindles, which no mount-list walk visits, so the
- * flush belongs to sync(2) itself: vfs_syscalls.c's vfs_sync, one call,
- * bflush(NODEV).
+ * A write made through /dev/sd<n> hangs off the vnode the WRITER opened, an
+ * alias of um_devvp and not the same vnode, and a mounted filesystem's block
+ * device cannot be opened at all (spec_open's VBLK arm answers EBUSY through
+ * mountedon).  Those delayed writes are on UNMOUNTED spindles, which no
+ * mount-list walk visits, so their flush belongs to sync(2) itself:
+ * vfs_syscalls.c's vfs_sync, one call, bflush(NODEV) (apple/fgx#398).
  */
 int
 ufs_sync(mp, waitfor)
@@ -955,13 +949,41 @@ int           waitfor;
     ump = VFSTOUFS(mp);
     if (ump == (struct ufsmount *)0)
         return (EINVAL);
-    /* THE INODES FIRST, and they are not optional: every operation that
+
+    /* THE STEPPED SYNC WRITES ONE BLOCK AND SAYS SO: the next thing the full
+     * walk below would write, in the walk's own order -- a delayed block of
+     * the device, then a file's delayed block or an inode, then the superblock
+     * -- and -1 for "there may be more".  The
+     * transfer is synchronous and nothing else runs during it, so a caller
+     * that sleeps between steps (update(8)) gives the machine back between
+     * blocks, which the one long walk cannot.  0 means this mount is clean. */
+    if (mp->mnt_flag & MNT_STEPSYNC) {
+        if (ump->um_devvp->v_dirtyblkhd) {
+            vflushbuf(ump->um_devvp, B_SYNC | B_STEP);
+            return (-1);
+        }
+        if (ufs_iflush1())
+            return (-1);
+        if (ump->um_sb.sb_fmod) {
+            ump->um_sb.sb_fmod = 0;
+            (void)ufs_sbupdate(ump->um_devvp, &ump->um_sb);
+            return (-1);
+        }
+        return (0);
+    }
+    vflushbuf(ump->um_devvp, B_SYNC);
+
+    /* THE INODES NEXT, and they are not optional: every operation that
      * changes an inode without changing its size marks it ICHG and leaves the
      * write to ufs_inactive, which only runs when the last reference goes.  An
      * inode that stays referenced -- a process's working directory -- never
      * reached the platter, so `mkdir d; rmdir d' left the parent's link count
      * wrong on disk.  ufs_iflushall's header carries the measurement. */
     allerror = ufs_iflushall(waitfor);
+    /* ...and the blocks that walk left delayed: an inode nobody waits for is
+     * a delayed write (iupdat), and a sync is when it goes.  Reno's ufs_sync
+     * flushes the device vnode here, after the inodes. */
+    vflushbuf(ump->um_devvp, B_SYNC);
 
     /* THE SHUTDOWN SYNC MARKS THE VOLUME CLEAN, which is 2.11BSD update #456's
      * fsclean() (usr/sys/sys/ufs_subr.c) doing its per-mount half here because

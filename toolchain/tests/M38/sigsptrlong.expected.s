@@ -138,9 +138,11 @@ same_stkok        TCS
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _sigsptrlong_L0
+                CMP     _fcc_long_b_lo
+                BNE     _sigsptrlong_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _sigsptrlong_L0
                 LDA     #42
                 BRA     _sigsptrlong_L1
 _sigsptrlong_L0

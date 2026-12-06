@@ -289,11 +289,13 @@ main_stkok        TCS
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _longptr_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _longptr_L2
+_longptr_L3
                 LDA     23,S   ; fccstk d=0 b=23
-                TAX
                 CLC
                 ADC     #1
                 STA     23,S   ; fccstk d=0 b=23
@@ -327,18 +329,11 @@ _longptr_L2
                 REP     #$20
                 MX      %00
                 BNE     _longptr_L4
-                LDA     #1
-                BRA     _longptr_L5
-_longptr_L4
-                LDA     #0
-_longptr_L5
-                CMP     #0
-                BEQ     _longptr_L3
                 LDA     23,S   ; fccstk d=0 b=23
                 CLC
                 ADC     #2
                 STA     23,S   ; fccstk d=0 b=23
-_longptr_L3
+_longptr_L4
                 LDA     21,S   ; fccstk d=0 b=21
                 STA     _fcc_long_hi
                 LDA     19,S   ; fccstk d=0 b=19
@@ -354,36 +349,21 @@ _longptr_L3
                 STA     G
                 LDA     _fcc_fpr0+2
                 STA     G+2
+                LDA     G
+                CMP     _fcc_fpr1
+                BNE     _longptr_L5
                 SEP     #$20
                 MX      %10
                 LDA     G+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     G
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _longptr_L7
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _longptr_L7
-                LDA     #1
-                BRA     _longptr_L8
-_longptr_L7
-                LDA     #0
-_longptr_L8
-                CMP     #0
-                BEQ     _longptr_L6
+                BNE     _longptr_L5
                 LDA     23,S   ; fccstk d=0 b=23
                 CLC
                 ADC     #4
                 STA     23,S   ; fccstk d=0 b=23
-_longptr_L6
+_longptr_L5
                 SEP     #$20
                 MX      %10
                 REP     #$20
@@ -459,26 +439,19 @@ _longptr_L6
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _longptr_L10
+                BNE     _longptr_L6
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _longptr_L10
-                LDA     #1
-                BRA     _longptr_L11
-_longptr_L10
-                LDA     #0
-_longptr_L11
-                CMP     #0
-                BEQ     _longptr_L9
+                BNE     _longptr_L6
                 LDA     23,S   ; fccstk d=0 b=23
                 CLC
                 ADC     #8
                 STA     23,S   ; fccstk d=0 b=23
-_longptr_L9
+_longptr_L6
                 LDA     #GA
                 PHA
                 LDA     #1
@@ -535,27 +508,20 @@ _longptr_L9
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _longptr_L13
+                BNE     _longptr_L7
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _longptr_L13
-                LDA     #1
-                BRA     _longptr_L14
-_longptr_L13
-                LDA     #0
-_longptr_L14
-                CMP     #0
-                BEQ     _longptr_L12
+                BNE     _longptr_L7
                 LDA     23,S   ; fccstk d=0 b=23
                 TAX
                 CLC
                 ADC     #16
                 STA     23,S   ; fccstk d=0 b=23
-_longptr_L12
+_longptr_L7
                 LDA     21,S   ; fccstk d=0 b=21
                 STA     _fcc_long_hi
                 LDA     19,S   ; fccstk d=0 b=19
@@ -581,27 +547,20 @@ _longptr_L12
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _longptr_L16
+                BNE     _longptr_L8
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _longptr_L16
-                LDA     #1
-                BRA     _longptr_L17
-_longptr_L16
-                LDA     #0
-_longptr_L17
-                CMP     #0
-                BEQ     _longptr_L15
+                BNE     _longptr_L8
                 LDA     23,S   ; fccstk d=0 b=23
                 TAX
                 CLC
                 ADC     #32
                 STA     23,S   ; fccstk d=0 b=23
-_longptr_L15
+_longptr_L8
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -652,27 +611,20 @@ _longptr_L15
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _longptr_L19
+                BNE     _longptr_L9
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _longptr_L19
-                LDA     #1
-                BRA     _longptr_L20
-_longptr_L19
-                LDA     #0
-_longptr_L20
-                CMP     #0
-                BEQ     _longptr_L18
+                BNE     _longptr_L9
                 LDA     23,S   ; fccstk d=0 b=23
                 TAX
                 CLC
                 ADC     #64
                 STA     23,S   ; fccstk d=0 b=23
-_longptr_L18
+_longptr_L9
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -698,7 +650,7 @@ _longptr_L18
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _longptr_L21
+                BEQ     _longptr_L10
                 LDA     21,S   ; fccstk d=0 b=21
                 STA     _fcc_long_hi
                 LDA     19,S   ; fccstk d=0 b=19
@@ -716,27 +668,20 @@ _longptr_L18
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _longptr_L22
+                BNE     _longptr_L10
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _longptr_L22
-                LDA     #1
-                BRA     _longptr_L23
-_longptr_L22
-                LDA     #0
-_longptr_L23
-                CMP     #0
-                BEQ     _longptr_L21
+                BNE     _longptr_L10
                 LDA     23,S   ; fccstk d=0 b=23
                 TAX
                 CLC
                 ADC     #128
                 STA     23,S   ; fccstk d=0 b=23
-_longptr_L21
+_longptr_L10
                 LDA     23,S   ; fccstk d=0 b=23
                 TAY
                 TSC

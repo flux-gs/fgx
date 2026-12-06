@@ -173,9 +173,12 @@ _statbig_L5
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _statbig_L7
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _statbig_L6
+_statbig_L7
                 LDA     #3
                 TAY
                 TSC

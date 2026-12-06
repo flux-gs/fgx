@@ -131,9 +131,11 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _deref_long_rmw_L0
+                CMP     _fcc_long_b_lo
+                BNE     _deref_long_rmw_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _deref_long_rmw_L0
                 LDA     #14
                 BRA     _deref_long_rmw_L1
 _deref_long_rmw_L0
@@ -173,9 +175,11 @@ _deref_long_rmw_L1
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _deref_long_rmw_L2
+                CMP     _fcc_long_b_lo
+                BNE     _deref_long_rmw_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _deref_long_rmw_L2
                 LDA     #14
                 BRA     _deref_long_rmw_L3
 _deref_long_rmw_L2
@@ -219,9 +223,11 @@ _deref_long_rmw_L3
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _deref_long_rmw_L4
+                CMP     _fcc_long_b_lo
+                BNE     _deref_long_rmw_L4
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _deref_long_rmw_L4
                 LDA     #14
                 BRA     _deref_long_rmw_L5
 _deref_long_rmw_L4

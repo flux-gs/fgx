@@ -167,10 +167,11 @@ DEV_OpsBank     DS      1                   ; long ptr to ops vtable
 DEV_StateLo     DS      1
 DEV_StateHi     DS      1
 DEV_StateBank   DS      1                   ; long ptr to per-device state
-DEV_Pad         DS      1
+DEV_Pad         DS      2                   ; to 16: a row is found by
+                                            ;   shifting its index four times
 DEV_SIZE        EQU     *                   ; 16 bytes
                 DEND
-                ERR     DEV_SIZE-1/$10
+                ERR     DEV_SIZE-16
 
 FS_MAX_DEVICES  EQU     32
 
@@ -181,7 +182,7 @@ FS_MAX_DEVICES  EQU     32
 ; rows from BDEV_SD_ROW0 in the order the scan finds them, at most BDEV_NSD,
 ; one per /dev/sd node; the RAM disk is BDEV_RAM_ROW, past them; and a
 ; SmartPort unit whose DIB says CD-ROM takes a cd row instead of an sd one,
-; from BDEV_CD_ROW0, at most BDEV_NCD.  All below row 29 (flux-gs/fgx#4).
+; from BDEV_CD_ROW0, at most BDEV_NCD.
 BDEV_SD_ROW0    EQU     0
 BDEV_NSD        EQU     8
 BDEV_RAM_ROW    EQU     8

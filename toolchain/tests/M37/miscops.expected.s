@@ -61,9 +61,11 @@ _miscops_L0
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _miscops_L1
+                CMP     _fcc_long_b_lo
+                BNE     _miscops_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _miscops_L1
                 LDA     7,S   ; fccstk d=0 b=7
                 TAX
                 CLC
@@ -84,26 +86,10 @@ _miscops_L1
                 FGX2_FARCALL getenv
                 PLY
                 PLY
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _miscops_L3
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _miscops_L3
-                LDA     #1
-                BRA     _miscops_L4
-_miscops_L3
-                LDA     #0
-_miscops_L4
-                CMP     #0
-                BEQ     _miscops_L2
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BNE     _miscops_L2
                 LDA     7,S   ; fccstk d=0 b=7
                 TAX
                 CLC
@@ -118,13 +104,13 @@ _miscops_L2
                 PLY
                 PLY
                 CMP     #$FFFF
-                BNE     _miscops_L5
+                BNE     _miscops_L3
                 LDA     7,S   ; fccstk d=0 b=7
                 TAX
                 CLC
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
-_miscops_L5
+_miscops_L3
                 LDA     #1
                 PHA
                 SEP     #$20
@@ -147,13 +133,13 @@ _miscops_L5
                 PLY
                 PLY
                 CMP     #$FFFF
-                BNE     _miscops_L6
+                BNE     _miscops_L4
                 LDA     7,S   ; fccstk d=0 b=7
                 TAX
                 CLC
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
-_miscops_L6
+_miscops_L4
                 FGX2_FARCALL ticks
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     #0
@@ -180,9 +166,20 @@ _miscops_L6
                 TAX
                 SEC
                 SBC     #1
-                BVC     _miscops_L8
+                BVC     _miscops_L6
                 EOR     #$8000
-_miscops_L8
+_miscops_L6
+                BMI     _miscops_L5
+                LDA     7,S   ; fccstk d=0 b=7
+                TAX
+                CLC
+                ADC     #6
+                STA     7,S   ; fccstk d=0 b=7
+_miscops_L5
+                FGX2_FARCALL ticks
+                STA     5,S   ; fccstk d=0 b=5
+                SEC
+                SBC     3,S   ; fccstk d=0 b=3
                 BMI     _miscops_L7
                 LDA     7,S   ; fccstk d=0 b=7
                 TAX
@@ -190,17 +187,6 @@ _miscops_L8
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
 _miscops_L7
-                FGX2_FARCALL ticks
-                STA     5,S   ; fccstk d=0 b=5
-                SEC
-                SBC     3,S   ; fccstk d=0 b=3
-                BMI     _miscops_L9
-                LDA     7,S   ; fccstk d=0 b=7
-                TAX
-                CLC
-                ADC     #6
-                STA     7,S   ; fccstk d=0 b=7
-_miscops_L9
                 LDA     7,S   ; fccstk d=0 b=7
                 TAY
                 TSC

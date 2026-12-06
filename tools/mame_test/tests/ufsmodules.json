@@ -8,7 +8,7 @@
     "screen_contains": [
       "module: serial loaded",
       "module: bpf loaded",
-      "module: net loaded",
+      "module: bsdnet loaded",
       "module: ramdisk loaded",
       "module: pty loaded",
       "M=0"

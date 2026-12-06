@@ -21,12 +21,7 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img0
-                LDA     #24
-                PHA
-                LDA     #8
-                STA     _fcc_tmp_b
-                PLA
-                JSR     _fcc_divs16
+                LDA     #3
                 CMP     #3
                 BEQ     _struct_array_elide_L0
                 LDA     _fcc_img0
@@ -95,12 +90,10 @@ _struct_array_elide_L0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #119
                 BEQ     _struct_array_elide_L1
 _struct_array_elide_L2
                 LDA     _fcc_img0
-                TAX
                 ORA     #2
                 STA     _fcc_img0
 _struct_array_elide_L1
@@ -125,26 +118,10 @@ _struct_array_elide_L1
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _struct_array_elide_L5
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _struct_array_elide_L5
-                LDA     #1
-                BRA     _struct_array_elide_L6
-_struct_array_elide_L5
-                LDA     #0
-_struct_array_elide_L6
-                CMP     #0
-                BNE     _struct_array_elide_L4
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BEQ     _struct_array_elide_L4
                 LDA     #2
                 ASL
                 ASL
@@ -172,7 +149,6 @@ _struct_array_elide_L6
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                CMP     #0
                 BNE     _struct_array_elide_L4
                 LDA     #2
                 ASL
@@ -190,26 +166,19 @@ _struct_array_elide_L6
                 MX      %00
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
-                CMP     #0
                 BEQ     _struct_array_elide_L3
 _struct_array_elide_L4
                 LDA     _fcc_img0
-                TAX
                 ORA     #4
                 STA     _fcc_img0
 _struct_array_elide_L3
-                LDA     #24
-                PHA
-                LDA     #8
-                STA     _fcc_tmp_b
-                PLA
-                JSR     _fcc_divs16
+                LDA     #3
                 CMP     #3
-                BEQ     _struct_array_elide_L7
+                BEQ     _struct_array_elide_L5
                 LDA     _fcc_img0
                 ORA     #8
                 STA     _fcc_img0
-_struct_array_elide_L7
+_struct_array_elide_L5
                 LDA     #1
                 ASL
                 ASL
@@ -238,7 +207,7 @@ _struct_array_elide_L7
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 CMP     #121
-                BNE     _struct_array_elide_L9
+                BNE     _struct_array_elide_L7
                 LDA     #1
                 ASL
                 ASL
@@ -256,7 +225,7 @@ _struct_array_elide_L7
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
                 CMP     #3
-                BNE     _struct_array_elide_L9
+                BNE     _struct_array_elide_L7
                 LDA     #1
                 ASL
                 ASL
@@ -274,12 +243,12 @@ _struct_array_elide_L7
                 LDY     #6
                 LDA     [_fcc_fpr0],Y
                 CMP     #4
-                BEQ     _struct_array_elide_L8
-_struct_array_elide_L9
+                BEQ     _struct_array_elide_L6
+_struct_array_elide_L7
                 LDA     _fcc_img0
                 ORA     #16
                 STA     _fcc_img0
-_struct_array_elide_L8
+_struct_array_elide_L6
                 LDA     #2
                 ASL
                 ASL
@@ -308,7 +277,7 @@ _struct_array_elide_L8
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 CMP     #122
-                BNE     _struct_array_elide_L11
+                BNE     _struct_array_elide_L9
                 LDA     #2
                 ASL
                 ASL
@@ -327,20 +296,20 @@ _struct_array_elide_L8
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #6
-                BEQ     _struct_array_elide_L10
-_struct_array_elide_L11
+                BEQ     _struct_array_elide_L8
+_struct_array_elide_L9
                 LDA     _fcc_img0
                 TAX
                 ORA     #32
                 STA     _fcc_img0
+_struct_array_elide_L8
+                LDA     _fcc_img0
+                BEQ     _struct_array_elide_L10
+                LDA     _fcc_img0
+                BRA     _struct_array_elide_L11
 _struct_array_elide_L10
-                LDA     _fcc_img0
-                BEQ     _struct_array_elide_L12
-                LDA     _fcc_img0
-                BRA     _struct_array_elide_L13
-_struct_array_elide_L12
                 LDA     #42
-_struct_array_elide_L13
+_struct_array_elide_L11
                 TAY
                 TSC
                 CLC

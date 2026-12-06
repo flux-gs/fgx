@@ -28,9 +28,11 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _struct_init_leaves_L0
+                CMP     _fcc_long_b_lo
+                BNE     _struct_init_leaves_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _struct_init_leaves_L0
                 LDA     _struct_init_leaves_zru+6
                 STA     _fcc_long_hi
                 LDA     _struct_init_leaves_zru+4
@@ -38,9 +40,11 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _struct_init_leaves_L0
+                CMP     _fcc_long_b_lo
+                BNE     _struct_init_leaves_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _struct_init_leaves_L0
                 LDA     _fcc_img0
                 CLC
                 ADC     #6
@@ -53,9 +57,11 @@ _struct_init_leaves_L0
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _struct_init_leaves_L1
+                CMP     _fcc_long_b_lo
+                BNE     _struct_init_leaves_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _struct_init_leaves_L1
                 LDA     _struct_init_leaves_zru+14
                 STA     _fcc_long_hi
                 LDA     _struct_init_leaves_zru+12
@@ -63,9 +69,11 @@ _struct_init_leaves_L0
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _struct_init_leaves_L1
+                CMP     _fcc_long_b_lo
+                BNE     _struct_init_leaves_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _struct_init_leaves_L1
                 LDA     _fcc_img0
                 CLC
                 ADC     #6
@@ -78,9 +86,11 @@ _struct_init_leaves_L1
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _struct_init_leaves_L2
+                CMP     _fcc_long_b_lo
+                BNE     _struct_init_leaves_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _struct_init_leaves_L2
                 LDA     _struct_init_leaves_zru+20
                 CMP     #6
                 BNE     _struct_init_leaves_L2
@@ -96,9 +106,11 @@ _struct_init_leaves_L2
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _struct_init_leaves_L3
+                CMP     _fcc_long_b_lo
+                BNE     _struct_init_leaves_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _struct_init_leaves_L3
                 LDA     _struct_init_leaves_part+6
                 STA     _fcc_long_hi
                 LDA     _struct_init_leaves_part+4
@@ -106,9 +118,11 @@ _struct_init_leaves_L2
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _struct_init_leaves_L3
+                CMP     _fcc_long_b_lo
+                BNE     _struct_init_leaves_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _struct_init_leaves_L3
                 LDA     _fcc_img0
                 CLC
                 ADC     #8
@@ -121,9 +135,11 @@ _struct_init_leaves_L3
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _struct_init_leaves_L4
+                CMP     _fcc_long_b_lo
+                BNE     _struct_init_leaves_L4
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _struct_init_leaves_L4
                 LDA     _struct_init_leaves_part+14
                 STA     _fcc_long_hi
                 LDA     _struct_init_leaves_part+12
@@ -131,9 +147,11 @@ _struct_init_leaves_L3
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _struct_init_leaves_L4
+                CMP     _fcc_long_b_lo
+                BNE     _struct_init_leaves_L4
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _struct_init_leaves_L4
                 LDA     _fcc_img0
                 TAX
                 CLC
@@ -157,21 +175,14 @@ _struct_init_leaves_L4
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _struct_init_leaves_L6
+                BNE     _struct_init_leaves_L5
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _struct_init_leaves_L6
-                LDA     #1
-                BRA     _struct_init_leaves_L7
-_struct_init_leaves_L6
-                LDA     #0
-_struct_init_leaves_L7
-                CMP     #0
-                BEQ     _struct_init_leaves_L5
+                BNE     _struct_init_leaves_L5
                 LDA     _struct_init_leaves_nulv+6
                 STA     _fcc_fpr0+2
                 LDA     _struct_init_leaves_nulv+4
@@ -189,21 +200,14 @@ _struct_init_leaves_L7
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _struct_init_leaves_L8
+                BNE     _struct_init_leaves_L5
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _struct_init_leaves_L8
-                LDA     #1
-                BRA     _struct_init_leaves_L9
-_struct_init_leaves_L8
-                LDA     #0
-_struct_init_leaves_L9
-                CMP     #0
-                BEQ     _struct_init_leaves_L5
+                BNE     _struct_init_leaves_L5
                 LDA     _fcc_img0
                 TAX
                 CLC
@@ -214,82 +218,34 @@ _struct_init_leaves_L5
                 STA     _fcc_fpr0+2
                 LDA     _struct_init_leaves_nulv+8
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _struct_init_leaves_L11
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _struct_init_leaves_L11
-                LDA     #1
-                BRA     _struct_init_leaves_L12
-_struct_init_leaves_L11
-                LDA     #0
-_struct_init_leaves_L12
-                CMP     #0
-                BEQ     _struct_init_leaves_L10
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BNE     _struct_init_leaves_L6
                 LDA     _struct_init_leaves_nulv+14
                 STA     _fcc_fpr0+2
                 LDA     _struct_init_leaves_nulv+12
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _struct_init_leaves_L13
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _struct_init_leaves_L13
-                LDA     #1
-                BRA     _struct_init_leaves_L14
-_struct_init_leaves_L13
-                LDA     #0
-_struct_init_leaves_L14
-                CMP     #0
-                BEQ     _struct_init_leaves_L10
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BNE     _struct_init_leaves_L6
                 LDA     _struct_init_leaves_nulv+18
                 STA     _fcc_fpr0+2
                 LDA     _struct_init_leaves_nulv+16
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _struct_init_leaves_L15
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _struct_init_leaves_L15
-                LDA     #1
-                BRA     _struct_init_leaves_L16
-_struct_init_leaves_L15
-                LDA     #0
-_struct_init_leaves_L16
-                CMP     #0
-                BEQ     _struct_init_leaves_L10
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BNE     _struct_init_leaves_L6
                 LDA     _struct_init_leaves_nulv+20
-                BNE     _struct_init_leaves_L10
+                BNE     _struct_init_leaves_L6
                 LDA     _fcc_img0
                 TAX
                 CLC
                 ADC     #4
                 STA     _fcc_img0
-_struct_init_leaves_L10
+_struct_init_leaves_L6
                 LDA     _fcc_img0
                 TAY
                 TSC

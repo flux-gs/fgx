@@ -74,9 +74,12 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _f_arrelem_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _f_arrelem_L0
+_f_arrelem_L1
                 LDA     #1
                 TAY
                 TSC
@@ -99,9 +102,12 @@ _f_arrelem_L0
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _f_arrelem_L1
+                CMP     _fcc_long_b_lo
+                BNE     _f_arrelem_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _f_arrelem_L2
+_f_arrelem_L3
                 LDA     #2
                 TAY
                 TSC
@@ -112,7 +118,7 @@ _f_arrelem_L0
                 STA     _fcc_fb
                 TYA
                 RTL
-_f_arrelem_L1
+_f_arrelem_L2
                 LDA     #fa
                 PHA
                 LDA     #0
@@ -204,7 +210,7 @@ _f_arrelem_L1
                 JSR     _fcc_ftoi
                 TAX
                 CMP     #42
-                BEQ     _f_arrelem_L2
+                BEQ     _f_arrelem_L4
                 LDA     #3
                 TAY
                 TSC
@@ -215,7 +221,7 @@ _f_arrelem_L1
                 STA     _fcc_fb
                 TYA
                 RTL
-_f_arrelem_L2
+_f_arrelem_L4
                 LDA     #0
                 ASL
                 ASL
@@ -260,7 +266,7 @@ _f_arrelem_L2
                 FGX2_FARCALL _fcc_dtol
                 TAX
                 CMP     #3
-                BEQ     _f_arrelem_L3
+                BEQ     _f_arrelem_L5
                 LDA     #4
                 TAY
                 TSC
@@ -271,7 +277,7 @@ _f_arrelem_L2
                 STA     _fcc_fb
                 TYA
                 RTL
-_f_arrelem_L3
+_f_arrelem_L5
                 LDA     #2
                 STA     1,S   ; fccstk d=0 b=1
                 ASL
@@ -284,9 +290,12 @@ _f_arrelem_L3
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _f_arrelem_L4
+                CMP     _fcc_long_b_lo
+                BNE     _f_arrelem_L7
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _f_arrelem_L6
+_f_arrelem_L7
                 LDA     #5
                 TAY
                 TSC
@@ -297,7 +306,7 @@ _f_arrelem_L3
                 STA     _fcc_fb
                 TYA
                 RTL
-_f_arrelem_L4
+_f_arrelem_L6
                 LDA     1,S   ; fccstk d=0 b=1
                 ASL
                 ASL
@@ -308,7 +317,7 @@ _f_arrelem_L4
                 JSR     _fcc_ftoi
                 TAX
                 CMP     #9
-                BEQ     _f_arrelem_L5
+                BEQ     _f_arrelem_L8
                 LDA     #6
                 TAY
                 TSC
@@ -319,7 +328,7 @@ _f_arrelem_L4
                 STA     _fcc_fb
                 TYA
                 RTL
-_f_arrelem_L5
+_f_arrelem_L8
                 LDA     #42
                 TAY
                 TSC

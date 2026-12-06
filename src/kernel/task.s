@@ -24,7 +24,6 @@
 ;   TCB, or $0000 when no user task is running (kernel context / idle).
 ;==============================================================================
 
-FGX_TASK_TBL_OFF EQU    $0800               ; offset of FGX_TASK_TBL within the kernel bank
 TASK_MAX_SLOTS  EQU     NPROC               ; single knob (cfg/system.cfg kernel.nproc)
 
 ;------------------------------------------------------------------------------
@@ -1736,7 +1735,7 @@ _Slot_Image     MX      %00
 ; known at run time and MVN takes its banks as immediates.  Merlin32's
 ; operands are SOURCE,DESTINATION and the opcode encodes destination then
 ; source, so +1 is the destination bank and +2 the source.  The bank is
-; _ks_bank: the kernel-image home for a slot, a swap bank for a user image.
+; _ks_bank: the kernel-image home for a slot, the home's bank for a user image.
 ;------------------------------------------------------------------------------
 _Slot_Copy      MX      %00
                 PHX
@@ -2750,8 +2749,8 @@ _tsl_seoff      MX      %00
 ; THE USER IMAGE: bank 0 as a cache of user stacks (design section 5.2).
 ;
 ; A task's reservation is RESIDENT while its bytes are at their own addresses
-; and PARKED while they sit in its HOME IMAGE, a run of 2 KB units in one of
-; the swap banks below.  The running task is always resident.  Reservations
+; and PARKED while they sit in its HOME IMAGE, a block of the kernel heap as
+; long as the range.  The running task is always resident.  Reservations
 ; may OVERLAP: when the arena has no free run, Task_AllocStack may place a big
 ; enough request (TASK_STK_OVER_MIN) over tasks that are not running and can be
 ; parked (_Uimg_Overlap); it parks them then and there, and each comes back to
@@ -2789,19 +2788,14 @@ UI_PARK         EQU     1               ; _Uimg_Walk: park every resident
 UI_RANK         EQU     2               ; _Uimg_Walk: may a new range land here?
 UI_COMMIT       EQU     3               ; _Uimg_Walk: homes, marks, parks
 UI_DEFER        EQU     4               ; _Uimg_Walk: homes and marks only
-UIMG_POOL_BANKS EQU     4               ; swap banks, taken as needed
-UIMG_UNIT_PAGES EQU     8               ; a home is a run of 2 KB units...
-UIMG_POOL_UNITS EQU     32              ; ...of which a bank holds 32
 
 _uiResident     DS      TASK_MAX_SLOTS  ; 1 = its bytes are at its own addresses
 _uiAcqTick      DS      TASK_MAX_SLOTS*2 ; low16 of _kSystemTicks when it last
                                         ;   became resident (the dwell)
-_uiHomeBank     DS      TASK_MAX_SLOTS  ; home: swap bank, 0 = no home
+_uiHomeBank     DS      TASK_MAX_SLOTS  ; home: its bank, 0 = no home
 _uiHomeOff      DS      TASK_MAX_SLOTS*2 ; home: where the range's base is kept
 _uiHomeBase     DS      TASK_MAX_SLOTS*2 ; home: the range it mirrors
-_uiHomeUnits    DS      TASK_MAX_SLOTS  ; home: units held
-_uiPoolBank     DS      UIMG_POOL_BANKS ; swap banks, 0 = not taken yet
-_uiPoolMap      DS      UIMG_POOL_BANKS*UIMG_POOL_UNITS ; per unit: 1 = in use
+_uiHomePages    DS      TASK_MAX_SLOTS  ; home: pages of the range
 _kImgCopies     DS      2               ; user-image copies: one per fork
                                         ;   snapshot and one per restore
 
@@ -2825,16 +2819,14 @@ _ui_xhi         DS      2               ;   ...and one past its top
 _ui_hbase       DS      2               ; home alloc: the range base
 _ui_hpages      DS      2               ; home alloc: its pages
 _ui_hpid        DS      2               ; home alloc: the pid; free: pid-1
-_ui_units       DS      2               ; home alloc: units wanted
-_ui_k           DS      2               ; home alloc/free: swap bank index
-_ui_mapBase     DS      2               ; home alloc/free: that bank's map base
-_ui_i           DS      2               ; home alloc/free: map cursor
 _ui_cand        DS      2               ; overlap: candidate first page
 _ui_step        DS      2               ; overlap: +1 upward, -1 downward
 _ui_over        DS      2               ; overlap: 1 = the range was taken over
+_ui_obase       DS      2               ; the range whose home Uimg_HomeAlloc
+_ui_opages      DS      2               ;   dropped for another, and its pages
 
 ;------------------------------------------------------------------------------
-; Uimg_Init - every task resident with no home, no swap bank taken.  From
+; Uimg_Init - every task resident with no home.  From
 ; Task_Init, before any task exists.  Preserves X/Y.
 ;------------------------------------------------------------------------------
 Uimg_Init       ENT
@@ -2845,21 +2837,11 @@ Uimg_Init       ENT
                 MX      %10
                 LDA     #0
 @uii_pid        STA    |_uiHomeBank,X
-                STA    |_uiHomeUnits,X
+                STA    |_uiHomePages,X
                 STA    |_uiResident,X
                 INX
                 CPX     #TASK_MAX_SLOTS
                 BCC     @uii_pid
-                LDX     #0
-@uii_bank       STA    |_uiPoolBank,X
-                INX
-                CPX     #UIMG_POOL_BANKS
-                BCC     @uii_bank
-                LDX     #0
-@uii_map        STA    |_uiPoolMap,X
-                INX
-                CPX     #UIMG_POOL_BANKS*UIMG_POOL_UNITS
-                BCC     @uii_map
                 REP     #$30
                 MX      %00
                 STZ    |_kImgCopies
@@ -3052,7 +3034,7 @@ Uimg_Evictable  ENT
 ;   UI_PARK    park every resident one
 ;   UI_RANK    C=0 the moment one cannot be a victim of a NEW range: RUNNING,
 ;              locked, borrowed, or READY under _ui_strict
-;   UI_COMMIT  give each a home (C=0 if the pool is out), mark it shared, and
+;   UI_COMMIT  give each a home (C=0 if the heap is out), mark it shared, and
 ;              park it if resident.  The placer (_ui_pid) is passed over: a
 ;              range it is given can lie on its own old one only at pass 3,
 ;              in exec, and that range is freed when exec finishes.  A pid
@@ -3281,16 +3263,17 @@ _Uimg_Overlap   MX      %00
                 JMP     @uo_no
 @uo_passNext    INC    |_ui_pass                ; 2: READY tasks too; 3: anybody
                 JMP     @uo_pass
-@uo_found       ; The new task's home first, then everybody else's: a pool
-                ; that runs out here has changed nothing.
+@uo_found       ; The new task's home first, then everybody else's, so a
+                ; heap that runs out has parked nobody.
                 LDA    |_ui_lo
                 STA    |_ui_hbase
                 LDA    |_tas_rpages
                 STA    |_ui_hpages
+                STZ    |_ui_obase
                 LDA    |_ui_pid
                 JSR     Uimg_HomeAlloc
                 BCS     @uo_haveHome
-                JMP     @uo_no
+                JMP     @uo_back
 @uo_haveHome    LDA     #UI_COMMIT
                 LDX    |_ui_pass
                 CPX     #3
@@ -3302,7 +3285,19 @@ _Uimg_Overlap   MX      %00
                 BCS     @uo_ok
                 LDA    |_ui_pid
                 JSR     Uimg_HomeFree
-                JMP     @uo_no
+@uo_back        ; On exec the placer already holds a home, for the range it
+                ; is standing on, and Uimg_HomeAlloc gave that up for this
+                ; one.  It takes it back: the image the exec returns to is
+                ; parked like any other.  The block it gave up is free.
+                LDA    |_ui_obase
+                BEQ     @uo_gone
+                STA    |_ui_hbase
+                LDA    |_ui_opages
+                STA    |_ui_hpages
+                LDA    |_ui_pid
+                JSR     Uimg_HomeAlloc
+@uo_gone        CLC
+                RTS
 @uo_ok
                 LDA    |_ui_cand
                 STA    |_tas_firstpage
@@ -3545,11 +3540,20 @@ _kfp998         JSL     KFAR_LA_SETSTAGEBASE
 
 ;------------------------------------------------------------------------------
 ; Uimg_DPPtr - _libcTmp2 = where the task at X's direct page lives right now:
-; bank 0 at TCB_DirectPage while its bytes are at their own addresses (or it
-; is a fork child, on its parent's), else the copy in its home.  The kernel
-; writes a not-yet-run task's page through this -- the zero at the carve, the
-; stack floor, the soft-frame seed -- because a task placed while somebody
-; pinned still holds its range is built in its home until its first pick.
+; bank 0 at TCB_DirectPage while its range is resident, else the copy in its
+; home.  The kernel writes a not-yet-run task's page through this -- the zero
+; at the carve, the stack floor, the soft-frame seed -- because a task placed
+; while somebody pinned still holds its range is built in its home until its
+; first pick.
+;
+; _uiResident ALONE DECIDES, not _Uimg_Held.  A vfork child is "held" on its
+; parent's bytes whatever its own mark says, which is what the scheduler has
+; to know; but its exec carves it a range of its own, and when that range is
+; deferred (Task_AllocStack marks it parked) its page is in its home.  The
+; bank-0 page at that address belongs to whoever is resident there, and when
+; the new range starts where the parent's does that is the parent's direct
+; page.  Every caller asks about a task whose range Task_AllocStack has
+; just carved, in spawn or in exec, and the carve sets the mark either way.
 ; Preserves X/Y; clobbers A.
 ;------------------------------------------------------------------------------
 Uimg_DPPtr      ENT
@@ -3557,17 +3561,17 @@ Uimg_DPPtr      ENT
                 PHY
                 LDA:    TCB_DirectPage,X
                 STA     _libcTmp2
-                SEP     #$20
-                MX      %10
-                STZ     _libcTmp2+2             ; bank 0
-                REP     #$20
-                MX      %00
-                JSR     _Uimg_Held              ; C=1: at its own addresses
-                BCS     @udp_done
                 LDA:    TCB_TaskID,X
                 AND     #$00FF
                 DEC
                 TAY
+                SEP     #$20
+                MX      %10
+                STZ     _libcTmp2+2             ; bank 0
+                LDA    |_uiResident,Y
+                REP     #$20
+                MX      %00
+                BNE     @udp_done               ; at its own addresses
                 SEP     #$20
                 MX      %10
                 LDA    |_uiHomeBank,Y
@@ -3608,11 +3612,13 @@ Uimg_SetResident ENT
 
 ;------------------------------------------------------------------------------
 ; Uimg_HomeAlloc - give pid A a home for the range _ui_hbase of _ui_hpages
-; pages: a run of ceil(pages/8) units in a swap bank, first fit, taking a
-; fresh Bank_Alloc bank when the ones held are full.  A home the pid already
-; holds is kept if it is this range's and dropped if it is another's.
+; pages: that many bytes of the kernel heap (Kmalloc), which takes a fresh
+; bank itself when the ones it holds are full.  A home the pid already
+; holds is kept if it is this range's and dropped if it is another's; the
+; range dropped is left in _ui_obase and _ui_opages.
 ;
-; Out: C=1 ok, C=0 out of banks or units.  Preserves X/Y.
+; Out: C=1 ok, C=0 the heap has no room, with a home of another range's
+;      dropped all the same.  Preserves X/Y and the heap's scratch.
 ;------------------------------------------------------------------------------
 Uimg_HomeAlloc  ENT
                 MX      %00
@@ -3636,99 +3642,33 @@ Uimg_HomeAlloc  ENT
                 CMP    |_ui_hbase
                 BNE     @uha_other
                 JMP     @uha_ok                 ; this range's already
-@uha_other      LDA    |_ui_hpid
+@uha_other      STA    |_ui_obase               ; another range's: drop it,
+                TYA                             ;   and say which, for a
+                LSR                             ;   caller that has to take
+                TAY                             ;   it back
+                LDA    |_uiHomePages,Y
+                AND     #$00FF
+                STA    |_ui_opages
+                LDA    |_ui_hpid
                 PHA
-                JSR     Uimg_HomeFree           ; another range's: drop it
+                JSR     Uimg_HomeFree
                 PLA                             ; HomeFree leaves pid-1 in
                 STA    |_ui_hpid                ;   _ui_hpid, its own scratch
-@uha_new        LDA    |_ui_hpages
-                CLC
-                ADC     #UIMG_UNIT_PAGES-1
-                LSR
-                LSR
-                LSR                             ; units = ceil(pages / 8)
-                STA    |_ui_units
-                STZ    |_ui_k
-@uha_bank       LDX    |_ui_k
-                SEP     #$20
-                MX      %10
-                LDA    |_uiPoolBank,X
-                REP     #$20
-                MX      %00
-                AND     #$00FF
-                BNE     @uha_scan
-                PHX
-                JSR     Bank_Alloc              ; C=1 + A = bank
-                PLX
+@uha_new        JSR     _Uimg_ScrSave
+                LDA    |_ui_hpages
+                XBA                             ; pages * 256 bytes
+                LDX     #M_KERN
+                JSR     Kmalloc
                 BCC     @uha_fail
-                SEP     #$20
-                MX      %10
-                STA    |_uiPoolBank,X
-                REP     #$20
-                MX      %00
-@uha_scan       TXA
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL                             ; k * UIMG_POOL_UNITS
-                STA    |_ui_mapBase
-                STA    |_ui_i
-                LDY     #0                      ; the free run so far
-@uha_s          LDX    |_ui_i
-                SEP     #$20
-                MX      %10
-                LDA    |_uiPoolMap,X
-                REP     #$20
-                MX      %00
-                AND     #$00FF
-                BNE     @uha_reset
-                INY
-                CPY    |_ui_units
-                BEQ     @uha_got
-                BRA     @uha_next
-@uha_reset      LDY     #0
-@uha_next       INC    |_ui_i
-                LDA    |_ui_i
-                SEC
-                SBC    |_ui_mapBase
-                CMP     #UIMG_POOL_UNITS
-                BCC     @uha_s
-                INC    |_ui_k                   ; this bank is full: the next
-                LDA    |_ui_k
-                CMP     #UIMG_POOL_BANKS
-                BCC     @uha_bank
-@uha_fail       PLY
-                PLX
-                CLC
-                RTS
-@uha_got        ; The run ends at _ui_i.  Mark it, and record the home.
-                LDA    |_ui_i
-                SEC
-                SBC    |_ui_units
-                INC
-                STA    |_ui_i                   ; its first unit (map index)
-                TAX
-                LDY    |_ui_units
-                SEP     #$20
-                MX      %10
-                LDA     #1
-@uha_mark       STA    |_uiPoolMap,X
-                INX
-                DEY
-                BNE     @uha_mark
-                REP     #$30
-                MX      %00
-                LDX    |_ui_k
                 LDA    |_ui_hpid
                 DEC
                 TAY
                 SEP     #$20
                 MX      %10
-                LDA    |_uiPoolBank,X
+                LDA     _kmallocResult+2
                 STA    |_uiHomeBank,Y
-                LDA    |_ui_units
-                STA    |_uiHomeUnits,Y
+                LDA    |_ui_hpages
+                STA    |_uiHomePages,Y
                 REP     #$20
                 MX      %00
                 TYA
@@ -3736,25 +3676,22 @@ Uimg_HomeAlloc  ENT
                 TAY
                 LDA    |_ui_hbase
                 STA    |_uiHomeBase,Y
-                LDA    |_ui_i
-                SEC
-                SBC    |_ui_mapBase             ; the unit within its bank
-                ERR     UIMG_UNIT_PAGES-8       ; the shift below is 2 KB
-                XBA
-                ASL
-                ASL
-                ASL                             ; * 2048
+                LDA     _kmallocResult
                 STA    |_uiHomeOff,Y
+                JSR     _Uimg_ScrRest
 @uha_ok         PLY
                 PLX
                 SEC
                 RTS
+@uha_fail       JSR     _Uimg_ScrRest
+                PLY
+                PLX
+                CLC
+                RTS
 
 ;------------------------------------------------------------------------------
-; Uimg_HomeFree - give back pid A's home, if it has one.  The swap banks
-; themselves are kept once taken.  Preserves X/Y.
-; ponytail: banks are never returned to Bank_Alloc; return an all-free one
-; when a workload shows the pool sitting on banks it no longer uses.
+; Uimg_HomeFree - give back pid A's home, if it has one, to the kernel heap.
+; Preserves X/Y and the heap's scratch.
 ;------------------------------------------------------------------------------
 Uimg_HomeFree   ENT
                 MX      %00
@@ -3770,72 +3707,55 @@ Uimg_HomeFree   ENT
                 REP     #$20
                 MX      %00
                 AND     #$00FF
-                BNE     @uhf_have
-                JMP     @uhf_done               ; no home
-@uhf_have       STA    |_ui_k                   ; the bank number, for the scan
-                LDX     #0
-@uhf_k          SEP     #$20
-                MX      %10
-                LDA    |_uiPoolBank,X
-                REP     #$20
-                MX      %00
-                AND     #$00FF
-                CMP    |_ui_k
-                BEQ     @uhf_found
-                INX
-                CPX     #UIMG_POOL_BANKS
-                BCC     @uhf_k
-                BRA     @uhf_forget             ; not a pool bank: nothing to clear
-@uhf_found      TXA
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL                             ; k * UIMG_POOL_UNITS
-                STA    |_ui_mapBase
-                LDA    |_ui_hpid
-                ASL
-                TAY
-                LDA    |_uiHomeOff,Y
-                XBA
-                LSR
-                LSR
-                LSR                             ; / 2048 = the first unit
-                AND     #$001F
-                CLC
-                ADC    |_ui_mapBase
-                STA    |_ui_i
-                LDY    |_ui_hpid
-                LDA    |_uiHomeUnits,Y          ; 16-bit read; the high byte
-                AND     #$00FF                  ;   is the next pid's, masked
-                TAY                             ; Y = units
-                LDX    |_ui_i
+                BEQ     @uhf_done               ; no home
+                JSR     _Uimg_ScrSave           ; preserves Y
                 SEP     #$20
                 MX      %10
-                LDA     #0
-@uhf_clr        STA    |_uiPoolMap,X
-                INX
-                DEY
-                BNE     @uhf_clr
-                REP     #$20
-                MX      %00
-@uhf_forget     LDY    |_ui_hpid
-                SEP     #$20
-                MX      %10
+                LDA    |_uiHomeBank,Y
+                STA     _kmallocResult+2
                 LDA     #0
                 STA    |_uiHomeBank,Y
-                STA    |_uiHomeUnits,Y
+                STA    |_uiHomePages,Y
                 REP     #$20
                 MX      %00
                 TYA
                 ASL
                 TAY
+                LDA    |_uiHomeOff,Y
+                STA     _kmallocResult
                 LDA     #0
                 STA    |_uiHomeOff,Y
                 STA    |_uiHomeBase,Y
+                JSR     Kfree
+                JSR     _Uimg_ScrRest
 @uhf_done       PLY
                 PLX
                 RTS
+
+;------------------------------------------------------------------------------
+; _Uimg_ScrSave / _Uimg_ScrRest - keep the direct-page cells Kmalloc and Kfree
+; use (_libcTmp0 through _kmallocResult) across a home's allocation: the
+; callers of Task_AllocStack and Task_FreeStack hold pointers in them.
+; Clobber A/X.  Preserve Y.
+;------------------------------------------------------------------------------
+_Uimg_ScrSave   MX      %00
+                ERR     _kmallocResult-_libcTmp0-16
+                LDX     #18
+@uss_l          LDA     _libcTmp0,X
+                STA    |_ui_scr,X
+                DEX
+                DEX
+                BPL     @uss_l
+                RTS
+_Uimg_ScrRest   MX      %00
+                LDX     #18
+@usr_l          LDA    |_ui_scr,X
+                STA     _libcTmp0,X
+                DEX
+                DEX
+                BPL     @usr_l
+                RTS
+_ui_scr         DS      20
 
 _tas_logBase    DS      2                       ; stack base for the stkhwm line
 

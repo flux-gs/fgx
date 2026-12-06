@@ -116,7 +116,6 @@ _f_cast_L0
                 LDA     #0
                 BRA     *+5
                 LDA     #1
-                CMP     #0
                 BEQ     _f_cast_L1
                 LDA     #2
                 TAY
@@ -141,9 +140,12 @@ _f_cast_L1
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _f_cast_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _f_cast_L2
+_f_cast_L3
                 LDA     #3
                 TAY
                 TSC
@@ -167,9 +169,12 @@ _f_cast_L2
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _f_cast_L3
+                CMP     _fcc_long_b_lo
+                BNE     _f_cast_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _f_cast_L4
+_f_cast_L5
                 LDA     #4
                 TAY
                 TSC
@@ -180,7 +185,7 @@ _f_cast_L2
                 STA     _fcc_fb
                 TYA
                 RTL
-_f_cast_L3
+_f_cast_L4
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$1170
@@ -206,9 +211,12 @@ _f_cast_L3
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _f_cast_L4
+                CMP     _fcc_long_b_lo
+                BNE     _f_cast_L7
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _f_cast_L6
+_f_cast_L7
                 LDA     #5
                 TAY
                 TSC
@@ -219,7 +227,7 @@ _f_cast_L3
                 STA     _fcc_fb
                 TYA
                 RTL
-_f_cast_L4
+_f_cast_L6
                 LDA     #42
                 TAY
                 TSC

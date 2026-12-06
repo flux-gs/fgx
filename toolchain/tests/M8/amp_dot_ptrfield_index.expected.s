@@ -252,21 +252,14 @@ main_stkok        TCS
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _amp_dot_ptrfield_index_L1
+                BNE     _amp_dot_ptrfield_index_L0
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _amp_dot_ptrfield_index_L1
-                LDA     #1
-                BRA     _amp_dot_ptrfield_index_L2
-_amp_dot_ptrfield_index_L1
-                LDA     #0
-_amp_dot_ptrfield_index_L2
-                CMP     #0
-                BEQ     _amp_dot_ptrfield_index_L0
+                BNE     _amp_dot_ptrfield_index_L0
                 LDA     _fcc_img0
                 CLC
                 ADC     #10
@@ -300,12 +293,12 @@ _amp_dot_ptrfield_index_L0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 CMP     #9
-                BNE     _amp_dot_ptrfield_index_L3
+                BNE     _amp_dot_ptrfield_index_L1
                 LDA     _fcc_img0
                 CLC
                 ADC     #10
                 STA     _fcc_img0
-_amp_dot_ptrfield_index_L3
+_amp_dot_ptrfield_index_L1
                 LDA     #2
                 ASL
                 CLC
@@ -324,12 +317,12 @@ _amp_dot_ptrfield_index_L3
                 STA     _fcc_img1
                 LDA     [_fcc_img1]
                 CMP     #3
-                BNE     _amp_dot_ptrfield_index_L4
+                BNE     _amp_dot_ptrfield_index_L2
                 LDA     _fcc_img0
                 CLC
                 ADC     #11
                 STA     _fcc_img0
-_amp_dot_ptrfield_index_L4
+_amp_dot_ptrfield_index_L2
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
@@ -339,13 +332,13 @@ _amp_dot_ptrfield_index_L4
                 LDA     B+8
                 TAX
                 CMP     #14
-                BNE     _amp_dot_ptrfield_index_L5
+                BNE     _amp_dot_ptrfield_index_L3
                 LDA     _fcc_img0
                 TAX
                 CLC
                 ADC     #11
                 STA     _fcc_img0
-_amp_dot_ptrfield_index_L5
+_amp_dot_ptrfield_index_L3
                 LDA     _fcc_img0
                 TAY
                 TSC

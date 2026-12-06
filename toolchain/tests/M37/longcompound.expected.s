@@ -47,9 +47,12 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #27218
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _longcompound_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _longcompound_L0
+_longcompound_L1
                 LDA     #1
                 TAY
                 TSC
@@ -94,9 +97,12 @@ _longcompound_L0
                 STX     _fcc_long_b_lo
                 LDX     #27218
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _longcompound_L1
+                CMP     _fcc_long_b_lo
+                BNE     _longcompound_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _longcompound_L2
+_longcompound_L3
                 LDA     #2
                 TAY
                 TSC
@@ -107,7 +113,7 @@ _longcompound_L0
                 STA     _fcc_fb
                 TYA
                 RTL
-_longcompound_L1
+_longcompound_L2
                 LDA     g+2
                 STA     _fcc_long_hi
                 LDA     g
@@ -140,9 +146,12 @@ _longcompound_L1
                 STX     _fcc_long_b_lo
                 LDX     #27220
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _longcompound_L2
+                CMP     _fcc_long_b_lo
+                BNE     _longcompound_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _longcompound_L4
+_longcompound_L5
                 LDA     #3
                 TAY
                 TSC
@@ -153,7 +162,7 @@ _longcompound_L1
                 STA     _fcc_fb
                 TYA
                 RTL
-_longcompound_L2
+_longcompound_L4
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$0000
@@ -182,9 +191,12 @@ _longcompound_L2
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _longcompound_L3
+                CMP     _fcc_long_b_lo
+                BNE     _longcompound_L7
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _longcompound_L6
+_longcompound_L7
                 LDA     #4
                 TAY
                 TSC
@@ -195,7 +207,7 @@ _longcompound_L2
                 STA     _fcc_fb
                 TYA
                 RTL
-_longcompound_L3
+_longcompound_L6
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
                 LDA     _fcc_img0
@@ -228,9 +240,12 @@ _longcompound_L3
                 STX     _fcc_long_b_lo
                 LDX     #2
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _longcompound_L4
+                CMP     _fcc_long_b_lo
+                BNE     _longcompound_L9
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _longcompound_L8
+_longcompound_L9
                 LDA     #5
                 TAY
                 TSC
@@ -241,7 +256,7 @@ _longcompound_L3
                 STA     _fcc_fb
                 TYA
                 RTL
-_longcompound_L4
+_longcompound_L8
                 LDA     #42
                 TAY
                 TSC

@@ -68,6 +68,10 @@ struct mount {
  * /dev/mem cannot hand out access to memory.  spec_open enforces it, which is
  * the right place -- the node is harmless until somebody opens it. */
 #define MNT_NODEV       0x00000010L /* do not interpret special files */
+/* MNT_NOATIME leaves the access time alone on a read, so reading a file does
+ * not dirty its inode and a sync has nothing to write for it (2.11BSD
+ * sys/sys_inode.c:130, `if (!(ip->i_fs->fs_flags & MNT_NOATIME))'). */
+#define MNT_NOATIME     0x00000080L /* don't update access times */
 /* MNT_UPDATE is a CONTROL flag, not a property: it says this mount(2) is a
  * remount of a mount that already exists, and it never survives the call --
  * vfs_mountat sets it on the live mount so ufs_mount can see which arm it is
@@ -92,6 +96,9 @@ struct mount {
  * not need, its fsclean() reaching the superblock directly where here the
  * mount-list walk and the superblock live in different banks. */
 #define MNT_CLEANSYNC   0x00008000L /* this sync is the shutdown one */
+/* MNT_STEPSYNC is the other control bit a sync can carry: write ONE thing and
+ * say whether anything was written.  vfs_syncstep() sets it for one call. */
+#define MNT_STEPSYNC    0x00010000L /* this sync writes one block and returns */
 #define MNT_MLOCK       0x00100000L /* locked so the subtree is stable */
 #define MNT_MWAIT       0x00200000L /* someone is waiting for the lock */
 #define MNT_MPBUSY      0x00400000L /* a scan of the mount point is running */

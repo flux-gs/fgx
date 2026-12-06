@@ -76,11 +76,13 @@ main_stkok        TCS
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
                 LDA     _fcc_img0
-                LDX     #37956
-                STX     _fcc_long_b_lo
-                LDX     #4
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_sub
+                SEC
+                SBC     #37956
+                TAX
+                LDA     _fcc_long_hi
+                SBC     #4
+                STA     _fcc_long_hi
+                TXA
                 STA     _fcc_img0
                 TAY
                 LDA     _fcc_long_hi

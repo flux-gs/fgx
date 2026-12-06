@@ -12,8 +12,14 @@ _vreclaim_fake_disk DS      64
 _vreclaim_fake_reads DA      $0000
 _vreclaim_fake_writes DA      $0000
 bfreelist       DS      150
-bufhash         DS      800
-buf             DS      800
+bufhash         DS      2560
+_vreclaim_bufbankp DS      192
+_vreclaim_bufbankuse DS      96
+_vreclaim_bufclock DS      2
+_vreclaim_bufnogrow DS      1
+nbufbank        DS      2
+buf             DS      2200
+bufshrink_sl_skip DS      48
 _vreclaim_trace DS      32
 _vreclaim_n_trace DA      $0000
 _vreclaim_fs_reclaim_fails DA      $0000
@@ -126,7 +132,7 @@ nd_pool         DS      4
 nd_bufs         DS      4
 vnode_next_id   DS      4
 namecache_pool  DS      4
-nchashtbl       DS      128
+nchashtbl       DS      512
 nchhead         DS      4
 nchtail         DS      4
 nchstats        DS      32
@@ -134,7 +140,7 @@ doingcache      DA      $0001
 ufs_cacheops    FGX2_LONG_PTR _Fa;cache_purge;0
                 FGX2_LONG_PTR _Fa;cache_purgevfs;0
 _vreclaim_vn_arena DS      11392
-fixarena        DS      16384
+fixarena        DS      45056
 mnt_a           DS      130
 
 ;-------------------------------

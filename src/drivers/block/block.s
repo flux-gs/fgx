@@ -318,6 +318,10 @@ Blk_Read        ENT
                 LDA     [_devPtr],Y
                 AND     #DEV_FLAG_VFSOWNED
                 STA    |_blkNoCache
+                LDA    |_blkNoCache+1           ; a raw read: the pool serves it
+                BEQ     @bkr_owned
+                STZ    |_blkNoCache
+@bkr_owned
                 ;--- F2-c: cache consult — a hit skips the device entirely
                 ;    (pool -> _blkBuf MVN; DBR ends = live kernel bank, the
                 ;    same exit state the disk path leaves). ---

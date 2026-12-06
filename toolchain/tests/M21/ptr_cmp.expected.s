@@ -37,42 +37,15 @@ _ptr_cmp_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
+                LDA     hi
+                CMP     _fcc_img1
                 SEP     #$20
                 MX      %10
                 LDA     hi+2
-                STA     _fcc_fpr1+2
+                SBC     _fcc_img2
                 REP     #$20
                 MX      %00
-                LDA     hi
-                STA     _fcc_fpr1
-                LDA     _fcc_fpr0+2
-                AND     #$00FF
-                STA     _fcc_long_hi
-                LDA     _fcc_fpr0
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     _fcc_fpr1+2
-                AND     #$00FF
-                STA     _fcc_long_hi
-                LDA     _fcc_fpr1
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                TYA
-                JSR     _fcc_long_leu
-                CMP     #0
-                BEQ     _ptr_cmp_L2
+                BCC     _ptr_cmp_L2
                 INC     _fcc_img0
 _ptr_cmp_L1
                 LDA     _fcc_img2
@@ -206,46 +179,15 @@ main_stkok        TCS
                 TYA
                 RTL
 _ptr_cmp_L3
+                LDA     lo
+                CMP     hi
                 SEP     #$20
                 MX      %10
                 LDA     lo+2
-                STA     _fcc_fpr0+2
+                SBC     hi+2
                 REP     #$20
                 MX      %00
-                LDA     lo
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     hi+2
-                STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                LDA     hi
-                STA     _fcc_fpr1
-                LDA     _fcc_fpr0+2
-                AND     #$00FF
-                STA     _fcc_long_hi
-                LDA     _fcc_fpr0
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     _fcc_fpr1+2
-                AND     #$00FF
-                STA     _fcc_long_hi
-                LDA     _fcc_fpr1
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                TYA
-                JSR     _fcc_long_ltu
-                CMP     #0
-                BNE     _ptr_cmp_L4
+                BCC     _ptr_cmp_L4
                 LDA     #2
                 TAY
                 TSC
@@ -257,46 +199,15 @@ _ptr_cmp_L3
                 TYA
                 RTL
 _ptr_cmp_L4
-                SEP     #$20
-                MX      %10
-                LDA     hi+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     hi
-                STA     _fcc_fpr0
+                LDA     lo
+                CMP     hi
                 SEP     #$20
                 MX      %10
                 LDA     lo+2
-                STA     _fcc_fpr1+2
+                SBC     hi+2
                 REP     #$20
                 MX      %00
-                LDA     lo
-                STA     _fcc_fpr1
-                LDA     _fcc_fpr0+2
-                AND     #$00FF
-                STA     _fcc_long_hi
-                LDA     _fcc_fpr0
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     _fcc_fpr1+2
-                AND     #$00FF
-                STA     _fcc_long_hi
-                LDA     _fcc_fpr1
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                TYA
-                JSR     _fcc_long_gtu
-                CMP     #0
-                BNE     _ptr_cmp_L5
+                BCC     _ptr_cmp_L5
                 LDA     #3
                 TAY
                 TSC
@@ -308,46 +219,15 @@ _ptr_cmp_L4
                 TYA
                 RTL
 _ptr_cmp_L5
+                LDA     hi
+                CMP     lo
                 SEP     #$20
                 MX      %10
                 LDA     hi+2
-                STA     _fcc_fpr0+2
+                SBC     lo+2
                 REP     #$20
                 MX      %00
-                LDA     hi
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     lo+2
-                STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                LDA     lo
-                STA     _fcc_fpr1
-                LDA     _fcc_fpr0+2
-                AND     #$00FF
-                STA     _fcc_long_hi
-                LDA     _fcc_fpr0
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     _fcc_fpr1+2
-                AND     #$00FF
-                STA     _fcc_long_hi
-                LDA     _fcc_fpr1
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                TYA
-                JSR     _fcc_long_geu
-                CMP     #0
-                BNE     _ptr_cmp_L6
+                BCS     _ptr_cmp_L6
                 LDA     #4
                 TAY
                 TSC

@@ -115,6 +115,10 @@ CFG_PATH    = Path("/tmp/fgx_debug_config.json")
 # the user's install at startup so MAME can find both our additions
 # AND the system plugins (json, console, etc.) it depends on.
 MAME        = os.environ.get("MAME", "/Applications/Ample.app/Contents/MacOS/mame64")
+# The MAME machine: apple2gs is the ROM 03 IIgs, apple2gsr1 the ROM 01.  Its
+# name is also the directory MAME keeps the machine's nvram, state and input
+# configuration under, so every one of those follows it.
+MACHINE     = os.environ.get("FGX_MAME_MACHINE", "apple2gs")
 AMPLE_SUP   = Path(os.environ.get("FGX_MAME_SUPPORT",
                                   str(Path.home() / "Library/Application Support/Ample")))
 AMPLE_PLUGINS = AMPLE_SUP / "plugins"
@@ -342,7 +346,8 @@ def _env_key(h):
     # actually exercised (and how long boot takes), so without them a run on
     # one card silently reuses another card's cached PASS.
     for var in ("FGX_EXTRA_HARDS", "FGX_MAME_A2CFG",
-                "FGX_MAME_HDSLOT", "FGX_MAME_BOOT_S"):
+                "FGX_MAME_HDSLOT", "FGX_MAME_BOOT_S",
+                "FGX_MAME_MACHINE", "FGX_MAME_RAM"):
         h.update(f"{var}={os.environ.get(var, '')};".encode())
 
 
@@ -354,13 +359,13 @@ def _shared_inputs_hash(no_state):
     h = hashlib.sha256()
     _hash_file(h, DISK_BASE)
     if not no_state:
-        _hash_file(h, STATE_DIR / "apple2gs" / f"{STATE_NAME}.sta")
+        _hash_file(h, STATE_DIR / MACHINE / f"{STATE_NAME}.sta")
     _env_key(h)
     return h.hexdigest()
 
 
 # EVERY TEST BOOT TURNS THE OPTIONAL DEVICES AND DAEMONS ON.  The image's own
-# /etc/rc.local ships them commented out; the suite tests them, so each boot
+# /etc/rc.local ships all but inetd commented out; the suite tests them, so each boot
 # stages this one over it, first, before the manifest's own stage_files.
 TEST_RC_LOCAL = {"host": "tools/mame_test/rc.local", "prodos_dir": "/FGX/ETC",
                  "name": "rc.local"}
@@ -565,7 +570,7 @@ def _selftest_bram():
     defaults and asserts on a RAM disk nobody configured."""
     import tempfile
     fails = []
-    real = AMPLE_SUP / "nvram" / "apple2gs" / "rtc"
+    real = AMPLE_SUP / "nvram" / MACHINE / "rtc"
     if real.is_file():
         rb = real.read_bytes()
         if len(rb) == 256 and bram_checksum(rb) != rb[252:]:
@@ -1490,7 +1495,7 @@ def run_mame(*, manifest, mode, debug=False, headless=True, scratch=None):
         # PER-TEST BATTERY RAM, over the copy above: a test that needs a
         # Control Panel setting -- a RAM disk size, say -- names the BRAM
         # parameters and gets them with a checksum the ROM accepts.
-        _rtc = _nvdir / "apple2gs" / "rtc"
+        _rtc = _nvdir / MACHINE / "rtc"
         if not _rtc.is_file():
             fatal("bram: no BRAM to patch at %s -- it is copied from the "
                   "shared Ample nvram, which has none" % _rtc)
@@ -1505,9 +1510,9 @@ def run_mame(*, manifest, mode, debug=False, headless=True, scratch=None):
     _a2cfg = os.environ.get("FGX_MAME_A2CFG", "1")   # 1 = 7 MHz ZipGS
     _cfgdir = scratch / "cfg"
     _cfgdir.mkdir(parents=True, exist_ok=True)
-    (_cfgdir / "apple2gs.cfg").write_text(
+    (_cfgdir / (MACHINE + ".cfg")).write_text(
         '<?xml version="1.0"?>\n<mameconfig version="10">\n'
-        '    <system name="apple2gs">\n        <input>\n'
+        '    <system name="' + MACHINE + '">\n        <input>\n'
         '            <port tag=":a2_config" type="CONFIG" mask="7" '
         'defvalue="0" value="%s" />\n' % _a2cfg +
         '        </input>\n    </system>\n</mameconfig>\n')
@@ -1613,7 +1618,7 @@ def run_mame(*, manifest, mode, debug=False, headless=True, scratch=None):
     # shell, so a rebuilt image means the cache is testing stale code.  The
     # mtime test below compares against DISK_BASE, which is the image actually
     # booted (disk/fgxroot.fs by default).
-    state_file = STATE_DIR / "apple2gs" / f"{STATE_NAME}.sta"
+    state_file = STATE_DIR / MACHINE / f"{STATE_NAME}.sta"
     use_state = (mode == "test" and state_file.exists()
                  and manifest.get("use_state", False)
                  and not manifest.get("_no_state"))
@@ -1765,7 +1770,7 @@ def run_mame(*, manifest, mode, debug=False, headless=True, scratch=None):
                        check=True, stdout=subprocess.DEVNULL)
 
     args = [
-        MAME, "apple2gs",
+        MAME, MACHINE,
         "-skip_gameinfo",
         # FGX_MAME_RAM overrides the machine's RAM for minimum-memory work
         # (apple/fgx: the kernel must detect what it actually has and refuse to
@@ -2960,7 +2965,7 @@ def boot_state():
     m = {"name": "_boot_state", "timeout_s": 25}
     exit_status, _, scratch = run_mame(
         manifest=m, mode="boot_state", debug=False, headless=True)
-    state_file = STATE_DIR / "apple2gs" / f"{STATE_NAME}.sta"
+    state_file = STATE_DIR / MACHINE / f"{STATE_NAME}.sta"
     if state_file.exists():
         print(OK_(f"  ✓ saved {state_file} ({state_file.stat().st_size} B)"))
         print(DIM_(f"  exit={exit_status}; future runs will skip ~10s of boot."))

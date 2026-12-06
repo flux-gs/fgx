@@ -143,9 +143,11 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _wide_bump_L0
+                CMP     _fcc_long_b_lo
+                BNE     _wide_bump_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _wide_bump_L0
                 LDA     _wide_bump_gobj+8
                 STA     _fcc_long_hi
                 LDA     _wide_bump_gobj+6
@@ -153,9 +155,11 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _wide_bump_L0
+                CMP     _fcc_long_b_lo
+                BNE     _wide_bump_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _wide_bump_L0
                 LDA     _wide_bump_gobj+4
                 STA     _fcc_long_hi
                 LDA     _wide_bump_gobj+2
@@ -163,9 +167,11 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _wide_bump_L0
+                CMP     _fcc_long_b_lo
+                BNE     _wide_bump_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _wide_bump_L0
                 LDA     3,S   ; fccstk d=0 b=3
                 TAX
                 CLC
@@ -221,9 +227,11 @@ _wide_bump_L0
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _wide_bump_L1
+                CMP     _fcc_long_b_lo
+                BNE     _wide_bump_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _wide_bump_L1
                 LDA     _wide_bump_gobj+8
                 STA     _fcc_long_hi
                 LDA     _wide_bump_gobj+6
@@ -231,9 +239,11 @@ _wide_bump_L0
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _wide_bump_L1
+                CMP     _fcc_long_b_lo
+                BNE     _wide_bump_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _wide_bump_L1
                 LDA     3,S   ; fccstk d=0 b=3
                 CLC
                 ADC     #3
@@ -387,9 +397,11 @@ _wide_bump_L1
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _wide_bump_L2
+                CMP     _fcc_long_b_lo
+                BNE     _wide_bump_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _wide_bump_L2
                 LDA     #0
                 STA     _fcc_tmp_b
                 ASL
@@ -421,9 +433,11 @@ _wide_bump_L1
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _wide_bump_L2
+                CMP     _fcc_long_b_lo
+                BNE     _wide_bump_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _wide_bump_L2
                 LDA     3,S   ; fccstk d=0 b=3
                 CLC
                 ADC     #3
@@ -544,9 +558,11 @@ _wide_bump_L2
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _wide_bump_L3
+                CMP     _fcc_long_b_lo
+                BNE     _wide_bump_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _wide_bump_L3
                 LDA     3,S   ; fccstk d=0 b=3
                 TAX
                 CLC
@@ -613,9 +629,11 @@ _wide_bump_L3
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _wide_bump_L4
+                CMP     _fcc_long_b_lo
+                BNE     _wide_bump_L4
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _wide_bump_L4
                 LDA     3,S   ; fccstk d=0 b=3
                 TAX
                 CLC
@@ -680,9 +698,11 @@ _wide_bump_L4
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _wide_bump_L5
+                CMP     _fcc_long_b_lo
+                BNE     _wide_bump_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _wide_bump_L5
                 LDA     _wide_bump_gobj+12
                 STA     _fcc_long_hi
                 LDA     _wide_bump_gobj+10
@@ -690,9 +710,11 @@ _wide_bump_L4
                 STX     _fcc_long_b_lo
                 LDX     #2
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _wide_bump_L5
+                CMP     _fcc_long_b_lo
+                BNE     _wide_bump_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _wide_bump_L5
                 LDA     _wide_bump_gobj+0
                 TAX
                 CMP     #1234

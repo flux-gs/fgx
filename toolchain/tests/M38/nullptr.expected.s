@@ -67,34 +67,10 @@ pick_stkovf       JMP     _fcc_stkoflow
 pick_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
                 LDA     pick_sl_cached+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     pick_sl_cached
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _nullptr_L1
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _nullptr_L1
-                LDA     #1
-                BRA     _nullptr_L2
-_nullptr_L1
-                LDA     #0
-_nullptr_L2
-                CMP     #0
-                BEQ     _nullptr_L0
+                AND     #$00FF
+                ORA     pick_sl_cached
+                BNE     _nullptr_L0
                 SEP     #$20
                 MX      %10
                 PHB
@@ -119,7 +95,7 @@ _nullptr_L0
                 LDA     6+pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 CMP     #0
-                BEQ     _nullptr_L3
+                BEQ     _nullptr_L1
                 SEP     #$20
                 MX      %10
                 LDA     pick_sl_cached+2
@@ -133,12 +109,12 @@ _nullptr_L0
                 FGX2_FARCALL ident
                 PLY
                 PLY
-                BRA     _nullptr_L4
-_nullptr_L3
+                BRA     _nullptr_L2
+_nullptr_L1
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
-_nullptr_L4
+_nullptr_L2
                 TAY
                 TSC
                 CLC
@@ -181,7 +157,7 @@ main_stkok        TCS
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _nullptr_L5
+                BEQ     _nullptr_L3
                 LDA     #1
                 ASL
                 ASL
@@ -200,12 +176,12 @@ main_stkok        TCS
                 FGX2_FARCALL ident
                 PLY
                 PLY
-                BRA     _nullptr_L6
-_nullptr_L5
+                BRA     _nullptr_L4
+_nullptr_L3
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
-_nullptr_L6
+_nullptr_L4
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 FGX2_FARCALL ident
@@ -294,19 +270,19 @@ _nullptr_L6
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _nullptr_L7
+                BNE     _nullptr_L5
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _nullptr_L7
+                BNE     _nullptr_L5
                 LDA     #1
-                BRA     _nullptr_L8
-_nullptr_L7
+                BRA     _nullptr_L6
+_nullptr_L5
                 LDA     #0
-_nullptr_L8
+_nullptr_L6
                 STA     _fcc_tmp_b
                 PLA
                 CLC
@@ -331,19 +307,19 @@ _nullptr_L8
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _nullptr_L9
+                BNE     _nullptr_L7
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _nullptr_L9
+                BNE     _nullptr_L7
                 LDA     #1
-                BRA     _nullptr_L10
-_nullptr_L9
+                BRA     _nullptr_L8
+_nullptr_L7
                 LDA     #0
-_nullptr_L10
+_nullptr_L8
                 STA     _fcc_tmp_b
                 PLA
                 CLC

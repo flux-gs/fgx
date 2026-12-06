@@ -139,20 +139,13 @@ main_stkok        TCS
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _ptrarr_addr_disp_L2
+                BNE     _ptrarr_addr_disp_L1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptrarr_addr_disp_L2
-                LDA     #0
-                BRA     _ptrarr_addr_disp_L3
-_ptrarr_addr_disp_L2
-                LDA     #1
-_ptrarr_addr_disp_L3
-                CMP     #0
                 BNE     _ptrarr_addr_disp_L1
                 LDA     #1
                 ASL
@@ -180,21 +173,15 @@ _ptrarr_addr_disp_L3
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _ptrarr_addr_disp_L4
+                BNE     _ptrarr_addr_disp_L2
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptrarr_addr_disp_L4
-                LDA     #0
-                BRA     _ptrarr_addr_disp_L5
-_ptrarr_addr_disp_L4
-                LDA     #1
-_ptrarr_addr_disp_L5
-                CMP     #0
                 BEQ     _ptrarr_addr_disp_L0
+_ptrarr_addr_disp_L2
 _ptrarr_addr_disp_L1
                 LDA     #1
                 TAY
@@ -233,21 +220,14 @@ _ptrarr_addr_disp_L0
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _ptrarr_addr_disp_L8
+                BNE     _ptrarr_addr_disp_L4
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptrarr_addr_disp_L8
-                LDA     #0
-                BRA     _ptrarr_addr_disp_L9
-_ptrarr_addr_disp_L8
-                LDA     #1
-_ptrarr_addr_disp_L9
-                CMP     #0
-                BNE     _ptrarr_addr_disp_L7
+                BNE     _ptrarr_addr_disp_L4
                 LDA     #3
                 ASL
                 ASL
@@ -274,22 +254,16 @@ _ptrarr_addr_disp_L9
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _ptrarr_addr_disp_L10
+                BNE     _ptrarr_addr_disp_L5
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ptrarr_addr_disp_L10
-                LDA     #0
-                BRA     _ptrarr_addr_disp_L11
-_ptrarr_addr_disp_L10
-                LDA     #1
-_ptrarr_addr_disp_L11
-                CMP     #0
-                BEQ     _ptrarr_addr_disp_L6
-_ptrarr_addr_disp_L7
+                BEQ     _ptrarr_addr_disp_L3
+_ptrarr_addr_disp_L5
+_ptrarr_addr_disp_L4
                 LDA     #2
                 TAY
                 TSC
@@ -300,7 +274,7 @@ _ptrarr_addr_disp_L7
                 STA     _fcc_fb
                 TYA
                 RTL
-_ptrarr_addr_disp_L6
+_ptrarr_addr_disp_L3
                 LDA     #0
                 ASL
                 ASL

@@ -112,13 +112,25 @@ Archive: "Chartered campaigns", item 0 ("Memory campaign").
 
 ### Performance -- active
 
-The 2026-10-23 profile measured one tool at a time on a 93 KB input and found
-the time the earlier exec-heavy workloads could not show: stdio is not
-2.11BSD's (`getc`/`putc` are call chains, 56-76% of `grep`, `wc`, `tr`), no
-saved text (every exec rereads its binary), and fcc's output.  Landed on
-perf/quick-wins: `head`/`cat` from 2.11BSD, the ufs double write, signed
-`% 2^k`, the division cores, the `_fcc_tmp_b` peepholes.  **Next:** the
-2.11BSD stdio port, then saved text (`vm_text.c`).  Still open from the
+The 2026-10-23 profile's two large findings have landed: stdio is 2.11BSD's
+(`getc`/`putc` are its macros) and a program's text is cached.  The launch and
+I/O work that followed took the benchmark suite's 46 workloads to 55% of
+v2.3.0's time (MAME, 7 MHz) and a telnet login on hardware from 2.8 s to 1.2;
+the changelog has it commit by commit.  **Next**, none started:
+
+- **tcsh and typeahead.**  tcsh redraws and flushes after every character it
+  reads, also when more are already waiting, so a pasted line costs a write, a
+  telnetd wakeup and a TCP send for each character: 8.5 ms a character at
+  7 MHz in MAME, 19 ms measured on a 15 MHz machine, against 7 ms in `sh`,
+  where the tty echoes.  tcsh's own code is a ninth of it.  Review holding the
+  redraw while input is pending.
+- **The path of a one-byte terminal read or write** -- system call entry,
+  `rwuio`, `vn_read`, the special-file layer, the device dispatch, the tty
+  bank -- which is most of every keystroke's cost.
+- flux-gs/fgx#49 (an exec holds the machine) and flux-gs/fgx#54 (4 MB with a
+  RAM disk).
+
+Still open from the
 earlier dive: 7.8 zero-init into bss, 7.9 an 80-column console,
 apple/fgx#381 (uiomove overhead).  Do not re-litigate 7.6, 7.7, raising NBUF,
 PackBytes, or Toolbox-for-speed.  Profile:
@@ -265,12 +277,6 @@ archived tracker; new work is tracked in GitHub Issues.
 
 ### Kernel / memory
 
-- **Multi-bank module container** (deferred 2026-09-20): one `.mod` carrying
-  several bank images, so `prodos` + `prodosw` is one `modload`.  `bin/fgxunix`
-  (`tools/mkfgxunix.py`) already carries six bank overlays; generalising its
-  segment table into FGXM is the likelier route than widening the pre-stage
-  window.  Motivate it by atomicity, not module count (apple/fgx#463 was a wild
-  store, not a count limit).
 - **Classic desk accessories -- the remainder.**  `cda.mod`, `/dev/cda` and
   `loadcda` run DocVue unmodified, with its GS/OS and Loader calls served from
   memory.  **Open:** set the firmware busy flag ($E1/00FF) around kernel

@@ -268,9 +268,12 @@ kinds_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _parmhome_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _parmhome_L0
+_parmhome_L2
 _parmhome_L1
                 LDA     #1
                 TAY
@@ -323,11 +326,11 @@ _parmhome_L0
                 AND     #$00FF
                 TAX
                 CMP     #121
-                BNE     _parmhome_L3
+                BNE     _parmhome_L4
                 LDA     3,S   ; fccstk d=0 b=3
                 TAX
                 CMP     #5
-                BNE     _parmhome_L3
+                BNE     _parmhome_L4
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_long_hi
                 LDA     5,S   ; fccstk d=0 b=5
@@ -335,10 +338,13 @@ _parmhome_L0
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _parmhome_L2
-_parmhome_L3
+                CMP     _fcc_long_b_lo
+                BNE     _parmhome_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _parmhome_L3
+_parmhome_L5
+_parmhome_L4
                 LDA     #2
                 TAY
                 TSC
@@ -346,14 +352,14 @@ _parmhome_L3
                 ADC     #kinds_FRAMESIZE-10
                 TCS
                 BRL     kinds_bandx
-_parmhome_L2
-_parmhome_L4
+_parmhome_L3
+_parmhome_L6
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     [_fcc_img16]
                 AND     #$00FF
-                BEQ     _parmhome_L5
+                BEQ     _parmhome_L7
                 LDA     _fcc_img20
                 PHA
                 LDA     [_fcc_img16]
@@ -364,8 +370,8 @@ _parmhome_L4
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_img20
-                BRA     _parmhome_L4
-_parmhome_L5
+                BRA     _parmhome_L6
+_parmhome_L7
                 LDA     _fcc_img20
                 TAX
                 LDA     #97
@@ -376,7 +382,7 @@ _parmhome_L5
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BNE     _parmhome_L7
+                BNE     _parmhome_L9
                 LDA     _fcc_img17
                 STA     _fcc_ptr+2
                 LDA     _fcc_img16
@@ -390,8 +396,8 @@ _parmhome_L5
                 AND     #$00FF
                 TAX
                 CMP     #98
-                BEQ     _parmhome_L6
-_parmhome_L7
+                BEQ     _parmhome_L8
+_parmhome_L9
                 LDA     #3
                 TAY
                 TSC
@@ -399,8 +405,8 @@ _parmhome_L7
                 ADC     #kinds_FRAMESIZE-10
                 TCS
                 BRL     kinds_bandx
-_parmhome_L6
 _parmhome_L8
+_parmhome_L10
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -411,7 +417,7 @@ _parmhome_L8
                 LDA     [_fcc_ptr]
                 DEC
                 STA     [_fcc_ptr]
-                BMI     _parmhome_L9
+                BMI     _parmhome_L11
                 LDA     _fcc_img20
                 PHA
                 LDA     _fcc_img19
@@ -442,8 +448,8 @@ _parmhome_L8
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_img20
-                BRA     _parmhome_L8
-_parmhome_L9
+                BRA     _parmhome_L10
+_parmhome_L11
                 LDA     _fcc_img20
                 TAX
                 LDA     #97
@@ -462,15 +468,15 @@ _parmhome_L9
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BNE     _parmhome_L11
+                BNE     _parmhome_L13
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 CMP     #$FFFF
-                BEQ     _parmhome_L10
-_parmhome_L11
+                BEQ     _parmhome_L12
+_parmhome_L13
                 LDA     #4
                 TAY
                 TSC
@@ -478,7 +484,7 @@ _parmhome_L11
                 ADC     #kinds_FRAMESIZE-10
                 TCS
                 BRA     kinds_bandx
-_parmhome_L10
+_parmhome_L12
                 LDA     #0
                 STA     _fcc_img18
                 TAY
@@ -504,34 +510,14 @@ _parmhome_L10
                 PLY
                 PLY
                 LDA     _fcc_img19
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img18
-                STA     _fcc_fpr0
+                AND     #$00FF
+                ORA     _fcc_img18
+                BNE     _parmhome_L14
                 LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _parmhome_L14
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _parmhome_L14
-                LDA     #1
                 BRA     _parmhome_L15
 _parmhome_L14
-                LDA     #0
-_parmhome_L15
-                CMP     #0
-                BEQ     _parmhome_L12
-                LDA     #0
-                BRA     _parmhome_L13
-_parmhome_L12
                 LDA     #5
-_parmhome_L13
+_parmhome_L15
                 TAY
                 TSC
                 CLC
@@ -891,14 +877,8 @@ _parmhome_L16
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _parmhome_L18
-                LDA     #0
-                BRA     _parmhome_L19
-_parmhome_L18
-                LDA     #1
-_parmhome_L19
-                CMP     #0
                 BEQ     _parmhome_L17
+_parmhome_L18
                 LDA     #6
                 TAY
                 TSC
@@ -919,7 +899,7 @@ _parmhome_L17
                 PLY
                 TAX
                 CMP     #37
-                BEQ     _parmhome_L20
+                BEQ     _parmhome_L19
                 LDA     #7
                 TAY
                 TSC
@@ -930,7 +910,7 @@ _parmhome_L17
                 STA     _fcc_fb
                 TYA
                 RTL
-_parmhome_L20
+_parmhome_L19
                 LDA     #42
                 TAY
                 TSC

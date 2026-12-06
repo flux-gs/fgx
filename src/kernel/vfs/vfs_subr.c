@@ -46,6 +46,7 @@
 #include "vfsops.h"     /* VFS_UNMOUNT, which vfs_dounmount dispatches */
 
 extern void kc_panic();
+extern void bzero();     /* common/kc_bzero.s */
 extern void kc_sleep();
 extern void kc_wakeup();
 
@@ -1298,7 +1299,6 @@ int which;
 {
     register struct nameidata *ndp;
     register int idx;
-    register int i;
 
     if (which < 0 || which >= VFS_NDPERPROC)
         return ((struct nameidata *)0);
@@ -1310,8 +1310,7 @@ int which;
     idx = (pid - 1) * VFS_NDPERPROC + which;
     ndp = &nd_pool[idx];
 
-    for (i = 0; i < (int)sizeof(struct nameidata); i++)
-        ((char *)ndp)[i] = 0;
+    bzero((char *)ndp, (int)sizeof(struct nameidata));
     ndp->ni_pnbuf = &nd_bufs[idx * 2 * MAXPATHLEN];
     ndp->ni_pnalt = &nd_bufs[idx * 2 * MAXPATHLEN + MAXPATHLEN];
 

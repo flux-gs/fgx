@@ -36,12 +36,8 @@ unsigned bank, off;
     return (char *)(((unsigned long)bank << 16) | off);
 }
 
-static unsigned
-ld_rd16(p)
-unsigned char *p;
-{
-    return p[0] | (p[1] << 8);
-}
+/* A 16-bit field of a table is in this machine's own byte order. */
+#define ld_rd16(p) ((unsigned)*(unsigned short *)(p))
 
 static void
 ld_wr16(p, v)

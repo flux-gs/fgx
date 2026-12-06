@@ -1933,6 +1933,41 @@ lh_label(int lab)
             if (h->holds[k] != g_fpr_holds[k]) g_fpr_holds[k] = NULL;
 }
 
+/* A `;__FPRCMP a b' or `;__FPRDEAD a b' note in buf[0..len) stops naming a
+ * register the record still holds: the emitter wrote it for a register its
+ * walker had freed, and a later load of the held local reads that register
+ * all the same.  A note left naming none is taken out.  Returns the new
+ * length. */
+static size_t
+fpr_notes_filter(char *buf, size_t len)
+{
+    size_t r = 0, w = 0;
+    while (r < len) {
+        char  *nl = memchr(buf + r, '\n', len - r);
+        size_t ll = nl ? (size_t)(nl - (buf + r)) + 1 : len - r;
+        unsigned a, b;
+        char   line[48];
+        size_t cl = ll < sizeof line - 1 ? ll : sizeof line - 1;
+        memcpy(line, buf + r, cl);
+        line[cl] = '\0';
+        if (sscanf(line, ";__FPRDEAD %u %u", &a, &b) == 2 ||
+            sscanf(line, ";__FPRCMP %u %u", &a, &b) == 2) {
+            char *d1 = strchr(line, ' ') + 1, *d2 = strchr(d1, ' ') + 1;
+            int   h1 = a > 7 || g_fpr_holds[a], h2 = b > 7 || g_fpr_holds[b];
+            if ((h1 && h2) || d2 != d1 + 2) {
+                r += ll;
+                continue;
+            }
+            if (h1) buf[r + (size_t)(d1 - line)] = *d2;
+            if (h2) buf[r + (size_t)(d2 - line)] = *d1;
+        }
+        memmove(buf + w, buf + r, ll);
+        w += ll;
+        r += ll;
+    }
+    return w;
+}
+
 /* Does emitted text end in a transfer that does not fall through? */
 static int
 text_ends_dead(const char *t, size_t len)
@@ -1995,6 +2030,7 @@ ir_lower_tracked(IrNode *n, FILE *out)
         g_out = out;
         fclose(mem);
         fpr_holds_scan(buf, len, lc);
+        len = fpr_notes_filter(buf, len);
         if ((n->op == IR_FPR_LOAD_PTR_LOCAL || n->op == IR_FPR_STORE_PTR_LOCAL) &&
             fpr_holds_ok(lc))
             g_fpr_holds[n->u1] = lc;

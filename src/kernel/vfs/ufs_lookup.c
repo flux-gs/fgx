@@ -186,37 +186,52 @@ int            n;
  * record this scan could not parse is not space direnter may write into.
  */
 static ino_t
-ufs_dirscan(dvp, ip, nm, n, ndp, slotneeded, errp)
+ufs_dirscan(dvp, ip, nm, n, ndp, slotneeded, start, errp)
 struct vnode     *dvp;
 struct inode     *ip;
 char             *nm;
 int               n;
 struct nameidata *ndp;          /* may be 0: a pure lookup records nothing */
 int               slotneeded;   /* 0: do not track a slot at all */
+off_t             start;        /* where to begin: the start of an entry */
 int              *errp;         /* OUT: an I/O error, distinct from a miss */
 {
     struct buf    *bp;
-    struct direct *e;
+    register struct direct *e;
+    register char *dirbuf;
     daddr_t        lbn;
     off_t          base;
-    off_t          prevoff;
     off_t          enduseful;
     off_t          slotoffset;
-    int            off;
-    int            blkend;
-    int            avail;
-    int            reclen;
+    register unsigned off;      /* these four are offsets in one fs block */
+    register unsigned blkend;
+    unsigned       prevo;
+    unsigned       endu;
+    unsigned       avail;
+    register unsigned reclen;
+    unsigned       namlen;
     int            size;
     int            slotstatus;
     int            slotfreespace;
     int            slotsize;
     int            error;
+    unsigned       firstoff;
+    int            c0;
+    off_t          endsearch;
     ino_t          found;
 
+    /* TWO PASSES WHEN THE CALLER NAMES A STARTING POINT, as Reno's ufs_lookup
+     * makes them (ufs/ufs_lookup.c, numdirpasses): from `start' to the end,
+     * then from the top up to `start'.  Only a LOOKUP names one, so a scan
+     * that starts inside a directory block is never tracking a slot, and the
+     * distance back to the previous entry, which it cannot know for the
+     * first entry it examines, is never read. */
     found         = (ino_t)0;
-    base          = 0L;
-    prevoff       = 0L;
+    base          = start & ~((off_t)(FS_BLKSIZE - 1));
+    firstoff      = (unsigned)(start & (off_t)(FS_BLKSIZE - 1));
+    endsearch     = ip->i_size;
     enduseful     = 0L;
+    c0            = nm[0];
     slotoffset    = (off_t)-1;
     slotstatus    = SLOT_NONE;
     slotfreespace = 0;
@@ -224,7 +239,8 @@ int              *errp;         /* OUT: an I/O error, distinct from a miss */
     if (slotneeded == 0)
         slotstatus = SLOT_FOUND;    /* not looking: never record one */
 
-    while (base < ip->i_size) {
+searchloop:
+    while (base < endsearch) {
         lbn = lblkno(base);
         error = bread(dvp, lbn, &bp);
         if (error) {
@@ -246,32 +262,38 @@ int              *errp;         /* OUT: an I/O error, distinct from a miss */
         /* How much of THIS filesystem block the directory actually owns.  The
          * last one is short whenever i_size is not a multiple of 1024. */
         avail = FS_BLKSIZE;
-        if (ip->i_size - base < (off_t)FS_BLKSIZE)
-            avail = (int)(ip->i_size - base);
+        if (endsearch - base < (off_t)FS_BLKSIZE)
+            avail = (unsigned)(endsearch - base);
 
-        off = 0;
+        dirbuf   = bp->b_addr;
+        off      = firstoff;
+        firstoff = 0;
+        blkend   = 0;
+        prevo    = 0;
+        endu     = 0;
         while (off < avail) {
-            /* The end of the 512-byte directory block this entry lives in.
-             * An entry may not cross it, so this is the bound every length
-             * below is checked against -- and the point the walk resumes from
-             * if one is bad. */
-            blkend = (off / DIRBLKSIZ) * DIRBLKSIZ + DIRBLKSIZ;
-            if (blkend > avail)
-                blkend = avail;
-
-            /* A fresh 512-byte block: any run of free space started in the
-             * previous one ends here and cannot be carried across. */
-            if (slotstatus == SLOT_NONE && (off & (DIRBLKSIZ - 1)) == 0) {
-                slotoffset    = (off_t)-1;
-                slotfreespace = 0;
+            if (off >= blkend) {
+                /* Into a 512-byte directory block.  An entry may not cross
+                 * its end, so that is the bound every length below is
+                 * checked against -- and the point the walk resumes from if
+                 * one is bad. */
+                blkend = (off & ~(DIRBLKSIZ - 1)) + DIRBLKSIZ;
+                if (blkend > avail)
+                    blkend = avail;
+                /* Any run of free space started in the previous block ends
+                 * here and cannot be carried across. */
+                if (slotstatus == SLOT_NONE && (off & (DIRBLKSIZ - 1)) == 0) {
+                    slotoffset    = (off_t)-1;
+                    slotfreespace = 0;
+                }
             }
 
             if (off + DIRHDRSIZ > blkend) {
                 off = blkend;               /* no room for a header: skip on */
                 continue;
             }
-            e = (struct direct *)&bp->b_addr[off];
-            reclen = (int)e->d_reclen;
+            e = (struct direct *)(dirbuf + off);
+            reclen = e->d_reclen;
             /* A length that is zero, unaligned, shorter than a header or past
              * the end of its own block is corrupt.  Resynchronise at the next
              * DIRBLKSIZ boundary rather than trusting it. */
@@ -282,21 +304,22 @@ int              *errp;         /* OUT: an I/O error, distinct from a miss */
             }
             /* ...and a name that does not fit inside its own record is the
              * same kind of corruption, one level in. */
-            if (DIRHDRSIZ + (int)e->d_namlen > reclen) {
+            namlen = e->d_namlen;
+            if (DIRHDRSIZ + namlen > reclen) {
                 off = blkend;
                 continue;
             }
 
             /* --- the slot search, upstream's :247-274 --------------------- */
             if (slotstatus != SLOT_FOUND) {
-                size = reclen;
+                size = (int)reclen;
                 if (e->d_ino != (ino_t)0)
-                    size -= DIRSIZ((int)e->d_namlen);
+                    size -= DIRSIZ((int)namlen);
                 if (size > 0) {
                     if (size >= slotneeded) {
                         slotstatus = SLOT_FOUND;
                         slotoffset = base + (off_t)off;
-                        slotsize   = reclen;
+                        slotsize   = (int)reclen;
                     } else if (slotstatus == SLOT_NONE) {
                         slotfreespace += size;
                         if (slotoffset == (off_t)-1)
@@ -310,7 +333,11 @@ int              *errp;         /* OUT: an I/O error, distinct from a miss */
                 }
             }
 
-            if (e->d_ino != (ino_t)0 && ufs_dirmatch(e, nm, n)) {
+            /* The length and the first character are compared here: most
+             * entries fail one of them, and the call is for the few that
+             * do not. */
+            if (namlen == (unsigned)n && e->d_name[0] == c0 &&
+                e->d_ino != (ino_t)0 && ufs_dirmatch(e, nm, n)) {
                 found = e->d_ino;
                 if (ndp != (struct nameidata *)0) {
                     ndp->ni_offset       = base + (off_t)off;
@@ -322,20 +349,28 @@ int              *errp;         /* OUT: an I/O error, distinct from a miss */
                     if ((off & (DIRBLKSIZ - 1)) == 0)
                         ndp->ni_count = 0;
                     else
-                        ndp->ni_count = (int)((base + (off_t)off) - prevoff);
+                        ndp->ni_count = (int)(off - prevo);
                 }
                 break;
             }
 
-            prevoff = base + (off_t)off;
+            prevo = off;
             off = off + reclen;
             if (e->d_ino != (ino_t)0)
-                enduseful = base + (off_t)off;
+                endu = off;         /* the end of the last entry in use */
         }
+        if (endu != 0)
+            enduseful = base + (off_t)endu;
         brelse(bp);
         if (found != (ino_t)0)
             return (found);
         base = base + (off_t)FS_BLKSIZE;
+    }
+    if (start != 0L) {              /* the part before the starting point */
+        endsearch = start;
+        start     = 0L;
+        base      = 0L;
+        goto searchloop;
     }
 
     /* --- not found: describe where a new entry would go ------------------- */
@@ -413,6 +448,7 @@ struct nameidata *ndp;
     int           lastcomponent;
     int           op;
     int           slotneeded;
+    off_t         start;
     ino_t         ino;
     unsigned long vpid;         /* the cached vnode's capability number, read
                                  * before the lock wait and checked after */
@@ -569,7 +605,7 @@ struct nameidata *ndp;
      * it is an ordinary entry read off the disk, exactly as it is on the
      * volume. */
     if (n == 2 && nm[0] == '.' && nm[1] == '.') {
-        ino = ufs_dirscan(dvp, dp, nm, n, (struct nameidata *)0, 0, &error);
+        ino = ufs_dirscan(dvp, dp, nm, n, (struct nameidata *)0, 0, 0L, &error);
         if (ino == (ino_t)0)
             return (ENOENT);        /* a directory with no ".." is corrupt, and
                                      * ENOENT is the truthful answer to the
@@ -604,9 +640,25 @@ struct nameidata *ndp;
     if ((op == CREATE || op == RENAME) && lastcomponent)
         slotneeded = DIRSIZ(n);
     error = 0;
-    ino = ufs_dirscan(dvp, dp, nm, n, ndp, slotneeded, &error);
+    /* A LOOKUP STARTS AT THE ENTRY AFTER THE ONE THE LAST LOOKUP FOUND, unless
+     * that offset is unset or past the directory's end.  Reno starts at the
+     * top of that entry's 512-byte block (ufs/ufs_lookup.c, `i_diroff =
+     * ni_offset &~ (DIRBLKSIZ - 1)'), as 2.11BSD and every later BSD do,
+     * and so walks half a block to reach the next name.  The exact offset is
+     * the one FreeBSD's and NetBSD's ufs_dirhash.c keep as dh_seqoff, "the
+     * offset of the directory entry immediately following the last entry
+     * that was looked up": a program that takes a directory's names in the
+     * order it read them finds each at the first entry examined.  It stays an
+     * entry boundary because direnter and dirremove, which move boundaries
+     * inside a block, round it back down to the block. */
+    start = 0L;
+    if (op == LOOKUP && dp->i_diroff != 0L && dp->i_diroff <= dp->i_size)
+        start = dp->i_diroff;
+    ino = ufs_dirscan(dvp, dp, nm, n, ndp, slotneeded, start, &error);
     if (error)
         return (error);         /* a read failure, not a free name */
+    if (ino != (ino_t)0 && lastcomponent && op == LOOKUP)
+        dp->i_diroff = ndp->ni_offset + (off_t)ndp->ni_dent.d_reclen;
     if (ino == (ino_t)0) {
         /* THE MISS HAS TWO DISPOSALS AND THEY ARE OPPOSITE, and they are
          * upstream's rather than re-derived: a
@@ -878,6 +930,9 @@ struct nameidata *ndp;
     int            error;
 
     dp = VTOI(ndp->ni_dvp);
+    /* Entries are about to move inside a block: the lookup hint keeps only
+     * the block, whose start is always an entry. */
+    dp->i_diroff &= ~((off_t)(DIRBLKSIZ - 1));
     ndp->ni_dent.d_ino = ip->i_number;
     newentrysize = DIRSIZ((int)ndp->ni_dent.d_namlen);
 
@@ -997,6 +1052,9 @@ struct nameidata *ndp;
     int            error;
 
     dp = VTOI(ndp->ni_dvp);
+    /* An entry is about to be absorbed by the one before it: the lookup hint
+     * keeps only the block, whose start is always an entry. */
+    dp->i_diroff &= ~((off_t)(DIRBLKSIZ - 1));
 
     if (ndp->ni_count == 0) {
         /* First in its block: mark it free in place.  Only the header is

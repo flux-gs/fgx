@@ -173,7 +173,7 @@ typedef enum {
      * runtime JSR, stay IR_TEXT.)  [reads A + _fcc_tmp_b, writes A] */
     IR_BINOP,
     IR_MULCONST,        /* A = A * k (k=0 -> LDA #0; k=1 -> nop; pow2 -> ASL*n). u0=k */
-    IR_SHIFT_CONST,     /* A <<= / >>= k.  u0 = is_lsr (0=ASL,1=LSR), u1 = count */
+    IR_SHIFT_CONST,     /* A <<= / >>= k.  u0 = 0 ASL, 1 LSR, 2 signed right; u1 = count */
     /* Global data-flow (int/char scalar path only; long/float/ptr stay IR_TEXT).
      * ptr = Global*.  Absolute-addressed (LDA/STA gname), so not SP-dependent. */
     IR_LOAD_GLOBAL,        /* A = global (LDA gname [+char mask])     [writes A] */

@@ -85,9 +85,12 @@ _rnd_L2
                 STX     _fcc_long_b_lo
                 LDX     #19564
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _rnd_L4
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _rnd_L3
+_rnd_L4
                 LDA     #4
                 TAY
                 TSC
@@ -112,9 +115,12 @@ _rnd_L3
                 STX     _fcc_long_b_lo
                 LDX     #10868
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _rnd_L4
+                CMP     _fcc_long_b_lo
+                BNE     _rnd_L6
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _rnd_L5
+_rnd_L6
                 LDA     #5
                 TAY
                 TSC
@@ -125,24 +131,34 @@ _rnd_L3
                 STA     _fcc_fb
                 TYA
                 RTL
-_rnd_L4
+_rnd_L5
                 LDA     #42
                 PHA
                 FGX2_FARCALL srand
                 PLY
                 FGX2_FARCALL rand
-                TAX
-                LDA     #5
-                STA     _fcc_tmp_b
-                TXA
-                JSR     _fcc_shrs16
+                CMP     #$8000
+                ROR
+                CMP     #$8000
+                ROR
+                CMP     #$8000
+                ROR
+                CMP     #$8000
+                ROR
+                CMP     #$8000
+                ROR
                 PHA
                 FGX2_FARCALL rand
-                TAX
-                LDA     #5
-                STA     _fcc_tmp_b
-                TXA
-                JSR     _fcc_shrs16
+                CMP     #$8000
+                ROR
+                CMP     #$8000
+                ROR
+                CMP     #$8000
+                ROR
+                CMP     #$8000
+                ROR
+                CMP     #$8000
+                ROR
                 STA     _fcc_tmp_b
                 PLA
                 CLC
@@ -156,10 +172,10 @@ _rnd_L4
                 TAX
                 SEC
                 SBC     #80
-                BVC     _rnd_L6
+                BVC     _rnd_L8
                 EOR     #$8000
-_rnd_L6
-                BMI     _rnd_L5
+_rnd_L8
+                BMI     _rnd_L7
                 LDA     #6
                 TAY
                 TSC
@@ -170,22 +186,22 @@ _rnd_L6
                 STA     _fcc_fb
                 TYA
                 RTL
-_rnd_L5
+_rnd_L7
                 LDA     #$FFF9
                 PHA
                 FGX2_FARCALL abs
                 PLY
                 TAX
                 CMP     #7
-                BNE     _rnd_L8
+                BNE     _rnd_L10
                 LDA     #7
                 PHA
                 FGX2_FARCALL abs
                 PLY
                 TAX
                 CMP     #7
-                BEQ     _rnd_L7
-_rnd_L8
+                BEQ     _rnd_L9
+_rnd_L10
                 LDA     #7
                 TAY
                 TSC
@@ -196,7 +212,7 @@ _rnd_L8
                 STA     _fcc_fb
                 TYA
                 RTL
-_rnd_L7
+_rnd_L9
                 LDA     #42
                 TAY
                 TSC

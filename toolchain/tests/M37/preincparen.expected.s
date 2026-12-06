@@ -99,9 +99,11 @@ _preincparen_L1
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _preincparen_L2
+                CMP     _fcc_long_b_lo
+                BNE     _preincparen_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _preincparen_L2
                 LDA     _fcc_img0
                 CLC
                 ADC     #10

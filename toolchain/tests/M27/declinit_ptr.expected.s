@@ -101,15 +101,9 @@ main_stkok        TCS
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     #7
                 STA     5,S   ; fccstk d=0 b=5
-                SEP     #$20
-                MX      %10
-                LDA     _declinit_ptr_FA0+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _declinit_ptr_FA0
                 STA     7,S   ; fccstk d=0 b=7
-                LDA     _fcc_fpr0+2
+                LDA     _declinit_ptr_FA0+2
                 STA     9,S   ; fccstk d=0 b=9
                 LDA     _fcc_fb
                 CLC
@@ -147,20 +141,14 @@ main_stkok        TCS
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _declinit_ptr_L3
+                BEQ     *+5
+                BRL     _declinit_ptr_L2
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _declinit_ptr_L3
-                LDA     #0
-                BRA     _declinit_ptr_L4
-_declinit_ptr_L3
-                LDA     #1
-_declinit_ptr_L4
-                CMP     #0
                 BEQ     *+5
                 BRL     _declinit_ptr_L2
                 SEP     #$20
@@ -203,20 +191,13 @@ _declinit_ptr_L4
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _declinit_ptr_L5
+                BNE     _declinit_ptr_L2
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _declinit_ptr_L5
-                LDA     #0
-                BRA     _declinit_ptr_L6
-_declinit_ptr_L5
-                LDA     #1
-_declinit_ptr_L6
-                CMP     #0
                 BNE     _declinit_ptr_L2
                 SEP     #$20
                 MX      %10
@@ -245,25 +226,9 @@ _declinit_ptr_L6
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _declinit_ptr_L7
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _declinit_ptr_L7
-                LDA     #0
-                BRA     _declinit_ptr_L8
-_declinit_ptr_L7
-                LDA     #1
-_declinit_ptr_L8
-                CMP     #0
+                AND     #$00FF
+                ORA     _fcc_fpr0
                 BEQ     _declinit_ptr_L1
 _declinit_ptr_L2
                 LDA     #1
@@ -313,7 +278,7 @@ _declinit_ptr_L1
                 AND     #$00FF
                 TAX
                 CMP     #5
-                BEQ     _declinit_ptr_L9
+                BEQ     _declinit_ptr_L3
                 LDA     #2
                 TAY
                 TSC
@@ -321,7 +286,7 @@ _declinit_ptr_L1
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_declinit_ptr_L9
+_declinit_ptr_L3
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -339,26 +304,19 @@ _declinit_ptr_L9
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _declinit_ptr_L12
+                BNE     _declinit_ptr_L5
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _declinit_ptr_L12
-                LDA     #0
-                BRA     _declinit_ptr_L13
-_declinit_ptr_L12
-                LDA     #1
-_declinit_ptr_L13
-                CMP     #0
-                BNE     _declinit_ptr_L11
+                BNE     _declinit_ptr_L5
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CMP     #7
-                BEQ     _declinit_ptr_L10
-_declinit_ptr_L11
+                BEQ     _declinit_ptr_L4
+_declinit_ptr_L5
                 LDA     #3
                 TAY
                 TSC
@@ -366,7 +324,7 @@ _declinit_ptr_L11
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_declinit_ptr_L10
+_declinit_ptr_L4
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -383,7 +341,7 @@ _declinit_ptr_L10
                 AND     #$00FF
                 TAX
                 CMP     #9
-                BEQ     _declinit_ptr_L14
+                BEQ     _declinit_ptr_L6
                 LDA     #4
                 TAY
                 TSC
@@ -391,13 +349,13 @@ _declinit_ptr_L10
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_declinit_ptr_L14
+_declinit_ptr_L6
                 LDA     9,S   ; fccstk d=0 b=9
                 STA     _fcc_fpr0+2
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0
                 PHK
-                PEA     _declinit_ptr_L16-1
+                PEA     _declinit_ptr_L8-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -408,10 +366,10 @@ _declinit_ptr_L14
                 DEC
                 PHA
                 RTL
-_declinit_ptr_L16
+_declinit_ptr_L8
                 TAX
                 CMP     #7
-                BEQ     _declinit_ptr_L15
+                BEQ     _declinit_ptr_L7
                 LDA     #5
                 TAY
                 TSC
@@ -419,7 +377,7 @@ _declinit_ptr_L16
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_declinit_ptr_L15
+_declinit_ptr_L7
                 LDA     #10
                 STA     gi
                 PHA
@@ -449,7 +407,7 @@ _declinit_ptr_L15
                 LDA     gi
                 TAX
                 CMP     #11
-                BEQ     _declinit_ptr_L17
+                BEQ     _declinit_ptr_L9
                 LDA     #6
                 TAY
                 TSC
@@ -457,7 +415,7 @@ _declinit_ptr_L15
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_declinit_ptr_L17
+_declinit_ptr_L9
                 PHA
                 SEP     #$20
                 MX      %10
@@ -503,7 +461,7 @@ _declinit_ptr_L17
                 AND     #$00FF
                 TAX
                 CMP     #4
-                BEQ     _declinit_ptr_L18
+                BEQ     _declinit_ptr_L10
                 LDA     #7
                 TAY
                 TSC
@@ -511,7 +469,7 @@ _declinit_ptr_L17
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_declinit_ptr_L18
+_declinit_ptr_L10
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -565,21 +523,15 @@ _declinit_ptr_L18
                 MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _declinit_ptr_L20
+                BNE     _declinit_ptr_L12
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _declinit_ptr_L20
-                LDA     #0
-                BRA     _declinit_ptr_L21
-_declinit_ptr_L20
-                LDA     #1
-_declinit_ptr_L21
-                CMP     #0
-                BEQ     _declinit_ptr_L19
+                BEQ     _declinit_ptr_L11
+_declinit_ptr_L12
                 LDA     #8
                 TAY
                 TSC
@@ -587,7 +539,7 @@ _declinit_ptr_L21
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_declinit_ptr_L19
+_declinit_ptr_L11
                 SEP     #$20
                 MX      %10
                 REP     #$20
@@ -625,7 +577,7 @@ _declinit_ptr_L19
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _declinit_ptr_L22
+                BEQ     _declinit_ptr_L13
                 LDA     #9
                 TAY
                 TSC
@@ -633,7 +585,7 @@ _declinit_ptr_L19
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_declinit_ptr_L22
+_declinit_ptr_L13
                 LDA     #1
                 STA     23,S   ; fccstk d=0 b=23
                 STA     _fcc_tmp_b
@@ -721,7 +673,7 @@ _declinit_ptr_L22
                 AND     #$00FF
                 TAX
                 CMP     #3
-                BNE     _declinit_ptr_L24
+                BNE     _declinit_ptr_L15
                 LDA     #1
                 ASL
                 INC
@@ -749,8 +701,8 @@ _declinit_ptr_L22
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #400
-                BEQ     _declinit_ptr_L23
-_declinit_ptr_L24
+                BEQ     _declinit_ptr_L14
+_declinit_ptr_L15
                 LDA     #10
                 TAY
                 TSC
@@ -758,7 +710,7 @@ _declinit_ptr_L24
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_declinit_ptr_L23
+_declinit_ptr_L14
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -844,7 +796,7 @@ _declinit_ptr_L23
                 AND     #$00FF
                 TAX
                 CMP     #8
-                BNE     _declinit_ptr_L26
+                BNE     _declinit_ptr_L17
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -873,8 +825,8 @@ _declinit_ptr_L23
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #250
-                BEQ     _declinit_ptr_L25
-_declinit_ptr_L26
+                BEQ     _declinit_ptr_L16
+_declinit_ptr_L17
                 LDA     #11
                 TAY
                 TSC
@@ -882,7 +834,7 @@ _declinit_ptr_L26
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_declinit_ptr_L25
+_declinit_ptr_L16
                 LDA     #42
                 TAY
                 TSC

@@ -166,21 +166,14 @@ _addr_arr_fld_L1
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _addr_arr_fld_L3
+                BNE     _addr_arr_fld_L2
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _addr_arr_fld_L3
-                LDA     #1
-                BRA     _addr_arr_fld_L4
-_addr_arr_fld_L3
-                LDA     #0
-_addr_arr_fld_L4
-                CMP     #0
-                BEQ     _addr_arr_fld_L2
+                BNE     _addr_arr_fld_L2
                 LDA     #3
                 TAY
                 TSC
@@ -226,21 +219,15 @@ _addr_arr_fld_L2
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _addr_arr_fld_L6
+                BNE     _addr_arr_fld_L4
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _addr_arr_fld_L6
-                LDA     #0
-                BRA     _addr_arr_fld_L7
-_addr_arr_fld_L6
-                LDA     #1
-_addr_arr_fld_L7
-                CMP     #0
-                BEQ     _addr_arr_fld_L5
+                BEQ     _addr_arr_fld_L3
+_addr_arr_fld_L4
                 LDA     #4
                 TAY
                 TSC
@@ -251,7 +238,7 @@ _addr_arr_fld_L7
                 STA     _fcc_fb
                 TYA
                 RTL
-_addr_arr_fld_L5
+_addr_arr_fld_L3
                 LDA     #37
                 PHA
                 LDA     _fcc_img0

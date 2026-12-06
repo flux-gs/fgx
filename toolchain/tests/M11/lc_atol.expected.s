@@ -306,9 +306,11 @@ _lc_atol_L0
                 STX     _fcc_long_b_lo
                 LDX     #65534
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _lc_atol_L1
+                CMP     _fcc_long_b_lo
+                BNE     _lc_atol_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _lc_atol_L1
                 LDA     #42
                 TAY
                 TSC

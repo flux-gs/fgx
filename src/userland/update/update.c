@@ -8,7 +8,7 @@
  *   BSD license; FGX changes are BSD-2-Clause (see LICENSE /
  *   docs/PROVENANCE.md).
  *
- * update - call sync(2) every thirty seconds, forever.
+ * update - write back what the system changed, a block at a time, forever.
  *
  * WHAT IT IS FOR.  A dirty buffer reaches the disk when something needs the
  * buffer back, and a superblock when its allocation batch fills.  Neither is a
@@ -18,11 +18,18 @@
  * clock.  update.8's whole specification is one sentence -- "executes the
  * sync(2) primitive every 30 seconds" -- and the interval is upstream's.
  *
- * UPSTREAM'S TEXT, WITH NO DELTA: daemon(0, 0), a repeating 30-second
- * setitimer(ITIMER_REAL) and sigsuspend with sync() as the SIGALRM handler.
- * FGX's ITIMER_REAL counts whole seconds, and so does upstream's (2.11BSD
- * kern_time.c rounds any microseconds up to the next second), so the period is
- * the one upstream gets.
+ * UPSTREAM'S SHAPE: daemon(0, 0), a repeating setitimer(ITIMER_REAL) and
+ * sigsuspend.  Upstream's handler is sync() on a 30-second timer.
+ *
+ * THE DELTA: the timer is one second, and each second the machine has been
+ * mostly IDLE this writes what is dirty ONE BLOCK AT A TIME through
+ * syncstep(2), sleeping a tick between blocks; the full sync(2) still runs
+ * every thirtieth second, busy or not.  A disk transfer
+ * here is synchronous and nothing else runs during one, so upstream's single
+ * sync of thirty seconds' changes holds the whole machine for as long as the
+ * writes take -- most of a second after a login.  A block at a time, another
+ * process waits for one transfer at most, and a change is on the disk within a
+ * second or two of being made rather than within thirty.
  *
  * Upstream's 4.3BSD-Reno arm also opens the directories in pathnames.h's
  * `fillst' to hold them in the buffer cache.  2.11BSD's does not, and neither
@@ -39,18 +46,26 @@ static char sccsid[] = "@(#)update.c	8.1.1 (2.11BSD) 1999/10/24";
 #include <sys/time.h>
 #include <signal.h>
 #include <stdio.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/sysctl.h>
+#include <sys/dk.h>
+#include <sys/vmparam.h>
+
+#define	SYNCSECS	30	/* upstream's period, for the full sync */
 
 main()
 {
 	struct itimerval value;
 	sigset_t set;
-	void mysync();
+	void tick();
+	int n;
 
 	daemon(0, 0);
 
-	(void)signal(SIGALRM, mysync);
+	(void)signal(SIGALRM, tick);
 
-	value.it_interval.tv_sec = 30;
+	value.it_interval.tv_sec = 1;
 	value.it_interval.tv_usec = 0;
 	value.it_value = value.it_interval;
 	if (setitimer(ITIMER_REAL, &value, NULL)) {
@@ -59,13 +74,50 @@ main()
 	}
 
 	(void)sigemptyset(&set);
-	for (;;)
+	for (n = 0;;) {
 		sigsuspend(&set);
+		if (idle())
+			while (syncstep() > 0)
+				(void)nanosleep(1);
+		if (++n >= SYNCSECS) {
+			n = 0;
+			(void)sync();
+		}
+	}
 	/* NOTREACHED */
 }
 
-void
-mysync()
+/* Was the machine idle for most of the second just gone?  The kernel charges
+ * every clock tick to one of cp_time's states (vm.cp_time, as vmstat reads it);
+ * this compares the idle count with the last call's.  A machine that is busy
+ * is left alone -- a block written now is a block a running program waits
+ * for, and one it is still changing -- and gets the full sync on its period. */
+int
+idle()
 {
-	(void)sync();
+	static long last[CPUSTATES];
+	long now[CPUSTATES];
+	int name[2], i;
+	size_t len;
+	long all, idl;
+
+	name[0] = CTL_VM;
+	name[1] = VM_CPTIME;
+	len = sizeof now;
+	if (sysctl(name, 2, (char *)now, &len, (char *)0, 0) < 0)
+		return (1);
+	all = 0;
+	for (i = 0; i < CPUSTATES; i++) {
+		all += now[i] - last[i];
+		if (i == CP_IDLE)
+			idl = now[i] - last[i];
+		last[i] = now[i];
+	}
+	return (idl * 2 >= all);
+}
+
+/* The alarm has only to end the sigsuspend. */
+void
+tick()
+{
 }

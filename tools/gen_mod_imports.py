@@ -53,6 +53,8 @@ TABLES = {
     'ufs_from_vfs': ('_ufsImp', '_ufsVfsBank', 'ufsret_', [
         ('bread',       'VFSCORE_Bread',       12, 'bread(vp, blkno, bpp) -> errno'),
         ('bwrite',      'VFSCORE_Bwrite',       4, 'bwrite(bp) -> errno'),
+        ('bdwrite',     'VFSCORE_Bdwrite',      4, 'bdwrite(bp)'),
+        ('vflushbuf',   'VFSCORE_Vflushbuf',    6, 'vflushbuf(vp, flags)'),
         ('brelse',      'VFSCORE_Brelse',       4, 'brelse(bp)'),
         ('getblk',      'VFSCORE_Getblk',       8, 'getblk(vp, blkno) -> struct buf *'),
         ('bdevvp',      'VFSCORE_Bdevvp',       6, 'bdevvp(dev, vpp) -> errno'),
@@ -238,6 +240,8 @@ TABLES = {
         ('uiomove',  'VFSCORE_Uiomove',  10, 'uiomove(cp, n, uio) -> errno'),
         ('biodone',  'VFSCORE_Biodone',   4, 'biodone(bp)'),
         ('vgone',    'VFSCORE_Vgone',     4, 'vgone(vp)'),
+        ('incore',   'VFSCORE_Incore',    8, 'incore(vp, blkno) -> 1 if resident'),
+        ('bufroomy', 'VFSCORE_Bufroomy',  0, 'bufroomy() -> 1 when file blocks are worth caching'),
         # The device-vnode ops table goes the OTHER WAY.  spec_vnops.c lives in
         # THIS module since 2026-09-05, so vfs.mod's bdevvp and checkalias --
         # which used to take &spec_vnodeops directly -- are handed it from this
@@ -511,6 +515,20 @@ TABLES = {
           'no such list, and the buffers that are actually left dirty are on UNMOUNTED',
           'spindles that no mount-list walk visits.  So the flush is keyed on the device',
           'and issued once, from here, for every device at once.',
+         ]),
+        ('buftick', 'VFSCORE_Buftick', 2,
+         'buftick(low)',
+         [
+          "The buffer cache's once-a-second tick, from vfs_syncstep and vfs_sync:",
+          'a refused grant may be asked for again, and `low\', the Memory Manager',
+          'being down to its reserve, costs the cache a bank (vfs_bio.c).',
+         ]),
+        ('bufreclaim', 'VFSCORE_Bufreclaim', 0,
+         'bufreclaim() -> 1 when a cache bank went back',
+         [
+          "Bank_Alloc's dry-pool chain and _Kmalloc_Big, when the Memory Manager",
+          'refuses a bank: the cache gives the one it used longest ago back, and',
+          'the claim is made again.  Far slot 85 is the way in from the core.',
          ]),
 ]),
 

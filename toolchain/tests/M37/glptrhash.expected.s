@@ -239,9 +239,12 @@ _glptrhash_L2
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _glptrhash_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _glptrhash_L4
+_glptrhash_L5
                 LDA     #10
                 TAY
                 TSC
@@ -275,9 +278,12 @@ _glptrhash_L4
                 STX     _fcc_long_b_lo
                 LDX     #65535
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _glptrhash_L5
+                CMP     _fcc_long_b_lo
+                BNE     _glptrhash_L7
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _glptrhash_L6
+_glptrhash_L7
                 LDA     #11
                 TAY
                 TSC
@@ -288,7 +294,7 @@ _glptrhash_L4
                 STA     _fcc_fb
                 TYA
                 RTL
-_glptrhash_L5
+_glptrhash_L6
                 LDA     _fcc_img2
                 ASL
                 ASL
@@ -311,9 +317,13 @@ _glptrhash_L5
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ges
-                CMP     #0
-                BEQ     _glptrhash_L6
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _glptrhash_L9
+                EOR     #$8000
+_glptrhash_L9
+                BMI     _glptrhash_L8
                 LDA     #12
                 TAY
                 TSC
@@ -324,7 +334,7 @@ _glptrhash_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_glptrhash_L6
+_glptrhash_L8
                 SEP     #$20
                 MX      %10
                 LDA     codetab+2
@@ -434,7 +444,7 @@ _glptrhash_L6
                 LDA     [_fcc_ptr]
                 TAX
                 CMP     #257
-                BEQ     _glptrhash_L7
+                BEQ     _glptrhash_L10
                 LDA     #1
                 TAY
                 TSC
@@ -445,7 +455,7 @@ _glptrhash_L6
                 STA     _fcc_fb
                 TYA
                 RTL
-_glptrhash_L7
+_glptrhash_L10
                 LDA     _fcc_img5
                 STA     _fcc_long_hi
                 LDA     _fcc_img4
@@ -453,9 +463,12 @@ _glptrhash_L7
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _glptrhash_L8
+                CMP     _fcc_long_b_lo
+                BNE     _glptrhash_L12
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _glptrhash_L11
+_glptrhash_L12
                 LDA     #2
                 TAY
                 TSC
@@ -466,7 +479,7 @@ _glptrhash_L7
                 STA     _fcc_fb
                 TYA
                 RTL
-_glptrhash_L8
+_glptrhash_L11
                 LDA     _fcc_img2
                 ASL
                 ASL
@@ -489,9 +502,12 @@ _glptrhash_L8
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _glptrhash_L9
+                CMP     _fcc_long_b_lo
+                BNE     _glptrhash_L14
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _glptrhash_L13
+_glptrhash_L14
                 LDA     #3
                 TAY
                 TSC
@@ -502,7 +518,7 @@ _glptrhash_L8
                 STA     _fcc_fb
                 TYA
                 RTL
-_glptrhash_L9
+_glptrhash_L13
                 LDA     #1780
                 ASL
                 ASL
@@ -514,9 +530,12 @@ _glptrhash_L9
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _glptrhash_L10
+                CMP     _fcc_long_b_lo
+                BNE     _glptrhash_L16
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _glptrhash_L15
+_glptrhash_L16
                 LDA     #4
                 TAY
                 TSC
@@ -527,14 +546,14 @@ _glptrhash_L9
                 STA     _fcc_fb
                 TYA
                 RTL
-_glptrhash_L10
+_glptrhash_L15
                 LDA     #1780
                 ASL
                 TAX
                 LDA:    cstorage,X
                 TAX
                 CMP     #257
-                BEQ     _glptrhash_L11
+                BEQ     _glptrhash_L17
                 LDA     #5
                 TAY
                 TSC
@@ -545,7 +564,7 @@ _glptrhash_L10
                 STA     _fcc_fb
                 TYA
                 RTL
-_glptrhash_L11
+_glptrhash_L17
                 LDA     #42
                 TAY
                 TSC

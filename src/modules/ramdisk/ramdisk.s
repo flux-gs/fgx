@@ -107,8 +107,7 @@ RD_MaxDiskParm  EQU     $E102F7         ; "inside the Battery RAM buffer (max
 ; THE RAM DISK HAS ONE FIXED DEVICE-TABLE ROW, BDEV_RAM_ROW (include/fs.s),
 ; the slice ramstrategy (src/kernel/vfs/bio_strategy.c) turns /dev/ram0 --
 ; block major 1, minor 0 -- into.  Dev_Init attaches at most BDEV_NSD SmartPort
-; disks, in rows below it, so the row is free whatever the scan found.  Not a
-; higher row: a mount on rows 29..31 crashes the machine (flux-gs/fgx#4).
+; disks, in rows below it, so the row is free whatever the scan found.
 RD_DEVIDX       EQU     BDEV_RAM_ROW
 
 ;------------------------------------------------------------------------------

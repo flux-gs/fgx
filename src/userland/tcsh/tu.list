@@ -1,13 +1,14 @@
 # tcsh 6.00 translation units: vendor/2.11BSD/usr/bin/tcsh, with sh.c the
 # entry (manifest "main").  alloc11 is not linked: config_f.h sets SYSMALLOC,
 # so tc.alloc.c defines only its Malloc/Realloc/Calloc/Free wrappers over
-# libc's malloc.  tcsh_trim.c is FGX source standing in for the six TUs
+# libc's malloc.  tcsh_trim.c is FGX source standing in for the five TUs
 # dropped for code size.
 #
 # Five TUs are FGX copies under src/userland/tcsh, each verbatim apart from
 # making one function's large locals `static' (tcsh 133 -> 74 bank-0 stack
 # pages); `tcstatic' and `tccomp' test them, and docs/PROVENANCE.md registers
 # them.
+# sh.time.c is a sixth copy, verbatim apart from one printf format.
 vendor/2.11BSD/usr/bin/tcsh/ed.chared.c
 vendor/2.11BSD/usr/bin/tcsh/ed.defns.c
 vendor/2.11BSD/usr/bin/tcsh/ed.init.c
@@ -34,6 +35,7 @@ vendor/2.11BSD/usr/bin/tcsh/sh.print.c
 vendor/2.11BSD/usr/bin/tcsh/sh.proc.c
 vendor/2.11BSD/usr/bin/tcsh/sh.sem.c
 vendor/2.11BSD/usr/bin/tcsh/sh.set.c
+src/userland/tcsh/sh.time.c
 vendor/2.11BSD/usr/bin/tcsh/tc.alloc.c
 vendor/2.11BSD/usr/bin/tcsh/tc.const.c
 vendor/2.11BSD/usr/bin/tcsh/tc.disc.c

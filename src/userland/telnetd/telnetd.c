@@ -29,6 +29,11 @@
  * it nothing with one suboption in a session; a window size after a terminal
  * type, or a second window size, would be read as the bytes before it.
  *
+ * PTY OUTPUT GOES TO THE NETWORK BUFFER A RUN AT A TIME.  Upstream's loop
+ * moves one byte an iteration and tests each for IAC and carriage return.
+ * Here memchr finds the next of either and bcopy moves what lies before it;
+ * the byte that stopped the run goes through upstream's statements.
+ *
  * fatal()'s buffer is static: a task's stack comes out of one bank-0 arena.
  */
 
@@ -264,6 +269,11 @@ getterminaltype()
 /*
  * Get a pty, scan input lines.
  */
+#define	PTYBULK	48		/* FGX: see telnet()'s loop */
+#define	PTYRUN	6
+#define	PTYHOLD	100000L		/* microseconds */
+int	ptyhold, ptyrun;
+
 doit(f, who)
 	int f;
 	struct sockaddr_in *who;
@@ -331,6 +341,26 @@ gotpty:
 	 */
 	getterminaltype();
 
+	/*
+	 * FGX: the echo option is taken up here, before the fork; upstream's
+	 * telnet() takes it up after.  dooption sets ECHO|CRMOD through the
+	 * master, and a stty by the controller discards the slave's queued
+	 * output (2.11BSD tty_pty.c, ptyioctl: "IF CONTROLLER STTY THEN MUST
+	 * FLUSH TO PREVENT A HANG").  The child of a fork runs first here, so
+	 * a login started from cache has its "login: " in that queue by the
+	 * time the parent runs.
+	 */
+	if (!myopts[TELOPT_ECHO])
+		dooption(TELOPT_ECHO);
+
+	/*
+	 * FGX: SIGCHLD is caught from here; upstream's telnet() starts to
+	 * catch it after the fork.  The child of a fork runs first here, so
+	 * one that cannot exec login is gone before the parent is back from
+	 * fork; a handler set after that never hears of it, and the session
+	 * stays open with nobody behind it.
+	 */
+	signal(SIGCHLD, cleanup);
 	if ((i = fork()) < 0)
 		fatalperror(f, "fork");
 	if (i)
@@ -487,9 +517,34 @@ telnet(f, p)
 	for (;;) {
 		fd_set ibits, obits, xbits;
 		register int c;
+		register int n;		/* FGX: the run copy below */
+		char *cp;
 
 		if (ncc < 0 && pcc < 0)
 			break;
+
+		/*
+		 * FGX: PTYRUN reads of the pty in a row that each brought
+		 * PTYBULK bytes or more, with nothing from the network
+		 * between, are output in full flow.  From then on, once a
+		 * read is on its way, wait PTYHOLD for more to gather before
+		 * looking at the pty again; anything from the network ends
+		 * the wait and the run.  Each turn of this loop costs a 65816
+		 * tens of milliseconds, and a writer that is fetched from a
+		 * line at a time gets half the machine.  A screen update is
+		 * shorter than the run and is not held.
+		 */
+		if (ptyhold && pcc <= 0 && nfrontp == nbackp) {
+			static struct timeval hold;
+
+			ptyhold = 0;
+			FD_ZERO(&ibits);
+			FD_SET(f, &ibits);
+			hold.tv_sec = 0;
+			hold.tv_usec = PTYHOLD;
+			(void) select(16, &ibits, (fd_set *)0, (fd_set *)0,
+			    &hold);
+		}
 
 		FD_ZERO(&ibits);
 		FD_ZERO(&obits);
@@ -597,6 +652,7 @@ telnet(f, p)
 			    break;
 			}
 			netip = netibuf;
+			ptyrun = 0;	/* FGX: see the top of the loop */
 		    }
 		}
 
@@ -619,12 +675,36 @@ telnet(f, p)
 			        }
 				pcc--;
 				ptyip = ptyibuf+1;
+				if (pcc < PTYBULK)
+					ptyrun = 0;
+				else if (++ptyrun >= PTYRUN)
+					ptyhold = 1;
 			}
 		}
 
 		while (pcc > 0) {
 			if ((&netobuf[BUFSIZ] - nfrontp) < 2)
 				break;
+			/*
+			 * FGX: the bytes up to the next carriage return
+			 * or IAC, or as many as fit, go across in one
+			 * copy; the byte that stopped the run takes the
+			 * statements below.
+			 */
+			n = &netobuf[BUFSIZ] - nfrontp;
+			if (n > pcc)
+				n = pcc;
+			if ((cp = memchr(ptyip, '\r', n)) != NULL)
+				n = cp - ptyip;
+			if (n > 0 && (cp = memchr(ptyip, IAC, n)) != NULL)
+				n = cp - ptyip;
+			if (n > 0) {
+				bcopy(ptyip, nfrontp, n);
+				ptyip += n;
+				nfrontp += n;
+				pcc -= n;
+				continue;
+			}
 			c = *ptyip++ & 0377, pcc--;
 			if (c == IAC)
 				*nfrontp++ = c;

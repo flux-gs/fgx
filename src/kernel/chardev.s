@@ -1361,12 +1361,9 @@ _Chardev_InitBuiltins ENT
                 ; the table zeroed, and zero is /dev/null's own index.
                 JSR     _SyTty_InitLines
                 ; --- pty pairs (pty P2): minor = pair*2 + side(0=m,1=s).
-                ; Master idxs are recorded for `_Io_CdThenTty's winsize and
-                ; flush routes (init to $FFFF first so a failed registration
-                ; can never alias chardev idx 0).
-                LDA     #$FFFF
-                STA     _ptyMasterIdx0
-                STA     _ptyMasterIdx1
+                ; Each master's index goes in its pair record, which
+                ; `_Io_CdThenTty' searches to find the slave's line; _Pty_Init
+                ; has zeroed it, and 0 is never a master.
                 LDX     #_PtyName_M0
                 LDA     #_PtyMChardev_Ops
                 LDY     #CDF_RECORD*256+0       ; minor 0, and RECORD MODE: the
@@ -1377,7 +1374,7 @@ _Chardev_InitBuiltins ENT
                 JSR     _Chardev_RegisterInternal
                 BCC     @cib_m0Done             ; #150: remember the MASTER idx
                 AND     #$00FF                  ;   so _Io_CdThenTty can route
-                STA     _ptyMasterIdx0          ;   the winsize pair to tty[1]
+                STA     _ptyTable+PTYR_MIdx     ;   its ioctls to tty[1]
 @cib_m0Done     LDX     #_PtyName_S0
                 LDA     #_PtySChardev_Ops
                 LDY     #1
@@ -1394,7 +1391,7 @@ _Chardev_InitBuiltins ENT
                 JSR     _Chardev_RegisterInternal
                 BCC     @cib_m1Done             ; #150: ditto for tty[2]
                 AND     #$00FF
-                STA     _ptyMasterIdx1
+                STA     _ptyTable+PTYR_SIZE+PTYR_MIdx
 @cib_m1Done     LDX     #_PtyName_S1
                 LDA     #_PtySChardev_Ops
                 LDY     #3

@@ -41,3 +41,15 @@ int setpriority(int which, int who, int prio)
     return 0;
 }
 
+
+/* getrusage(who, rup) -- 2.11BSD kern_resource.c getrusage(): u.u_ru for
+ * RUSAGE_SELF, u.u_cru for RUSAGE_CHILDREN, EINVAL otherwise. */
+int getrusage(int who, struct rusage *rup)
+{
+    if (who != RUSAGE_SELF && who != RUSAGE_CHILDREN) {
+        errno = EINVAL;
+        return -1;
+    }
+    __rufill(rup, who == RUSAGE_SELF ? 0 : 2);
+    return 0;
+}

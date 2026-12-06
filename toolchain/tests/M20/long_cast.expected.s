@@ -30,11 +30,13 @@ main_stkok        TCS
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
                 LDA     _fcc_img0
-                LDX     #34464
-                STX     _fcc_long_b_lo
-                LDX     #1
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_sub
+                SEC
+                SBC     #34464
+                TAX
+                LDA     _fcc_long_hi
+                SBC     #1
+                STA     _fcc_long_hi
+                TXA
                 STA     5,S   ; fccstk d=0 b=5
                 LDA     5,S   ; fccstk d=0 b=5
                 JSR     _fcc_long_from_int
@@ -46,11 +48,6 @@ main_stkok        TCS
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
                 LDA     _fcc_img0
-                LDX     #0
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_sub
                 STA     _fcc_img0
                 TAY
                 LDA     _fcc_long_hi

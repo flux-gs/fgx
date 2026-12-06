@@ -126,7 +126,8 @@ def main():
     # And the same word as it actually landed in the shipped images.  A module
     # with no kernel_exports.s must carry $0000 (not build-locked) -- if it
     # ever carried a stale non-zero id it would refuse to load for no reason.
-    for path in sorted(glob.glob(os.path.join(MODULE_BIN, '*'))):
+    for path in sorted(glob.glob(os.path.join(MODULE_BIN, '*'))
+                       + glob.glob('build/modparts/*')):
         if not os.path.isfile(path):
             continue
         name = os.path.basename(path).lower()

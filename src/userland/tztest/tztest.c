@@ -233,6 +233,32 @@ main(argc, argv)
             fail = 1;
     }
     {
+        /* Years and transitions out of order: each answer must not depend
+         * on the call before it. */
+        static long gt[] = { 1768478400L, 946684799L, 951782400L, 1768478400L,
+                             -1L, 1798761599L, 1798761600L, 1798761599L };
+        static int gy[] = { 126, 99, 100, 126, 69, 126, 127, 126 };
+        static int gd[] = { 14, 364, 59, 14, 364, 364, 0, 364 };
+        struct tm *tm;
+        int i, ok;
+
+        ok = 1;
+        for (i = 0; i < 8; i++) {
+            tm = gmtime(&gt[i]);
+            if (tm->tm_year != gy[i] || tm->tm_yday != gd[i])
+                ok = 0;
+        }
+        printf("TZ G1 %s\n", ok ? "ok" : "FAIL");
+        if (!ok)
+            fail = 1;
+        zone(env_ny);
+        at("G2", 1784116800L, 8, 0, -14400L, 1, "EDT");
+        at("G2", 1768478400L, 7, 0, -18000L, 0, "EST");
+        at("G2", 1784116800L, 8, 0, -14400L, 1, "EDT");
+        at("G2", 946684799L, 18, 59, -18000L, 0, "EST");
+        at("G2", 1784116800L, 8, 0, -14400L, 1, "EDT");
+    }
+    {
         struct timeval save, now;
         long t0, back;
         int pid, st;

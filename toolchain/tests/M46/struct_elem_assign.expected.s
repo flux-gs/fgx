@@ -311,8 +311,10 @@ _struct_elem_assign_L2
                 STX     _fcc_long_b_lo
                 LDX     #4660
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _struct_elem_assign_L4
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BNE     _struct_elem_assign_L4
                 LDA     ip_srcrt+12
                 TAX
@@ -352,8 +354,10 @@ _struct_elem_assign_L3
                 STX     _fcc_long_b_lo
                 LDX     #4660
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _struct_elem_assign_L6
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BNE     _struct_elem_assign_L6
                 SEP     #$20
                 MX      %10
@@ -381,8 +385,10 @@ _struct_elem_assign_L3
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _struct_elem_assign_L6
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BNE     _struct_elem_assign_L6
                 SEP     #$20
                 MX      %10
@@ -410,9 +416,12 @@ _struct_elem_assign_L3
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _struct_elem_assign_L7
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _struct_elem_assign_L5
+_struct_elem_assign_L7
 _struct_elem_assign_L6
                 LDA     #2
                 TAY
@@ -429,14 +438,16 @@ _struct_elem_assign_L5
                 STX     _fcc_long_b_lo
                 LDX     #4660
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BNE     _struct_elem_assign_L8
+                CMP     _fcc_long_b_lo
+                BNE     _struct_elem_assign_L9
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _struct_elem_assign_L9
                 LDA     ip_srcrt+18
                 TAX
                 CMP     #7
-                BEQ     _struct_elem_assign_L7
-_struct_elem_assign_L8
+                BEQ     _struct_elem_assign_L8
+_struct_elem_assign_L9
                 LDA     #3
                 TAY
                 TSC
@@ -444,7 +455,7 @@ _struct_elem_assign_L8
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_struct_elem_assign_L7
+_struct_elem_assign_L8
                 LDA     ip_srcrt+4
                 STA     _fcc_long_hi
                 LDA     ip_srcrt+2
@@ -452,9 +463,11 @@ _struct_elem_assign_L7
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BNE     _struct_elem_assign_L10
+                CMP     _fcc_long_b_lo
+                BNE     _struct_elem_assign_L11
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _struct_elem_assign_L11
                 LDA     ip_srcrt+22
                 STA     _fcc_long_hi
                 LDA     ip_srcrt+20
@@ -462,10 +475,13 @@ _struct_elem_assign_L7
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _struct_elem_assign_L9
-_struct_elem_assign_L10
+                CMP     _fcc_long_b_lo
+                BNE     _struct_elem_assign_L12
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _struct_elem_assign_L10
+_struct_elem_assign_L12
+_struct_elem_assign_L11
                 LDA     #4
                 TAY
                 TSC
@@ -473,7 +489,7 @@ _struct_elem_assign_L10
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_struct_elem_assign_L9
+_struct_elem_assign_L10
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -502,19 +518,19 @@ _struct_elem_assign_L9
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDY     #4
-_struct_elem_assign_L13
+_struct_elem_assign_L15
                 LDA     [_fcc_fpr0],Y
                 STA     [_fcc_fpr1],Y
                 DEY
                 DEY
-                BPL     _struct_elem_assign_L13
+                BPL     _struct_elem_assign_L15
                 FGX2_FARCALL _struct_elem_assign_padof
                 PLY
                 PLY
                 PLY
                 TAX
                 CMP     #7
-                BNE     _struct_elem_assign_L12
+                BNE     _struct_elem_assign_L14
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -541,20 +557,20 @@ _struct_elem_assign_L13
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDY     #4
-_struct_elem_assign_L14
+_struct_elem_assign_L16
                 LDA     [_fcc_fpr0],Y
                 STA     [_fcc_fpr1],Y
                 DEY
                 DEY
-                BPL     _struct_elem_assign_L14
+                BPL     _struct_elem_assign_L16
                 FGX2_FARCALL _struct_elem_assign_padof
                 PLY
                 PLY
                 PLY
                 TAX
                 CMP     #7
-                BEQ     _struct_elem_assign_L11
-_struct_elem_assign_L12
+                BEQ     _struct_elem_assign_L13
+_struct_elem_assign_L14
                 LDA     #5
                 TAY
                 TSC
@@ -562,7 +578,7 @@ _struct_elem_assign_L12
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_struct_elem_assign_L11
+_struct_elem_assign_L13
                 LDA     #42
                 TAY
                 TSC

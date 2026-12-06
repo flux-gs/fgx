@@ -1,20 +1,21 @@
 /*
- * tcsh_trim.c -- FGX P1 build: replacements for the SIX translation units
- * dropped to fit the kernel's 7-code-bank ceiling.
+ * tcsh_trim.c -- stand-ins for the five translation units left out of the
+ * FGX build for code size.
  *
  * WHY THIS FILE EXISTS.  Measured tcsh code is 466,002 B; seven banks hold
  * 425,634 B (TCB_BankList is 8 entries and one is the DATA bank), so the build
  * is 40,368 B over.  config_f.h is not a lever -- it is already minimal and
- * tcsh 6.00 has no EDIT switch.  Six optional TUs are dropped:
- * tc.bind, tc.who, sh.time, tc.sched, tw.spell, tw.help =
- * 44,882 B.  The drop set was picked by measuring, for every TU, how many of
- * its globals other TUs reference -- these six are the largest with the fewest
+ * tcsh 6.00 has no EDIT switch.  Six optional TUs were dropped
+ * (tc.bind, tc.who, sh.time, tc.sched, tw.spell, tw.help = 44,882 B), and
+ * sh.time is linked again: tc.bind, tc.who, tc.sched, tw.spell and tw.help
+ * are the five still out.  The drop set was picked by measuring, for every TU, how many of
+ * its globals other TUs reference -- those six were the largest with the fewest
  * external hooks.  sh.dir looked attractive at 23,398 B and IS config-gated
  * (CSHDIRS), but it owes dcanon/dnormalize/dtilde/getstakd to core cd, tilde
  * and glob handling, so dropping it would have broken ordinary path handling.
  *
  * WHAT IS LOST, stated plainly rather than silently: the bindkey and bind
- * builtins, watch/log reporting, the time and nice builtins, sched, spelling
+ * builtins, watch/log reporting, sched, spelling
  * correction, run-help, and PROMPT % ESCAPE EXPANSION (%m, %n, %/, %h, time,
  * attributes...).  The prompt itself still works and still honours prompt,
  * prompt2 and prompt3 -- the string is just printed literally.  Everything
@@ -49,9 +50,7 @@ trim_unavail(what)
 void dobind(v)    Char **v; { trim_unavail("bind"); }
 void dobindkey(v) Char **v; { trim_unavail("bindkey"); }
 void dolog(v)     Char **v; { trim_unavail("log"); }
-void donice(v)    Char **v; { trim_unavail("nice"); }
 void dosched(v)   Char **v; { trim_unavail("sched"); }
-void dotime()               { trim_unavail("time"); }
 
 /* ---- watch (tc.who): hooks on the main-loop / startup paths -------------- */
 void initwatch()   { }
@@ -68,22 +67,6 @@ sched_next()
 {
     return 0L;
 }
-
-/* ---- time/nice (sh.time): job-timing helpers ---------------------------- */
-/* settimes records process start times at startup; with the time builtin gone
- * nothing reads them.  prusage prints a usage line for `time`.  ruadd/tvsub
- * are timeval arithmetic used only by that reporting path. */
-void settimes() { }
-void prusage(r0, r1, e, b)
-    struct rusage *r0, *r1;
-    tmval_t *e, *b;
-{ }
-void ruadd(ru, ru2)
-    struct rusage *ru, *ru2;
-{ }
-void tvsub(tdiff, t1, t0)
-    tmval_t *tdiff, *t1, *t0;
-{ }
 
 /* ---- spelling correction (tw.spell) ------------------------------------- */
 /* spell_me returns non-zero when it CHANGED the name; always report "no
@@ -130,7 +113,7 @@ showall(void)
  * tc.prompt.c is linked again (% escape expansion was a user-visible loss,
  * and the two reasons for dropping it no longer hold -- the segment cap rose
  * from 7 to 9 code banks on 2026-07-26, and libc grew localtime/struct tm).
- * The six size-trimmed TUs above are still out. */
+ * The five size-trimmed TUs above are still out. */
 
 /* ---- run-help (tw.help) ------------------------------------------------- */
 void do_help(command)

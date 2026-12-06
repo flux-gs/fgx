@@ -658,7 +658,14 @@ KSVC_SELWAITING         EQU     63  ; A = a pid or 0 -> C=1 + A = 1 when that
                                     ;   process sleeps in select, else 0: the
                                     ;   test an object makes of its recorded
                                     ;   selector (sched.s _Sel_Waiting).
-KSVC_COUNT              EQU     64
+KSVC_CACHEGRANT         EQU     64  ; -> C=1 + A = a whole bank from the
+                                    ;   Memory Manager, given only while that
+                                    ;   leaves it two banks free and the block
+                                    ;   table a quarter of its rows; C=0 none.
+                                    ;   No reclaim is run for it.  The buffer
+                                    ;   cache's growth (vfs_bio.c bufgrow);
+                                    ;   KSVC_BANKFREE takes it back.
+KSVC_COUNT              EQU     65
 SYS_BLKREAD             EQU     MOD_JT_BASE+$16
 SYS_BLKWRITE            EQU     MOD_JT_BASE+$1A
 SYS_BLKSTATUS           EQU     MOD_JT_BASE+$1E
@@ -1093,8 +1100,19 @@ VFSCORE_Setvfsops       EQU     150         ; vfs_setvfsops(type, ops) -> errno
 ; kern_fsetattr.c, fills a vattr for VOP_SETATTR, and the fill must reach every field, so it is
 ; the one here rather than a copy.  APPENDED.
 VFSCORE_VattrNull       EQU     152         ; vattr_null(vap)
+; incore(vp, blkno) -> 1 when the block is resident.  ufs_read asks before it
+; reads a block straight into the caller's buffer, which it may do only for a
+; block the cache does not hold.  APPENDED.
+VFSCORE_Incore          EQU     154         ; incore(vp, blkno) -> 1 if resident
 
-VFSCORE_COUNT           EQU     77
+; The buffer cache's elastic half, vfs_bio.c: buftick(low) once a second from
+; the far bank's idle flush, and bufreclaim() from Bank_Alloc's dry-pool chain
+; and _Kmalloc_Big, which gives a cache bank back to the Memory Manager.
+; APPENDED.
+VFSCORE_Buftick         EQU     156         ; buftick(low)
+VFSCORE_Bufreclaim      EQU     158         ; bufreclaim() -> 1 when a bank went back
+VFSCORE_Bufroomy        EQU     160         ; bufroomy() -> 1 when file blocks are worth caching
+VFSCORE_COUNT           EQU     81
 
 ; UFSCORE_* -- ufs.mod's exported C entry points, indexed into the table
 ; ufsprobe.mod copies out of VT_UFSCORE.  Added at UFS 1.12c.
@@ -1227,9 +1245,6 @@ NETOP_SoRead            EQU     36          ; read(2) on a socket: sorw -> sorec
 NETOP_SockTeardown      EQU     39          ; Fs_Close FCB_FL_SOCKET -> _Sock_Teardown
 NETOP_SockStatus        EQU     42          ; select(2): non-blocking readiness poll
 NETOP_Shutdown          EQU     45          ; SYS_SHUTDOWN: TCP half-close (CR_DISCON)
-; net_loop.s + pipe.s moved into net.mod 2026-08-11.  Their entry points are
-; ordinary NETOPs, so they cross on the EXISTING _NetThunkExec -- which already
-; answers ENOSYS when net.mod is absent, and needs no new patch machinery.
 ; APPEND ONLY, like the KSVC block above.
 NETOP_LoopBind          EQU     48
 NETOP_LoopConnect       EQU     51
@@ -1241,10 +1256,8 @@ NETOP_LoopRead          EQU     66          ;   the slots stay so the numbers af
 NETOP_LoopWrite         EQU     69          ;   them do not move, and answer EINVAL
 NETOP_LoopStatus        EQU     72
 NETOP_LoopClose         EQU     75
-NETOP_PipeRead          EQU     78          ; fd staged in _pipeThunkFd (A is
-NETOP_PipeWrite         EQU     81          ;   clobbered by _Net_Dispatch)
-NETOP_PipeTeardown      EQU     84
-NETOP_SysPipe           EQU     87          ; the pipe(2) syscall-table entry
+                                            ; 78..87 RETIRED: pipe(2) is the
+                                            ;   kernel's own (tty/pipe.s)
 NETOP_GetPeerName       EQU     90          ; SYS_GETPEERNAME (#108)
 NETOP_GetSockName       EQU     93          ; SYS_GETSOCKNAME (#109)
 NETOP_IfIoctl           EQU     96          ; ioctl(2) SIOCGIF* on a socket

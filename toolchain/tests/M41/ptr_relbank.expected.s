@@ -51,149 +51,69 @@ main_stkok        TCS
                 STA     _fcc_img3
                 LDA     #0
                 STA     _fcc_img0
-                LDA     _fcc_img2
-                AND     #$00FF
-                STA     _fcc_long_hi
                 LDA     _fcc_img1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     _fcc_img4
-                AND     #$00FF
-                STA     _fcc_long_hi
-                LDA     _fcc_img3
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                TYA
-                JSR     _fcc_long_ltu
-                CMP     #0
-                BEQ     _ptr_relbank_L0
+                CMP     _fcc_img3
+                SEP     #$20
+                MX      %10
+                LDA     _fcc_img2
+                SBC     _fcc_img4
+                REP     #$20
+                MX      %00
+                BCS     _ptr_relbank_L0
                 LDA     _fcc_img0
+                TAX
                 CLC
                 ADC     #10
                 STA     _fcc_img0
 _ptr_relbank_L0
-                LDA     _fcc_img4
-                AND     #$00FF
-                STA     _fcc_long_hi
-                LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     _fcc_img2
-                AND     #$00FF
-                STA     _fcc_long_hi
                 LDA     _fcc_img1
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                TYA
-                JSR     _fcc_long_gtu
-                CMP     #0
-                BEQ     _ptr_relbank_L1
+                CMP     _fcc_img3
+                SEP     #$20
+                MX      %10
+                LDA     _fcc_img2
+                SBC     _fcc_img4
+                REP     #$20
+                MX      %00
+                BCS     _ptr_relbank_L1
                 LDA     _fcc_img0
+                TAX
                 CLC
                 ADC     #10
                 STA     _fcc_img0
 _ptr_relbank_L1
-                LDA     _fcc_img4
-                AND     #$00FF
-                STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     _fcc_img2
-                AND     #$00FF
-                STA     _fcc_long_hi
-                LDA     _fcc_img1
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                TYA
-                JSR     _fcc_long_ltu
-                CMP     #0
-                BNE     _ptr_relbank_L2
+                CMP     _fcc_img1
+                SEP     #$20
+                MX      %10
+                LDA     _fcc_img4
+                SBC     _fcc_img2
+                REP     #$20
+                MX      %00
+                BCC     _ptr_relbank_L2
                 LDA     _fcc_img0
+                TAX
                 CLC
                 ADC     #10
                 STA     _fcc_img0
 _ptr_relbank_L2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
-                AND     #$00FF
-                STA     _fcc_long_hi
-                LDA     _fcc_fpr0
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     _fcc_img4
-                AND     #$00FF
-                STA     _fcc_long_hi
                 LDA     _fcc_img3
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                TYA
-                JSR     _fcc_long_leu
-                CMP     #0
-                BEQ     _ptr_relbank_L3
+                CMP     _fcc_img1
+                SEP     #$20
+                MX      %10
                 LDA     _fcc_img4
-                STA     _fcc_fpr0+2
+                SBC     _fcc_img2
+                REP     #$20
+                MX      %00
+                BCC     _ptr_relbank_L3
                 LDA     _fcc_img3
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
-                AND     #$00FF
-                STA     _fcc_long_hi
-                LDA     _fcc_fpr0
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     _fcc_img2
-                AND     #$00FF
-                STA     _fcc_long_hi
-                LDA     _fcc_img1
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                TYA
-                JSR     _fcc_long_geu
-                CMP     #0
-                BEQ     _ptr_relbank_L3
+                CMP     _fcc_img1
+                SEP     #$20
+                MX      %10
+                LDA     _fcc_img4
+                SBC     _fcc_img2
+                REP     #$20
+                MX      %00
+                BCC     _ptr_relbank_L3
                 LDA     _fcc_img0
                 TAX
                 CLC

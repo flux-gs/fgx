@@ -199,29 +199,9 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
                 LDA     _fcc_img19
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img18
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _dirops_L3
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _dirops_L3
-                LDA     #1
-                BRA     _dirops_L4
-_dirops_L3
-                LDA     #0
-_dirops_L4
-                CMP     #0
-                BEQ     _dirops_L2
+                AND     #$00FF
+                ORA     _fcc_img18
+                BNE     _dirops_L2
                 LDA     #1
                 TAY
                 TSC
@@ -249,29 +229,9 @@ _dirops_L2
                 LDA     _fcc_fpr0
                 STA     _fcc_img20
                 LDA     _fcc_img21
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img20
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _dirops_L6
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _dirops_L6
-                LDA     #0
-                BRA     _dirops_L7
-_dirops_L6
-                LDA     #1
-_dirops_L7
-                CMP     #0
-                BEQ     _dirops_L5
+                AND     #$00FF
+                ORA     _fcc_img20
+                BEQ     _dirops_L3
                 LDA     _fcc_img20
                 PEI     _fcc_img21
                 PEI     _fcc_img20
@@ -283,47 +243,27 @@ _dirops_L7
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
                 LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _dirops_L9
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _dirops_L9
-                LDA     #0
-                BRA     _dirops_L10
-_dirops_L9
-                LDA     #1
-_dirops_L10
-                CMP     #0
-                BEQ     _dirops_L8
+                AND     #$00FF
+                ORA     _fcc_img16
+                BEQ     _dirops_L4
                 LDY     #2
                 LDA     [_fcc_img18],Y
                 CMP     #0
-                BNE     _dirops_L8
+                BNE     _dirops_L4
                 LDA     21,S   ; fccstk d=0 b=21
                 TAX
                 CLC
                 ADC     #9
                 STA     21,S   ; fccstk d=0 b=21
-_dirops_L8
+_dirops_L4
                 LDA     _fcc_img20
                 PEI     _fcc_img21
                 PEI     _fcc_img20
                 FGX2_FARCALL closedir
                 PLY
                 PLY
+_dirops_L3
 _dirops_L5
-_dirops_L11
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -337,27 +277,11 @@ _dirops_L11
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _dirops_L13
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _dirops_L13
-                LDA     #0
-                BRA     _dirops_L14
-_dirops_L13
-                LDA     #1
-_dirops_L14
-                CMP     #0
+                AND     #$00FF
+                ORA     _fcc_fpr0
                 BNE     *+5
-                BRL     _dirops_L12
+                BRL     _dirops_L6
                 LDA     13,S   ; fccstk d=0 b=13
                 INC
                 STA     13,S   ; fccstk d=0 b=13
@@ -366,10 +290,10 @@ _dirops_L14
                 TAX
                 SEC
                 SBC     #1
-                BVC     _dirops_L17
+                BVC     _dirops_L9
                 EOR     #$8000
-_dirops_L17
-                BMI     _dirops_L16
+_dirops_L9
+                BMI     _dirops_L8
                 LDY     #2
                 LDA     [_fcc_img16],Y
                 LDX     #15
@@ -377,19 +301,19 @@ _dirops_L17
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _dirops_L18
+                BVC     _dirops_L10
                 EOR     #$8000
-_dirops_L18
-                BPL     _dirops_L15
-_dirops_L16
+_dirops_L10
+                BPL     _dirops_L7
+_dirops_L8
                 LDA     #0
                 STA     _fcc_img22
-_dirops_L15
+_dirops_L7
                 LDA     [_fcc_img16]
-                BNE     _dirops_L19
+                BNE     _dirops_L11
                 LDA     #0
                 STA     _fcc_img22
-_dirops_L19
+_dirops_L11
                 SEP     #$20
                 MX      %10
                 PHB
@@ -415,10 +339,10 @@ _dirops_L19
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _dirops_L20
+                BEQ     _dirops_L12
                 LDA     #1
                 STA     15,S   ; fccstk d=0 b=15
-_dirops_L20
+_dirops_L12
                 SEP     #$20
                 MX      %10
                 PHB
@@ -444,46 +368,46 @@ _dirops_L20
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _dirops_L21
+                BEQ     _dirops_L13
                 LDA     #1
                 STA     17,S   ; fccstk d=0 b=17
-_dirops_L21
-                BRL     _dirops_L11
-_dirops_L12
+_dirops_L13
+                BRL     _dirops_L5
+_dirops_L6
                 LDA     13,S   ; fccstk d=0 b=13
                 LDX     #10
                 STA     _fcc_tmp_b
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _dirops_L23
+                BVC     _dirops_L15
                 EOR     #$8000
-_dirops_L23
-                BPL     _dirops_L22
+_dirops_L15
+                BPL     _dirops_L14
                 LDA     21,S   ; fccstk d=0 b=21
                 TAX
                 CLC
                 ADC     #8
                 STA     21,S   ; fccstk d=0 b=21
-_dirops_L22
+_dirops_L14
                 LDA     _fcc_img22
-                BEQ     _dirops_L24
+                BEQ     _dirops_L16
                 LDA     21,S   ; fccstk d=0 b=21
                 TAX
                 CLC
                 ADC     #8
                 STA     21,S   ; fccstk d=0 b=21
-_dirops_L24
+_dirops_L16
                 LDA     15,S   ; fccstk d=0 b=15
-                BEQ     _dirops_L25
+                BEQ     _dirops_L17
                 LDA     17,S   ; fccstk d=0 b=17
-                BEQ     _dirops_L25
+                BEQ     _dirops_L17
                 LDA     21,S   ; fccstk d=0 b=21
                 TAX
                 CLC
                 ADC     #8
                 STA     21,S   ; fccstk d=0 b=21
-_dirops_L25
+_dirops_L17
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
@@ -491,8 +415,7 @@ _dirops_L25
                 PLY
                 PLY
                 CMP     #0
-                BEQ     *+5
-                BRL     _dirops_L26
+                BNE     _dirops_L18
                 SEP     #$20
                 MX      %10
                 PHB
@@ -512,29 +435,9 @@ _dirops_L25
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
                 LDA     _fcc_img19
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img18
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _dirops_L28
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _dirops_L28
-                LDA     #0
-                BRA     _dirops_L29
-_dirops_L28
-                LDA     #1
-_dirops_L29
-                CMP     #0
-                BEQ     _dirops_L27
+                AND     #$00FF
+                ORA     _fcc_img18
+                BEQ     _dirops_L19
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
@@ -546,29 +449,9 @@ _dirops_L29
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
                 LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _dirops_L31
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _dirops_L31
-                LDA     #0
-                BRA     _dirops_L32
-_dirops_L31
-                LDA     #1
-_dirops_L32
-                CMP     #0
-                BEQ     _dirops_L30
+                AND     #$00FF
+                ORA     _fcc_img16
+                BEQ     _dirops_L20
                 LDY     #2
                 LDA     [_fcc_img16],Y
                 LDX     #0
@@ -576,24 +459,24 @@ _dirops_L32
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _dirops_L33
+                BVC     _dirops_L21
                 EOR     #$8000
-_dirops_L33
-                BPL     _dirops_L30
+_dirops_L21
+                BPL     _dirops_L20
                 LDA     21,S   ; fccstk d=0 b=21
                 TAX
                 CLC
                 ADC     #9
                 STA     21,S   ; fccstk d=0 b=21
-_dirops_L30
+_dirops_L20
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
                 FGX2_FARCALL closedir
                 PLY
                 PLY
-_dirops_L27
-_dirops_L26
+_dirops_L19
+_dirops_L18
                 LDA     21,S   ; fccstk d=0 b=21
                 TAY
                 TSC

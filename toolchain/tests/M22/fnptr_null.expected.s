@@ -83,27 +83,10 @@ main_stkok        TCS
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _fnptr_null_L2
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _fnptr_null_L2
-                LDA     #0
-                BRA     _fnptr_null_L3
-_fnptr_null_L2
-                LDA     #1
-_fnptr_null_L3
-                CMP     #0
-                BEQ     *+5
-                BRL     _fnptr_null_L1
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BNE     _fnptr_null_L1
                 LDA     #0
                 ASL
                 CLC
@@ -129,25 +112,9 @@ _fnptr_null_L3
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _fnptr_null_L4
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _fnptr_null_L4
-                LDA     #0
-                BRA     _fnptr_null_L5
-_fnptr_null_L4
-                LDA     #1
-_fnptr_null_L5
-                CMP     #0
+                AND     #$00FF
+                ORA     _fcc_fpr0
                 BNE     _fnptr_null_L1
                 LDA     #1
                 ASL
@@ -173,25 +140,9 @@ _fnptr_null_L5
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _fnptr_null_L6
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _fnptr_null_L6
-                LDA     #0
-                BRA     _fnptr_null_L7
-_fnptr_null_L6
-                LDA     #1
-_fnptr_null_L7
-                CMP     #0
+                AND     #$00FF
+                ORA     _fcc_fpr0
                 BEQ     _fnptr_null_L0
 _fnptr_null_L1
                 LDA     #1
@@ -238,7 +189,7 @@ _fnptr_null_L0
                 LDA     5,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _fnptr_null_L8-1
+                PEA     _fnptr_null_L2-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -249,7 +200,7 @@ _fnptr_null_L0
                 DEC
                 PHA
                 RTL
-_fnptr_null_L8
+_fnptr_null_L2
                 TAY
                 TSC
                 CLC

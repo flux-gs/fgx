@@ -2100,3 +2100,88 @@ kvfsret_bflush  TAY                             ; park the return value; the sta
                 PLB                             ; DBR ours again, recovered from
                                                 ;   PB rather than saved
                 RTL
+
+;------------------------------------------------------------------------------
+; buftick(low).  2 argument bytes.
+;
+; The buffer cache's once-a-second tick, from vfs_syncstep and vfs_sync:
+; a refused grant may be asked for again, and `low', the Memory Manager
+; being down to its reserve, costs the cache a bank (vfs_bio.c).
+;------------------------------------------------------------------------------
+buftick         MX      %00
+                LDA     4,S
+                PHA
+                LDA     |_kVfsImp+VFSCORE_Buftick
+                                        ; MODBANK-OK: entered from C, which left
+                                        ;   DBR on our bank -- and read HERE,
+                                        ;   before the switch below, for exactly
+                                        ;   that reason
+                TAX                             ; X = target offset in the callee
+                SEP     #$20
+                MX      %10
+                LDA     |_kVfsBank    ; MODBANK-OK: same, still before the
+                                        ;   switch
+                PHA                             ; one byte on...
+                PLB                             ; ...and straight off: DBR = the
+                                                ;   callee.  NET ZERO, which is
+                                                ;   why it can follow the copy.
+                REP     #$30
+                MX      %00
+                PHK                             ; kvfsret_buftick is in OUR bank
+                PEA     kvfsret_buftick-1
+                PHB                             ; target bank: DBR is the callee's
+                                                ;   now, and PHB is exactly the
+                                                ;   one byte RTL wants
+                TXA
+                DEC     A
+                PHA                             ; target - 1
+                RTL                             ; PILECALL
+kvfsret_buftick TAY                             ; park the return value; the stack
+                                                ;   fix needs the register
+                TSC
+                CLC
+                ADC     #2
+                TCS
+                TYA
+                PHK
+                PLB                             ; DBR ours again, recovered from
+                                                ;   PB rather than saved
+                RTL
+
+;------------------------------------------------------------------------------
+; bufreclaim() -> 1 when a cache bank went back.  0 argument bytes.
+;
+; Bank_Alloc's dry-pool chain and _Kmalloc_Big, when the Memory Manager
+; refuses a bank: the cache gives the one it used longest ago back, and
+; the claim is made again.  Far slot 85 is the way in from the core.
+;------------------------------------------------------------------------------
+bufreclaim      MX      %00
+                LDA     |_kVfsImp+VFSCORE_Bufreclaim
+                                        ; MODBANK-OK: entered from C, which left
+                                        ;   DBR on our bank -- and read HERE,
+                                        ;   before the switch below, for exactly
+                                        ;   that reason
+                TAX                             ; X = target offset in the callee
+                SEP     #$20
+                MX      %10
+                LDA     |_kVfsBank    ; MODBANK-OK: same, still before the
+                                        ;   switch
+                PHA                             ; one byte on...
+                PLB                             ; ...and straight off: DBR = the
+                                                ;   callee.  NET ZERO, which is
+                                                ;   why it can follow the copy.
+                REP     #$30
+                MX      %00
+                PHK                             ; kvfsret_bufreclaim is in OUR bank
+                PEA     kvfsret_bufreclaim-1
+                PHB                             ; target bank: DBR is the callee's
+                                                ;   now, and PHB is exactly the
+                                                ;   one byte RTL wants
+                TXA
+                DEC     A
+                PHA                             ; target - 1
+                RTL                             ; PILECALL
+kvfsret_bufreclaim PHK
+                PLB                             ; DBR ours again, recovered from
+                                                ;   PB rather than saved
+                RTL

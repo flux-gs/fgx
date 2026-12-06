@@ -792,9 +792,11 @@ _charincdec_L13
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _charincdec_L14
+                CMP     _fcc_long_b_lo
+                BNE     _charincdec_L14
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _charincdec_L14
                 LDA     gs+1
                 AND     #$00FF
                 BNE     _charincdec_L14

@@ -105,11 +105,18 @@ _ktp111         JSL     KTTY_LD_RECLAIM         ; then an unused library
                 ; ceiling.  Refused (masked-IRQ context, table full, before
                 ; the table) is ENOMEM.  Bank_Free returns these by table
                 ; lookup; they are not in the map.
-                LDA     #1                      ; one bank
+@ba_grant       LDA     #1                      ; one bank
                 LDX     #3                      ; kind 3 = user grant
                 JSR     _MM_ClaimBanksToRow     ; C=1 -> A = bank
-                BCC     @ba_fail
-                AND     #$00FF
+                BCS     @ba_got
+                ; Refused: the buffer cache holds what the Memory Manager
+                ; would have given.  It returns a bank, and the claim is made
+                ; again, until the cache has none left to give.
+_kfp1101        JSL     KFAR_BUFRECLAIM         ; slot 85; bank byte patched
+                CMP     #0
+                BNE     @ba_grant
+                BRA     @ba_fail
+@ba_got         AND     #$00FF
 @ba_ok          STA     _shTmp0
                 PLP
                 PLY

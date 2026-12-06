@@ -8,10 +8,10 @@
 ; The BSD counterparts are sleep/wakeup/swtch in vendor/2.11BSD/usr/sys/sys/
 ; kern_synch.c.  docs/scheduler.md describes the whole model.
 ;
-;   pick_next   Two passes over the TCB table: pass 1 finds the lowest
-;               TCB_Priority among READY tasks, pass 2 round-robins among the
-;               tasks at that priority starting after _schedLastSlot.  Both
-;               skip a task whose parked user stack cannot come back now.
+;   pick_next   One pass over the TCB table, starting after _schedLastSlot:
+;               the first READY task at the lowest TCB_Priority wins, so
+;               tasks at one priority take turns.  A task whose parked user
+;               stack cannot come back now is skipped.
 ;   swtch       Save the outgoing task's kernel SP and resume carryover, run on
 ;               the switch stack (FGX_STK_SWITCH), pick, restore the chosen
 ;               task's user stack, kernel image and carryover, and RTS into its
@@ -25,97 +25,84 @@
 ;=============================================================================
 ; pick_next - choose the highest-priority READY task.
 ;
-; Scans all TASK_MAX_SLOTS TCBs.  "Highest priority" = lowest TCB_Priority
-; value (PRIO_REALTIME=0 .. PRIO_IDLE=7).  Ties round-robin, starting after
-; _schedLastSlot.
+; "Highest priority" = lowest TCB_Priority value (PRIO_REALTIME=0 ..
+; PRIO_IDLE=7).  Ties round-robin: the scan starts at the slot after
+; _schedLastSlot and wraps, and only a strictly better priority replaces the
+; choice, so among equals the first one met wins.  A busy task that yields
+; therefore does not immediately win again, and a foreground command is not
+; starved by a background job in a lower slot.
+;
+; It is one pass, as 2.11BSD's swtch makes one pass over its run queue
+; (sys/kern_synch.c: "search for highest-priority runnable process",
+; `p->p_pri < n').
+;
+; A task whose bytes are parked and cannot be brought back right now --
+; somebody pinned is sitting on its addresses -- is not a candidate
+; (Uimg_CanRun).  It is asked only of a task that would otherwise replace the
+; choice.
 ;
 ; Out: C=1 + X = TCB byte offset (within the kernel bank) of the chosen task.
 ;      C=0 if no task is READY.
-; Caller MX %00.  Clobbers A, X, Y, _pnBestPri.  Runs DBR=kernel-bank.
+; Caller MX %00.  Clobbers A, X, Y, _pnBestPri, _pnBest.  Runs DBR=kernel-bank.
 ;=============================================================================
 pick_next       MX      %00
                 REP     #$30
                 MX      %00
-                ; ---- Pass 1: find the best (lowest) priority among READY tasks.
                 LDA     #$FFFF
                 STA     _pnBestPri
-                LDX     #FGX_TASK_TBL_OFF
-                LDY     #0                      ; slot counter 0..TASK_MAX_SLOTS-1
-@pn_p1          LDA:    TCB_Status,X
-                CMP     #TASK_READY
-                BNE     @pn_p1n
-                ; A task whose bytes are parked and cannot be brought back
-                ; right now -- somebody pinned is sitting on its addresses --
-                ; is not a candidate.  It must be excluded HERE as well as in
-                ; pass 2 -- otherwise it can win _pnBestPri, pass 2 then finds
-                ; nobody at that priority, and pick_next returns "nothing
-                ; READY" while a runnable lower-priority task sits there.
-                ; (B3 scope 4.2b: the borrower case forces this predicate
-                ; whatever the trigger, so refusing it bought nothing.)
-                JSR     Uimg_CanRun             ; preserves X and Y
-                BCC     @pn_p1n
-                LDA:    TCB_Priority,X
-                AND     #$00FF
-                CMP     _pnBestPri              ; strictly lower than best?
-                BCS     @pn_p1n
-                STA     _pnBestPri
-@pn_p1n         TXA
-                CLC
-                ADC     #TCB_SIZE
-                TAX
-                INY
-                CPY     #TASK_MAX_SLOTS
-                BCC     @pn_p1
-                LDA     _pnBestPri
-                CMP     #$FFFF
-                BEQ     @pn_none                ; no READY task
-
-                ; ---- Pass 2: round-robin among READY tasks at _pnBestPri,
-                ; starting just AFTER _schedLastSlot.  This is the fairness fix:
-                ; a busy task that yields no longer immediately re-wins (it was
-                ; always lowest-slot before), so a foreground command is not
-                ; starved by a lower-slot background job that spins.
-                LDA     _schedLastSlot
-                INC
+                LDA     _schedLastSlot          ; X = the slot after the last
+                INC                             ;   one scheduled, wrapped
                 CMP     #TASK_MAX_SLOTS
-                BCC     @pn_startOK
+                BCC     @pn_start
                 LDA     #0
-@pn_startOK     STA     _pnScan                 ; first slot index to examine
-                LDY     #0                      ; iteration count
-@pn_p2          ; X = $0800 + _pnScan*64
-                LDA     _pnScan
+@pn_start       ASL
                 ASL
                 ASL
                 ASL
                 ASL
-                ASL
-                ASL
+                ASL                             ; slot * TCB_SIZE
                 CLC
                 ADC     #FGX_TASK_TBL_OFF
                 TAX
-                LDA:    TCB_Status,X
+                LDY     #TASK_MAX_SLOTS
+@pn_loop        LDA:    TCB_Status,X
                 CMP     #TASK_READY
-                BNE     @pn_p2n
+                BNE     @pn_next
                 LDA:    TCB_Priority,X
                 AND     #$00FF
-                CMP     _pnBestPri
-                BNE     @pn_p2n
-                JSR     Uimg_CanRun             ; same test as pass 1
-                BCC     @pn_p2n
-                ; Found the round-robin winner at the best priority.
-                LDA     _pnScan
+                CMP     _pnBestPri              ; strictly lower than best?
+                BCS     @pn_next
+                JSR     Uimg_CanRun             ; preserves X and Y
+                BCC     @pn_next
+                LDA:    TCB_Priority,X
+                AND     #$00FF
+                STA     _pnBestPri
+                STX     _pnBest
+@pn_next        TXA
+                CLC
+                ADC     #TCB_SIZE
+                CMP     #FGX_TASK_TBL_OFF+{TASK_MAX_SLOTS*TCB_SIZE}
+                BCC     @pn_inTbl
+                LDA     #FGX_TASK_TBL_OFF       ; wrap to slot 0
+@pn_inTbl       TAX
+                DEY
+                BNE     @pn_loop
+                LDA     _pnBestPri
+                CMP     #$FFFF
+                BEQ     @pn_none                ; no READY task
+                LDA     _pnBest
+                TAX                             ; X = chosen TCB offset
+                SEC
+                SBC     #FGX_TASK_TBL_OFF
+                LSR
+                LSR
+                LSR
+                LSR
+                LSR
+                LSR                             ; its slot
                 STA     _schedLastSlot          ; advance the cursor
                 SEC
-                RTS                             ; X = chosen TCB offset
-@pn_p2n         LDA     _pnScan
-                INC
-                CMP     #TASK_MAX_SLOTS
-                BCC     @pn_p2nok
-                LDA     #0
-@pn_p2nok       STA     _pnScan
-                INY
-                CPY     #TASK_MAX_SLOTS
-                BCC     @pn_p2
+                RTS
 @pn_none        CLC
                 RTS
 
@@ -454,6 +441,16 @@ swtch_nosave    ENT
                 ; _Lbolt_Wake below.
                 JSR     _Lbolt_Wake
                 JSR     _Klog_Wake              ; /dev/klog's reader, likewise
+                ; ...and an alarm that expired while nothing could run.  The
+                ; check at @sw_ckAlarm is made on the way INTO swtch, and with
+                ; every task blocked nothing enters it: the task waiting for
+                ; this alarm is one of the sleepers.  2.11BSD's schedcpu calls
+                ; psignal(p, SIGALRM) from the clock (sys/kern_synch.c), which
+                ; makes the sleeper runnable whatever else the machine is doing.
+                LDA     _kAlarmFiredAny
+                BEQ     @sw_idle_ckTimer
+                STZ     _kAlarmFiredAny
+                JSR     _Sig_AlarmDeliver
 @sw_idle_ckTimer ; Wake any expired nanosleep timer (lone-sleeper case: a `sleep`
                 ; that is the only task idles here on the 60 Hz heartbeat until
                 ; its deadline passes, then wakes itself).
@@ -686,6 +683,14 @@ _Slp_Block
                 TAY
                 LDA     _slpChan
                 STA     [_schedTblPtr],Y
+                ; ...and in _slpChanOf, the copy _wakeup scans
+                LDA     _curTask
+                AND     #$00FF
+                DEC
+                ASL
+                TAY
+                LDA     _slpChan
+                STA    |_slpChanOf,Y
                 ; TCB_Status[_curTask] = TASK_BLOCKED  (X = its TCB, from above)
                 LDA     #TASK_BLOCKED
                 STA:    TCB_Status,X
@@ -783,16 +788,44 @@ _slpNoTaskMsg   ASC     'PANIC tsleep: no task for pid ',$00
 ;
 ; PLP RESTORES, it does not enable: a caller already holding SEI (swtch, and
 ; every ISR that will reach here at T6) gets SEI back.
+;
+; THE SCAN IS OVER _slpChanOf, one word a task: the channel it last slept on,
+; written by _Slp_Block, the only place a task blocks.  2.11BSD's wakeup walks
+; the one hash chain the channel names (sys/kern_synch.c, `slpque[HASH(chan)]')
+; and not the process table; this is that for a table of TASK_MAX_SLOTS, where
+; a compare against a packed array costs less than a hash.  The table is a
+; hint and the sched entry is the truth: a task woken some other way -- its
+; deadline, a signal, select's wake -- leaves its word behind, so a match is
+; confirmed against TCB_Status and SE_WaitChan before anything is changed, and
+; the word is cleared either way.  A word can be stale; it cannot be missing.
 ;=============================================================================
 _wakeup         ENT
                 MX      %00
                 PHP
                 SEI
                 STA     _wkChan
-                LDX     #FGX_TASK_TBL_OFF
-@wk_loop        LDA:    TCB_Status,X
+                LDX     #{TASK_MAX_SLOTS-1}*2
+@wk_loop        CMP    |_slpChanOf,X            ; A = chan across the scan
+                BEQ     @wk_hit
+@wk_next        DEX
+                DEX
+                BPL     @wk_loop
+                PLP                             ; see the header: restores, and
+                RTS                             ;   does not enable
+@wk_hit         STZ    |_slpChanOf,X            ; used up, or stale
+                PHX
+                TXA
+                ASL
+                ASL
+                ASL
+                ASL
+                ASL                             ; (pid-1) * TCB_SIZE
+                CLC
+                ADC     #FGX_TASK_TBL_OFF
+                TAX                             ; X = its TCB
+                LDA:    TCB_Status,X
                 CMP     #TASK_BLOCKED
-                BNE     @wk_next
+                BNE     @wk_stale
                 ; seoff+SE_WaitChan -> Y ; compare SE_WaitChan to chan
                 TXA
                 SEC
@@ -803,19 +836,14 @@ _wakeup         ENT
                 TAY
                 LDA     [_schedTblPtr],Y
                 CMP     _wkChan
-                BNE     @wk_next
+                BNE     @wk_stale
                 LDA     #0
                 STA     [_schedTblPtr],Y        ; SE_WaitChan = 0 (no longer waiting)
                 LDA     #TASK_READY
                 STA:    TCB_Status,X
-@wk_next        TXA
-                CLC
-                ADC     #TCB_SIZE
-                TAX
-                CPX     #FGX_TASK_TBL_OFF+{TASK_MAX_SLOTS*TCB_SIZE}
-                BCC     @wk_loop
-                PLP                             ; see the header: restores, and
-                RTS                             ;   does not enable
+@wk_stale       PLX
+                LDA     _wkChan
+                BRA     @wk_next
 
 ;=============================================================================
 ; _Lbolt_Wake - BSD's `wakeup((caddr_t)&lbolt)'.  apple/fgx#108 T3.
@@ -1029,6 +1057,20 @@ _Sel_Marked     ENT
                 CMP     #1
                 RTS
 
+; _Sys_ExecLoad - execload(), SYS_EXECLOAD: mark the caller, so that its next
+; exec ends at the commit (_Exec_LoadDone, process.s) with the image loaded
+; and its text in the table.  preload(8) calls it in a fork child.  A fork
+; child starts with the mark clear, and an exec that fails leaves it set.
+_Sys_ExecLoad   ENT
+                MX      %00
+                JSR     @sm_y
+                LDA     [_schedTblPtr],Y
+                ORA     #SEF_EXECLOAD
+                STA     [_schedTblPtr],Y
+                LDA     #0
+                SEC
+                RTS
+
 _selColl        DS      2                       ; `nselcoll'
 
 ;=============================================================================
@@ -1110,14 +1152,36 @@ _lvCexp         DW      235,251,254             ; 256*exp(-1/12), -1/60, -1/180:
 
 ;=============================================================================
 ; _Timer_WakeExpired - mark every task blocked on WCHAN_TIMER or WCHAN_SELECT
-; whose SE_WakeTime deadline has passed (32-bit _kSystemTicks >= SE_WakeTime) READY.  A timer-
-; specialized _wakeup: same scan, plus the deadline compare.  Called from swtch
-; (@sw_save, gated on _nTimerSleepers, so a busy bg task can't starve a sleeper)
-; and the idle loop (@sw_idle, lone-sleeper case).  Runs under SEI (callers mask
-; IRQs across swtch), so _kSystemTicks is stable across the 32-bit compare.
+; whose SE_WakeTime deadline has passed (32-bit _kSystemTicks >= SE_WakeTime)
+; READY.  A timer-specialized _wakeup: same scan, plus the deadline compare.
+;
+; Called from swtch (@sw_ckTimer, so a busy background task cannot starve a
+; sleeper) and from the idle loop (the lone-sleeper case), both gated on
+; _nTimerSleepers.  It walks the table only when the earliest deadline has
+; come: _kTimerNext holds the earliest deadline among the sleepers the last
+; walk saw, and until the clock reaches it the call is one compare.  2.11BSD's
+; softclock looks at the head of its sorted callout list in the same way
+; (sys/kern_clock.c: `(p1 = calltodo.c_next) == 0 || p1->c_time > 0').
+;
+; A task that arms a deadline clears _kTimerNext, which forces the walk at the
+; switch its own sleep makes; by then it is BLOCKED and the walk counts it.
+; A sleeper woken early leaves its deadline in _kTimerNext, which costs one
+; walk at that time and nothing else.  An untimed select carries $FFFFFFFF.
+;
+; Runs under SEI (callers mask IRQs across swtch), so _kSystemTicks is stable
+; across the 32-bit compare.
 ; MX %00.  DBR=kernel-bank.  Clobbers A, X, Y.
 ;=============================================================================
 _Timer_WakeExpired MX   %00
+                LDA     _kSystemTicks           ; now - earliest deadline
+                CMP     _kTimerNext
+                LDA     _kSystemTicks+2
+                SBC     _kTimerNext+2
+                BCS     @tw_walk                ; no borrow: it has come
+                RTS
+@tw_walk        LDA     #$FFFF                  ; earliest deadline still ahead
+                STA     _twMin
+                STA     _twMin+2
                 LDX     #FGX_TASK_TBL_OFF
 @tw_loop        LDA:    TCB_Status,X
                 CMP     #TASK_BLOCKED
@@ -1149,8 +1213,26 @@ _Timer_WakeExpired MX   %00
                 INY                             ; Y -> SE_WakeTime high word
                 LDA     _kSystemTicks+2
                 SBC     [_schedTblPtr],Y        ; now.hi - deadline.hi (borrow chain)
-                BCC     @tw_next                ; borrow -> now < deadline -> not expired
-                ; expired: SE_WaitChan = 0, TCB_Status = READY
+                BCS     @tw_expired             ; no borrow -> now >= deadline
+                ; Still ahead: keep it if it is the earliest so far.
+                LDA     [_schedTblPtr],Y        ; deadline.hi
+                CMP     _twMin+2
+                BCC     @tw_earlier
+                BNE     @tw_next
+                DEY
+                DEY
+                LDA     [_schedTblPtr],Y        ; deadline.lo, high words equal
+                CMP     _twMin
+                BCS     @tw_next
+                STA     _twMin
+                BRA     @tw_next
+@tw_earlier     STA     _twMin+2
+                DEY
+                DEY
+                LDA     [_schedTblPtr],Y
+                STA     _twMin
+                BRA     @tw_next
+@tw_expired     ; SE_WaitChan = 0, TCB_Status = READY
                 LDA     _twSeoff
                 CLC
                 ADC     #SE_WaitChan
@@ -1165,6 +1247,10 @@ _Timer_WakeExpired MX   %00
                 TAX
                 CPX     #FGX_TASK_TBL_OFF+{TASK_MAX_SLOTS*TCB_SIZE}
                 BCC     @tw_loop
+                LDA     _twMin
+                STA     _kTimerNext
+                LDA     _twMin+2
+                STA     _kTimerNext+2
                 RTS
 
 ;=============================================================================
@@ -1200,11 +1286,15 @@ _Sys_Yield      ENT
 ; _Sys_Nanosleep (SYS_NANOSLEEP = 83) - block the caller for A ticks (60 Hz).
 ;
 ; Idle-blocks via _sleep(WCHAN_TIMER); _Timer_WakeExpired wakes us once
-; _kSystemTicks reaches our deadline.  A signal (e.g. ^C -> SIGINT) can wake us
-; early -> EINTR.  MX %00.
+; _kSystemTicks reaches our deadline.  A signal that will act on the task
+; (e.g. ^C -> SIGINT) ends the wait early -> EINTR.  A signal that will not --
+; ignored, blocked, or one whose default is to do nothing -- also makes the
+; task runnable (_Kill_Apply), and the wait is then resumed for what is left
+; of it, as 2.11BSD's select1 goes round again when its tsleep reports no
+; error (sys/sys_generic.c: `if (error == 0) goto retry;').  MX %00.
 ;   In:  A = duration in ticks (16-bit).  A=0 returns immediately.
-;   Out: C=1 + A=0 when the deadline passes; C=0 + A=EINTR if a signal woke us
-;        first (now < deadline on resume).
+;   Out: C=1 + A=0 when the deadline passes; C=0 + A=EINTR if a signal that
+;        acts on the task came first.
 ;
 ; The post-_sleep seoff is RECOMPUTED from _curTask, never read from a static:
 ; another task's nanosleep would clobber a shared scratch across our block (the
@@ -1241,12 +1331,15 @@ _Sys_Nanosleep  ENT
                 LDA     _kSystemTicks+2
                 ADC     #0                      ; + carry from low add
                 STA     [_schedTblPtr],Y
-                INC     _nTimerSleepers         ; arm the per-swtch timer scan
+@ns_wait        INC     _nTimerSleepers         ; arm the per-swtch timer scan
+                STZ     _kTimerNext             ; and make the next one walk
+                STZ     _kTimerNext+2
                 LDA     #WCHAN_TIMER
                 JSR     _sleep                  ; blocks; back here on wake
-                DEC     _nTimerSleepers
-                ; Expired (success) or signal-woken early (EINTR)?  Recompute our
-                ; seoff (a shared scratch may have been clobbered during the block).
+                DEC     _nTimerSleepers         ; (leaves _sleep's carry)
+                PHP                             ; C=1: a signal will act
+                ; Expired (success), or woken early?  Recompute our seoff (a
+                ; shared scratch may have been clobbered during the block).
                 LDA     _curTask
                 AND     #$00FF
                 DEC
@@ -1265,11 +1358,14 @@ _Sys_Nanosleep  ENT
                 INY
                 LDA     _kSystemTicks+2
                 SBC     [_schedTblPtr],Y
-                BCC     @ns_eintr               ; now < deadline -> a signal woke us
+                BCC     @ns_early               ; now < deadline -> a signal woke us
+                PLP
 @ns_now         LDA     #0
                 SEC
                 RTS
-@ns_eintr       LDA     #EINTR
+@ns_early       PLP                             ; _sleep's answer
+                BCC     @ns_wait                ; nothing will act: sleep on
+                LDA     #EINTR
                 CLC
                 RTS
 
@@ -1426,10 +1522,15 @@ _KcDp_Rest      ENT
 @kdr_out        RTS
 _slpChan        DS      2                       ; _sleep wait channel stash
 _wkChan         DS      2                       ; _wakeup target channel
+_slpChanOf      DS      TASK_MAX_SLOTS*2        ; by pid-1: the channel each task
+                                                ; last slept on (_wakeup's scan)
 _twSeoff        DS      2                       ; _Timer_WakeExpired seoff scratch
 _nTimerSleepers DS      2                       ; count of tasks in nanosleep (gates the
                                                 ; per-swtch timer scan; init 0 in
                                                 ; _AllocSchedTbl, ++/-- in _Sys_Nanosleep)
+_kTimerNext     DS      4                       ; earliest deadline the last timer
+                                                ; walk left pending; 0 forces a walk
+_twMin          DS      4                       ; _Timer_WakeExpired: earliest so far
 _klogWakeHead   DS      2                       ; the ring head _Klog_Wake last announced
 _nSelSleepers   DS      2                       ; count of tasks asleep in
                                                 ; select (gates every WCHAN_SELECT

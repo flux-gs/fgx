@@ -38,6 +38,7 @@ _TtyPatchTbl
                 DA      _ktp047+3
                 DA      _ktp051+3
                 DA      _ktp062+3
+                DA      _ktp131+3
                 DA      _ktp114+3
                 DA      _ktp111+3
                 DA      _ktp125+3
@@ -49,6 +50,7 @@ _TtyPatchTbl
                 DA      _ktp106+3
                 DA      _ktp100+3
                 DA      _ktp102+3
+                DA      _ktp130+3
                 DA      _ktp128+3
                 DA      _ktp103+3
                 DA      _ktp110+3
@@ -60,6 +62,7 @@ _TtyPatchTbl
                 DA      _ktp122+3
                 DA      _ktp123+3
                 DA      _ktp107+3
+                DA      _ktp129+3
                 DA      _ktp112+3
                 DA      _ktp113+3
                 DA      _ktp077+3
@@ -80,5 +83,5 @@ _TtyPatchTbl
                 DA      _ktp117+3
                 DA      _ktp124+3
                 DA      _ktp118+3
-_TtyPatchEntries EQU 66
-_TtyPatchBytes   EQU 132
+_TtyPatchEntries EQU 69
+_TtyPatchBytes   EQU 138

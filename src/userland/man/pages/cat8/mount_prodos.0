@@ -28,10 +28,7 @@ DESCRIPTION
 OPTIONS
      -o write  mount the volume writable.  Files can be written,
                extended, truncated, created, removed and renamed,
-               and directories made, removed and renamed.  The
-               writing half of the file system is the module
-               prodosw; without it loaded, a writable mount is
-               refused and made read-only.
+               and directories made, removed and renamed.
 
 NAMES
      A ProDOS name is 1 to 15 characters of A-Z, 0-9 and ".",

@@ -43,7 +43,6 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KERNEL_S = os.path.join(ROOT, "include", "kernel.s")
 MEMMAP_S = os.path.join(ROOT, "include", "memmap.s")
-TASK_S = os.path.join(ROOT, "src", "kernel", "task.s")
 CONFIG_S = os.path.join(ROOT, "include", "config.s")
 
 IO_BASE = 0xC000          # bank-0 I/O space; nothing may be placed at or above
@@ -767,7 +766,7 @@ def main():
     # pinned by the DS 32-{*} pad in include/kernel.s, which ERRs if the fields
     # exceed it, and by SE_SIZE == TCB_SIZE/2 (the seoff is a shift).
     pid = (equ(CONFIG_S, "CFG_STK_KTASKS"), equ(CONFIG_S, "CFG_BLK_STAGE"),
-           equ(TASK_S, "FGX_TASK_TBL_OFF"), 64,
+           equ(KERNEL_S, "FGX_TASK_TBL_OFF"), 64,
            equ(KERNEL_S, "FGX_CODE") & 0xFFFF)
     kdp = equ(CONFIG_S, "CFG_DP_KKERN")
     kirq = (equ(CONFIG_S, "CFG_DP_KERNELC_IRQ"), equ(CONFIG_S, "CFG_STK_KIRQ"))

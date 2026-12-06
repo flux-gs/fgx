@@ -318,9 +318,12 @@ _charpack_L10
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _charpack_L13
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _charpack_L12
+_charpack_L13
                 LDA     #9
                 TAY
                 TSC
@@ -441,7 +444,7 @@ _charpack_L12
                 AND     #$00FF
                 TAX
                 CMP     #2
-                BNE     _charpack_L14
+                BNE     _charpack_L15
                 LDA     #1
                 ASL
                 CLC
@@ -458,7 +461,7 @@ _charpack_L12
                 AND     #$00FF
                 TAX
                 CMP     #3
-                BNE     _charpack_L14
+                BNE     _charpack_L15
                 LDA     #2
                 ASL
                 CLC
@@ -475,8 +478,8 @@ _charpack_L12
                 AND     #$00FF
                 TAX
                 CMP     #5
-                BEQ     _charpack_L13
-_charpack_L14
+                BEQ     _charpack_L14
+_charpack_L15
                 LDA     #10
                 TAY
                 TSC
@@ -487,7 +490,7 @@ _charpack_L14
                 STA     _fcc_fb
                 TYA
                 RTL
-_charpack_L13
+_charpack_L14
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -515,7 +518,7 @@ _charpack_L13
                 SBC     _fcc_fpr1
                 TAX
                 CMP     #2
-                BEQ     _charpack_L15
+                BEQ     _charpack_L16
                 LDA     #11
                 TAY
                 TSC
@@ -526,16 +529,16 @@ _charpack_L13
                 STA     _fcc_fb
                 TYA
                 RTL
-_charpack_L15
+_charpack_L16
                 LDA     #9
                 SEP     #$20
                 MX      %10
                 STA     3,S   ; fccstk d=0 b=3
-                LDA     _charpack_FA16+2
+                LDA     _charpack_FA17+2
                 STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
-                LDA     _charpack_FA16
+                LDA     _charpack_FA17
                 STA     _fcc_fpr0
                 SEP     #$20
                 MX      %10
@@ -552,7 +555,7 @@ _charpack_L15
                 AND     #$00FF
                 TAX
                 CMP     #9
-                BEQ     _charpack_L17
+                BEQ     _charpack_L18
                 LDA     #12
                 TAY
                 TSC
@@ -563,13 +566,13 @@ _charpack_L15
                 STA     _fcc_fb
                 TYA
                 RTL
-_charpack_L17
+_charpack_L18
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_fpr0
                 PHK
-                PEA     _charpack_L18-1
+                PEA     _charpack_L19-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -580,11 +583,11 @@ _charpack_L17
                 DEC
                 PHA
                 RTL
-_charpack_L18
+_charpack_L19
                 STA     9,S   ; fccstk d=0 b=9
                 TAX
                 CMP     #7
-                BEQ     _charpack_L19
+                BEQ     _charpack_L20
                 LDA     #12
                 TAY
                 TSC
@@ -595,7 +598,7 @@ _charpack_L18
                 STA     _fcc_fb
                 TYA
                 RTL
-_charpack_L19
+_charpack_L20
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -621,12 +624,12 @@ _charpack_L19
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDY     #0
-_charpack_L21
+_charpack_L22
                 LDA     [_fcc_fpr0],Y
                 STA     [_fcc_fpr1],Y
                 DEY
                 DEY
-                BPL     _charpack_L21
+                BPL     _charpack_L22
                 FGX2_FARCALL take
                 PLY
                 PHA
@@ -642,7 +645,7 @@ _charpack_L21
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _charpack_L20
+                BEQ     _charpack_L21
                 LDA     #13
                 TAY
                 TSC
@@ -653,7 +656,7 @@ _charpack_L21
                 STA     _fcc_fb
                 TYA
                 RTL
-_charpack_L20
+_charpack_L21
                 LDA     #42
                 TAY
                 TSC

@@ -14,10 +14,9 @@
  *   netbsd-0-9's mount_isofs forces MNT_RDONLY silently
  *   (sbin/mount_isofs/mount_isofs.c: opts = MNT_RDONLY) and SunOS 4.1.3's
  *   mount_hsfs refuses outright ("must be mounted readonly").  The ProDOS
- *   modules are not loaded at boot: a mount the kernel answers ENODEV (no
- *   such type configured, vfs_syscalls.c) loads prodos -- and prodosw for
- *   `-o write' -- with modload(8) and is retried, and a writable mount
- *   answered EROFS loads prodosw before its retry.  No counterpart in
+ *   module is not loaded at boot: a mount the kernel answers ENODEV (no
+ *   such type configured, vfs_syscalls.c) loads prodos with modload(8) and
+ *   is retried.  No counterpart in
  *   2.11BSD, 4.3BSD-Reno or netbsd-0-9, none of which loads a filesystem
  *   at mount time.
  *   Copyright (c) 1993, 1994 The Regents of the University of California.
@@ -121,16 +120,7 @@ main(argc, argv)
 	 * the kernel refuses with EROFS is retried read-only, and the caller is
 	 * told. */
 	rv = mount(MOUNT_PRODOS, argv[1], mntflags, argv[0]);
-	if (rv < 0 && errno == ENODEV && pd_modload("prodos", 0) == 0) {
-		if ((mntflags & MNT_RDONLY) == 0)
-			(void)pd_modload("prodosw", 0);
-		rv = mount(MOUNT_PRODOS, argv[1], mntflags, argv[0]);
-	}
-	/* EROFS ON A WRITABLE MOUNT MAY ONLY MEAN THE WRITE HALF IS NOT IN.
-	 * modload(8) refuses a module already loaded, so it is asked quietly
-	 * and a refusal leaves the retry to answer for the volume itself. */
-	if (rv < 0 && errno == EROFS && (mntflags & MNT_RDONLY) == 0 &&
-	    pd_modload("prodosw", 1) == 0)
+	if (rv < 0 && errno == ENODEV && pd_modload("prodos") == 0)
 		rv = mount(MOUNT_PRODOS, argv[1], mntflags, argv[0]);
 	if (rv < 0 && errno == EROFS && (mntflags & MNT_RDONLY) == 0) {
 		rv = mount(MOUNT_PRODOS, argv[1], mntflags | MNT_RDONLY, argv[0]);
@@ -161,25 +151,19 @@ main(argc, argv)
 	exit(0);
 }
 
-/* Load module `name' with /sbin/modload; 0 when it came up.  `quiet' sends
- * modload's own messages to /dev/null. */
+/* Load module `name' with /sbin/modload; 0 when it came up. */
 static int
-pd_modload(name, quiet)
+pd_modload(name)
 	char *name;
-	int quiet;
 {
 	char *av[3];
-	int pid, st, fd;
+	int pid, st;
 
 	av[0] = "modload";
 	av[1] = name;
 	av[2] = (char *)0;
 	pid = fork();
 	if (pid == 0) {
-		if (quiet && (fd = open("/dev/null", O_WRONLY)) >= 0) {
-			(void)dup2(fd, 1);
-			(void)dup2(fd, 2);
-		}
 		execv("/sbin/modload", av);
 		_exit(127);
 	}

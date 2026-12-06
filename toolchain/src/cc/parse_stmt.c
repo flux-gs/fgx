@@ -5217,9 +5217,10 @@ void
 build_lvalue_suffixes(int head, LocalType cur, int cur_sid)
 {
     int first = -1, last = -1;
-    /* Unsignedness of the CURRENT leaf, carried across steps: a member step
-     * sets it from the field, an index step INHERITS it (the element of an
-     * `unsigned int[]` is unsigned).  See the head assignment below. */
+    /* Unsignedness of the CURRENT leaf, carried across steps: the base seeds
+     * it, a member step sets it from the field, and an index step INHERITS
+     * it (the element of an `unsigned int[]` is unsigned).  See the head
+     * assignment below. */
     int unsig = 0;
     /* The signature of a function-pointer leaf, which is what makes the
      * chain's value callable: `pack.who->func(args)'. */
@@ -5235,6 +5236,14 @@ build_lvalue_suffixes(int head, LocalType cur, int cur_sid)
      * row and leaves an ARRAY -- which no assignment operator may target. */
     Local  *blc = g_ast[head].sym_lc;
     Global *bgv = g_ast[head].sym_gv;
+    /* THE BASE SEEDS THE LEAF'S SIGNEDNESS, so a chain of index steps alone,
+     * or none, has its object's: a named base gives its symbol's flag, which
+     * for an array or a pointer marks the element (the A-1 convention), and a
+     * computed base its expression's. */
+    if (g_ast[head].c < 0 && (blc || bgv))
+        unsig = blc ? blc->is_unsigned : bgv->is_unsigned;
+    else if (g_ast[head].c >= 0)
+        unsig = g_ast[g_ast[head].c].is_unsigned;
     int nd = (g_ast[head].c < 0 && (blc || bgv))
            ? (blc ? blc->n_dims : bgv->n_dims) : 0;
     const int *dv = blc ? blc->dims : (bgv ? bgv->dims : NULL);

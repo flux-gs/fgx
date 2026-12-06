@@ -320,8 +320,8 @@ _arrmemberdecay_L6
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_b_lo
                 LDA     _fcc_ptr
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_ptr
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_hi
@@ -330,9 +330,12 @@ _arrmemberdecay_L6
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _arrmemberdecay_L9
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _arrmemberdecay_L8
+_arrmemberdecay_L9
                 LDA     #1
                 TAY
                 TSC
@@ -355,8 +358,8 @@ _arrmemberdecay_L8
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_b_lo
                 LDA     _fcc_ptr
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_ptr
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_hi
@@ -365,9 +368,12 @@ _arrmemberdecay_L8
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrmemberdecay_L9
+                CMP     _fcc_long_b_lo
+                BNE     _arrmemberdecay_L11
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrmemberdecay_L10
+_arrmemberdecay_L11
                 LDA     #2
                 TAY
                 TSC
@@ -375,7 +381,7 @@ _arrmemberdecay_L8
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRL     main_bandx
-_arrmemberdecay_L9
+_arrmemberdecay_L10
                 LDA     _fcc_img19
                 STA     _fcc_ptr+2
                 LDA     _fcc_img18
@@ -415,9 +421,12 @@ _arrmemberdecay_L9
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrmemberdecay_L10
+                CMP     _fcc_long_b_lo
+                BNE     _arrmemberdecay_L13
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrmemberdecay_L12
+_arrmemberdecay_L13
                 LDA     #3
                 TAY
                 TSC
@@ -425,7 +434,7 @@ _arrmemberdecay_L9
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRL     main_bandx
-_arrmemberdecay_L10
+_arrmemberdecay_L12
                 LDA     _fcc_img19
                 STA     _fcc_ptr+2
                 LDA     _fcc_img18
@@ -463,8 +472,8 @@ _arrmemberdecay_L10
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
@@ -476,9 +485,12 @@ _arrmemberdecay_L10
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrmemberdecay_L11
+                CMP     _fcc_long_b_lo
+                BNE     _arrmemberdecay_L15
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrmemberdecay_L14
+_arrmemberdecay_L15
                 LDA     #4
                 TAY
                 TSC
@@ -486,7 +498,7 @@ _arrmemberdecay_L10
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRL     main_bandx
-_arrmemberdecay_L11
+_arrmemberdecay_L14
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -507,9 +519,12 @@ _arrmemberdecay_L11
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrmemberdecay_L12
+                CMP     _fcc_long_b_lo
+                BNE     _arrmemberdecay_L17
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrmemberdecay_L16
+_arrmemberdecay_L17
                 LDA     #5
                 TAY
                 TSC
@@ -517,7 +532,7 @@ _arrmemberdecay_L11
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRL     main_bandx
-_arrmemberdecay_L12
+_arrmemberdecay_L16
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -538,9 +553,12 @@ _arrmemberdecay_L12
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _arrmemberdecay_L13
+                CMP     _fcc_long_b_lo
+                BNE     _arrmemberdecay_L19
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _arrmemberdecay_L18
+_arrmemberdecay_L19
                 LDA     #6
                 TAY
                 TSC
@@ -548,7 +566,7 @@ _arrmemberdecay_L12
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRL     main_bandx
-_arrmemberdecay_L13
+_arrmemberdecay_L18
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -581,21 +599,15 @@ _arrmemberdecay_L13
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _arrmemberdecay_L15
+                BNE     _arrmemberdecay_L21
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _arrmemberdecay_L15
-                LDA     #0
-                BRA     _arrmemberdecay_L16
-_arrmemberdecay_L15
-                LDA     #1
-_arrmemberdecay_L16
-                CMP     #0
-                BEQ     _arrmemberdecay_L14
+                BEQ     _arrmemberdecay_L20
+_arrmemberdecay_L21
                 LDA     #7
                 TAY
                 TSC
@@ -603,7 +615,7 @@ _arrmemberdecay_L16
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRL     main_bandx
-_arrmemberdecay_L14
+_arrmemberdecay_L20
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -627,7 +639,7 @@ _arrmemberdecay_L14
                 LDA     [_fcc_ptr]
                 TAX
                 CMP     #10
-                BNE     _arrmemberdecay_L18
+                BNE     _arrmemberdecay_L23
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_ptr+2
                 LDA     9,S   ; fccstk d=0 b=9
@@ -641,8 +653,8 @@ _arrmemberdecay_L14
                 LDA     [_fcc_ptr]
                 TAX
                 CMP     #40
-                BEQ     _arrmemberdecay_L17
-_arrmemberdecay_L18
+                BEQ     _arrmemberdecay_L22
+_arrmemberdecay_L23
                 LDA     #8
                 TAY
                 TSC
@@ -650,7 +662,7 @@ _arrmemberdecay_L18
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRL     main_bandx
-_arrmemberdecay_L17
+_arrmemberdecay_L22
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -674,7 +686,7 @@ _arrmemberdecay_L17
                 AND     #$00FF
                 TAX
                 CMP     #1
-                BNE     _arrmemberdecay_L20
+                BNE     _arrmemberdecay_L25
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_ptr+2
                 LDA     13,S   ; fccstk d=0 b=13
@@ -688,8 +700,8 @@ _arrmemberdecay_L17
                 AND     #$00FF
                 TAX
                 CMP     #4
-                BEQ     _arrmemberdecay_L19
-_arrmemberdecay_L20
+                BEQ     _arrmemberdecay_L24
+_arrmemberdecay_L25
                 LDA     #9
                 TAY
                 TSC
@@ -697,7 +709,7 @@ _arrmemberdecay_L20
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRA     main_bandx
-_arrmemberdecay_L19
+_arrmemberdecay_L24
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -712,7 +724,7 @@ _arrmemberdecay_L19
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #30
-                BEQ     _arrmemberdecay_L21
+                BEQ     _arrmemberdecay_L26
                 LDA     #10
                 TAY
                 TSC
@@ -720,7 +732,7 @@ _arrmemberdecay_L19
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRA     main_bandx
-_arrmemberdecay_L21
+_arrmemberdecay_L26
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -735,7 +747,7 @@ _arrmemberdecay_L21
                 AND     #$00FF
                 TAX
                 CMP     #3
-                BEQ     _arrmemberdecay_L22
+                BEQ     _arrmemberdecay_L27
                 LDA     #11
                 TAY
                 TSC
@@ -743,11 +755,11 @@ _arrmemberdecay_L21
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRA     main_bandx
-_arrmemberdecay_L22
+_arrmemberdecay_L27
                 LDA     o+0
                 TAX
                 CMP     #23130
-                BEQ     _arrmemberdecay_L23
+                BEQ     _arrmemberdecay_L28
                 LDA     #12
                 TAY
                 TSC
@@ -755,7 +767,7 @@ _arrmemberdecay_L22
                 ADC     #main_FRAMESIZE-10
                 TCS
                 BRA     main_bandx
-_arrmemberdecay_L23
+_arrmemberdecay_L28
                 LDA     #42
                 TAY
                 TSC

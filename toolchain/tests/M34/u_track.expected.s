@@ -173,9 +173,11 @@ _u_track_L3
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _u_track_L4
+                CMP     _fcc_long_b_lo
+                BNE     _u_track_L4
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _u_track_L4
                 LDA     9,S   ; fccstk d=0 b=9
                 CLC
                 ADC     #16

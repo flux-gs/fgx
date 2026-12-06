@@ -894,10 +894,16 @@ _ktp057         JSL     KTTY_KC_TTYINPUT        ; slot 38
                 REP     #$20
                 MX      %00
 
-                ; vi-port slice 3: decrement every task's alarm tick
-                ; counter; set SIGALRM pending on any that reach zero.
-                ; O(16) per VBL — cheap.
+                ; Count the tick against the running alarms, and take the
+                ; count off every counter when the earliest of them is due.
+                LDA     _kAlarmArmed
+                BEQ     @hb_noAlarm
+                INC     _kAlarmLag
+                LDA     _kAlarmLag
+                CMP     _kAlarmDue
+                BCC     @hb_noAlarm
                 JSR     _Sys_AlarmTickAll
+@hb_noAlarm
 
                 PLB                             ; restore caller DBR
                 PLP                             ; restore caller flags

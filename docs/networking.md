@@ -1,7 +1,7 @@
 # FGX Networking
 
 > Source of truth: `src/kernel/bsdnet/` (the network stack, 2.11BSD's, in the
-> modules `bsdnetd` and `bsdnet0`-`bsdnet3`), `src/modules/net/{net,net_kso}.s`
+> module `bsdnet`, whose images are `bsdnetd` and `bsdnet0`-`bsdnet3`), `src/modules/net/{net,net_kso}.s`
 > (the socket calls' entry, in net.mod), `src/kernel/{net_dispatch,uthernet,
 > socket}.s` (the kernel's dispatch seam, the W5100 probe and ISR, and the
 > socket fd lookup), `src/modules/bpf/bpf.s`, `include/{socket,loader,errno}.s`,
@@ -14,8 +14,7 @@ FGX talks to the network through an **Uthernet II** card (a WIZnet **W5100**
 Ethernet controller).  The chip carries frames and nothing else: its socket 0
 runs in **MACRAW** mode with all 8 KB of its buffer memory each way, and
 **2.11BSD's TCP/IP runs in the kernel** above it -- ARP, IP, ICMP, UDP, TCP, raw
-sockets, routing and AF_UNIX, in the network modules (`bsdnetd`,
-`bsdnet0`-`bsdnet3`), which `/etc/rc` loads at boot.  Sockets are Unix fds with
+sockets, routing and AF_UNIX, in the module `bsdnet`, which `/etc/rc` loads at boot.  Sockets are Unix fds with
 2.11BSD's semantics, and their number is limited by memory, not by the chip.
 What's shipped:
 
@@ -239,7 +238,7 @@ ICMP/UDP/TCP, and prints a tcpdump-style line per frame.
 | `netdump` | tcpdump-like observer over `/dev/bpf0` | open/read on the bpf chardev |
 | `echod` | TCP **echo server** (re-listens per connection) | socket/bind/listen/accept |
 | `telnet` | 2.11BSD telnet(1) client | connect, select |
-| `telnetd` | 2.11BSD telnetd(8): relays a TCP connection to a login on a pty; started by `inetd` (`/etc/inetd.conf`) | accept via inetd, pty |
+| `telnetd` | 2.11BSD telnetd(8): relays a TCP connection to a login on a pty, of which there are four, so four sessions at once; started by `inetd` (`/etc/inetd.conf`) | accept via inetd, pty |
 | `inetd` | 2.11BSD inetd(8); honours `stream tcp nowait` lines | listen/accept |
 | `ntpd`, `ntpdc`, `ntp` | 2.11BSD's UMD NTP 3.4 daemon, its query tool, and the one-shot client | UDP port 123 |
 | `host` | look up names and addresses through the libc resolver | gethostbyname/gethostbyaddr |

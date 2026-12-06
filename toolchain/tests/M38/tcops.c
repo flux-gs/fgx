@@ -12,12 +12,14 @@ extern char *tgetstr();
 
 int main(void)
 {
-    char *cm;
+    char *cm, *ap;
+    char area[64];
     int r = 0;
 
     if (tgetent((char *)0, "vt100") == 1)  r += 14;
     if (tgetnum("co") == 80)               r += 14;
-    cm = tgetstr("cm", (char **)0);
+    ap = area;                  /* tgetstr copies the string here */
+    cm = tgetstr("cm", &ap);
     if (cm != 0 && *cm == 27)              r += 7;
     if (tgetflag("zz") == 0)               r += 7;
     return r;

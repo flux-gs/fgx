@@ -70,6 +70,7 @@
 ; The caller pops; this returns with RTL and clobbers A, X and Y.
 ;------------------------------------------------------------------------------
                 MX      %00
+bcopy           ENT                     ; the upstream name, same routine
 uio_copy        ENT
                 MX      %00
                 LDA     12,S                    ; n

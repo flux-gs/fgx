@@ -553,6 +553,8 @@ _kfp903         JSL     KFAR_VFS_FILEINIT       ; slot 31; bank byte patched
                 JSR     _KernIrq_Install        ; patch $E10010 with our IRQ
                                                 ; trampoline (passthrough in
                                                 ; phase 1; SCC dispatch later)
+_kfp990         JSL     KFAR_TRAP_INIT          ; slot 86: a BRK, a COP and an
+                                                ;   unclaimed interrupt come to us
                 ; THE DOC IS QUIETED BEFORE THE CLI.  Its registers are whatever
                 ; the ROM and the boot left, and an oscillator with its interrupt
                 ; enabled interrupts through $E1002C, whose firmware default is
@@ -1229,6 +1231,8 @@ _Kern_Doboot    MX      %00
                 JSR     Kern_LogStr
                 REP     #$30
                 MX      %00
+_kfp978         JSL     KFAR_DEV_RESET          ; slot 87: no device is left
+                                                ;   interrupting into the ROM
                 LDA     #$0000
                 TCD                             ; D = $0000
                 SEP     #$30
@@ -1740,6 +1744,8 @@ _AllocSchedTbl
                 BCC     @asc_zL
                 REP     #$20
                 STZ     _nTimerSleepers         ; no nanosleep timers pending yet
+                STZ     _kTimerNext             ; the first timer check walks
+                STZ     _kTimerNext+2
                 PLP
                 RTS
 

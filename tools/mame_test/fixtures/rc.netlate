@@ -75,7 +75,7 @@ cat /etc/motd >/dev/console 2>&1
 # hand once DHCP has given the chip an address and a gateway.
 UFSPROBE=
 [ -f /lib/modules/ufsprobe ] && UFSPROBE=ufsprobe
-/sbin/modload net ramdisk pty klog fpsim $UFSPROBE >/dev/console 2>&1
+/sbin/modload ramdisk pty klog fpsim $UFSPROBE >/dev/console 2>&1
 
 # the Control Panel's RAM disk, when there is one
 /sbin/mount_prodos -o write /dev/ram0 /ram5 >/dev/null 2>&1 &&

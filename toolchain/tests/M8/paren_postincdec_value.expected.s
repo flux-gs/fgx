@@ -219,8 +219,10 @@ _paren_postincdec_value_L12
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _paren_postincdec_value_L15
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BNE     _paren_postincdec_value_L15
                 LDA     _fcc_img11
                 STA     _fcc_long_hi
@@ -229,9 +231,12 @@ _paren_postincdec_value_L12
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _paren_postincdec_value_L16
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _paren_postincdec_value_L14
+_paren_postincdec_value_L16
 _paren_postincdec_value_L15
                 LDA     #7
                 TAY
@@ -285,9 +290,11 @@ _paren_postincdec_value_L14
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BNE     _paren_postincdec_value_L17
+                CMP     _fcc_long_b_lo
+                BNE     _paren_postincdec_value_L18
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _paren_postincdec_value_L18
                 LDA     gl+2
                 STA     _fcc_long_hi
                 LDA     gl
@@ -295,10 +302,13 @@ _paren_postincdec_value_L14
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _paren_postincdec_value_L16
-_paren_postincdec_value_L17
+                CMP     _fcc_long_b_lo
+                BNE     _paren_postincdec_value_L19
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _paren_postincdec_value_L17
+_paren_postincdec_value_L19
+_paren_postincdec_value_L18
                 LDA     #8
                 TAY
                 TSC
@@ -309,7 +319,7 @@ _paren_postincdec_value_L17
                 STA     _fcc_fb
                 TYA
                 RTL
-_paren_postincdec_value_L16
+_paren_postincdec_value_L17
                 LDA     #buf
                 PHA
                 LDA     #0
@@ -423,11 +433,7 @@ _paren_postincdec_value_L16
                 STA     _fcc_img0
                 TAX
                 CMP     #10
-                BNE     _paren_postincdec_value_L19
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
+                BNE     _paren_postincdec_value_L21
                 LDA     #1
                 CLC
                 ADC     #buf
@@ -439,24 +445,18 @@ _paren_postincdec_value_L16
                 STA     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
+                LDA     _fcc_img2
                 CMP     _fcc_fpr1
-                BNE     _paren_postincdec_value_L20
+                BNE     _paren_postincdec_value_L22
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img3
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _paren_postincdec_value_L20
-                LDA     #0
-                BRA     _paren_postincdec_value_L21
-_paren_postincdec_value_L20
-                LDA     #1
+                BEQ     _paren_postincdec_value_L20
+_paren_postincdec_value_L22
 _paren_postincdec_value_L21
-                CMP     #0
-                BEQ     _paren_postincdec_value_L18
-_paren_postincdec_value_L19
                 LDA     #9
                 TAY
                 TSC
@@ -467,7 +467,7 @@ _paren_postincdec_value_L19
                 STA     _fcc_fb
                 TYA
                 RTL
-_paren_postincdec_value_L18
+_paren_postincdec_value_L20
                 LDA     _fcc_img3
                 STA     _fcc_ptr+2
                 LDA     _fcc_img2
@@ -486,11 +486,8 @@ _paren_postincdec_value_L18
                 STA     _fcc_img0
                 TAX
                 CMP     #20
-                BNE     _paren_postincdec_value_L23
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
+                BNE     _paren_postincdec_value_L24
                 LDA     _fcc_img2
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -502,24 +499,18 @@ _paren_postincdec_value_L18
                 LDA     #buf
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img2
                 CMP     _fcc_fpr1
-                BNE     _paren_postincdec_value_L24
+                BNE     _paren_postincdec_value_L25
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img3
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _paren_postincdec_value_L24
-                LDA     #0
-                BRA     _paren_postincdec_value_L25
-_paren_postincdec_value_L24
-                LDA     #1
+                BEQ     _paren_postincdec_value_L23
 _paren_postincdec_value_L25
-                CMP     #0
-                BEQ     _paren_postincdec_value_L22
-_paren_postincdec_value_L23
+_paren_postincdec_value_L24
                 LDA     #10
                 TAY
                 TSC
@@ -530,7 +521,7 @@ _paren_postincdec_value_L23
                 STA     _fcc_fb
                 TYA
                 RTL
-_paren_postincdec_value_L22
+_paren_postincdec_value_L23
                 LDA     _fcc_img3
                 STA     _fcc_ptr+2
                 LDA     _fcc_img2
@@ -550,10 +541,6 @@ _paren_postincdec_value_L22
                 TAX
                 CMP     #10
                 BNE     _paren_postincdec_value_L27
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
                 LDA     #1
                 CLC
                 ADC     #buf
@@ -565,23 +552,17 @@ _paren_postincdec_value_L22
                 STA     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
+                LDA     _fcc_img2
                 CMP     _fcc_fpr1
                 BNE     _paren_postincdec_value_L28
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img3
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _paren_postincdec_value_L28
-                LDA     #0
-                BRA     _paren_postincdec_value_L29
-_paren_postincdec_value_L28
-                LDA     #1
-_paren_postincdec_value_L29
-                CMP     #0
                 BEQ     _paren_postincdec_value_L26
+_paren_postincdec_value_L28
 _paren_postincdec_value_L27
                 LDA     #11
                 TAY
@@ -646,20 +627,20 @@ _paren_postincdec_value_L26
                 STA     _fcc_img0
                 TAX
                 CMP     #255
-                BNE     _paren_postincdec_value_L31
+                BNE     _paren_postincdec_value_L30
                 LDA     #1
                 TAX
                 LDA:    buf,X
                 AND     #$00FF
-                BNE     _paren_postincdec_value_L31
+                BNE     _paren_postincdec_value_L30
                 LDA     #2
                 TAX
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #30
-                BEQ     _paren_postincdec_value_L30
-_paren_postincdec_value_L31
+                BEQ     _paren_postincdec_value_L29
+_paren_postincdec_value_L30
                 LDA     #12
                 TAY
                 TSC
@@ -670,7 +651,7 @@ _paren_postincdec_value_L31
                 STA     _fcc_fb
                 TYA
                 RTL
-_paren_postincdec_value_L30
+_paren_postincdec_value_L29
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -716,22 +697,22 @@ _paren_postincdec_value_L30
                 MX      %00
                 LDA     _fcc_tmp_b
                 STA     _fcc_img0
-                BNE     _paren_postincdec_value_L33
+                BNE     _paren_postincdec_value_L32
                 LDA     #1
                 TAX
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #255
-                BNE     _paren_postincdec_value_L33
+                BNE     _paren_postincdec_value_L32
                 LDA     #2
                 TAX
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #30
-                BEQ     _paren_postincdec_value_L32
-_paren_postincdec_value_L33
+                BEQ     _paren_postincdec_value_L31
+_paren_postincdec_value_L32
                 LDA     #13
                 TAY
                 TSC
@@ -742,7 +723,7 @@ _paren_postincdec_value_L33
                 STA     _fcc_fb
                 TYA
                 RTL
-_paren_postincdec_value_L32
+_paren_postincdec_value_L31
                 SEP     #$20
                 MX      %10
                 REP     #$20
@@ -825,7 +806,7 @@ _paren_postincdec_value_L32
                 STA     _fcc_img0
                 TAX
                 CMP     #100
-                BNE     _paren_postincdec_value_L35
+                BNE     _paren_postincdec_value_L34
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -845,7 +826,7 @@ _paren_postincdec_value_L32
                 LDA     [_fcc_ptr]
                 TAX
                 CMP     #101
-                BNE     _paren_postincdec_value_L35
+                BNE     _paren_postincdec_value_L34
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -865,8 +846,8 @@ _paren_postincdec_value_L32
                 LDA     [_fcc_ptr]
                 TAX
                 CMP     #3
-                BEQ     _paren_postincdec_value_L34
-_paren_postincdec_value_L35
+                BEQ     _paren_postincdec_value_L33
+_paren_postincdec_value_L34
                 LDA     #14
                 TAY
                 TSC
@@ -877,7 +858,7 @@ _paren_postincdec_value_L35
                 STA     _fcc_fb
                 TYA
                 RTL
-_paren_postincdec_value_L34
+_paren_postincdec_value_L33
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$FFFF
@@ -942,9 +923,11 @@ _paren_postincdec_value_L34
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BNE     _paren_postincdec_value_L37
+                CMP     _fcc_long_b_lo
+                BNE     _paren_postincdec_value_L36
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _paren_postincdec_value_L36
                 LDA     21,S   ; fccstk d=0 b=21
                 STA     _fcc_long_hi
                 LDA     19,S   ; fccstk d=0 b=19
@@ -952,10 +935,13 @@ _paren_postincdec_value_L34
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _paren_postincdec_value_L36
+                CMP     _fcc_long_b_lo
+                BNE     _paren_postincdec_value_L37
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _paren_postincdec_value_L35
 _paren_postincdec_value_L37
+_paren_postincdec_value_L36
                 LDA     #15
                 TAY
                 TSC
@@ -966,7 +952,7 @@ _paren_postincdec_value_L37
                 STA     _fcc_fb
                 TYA
                 RTL
-_paren_postincdec_value_L36
+_paren_postincdec_value_L35
                 LDA     #9
                 STA     39,S   ; fccstk d=0 b=39
                 SEP     #$20
@@ -1094,10 +1080,6 @@ _paren_postincdec_value_L40
                 STA     _fcc_img3
                 LDA     _fcc_fpr0
                 STA     _fcc_img2
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1109,22 +1091,15 @@ _paren_postincdec_value_L40
                 LDA     #buf
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img2
                 CMP     _fcc_fpr1
-                BNE     _paren_postincdec_value_L44
+                BNE     _paren_postincdec_value_L43
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img3
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _paren_postincdec_value_L44
-                LDA     #0
-                BRA     _paren_postincdec_value_L45
-_paren_postincdec_value_L44
-                LDA     #1
-_paren_postincdec_value_L45
-                CMP     #0
                 BNE     _paren_postincdec_value_L43
                 LDA     43,S   ; fccstk d=0 b=43
                 STA     _fcc_fpr0+2
@@ -1143,21 +1118,15 @@ _paren_postincdec_value_L45
                 MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _paren_postincdec_value_L46
+                BNE     _paren_postincdec_value_L44
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _paren_postincdec_value_L46
-                LDA     #0
-                BRA     _paren_postincdec_value_L47
-_paren_postincdec_value_L46
-                LDA     #1
-_paren_postincdec_value_L47
-                CMP     #0
                 BEQ     _paren_postincdec_value_L42
+_paren_postincdec_value_L44
 _paren_postincdec_value_L43
                 LDA     #18
                 TAY
@@ -1222,7 +1191,7 @@ _paren_postincdec_value_L42
                 STA     _fcc_img0
                 TAX
                 CMP     #1
-                BNE     _paren_postincdec_value_L49
+                BNE     _paren_postincdec_value_L46
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -1242,8 +1211,8 @@ _paren_postincdec_value_L42
                 LDA     [_fcc_ptr]
                 TAX
                 CMP     #2
-                BEQ     _paren_postincdec_value_L48
-_paren_postincdec_value_L49
+                BEQ     _paren_postincdec_value_L45
+_paren_postincdec_value_L46
                 LDA     #19
                 TAY
                 TSC
@@ -1254,7 +1223,7 @@ _paren_postincdec_value_L49
                 STA     _fcc_fb
                 TYA
                 RTL
-_paren_postincdec_value_L48
+_paren_postincdec_value_L45
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -1279,7 +1248,7 @@ _paren_postincdec_value_L48
                 STA     _fcc_img0
                 TAX
                 CMP     #4
-                BNE     _paren_postincdec_value_L51
+                BNE     _paren_postincdec_value_L48
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -1299,8 +1268,8 @@ _paren_postincdec_value_L48
                 LDA     [_fcc_ptr]
                 TAX
                 CMP     #3
-                BEQ     _paren_postincdec_value_L50
-_paren_postincdec_value_L51
+                BEQ     _paren_postincdec_value_L47
+_paren_postincdec_value_L48
                 LDA     #20
                 TAY
                 TSC
@@ -1311,19 +1280,19 @@ _paren_postincdec_value_L51
                 STA     _fcc_fb
                 TYA
                 RTL
-_paren_postincdec_value_L50
+_paren_postincdec_value_L47
                 LDA     #3
                 INC
                 STA     _fcc_img1
                 STA     _fcc_img0
                 TAX
                 CMP     #4
-                BNE     _paren_postincdec_value_L53
+                BNE     _paren_postincdec_value_L50
                 LDA     _fcc_img1
                 TAX
                 CMP     #4
-                BEQ     _paren_postincdec_value_L52
-_paren_postincdec_value_L53
+                BEQ     _paren_postincdec_value_L49
+_paren_postincdec_value_L50
                 LDA     #21
                 TAY
                 TSC
@@ -1334,7 +1303,7 @@ _paren_postincdec_value_L53
                 STA     _fcc_fb
                 TYA
                 RTL
-_paren_postincdec_value_L52
+_paren_postincdec_value_L49
                 LDA     #42
                 TAY
                 TSC

@@ -178,9 +178,12 @@ _ldiv_sweep_L7
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _ldiv_sweep_L9
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _ldiv_sweep_L8
+_ldiv_sweep_L9
                 INC     _fcc_img2
 _ldiv_sweep_L8
                 LDA     _fcc_img14
@@ -202,11 +205,12 @@ _ldiv_sweep_L8
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_geu
-                CMP     #0
-                BEQ     _ldiv_sweep_L9
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BCC     _ldiv_sweep_L10
                 INC     _fcc_img2
-_ldiv_sweep_L9
+_ldiv_sweep_L10
 _ldiv_sweep_L5
                 INC     _fcc_img1
                 BRL     _ldiv_sweep_L4
@@ -217,7 +221,7 @@ _ldiv_sweep_L1
 _ldiv_sweep_L2
                 LDA     #0
                 STA     _fcc_img0
-_ldiv_sweep_L10
+_ldiv_sweep_L11
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -225,14 +229,14 @@ _ldiv_sweep_L10
                 TAX
                 SEC
                 SBC     #11
-                BVC     _ldiv_sweep_L13
+                BVC     _ldiv_sweep_L14
                 EOR     #$8000
-_ldiv_sweep_L13
+_ldiv_sweep_L14
                 BMI     *+5
-                BRL     _ldiv_sweep_L12
+                BRL     _ldiv_sweep_L13
                 LDA     #0
                 STA     _fcc_img1
-_ldiv_sweep_L14
+_ldiv_sweep_L15
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -240,11 +244,11 @@ _ldiv_sweep_L14
                 TAX
                 SEC
                 SBC     #9
-                BVC     _ldiv_sweep_L17
+                BVC     _ldiv_sweep_L18
                 EOR     #$8000
-_ldiv_sweep_L17
+_ldiv_sweep_L18
                 BMI     *+5
-                BRL     _ldiv_sweep_L16
+                BRL     _ldiv_sweep_L17
                 LDA     _fcc_img0
                 ASL
                 ASL
@@ -372,11 +376,14 @@ _ldiv_sweep_L17
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _ldiv_sweep_L18
+                CMP     _fcc_long_b_lo
+                BNE     _ldiv_sweep_L20
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _ldiv_sweep_L19
+_ldiv_sweep_L20
                 INC     _fcc_img2
-_ldiv_sweep_L18
+_ldiv_sweep_L19
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
@@ -384,9 +391,12 @@ _ldiv_sweep_L18
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _ldiv_sweep_L19
+                CMP     _fcc_long_b_lo
+                BNE     _ldiv_sweep_L22
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _ldiv_sweep_L21
+_ldiv_sweep_L22
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
@@ -407,9 +417,9 @@ _ldiv_sweep_L18
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _ldiv_sweep_L19
+                BEQ     _ldiv_sweep_L21
                 INC     _fcc_img2
-_ldiv_sweep_L19
+_ldiv_sweep_L21
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
@@ -417,19 +427,23 @@ _ldiv_sweep_L19
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_lts
-                CMP     #0
-                BEQ     _ldiv_sweep_L21
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _ldiv_sweep_L26
+                EOR     #$8000
+_ldiv_sweep_L26
+                BPL     _ldiv_sweep_L24
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
                 JSR     _fcc_long_neg
-                BRA     _ldiv_sweep_L22
-_ldiv_sweep_L21
+                BRA     _ldiv_sweep_L25
+_ldiv_sweep_L24
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-_ldiv_sweep_L22
+_ldiv_sweep_L25
                 TAY
                 LDA     _fcc_long_hi
                 PHA
@@ -442,19 +456,23 @@ _ldiv_sweep_L22
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_lts
-                CMP     #0
-                BEQ     _ldiv_sweep_L23
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _ldiv_sweep_L29
+                EOR     #$8000
+_ldiv_sweep_L29
+                BPL     _ldiv_sweep_L27
                 LDA     _fcc_img6
                 STA     _fcc_long_hi
                 LDA     _fcc_img5
                 JSR     _fcc_long_neg
-                BRA     _ldiv_sweep_L24
-_ldiv_sweep_L23
+                BRA     _ldiv_sweep_L28
+_ldiv_sweep_L27
                 LDA     _fcc_img6
                 STA     _fcc_long_hi
                 LDA     _fcc_img5
-_ldiv_sweep_L24
+_ldiv_sweep_L28
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
@@ -463,19 +481,23 @@ _ldiv_sweep_L24
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_ges
-                CMP     #0
-                BEQ     _ldiv_sweep_L20
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _ldiv_sweep_L30
+                EOR     #$8000
+_ldiv_sweep_L30
+                BMI     _ldiv_sweep_L23
                 INC     _fcc_img2
-_ldiv_sweep_L20
-_ldiv_sweep_L15
-                INC     _fcc_img1
-                BRL     _ldiv_sweep_L14
+_ldiv_sweep_L23
 _ldiv_sweep_L16
-_ldiv_sweep_L11
-                INC     _fcc_img0
-                BRL     _ldiv_sweep_L10
+                INC     _fcc_img1
+                BRL     _ldiv_sweep_L15
+_ldiv_sweep_L17
 _ldiv_sweep_L12
+                INC     _fcc_img0
+                BRL     _ldiv_sweep_L11
+_ldiv_sweep_L13
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$000A
@@ -508,11 +530,14 @@ _ldiv_sweep_L12
                 STX     _fcc_long_b_lo
                 LDX     #6553
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _ldiv_sweep_L25
+                CMP     _fcc_long_b_lo
+                BNE     _ldiv_sweep_L32
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _ldiv_sweep_L31
+_ldiv_sweep_L32
                 INC     _fcc_img2
-_ldiv_sweep_L25
+_ldiv_sweep_L31
                 LDA     #$FFFF
                 STA     _fcc_long_hi
                 LDA     #$FFFF
@@ -537,11 +562,14 @@ _ldiv_sweep_L25
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _ldiv_sweep_L26
+                CMP     _fcc_long_b_lo
+                BNE     _ldiv_sweep_L34
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _ldiv_sweep_L33
+_ldiv_sweep_L34
                 INC     _fcc_img2
-_ldiv_sweep_L26
+_ldiv_sweep_L33
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$5180
@@ -574,11 +602,14 @@ _ldiv_sweep_L26
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _ldiv_sweep_L27
+                CMP     _fcc_long_b_lo
+                BNE     _ldiv_sweep_L36
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _ldiv_sweep_L35
+_ldiv_sweep_L36
                 INC     _fcc_img2
-_ldiv_sweep_L27
+_ldiv_sweep_L35
                 LDA     #$670E
                 STA     _fcc_long_hi
                 LDA     #$7240
@@ -603,11 +634,14 @@ _ldiv_sweep_L27
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _ldiv_sweep_L28
+                CMP     _fcc_long_b_lo
+                BNE     _ldiv_sweep_L38
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _ldiv_sweep_L37
+_ldiv_sweep_L38
                 INC     _fcc_img2
-_ldiv_sweep_L28
+_ldiv_sweep_L37
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$003C
@@ -641,11 +675,14 @@ _ldiv_sweep_L28
                 STX     _fcc_long_b_lo
                 LDX     #65535
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _ldiv_sweep_L29
+                CMP     _fcc_long_b_lo
+                BNE     _ldiv_sweep_L40
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _ldiv_sweep_L39
+_ldiv_sweep_L40
                 INC     _fcc_img2
-_ldiv_sweep_L29
+_ldiv_sweep_L39
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$517F
@@ -671,18 +708,21 @@ _ldiv_sweep_L29
                 STX     _fcc_long_b_lo
                 LDX     #65535
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _ldiv_sweep_L30
+                CMP     _fcc_long_b_lo
+                BNE     _ldiv_sweep_L42
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _ldiv_sweep_L41
+_ldiv_sweep_L42
                 INC     _fcc_img2
-_ldiv_sweep_L30
+_ldiv_sweep_L41
                 LDA     _fcc_img2
-                BNE     _ldiv_sweep_L31
+                BNE     _ldiv_sweep_L43
                 LDA     #42
-                BRA     _ldiv_sweep_L32
-_ldiv_sweep_L31
+                BRA     _ldiv_sweep_L44
+_ldiv_sweep_L43
                 LDA     _fcc_img2
-_ldiv_sweep_L32
+_ldiv_sweep_L44
                 TAY
                 TSC
                 CLC

@@ -82,16 +82,22 @@ main_stkok        TCS
                 LDY     #2
                 LDA     [_fcc_img0],Y
                 JSR     _fcc_long_add
+                LDA     _fcc_img1
+                STA     _fcc_fpr1+2
+                LDA     _fcc_img0
+                STA     _fcc_fpr1
                 LDY     #8
-                LDA     [_fcc_img0],Y
+                LDA     [_fcc_fpr1],Y
                 STA     _fcc_long_hi
                 LDY     #6
-                LDA     [_fcc_img0],Y
-                LDX     #16954
-                STX     _fcc_long_b_lo
-                LDX     #15
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_sub
+                LDA     [_fcc_fpr1],Y
+                SEC
+                SBC     #16954
+                TAX
+                LDA     _fcc_long_hi
+                SBC     #15
+                STA     _fcc_long_hi
+                TXA
                 LDY     #6
                 STA     [_fcc_img0],Y
                 TAX
@@ -151,11 +157,11 @@ main_stkok        TCS
                 STA     _fcc_long_hi
                 TYA
                 JSR     _fcc_long_add
-                LDX     #12
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_sub
+                SEC
+                SBC     #12
+                BCS     _arrow_compound_expr_L0
+                DEC     _fcc_long_hi
+_arrow_compound_expr_L0
                 TAY
                 TSC
                 CLC

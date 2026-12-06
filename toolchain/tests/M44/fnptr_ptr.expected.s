@@ -1526,17 +1526,9 @@ _fnptr_ptr_L34
                 ADC     #1
                 STA     17,S   ; fccstk d=0 b=17
 _fnptr_ptr_L33
-                SEP     #$20
-                MX      %10
                 LDA     _fnptr_ptr_FA37+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     _fnptr_ptr_FA37
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 STA     7,S   ; fccstk d=0 b=7
-                LDA     _fcc_fpr0
+                LDA     _fnptr_ptr_FA37
                 STA     5,S   ; fccstk d=0 b=5
                 SEP     #$20
                 MX      %10

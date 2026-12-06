@@ -19,33 +19,9 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
                 LDA     gp+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     gp
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _sptrnull_L1
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _sptrnull_L1
-                LDA     #0
-                BRA     _sptrnull_L2
-_sptrnull_L1
-                LDA     #1
-_sptrnull_L2
-                CMP     #0
+                AND     #$00FF
+                ORA     gp
                 BEQ     _sptrnull_L0
                 LDA     #1
                 TAY
@@ -58,34 +34,10 @@ _sptrnull_L2
                 TYA
                 RTL
 _sptrnull_L0
-                SEP     #$20
-                MX      %10
                 LDA     gq+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     gq
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _sptrnull_L4
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _sptrnull_L4
-                LDA     #0
-                BRA     _sptrnull_L5
-_sptrnull_L4
-                LDA     #1
-_sptrnull_L5
-                CMP     #0
-                BEQ     _sptrnull_L3
+                AND     #$00FF
+                ORA     gq
+                BEQ     _sptrnull_L1
                 LDA     #2
                 TAY
                 TSC
@@ -96,35 +48,11 @@ _sptrnull_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_sptrnull_L3
-                SEP     #$20
-                MX      %10
+_sptrnull_L1
                 LDA     ip+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     ip
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _sptrnull_L7
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _sptrnull_L7
-                LDA     #0
-                BRA     _sptrnull_L8
-_sptrnull_L7
-                LDA     #1
-_sptrnull_L8
-                CMP     #0
-                BEQ     _sptrnull_L6
+                AND     #$00FF
+                ORA     ip
+                BEQ     _sptrnull_L2
                 LDA     #3
                 TAY
                 TSC
@@ -135,35 +63,11 @@ _sptrnull_L8
                 STA     _fcc_fb
                 TYA
                 RTL
-_sptrnull_L6
-                SEP     #$20
-                MX      %10
+_sptrnull_L2
                 LDA     cpp+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     cpp
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _sptrnull_L10
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _sptrnull_L10
-                LDA     #0
-                BRA     _sptrnull_L11
-_sptrnull_L10
-                LDA     #1
-_sptrnull_L11
-                CMP     #0
-                BEQ     _sptrnull_L9
+                AND     #$00FF
+                ORA     cpp
+                BEQ     _sptrnull_L3
                 LDA     #4
                 TAY
                 TSC
@@ -174,22 +78,22 @@ _sptrnull_L11
                 STA     _fcc_fb
                 TYA
                 RTL
-_sptrnull_L9
+_sptrnull_L3
                 LDA     #0
                 TAX
                 LDA:    sentinel,X
                 AND     #$00FF
                 TAX
                 CMP     #1
-                BNE     _sptrnull_L13
+                BNE     _sptrnull_L5
                 LDA     #3
                 TAX
                 LDA:    sentinel,X
                 AND     #$00FF
                 TAX
                 CMP     #4
-                BEQ     _sptrnull_L12
-_sptrnull_L13
+                BEQ     _sptrnull_L4
+_sptrnull_L5
                 LDA     #5
                 TAY
                 TSC
@@ -200,7 +104,7 @@ _sptrnull_L13
                 STA     _fcc_fb
                 TYA
                 RTL
-_sptrnull_L12
+_sptrnull_L4
                 LDA     #42
                 TAY
                 TSC

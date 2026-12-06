@@ -51,7 +51,7 @@ SCC_B_DATA      EQU     $E0C03A
 ; In:   IRQs masked.  MX %00.  DBR = boot DBR ($02; this runs early in boot,
 ;       before relocation hands off — see the PHK/PLB to kernel-bank below).
 ;       ROMVersion populated.
-; Out:  4 × _simExit* slots populated with "$5C $lo $mi $hi" JML cells.
+; Out:  3 × _simExit* slots populated with "$5C $lo $mi $hi" JML cells.
 ;       MX %00 preserved.
 ;------------------------------------------------------------------------------
 _SimInitExitTable ENT
@@ -80,19 +80,9 @@ _SimInitExitTable ENT
 
                 ; ---- ROM 03 (default — handles ROM 03 and any future
                 ;      that hasn't been explicitly tested).
-                ; brk     = $FFBD16
                 ; handled = $FFBF58
                 ; sccChn  = $FFBD15
                 ; main    = $FFBCFA
-                LDA     #$5C
-                STA     _simExitBrk
-                LDA     #$16
-                STA     _simExitBrk+1
-                LDA     #$BD
-                STA     _simExitBrk+2
-                LDA     #$FF
-                STA     _simExitBrk+3
-
                 LDA     #$5C
                 STA     _simExitHandled
                 LDA     #$58
@@ -123,19 +113,9 @@ _SimInitExitTable ENT
 
 @sit_rom01
                 ; ---- ROM 01 ----
-                ; brk     = $FFB85F
                 ; handled = $FFBA86
                 ; sccChn  = $FFB85E
                 ; main    = $FFB843
-                LDA     #$5C
-                STA     _simExitBrk
-                LDA     #$5F
-                STA     _simExitBrk+1
-                LDA     #$B8
-                STA     _simExitBrk+2
-                LDA     #$FF
-                STA     _simExitBrk+3
-
                 LDA     #$5C
                 STA     _simExitHandled
                 LDA     #$86
@@ -228,7 +208,9 @@ _KernIrq_Install ENT
 ; stack.  CPU may be in emul or native, MX unknown.  We force native
 ; MX %00, save state to ROM-expected slots at $E1:0108..0119, read
 ; SCC RR3, then either:
-;   - BRK detected     → JMP _simExitBrk    (ROM BRK handler)
+;   - BRK or COP       → JSL KFAR_TRAP: a process's own goes back to it as a
+;                        signal (2.11BSD pdp/trap.c, T_BPTTRAP + USER); for the
+;                        kernel's the far bank reports and does not return
 ;   - Not-SCC          → JMP _simExitMain   (ROM IRQ priority chain)
 ;   - SCC + claimed    → JMP _simExitHandled (ROM exit, IUS reset)
 ;   - SCC + unclaimed  → JMP _simExitSccChn (ROM "SCC unclaimed" exit)
@@ -256,46 +238,30 @@ _KernIrq_Dispatch ENT
                 TDC
                 STA     |$0110                  ; DPSave
 
-                ; --- BRK detection — MUST run before any C-clobbering
-                ;     instruction (the shadow-mask CMP #1 below sets C
-                ;     based on SNAP_ROM, which on ROM 03 leaves C=1 and
-                ;     causes any native-mode IRQ entry with caller X=1
-                ;     to misclassify as BRK).  See memory entry
-                ;     feedback_sim_brk_check_c_clobber.md.
+                ; --- A BRK is told from an interrupt by V.  The ROM's entry stubs
+                ;     set it: the native BRK vector's is `SEP #$40', the interrupt
+                ;     vector's `CLV' ($C071 and $C074, both ROMs), and nothing from
+                ;     here to the test below changes it.  Emulation mode has one
+                ;     vector for both, so there the B bit (bit 4) of the stacked P
+                ;     at $04,S decides, and V is set to match.
                 ;
-                ;     Logic: C from XCE is 0=was-native, 1=was-emul.
-                ;     Native-mode IRQs use the NIRQ vector and never
-                ;     reach here as BRK, so was-native → skip.  Emul-mode
-                ;     shares the EIRQ/EBRK vector; distinguish via the
-                ;     B bit (bit 4) of the firmware IRQ-frame P byte at
-                ;     $04,S.  A may be clobbered — caller's A is already
-                ;     in $E1:0108 above. ---
-                BCC     @kid_brk_done           ; was-native → no BRK possible
+                ;     C from the XCE is 0 for native, 1 for emulation, and the
+                ;     shadow-mask CMP #1 further on would lose it, so this test
+                ;     comes first.  A may be clobbered: the caller's is in
+                ;     $E1:0108 already. ---
+                BCC     @kid_brk_done           ; native: V is the ROM stub's
                 SEP     #$30
                 MX      %11
-                LDA     $04,S                   ; firmware IRQ frame P (8-bit)
-                AND     #$10                    ; B bit (this path is taken only
-                                                ;        when was-emul, so bit 4
-                                                ;        is unambiguously B and
-                                                ;        not the native X flag)
-                BEQ     @kid_brk_real_8b        ; B=0 → real IRQ
-                ; --- BRK: chain to ROM BRK handler.  gno contract at
-                ;     $FFBD16: DBR=$E1, DP=0, MX %11, stack = $E1 leftover
-                ;     + PHB + PHP + IRQ frame.  DBR=$E1 already; we are
-                ;     in MX %11; need to force DP=0 before the JMP. ---
-                REP     #$20
-                MX      %00
-                LDA     #$0000
-                TCD
-                SEP     #$20
-                MX      %10
-                JMP     _simExitBrk
+                LDA     $04,S                   ; the stacked P
+                AND     #$10                    ; B
+                BEQ     @kid_brk_real_8b
+                SEP     #$40                    ; a BRK
 @kid_brk_real_8b
                 REP     #$30
                 MX      %00
 @kid_brk_done
-                PHB                             ; cnt.v_intr++ (pdp/mch_trap.s:64):
-                PHK                             ;   a real IRQ, BRK has gone
+                PHB                             ; cnt.v_intr++ (pdp/mch_trap.s:64)
+                PHK
                 PLB
                 INC    |_vmIntr
                 BNE     @kid_counted
@@ -363,6 +329,13 @@ _KernIrq_Dispatch ENT
                 SEP     #$30
                 MX      %11
 
+                ; --- A BRK, or a COP (Trap_Init's stub at $E10014 sets V and
+                ;     comes here too): the far bank's.  It comes back for a
+                ;     process's own, with the frame turned to its signal's gate,
+                ;     and that leaves as a claimed interrupt does. ---
+                BVC     @kid_check_scc
+_kfp989         JSL     KFAR_TRAP               ; slot 7; bank byte patched
+                BRA     @kid_gen_claimed
 @kid_check_scc
                 ; --- Read RR3 on chan A to find pending SCC IRQ source ---
                 LDA     #$03

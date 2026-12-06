@@ -7,7 +7,8 @@
  *   carries no copyright notice.
  *   FGX changes are BSD-2-Clause (see LICENSE / docs/PROVENANCE.md).
  *
- * vendor/2.11BSD/usr/usr.bin/sort.c, verbatim below this comment.
+ * vendor/2.11BSD/usr/usr.bin/sort.c, verbatim below this comment but for
+ * the start of the text space in main() (marked there).
  * Built with -Dpdp11, as tcsh is: 2.11BSD's pdp11 arms are its 16-bit-int,
  * small-memory ones, which is FGX's machine.  Here MEM, the in-core sort
  * space, is 16*2048 on the PDP-11 and 128*2048 elsewhere, and 128*2048
@@ -270,7 +271,9 @@ char **argv;
 	nlines = (a-L);
 	nlines /= (5*(sizeof(char *)/sizeof(char)));
 	ntext = nlines * 4 * (sizeof(char *)/sizeof(char));
-	tspace = (char *)(lspace + nlines);
+	/* The line table holds nlines pointers.  Upstream steps lspace as an
+	 * int *, which is the same thing only where an int is a pointer wide. */
+	tspace = (char *)((char **)lspace + nlines);
 	a = -1;
 	for(dirs=dirtry; *dirs; dirs++) {
 		sprintf(filep=file1, "%s/stm%05uaa", *dirs, getpid());

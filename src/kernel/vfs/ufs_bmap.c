@@ -77,6 +77,7 @@
 
 extern int   bread();
 extern int   bwrite();
+extern void  bdwrite();
 extern void  brelse();
 extern struct buf *getblk();
 extern long  ufs_dget32();
@@ -402,24 +403,36 @@ int           *freshp;
                 brelse(bp);
                 return (error);
             }
-            /* THREAD IT IN AND WRITE THE PARENT SYNCHRONOUSLY, in that order.
-             * An indirect or directory child is already zeroed on the platter
-             * (bmapnew), so at no point between these two writes does a
-             * reachable address name a block holding somebody else's bytes.
-             * A plain file's data child is not, as in 2.11BSD, where it is
-             * bdwritten and its parent too.  The reverse order -- write
-             * the parent first, clear the child after -- is the window both
+            /* THREAD IT IN AND WRITE THE PARENT, in that order.  An indirect
+             * or directory child is already zeroed on the platter (bmapnew),
+             * and its parent goes out synchronously after it, so at no point
+             * between the two writes does a reachable address name a block
+             * holding somebody else's bytes.  The reverse order -- write the
+             * parent first, clear the child after -- is the window both
              * upstreams' comment exists to close.
+             *
+             * A PLAIN FILE'S DATA CHILD IS NOT ZEROED, and its parent is a
+             * DELAYED write: 2.11BSD usr/sys/sys/ufs_bmap.c bmap() ends this
+             * arm with `bdwrite(bp)`.  The inode that leads here is itself
+             * written at the last close, so until then a crash loses the
+             * file's new blocks whichever way this block is written; a
+             * synchronous write here only costs a second transfer for every
+             * data block past the direct ones.  update(8) or a reclaim puts
+             * the block out.
              *
              * The inode is NOT marked here: this address lives in an indirect
              * block, not in the inode, and the inode's own slot was marked
              * above when the top of this subtree was created.
              *
-             * bwrite releases bp, so the brelse at the foot of the loop must
-             * not also run -- hence the continue rather than falling through.
-             */
+             * bwrite and bdwrite both release bp, so the brelse at the foot of
+             * the loop must not also run -- hence the continue rather than
+             * falling through. */
             ufs_dput32(bp->b_addr, i * 4, nb);
-            error = bwrite(bp);
+            if (j == NIADDR && !ISDIRBLK(ip)) {
+                bdwrite(bp);
+                error = 0;
+            } else
+                error = bwrite(bp);
             if (error)
                 return (error);
             if (freshp != (int *)0 && j == NIADDR)

@@ -15,6 +15,14 @@ DESCRIPTION
      directly, but should be executed out of the initialization
      shell command file, /etc/rc, which backgrounds it.
 
+     On FGX update also runs once a second, and when the machine
+     has been idle for most of that second it writes whatever is
+     dirty on the mounted UFS file systems one block at a time,
+     sleeping a clock tick between blocks.  A change is on the disk
+     a second or two after the machine goes quiet, and the 30-second
+     sync finds little left to do.  Device nodes, whose times change with every
+     read and write of a terminal, are left to the 30-second sync.
+
      Nothing else on a running machine calls sync(2).  A dirty
      buffer reaches the disk when something needs the buffer back,
      and a super block when its allocation batch fills; neither is
@@ -30,6 +38,11 @@ SEE ALSO
      sync(1), sync(2), fsck(8), init(8), rc(8)
 
 BUGS
+     The once-a-second pass is not in 2.11BSD, whose update only
+     calls sync(2).  It is there because a disk transfer on FGX is
+     synchronous: one sync of thirty seconds' changes stops every
+     process for as long as the writes take.
+
      With update running, if the machine is powered off just as the
      sync is executed, a file system can still be damaged.  fsck(8)
      is the other half of the arrangement: update shrinks the

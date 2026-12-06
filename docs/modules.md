@@ -27,7 +27,6 @@ Every directory under `src/modules/`:
 | `ld` | 0 | the shared-library registry `ldload(8)` fills; reached through `LD_TRAMP` (`$00031A`) | `/etc/rc`, first and alone |
 | `serial` | 0 | both SCC channels as ttys, `/dev/tty00` (channel A, printer port) and `/dev/tty01` (channel B, modem port), IRQ-driven through the Serial Interrupt Manager | `/etc/rc.local`, off by default |
 | `bpf` | 0 | `/dev/bpf0`, raw-frame capture through W5100 MACRAW | `/etc/rc.local`, off by default |
-| `net` | 0 | the socket layer, ICMP/TCP over the W5100, UDP handed to the network modules (`net_kso.s`), the 127.0.0.1 loopback transport, AF_UNIX datagram sockets, and the `pipe(2)` rings (`pipe.s`) | `/etc/rc` |
 | `ramdisk` | 0 | the Control Panel RAM disk (`RAM5`) as `/dev/ram0`, device row 8: adopts the ROM's, has the ROM make it on an 8 MB ROM 03 (GS/OS `CreateRAM5`), or registers nothing when battery RAM sets no size; `/etc/rc` mounts it writable on `/ram5` | `/etc/rc` |
 | `pty` | 0 | the pseudo-terminal pairs (`/dev/ptyp*`, `/dev/ttyp*`) | `/etc/rc` |
 | `sscon` | 0 | the console on a Second Sight card's Host Text mode; registers as a console backend via `KSVC_CONBACKEND`, and does nothing if the card is absent | `/etc/rc.local`, off by default |
@@ -35,8 +34,8 @@ Every directory under `src/modules/`:
 | `klog` | 0 | `/dev/klog`, the kernel log ring for syslogd; port of 2.11BSD `usr/sys/sys/subr_log.c` | `/etc/rc` |
 | `fpsim` | 0 | the floating point simulator: one shared copy of fcc's soft double, reached through `FPSIM_TRAMP` (`$000324`); until it loads a double operation raises SIGILL (FGX's counterpart of 2.11BSD `usr/sys/pdp/mch_fpsim.s`) | `/etc/rc` |
 | `ufsprobe` | 3 | filesystem self-tests; assembles to a bare header unless a probe gate in `cfg/system.cfg` is on, and is staged only then | `/etc/rc`, last, when present |
-| `prodos` | 5 | the ProDOS filesystem type under the VFS: mount, lookup, read, readdir (`vfssw[MOUNT_PRODOS]`) | `mount_prodos(8)` |
-| `prodosw` | 6 | the write half of the ProDOS type (bitmap, write, create, remove, rename, truncate) | `mount_prodos(8)`, for a writable mount |
+| `prodos` | 5, 6 | the ProDOS filesystem type under the VFS (`vfssw[MOUNT_PRODOS]`), two images in one file: mount, lookup, read and readdir in ordinal 5 (`src/modules/prodos`), the write half -- bitmap, write, create, remove, rename, truncate -- in ordinal 6 (`src/modules/prodosw`) | `mount_prodos(8)` |
+| `bsdnet` | 0, -- | the network, six images in one file: the socket system calls' entry (`src/modules/net`, in the shared bank), then 2.11BSD's stack as a data bank (`bsdnetd`) and four code banks (`bsdnet0`-`bsdnet3`), linked by `tools/build_bsdnet.py`.  Without it the system runs with no sockets | `/etc/rc` |
 | `isofs` | 7 | the ISO 9660 filesystem type, with Rock Ridge: mount, lookup, read, readdir, readlink (`vfssw[MOUNT_ISOFS]`) | `mount_isofs(8)` |
 | `common` | -- | not a module: `kc_sys.s` (the C-to-kernel seam every C module shares) and `probe_dev.s` (the probe disk scan), `PUT` into the modules that need them | -- |
 
@@ -109,16 +108,20 @@ At boot:
    (`Mod_RegisterPreLoaded`, `src/kernel/main.s`), then mounts the UFS root.
 2. `/etc/rc` loads `ld` alone (so `ldload(8)` can make the shared libraries
    resident before `fsck`), then, after the root is writable, the rest every
-   machine needs in one process: `/sbin/modload net ramdisk pty klog fpsim
-   $UFSPROBE`.  The modules for hardware a machine may not have -- `serial`,
+   machine needs in one process: `/sbin/modload bsdnet ramdisk pty klog mem
+   fpsim $UFSPROBE`.  The modules for hardware a machine may not have -- `serial`,
    `bpf`, `sscon`, `cda` -- are lines in `/etc/rc.local`, which
    `/etc/rc` sources last and which ships with each commented out (see
    [CONFIGURING.md](CONFIGURING.md)).  `/etc/modload.conf` holds the same
    list in the same order and `tools/check_modload_lists.py` fails the build
    if they disagree; **`rc.in` and `rc.local` are the list that runs**.
 3. `mount_prodos(8)` and `mount_isofs(8)` run `modload(8)` when the kernel
-   answers `ENODEV` (no such filesystem type): `prodos`, plus `prodosw` for a
-   writable mount, and `isofs`.
+   answers `ENODEV` (no such filesystem type): `prodos` and `isofs`.
+
+A module too big for one bank is built as several images, and its file in
+`/lib/modules` holds them end to end in load order (`tools/modcat.py`).
+`modload(8)` loads every image in the file, and the kernel prints one
+`module: <name> loaded` line, when the last is in.
 
 **`modload(8)`** (`src/userland/modload/modload.c`) opens
 `/lib/modules/<name>` and streams it to the kernel through `SYS_MODLOAD` (110):

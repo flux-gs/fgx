@@ -27,11 +27,11 @@ main_stkok        TCS
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$0000
-                LDX     #1
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_add
+                CLC
+                ADC     #1
+                BCC     _for_long_init_L0
+                INC     _fcc_long_hi
+_for_long_init_L0
                 STA     3,S   ; fccstk d=0 b=3
                 TAY
                 LDA     _fcc_long_hi
@@ -48,7 +48,7 @@ main_stkok        TCS
                 LDA     _fcc_long_hi
                 STA     _fcc_img17
                 TYA
-_for_long_init_L0
+_for_long_init_L1
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -59,29 +59,34 @@ _for_long_init_L0
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_lts
-                CMP     #0
-                BEQ     _for_long_init_L2
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _for_long_init_L4
+                EOR     #$8000
+_for_long_init_L4
+                BPL     _for_long_init_L3
                 LDA     _fcc_img18
+                TAX
                 CLC
                 ADC     #7
                 STA     _fcc_img18
-_for_long_init_L1
+_for_long_init_L2
                 LDA     _fcc_img17
                 STA     _fcc_long_hi
                 LDA     _fcc_img16
-                LDX     #1
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_add
+                CLC
+                ADC     #1
+                BCC     _for_long_init_L5
+                INC     _fcc_long_hi
+_for_long_init_L5
                 STA     _fcc_img16
                 TAY
                 LDA     _fcc_long_hi
                 STA     _fcc_img17
                 TYA
-                BRA     _for_long_init_L0
-_for_long_init_L2
+                BRA     _for_long_init_L1
+_for_long_init_L3
                 LDA     _fcc_img18
                 PHA
                 SEP     #$20

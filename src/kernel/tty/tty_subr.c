@@ -71,12 +71,23 @@ char           cwaiting;
  * a cross-bank call has to go through an RTL shim. */
 extern void kc_wakeup();
 
+/* The staging cells an __asm block reads its arguments from: fcc's own, in
+ * the static block ttybank.s keeps across an interrupt's C (_kttyScrLo), so a
+ * copy the receive interrupt makes does not disturb one a system call has
+ * staged. */
+extern char *__asm_p0;
+extern char *__asm_p1;
+extern int   __asm_w0;
+
 /* clist_copy -- move `n` bytes, SOURCE FIRST.
  *
- * Upstream writes bcopy(); kernel C links no libkern, and this tree's other
- * ports open-code the same loop (ufs_lookup.c's ufs_dircopy names the reason
- * at length).  The argument order is bcopy's deliberately, because these call
- * sites are read against upstream's.
+ * Upstream writes bcopy(), which is assembly on every BSD machine; kernel C
+ * links no libkern.  The argument order is bcopy's deliberately, because
+ * these call sites are read against upstream's.
+ *
+ * Two bytes at a time through long-indirect pointers, since the two ends can
+ * be in different banks: the pool is in this one and the caller's buffer need
+ * not be.  The odd byte goes last.
  *
  * FORWARD, AND NEITHER CALLER NEEDS MORE: q_to_b copies out of the pool into a
  * caller's buffer and b_to_q copies in.  The two regions are never the same
@@ -87,10 +98,44 @@ char *src;
 char *dst;
 int   n;
 {
-    int i;
-
-    for (i = 0; i < n; i++)
-        dst[i] = src[i];
+    if (n <= 0)
+        return;
+    __asm_p0 = src;
+    __asm_p1 = dst;
+    __asm_w0 = n;
+    __asm(
+        "LDA __asm_p0",
+        "STA _fcc_fp",
+        "LDA __asm_p0+2",
+        "STA _fcc_fp+2",
+        "LDA __asm_p1",
+        "STA _fcc_ptr2",
+        "LDA __asm_p1+2",
+        "STA _fcc_ptr2+2",
+        "LDY #0",
+        "LDA __asm_w0",
+        "LSR",
+        "BEQ @clc_odd",
+        "TAX",                      /* words */
+        "@clc_w",
+        "LDA [_fcc_fp],Y",
+        "STA [_fcc_ptr2],Y",
+        "INY",
+        "INY",
+        "DEX",
+        "BNE @clc_w",
+        "@clc_odd",
+        "LDA __asm_w0",
+        "LSR",
+        "BCC @clc_done",
+        "SEP #$20",
+        "MX %10",
+        "LDA [_fcc_fp],Y",
+        "STA [_fcc_ptr2],Y",
+        "REP #$20",
+        "MX %00",
+        "@clc_done"
+    );
 }
 
 /*

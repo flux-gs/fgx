@@ -394,8 +394,23 @@ _Rsd_Rw         MX      %00
                 ; refusal.  apple/fgx#397 is what changes it. ---
                 LDA    |_rsdRw
                 CMP     #UIO_WRITE
-                BNE     @rw_loop
-                LDA    |_rsdBoff
+                BEQ     @rw_wchk
+                ; A READ OF A WHOLE RUN OR MORE GOES THROUGH THE POOL, so that
+                ; on an extended bus it fetches each run of blocks in one
+                ; firmware call (_BlkCache_ReadAhead) and takes the rest of the
+                ; run from memory.  A shorter read stays a block a call: a run
+                ; fetched for one block of it would be fifteen blocks wasted.
+                ; The pool is emptied first: the filesystem writes this device
+                ; without telling the pool, so nothing in it may outlive one
+                ; transfer, and nothing else can run during one.
+                STZ    |_rsdRa
+                LDA    |_rsdResid
+                CMP     #BLKCACHE_RA_BYTES
+                BCC     @rw_loop
+                INC    |_rsdRa
+                JSR     _BlkCache_InvalAll
+                BRA     @rw_loop
+@rw_wchk        LDA    |_rsdBoff
                 BNE     @rw_einval
                 LDA    |_rsdResid
                 AND     #RSD_SECMASK
@@ -423,7 +438,18 @@ _Rsd_Rw         MX      %00
 
                 ; --- READ: the sector, then the bytes out of it -------------
                 JSR     _Rsd_Setup
+                SEP     #$20
+                MX      %10
+                LDA    |_rsdRa
+                STA    |_blkNoCache+1           ; a long read may use the pool
+                REP     #$20
+                MX      %00
                 JSR     Blk_Read
+                SEP     #$20                    ; C is Blk_Read's answer
+                MX      %10
+                STZ    |_blkNoCache+1
+                REP     #$20
+                MX      %00
                 BCC     @rw_ioerr
                 LDA     #_rsdSector
                 CLC

@@ -84,14 +84,8 @@ main_stkok        TCS
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _cfield_gaddr_L1
-                LDA     #0
-                BRA     _cfield_gaddr_L2
-_cfield_gaddr_L1
-                LDA     #1
-_cfield_gaddr_L2
-                CMP     #0
                 BEQ     _cfield_gaddr_L0
+_cfield_gaddr_L1
                 LDA     #1
                 TAY
                 TSC
@@ -127,26 +121,10 @@ _cfield_gaddr_L0
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _cfield_gaddr_L4
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _cfield_gaddr_L4
-                LDA     #0
-                BRA     _cfield_gaddr_L5
-_cfield_gaddr_L4
-                LDA     #1
-_cfield_gaddr_L5
-                CMP     #0
-                BEQ     _cfield_gaddr_L3
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BEQ     _cfield_gaddr_L2
                 LDA     #2
                 TAY
                 TSC
@@ -157,7 +135,7 @@ _cfield_gaddr_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_cfield_gaddr_L3
+_cfield_gaddr_L2
                 LDA     #0
                 ASL
                 ASL
@@ -189,7 +167,7 @@ _cfield_gaddr_L3
                 AND     #$00FF
                 TAX
                 CMP     #97
-                BEQ     _cfield_gaddr_L6
+                BEQ     _cfield_gaddr_L3
                 LDA     #3
                 TAY
                 TSC
@@ -200,7 +178,7 @@ _cfield_gaddr_L3
                 STA     _fcc_fb
                 TYA
                 RTL
-_cfield_gaddr_L6
+_cfield_gaddr_L3
                 LDA     #0
                 ASL
                 ASL

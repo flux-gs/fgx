@@ -110,6 +110,98 @@ ufsret_bwrite   TAY                             ; park the return value; the sta
                 RTL
 
 ;------------------------------------------------------------------------------
+; bdwrite(bp).  4 argument bytes.
+;------------------------------------------------------------------------------
+bdwrite         MX      %00
+                LDA     6,S
+                PHA
+                LDA     6,S
+                PHA
+                LDA     |_ufsImp+VFSCORE_Bdwrite
+                                        ; MODBANK-OK: entered from C, which left
+                                        ;   DBR on our bank -- and read HERE,
+                                        ;   before the switch below, for exactly
+                                        ;   that reason
+                TAX                             ; X = target offset in the callee
+                SEP     #$20
+                MX      %10
+                LDA     |_ufsVfsBank    ; MODBANK-OK: same, still before the
+                                        ;   switch
+                PHA                             ; one byte on...
+                PLB                             ; ...and straight off: DBR = the
+                                                ;   callee.  NET ZERO, which is
+                                                ;   why it can follow the copy.
+                REP     #$30
+                MX      %00
+                PHK                             ; ufsret_bdwrite is in OUR bank
+                PEA     ufsret_bdwrite-1
+                PHB                             ; target bank: DBR is the callee's
+                                                ;   now, and PHB is exactly the
+                                                ;   one byte RTL wants
+                TXA
+                DEC     A
+                PHA                             ; target - 1
+                RTL                             ; PILECALL
+ufsret_bdwrite  TAY                             ; park the return value; the stack
+                                                ;   fix needs the register
+                TSC
+                CLC
+                ADC     #4
+                TCS
+                TYA
+                PHK
+                PLB                             ; DBR ours again, recovered from
+                                                ;   PB rather than saved
+                RTL
+
+;------------------------------------------------------------------------------
+; vflushbuf(vp, flags).  6 argument bytes.
+;------------------------------------------------------------------------------
+vflushbuf       MX      %00
+                LDA     8,S
+                PHA
+                LDA     8,S
+                PHA
+                LDA     8,S
+                PHA
+                LDA     |_ufsImp+VFSCORE_Vflushbuf
+                                        ; MODBANK-OK: entered from C, which left
+                                        ;   DBR on our bank -- and read HERE,
+                                        ;   before the switch below, for exactly
+                                        ;   that reason
+                TAX                             ; X = target offset in the callee
+                SEP     #$20
+                MX      %10
+                LDA     |_ufsVfsBank    ; MODBANK-OK: same, still before the
+                                        ;   switch
+                PHA                             ; one byte on...
+                PLB                             ; ...and straight off: DBR = the
+                                                ;   callee.  NET ZERO, which is
+                                                ;   why it can follow the copy.
+                REP     #$30
+                MX      %00
+                PHK                             ; ufsret_vflushbuf is in OUR bank
+                PEA     ufsret_vflushbuf-1
+                PHB                             ; target bank: DBR is the callee's
+                                                ;   now, and PHB is exactly the
+                                                ;   one byte RTL wants
+                TXA
+                DEC     A
+                PHA                             ; target - 1
+                RTL                             ; PILECALL
+ufsret_vflushbuf TAY                             ; park the return value; the stack
+                                                ;   fix needs the register
+                TSC
+                CLC
+                ADC     #6
+                TCS
+                TYA
+                PHK
+                PLB                             ; DBR ours again, recovered from
+                                                ;   PB rather than saved
+                RTL
+
+;------------------------------------------------------------------------------
 ; brelse(bp).  4 argument bytes.
 ;------------------------------------------------------------------------------
 brelse          MX      %00

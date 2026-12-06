@@ -204,8 +204,12 @@ _blkCurBufBank  DS      2
 ; block cache must be skipped entirely (UFS 1.3c).  Derived once per operation
 ; from the device record, right after _devPtr is resolved, because the flag is
 ; read at four different points and re-reading it through a long pointer at
-; each would cost more than the byte.  Only the low byte is ever written or
-; read; see DEV_FLAG_VFSOWNED in include/fs.s for what it enforces and why.
+; each would cost more than the byte.  That is the low byte; see
+; DEV_FLAG_VFSOWNED in include/fs.s for what it enforces and why.
+;
+; The high byte is rawdisk.s's: nonzero while a raw READ is in Blk_Read, which
+; then uses the pool and its read-ahead for that one call although the device
+; is vfs-owned.  rawdisk.s says why that is safe.
 _blkNoCache     DS      2
 ; _bufArenaBase, _vfsPoolBase, _vfsProbeDev and _vfsProbeCand REMOVED
 ; 2026-08-12 -- 10 bytes.  They held where the kernel had put the VFS's two
@@ -255,6 +259,7 @@ _rsdN           DS      2               ; bytes this turn
 _rsdRw          DS      2               ; UIO_READ / UIO_WRITE
 _rsdUnit        DS      2               ; the minor, = the device index
 _rsdRegU        DS      2               ; registration loop counter
+_rsdRa          DS      2               ; nonzero: this read uses the pool
 
 ; Name of the module currently in mod_init - set by modload.s (both load
 ; paths) before the mod_init JSL; read by _Mod_LogImpl (SYS_MODLOG) to prefix
@@ -699,8 +704,9 @@ MM_CLAIM_MAX_BANKS      EQU  $20             ; single-claim ceiling for _MM_Clai
                                               ;  Kmalloc would return ENOMEM, it
                                               ;  asks Bank_Alloc for a free
                                               ;  user-pool bank and turns it
-                                              ;  into a fresh arena.  A grown
-                                              ;  arena is not given back.
+                                              ;  into a fresh arena.  Kfree gives
+                                              ;  the bank back when the arena
+                                              ;  is empty again.
 KMEM_BOOT_ARENAS        EQU  2                ; banks $08-$09 — populated at
                                               ;  Kmem_Init time before any user
                                               ;  task spawns.  Must not eat
@@ -930,6 +936,18 @@ KMem_AlarmReload_canary DS      1
 ;------------------------------------------------------------------------------
 _kAlarmFired            DS      32          ; NPROC (32) x 1 byte
 _kAlarmFiredAny         DS      2           ; 0 = nothing expired since last scan
+; _kAlarmArmed is the gate on the heartbeat's alarm work: nonzero while some
+; task may hold a running alarm.  alarm(2) and setitimer(2) raise it when they
+; store a counter; each scan recounts it from the counters it found running.
+;
+; While it is raised the heartbeat counts ticks in _kAlarmLag and scans only
+; when the count reaches _kAlarmDue, the smallest running counter the last scan
+; saw (at most $7FFF).  A counter therefore reads high by _kAlarmLag between
+; scans: whoever stores one adds the lag, whoever reads one takes it off, and
+; a store clears _kAlarmDue so the next tick scans and counts the newcomer.
+_kAlarmArmed            DS      2
+_kAlarmLag              DS      2
+_kAlarmDue              DS      2
 
 ;------------------------------------------------------------------------------
 ; FST FOP table pointer — 3 bytes (lo, mid, bank).  Lives in bank-$02 static
@@ -1352,7 +1370,6 @@ _simChanOwned     DS  1                 ; OR of all live masks (gno ourSerFlag)
 
 ; ROM-version-cached JML targets — populated by _SimInitExitTable at boot.
 ; Each is "JML $FFxxxx" = 4 bytes ($5C opcode + 24-bit addr).
-_simExitBrk       DS  4                 ; ROM 01: $FFB85F / ROM 03: $FFBD16
 _simExitHandled   DS  4                 ; ROM 01: $FFBA86 / ROM 03: $FFBF58
 _simExitSccChn    DS  4                 ; ROM 01: $FFB85E / ROM 03: $FFBD15
 _simExitMain      DS  4                 ; ROM 01: $FFB843 / ROM 03: $FFBCFA
@@ -1870,11 +1887,12 @@ _simTramp       DS      4                       ; $03B4 SIM IRQ handler trampoli
 ; the JSL + STAL self-consistent.  Each = JSL <target> + RTL; the $22/$6B opcodes
 ; are written once by _JT_Init, the 24-bit target (+1/+2/+3) per dispatch.
 _cdTrampJSL     DS      5                       ; $03B8 chardev dispatch (chardev.s)
-                DS      5                       ; $03BD-$03C1 — RESERVED GAP
+_KFGX_STRAY_RSV DS      5                       ; $03BD..$03C1, see kernel.s
+                ERR     _KFGX_STRAY_RSV-KFGX_STRAY_STUB
 _netTrampJSL    DS      5                       ; $03C2 net op dispatch (net_dispatch.s)
                 DS      5                       ; $03C7-$03CB — RESERVED GAP; $03C8 is in the
                                                 ;   firmware scratch zone anyway.
-                                                ; BOTH GAPS ARE HELD RATHER THAN RECLAIMED so
+                                                ; THIS GAP IS HELD RATHER THAN RECLAIMED so
                                                 ; KFGX_REST_ANCHOR stays at $03CC: the BOOT
                                                 ; LOADER writes that address, so it is an
                                                 ; agreement with a program this build does not

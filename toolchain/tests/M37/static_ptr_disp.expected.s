@@ -84,39 +84,16 @@ _static_ptr_disp_L0
                 LDA:    iarr,X
                 CMP     #0
                 BNE     _static_ptr_disp_L1
+                LDA     ip
+                CMP     ap
+                BNE     _static_ptr_disp_L1
                 SEP     #$20
                 MX      %10
                 LDA     ip+2
-                STA     _fcc_fpr0+2
+                CMP     ap+2
                 REP     #$20
                 MX      %00
-                LDA     ip
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     ap+2
-                STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                LDA     ap
-                STA     _fcc_fpr1
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _static_ptr_disp_L2
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _static_ptr_disp_L2
-                LDA     #1
-                BRA     _static_ptr_disp_L3
-_static_ptr_disp_L2
-                LDA     #0
-_static_ptr_disp_L3
-                CMP     #0
-                BEQ     _static_ptr_disp_L1
+                BNE     _static_ptr_disp_L1
                 LDA     _fcc_img0
                 CLC
                 ADC     #14
@@ -137,19 +114,12 @@ _static_ptr_disp_L1
                 LDA     obj+0
                 TAX
                 CMP     #4369
-                BNE     _static_ptr_disp_L4
+                BNE     _static_ptr_disp_L2
                 LDA     obj+2
                 TAX
                 CMP     #8738
-                BNE     _static_ptr_disp_L4
-                SEP     #$20
-                MX      %10
-                LDA     op+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                BNE     _static_ptr_disp_L2
                 LDA     op
-                STA     _fcc_fpr0
                 PHA
                 SEP     #$20
                 MX      %10
@@ -161,29 +131,22 @@ _static_ptr_disp_L1
                 LDA     #obj
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     op
                 CMP     _fcc_fpr1
-                BNE     _static_ptr_disp_L5
+                BNE     _static_ptr_disp_L2
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     op+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _static_ptr_disp_L5
-                LDA     #1
-                BRA     _static_ptr_disp_L6
-_static_ptr_disp_L5
-                LDA     #0
-_static_ptr_disp_L6
-                CMP     #0
-                BEQ     _static_ptr_disp_L4
+                BNE     _static_ptr_disp_L2
                 LDA     _fcc_img0
                 TAX
                 CLC
                 ADC     #14
                 STA     _fcc_img0
-_static_ptr_disp_L4
+_static_ptr_disp_L2
                 LDA     _fcc_img0
                 TAY
                 TSC

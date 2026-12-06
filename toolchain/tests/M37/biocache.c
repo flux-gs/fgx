@@ -36,8 +36,55 @@ void biodone();
 void kc_wakeup(chan) char *chan; { }
 void kc_panic(msg)   char *msg;  { stub_panic++; }
 
+/* The cache's request for another bank.  A cache bank here is four buffers
+ * and their headers, 5,120 bytes, so two of them fit beside the pool; the
+ * kernel's is 61 buffers and a whole bank.  fake_allow is how many grants the
+ * next requests may have, so the tests written against a fixed pool see none. */
+#define NBUFBANK   4
+#define FAKEBANKSZ 5120
+static char fakebank[2][FAKEBANKSZ];
+static char fake_held[2];
+static int  fake_allow  = 0;
+static int  fake_grants = 0;
+static int  fake_frees  = 0;
+
+char *
+kc_cachegrant()
+{
+    int i;
+
+    if (fake_allow <= 0)
+        return ((char *)0);
+    for (i = 0; i < 2; i++)
+        if (fake_held[i] == 0) {
+            fake_held[i] = 1;
+            fake_allow--;
+            fake_grants++;
+            return (&fakebank[i][0]);
+        }
+    return ((char *)0);
+}
+
+void
+kc_cachefree(p)
+    char *p;
+{
+    int i;
+
+    for (i = 0; i < 2; i++)
+        if (p == &fakebank[i][0] && fake_held[i]) {
+            fake_held[i] = 0;
+            fake_frees++;
+            return;
+        }
+    stub_panic++;                   /* a bank that was never granted */
+}
+
 /* The headers first, so the fake disk below can see struct buf.  vfs_bio.c
  * includes them too; the guards make that a no-op. */
+/* The pools this fixture was written against: both arenas are static here
+ * and share one data segment (fsparam.h, at VNODE_POOL). */
+#define NBUF 44
 #include "../../../src/kernel/vfs/fsparam.h"
 #include "../../../src/kernel/vfs/vnode.h"
 #include "../../../src/kernel/vfs/buf.h"
@@ -108,7 +155,7 @@ struct vnode vn[3];
  * the pool is a broken list by definition, so these stop and say so.  This is
  * not defensive padding -- the first list-corrupting mutation tried against
  * this fixture hung it, which is how the limit got here. */
-#define WALK_MAX  (NBUF + 4)
+#define WALK_MAX  (NBUF + 2 * NBUFBANK + 4)
 #define WALK_BAD  (-1)
 
 /* How many buffers sit on a given free list; WALK_BAD if the list is broken. */
@@ -146,7 +193,7 @@ hashlen(h)
     register int n;
 
     n = 0;
-    dp = &bufhash[h];
+    dp = BUFHEAD(h);
     if (dp->b_forw->b_back != dp)
         return (WALK_BAD);
     for (bp = dp->b_forw; bp != dp; bp = bp->b_forw) {
@@ -162,6 +209,46 @@ static int
 totalfree()
 {
     return (flistlen(BQ_LOCKED) + flistlen(BQ_LRU) + flistlen(BQ_AGE));
+}
+
+/* Whether a buffer header lies inside fake bank k. */
+static int
+inbank(bp, k)
+    struct buf *bp;
+    int k;
+{
+    char *p;
+
+    p = (char *)bp;
+    return (p >= &fakebank[k][0] && p < &fakebank[k][FAKEBANKSZ - 1]);
+}
+
+/* How many buffers of fake bank k are still reachable from a free list or a
+ * hash chain: after the bank is given back the answer has to be none, or the
+ * cache holds pointers into memory that is no longer its own. */
+static int
+bankrefs(k)
+    int k;
+{
+    register struct buf *dp;
+    register struct buf *bp;
+    register int n;
+    int q;
+
+    n = 0;
+    for (q = 0; q < BQ_COUNT; q++) {
+        dp = &bfreelist[q];
+        for (bp = dp->av_forw; bp != dp; bp = bp->av_forw)
+            if (inbank(bp, k))
+                n++;
+    }
+    for (q = 0; q < BUFHASHSZ; q++) {
+        dp = BUFHEAD(q);
+        for (bp = dp->b_forw; bp != dp; bp = bp->b_forw)
+            if (inbank(bp, k))
+                n++;
+    }
+    return (n);
 }
 
 /* How many buffers hang off one of a vnode's block lists, WALK_BAD if the list
@@ -570,6 +657,109 @@ int main()
     if (fake_reads != 1)                        return 124;   /* went to disk */
     if (c->b_addr[0] != (char)0x77)             return 125;   /* NOT the stale byte */
     brelse(c);
+
+    /* ---- the cache grows a bank before it gives up a block, and gives the
+     *      bank back whole ----
+     *
+     * With every pool buffer holding a block, the next miss takes a bank
+     * rather than a block.  A refused grant falls back to the old behaviour
+     * and is not asked again until buftick.  bufshrink returns the bank used
+     * longest ago, writes what is delayed in it first, passes over a bank
+     * with a buffer in use, and leaves nothing of the bank on any list. */
+    bufinit(fixarena);
+    vnreset();
+    fake_reads = 0;
+    fake_writes = 0;
+    fake_grants = 0;
+    fake_frees = 0;
+    fake_allow = 2;
+    for (i = 0; i < NBUF; i++) {
+        a = getblk(&vn[0], (daddr_t)i);
+        brelse(a);
+    }
+    if (nbufbank != 0 || fake_grants != 0)      return 130;   /* the pool first */
+    a = getblk(&vn[0], (daddr_t)NBUF);                       /* a miss, pool full */
+    if (nbufbank != 1 || fake_grants != 1)      return 131;
+    if (!inbank(a, 0))                          return 132;   /* from the new bank */
+    if (a->b_addr != &fakebank[0][BUFBANKHDR])  return 133;
+    brelse(a);
+    if (incore(&vn[0], (daddr_t)0) == 0)        return 134;   /* nothing given up */
+    for (i = 1; i < NBUFBANK; i++) {
+        a = getblk(&vn[0], (daddr_t)(NBUF + i));
+        brelse(a);
+    }
+    if (nbufbank != 1)                          return 135;
+    a = getblk(&vn[0], (daddr_t)(NBUF + NBUFBANK));          /* the second bank */
+    if (nbufbank != 2 || !inbank(a, 1))         return 136;
+    brelse(a);
+    for (i = 1; i < NBUFBANK; i++) {
+        a = getblk(&vn[0], (daddr_t)(NBUF + NBUFBANK + i));
+        brelse(a);
+    }
+    /* No third bank: the grant is refused once, a block is recycled, and the
+     * refusal is remembered. */
+    a = getblk(&vn[0], (daddr_t)900);
+    if (nbufbank != 2 || fake_grants != 2)      return 137;
+    brelse(a);
+    fake_allow = 1;                              /* would be granted, if asked */
+    a = getblk(&vn[0], (daddr_t)901);
+    if (fake_grants != 2)                       return 138;   /* not asked */
+    brelse(a);
+    fake_allow = 0;
+
+    /* A delayed write in bank 0, and bank 1 used after it: bank 0 is the one
+     * used longest ago. */
+    a = getblk(&vn[0], (daddr_t)NBUF);
+    if (!inbank(a, 0))                          return 139;
+    a->b_addr[0] = (char)0x5A;
+    bdwrite(a);
+    c = getblk(&vn[0], (daddr_t)(NBUF + NBUFBANK));
+    if (!inbank(c, 1))                          return 140;
+    brelse(c);
+    /* The reclaim a refused claim makes writes nothing, so the bank with the
+     * delayed write is passed over and the other one goes; here that other
+     * one is not asked for, so with bank 1 in use nothing can go at all. */
+    c = getblk(&vn[0], (daddr_t)(NBUF + NBUFBANK));
+    n = fake_writes;
+    if (bufreclaim() != 0)                      return 160;
+    if (fake_writes != n || nbufbank != 2)      return 161;
+    brelse(c);
+    n = fake_writes;
+    if (bufshrink(1) != 1)                       return 141;
+    if (fake_writes != n + 1)                   return 142;   /* written first */
+    if (fake_frees != 1 || fake_held[0] != 0)   return 143;   /* bank 0 went */
+    if (nbufbank != 1)                          return 144;
+    if (bankrefs(0) != 0)                       return 145;   /* nothing left of it */
+    if (flistlen(BQ_LRU) == WALK_BAD || flistlen(BQ_AGE) == WALK_BAD)
+                                                return 146;
+    if (incore(&vn[0], (daddr_t)NBUF) != 0)     return 147;   /* its blocks are gone */
+    if (blklen(&vn[0].v_dirtyblkhd) != 0)       return 148;
+
+    /* A bank with a buffer in use is not given back. */
+    c = getblk(&vn[0], (daddr_t)(NBUF + NBUFBANK));
+    if (!inbank(c, 1))                          return 149;
+    if (bufshrink(1) != 0)                       return 150;
+    if (nbufbank != 1 || fake_frees != 1)       return 151;
+    brelse(c);
+    if (bufshrink(1) != 1)                       return 152;
+    if (nbufbank != 0 || fake_frees != 2)       return 153;
+    if (bankrefs(1) != 0)                       return 154;
+    if (totalfree() != NBUF)                    return 155;   /* the pool, whole */
+    if (bufshrink(1) != 0)                       return 156;   /* the floor stays */
+
+    /* buftick: a refusal is forgotten, and a low Memory Manager costs a bank. */
+    fake_allow = 1;
+    for (i = 0; i < NBUF + 1; i++) {
+        a = getblk(&vn[1], (daddr_t)(2000 + i));
+        brelse(a);
+    }
+    if (nbufbank != 0)                          return 157;   /* still refused */
+    buftick(0);
+    a = getblk(&vn[1], (daddr_t)3000);
+    if (nbufbank != 1)                          return 158;
+    brelse(a);
+    buftick(1);
+    if (nbufbank != 0)                          return 159;
 
     /* biowait must never actually wait: strategy is synchronous, so B_DONE is
      * set before it is called.  If this ever fires, the sleep is BELOW Blk_*

@@ -45,26 +45,39 @@ extern void         ufs_dput16();
  * longs.  Same argument as the superblock and the indirect blocks: one
  * definition of the byte order, in ufs_vfsops.c, and everything else asks it.
  */
+/* The 32-bit fields of a dinode, as word indices into its 64 bytes: di_size
+ * and di_addr[7] run from word 4 to word 19, the three times from 26 to 31.
+ * Everything else is 16 bits wide. */
+#define DI_L0   4
+#define DI_L0E  20
+#define DI_L1   26
+#define DI_L1E  32
+
 void
 ufs_idecode(b, dp)
 char          *b;
 struct dinode *dp;
 {
-    int i;
+    register unsigned short *w;
+    register int             i;
+    unsigned short           t;
 
-    dp->di_icom1.ic_mode  = (unsigned short)ufs_dget16(b, 0);
-    dp->di_icom1.ic_nlink = (unsigned short)ufs_dget16(b, 2);
-    dp->di_icom1.ic_uid   = (uid_t)ufs_dget16(b, 4);
-    dp->di_icom1.ic_gid   = (gid_t)ufs_dget16(b, 6);
-    dp->di_icom1.ic_size  = ufs_dget32(b, 8);
-    for (i = 0; i < NADDR; i++)
-        dp->di_addr[i] = ufs_dget32(b, 12 + 4 * i);
-    for (i = 0; i < 5; i++)
-        dp->di_reserved[i] = (unsigned short)ufs_dget16(b, 40 + 2 * i);
-    dp->di_flags          = (unsigned short)ufs_dget16(b, 50);
-    dp->di_icom2.ic_atime = ufs_dget32(b, 52);
-    dp->di_icom2.ic_mtime = ufs_dget32(b, 56);
-    dp->di_icom2.ic_ctime = ufs_dget32(b, 60);
+    /* The in-core dinode has the on-disk one's fields at the on-disk
+     * offsets, so the decode is a copy of the 64 bytes and then the
+     * half-swap of each 32-bit field where it lies: ufs_dget32's exchange,
+     * made in place. */
+    *dp = *(struct dinode *)b;
+    w = (unsigned short *)dp;
+    for (i = DI_L0; i < DI_L0E; i += 2) {
+        t = w[i];
+        w[i] = w[i + 1];
+        w[i + 1] = t;
+    }
+    for (i = DI_L1; i < DI_L1E; i += 2) {
+        t = w[i];
+        w[i] = w[i + 1];
+        w[i + 1] = t;
+    }
 }
 
 

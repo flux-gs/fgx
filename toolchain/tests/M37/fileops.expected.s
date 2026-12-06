@@ -156,9 +156,11 @@ _fileops_L3
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _fileops_L4
+                CMP     _fcc_long_b_lo
+                BNE     _fileops_L4
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _fileops_L4
                 LDA     3,S   ; fccstk d=0 b=3
                 TAX
                 CLC

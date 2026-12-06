@@ -335,9 +335,11 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _param_array_L8
+                CMP     _fcc_long_b_lo
+                BNE     _param_array_L8
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _param_array_L8
                 LDA     #0
                 ASL
                 ASL
@@ -349,9 +351,11 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _param_array_L8
+                CMP     _fcc_long_b_lo
+                BNE     _param_array_L8
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _param_array_L8
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC

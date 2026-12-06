@@ -446,14 +446,8 @@ _symfold_L5
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _symfold_L8
-                LDA     #0
-                BRA     _symfold_L9
-_symfold_L8
-                LDA     #1
-_symfold_L9
-                CMP     #0
                 BEQ     _symfold_L6
+_symfold_L8
 _symfold_L7
                 LDA     #3
                 TAY
@@ -470,7 +464,7 @@ _symfold_L6
                 LDA     _fcc_tmp_b
                 TAX
                 CMP     #1
-                BNE     _symfold_L11
+                BNE     _symfold_L10
                 LDA     #1
                 ASL
                 ASL
@@ -487,8 +481,8 @@ _symfold_L6
                 REP     #$20
                 MX      %00
                 LDA     [_fcc_fpr0]
-                BEQ     _symfold_L10
-_symfold_L11
+                BEQ     _symfold_L9
+_symfold_L10
                 LDA     #4
                 TAY
                 TSC
@@ -496,11 +490,11 @@ _symfold_L11
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_symfold_L10
+_symfold_L9
                 LDA     tab+16
                 DEC
                 STA     tab+16
-                BMI     _symfold_L13
+                BMI     _symfold_L12
                 LDA     tab+18
                 STA     _fcc_tmp_b
                 CLC
@@ -518,12 +512,12 @@ _symfold_L10
                 MX      %00
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                BRA     _symfold_L14
-_symfold_L13
+                BRA     _symfold_L13
+_symfold_L12
                 LDA     #$FFFF
-_symfold_L14
+_symfold_L13
                 CMP     #$FFFF
-                BEQ     _symfold_L12
+                BEQ     _symfold_L11
                 LDA     #5
                 TAY
                 TSC
@@ -531,7 +525,7 @@ _symfold_L14
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_symfold_L12
+_symfold_L11
                 LDA     #2
                 ASL
                 ASL
@@ -565,7 +559,7 @@ _symfold_L12
                 AND     #$00FF
                 TAX
                 CMP     #121
-                BEQ     _symfold_L15
+                BEQ     _symfold_L14
                 LDA     #6
                 TAY
                 TSC
@@ -573,7 +567,7 @@ _symfold_L12
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_symfold_L15
+_symfold_L14
                 LDA     #255
                 AND     #$00FF
                 SEP     #$20
@@ -590,7 +584,7 @@ _symfold_L15
                 REP     #$20
                 MX      %00
                 AND     #$00FF
-                BEQ     _symfold_L16
+                BEQ     _symfold_L15
                 LDA     #7
                 TAY
                 TSC
@@ -598,7 +592,7 @@ _symfold_L15
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_symfold_L16
+_symfold_L15
                 LDA     #2
                 ASL
                 ASL
@@ -636,7 +630,7 @@ _symfold_L16
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #4660
-                BEQ     _symfold_L17
+                BEQ     _symfold_L16
                 LDA     #8
                 TAY
                 TSC
@@ -644,7 +638,7 @@ _symfold_L16
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_symfold_L17
+_symfold_L16
                 LDA     #3
                 PHA
                 PHA
@@ -666,7 +660,7 @@ _symfold_L17
                 PLY
                 TAX
                 CMP     #10
-                BEQ     _symfold_L18
+                BEQ     _symfold_L17
                 LDA     #9
                 TAY
                 TSC
@@ -674,7 +668,7 @@ _symfold_L17
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_symfold_L18
+_symfold_L17
                 LDA     #1
                 ASL
                 ASL
@@ -691,12 +685,12 @@ _symfold_L18
                 REP     #$20
                 MX      %00
                 LDA     [_fcc_fpr0]
-                BPL     _symfold_L19
+                BPL     _symfold_L18
                 LDA     #2
-                BRA     _symfold_L20
-_symfold_L19
+                BRA     _symfold_L19
+_symfold_L18
                 LDA     #1
-_symfold_L20
+_symfold_L19
                 PHA
                 PHA
                 SEP     #$20
@@ -718,7 +712,7 @@ _symfold_L20
                 STA     3,S   ; fccstk d=0 b=3
                 TAX
                 CMP     #9
-                BEQ     _symfold_L21
+                BEQ     _symfold_L20
                 LDA     #10
                 TAY
                 TSC
@@ -726,7 +720,7 @@ _symfold_L20
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_symfold_L21
+_symfold_L20
                 LDA     #2
                 STA     1,S   ; fccstk d=0 b=1
                 ASL
@@ -746,7 +740,7 @@ _symfold_L21
                 LDY     #14
                 LDA     [_fcc_fpr0],Y
                 AND     #$00FF
-                BEQ     _symfold_L22
+                BEQ     _symfold_L21
                 LDA     #11
                 TAY
                 TSC
@@ -754,7 +748,7 @@ _symfold_L21
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_symfold_L22
+_symfold_L21
                 LDA     1,S   ; fccstk d=0 b=1
                 CMP     #0
                 PHP
@@ -770,12 +764,12 @@ _symfold_L22
                 STA     _fcc_fpr0
                 PLA
                 PLP
-                BPL     _symfold_L24
+                BPL     _symfold_L23
                 LDA     #0
-                BRA     _symfold_L25
-_symfold_L24
+                BRA     _symfold_L24
+_symfold_L23
                 LDA     #1
-_symfold_L25
+_symfold_L24
                 ASL
                 ASL
                 ASL
@@ -788,7 +782,7 @@ _symfold_L25
                 AND     #$00FF
                 TAX
                 CMP     #7
-                BEQ     _symfold_L23
+                BEQ     _symfold_L22
                 LDA     #16
                 TAY
                 TSC
@@ -796,7 +790,7 @@ _symfold_L25
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_symfold_L23
+_symfold_L22
                 PHA
                 SEP     #$20
                 MX      %10
@@ -842,9 +836,11 @@ _symfold_L23
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _symfold_L26
+                CMP     _fcc_long_b_lo
+                BNE     _symfold_L25
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _symfold_L25
                 LDA     #12
                 TAY
                 TSC
@@ -852,7 +848,7 @@ _symfold_L23
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_symfold_L26
+_symfold_L25
                 PHA
                 SEP     #$20
                 MX      %10
@@ -901,9 +897,12 @@ _symfold_L26
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _symfold_L27
+                CMP     _fcc_long_b_lo
+                BNE     _symfold_L27
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _symfold_L26
+_symfold_L27
                 LDA     #13
                 TAY
                 TSC
@@ -911,7 +910,7 @@ _symfold_L26
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_symfold_L27
+_symfold_L26
                 LDA     #lg
                 PHA
                 LDA     #1
@@ -955,9 +954,12 @@ _symfold_L27
                 STX     _fcc_long_b_lo
                 LDX     #4660
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _symfold_L29
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _symfold_L28
+_symfold_L29
                 LDA     #14
                 TAY
                 TSC
@@ -1002,7 +1004,7 @@ _symfold_L28
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _symfold_L30
+                BEQ     _symfold_L31
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1025,8 +1027,8 @@ _symfold_L28
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _symfold_L29
-_symfold_L30
+                BEQ     _symfold_L30
+_symfold_L31
                 LDA     #17
                 TAY
                 TSC
@@ -1034,7 +1036,7 @@ _symfold_L30
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_symfold_L29
+_symfold_L30
                 LDA     #5
                 SEP     #$20
                 MX      %10
@@ -1061,7 +1063,7 @@ _symfold_L29
                 AND     #$00FF
                 TAX
                 CMP     #5
-                BEQ     _symfold_L31
+                BEQ     _symfold_L32
                 LDA     #15
                 TAY
                 TSC
@@ -1069,7 +1071,7 @@ _symfold_L29
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_symfold_L31
+_symfold_L32
                 LDA     #42
                 TAY
                 TSC

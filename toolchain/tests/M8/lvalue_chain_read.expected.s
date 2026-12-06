@@ -128,10 +128,7 @@ main_stkok        TCS
                 STA     _fcc_img3
                 LDA     _fcc_img0
                 PHA
-                LDA     _fcc_img4
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img3
-                STA     _fcc_fpr0
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -142,23 +139,16 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 STA     _fcc_fpr1
-                LDA     _fcc_fpr0
+                LDA     _fcc_img3
                 CMP     _fcc_fpr1
-                BNE     _lvalue_chain_read_L2
+                BNE     _lvalue_chain_read_L0
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img4
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _lvalue_chain_read_L2
-                LDA     #1
-                BRA     _lvalue_chain_read_L3
-_lvalue_chain_read_L2
-                LDA     #0
-_lvalue_chain_read_L3
-                CMP     #0
-                BEQ     _lvalue_chain_read_L0
+                BNE     _lvalue_chain_read_L0
                 LDA     #2
                 BRA     _lvalue_chain_read_L1
 _lvalue_chain_read_L0

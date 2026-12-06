@@ -599,17 +599,9 @@ main_stkok        TCS
                 LDA     _fcc_long_hi
                 STA     11,S   ; fccstk d=0 b=11
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     _float_promote_FA3+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     _float_promote_FA3
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 STA     19,S   ; fccstk d=0 b=19
-                LDA     _fcc_fpr0
+                LDA     _float_promote_FA3
                 STA     17,S   ; fccstk d=0 b=17
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_long_hi
@@ -962,9 +954,12 @@ _float_promote_L7
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _float_promote_L9
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _float_promote_L8
+_float_promote_L9
                 LDA     #5
                 TAY
                 TSC
@@ -994,7 +989,7 @@ _float_promote_L8
                 LDA     25,S   ; fccstk d=8 b=17
                 STA     _fcc_fpr0
                 PHK
-                PEA     _float_promote_L10-1
+                PEA     _float_promote_L11-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -1005,7 +1000,7 @@ _float_promote_L8
                 DEC
                 PHA
                 RTL
-_float_promote_L10
+_float_promote_L11
                 PLY
                 PLY
                 PLY
@@ -1028,7 +1023,7 @@ _float_promote_L10
                 TYA
                 JSR     _fcc_fne
                 CMP     #0
-                BEQ     _float_promote_L9
+                BEQ     _float_promote_L10
                 LDA     #6
                 TAY
                 TSC
@@ -1039,7 +1034,7 @@ _float_promote_L10
                 STA     _fcc_fb
                 TYA
                 RTL
-_float_promote_L9
+_float_promote_L10
                 LDA     #42
                 TAY
                 TSC

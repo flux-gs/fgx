@@ -120,9 +120,12 @@ _addrlongelem_L2
                 STX     _fcc_long_b_lo
                 LDX     #4369
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _addrlongelem_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _addrlongelem_L4
+_addrlongelem_L5
                 LDA     #50
                 TAY
                 TSC
@@ -134,10 +137,6 @@ _addrlongelem_L2
                 TYA
                 RTL
 _addrlongelem_L4
-                LDA     3,S   ; fccstk d=0 b=3
-                STA     _fcc_fpr0+2
-                LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 LDA     #$7A6B
                 STA     _fcc_long_hi
                 LDA     #$5C4D
@@ -158,9 +157,12 @@ _addrlongelem_L4
                 STX     _fcc_long_b_lo
                 LDX     #31339
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _addrlongelem_L5
+                CMP     _fcc_long_b_lo
+                BNE     _addrlongelem_L7
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _addrlongelem_L6
+_addrlongelem_L7
                 LDA     #51
                 TAY
                 TSC
@@ -171,7 +173,7 @@ _addrlongelem_L4
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrlongelem_L5
+_addrlongelem_L6
                 LDA     #1
                 ASL
                 ASL
@@ -183,9 +185,12 @@ _addrlongelem_L5
                 STX     _fcc_long_b_lo
                 LDX     #4369
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _addrlongelem_L6
+                CMP     _fcc_long_b_lo
+                BNE     _addrlongelem_L9
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _addrlongelem_L8
+_addrlongelem_L9
                 LDA     #52
                 TAY
                 TSC
@@ -196,7 +201,7 @@ _addrlongelem_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrlongelem_L6
+_addrlongelem_L8
                 LDA     #3
                 ASL
                 ASL
@@ -208,9 +213,12 @@ _addrlongelem_L6
                 STX     _fcc_long_b_lo
                 LDX     #4369
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _addrlongelem_L7
+                CMP     _fcc_long_b_lo
+                BNE     _addrlongelem_L11
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _addrlongelem_L10
+_addrlongelem_L11
                 LDA     #53
                 TAY
                 TSC
@@ -221,7 +229,7 @@ _addrlongelem_L6
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrlongelem_L7
+_addrlongelem_L10
                 LDA     #_addrlongelem_al
                 PHA
                 LDA     #2
@@ -268,13 +276,13 @@ _addrlongelem_L7
                 LDA     _fcc_long_hi
                 LDX     #0
                 CMP     #$8000
-                BCC     _addrlongelem_L9
+                BCC     _addrlongelem_L13
                 LDX     #$FFFF
-_addrlongelem_L9
+_addrlongelem_L13
                 STX     _fcc_long_hi
                 TAX
                 CMP     #4369
-                BEQ     _addrlongelem_L8
+                BEQ     _addrlongelem_L12
                 LDA     #54
                 TAY
                 TSC
@@ -285,7 +293,7 @@ _addrlongelem_L9
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrlongelem_L8
+_addrlongelem_L12
                 LDA     1,S   ; fccstk d=0 b=1
                 STA     _fcc_ptr
                 LDA     3,S   ; fccstk d=0 b=3
@@ -294,14 +302,10 @@ _addrlongelem_L8
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_ptr]
-                LDX     #65535
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                STZ     _fcc_long_hi
                 TAX
                 CMP     #4
-                BEQ     _addrlongelem_L10
+                BEQ     _addrlongelem_L14
                 LDA     #55
                 TAY
                 TSC
@@ -312,7 +316,7 @@ _addrlongelem_L8
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrlongelem_L10
+_addrlongelem_L14
                 LDA     #3
                 STA     _fcc_img1
                 ASL
@@ -342,9 +346,12 @@ _addrlongelem_L10
                 STX     _fcc_long_b_lo
                 LDX     #4369
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _addrlongelem_L11
+                CMP     _fcc_long_b_lo
+                BNE     _addrlongelem_L16
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _addrlongelem_L15
+_addrlongelem_L16
                 LDA     #56
                 TAY
                 TSC
@@ -355,7 +362,7 @@ _addrlongelem_L10
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrlongelem_L11
+_addrlongelem_L15
                 LDA     #0
                 STA     _fcc_img1
                 ASL
@@ -385,9 +392,12 @@ _addrlongelem_L11
                 STX     _fcc_long_b_lo
                 LDX     #4369
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _addrlongelem_L12
+                CMP     _fcc_long_b_lo
+                BNE     _addrlongelem_L18
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _addrlongelem_L17
+_addrlongelem_L18
                 LDA     #57
                 TAY
                 TSC
@@ -398,7 +408,7 @@ _addrlongelem_L11
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrlongelem_L12
+_addrlongelem_L17
                 PHA
                 SEP     #$20
                 MX      %10
@@ -425,9 +435,12 @@ _addrlongelem_L12
                 STX     _fcc_long_b_lo
                 LDX     #4369
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _addrlongelem_L13
+                CMP     _fcc_long_b_lo
+                BNE     _addrlongelem_L20
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _addrlongelem_L19
+_addrlongelem_L20
                 LDA     #58
                 TAY
                 TSC
@@ -438,7 +451,7 @@ _addrlongelem_L12
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrlongelem_L13
+_addrlongelem_L19
                 PHA
                 SEP     #$20
                 MX      %10
@@ -457,7 +470,7 @@ _addrlongelem_L13
                 LDA     [_fcc_img2]
                 TAX
                 CMP     #258
-                BEQ     _addrlongelem_L14
+                BEQ     _addrlongelem_L21
                 LDA     #59
                 TAY
                 TSC
@@ -468,7 +481,7 @@ _addrlongelem_L13
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrlongelem_L14
+_addrlongelem_L21
                 LDA     _fcc_img3
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img2
@@ -481,7 +494,7 @@ _addrlongelem_L14
                 LDA:    _addrlongelem_ai,X
                 TAX
                 CMP     #819
-                BEQ     _addrlongelem_L15
+                BEQ     _addrlongelem_L22
                 LDA     #60
                 TAY
                 TSC
@@ -492,14 +505,14 @@ _addrlongelem_L14
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrlongelem_L15
+_addrlongelem_L22
                 LDA     #1
                 ASL
                 TAX
                 LDA:    _addrlongelem_ai,X
                 TAX
                 CMP     #257
-                BEQ     _addrlongelem_L16
+                BEQ     _addrlongelem_L23
                 LDA     #61
                 TAY
                 TSC
@@ -510,14 +523,14 @@ _addrlongelem_L15
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrlongelem_L16
+_addrlongelem_L23
                 LDA     #3
                 ASL
                 TAX
                 LDA:    _addrlongelem_ai,X
                 TAX
                 CMP     #259
-                BEQ     _addrlongelem_L17
+                BEQ     _addrlongelem_L24
                 LDA     #62
                 TAY
                 TSC
@@ -528,7 +541,7 @@ _addrlongelem_L16
                 STA     _fcc_fb
                 TYA
                 RTL
-_addrlongelem_L17
+_addrlongelem_L24
                 LDA     #42
                 TAY
                 TSC

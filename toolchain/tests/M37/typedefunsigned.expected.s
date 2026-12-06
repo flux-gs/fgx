@@ -106,9 +106,13 @@ _typedefunsigned_L0
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_lts
-                CMP     #0
-                BEQ     _typedefunsigned_L1
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _typedefunsigned_L2
+                EOR     #$8000
+_typedefunsigned_L2
+                BPL     _typedefunsigned_L1
                 LDA     #44
                 TAY
                 TSC
@@ -170,7 +174,7 @@ _typedefunsigned_L1
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _typedefunsigned_L2
+                BEQ     _typedefunsigned_L3
                 LDA     #45
                 TAY
                 TSC
@@ -181,7 +185,7 @@ _typedefunsigned_L1
                 STA     _fcc_fb
                 TYA
                 RTL
-_typedefunsigned_L2
+_typedefunsigned_L3
                 LDA     gt
                 LDX     #0
                 STX     _fcc_long_hi
@@ -201,9 +205,13 @@ _typedefunsigned_L2
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_lts
-                CMP     #0
-                BEQ     _typedefunsigned_L3
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _typedefunsigned_L5
+                EOR     #$8000
+_typedefunsigned_L5
+                BPL     _typedefunsigned_L4
                 LDA     #46
                 TAY
                 TSC
@@ -214,58 +222,7 @@ _typedefunsigned_L2
                 STA     _fcc_fb
                 TYA
                 RTL
-_typedefunsigned_L3
-                LDA     #$9C40
-                STA     _fcc_img0
-                LDA     #$0000
-                STA     _fcc_long_hi
-                LDA     #$9C40
-                STA     _fcc_img1
-                LDA     _fcc_img0
-                TAX
-                LDA     #10
-                STA     _fcc_tmp_b
-                TXA
-                JSR     _fcc_gtu16
-                PHA
-                LDA     _fcc_img1
-                TAX
-                LDA     #10
-                STA     _fcc_tmp_b
-                TXA
-                JSR     _fcc_gtu16
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
-                BEQ     _typedefunsigned_L4
-                LDA     #47
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
-                RTL
 _typedefunsigned_L4
-                LDA     _fcc_img0
-                LDX     #10
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
-                BCC     _typedefunsigned_L5
-                LDA     #48
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
-                RTL
-_typedefunsigned_L5
                 LDA     #$9C40
                 STA     _fcc_img0
                 LDA     #$0000
@@ -273,19 +230,23 @@ _typedefunsigned_L5
                 LDA     #$9C40
                 STA     _fcc_img1
                 LDA     _fcc_img0
-                LDX     #100
-                STX     _fcc_tmp_b
-                JSR     _fcc_divu16
+                TAX
+                LDA     #10
+                STA     _fcc_tmp_b
+                TXA
+                JSR     _fcc_gtu16
                 PHA
                 LDA     _fcc_img1
-                LDX     #100
-                STX     _fcc_tmp_b
-                JSR     _fcc_divu16
+                TAX
+                LDA     #10
+                STA     _fcc_tmp_b
+                TXA
+                JSR     _fcc_gtu16
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
                 BEQ     _typedefunsigned_L6
-                LDA     #49
+                LDA     #47
                 TAY
                 TSC
                 CLC
@@ -297,13 +258,12 @@ _typedefunsigned_L5
                 RTL
 _typedefunsigned_L6
                 LDA     _fcc_img0
-                LDX     #100
-                STX     _fcc_tmp_b
-                JSR     _fcc_divu16
-                TAX
-                CMP     #400
-                BEQ     _typedefunsigned_L7
-                LDA     #50
+                LDX     #10
+                STA     _fcc_tmp_b
+                TXA
+                CMP     _fcc_tmp_b
+                BCC     _typedefunsigned_L7
+                LDA     #48
                 TAY
                 TSC
                 CLC
@@ -314,6 +274,54 @@ _typedefunsigned_L6
                 TYA
                 RTL
 _typedefunsigned_L7
+                LDA     #$9C40
+                STA     _fcc_img0
+                LDA     #$0000
+                STA     _fcc_long_hi
+                LDA     #$9C40
+                STA     _fcc_img1
+                LDA     _fcc_img0
+                LDX     #100
+                STX     _fcc_tmp_b
+                JSR     _fcc_divu16
+                PHA
+                LDA     _fcc_img1
+                LDX     #100
+                STX     _fcc_tmp_b
+                JSR     _fcc_divu16
+                STA     _fcc_tmp_b
+                PLA
+                CMP     _fcc_tmp_b
+                BEQ     _typedefunsigned_L8
+                LDA     #49
+                TAY
+                TSC
+                CLC
+                ADC     #main_FRAMESIZE
+                TCS
+                PLA
+                STA     _fcc_fb
+                TYA
+                RTL
+_typedefunsigned_L8
+                LDA     _fcc_img0
+                LDX     #100
+                STX     _fcc_tmp_b
+                JSR     _fcc_divu16
+                TAX
+                CMP     #400
+                BEQ     _typedefunsigned_L9
+                LDA     #50
+                TAY
+                TSC
+                CLC
+                ADC     #main_FRAMESIZE
+                TCS
+                PLA
+                STA     _fcc_fb
+                TYA
+                RTL
+_typedefunsigned_L9
                 LDA     #32768
                 STA     _fcc_img0
                 LDA     #32768
@@ -332,7 +340,7 @@ _typedefunsigned_L7
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _typedefunsigned_L8
+                BEQ     _typedefunsigned_L10
                 LDA     #51
                 TAY
                 TSC
@@ -343,7 +351,7 @@ _typedefunsigned_L7
                 STA     _fcc_fb
                 TYA
                 RTL
-_typedefunsigned_L8
+_typedefunsigned_L10
                 LDA     _fcc_img0
                 LSR
                 LSR
@@ -351,7 +359,7 @@ _typedefunsigned_L8
                 LSR
                 TAX
                 CMP     #2048
-                BEQ     _typedefunsigned_L9
+                BEQ     _typedefunsigned_L11
                 LDA     #52
                 TAY
                 TSC
@@ -362,7 +370,7 @@ _typedefunsigned_L8
                 STA     _fcc_fb
                 TYA
                 RTL
-_typedefunsigned_L9
+_typedefunsigned_L11
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$9C40
@@ -379,7 +387,7 @@ _typedefunsigned_L9
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _typedefunsigned_L10
+                BEQ     _typedefunsigned_L12
                 LDA     #53
                 TAY
                 TSC
@@ -390,7 +398,7 @@ _typedefunsigned_L9
                 STA     _fcc_fb
                 TYA
                 RTL
-_typedefunsigned_L10
+_typedefunsigned_L12
                 LDA     #$9C40
                 STA     _fcc_img2
                 LDA     #$0000
@@ -416,9 +424,12 @@ _typedefunsigned_L10
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _typedefunsigned_L11
+                CMP     _fcc_long_b_lo
+                BNE     _typedefunsigned_L14
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _typedefunsigned_L13
+_typedefunsigned_L14
                 LDA     #54
                 TAY
                 TSC
@@ -429,7 +440,7 @@ _typedefunsigned_L10
                 STA     _fcc_fb
                 TYA
                 RTL
-_typedefunsigned_L11
+_typedefunsigned_L13
                 LDA     _fcc_img2
                 LDX     #0
                 STX     _fcc_long_hi
@@ -437,9 +448,12 @@ _typedefunsigned_L11
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _typedefunsigned_L12
+                CMP     _fcc_long_b_lo
+                BNE     _typedefunsigned_L16
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _typedefunsigned_L15
+_typedefunsigned_L16
                 LDA     #55
                 TAY
                 TSC
@@ -450,7 +464,7 @@ _typedefunsigned_L11
                 STA     _fcc_fb
                 TYA
                 RTL
-_typedefunsigned_L12
+_typedefunsigned_L15
                 LDA     #200
                 STA     _fcc_img3
                 LDA     #200
@@ -463,7 +477,7 @@ _typedefunsigned_L12
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _typedefunsigned_L13
+                BEQ     _typedefunsigned_L17
                 LDA     #56
                 TAY
                 TSC
@@ -474,12 +488,12 @@ _typedefunsigned_L12
                 STA     _fcc_fb
                 TYA
                 RTL
-_typedefunsigned_L13
+_typedefunsigned_L17
                 LDA     _fcc_img3
                 AND     #$00FF
                 TAX
                 CMP     #200
-                BEQ     _typedefunsigned_L14
+                BEQ     _typedefunsigned_L18
                 LDA     #57
                 TAY
                 TSC
@@ -490,7 +504,7 @@ _typedefunsigned_L13
                 STA     _fcc_fb
                 TYA
                 RTL
-_typedefunsigned_L14
+_typedefunsigned_L18
                 LDA     #42
                 TAY
                 TSC

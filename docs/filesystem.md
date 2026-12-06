@@ -26,7 +26,7 @@ vfs.mod                 namei, vnodes, vn_*, buffer cache, specfs, deadfs
   |   (VFS_* / VOP_* vectors)
   v
 ufs.mod + ufsdir.mod    2.11BSD UFS              (the root, and any UFS mount)
-prodos.mod + prodosw.mod   ProDOS type           (loaded on demand)
+prodos                  ProDOS type              (loaded on demand)
   |   bread / bwrite / bdwrite
   v
 vfs.mod                 vfs_bio.c -> bio_strategy.c -> kc_blkio (KSVC_BLKIO)
@@ -69,7 +69,7 @@ its container:
 | `ufs.mod` (`src/modules/ufs/ufs.s`) | `kern_time.c`, `kern_flock.c`, `kern_fsetattr.c`, `ufs_sb.c`, `ufs_dinode.c`, `ufs_vfsops.c`, `ufs_alloc.c`, `ufs_bmap.c`, `ufs_inode.c` | segment of `/fgxunix` |
 | `ufsdir.mod` (`src/modules/ufsdir/ufsdir.s`) | `spec_vnops.c`, `ufs_vnops.c`, `ufs_lookup.c`, `vfs_cache.c` | segment of `/fgxunix` |
 | `prodos.mod` (`src/modules/prodos/prodos.s`) | `kern_epoch.c`, `prodos_node.c`, `prodos_vfsops.c`, `prodos_vnops.c` | by `mount_prodos(8)` |
-| `prodosw.mod` (`src/modules/prodosw/prodosw.s`) | `kern_time.c`, `prodos_write.c` | by `mount_prodos -o write` |
+| `prodosw.mod` (`src/modules/prodosw/prodosw.s`) | `kern_time.c`, `prodos_write.c` | with `prodos`, as the second image of its file |
 
 The split into several 64 KB module banks is a size decision, not a design
 one: each module's header gives the byte budget that forced it. Cross-module
@@ -147,10 +147,10 @@ name cache (`namei.h`); longer names are looked up every time.
 
 `prodos.mod` mounts and reads ProDOS volumes (lookup, read, readdir) and owns
 the vnode vector; `prodosw.mod` adds the write half (the volume bitmap,
-write, create, remove, rename, truncate). Neither loads at boot.
-`mount_prodos(8)` loads `prodos` with modload when mount(2) answers `ENODEV`,
-and `prodosw` too when `-o write` is given. Without `-o write`, or without
-`prodosw`, the volume is mounted read-only and mount_prodos says so.
+write, create, remove, rename, truncate). The two are one module file,
+`/lib/modules/prodos`, which does not load at boot: `mount_prodos(8)` loads
+it with modload when mount(2) answers `ENODEV`. Without `-o write` the
+volume is mounted read-only and mount_prodos says so.
 
 ProDOS names are folded to upper case on lookup and must be `[A-Z0-9.]`,
 starting with a letter, at most 15 bytes; readdir returns the GS/OS display
@@ -190,7 +190,7 @@ index:
 | Block, major 0 (`sd`) | SmartPort disk, in the order the scan finds them | `/dev/sd0`..`/dev/sd7` (one per unit, attached or not, as 2.11BSD's MAKEDEV does) |
 | Block, major 1 (`ram`) | the Control Panel RAM disk | `/dev/ram0` |
 | Block, major 2 (`cd`) | a SmartPort CD-ROM (device type `$05`), read-only | `/dev/cd0`..`/dev/cd3` |
-| Character | chardev registry index (`src/kernel/chardev.s`, `CHARDEV_MAX` in `include/chardev.s`) | `null`, `console`, `tty`, `ttyv1`..`ttyv3`, `ptyp0`/`ttyp0`, `ptyp1`/`ttyp1`, `tty00`, `tty01`, `bpf0`, `cda`, `klog`, and the raw disks `rsd0`..`rsd7` |
+| Character | chardev registry index (`src/kernel/chardev.s`, `CHARDEV_MAX` in `include/chardev.s`) | `null`, `console`, `tty`, `ttyv1`..`ttyv3`, `ptyp0`/`ttyp0` .. `ptyp3`/`ttyp3`, `tty00`, `tty01`, `bpf0`, `cda`, `klog`, and the raw disks `rsd0`..`rsd7` |
 
 The node lists are in `tools/ninja/gen.py` (`DEV_NODES`, `VC_DEV_NODES`,
 `RAW_DISK_NODES`, `MODULE_DEV_NODES`, `ROOT_BLKUNITS`). The same lists

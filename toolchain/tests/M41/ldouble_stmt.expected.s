@@ -793,9 +793,12 @@ _ldouble_stmt_L6
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _ldouble_stmt_L8
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _ldouble_stmt_L7
+_ldouble_stmt_L8
                 LDA     #8
                 TAY
                 TSC
@@ -851,7 +854,7 @@ _ldouble_stmt_L7
                 TYA
                 JSR     _fcc_fne
                 CMP     #0
-                BEQ     _ldouble_stmt_L8
+                BEQ     _ldouble_stmt_L9
                 LDA     #9
                 TAY
                 TSC
@@ -859,7 +862,7 @@ _ldouble_stmt_L7
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_ldouble_stmt_L8
+_ldouble_stmt_L9
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_q3
                 LDA     13,S   ; fccstk d=0 b=13
@@ -904,7 +907,7 @@ _ldouble_stmt_L8
                 TYA
                 JSR     _fcc_fne
                 CMP     #0
-                BEQ     _ldouble_stmt_L9
+                BEQ     _ldouble_stmt_L10
                 LDA     #10
                 TAY
                 TSC
@@ -912,7 +915,7 @@ _ldouble_stmt_L8
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_ldouble_stmt_L9
+_ldouble_stmt_L10
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_q3
                 LDA     5,S   ; fccstk d=0 b=5
@@ -971,7 +974,7 @@ _ldouble_stmt_L9
                 TYA
                 JSR     _fcc_fne
                 CMP     #0
-                BEQ     _ldouble_stmt_L10
+                BEQ     _ldouble_stmt_L11
                 LDA     #11
                 TAY
                 TSC
@@ -979,7 +982,7 @@ _ldouble_stmt_L9
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_ldouble_stmt_L10
+_ldouble_stmt_L11
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_q3
                 LDA     13,S   ; fccstk d=0 b=13
@@ -1028,7 +1031,7 @@ _ldouble_stmt_L10
                 TYA
                 JSR     _fcc_fne
                 CMP     #0
-                BNE     _ldouble_stmt_L12
+                BNE     _ldouble_stmt_L13
                 LDA     #2
                 ASL
                 ASL
@@ -1054,8 +1057,8 @@ _ldouble_stmt_L10
                 TYA
                 JSR     _fcc_fne
                 CMP     #0
-                BEQ     _ldouble_stmt_L11
-_ldouble_stmt_L12
+                BEQ     _ldouble_stmt_L12
+_ldouble_stmt_L13
                 LDA     #12
                 TAY
                 TSC
@@ -1063,7 +1066,7 @@ _ldouble_stmt_L12
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRL     main_bandx
-_ldouble_stmt_L11
+_ldouble_stmt_L12
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_q3
                 LDA     5,S   ; fccstk d=0 b=5
@@ -1113,7 +1116,7 @@ _ldouble_stmt_L11
                 TYA
                 JSR     _fcc_fne
                 CMP     #0
-                BNE     _ldouble_stmt_L14
+                BNE     _ldouble_stmt_L15
                 LDA     gs+4
                 STA     _fcc_long_hi
                 LDA     gs+2
@@ -1135,8 +1138,8 @@ _ldouble_stmt_L11
                 TYA
                 JSR     _fcc_fne
                 CMP     #0
-                BEQ     _ldouble_stmt_L13
-_ldouble_stmt_L14
+                BEQ     _ldouble_stmt_L14
+_ldouble_stmt_L15
                 LDA     #13
                 TAY
                 TSC
@@ -1144,7 +1147,7 @@ _ldouble_stmt_L14
                 ADC     #main_FRAMESIZE-8
                 TCS
                 BRA     main_bandx
-_ldouble_stmt_L13
+_ldouble_stmt_L14
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_q3
                 LDA     5,S   ; fccstk d=0 b=5

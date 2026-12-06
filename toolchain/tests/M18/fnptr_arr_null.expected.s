@@ -120,26 +120,10 @@ main_stkok        TCS
                 MX      %00
                 LDA:    Tbl,X
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _fnptr_arr_null_L2
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _fnptr_arr_null_L2
-                LDA     #1
-                BRA     _fnptr_arr_null_L3
-_fnptr_arr_null_L2
-                LDA     #0
-_fnptr_arr_null_L3
-                CMP     #0
-                BEQ     _fnptr_arr_null_L0
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BNE     _fnptr_arr_null_L0
                 LDA     #0
                 BRA     _fnptr_arr_null_L1
 _fnptr_arr_null_L0
@@ -151,7 +135,7 @@ _fnptr_arr_null_L1
                 LDA     1,S   ; fccstk d=0 b=1
                 STA     _fcc_fpr0
                 PHK
-                PEA     _fnptr_arr_null_L4-1
+                PEA     _fnptr_arr_null_L2-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -162,14 +146,14 @@ _fnptr_arr_null_L1
                 DEC
                 PHA
                 RTL
-_fnptr_arr_null_L4
+_fnptr_arr_null_L2
                 PHA
                 LDA     9,S   ; fccstk d=2 b=7
                 STA     _fcc_fpr0+2
                 LDA     7,S   ; fccstk d=2 b=5
                 STA     _fcc_fpr0
                 PHK
-                PEA     _fnptr_arr_null_L5-1
+                PEA     _fnptr_arr_null_L3-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -180,7 +164,7 @@ _fnptr_arr_null_L4
                 DEC
                 PHA
                 RTL
-_fnptr_arr_null_L5
+_fnptr_arr_null_L3
                 STA     _fcc_tmp_b
                 PLA
                 CLC

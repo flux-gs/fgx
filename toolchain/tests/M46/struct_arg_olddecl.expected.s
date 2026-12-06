@@ -82,17 +82,9 @@ _struct_arg_olddecl_L0
                 STA     19,S   ; fccstk d=0 b=19
                 LDA     #3
                 STA     21,S   ; fccstk d=0 b=21
-                SEP     #$20
-                MX      %10
                 LDA     _struct_arg_olddecl_FA1+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     _struct_arg_olddecl_FA1
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 STA     25,S   ; fccstk d=0 b=25
-                LDA     _fcc_fpr0
+                LDA     _struct_arg_olddecl_FA1
                 STA     23,S   ; fccstk d=0 b=23
                 SEP     #$20
                 MX      %10
@@ -132,9 +124,12 @@ _struct_arg_olddecl_L3
                 STX     _fcc_long_b_lo
                 LDX     #1027
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _struct_arg_olddecl_L4
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _struct_arg_olddecl_L2
+_struct_arg_olddecl_L4
                 LDA     27,S   ; fccstk d=0 b=27
                 TAX
                 ORA     #1
@@ -161,12 +156,12 @@ _struct_arg_olddecl_L2
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDY     #2
-_struct_arg_olddecl_L5
+_struct_arg_olddecl_L6
                 LDA     [_fcc_fpr0],Y
                 STA     [_fcc_fpr1],Y
                 DEY
                 DEY
-                BPL     _struct_arg_olddecl_L5
+                BPL     _struct_arg_olddecl_L6
                 FGX2_FARCALL netof
                 PLY
                 PLY
@@ -174,56 +169,17 @@ _struct_arg_olddecl_L5
                 STX     _fcc_long_b_lo
                 LDX     #1027
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _struct_arg_olddecl_L4
+                CMP     _fcc_long_b_lo
+                BNE     _struct_arg_olddecl_L7
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _struct_arg_olddecl_L5
+_struct_arg_olddecl_L7
                 LDA     27,S   ; fccstk d=0 b=27
                 TAX
                 ORA     #2
                 STA     27,S   ; fccstk d=0 b=27
-_struct_arg_olddecl_L4
-                LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                CLC
-                ADC     #4
-                STA     _fcc_fpr0
-                TSC
-                SEC
-                SBC     #4
-                TCS
-                TSC
-                INC
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDY     #2
-_struct_arg_olddecl_L7
-                LDA     [_fcc_fpr0],Y
-                STA     [_fcc_fpr1],Y
-                DEY
-                DEY
-                BPL     _struct_arg_olddecl_L7
-                FGX2_FARCALL netof
-                PLY
-                PLY
-                LDX     #512
-                STX     _fcc_long_b_lo
-                LDX     #1027
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _struct_arg_olddecl_L6
-                LDA     27,S   ; fccstk d=0 b=27
-                TAX
-                ORA     #4
-                STA     27,S   ; fccstk d=0 b=27
-_struct_arg_olddecl_L6
-                LDA     25,S   ; fccstk d=0 b=25
-                STA     _fcc_fpr0+2
-                LDA     23,S   ; fccstk d=0 b=23
-                STA     _fcc_fpr0
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+_struct_arg_olddecl_L5
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -245,12 +201,57 @@ _struct_arg_olddecl_L9
                 DEY
                 DEY
                 BPL     _struct_arg_olddecl_L9
+                FGX2_FARCALL netof
+                PLY
+                PLY
+                LDX     #512
+                STX     _fcc_long_b_lo
+                LDX     #1027
+                STX     _fcc_long_b_hi
+                CMP     _fcc_long_b_lo
+                BNE     _struct_arg_olddecl_L10
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _struct_arg_olddecl_L8
+_struct_arg_olddecl_L10
+                LDA     27,S   ; fccstk d=0 b=27
+                TAX
+                ORA     #4
+                STA     27,S   ; fccstk d=0 b=27
+_struct_arg_olddecl_L8
+                LDA     25,S   ; fccstk d=0 b=25
+                STA     _fcc_fpr0+2
+                LDA     23,S   ; fccstk d=0 b=23
+                STA     _fcc_fpr0
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                LDA     _fcc_img17
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img16
+                CLC
+                ADC     #4
+                STA     _fcc_fpr0
+                TSC
+                SEC
+                SBC     #4
+                TCS
+                TSC
+                INC
+                STA     _fcc_fpr1
+                STZ     _fcc_fpr1+2
+                LDY     #2
+_struct_arg_olddecl_L12
+                LDA     [_fcc_fpr0],Y
+                STA     [_fcc_fpr1],Y
+                DEY
+                DEY
+                BPL     _struct_arg_olddecl_L12
                 LDA     5,S
                 STA     _fcc_fpr0
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _struct_arg_olddecl_L10-1
+                PEA     _struct_arg_olddecl_L13-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -261,7 +262,7 @@ _struct_arg_olddecl_L9
                 DEC
                 PHA
                 RTL
-_struct_arg_olddecl_L10
+_struct_arg_olddecl_L13
                 TAY
                 TSC
                 CLC
@@ -272,14 +273,17 @@ _struct_arg_olddecl_L10
                 STX     _fcc_long_b_lo
                 LDX     #1027
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _struct_arg_olddecl_L8
+                CMP     _fcc_long_b_lo
+                BNE     _struct_arg_olddecl_L14
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _struct_arg_olddecl_L11
+_struct_arg_olddecl_L14
                 LDA     27,S   ; fccstk d=0 b=27
                 TAX
                 ORA     #8
                 STA     27,S   ; fccstk d=0 b=27
-_struct_arg_olddecl_L8
+_struct_arg_olddecl_L11
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -305,24 +309,24 @@ _struct_arg_olddecl_L8
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDY     #4
-_struct_arg_olddecl_L12
+_struct_arg_olddecl_L16
                 LDA     [_fcc_fpr0],Y
                 STA     [_fcc_fpr1],Y
                 DEY
                 DEY
-                BPL     _struct_arg_olddecl_L12
+                BPL     _struct_arg_olddecl_L16
                 FGX2_FARCALL sum6
                 PLY
                 PLY
                 PLY
                 TAX
                 CMP     #6
-                BEQ     _struct_arg_olddecl_L11
+                BEQ     _struct_arg_olddecl_L15
                 LDA     27,S   ; fccstk d=0 b=27
                 TAX
                 ORA     #16
                 STA     27,S   ; fccstk d=0 b=27
-_struct_arg_olddecl_L11
+_struct_arg_olddecl_L15
                 LDA     #9
                 PHA
                 SEP     #$20
@@ -350,12 +354,12 @@ _struct_arg_olddecl_L11
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDY     #2
-_struct_arg_olddecl_L14
+_struct_arg_olddecl_L18
                 LDA     [_fcc_fpr0],Y
                 STA     [_fcc_fpr1],Y
                 DEY
                 DEY
-                BPL     _struct_arg_olddecl_L14
+                BPL     _struct_arg_olddecl_L18
                 LDA     #7
                 PHA
                 FGX2_FARCALL mid
@@ -372,12 +376,12 @@ _struct_arg_olddecl_L14
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _struct_arg_olddecl_L13
+                BEQ     _struct_arg_olddecl_L17
                 LDA     27,S   ; fccstk d=0 b=27
                 TAX
                 ORA     #32
                 STA     27,S   ; fccstk d=0 b=27
-_struct_arg_olddecl_L13
+_struct_arg_olddecl_L17
                 LDA     #5
                 PHA
                 SEP     #$20
@@ -405,12 +409,12 @@ _struct_arg_olddecl_L13
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDY     #2
-_struct_arg_olddecl_L16
+_struct_arg_olddecl_L20
                 LDA     [_fcc_fpr0],Y
                 STA     [_fcc_fpr1],Y
                 DEY
                 DEY
-                BPL     _struct_arg_olddecl_L16
+                BPL     _struct_arg_olddecl_L20
                 LDA     #1
                 PHA
                 FGX2_FARCALL vsum
@@ -426,11 +430,11 @@ _struct_arg_olddecl_L16
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _struct_arg_olddecl_L15
+                BEQ     _struct_arg_olddecl_L19
                 LDA     27,S   ; fccstk d=0 b=27
                 ORA     #128
                 STA     27,S   ; fccstk d=0 b=27
-_struct_arg_olddecl_L15
+_struct_arg_olddecl_L19
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$0000
@@ -444,21 +448,24 @@ _struct_arg_olddecl_L15
                 STX     _fcc_long_b_lo
                 LDX     #1027
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _struct_arg_olddecl_L17
+                CMP     _fcc_long_b_lo
+                BNE     _struct_arg_olddecl_L22
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _struct_arg_olddecl_L21
+_struct_arg_olddecl_L22
                 LDA     27,S   ; fccstk d=0 b=27
                 TAX
                 ORA     #64
                 STA     27,S   ; fccstk d=0 b=27
-_struct_arg_olddecl_L17
+_struct_arg_olddecl_L21
                 LDA     27,S   ; fccstk d=0 b=27
-                BEQ     _struct_arg_olddecl_L18
+                BEQ     _struct_arg_olddecl_L23
                 LDA     27,S   ; fccstk d=0 b=27
-                BRA     _struct_arg_olddecl_L19
-_struct_arg_olddecl_L18
+                BRA     _struct_arg_olddecl_L24
+_struct_arg_olddecl_L23
                 LDA     #42
-_struct_arg_olddecl_L19
+_struct_arg_olddecl_L24
                 TAY
                 TSC
                 CLC
@@ -699,11 +706,8 @@ mid_stkok        TCS
                 ELSE
                 LDA     10+mid_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 FIN
-                LDX     #255
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                AND     #255
+                STZ     _fcc_long_hi
                 STA     _fcc_tmp_b
                 PLA
                 CLC
@@ -827,12 +831,12 @@ vsum_stkok        TCS
                 SBC     _fcc_tmp_b
                 STA     _fcc_fpr1
                 LDY     #2
-_struct_arg_olddecl_L20
+_struct_arg_olddecl_L25
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _struct_arg_olddecl_L20
+                BPL     _struct_arg_olddecl_L25
                 DO      6+vsum_FRAMESIZE/256
                 TSC
                 CLC
@@ -847,11 +851,8 @@ _struct_arg_olddecl_L20
                 LDA     9,S   ; fccstk d=2 b=7
                 STA     _fcc_long_hi
                 LDA     7,S   ; fccstk d=2 b=5
-                LDX     #255
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                AND     #255
+                STZ     _fcc_long_hi
                 STA     _fcc_tmp_b
                 PLA
                 CLC

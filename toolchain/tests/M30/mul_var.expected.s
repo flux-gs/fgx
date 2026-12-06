@@ -620,9 +620,12 @@ _mul_var_L16
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _mul_var_L18
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _mul_var_L17
+_mul_var_L18
                 LDA     #18
                 TAY
                 TSC
@@ -674,9 +677,12 @@ _mul_var_L17
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _mul_var_L18
+                CMP     _fcc_long_b_lo
+                BNE     _mul_var_L20
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _mul_var_L19
+_mul_var_L20
                 LDA     #19
                 TAY
                 TSC
@@ -687,7 +693,7 @@ _mul_var_L17
                 STA     _fcc_fb
                 TYA
                 RTL
-_mul_var_L18
+_mul_var_L19
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$0001
@@ -730,9 +736,12 @@ _mul_var_L18
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _mul_var_L19
+                CMP     _fcc_long_b_lo
+                BNE     _mul_var_L22
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _mul_var_L21
+_mul_var_L22
                 LDA     #20
                 TAY
                 TSC
@@ -743,7 +752,7 @@ _mul_var_L18
                 STA     _fcc_fb
                 TYA
                 RTL
-_mul_var_L19
+_mul_var_L21
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$86A0
@@ -784,9 +793,12 @@ _mul_var_L19
                 STX     _fcc_long_b_lo
                 LDX     #21515
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _mul_var_L20
+                CMP     _fcc_long_b_lo
+                BNE     _mul_var_L24
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _mul_var_L23
+_mul_var_L24
                 LDA     #21
                 TAY
                 TSC
@@ -797,7 +809,7 @@ _mul_var_L19
                 STA     _fcc_fb
                 TYA
                 RTL
-_mul_var_L20
+_mul_var_L23
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$1170
@@ -839,9 +851,12 @@ _mul_var_L20
                 STX     _fcc_long_b_lo
                 LDX     #65532
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _mul_var_L21
+                CMP     _fcc_long_b_lo
+                BNE     _mul_var_L26
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _mul_var_L25
+_mul_var_L26
                 LDA     #22
                 TAY
                 TSC
@@ -852,7 +867,7 @@ _mul_var_L20
                 STA     _fcc_fb
                 TYA
                 RTL
-_mul_var_L21
+_mul_var_L25
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$0003
@@ -894,9 +909,12 @@ _mul_var_L21
                 STX     _fcc_long_b_lo
                 LDX     #65532
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _mul_var_L22
+                CMP     _fcc_long_b_lo
+                BNE     _mul_var_L28
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _mul_var_L27
+_mul_var_L28
                 LDA     #23
                 TAY
                 TSC
@@ -907,7 +925,7 @@ _mul_var_L21
                 STA     _fcc_fb
                 TYA
                 RTL
-_mul_var_L22
+_mul_var_L27
                 LDA     #$1234
                 STA     _fcc_long_hi
                 LDA     #$5678
@@ -948,9 +966,12 @@ _mul_var_L22
                 STX     _fcc_long_b_lo
                 LDX     #47301
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _mul_var_L23
+                CMP     _fcc_long_b_lo
+                BNE     _mul_var_L30
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _mul_var_L29
+_mul_var_L30
                 LDA     #24
                 TAY
                 TSC
@@ -961,7 +982,7 @@ _mul_var_L22
                 STA     _fcc_fb
                 TYA
                 RTL
-_mul_var_L23
+_mul_var_L29
                 LDA     #$0123
                 STA     _fcc_long_hi
                 LDA     #$4567
@@ -1002,9 +1023,12 @@ _mul_var_L23
                 STX     _fcc_long_b_lo
                 LDX     #47301
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _mul_var_L24
+                CMP     _fcc_long_b_lo
+                BNE     _mul_var_L32
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _mul_var_L31
+_mul_var_L32
                 LDA     #25
                 TAY
                 TSC
@@ -1015,7 +1039,7 @@ _mul_var_L23
                 STA     _fcc_fb
                 TYA
                 RTL
-_mul_var_L24
+_mul_var_L31
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$0000
@@ -1056,9 +1080,12 @@ _mul_var_L24
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _mul_var_L25
+                CMP     _fcc_long_b_lo
+                BNE     _mul_var_L34
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _mul_var_L33
+_mul_var_L34
                 LDA     #26
                 TAY
                 TSC
@@ -1069,7 +1096,7 @@ _mul_var_L24
                 STA     _fcc_fb
                 TYA
                 RTL
-_mul_var_L25
+_mul_var_L33
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$0001
@@ -1110,9 +1137,12 @@ _mul_var_L25
                 STX     _fcc_long_b_lo
                 LDX     #32767
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _mul_var_L26
+                CMP     _fcc_long_b_lo
+                BNE     _mul_var_L36
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _mul_var_L35
+_mul_var_L36
                 LDA     #27
                 TAY
                 TSC
@@ -1123,7 +1153,7 @@ _mul_var_L25
                 STA     _fcc_fb
                 TYA
                 RTL
-_mul_var_L26
+_mul_var_L35
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$B505
@@ -1165,9 +1195,12 @@ _mul_var_L26
                 STX     _fcc_long_b_lo
                 LDX     #32767
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _mul_var_L27
+                CMP     _fcc_long_b_lo
+                BNE     _mul_var_L38
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _mul_var_L37
+_mul_var_L38
                 LDA     #28
                 TAY
                 TSC
@@ -1178,7 +1211,7 @@ _mul_var_L26
                 STA     _fcc_fb
                 TYA
                 RTL
-_mul_var_L27
+_mul_var_L37
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$0000
@@ -1219,9 +1252,12 @@ _mul_var_L27
                 STX     _fcc_long_b_lo
                 LDX     #34464
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _mul_var_L28
+                CMP     _fcc_long_b_lo
+                BNE     _mul_var_L40
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _mul_var_L39
+_mul_var_L40
                 LDA     #29
                 TAY
                 TSC
@@ -1232,7 +1268,7 @@ _mul_var_L27
                 STA     _fcc_fb
                 TYA
                 RTL
-_mul_var_L28
+_mul_var_L39
                 LDA     #42
                 TAY
                 TSC

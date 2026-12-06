@@ -4671,9 +4671,66 @@ emit_stage_long_b(long k)
     ir_emitf("                STX     _fcc_long_b_hi\n");
 }
 
+/* A long `&', `|', `^', `+' or `-' by the constant k, written on the two
+ * words where they sit: the low word is in A and takes an immediate, and the
+ * high word is fetched only if k changes it.  `& 0x20L' is an AND and a STZ,
+ * `| 0x20L' one ORA, `+ 1L' an ADC and a carry into the high word.  Answers 0
+ * for any other operation, which keeps the runtime call.  X is free here as
+ * it is inside the routines this replaces, each of which parks A in it. */
+static int
+emit_long_const_inline(long k, void (*fn)(void))
+{
+    unsigned lo = (unsigned)((unsigned long)k & 0xFFFFuL);
+    unsigned hi = (unsigned)(((unsigned long)k >> 16) & 0xFFFFuL);
+    const char *mn;
+    unsigned same;                  /* the operand that changes nothing */
+    int lab;
+
+    if (fn == emit_binop_add || fn == emit_binop_sub) {
+        int add = (fn == emit_binop_add);
+        if (k == 0) return 1;
+        ir_emitf("                %s\n", add ? "CLC" : "SEC");
+        ir_emitf("                %s     #%u\n", add ? "ADC" : "SBC", lo);
+        if (hi == 0) {
+            lab = new_label();
+            ir_emitf("                %s     %s_L%d\n", add ? "BCC" : "BCS",
+                     g_tu_prefix, lab);
+            ir_emitf("                %s     _fcc_long_hi\n",
+                     add ? "INC" : "DEC");
+            ir_emitf("%s_L%d\n", g_tu_prefix, lab);
+        } else {
+            ir_emitf("                TAX\n");
+            ir_emitf("                LDA     _fcc_long_hi\n");
+            ir_emitf("                %s     #%u\n", add ? "ADC" : "SBC", hi);
+            ir_emitf("                STA     _fcc_long_hi\n");
+            ir_emitf("                TXA\n");
+        }
+        return 1;
+    }
+    if (fn == emit_binop_band)      { mn = "AND"; same = 0xFFFFu; }
+    else if (fn == emit_binop_bor)  { mn = "ORA"; same = 0; }
+    else if (fn == emit_binop_bxor) { mn = "EOR"; same = 0; }
+    else return 0;
+    if (lo != same)
+        ir_emitf("                %s     #%u\n", mn, lo);
+    if (hi != same) {
+        if (fn == emit_binop_band && hi == 0) {
+            ir_emitf("                STZ     _fcc_long_hi\n");
+        } else {
+            ir_emitf("                TAX\n");
+            ir_emitf("                LDA     _fcc_long_hi\n");
+            ir_emitf("                %s     #%u\n", mn, hi);
+            ir_emitf("                STA     _fcc_long_hi\n");
+            ir_emitf("                TXA\n");
+        }
+    }
+    return 1;
+}
+
 /* A long operation whose right operand is the constant k: the left operand
  * stays in A:_fcc_long_hi and k goes straight to the second-operand cells,
- * with no push, pop or runtime widening between. */
+ * with no push, pop or runtime widening between -- or, for the operations
+ * emit_long_const_inline writes out, into the instructions themselves. */
 void
 emit_long_binop_const(int lhs_unsigned, LocalType rhs_type, int rhs_unsigned,
                       long k, void (*fn)(void))
@@ -4683,9 +4740,11 @@ emit_long_binop_const(int lhs_unsigned, LocalType rhs_type, int rhs_unsigned,
     else
         g_binop_unsigned = arith_unsigned(LT_LONG, lhs_unsigned,
                                           rhs_type, rhs_unsigned);
-    emit_stage_long_b(k);
     g_expr_type = LT_LONG;
-    fn();
+    if (!emit_long_const_inline(k, fn)) {
+        emit_stage_long_b(k);
+        fn();
+    }
     g_expr_unsigned = g_binop_unsigned;
 }
 
@@ -4977,13 +5036,37 @@ emit_binop_shr(void)
 
 /* T1.2: inline constant shift on A (int).  LSHIFT -> ASL×k ; UNSIGNED RSHIFT ->
  * LSR×k (implied-accumulator forms, as used by index scaling).  Caller
- * guarantees an int (not long/float) LHS in A, 1<=k<=15, and for RSHIFT that the
- * LHS is unsigned (signed >> keeps the libcall).  Preserves signedness. */
+ * guarantees an int (not long/float) LHS in A and 1<=k<=15.  Preserves
+ * signedness.
+ *
+ * mode 2 is the SIGNED right shift.  K&R 2nd ed A.7.8 (p.167): "The right
+ * shift is equivalent to division by 2^E2 if E1 is unsigned or it has a
+ * nonnegative value; otherwise the result is implementation-defined."  FGX's
+ * choice is _fcc_shrs16's, which keeps the sign, and this is that routine's
+ * step -- CMP #$8000 sets carry exactly when bit 15 is set and ROR rotates it
+ * back in -- written out k times.  Eight places at once are a byte swap: the
+ * high byte becomes the low, and (b ^ $80) - $80 extends its sign through the
+ * word. */
 static void
-emit_shift_const_lower(unsigned is_lsr, unsigned k)
+emit_shift_const_lower(unsigned mode, unsigned k)
 {
     unsigned i;
-    const char *mn = is_lsr ? "LSR" : "ASL";
+    const char *mn = mode ? "LSR" : "ASL";
+    if (mode == 2) {
+        if (k >= 8) {
+            ir_emitf("                XBA\n");
+            ir_emitf("                AND     #$00FF\n");
+            ir_emitf("                EOR     #$0080\n");
+            ir_emitf("                SEC\n");
+            ir_emitf("                SBC     #$0080\n");
+            k -= 8;
+        }
+        for (i = 0; i < k; i++) {
+            ir_emitf("                CMP     #$8000\n");
+            ir_emitf("                ROR\n");
+        }
+        return;
+    }
     for (i = 0; i < k; i++)
         ir_emitf("                %s\n", mn);
 }
@@ -4993,7 +5076,8 @@ emit_inline_shift(TokKind op, int is_unsigned, unsigned k)
 {
     g_expr_type = LT_INT;
     g_expr_unsigned = is_unsigned;
-    ir_record_op2(IR_SHIFT_CONST, (op == TOK_LSHIFT) ? 0u : 1u, k);
+    ir_record_op2(IR_SHIFT_CONST,
+                  (op == TOK_LSHIFT) ? 0u : is_unsigned ? 1u : 2u, k);
 }
 
 /* T1.2/Tier-1: is A*k cheaper inline than the _fcc_mul16 libcall?  {0,1} and any
@@ -5595,6 +5679,7 @@ emit_fpr_test_zero(int k)
     ir_record_raw(IR_LDA_CELL, 0, 0, (void *)cellp2(fpr_name(k)));
     ir_emitf("                AND     #$00FF\n");     /* drop the pad byte */
     ir_emitf("                ORA     %s\n", fpr_name(k));
+    ir_emitf(";__FPRDEAD %d %d\n", k, k);          /* the caller frees it */
 }
 
 void
@@ -5855,6 +5940,138 @@ emit_cmp_zero_branch(TokKind op, int label, int want_true)
     g_expr_type = LT_INT;
 }
 
+
+/* emit_cmp_branch FOR A long: the comparison subtracts both words and the
+ * branch reads the flags, where emit_cmp_lt and its three siblings call a
+ * runtime routine for a 0 or 1 that the caller then tests.
+ *
+ * It is handed to emit_scalar_binop or emit_long_binop_const as their `fn',
+ * so the operands arrive converted and placed as every long operation's do:
+ * A and _fcc_long_hi hold the left one, _fcc_long_b_lo/_hi the right.  The
+ * operator, the label and the sense are set first with
+ * emit_long_cmp_branch_set, since `fn' takes no arguments.
+ *
+ * `CMP' of the low words leaves the carry a `SEC / SBC' would, and the `SBC'
+ * of the high words finishes the 32-bit subtraction: its carry is the
+ * unsigned order and its N and V the signed one, corrected as emit_cmp_branch
+ * corrects a 16-bit difference.  `>' and `<=' subtract the other way round,
+ * for emit_cmp_branch's reason. */
+static TokKind g_lcb_op;
+static int     g_lcb_label, g_lcb_true;
+
+void
+emit_long_cmp_branch_set(TokKind op, int label, int want_true)
+{
+    g_lcb_op    = op;
+    g_lcb_label = label;
+    g_lcb_true  = want_true;
+}
+
+void
+emit_long_cmp_branch(void)
+{
+    TokKind op = g_lcb_op;
+    int cc, lab;
+
+    if (g_expr_type != LT_LONG)
+        die(0, 0, "internal: a long compare-and-branch reached an operation "
+                  "that is not long");
+    if (op == TOK_EQEQ || op == TOK_NE) {
+        if ((op == TOK_EQEQ) == (g_lcb_true != 0)) {    /* taken when equal */
+            lab = new_label();
+            ir_emitf("                CMP     _fcc_long_b_lo\n");
+            emit_bcond(IRC_BNE, lab, 0);
+            ir_emitf("                LDA     _fcc_long_hi\n");
+            ir_emitf("                CMP     _fcc_long_b_hi\n");
+            emit_bcond(IRC_BEQ, g_lcb_label, 1);
+            emit_label(lab);
+        } else {                                        /* taken when not */
+            ir_emitf("                CMP     _fcc_long_b_lo\n");
+            emit_bcond(IRC_BNE, g_lcb_label, 1);
+            ir_emitf("                LDA     _fcc_long_hi\n");
+            ir_emitf("                CMP     _fcc_long_b_hi\n");
+            emit_bcond(IRC_BNE, g_lcb_label, 1);
+        }
+        g_expr_type = LT_INT;
+        return;
+    }
+    if (op == TOK_GT || op == TOK_LE) {
+        ir_emitf("                STA     _fcc_long_gts_tmp_lo\n");
+        ir_emitf("                LDA     _fcc_long_b_lo\n");
+        ir_emitf("                CMP     _fcc_long_gts_tmp_lo\n");
+        ir_emitf("                LDA     _fcc_long_b_hi\n");
+        ir_emitf("                SBC     _fcc_long_hi\n");
+        op = (op == TOK_GT) ? TOK_LT : TOK_GE;
+    } else {
+        ir_emitf("                CMP     _fcc_long_b_lo\n");
+        ir_emitf("                LDA     _fcc_long_hi\n");
+        ir_emitf("                SBC     _fcc_long_b_hi\n");
+    }
+    if (g_binop_unsigned) {
+        cc = (op == TOK_LT) ? IRC_BCC : IRC_BCS;
+    } else {
+        lab = new_label();
+        emit_bcond(IRC_BVC, lab, 0);
+        ir_emitf("                EOR     #$8000\n");
+        emit_label(lab);
+        cc = (op == TOK_LT) ? IRC_BMI : IRC_BPL;
+    }
+    if (!g_lcb_true) cc ^= 1;
+    emit_bcond(cc, g_lcb_label, 1);
+    g_expr_type = LT_INT;
+}
+
+/* The same for two pointers in registers k1 and k2.  The whole address is
+ * compared, bank and offset, since one object may span banks; the bank is a
+ * byte, compared as one because the byte above it is padding. */
+void
+emit_ptr_cmp_branch(int k1, int k2, TokKind op, int label, int want_true)
+{
+    int cc, lab, t;
+
+    if (op == TOK_GT || op == TOK_LE) {
+        t = k1; k1 = k2; k2 = t;
+        op = (op == TOK_GT) ? TOK_LT : TOK_GE;
+    }
+    /* Both registers are this comparison's alone.  __FPRCMP opens it and
+     * __FPRDEAD follows its last read: the registers are free from there on
+     * every path, and a branch between the two notes leaves the comparison
+     * for a place where they are free as well.  The peephole's alias patterns
+     * read the notes. */
+    ir_emitf(";__FPRCMP %d %d\n", k1, k2);
+    ir_record_raw(IR_LDA_CELL, 0, 0, (void *)cellp(fpr_name(k1)));
+    ir_emitf("                CMP     %s\n", fpr_name(k2));
+    if (op == TOK_EQEQ || op == TOK_NE) {
+        if ((op == TOK_EQEQ) == (want_true != 0)) {
+            lab = new_label();
+            emit_bcond(IRC_BNE, lab, 0);
+            emit_m8();
+            ir_record_raw(IR_LDA_CELL, 0, 0, (void *)cellp2(fpr_name(k1)));
+            ir_emitf("                CMP     %s+2\n", fpr_name(k2));
+            emit_m16();
+            ir_emitf(";__FPRDEAD %d %d\n", k1, k2);
+            emit_bcond(IRC_BEQ, label, 1);
+            emit_label(lab);
+        } else {
+            emit_bcond(IRC_BNE, label, 1);
+            emit_m8();
+            ir_record_raw(IR_LDA_CELL, 0, 0, (void *)cellp2(fpr_name(k1)));
+            ir_emitf("                CMP     %s+2\n", fpr_name(k2));
+            emit_m16();
+            ir_emitf(";__FPRDEAD %d %d\n", k1, k2);
+            emit_bcond(IRC_BNE, label, 1);
+        }
+        return;
+    }
+    emit_m8();
+    ir_record_raw(IR_LDA_CELL, 0, 0, (void *)cellp2(fpr_name(k1)));
+    ir_emitf("                SBC     %s+2\n", fpr_name(k2));
+    emit_m16();
+    ir_emitf(";__FPRDEAD %d %d\n", k1, k2);
+    cc = (op == TOK_LT) ? IRC_BCC : IRC_BCS;
+    if (!want_true) cc ^= 1;
+    emit_bcond(cc, label, 1);
+}
 
 void emit_cmp_lt(void) {
     if (g_expr_type == LT_LLONG) { emit_ll_cmp("BMI"); return; }

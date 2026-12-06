@@ -151,26 +151,10 @@ _ttyops_L2
                 PLY
                 PLY
                 PLY
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _ttyops_L5
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _ttyops_L5
-                LDA     #1
-                BRA     _ttyops_L6
-_ttyops_L5
-                LDA     #0
-_ttyops_L6
-                CMP     #0
-                BEQ     _ttyops_L3
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BNE     _ttyops_L3
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
@@ -192,32 +176,16 @@ _ttyops_L3
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _ttyops_L8
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _ttyops_L8
-                LDA     #0
-                BRA     _ttyops_L9
-_ttyops_L8
-                LDA     #1
-_ttyops_L9
-                CMP     #0
-                BEQ     _ttyops_L7
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BEQ     _ttyops_L5
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
-_ttyops_L7
+_ttyops_L5
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
@@ -227,32 +195,16 @@ _ttyops_L7
                 PLY
                 PLY
                 PLY
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _ttyops_L11
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _ttyops_L11
-                LDA     #1
-                BRA     _ttyops_L12
-_ttyops_L11
-                LDA     #0
-_ttyops_L12
-                CMP     #0
-                BEQ     _ttyops_L10
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BNE     _ttyops_L6
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #3
                 STA     5,S   ; fccstk d=0 b=5
-_ttyops_L10
+_ttyops_L6
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
@@ -270,27 +222,20 @@ _ttyops_L10
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _ttyops_L14
+                BNE     _ttyops_L7
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _ttyops_L14
-                LDA     #1
-                BRA     _ttyops_L15
-_ttyops_L14
-                LDA     #0
-_ttyops_L15
-                CMP     #0
-                BEQ     _ttyops_L13
+                BNE     _ttyops_L7
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #3
                 STA     5,S   ; fccstk d=0 b=5
-_ttyops_L13
+_ttyops_L7
                 LDA     5,S   ; fccstk d=0 b=5
                 TAY
                 TSC

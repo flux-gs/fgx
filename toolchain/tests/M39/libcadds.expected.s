@@ -28,8 +28,6 @@ main_stkok        TCS
                 TYA
                 SEP     #$20
                 MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
                 REP     #$20
                 MX      %00
                 LDA     _fcc_fb
@@ -46,11 +44,8 @@ main_stkok        TCS
                 LDA     5,S   ; fccstk d=2 b=3
                 STA     _fcc_long_hi
                 LDA     3,S   ; fccstk d=2 b=1
-                LDX     #255
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                AND     #255
+                STZ     _fcc_long_hi
                 AND     #$00FF
                 TAY
                 LDA     1,S
@@ -155,14 +150,8 @@ _libcadds_L0
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _libcadds_L2
-                LDA     #0
-                BRA     _libcadds_L3
-_libcadds_L2
-                LDA     #1
-_libcadds_L3
-                CMP     #0
                 BEQ     _libcadds_L1
+_libcadds_L2
                 LDA     #2
                 TAY
                 TSC
@@ -204,7 +193,7 @@ _libcadds_L1
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _libcadds_L4
+                BEQ     _libcadds_L3
                 LDA     #3
                 TAY
                 TSC
@@ -215,7 +204,7 @@ _libcadds_L1
                 STA     _fcc_fb
                 TYA
                 RTL
-_libcadds_L4
+_libcadds_L3
                 LDA     #4
                 PHA
                 LDA     #2
@@ -280,7 +269,7 @@ _libcadds_L4
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _libcadds_L5
+                BEQ     _libcadds_L4
                 LDA     #4
                 TAY
                 TSC
@@ -291,7 +280,7 @@ _libcadds_L4
                 STA     _fcc_fb
                 TYA
                 RTL
-_libcadds_L5
+_libcadds_L4
                 SEP     #$20
                 MX      %10
                 PHB
@@ -359,7 +348,7 @@ _libcadds_L5
                 LDA     #0
                 BRA     *+5
                 LDA     #1
-                BEQ     _libcadds_L6
+                BEQ     _libcadds_L5
                 LDA     #5
                 TAY
                 TSC
@@ -370,7 +359,7 @@ _libcadds_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_libcadds_L6
+_libcadds_L5
                 LDA     #42
                 PHA
                 SEP     #$20

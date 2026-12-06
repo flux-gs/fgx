@@ -401,7 +401,8 @@ _tmops_L4
                 PLY
                 PLY
                 CMP     #0
-                BNE     _tmops_L6
+                BEQ     *+5
+                BRL     _tmops_L6
                 LDA     gtv+2
                 STA     _fcc_long_hi
                 LDA     gtv+0
@@ -409,9 +410,15 @@ _tmops_L4
                 STX     _fcc_long_b_lo
                 LDX     #25939
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_gts
-                CMP     #0
-                BEQ     _tmops_L6
+                STA     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_lo
+                CMP     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_hi
+                SBC     _fcc_long_hi
+                BVC     _tmops_L7
+                EOR     #$8000
+_tmops_L7
+                BPL     _tmops_L6
                 LDA     gtv+6
                 STA     _fcc_long_hi
                 LDA     gtv+4
@@ -419,9 +426,13 @@ _tmops_L4
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ges
-                CMP     #0
-                BEQ     _tmops_L6
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _tmops_L8
+                EOR     #$8000
+_tmops_L8
+                BMI     _tmops_L6
                 LDA     gtv+6
                 STA     _fcc_long_hi
                 LDA     gtv+4
@@ -429,9 +440,13 @@ _tmops_L4
                 STX     _fcc_long_b_lo
                 LDX     #15
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_lts
-                CMP     #0
-                BEQ     _tmops_L6
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _tmops_L9
+                EOR     #$8000
+_tmops_L9
+                BPL     _tmops_L6
                 LDA     gtz+0
                 TAX
                 CMP     #99

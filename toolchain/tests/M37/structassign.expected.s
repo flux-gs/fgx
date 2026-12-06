@@ -205,9 +205,12 @@ _structassign_L10
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _structassign_L12
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _structassign_L11
+_structassign_L12
                 LDA     #3
                 TAY
                 TSC
@@ -226,7 +229,7 @@ _structassign_L9
                 LDA     dst+32
                 TAX
                 CMP     #43981
-                BEQ     _structassign_L12
+                BEQ     _structassign_L13
                 LDA     #4
                 TAY
                 TSC
@@ -237,7 +240,7 @@ _structassign_L9
                 STA     _fcc_fb
                 TYA
                 RTL
-_structassign_L12
+_structassign_L13
                 LDA     src+6
                 STA     _fcc_long_hi
                 LDA     src+4
@@ -245,9 +248,12 @@ _structassign_L12
                 STX     _fcc_long_b_lo
                 LDX     #4369
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _structassign_L13
+                CMP     _fcc_long_b_lo
+                BNE     _structassign_L15
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _structassign_L14
+_structassign_L15
                 LDA     #5
                 TAY
                 TSC
@@ -258,11 +264,11 @@ _structassign_L12
                 STA     _fcc_fb
                 TYA
                 RTL
-_structassign_L13
+_structassign_L14
                 LDA     src+32
                 TAX
                 CMP     #43981
-                BEQ     _structassign_L14
+                BEQ     _structassign_L16
                 LDA     #6
                 TAY
                 TSC
@@ -273,10 +279,10 @@ _structassign_L13
                 STA     _fcc_fb
                 TYA
                 RTL
-_structassign_L14
+_structassign_L16
                 LDA     #0
                 STA     _fcc_img0
-_structassign_L15
+_structassign_L17
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -284,10 +290,10 @@ _structassign_L15
                 TAX
                 SEC
                 SBC     #7
-                BVC     _structassign_L18
+                BVC     _structassign_L20
                 EOR     #$8000
-_structassign_L18
-                BPL     _structassign_L17
+_structassign_L20
+                BPL     _structassign_L19
                 LDA     _fcc_img0
                 ASL
                 ASL
@@ -310,10 +316,10 @@ _structassign_L18
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-_structassign_L16
+_structassign_L18
                 INC     _fcc_img0
-                BRA     _structassign_L15
-_structassign_L17
+                BRA     _structassign_L17
+_structassign_L19
                 LDA     #0
                 STA     dst+0
                 LDA     #0
@@ -365,12 +371,12 @@ _structassign_L17
                 LDA     sp
                 STA     _fcc_fpr1
                 LDY     #32
-_structassign_L19
+_structassign_L21
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _structassign_L19
+                BPL     _structassign_L21
                 SEP     #$20
                 MX      %10
                 LDA     dp+2
@@ -382,7 +388,7 @@ _structassign_L19
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #4660
-                BEQ     _structassign_L20
+                BEQ     _structassign_L22
                 LDA     #7
                 TAY
                 TSC
@@ -393,7 +399,7 @@ _structassign_L19
                 STA     _fcc_fb
                 TYA
                 RTL
-_structassign_L20
+_structassign_L22
                 SEP     #$20
                 MX      %10
                 LDA     dp+2
@@ -418,9 +424,12 @@ _structassign_L20
                 STX     _fcc_long_b_lo
                 LDX     #4369
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _structassign_L21
+                CMP     _fcc_long_b_lo
+                BNE     _structassign_L24
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _structassign_L23
+_structassign_L24
                 LDA     #8
                 TAY
                 TSC
@@ -431,7 +440,7 @@ _structassign_L20
                 STA     _fcc_fb
                 TYA
                 RTL
-_structassign_L21
+_structassign_L23
                 SEP     #$20
                 MX      %10
                 LDA     dp+2
@@ -444,7 +453,7 @@ _structassign_L21
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #43981
-                BEQ     _structassign_L22
+                BEQ     _structassign_L25
                 LDA     #9
                 TAY
                 TSC
@@ -455,7 +464,7 @@ _structassign_L21
                 STA     _fcc_fb
                 TYA
                 RTL
-_structassign_L22
+_structassign_L25
                 LDA     #90
                 SEP     #$20
                 MX      %10
@@ -519,17 +528,17 @@ _structassign_L22
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #2
-_structassign_L23
+_structassign_L26
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _structassign_L23
+                BPL     _structassign_L26
                 LDA     odst+0
                 AND     #$00FF
                 TAX
                 CMP     #1
-                BEQ     _structassign_L24
+                BEQ     _structassign_L27
                 LDA     #10
                 TAY
                 TSC
@@ -540,12 +549,12 @@ _structassign_L23
                 STA     _fcc_fb
                 TYA
                 RTL
-_structassign_L24
+_structassign_L27
                 LDA     odst+1
                 AND     #$00FF
                 TAX
                 CMP     #2
-                BEQ     _structassign_L25
+                BEQ     _structassign_L28
                 LDA     #11
                 TAY
                 TSC
@@ -556,12 +565,12 @@ _structassign_L24
                 STA     _fcc_fb
                 TYA
                 RTL
-_structassign_L25
+_structassign_L28
                 LDA     odst+2
                 AND     #$00FF
                 TAX
                 CMP     #3
-                BEQ     _structassign_L26
+                BEQ     _structassign_L29
                 LDA     #12
                 TAY
                 TSC
@@ -572,12 +581,12 @@ _structassign_L25
                 STA     _fcc_fb
                 TYA
                 RTL
-_structassign_L26
+_structassign_L29
                 LDA     fence
                 AND     #$00FF
                 TAX
                 CMP     #90
-                BEQ     _structassign_L27
+                BEQ     _structassign_L30
                 LDA     #13
                 TAY
                 TSC
@@ -588,7 +597,7 @@ _structassign_L26
                 STA     _fcc_fb
                 TYA
                 RTL
-_structassign_L27
+_structassign_L30
                 LDA     #42
                 TAY
                 TSC

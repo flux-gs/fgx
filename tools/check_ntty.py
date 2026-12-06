@@ -59,11 +59,20 @@ SOURCES = (
     ("src/kernel/tty/tty_dev.c",     r"^#define\s+NTTY\s+(\d+)"),
 )
 
-# SEF_CTTY_MASK stores "tty index + 1" in three bits (include/kernel.s), so the
-# highest index must still fit: NTTY <= 7.  Growing past that needs that field
+# SEF_CTTY_MASK stores "tty index + 1" in four bits (include/kernel.s), so the
+# highest index must still fit: NTTY <= 15.  Growing past that needs that field
 # widened first, and it would fail silently -- a session's controlling terminal
 # would alias another line's.
-CTTY_CEILING = 7
+CTTY_CEILING = 15
+
+
+# CHARDEV_MAX is restated in the tty bank's C the same way, and bounds the scan
+# that binds a line to its device: a copy short of the registry's leaves every
+# line whose device index is past it unbound, with nothing said.
+CDMAX_SOURCES = (
+    ("include/chardev.s",            r"^CHARDEV_MAX\s+EQU\s+(\d+)"),
+    ("src/kernel/tty/tty_dev.c",     r"^#define\s+CHARDEV_MAX\s+(\d+)"),
+)
 
 
 TTYNAMES = "src/kernel/signal.s"
@@ -141,7 +150,7 @@ def check(root):
         return "\n".join(lines)
     n = distinct.pop()
     if n > CTTY_CEILING:
-        return ("NTTY = %d, but SEF_CTTY_MASK holds 'tty index + 1' in THREE "
+        return ("NTTY = %d, but SEF_CTTY_MASK holds 'tty index + 1' in FOUR "
                 "BITS (include/kernel.s), so NTTY may not exceed %d without "
                 "widening that field first." % (n, CTTY_CEILING))
     widths, width, err = read_ttynames(root)
@@ -161,6 +170,17 @@ def check(root):
                 "record shifts every\n"
                 "  line after it onto the wrong name."
                 % (width, ", ".join("record %d = %d" % b for b in bad)))
+    cd = []
+    for rel, pat in CDMAX_SOURCES:
+        p = root / rel
+        m = re.search(pat, p.read_text(), re.M) if p.exists() else None
+        if m:                           # the self-test's trees have neither
+            cd.append((rel, int(m.group(1))))
+    if len({v for _, v in cd}) > 1:
+        return ("CHARDEV_MAX DISAGREES between its copies: %s.\n"
+                "  tty_devbind scans the registry up to the C copy, so a line on "
+                "a device past it is never bound."
+                % ", ".join("%s = %d" % c for c in cd))
     rows, err = read_ttyrowoff(root)
     if err:
         return err
@@ -224,7 +244,7 @@ def self_test():
         write(5, 6)
         if check(root) is None:
             print("self-test FAIL: C-only growth not caught"); fails += 1
-        write(8, 8)
+        write(16, 16)
         if check(root) is None:
             print("self-test FAIL: SEF_CTTY_MASK ceiling not enforced"); fails += 1
         # the table this check was added for: NTTY grew, the records did not
@@ -244,9 +264,16 @@ def self_test():
         write(6, 6, rows=[0, 1, 2, 3, 3, 5])
         if check(root) is None:
             print("self-test FAIL: misordered _ttyRowOff row not caught"); fails += 1
+        # the registry grew and the tty bank's copy of its size did not
+        write(6, 6)
+        (root / "include/chardev.s").write_text("CHARDEV_MAX     EQU     32\n")
+        with open(root / "src/kernel/tty/tty_dev.c", "a") as f:
+            f.write("#define CHARDEV_MAX     16\n")
+        if check(root) is None:
+            print("self-test FAIL: a short CHARDEV_MAX copy not caught"); fails += 1
     if fails:
         return 1
-    print("check_ntty self-test: 8 case(s) OK")
+    print("check_ntty self-test: 9 case(s) OK")
     return 0
 
 

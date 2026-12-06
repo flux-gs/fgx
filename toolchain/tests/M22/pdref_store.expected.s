@@ -147,14 +147,8 @@ _pdref_store_L2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _pdref_store_L4
-                LDA     #0
-                BRA     _pdref_store_L5
-_pdref_store_L4
-                LDA     #1
-_pdref_store_L5
-                CMP     #0
                 BEQ     _pdref_store_L3
+_pdref_store_L4
                 LDA     #4
                 TAY
                 TSC

@@ -30,15 +30,9 @@ main_stkok        TCS
                 STA     ga
                 LDA     _fcc_fpr0+2
                 STA     ga+2
-                SEP     #$20
-                MX      %10
-                LDA     ga+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     ga
                 STA     gb
-                LDA     _fcc_fpr0+2
+                LDA     ga+2
                 STA     gb+2
                 LDA     #garr
                 PHA
@@ -51,21 +45,14 @@ main_stkok        TCS
                 PLA
                 TYA
                 PHA
+                LDA     gb
                 SEP     #$20
                 MX      %10
                 LDA     gb+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     gb
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
+                LDA     gb
                 TAY
                 LDA     1,S
                 TAX

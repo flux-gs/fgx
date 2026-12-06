@@ -21,35 +21,19 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img0
-                SEP     #$20
-                MX      %10
                 LDA     shr+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     shr
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 AND     #$00FF
                 STA     _fcc_long_hi
-                LDA     _fcc_fpr0
+                LDA     shr
                 STA     _fcc_img1
                 TAY
                 LDA     _fcc_long_hi
                 STA     _fcc_img2
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     shr4+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     shr4
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 AND     #$00FF
                 STA     _fcc_long_hi
-                LDA     _fcc_fpr0
+                LDA     shr4
                 STA     _fcc_img3
                 TAY
                 LDA     _fcc_long_hi
@@ -75,18 +59,20 @@ main_stkok        TCS
                 LDA     _fcc_img2
                 STA     _fcc_long_hi
                 LDA     _fcc_img1
-                LDX     #65535
-                STX     _fcc_long_b_lo
-                LDX     #255
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                TAX
+                LDA     _fcc_long_hi
+                AND     #255
+                STA     _fcc_long_hi
+                TXA
                 LDX     #8192
                 STX     _fcc_long_b_lo
                 LDX     #225
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _ptrinit_const_L0
+                CMP     _fcc_long_b_lo
+                BNE     _ptrinit_const_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _ptrinit_const_L0
                 LDA     _fcc_img0
                 CLC
                 ADC     #14
@@ -95,18 +81,20 @@ _ptrinit_const_L0
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                LDX     #65535
-                STX     _fcc_long_b_lo
-                LDX     #255
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                TAX
+                LDA     _fcc_long_hi
+                AND     #255
+                STA     _fcc_long_hi
+                TXA
                 LDX     #8196
                 STX     _fcc_long_b_lo
                 LDX     #225
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _ptrinit_const_L1
+                CMP     _fcc_long_b_lo
+                BNE     _ptrinit_const_L1
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _ptrinit_const_L1
                 LDA     _fcc_img0
                 CLC
                 ADC     #14
@@ -119,9 +107,11 @@ _ptrinit_const_L1
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _ptrinit_const_L2
+                CMP     _fcc_long_b_lo
+                BNE     _ptrinit_const_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _ptrinit_const_L2
                 LDA     _fcc_img0
                 TAX
                 CLC

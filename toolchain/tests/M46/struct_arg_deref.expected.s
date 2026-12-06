@@ -314,9 +314,12 @@ _struct_arg_deref_L6
                 STX     _fcc_long_b_lo
                 LDX     #1027
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _struct_arg_deref_L7
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _struct_arg_deref_L5
+_struct_arg_deref_L7
                 LDA     23,S   ; fccstk d=0 b=23
                 TAX
                 ORA     #4
@@ -347,12 +350,12 @@ _struct_arg_deref_L5
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDY     #2
-_struct_arg_deref_L8
+_struct_arg_deref_L9
                 LDA     [_fcc_fpr0],Y
                 STA     [_fcc_fpr1],Y
                 DEY
                 DEY
-                BPL     _struct_arg_deref_L8
+                BPL     _struct_arg_deref_L9
                 FGX2_FARCALL netof
                 PLY
                 PLY
@@ -360,14 +363,17 @@ _struct_arg_deref_L8
                 STX     _fcc_long_b_lo
                 LDX     #1027
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _struct_arg_deref_L7
+                CMP     _fcc_long_b_lo
+                BNE     _struct_arg_deref_L10
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _struct_arg_deref_L8
+_struct_arg_deref_L10
                 LDA     23,S   ; fccstk d=0 b=23
                 TAX
                 ORA     #8
                 STA     23,S   ; fccstk d=0 b=23
-_struct_arg_deref_L7
+_struct_arg_deref_L8
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -381,24 +387,24 @@ _struct_arg_deref_L7
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDY     #4
-_struct_arg_deref_L10
+_struct_arg_deref_L12
                 LDA     [_fcc_fpr0],Y
                 STA     [_fcc_fpr1],Y
                 DEY
                 DEY
-                BPL     _struct_arg_deref_L10
+                BPL     _struct_arg_deref_L12
                 FGX2_FARCALL sum6
                 PLY
                 PLY
                 PLY
                 TAX
                 CMP     #6
-                BEQ     _struct_arg_deref_L9
+                BEQ     _struct_arg_deref_L11
                 LDA     23,S   ; fccstk d=0 b=23
                 TAX
                 ORA     #16
                 STA     23,S   ; fccstk d=0 b=23
-_struct_arg_deref_L9
+_struct_arg_deref_L11
                 SEP     #$20
                 MX      %10
                 LDA     gp+2
@@ -416,21 +422,21 @@ _struct_arg_deref_L9
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDY     #2
-_struct_arg_deref_L12
+_struct_arg_deref_L14
                 LDA     [_fcc_fpr0],Y
                 STA     [_fcc_fpr1],Y
                 DEY
                 DEY
-                BPL     _struct_arg_deref_L12
+                BPL     _struct_arg_deref_L14
                 FGX2_FARCALL proto
                 PLY
                 PLY
                 CMP     #513
-                BEQ     _struct_arg_deref_L11
+                BEQ     _struct_arg_deref_L13
                 LDA     23,S   ; fccstk d=0 b=23
                 ORA     #32
                 STA     23,S   ; fccstk d=0 b=23
-_struct_arg_deref_L11
+_struct_arg_deref_L13
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
@@ -438,21 +444,24 @@ _struct_arg_deref_L11
                 STX     _fcc_long_b_lo
                 LDX     #1027
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _struct_arg_deref_L13
+                CMP     _fcc_long_b_lo
+                BNE     _struct_arg_deref_L16
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _struct_arg_deref_L15
+_struct_arg_deref_L16
                 LDA     23,S   ; fccstk d=0 b=23
                 TAX
                 ORA     #64
                 STA     23,S   ; fccstk d=0 b=23
-_struct_arg_deref_L13
-                LDA     23,S   ; fccstk d=0 b=23
-                BEQ     _struct_arg_deref_L14
-                LDA     23,S   ; fccstk d=0 b=23
-                BRA     _struct_arg_deref_L15
-_struct_arg_deref_L14
-                LDA     #42
 _struct_arg_deref_L15
+                LDA     23,S   ; fccstk d=0 b=23
+                BEQ     _struct_arg_deref_L17
+                LDA     23,S   ; fccstk d=0 b=23
+                BRA     _struct_arg_deref_L18
+_struct_arg_deref_L17
+                LDA     #42
+_struct_arg_deref_L18
                 TAY
                 TSC
                 CLC
@@ -682,11 +691,7 @@ proto_stkok        TCS
                 ELSE
                 LDA     6+proto_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                LDX     #65535
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_and
+                STZ     _fcc_long_hi
                 TAY
                 TSC
                 CLC

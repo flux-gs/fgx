@@ -1,40 +1,52 @@
 ;==============================================================================
-; pipe.s - the pipe(2) rings.  MOVED INTO net.mod 2026-08-11 (was
-; src/kernel/pipe.s), together with net_loop.s, which calls four routines here.
+; pipe.s - the pipe(2) rings: SYS_PIPE and the blocking read and write that
+; SYS_READ and SYS_WRITE route to for a pipe fd.  A tenant of the tty bank, PUT
+; by ttybank.s, so a pipe needs no module.
 ;
-; WHAT STAYED IN THE CORE BANK, and why it matters more than it looks:
-; _AllocPipeTable.  main.s calls it at boot, long before Mod_LoadConf -- the
-; same rule that kept _Pty_Init behind.  It is ALSO the only caller of Kmalloc,
-; Kern_LogStr, _Halt and _SoftGlob_ValidatePtr in this file, so leaving it
-; behind removed four kernel callbacks outright.
+; A pipe is a byte ring with two fd endpoints: the read end (FCB_FL_PIPE) and
+; the write end (FCB_FL_PIPE | FCB_FL_WRITE).  Both FCBs carry the pipe's index
+; (FCB_PipeIdx) into the descriptor table at _pipeTablePtr; records are PIPE_*
+; (include/kernel.s).  Read and write sleep on WCHAN_PIPE, and _Pipe_PollIntr
+; keeps the cross-sleep scratch on the sleeper's kernel stack.
 ;
-; The scratch statics stayed too: syscall.s stages the caller's uio in
-; _pipeUio/_pipeUioBank before the call, which is how arguments still arrive.
+; THE CORE BANK KEEPS _AllocPipeTable, which main.s calls at boot, every scratch
+; static (syscall.s stages the caller's uio in _pipeUio/_pipeUioBank, which is
+; how arguments arrive) and the four stubs that enter here (src/kernel/pipe.s).
 ;
-; _kfp110's `JSL KFAR_CON_POLLKEY` is GONE: that was a far-call patch site
-; carried in the kernel's tracked far_patchsites.s, and a module cannot host
-; one.  It goes through the bank-0 SYS_NETKC_CONPOLLKEY slot instead, which
-; does the far call kernel-side.
+; ENTERED THROUGH ONE SLOT, KTTY_PIPE, with Y = PIPEOP_* and the core's DBR and
+; direct page.  The statics are the core's and are reached DBR-relative, so DBR
+; stays the core bank throughout; the core's routines are reached through the
+; bank-0 slots in pipe_kcall.s, which ttybank.s PUTs beside this file.
 ;==============================================================================
 
+; M_KERN is a heap-accounting type, declared with the allocator, whose file
+; emits storage and so cannot be PUT here.
+M_KERN          EQU     6               ; keep in step with
+                                        ;   src/kernel/libc/alloc_state.s
 
-; The cross-block scratch length.  In-kernel this was `EQU *-_pipeRecOff` over
-; the statics; those stayed in the core bank, so it is DERIVED HERE from the
-; exported addresses instead of hardcoded.
-;
-; ANCHORED TO THE FIRST TRANSIENT, NOT THE LAST SAVED CELL.  It used to read
-; `_pipeBufBank+2-_pipeRecOff`, and claimed in this comment that adding a field
-; to the block would move kernel_exports.s and "this follows".  It does not: a
-; cell added AFTER _pipeBufBank leaves that expression untouched, so the save
-; loop keeps copying the old byte count and the new cell is silently outside it.
-; That is exactly what happened when _pipeNonBlk was moved into the block --
-; the move assembled clean, changed no emitted bytes, and fixed nothing.
-;
-; _pipeChunk is the first cell of the transient region, so this length is "the
-; whole block up to where the transients begin" and any cell added inside the
-; block is covered by construction.  src/kernel/pipe.s ERR-guards that
-; _pipeChunk really does sit at the boundary, which is what makes the two
-; definitions of this symbol agree.
+_KTty_Pipe      MX      %00
+                CPY     #PIPEOP_READ            ; A and X are the entry's own
+                BEQ     @rd
+                CPY     #PIPEOP_WRITE
+                BEQ     @wr
+                CPY     #PIPEOP_TEARDOWN
+                BEQ     @td
+                JSR     _Sys_Pipe
+                RTL
+@rd             LDA     _pipeThunkFd
+                JSR     _Pipe_Read
+                RTL
+@wr             LDA     _pipeThunkFd
+                JSR     _Pipe_Write
+                RTL
+@td             JSR     _Pipe_Teardown
+                RTL
+
+; The cross-sleep scratch length, derived from the core's exported addresses.
+; _pipeChunk is the first cell of the transient region, so this is the whole
+; block up to where the transients begin, and a cell added inside the block is
+; covered by construction.  src/kernel/pipe.s ERR-guards that _pipeChunk sits
+; at the boundary, which is what makes the two definitions agree.
 _PIPE_SCRATCH_LEN EQU   _pipeChunk-_pipeRecOff
 
 _Pipe_Alloc     MX      %00

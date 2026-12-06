@@ -13,10 +13,17 @@
 # desk accessories, /dev/cda
 #/sbin/modload cda >/dev/console 2>&1
 
+# programs loaded into memory at boot, so that their first start does not
+# wait for the disk; see preload(8).  The prompt waits for them.  Each name
+# goes up as its load starts and the line is finished when it is done.
+echo 'preloading programs:' >/dev/console 2>&1
+/sbin/preload -v /bin/tcsh /bin/ls /bin/vi >/dev/console 2>&1
+
 if [ "$INET" = YES ]
 then
 	# telnet logins
-	#/sbin/inetd
+	echo 'starting local daemons: inetd.' >/dev/console 2>&1
+	/sbin/inetd
 	# network time
 	#/sbin/ntpd
 	:

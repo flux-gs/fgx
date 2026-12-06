@@ -273,6 +273,16 @@ walk_val(int n)
  * through the FPR carrier so the bank byte counts, and long/float have their
  * own comparators.  Returns 1 if it emitted the operands, the compare and the
  * branch. */
+/* 1 iff node `n' is an integral constant 0, cast or not. */
+static int
+is_null_const(int n)
+{
+    long v;
+    while (g_ast[n].kind == N_CAST)
+        n = g_ast[n].a;
+    return ast_const_int(n, &v) && v == 0;
+}
+
 static int
 fuse_cmp_branch(int n, int label, int want_true)
 {
@@ -287,10 +297,63 @@ fuse_cmp_branch(int n, int label, int want_true)
         op != TOK_GE && op != TOK_EQEQ && op != TOK_NE) return 0;
     a = &g_ast[g_ast[n].a];
     b = &g_ast[g_ast[n].b];
-    if (ISPTR(a->type) || ISPTR(b->type)) return 0;
-    if (a->type == LT_LONG  || b->type == LT_LONG)  return 0;
     if (a->type == LT_FLOAT || b->type == LT_FLOAT) return 0;
     if (IS_QUAD(a->type) || IS_QUAD(b->type)) return 0;
+    if (ISPTR(a->type) || ISPTR(b->type)) {
+        /* K&R A.7.10: "a pointer may be compared to a constant integral
+         * expression with value 0", and A.6.6 has that constant become "a
+         * null pointer": the comparison is the pointer's truth test. */
+        if (op == TOK_EQEQ || op == TOK_NE) {
+            int other = is_null_const(g_ast[n].b) ? g_ast[n].a :
+                        is_null_const(g_ast[n].a) ? g_ast[n].b : -1;
+            if (other >= 0 && ISPTR(g_ast[other].type)) {
+                walk_cond(other);
+                emit_bcond(((op == TOK_NE) == (want_true != 0)) ? IRC_BNE
+                                                                : IRC_BEQ,
+                           label, 1);
+                g_expr_type      = LT_INT;
+                g_expr_unsigned  = 0;
+                g_expr_struct_id = -1;
+                return 1;
+            }
+        }
+        /* Both on the FPR carrier, as walk_expr_body's pointer arm has them,
+         * and compared where they sit. */
+        int ka = walk_fpr(g_ast[n].a);
+        int kb = walk_fpr(g_ast[n].b);
+        fpr_sym_flush(ka);
+        fpr_sym_flush(kb);
+        emit_ptr_cmp_branch(ka, kb, op, label, want_true);
+        fpr_drop(kb);
+        fpr_drop(ka);
+        g_expr_type      = LT_INT;
+        g_expr_unsigned  = 0;
+        g_expr_struct_id = -1;
+        return 1;
+    }
+    if (a->type == LT_LONG || b->type == LT_LONG) {
+        /* walk_expr_body's operand sequence for a long operation, with the
+         * compare-and-branch as the operation. */
+        long kc;
+        walk_expr(g_ast[n].a);
+        if (a->type == LT_LONG && (b->type == LT_INT || b->type == LT_LONG) &&
+            ast_const_int(g_ast[n].b, &kc)) {
+            emit_long_cmp_branch_set(op, label, want_true);
+            emit_long_binop_const(a->is_unsigned, b->type, b->is_unsigned, kc,
+                                  emit_long_cmp_branch);
+        } else {
+            if (a->type == LT_LONG) emit_push_long();
+            else                    emit_push_a();
+            walk_expr(g_ast[n].b);
+            /* Set only now: an operand may hold a comparison of its own. */
+            emit_long_cmp_branch_set(op, label, want_true);
+            emit_scalar_binop(a->type, b->type, a->is_unsigned, b->is_unsigned,
+                              emit_long_cmp_branch);
+        }
+        g_expr_type     = LT_INT;
+        g_expr_unsigned = 0;
+        return 1;
+    }
 
     /* The usual arithmetic conversions, as emit_scalar_binop applies them. */
     uns = arith_unsigned(a->type, a->is_unsigned, b->type, b->is_unsigned);
@@ -612,6 +675,36 @@ divs_pow2_inlineable(unsigned k)
     return (k >= 2 && (k & (k - 1)) == 0 && k <= 4096u);
 }
 
+/* An int `*', `/' or `%' whose operands are both constants is the constant.
+ * The bare-literal arms of build_mul_expr fold a literal against a literal;
+ * this catches the rest -- `BLKSIZE / sizeof (short)', and the array-count
+ * idiom `sizeof a / sizeof a[0]', each of which was a division at run time on
+ * every evaluation, a loop bound among them.  K&R 2nd ed A.7.19 (p.170):
+ * "Constant expressions may not contain assignments, increment or decrement
+ * operators, function calls, or comma operators; except in an operand of
+ * sizeof", so the operands ast_const_int accepts are constant expressions and
+ * so is the node.  Only nonnegative operands are folded: for those the
+ * signed and unsigned results agree, so the usual arithmetic conversions
+ * (A.6.5) cannot change the answer. */
+static int
+ast_fold_mul(int n)
+{
+    long a, b, v;
+    int c;
+
+    if (g_ast[n].kind != N_BINOP || g_ast[n].type != LT_INT)
+        return n;
+    if (!ast_const_int(g_ast[n].a, &a) || !ast_const_int(g_ast[n].b, &b) ||
+        a < 0 || b < 0 || !ast_const_int(n, &v))
+        return n;
+    c = ast_new(N_LIT_INT, g_ast[n].line, g_ast[n].col);
+    g_ast[c].val = (unsigned)((unsigned long)v & 0xFFFFuL);
+    g_ast[c].val_hi = 0;
+    g_ast[c].type = LT_INT;
+    g_ast[c].is_unsigned = g_ast[n].is_unsigned;
+    return c;
+}
+
 /* Builder for the multiplicative level — the 3a EXEMPLAR pair (build here,
  * emission in walk_expr below).  Decision structure transcribed from
  * parse_mul_expr; sub-expression types come from node->type instead of
@@ -650,8 +743,10 @@ set_arr_read_type(int n, Local *lc, Global *gv, int cnt, int n_dims)
             g_ast[n].type = is_byte ? LT_CHAR_PTR : LT_INT_PTR;
         } else if (lc->type == LT_LONG_ARRAY || lc->type == LT_FLOAT_ARRAY) {
             g_ast[n].type = (lc->type == LT_FLOAT_ARRAY) ? LT_FLOAT : LT_LONG;
+            g_ast[n].is_unsigned = lc->is_unsigned;   /* an unsigned long element */
         } else if (lc->type == LT_LONG_PTR || lc->type == LT_FLOAT_PTR) {
             g_ast[n].type = (lc->type == LT_FLOAT_PTR) ? LT_FLOAT : LT_LONG;
+            g_ast[n].is_unsigned = lc->is_unsigned;   /* an unsigned long element */
         } else if (ISPTR(lc->type) && ISPTR(DECREF(lc->type))) {
             g_ast[n].type = DECREF(lc->type);
             g_ast[n].struct_id = lc->struct_id;
@@ -674,6 +769,7 @@ set_arr_read_type(int n, Local *lc, Global *gv, int cnt, int n_dims)
             g_ast[n].type = is_byte ? LT_CHAR_PTR : LT_INT_PTR;
         } else if (gv->type == LT_LONG_ARRAY || gv->type == LT_FLOAT_ARRAY) {
             g_ast[n].type = (gv->type == LT_FLOAT_ARRAY) ? LT_FLOAT : LT_LONG;
+            g_ast[n].is_unsigned = gv->is_unsigned;   /* an unsigned long element */
         } else if (is_ptr_array(gv->type)) {
             /* The element is a pointer, and a struct pointer keeps its
              * struct: the local arm above carries it, and without it a
@@ -693,6 +789,7 @@ set_arr_read_type(int n, Local *lc, Global *gv, int cnt, int n_dims)
              * so `long *htab; htab[i]` was typed LT_INT and every consumer
              * (binop, compare) sign-extended the low word, dropping the high. */
             g_ast[n].type = (gv->type == LT_FLOAT_PTR) ? LT_FLOAT : LT_LONG;
+            g_ast[n].is_unsigned = gv->is_unsigned;   /* an unsigned long element */
         } else if (ISPTR(gv->type) && ISPTR(DECREF(gv->type))) {
             g_ast[n].type = DECREF(gv->type);
             g_ast[n].struct_id = (BTYPE(DECREF(gv->type)) == BT_STRUCT)
@@ -877,12 +974,40 @@ sizeof_star_is_bare_name(void)
     }
 }
 
+/* At a `(' inside sizeof's own parentheses: is the first thing within the
+ * run of parentheses a struct or union keyword, the member-cast form? */
+static int
+sizeof_paren_is_struct_cast(void)
+{
+    int i = g_tok_idx - 1;
+    while (g_toks[i].kind == TOK_LPAREN) i++;
+    return g_toks[i].kind == TOK_STRUCT_KW || g_toks[i].kind == TOK_UNION_KW;
+}
+
+/* At a `(' inside sizeof's own parentheses: how many parentheses wrap a
+ * bare name that is the whole operand, `((tab))'?  Such a name is sized as
+ * the unparenthesized one is, so an array keeps its whole size (A.7.4.8:
+ * "when applied to an array, the result is the total number of bytes in the
+ * array"). */
+static int
+sizeof_paren_name_depth(void)
+{
+    int i = g_tok_idx - 1, n = 0, k;
+    while (g_toks[i].kind == TOK_LPAREN) { i++; n++; }
+    if (n == 0 || g_toks[i].kind != TOK_IDENT) return 0;
+    for (k = 1; k <= n + 1; k++)
+        if (g_toks[i + k].kind != TOK_RPAREN) return 0;
+    return n;
+}
+
 static int
 sizeof_operand_size(void)
 {
     int sz = 0;
     if (g_cur.kind == TOK_LPAREN) {
             next_tok();
+            int grp = sizeof_paren_name_depth();
+            for (int k = 0; k < grp; k++) next_tok();
             int is_type = cur_begins_type();
             if (!is_type && (sizeof_paren_has_operator() ||
                              sizeof_is_constant_token())) {
@@ -976,6 +1101,12 @@ sizeof_operand_size(void)
                  * HELPINDENT = sizeof("connect")). */
                 sz = g_cur.str_len + 1;
                 next_tok();
+            } else if (g_cur.kind == TOK_LPAREN && !sizeof_paren_is_struct_cast()) {
+                /* K&R A.7.2: "A parenthesized expression is a primary
+                 * expression whose type and value are identical to those of
+                 * the unadorned expression."  `((a)[0])' is sized as any
+                 * other expression is. */
+                sz = sizeof_node_size(build_comma_entry());
             } else if (g_cur.kind == TOK_LPAREN) {
                 /* sizeof( (struct TAG *) <expr> ->field[ ->field | .field ]* )
                  * — "size of a struct member without an instance" (tcsh tc.who
@@ -1038,6 +1169,7 @@ sizeof_operand_size(void)
                 die(g_cur.line, g_cur.col,
                     "sizeof(expr) not supported — use sizeof IDENT or sizeof(type)");
             }
+            while (grp-- > 0) expect(TOK_RPAREN, "')'");
             expect(TOK_RPAREN, "')'");
         } else if (g_cur.kind == TOK_STAR && !sizeof_star_is_bare_name()) {
             sz = sizeof_node_size(build_unary());
@@ -6014,7 +6146,7 @@ build_mul_expr(void)
                               : LT_INT;
                 g_ast[n].is_unsigned = arith_unsigned(lhs_type, lhs_u, rt,
                                                       g_ast[rhs].is_unsigned);
-                lhs = n;
+                lhs = ast_fold_mul(n);
                 continue;
             }
         }
@@ -6033,7 +6165,7 @@ build_mul_expr(void)
                           : LT_INT;
             g_ast[n].is_unsigned = arith_unsigned(lhs_type, lhs_u, rt,
                                                   g_ast[rhs].is_unsigned);
-            lhs = n;
+            lhs = ast_fold_mul(n);
         }
     }
     return lhs;
@@ -6176,7 +6308,7 @@ build_shift_expr(void)
                 continue;
             }
             if (bare && lhs_type != LT_LONG && lhs_type != LT_LLONG &&
-                k >= 1 && k <= 15 && (op == TOK_LSHIFT || lhs_u)) {
+                k >= 1 && k <= 15) {
                 next_tok();
                 int n = ast_new(N_SHIFT_INLINE, op_line, op_col);
                 g_ast[n].a = lhs; g_ast[n].op = op; g_ast[n].val = k;
@@ -6187,6 +6319,29 @@ build_shift_expr(void)
         }
         int rhs = build_add_expr();
         require_mulshift_operand(rhs, op, op_line, op_col);
+        {
+            /* The count is built now, so a constant behind parentheses, a
+             * cast or a macro's arithmetic is visible, as it is to the `*'
+             * arm of build_mul_expr; the rhs node is left unused, as there.
+             * The type is the left operand's whatever the count's is (A.7.8:
+             * "The type of the result is that of the promoted left
+             * operand"). */
+            long kc;
+            if (lhs_type != LT_FLOAT && lhs_type != LT_DOUBLE &&
+                lhs_type != LT_LLONG && ast_const_int(rhs, &kc) &&
+                kc >= 1 && kc <= 31 &&
+                (lhs_type == LT_LONG
+                 ? long_shift_inlineable(op == TOK_LSHIFT, lhs_u, (unsigned)kc)
+                 : kc <= 15)) {
+                int cn = ast_new(N_SHIFT_INLINE, op_line, op_col);
+                g_ast[cn].a = lhs; g_ast[cn].op = op;
+                g_ast[cn].val = (unsigned)kc;
+                g_ast[cn].type = (lhs_type == LT_LONG) ? LT_LONG : LT_INT;
+                g_ast[cn].is_unsigned = lhs_u;
+                lhs = cn;
+                continue;
+            }
+        }
         int n = ast_new(N_BINOP, op_line, op_col);
         g_ast[n].a = lhs; g_ast[n].b = rhs; g_ast[n].op = op;
         ast_type_scalar_binop(n, 0, lhs_type, lhs_u,
@@ -6846,6 +7001,42 @@ peek_chain_dot_bridges(void)
  * right-associativity. */
 static int build_assign_body(void);
 
+/* K&R A.7.17: "The type of an assignment expression is that of its left
+ * operand, and the value is the value stored in the left operand after the
+ * assignment has taken place."  A store through a member, an element or a
+ * pointer is built with its object's type; this gives it the object's
+ * signedness as well, which every comparison, division, shift and widening
+ * of the value reads.  N_STORE_VAR is not here: it carries its right-hand
+ * side's descriptor (build_assign_body says why).
+ *
+ * A pointer's or an array's is_unsigned marks what it points at or holds
+ * (the A-1 convention), so the symbol's flag is the stored object's.  A
+ * stored pointer has no signedness of its own. */
+static void
+store_value_signedness(int n)
+{
+    Node *nd = &g_ast[n];
+    Local *lc = nd->sym_lc;
+    Global *gv = nd->sym_gv;
+
+    if (nd->type == LT_STRUCT || ISPTR(nd->type))
+        return;
+    switch (nd->kind) {
+    case N_STORE_DOTFIELD: case N_STORE_MEMBER: case N_STORE_SARR_MEMBER:
+        if (nd->sym_f) nd->is_unsigned = nd->sym_f->is_unsigned;
+        break;
+    case N_STORE_ARR_ELEM: case N_DSTORE:
+        if (lc)      nd->is_unsigned = lc->is_unsigned;
+        else if (gv) nd->is_unsigned = gv->is_unsigned;
+        break;
+    case N_LV_STORE_E:
+        nd->is_unsigned = g_ast[nd->a].is_unsigned;   /* the chain's leaf */
+        break;
+    default:
+        break;
+    }
+}
+
 static int
 build_assign(void)
 {
@@ -6854,6 +7045,7 @@ build_assign(void)
     g_unop_operand = 0;
     r = build_assign_body();
     g_unop_operand = saved;
+    store_value_signedness(r);
     return r;
 }
 

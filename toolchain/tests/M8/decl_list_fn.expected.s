@@ -32,11 +32,13 @@ main_stkok        TCS
                 FGX2_FARCALL timeout
                 PHA
                 FGX2_FARCALL g
-                LDX     #34454
-                STX     _fcc_long_b_lo
-                LDX     #1
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_sub
+                SEC
+                SBC     #34454
+                TAX
+                LDA     _fcc_long_hi
+                SBC     #1
+                STA     _fcc_long_hi
+                TXA
                 STA     _fcc_tmp_b
                 PLA
                 CLC
@@ -97,11 +99,11 @@ g_stkok        TCS
                 LDA     y+2
                 STA     _fcc_long_hi
                 LDA     y
-                LDX     #2
-                STX     _fcc_long_b_lo
-                LDX     #0
-                STX     _fcc_long_b_hi
-                JSR     _fcc_long_add
+                CLC
+                ADC     #2
+                BCC     _decl_list_fn_L0
+                INC     _fcc_long_hi
+_decl_list_fn_L0
                 TAY
                 TSC
                 CLC

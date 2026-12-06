@@ -150,9 +150,12 @@ _ampcastmember_L1
                 STX     _fcc_long_b_lo
                 LDX     #5
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _ampcastmember_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _ampcastmember_L2
+_ampcastmember_L3
                 LDA     #3
                 TAY
                 TSC
@@ -164,31 +167,16 @@ _ampcastmember_L1
                 TYA
                 RTL
 _ampcastmember_L2
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img2
-                STA     _fcc_fpr0
-                LDA     _fcc_img1
-                STA     _fcc_fpr1+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr1
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
+                CMP     _fcc_img0
                 BNE     _ampcastmember_L4
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
+                LDA     _fcc_img3
+                CMP     _fcc_img1
                 REP     #$20
                 MX      %00
                 BNE     _ampcastmember_L4
-                LDA     #1
-                BRA     _ampcastmember_L5
-_ampcastmember_L4
-                LDA     #0
-_ampcastmember_L5
-                CMP     #0
-                BEQ     _ampcastmember_L3
                 LDA     #4
                 TAY
                 TSC
@@ -199,7 +187,7 @@ _ampcastmember_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_ampcastmember_L3
+_ampcastmember_L4
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
@@ -209,7 +197,7 @@ _ampcastmember_L3
                 SBC     _fcc_img2
                 TAX
                 CMP     #2
-                BEQ     _ampcastmember_L6
+                BEQ     _ampcastmember_L5
                 LDA     #5
                 TAY
                 TSC
@@ -220,7 +208,7 @@ _ampcastmember_L3
                 STA     _fcc_fb
                 TYA
                 RTL
-_ampcastmember_L6
+_ampcastmember_L5
                 LDA     _fcc_img7
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img6
@@ -230,7 +218,7 @@ _ampcastmember_L6
                 SBC     _fcc_img2
                 TAX
                 CMP     #4
-                BEQ     _ampcastmember_L7
+                BEQ     _ampcastmember_L6
                 LDA     #6
                 TAY
                 TSC
@@ -241,7 +229,7 @@ _ampcastmember_L6
                 STA     _fcc_fb
                 TYA
                 RTL
-_ampcastmember_L7
+_ampcastmember_L6
                 LDA     h+2
                 STA     _fcc_fpr0+2
                 LDA     h+0
@@ -262,7 +250,7 @@ _ampcastmember_L7
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #99
-                BEQ     _ampcastmember_L8
+                BEQ     _ampcastmember_L7
                 LDA     #7
                 TAY
                 TSC
@@ -273,7 +261,7 @@ _ampcastmember_L7
                 STA     _fcc_fb
                 TYA
                 RTL
-_ampcastmember_L8
+_ampcastmember_L7
                 LDA     h+2
                 STA     _fcc_fpr0+2
                 LDA     h+0
@@ -281,7 +269,7 @@ _ampcastmember_L8
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #11
-                BEQ     _ampcastmember_L9
+                BEQ     _ampcastmember_L8
                 LDA     #8
                 TAY
                 TSC
@@ -292,7 +280,7 @@ _ampcastmember_L8
                 STA     _fcc_fb
                 TYA
                 RTL
-_ampcastmember_L9
+_ampcastmember_L8
                 LDA     #buf
                 PHA
                 LDA     #5
@@ -332,7 +320,7 @@ _ampcastmember_L9
                 AND     #$00FF
                 TAX
                 CMP     #77
-                BEQ     _ampcastmember_L10
+                BEQ     _ampcastmember_L9
                 LDA     #9
                 TAY
                 TSC
@@ -343,7 +331,7 @@ _ampcastmember_L9
                 STA     _fcc_fb
                 TYA
                 RTL
-_ampcastmember_L10
+_ampcastmember_L9
                 LDA     #42
                 TAY
                 TSC

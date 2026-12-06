@@ -40,8 +40,8 @@ realistic minimum is 4 MB of RAM; 8 MB is comfortable.
 |            dynamic against libc.so (ldload) or static              |
 +--------------------------------------------------------------------+
 | FGXM modules (loaded by /etc/rc, or on demand)                     |
-|   ld  serial  bpf  net  ramdisk  pty  sscon  cda  klog  fpsim      |
-|   prodos/prodosw (mount_prodos)                                    |
+|   ld  serial  bpf  ramdisk  pty  sscon  cda  klog  mem  fpsim      |
+|   bsdnet (rc)   prodos (mount_prodos)   isofs (mount_isofs)        |
 +--------------------------------------------------------------------+
 | FGXM modules staged inside /fgxunix:  vfs  ufs  ufsdir             |
 +--------------------------------------------------------------------+
@@ -126,8 +126,8 @@ reached through the 4.3BSD-Reno VFS. The VFS and UFS code is kernel C in
 `src/kernel/vfs/`, built into the vfs, ufs and ufsdir modules; each filesystem
 type registers its operations with the VFS switch through `vfs_setvfsops`.
 `mount(2)` takes Reno's arguments, and `fsck` checks the root at boot. ProDOS
-volumes mount through the loadable `prodos` filesystem type, plus `prodosw`
-for its write half; `mount_prodos(8)` loads them on demand and mounts
+volumes mount through the loadable `prodos` filesystem type;
+`mount_prodos(8)` loads it on demand and mounts
 read-only unless asked for `-o write`.
 
 Each task's descriptor slots and the per-open FCBs are FGX's
@@ -155,12 +155,13 @@ kernel log device. The Ensoniq DOC plays the alert tone
 
 ## Networking
 
-The network hardware is an Uthernet II, whose WIZnet W5100 runs TCP/IP in
-silicon. `net.mod` (`src/modules/net/`) puts BSD sockets in front of it: UDP,
-TCP client and server, raw ICMP, a 127.0.0.1 loopback transport, and AF_UNIX
-datagram sockets. The kernel keeps only the W5100 bring-up and interrupt
-handler (`src/kernel/uthernet.s`) and the `_Net_Dispatch` seam, so the socket
-syscalls return ENOSYS when the module is absent. `bpf` provides packet
+The network hardware is an Uthernet II, whose WIZnet W5100 is run in MACRAW
+mode as a plain Ethernet interface. 2.11BSD's TCP/IP, routing and AF_UNIX
+sockets are the loadable module `bsdnet`, which also carries the socket system
+calls' entry (`src/modules/net/`). The kernel keeps only the W5100 bring-up and
+interrupt handler (`src/kernel/uthernet.s`) and the `_Net_Dispatch` seam, so
+the socket syscalls return ENOSYS when the module is absent and nothing else
+depends on it: `pipe(2)` is the kernel's own (`src/kernel/tty/pipe.s`). `bpf` provides packet
 capture on `/dev/bpf0`; libc has a resolver (`/etc/hosts`, then DNS). See
 [networking.md](networking.md).
 

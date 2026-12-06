@@ -322,7 +322,9 @@ RAW_DISK_NODES = [(f"rsd{u}", 10 + u) for u in ROOT_BLKUNITS]
 # tty00 exists only on such a machine; its slot stays empty elsewhere, and
 # opening the node answers ENXIO (_Chardev_Open).
 MODULE_DEV_NODES = [("cda", 20), ("tty00", 21), ("klog", 22), ("mem", 23),
-                    ("kmem", 24)]
+                    ("kmem", 24),
+                    # pty.mod: the pairs past the two the kernel registers
+                    ("ptyp2", 25), ("ttyp2", 26), ("ptyp3", 27), ("ttyp3", 28)]
 # The rest are 666, as tty01 is.  mem and kmem are 2.11BSD's 0640 root:kmem
 # (the `o' rows below give them the group).
 MODULE_DEV_MODES = {"cda": 600, "mem": 640, "kmem": 640}
@@ -1123,8 +1125,14 @@ rule bsdnetc
   description = fcc network C $in
 
 rule bsdnet
-  command = python3 tools/build_bsdnet.py src/kernel/bsdnet/split.list build/bsdnet disk_src/lib/modules $stems
+  command = python3 tools/build_bsdnet.py src/kernel/bsdnet/split.list build/bsdnet build/modparts $stems
   description = network modules
+
+# A module of several images ships as one file, the images end to end in load
+# order (tools/modcat.py); modload(8) loads the file whole.
+rule modcat
+  command = python3 tools/modcat.py $out $in
+  description = module $out
 
 rule mknetnix
   command = python3 tools/mknetnix.py --self-test && python3 tools/mknetnix.py build/bsdnet/bsdnetd/_Output.txt $out
@@ -1218,7 +1226,7 @@ rule buildidcheck
 # proves Mod_Load refuses one.  Built, never shipped: it exists only in build/
 # and the test stages it onto its own disk copy.
 rule module
-  command = mkdir -p disk_src/lib/modules build && cd src/modules/$name && merlin32 -V $name.link.s > /dev/null 2>&1 && mv $name $$OLDPWD/disk_src/lib/modules/$name && mv _Output.txt $$OLDPWD/build/module_${name}_Output.txt && rm -f *_Output.txt _FileInformation.txt
+  command = mkdir -p disk_src/lib/modules build/modparts && cd src/modules/$name && merlin32 -V $name.link.s > /dev/null 2>&1 && mv $name $$OLDPWD/$img && mv _Output.txt $$OLDPWD/build/module_${name}_Output.txt && rm -f *_Output.txt _FileInformation.txt
   description = module $name
 
 # Where a module sits in the SHARED module bank.  Its offset is the running
@@ -2054,6 +2062,19 @@ def emit(tools, out_path):
                 "klog", "mem")
     cfg = _cfg_values()
     probes = any(cfg.get(g, "0") != "0" for g in _UFSPROBE_GATES)
+    # A module too big for one bank is built as several images.  They are
+    # build intermediates under build/modparts; what ships is one file named
+    # for the module, the images in this order (the modcat edge).
+    # bsdnet: the system calls' entry (src/modules/net), then the stack.
+    MODPARTS = {"bsdnet": ("net", "bsdnetd", "bsdnet0", "bsdnet1", "bsdnet2",
+                           "bsdnet3"),
+                "prodos": ("prodos", "prodosw")}
+    _parts = {p for ps in MODPARTS.values() for p in ps}
+
+    def modimg(m):
+        return (f"build/modparts/{m}" if m in _parts
+                else f"disk_src/lib/modules/{m}")
+
     MODULES = tuple(m for m in ("serial", "bpf", "net", "ramdisk", "pty",
                                 "vfs", "ufs", "ufsprobe", "ufsdir", "prodos",
                                 "prodosw", "cda", "sscon", "klog", "mem", "fpsim",
@@ -2089,7 +2110,7 @@ def emit(tools, out_path):
     # they cannot run in parallel, and must not.
     placed = [m for m in gen_modplace.ORDER if m != "ufsprobe" or probes]
     for i, m in enumerate(placed):
-        earlier = " ".join(f"disk_src/lib/modules/{e}" for e in placed[:i])
+        earlier = " ".join(modimg(e) for e in placed[:i])
         lines.append(
             f"build src/modules/{m}/modplace.s: modplace {earlier}"
             f" | tools/gen_modplace.py\n  module = {m}")
@@ -2136,10 +2157,10 @@ def emit(tools, out_path):
                        # fpsim PUTs the soft double the libs edge writes.
                        + [os.path.join(ROOT, "toolchain/lib/libdouble", _x)
                           for _x in ("softdouble.s", "softdouble.data.s")])))
-        out = f"disk_src/lib/modules/{m}"
+        out = modimg(m)
         lines.append(
             f"build {out} build/module_{m}_Output.txt: module | "
-            + " ".join(mdeps) + f"\n  name = {m}\n  upper = {m.upper()}")
+            + " ".join(mdeps) + f"\n  name = {m}\n  img = {out}")
         mod_outs.append(out)
     # The network code: code banks over one data bank (tools/build_bsdnet.py).
     # A gated line of split.list builds only when its key is on, and the gate
@@ -2169,8 +2190,7 @@ def emit(tools, out_path):
         bn_all.append(f"{_b}.s")
         if _s in bn_link:
             bn_objs += [f"{_b}.s", f"{_b}.data.s", f"{_b}.comm"]
-    bn_outs = [f"disk_src/lib/modules/{n}" for n in
-               ("bsdnetd", "bsdnet0", "bsdnet1", "bsdnet2", "bsdnet3")]
+    bn_outs = [modimg(n) for n in MODPARTS["bsdnet"] if n != "net"]
     lines.append(f"build {' '.join(bn_outs)}: bsdnet {' '.join(bn_objs)} | "
                  + " ".join(bn_all) + " "
                  "build/bsdnet/kernel_exports.s "
@@ -2181,7 +2201,7 @@ def emit(tools, out_path):
                  f"  stems = {' '.join(bn_link)}")
     mod_outs += bn_outs
     # /netnix: the name list route(8)'s flushroutes reads (tools/mknetnix.py).
-    lines.append("build disk_src/netnix: mknetnix disk_src/lib/modules/bsdnetd"
+    lines.append("build disk_src/netnix: mknetnix build/modparts/bsdnetd"
                  " | tools/mknetnix.py")
     mod_checked = []
     # Modules whose C is compiled --module-bank carry a MOD_FN_PTR table.
@@ -2224,7 +2244,6 @@ def emit(tools, out_path):
         # built module would also work and would re-run less precisely.
         "build build/.thunk_y_checked: thunkyargs "
         "src/modules/net/net.s src/modules/net/net_kso.s "
-        "src/modules/net/pipe.s "
         "| tools/check_thunk_y_args.py")
     mod_checked.append("build/.thunk_y_checked")
     lines.append(
@@ -2247,8 +2266,16 @@ def emit(tools, out_path):
     lines.append(
         "build build/.modpack_checked: modpackcheck " + " ".join(mod_outs)
         + " | tools/gen_modplace.py")
+    # What ships: a module's images as one file under its own name.
+    mod_ship = [o for o in mod_outs if not o.startswith("build/modparts/")]
+    for _m, _parts in MODPARTS.items():
+        _imgs = [modimg(_p) for _p in _parts if modimg(_p) in mod_outs]
+        if _imgs:
+            lines.append(f"build disk_src/lib/modules/{_m}: modcat "
+                         + " ".join(_imgs) + " | tools/modcat.py")
+            mod_ship.append(f"disk_src/lib/modules/{_m}")
     lines.append("build modules: phony " + " ".join(
-        mod_outs + mod_checked + ["build/.buildid_checked",
+        mod_ship + mod_outs + mod_checked + ["build/.buildid_checked",
                                   "build/.modpack_checked"]))
 
     # ---- host yacc -------------------------------------------------------
@@ -2509,7 +2536,7 @@ def emit(tools, out_path):
     # it -- an artifact with NO tracked source outlived every checkout).
     # mkimage.sh reads this list and prunes to it.
     write_if_changed(os.path.join(ROOT, "build/staged.list"),
-                     "\n".join(sorted(staged + mod_outs + man_outs)) + "\n")
+                     "\n".join(sorted(staged + mod_ship + man_outs)) + "\n")
 
     # Everything else in disk_src that ships but is not a build product: the
     # tracked config, testdata and root files.  make_disk.sh copies the WHOLE
@@ -2567,7 +2594,7 @@ def emit(tools, out_path):
     # It depends on every staged output so it cannot run before staging finishes,
     # and the image depends on IT so the image is never built over a leftover.
     lines.append("build build/.staged_pruned: prunestaged "
-                 + " ".join(staged + mod_outs + man_outs)
+                 + " ".join(staged + mod_ship + man_outs)
                  + " | tools/prune_staged.py build/staged.list")
     # THE UFS IMAGE STAGES disk_src VERBATIM, so it depends on the same tree the
     # ProDOS images do.  It used to name only the modules and the kernel banks,
@@ -2582,7 +2609,7 @@ def emit(tools, out_path):
                  "disk_src/lib/modules/ufs disk_src/lib/modules/ufsdir "
                  "tools/mkfgxunix.py")
     lines.append("build disk/fgxroot.fs: ufsboot | " +
-                 " ".join(staged + mod_outs + mod_checked) +
+                 " ".join(staged + mod_ship + mod_outs + mod_checked) +
                  " build/.staged_pruned build/.stack_budget bin/fgxunix "
                  "build/.zoneinfo_staged disk_src/etc/localtime "
                  "build/loader_padded.bin build/stage2.bin "

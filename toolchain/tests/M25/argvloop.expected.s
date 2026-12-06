@@ -111,10 +111,6 @@ main_stkok        TCS
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
                 DO      10+main_FRAMESIZE/256
                 TSC
                 CLC
@@ -150,23 +146,17 @@ main_stkok        TCS
                 STA     _fcc_fpr1+2
                 LDA     [_fcc_ptr]
                 STA     _fcc_fpr1
-                LDA     _fcc_fpr0
+                LDA     _fcc_img1
                 CMP     _fcc_fpr1
                 BNE     _argvloop_L1
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _argvloop_L1
-                LDA     #0
-                BRA     _argvloop_L2
-_argvloop_L1
-                LDA     #1
-_argvloop_L2
-                CMP     #0
                 BEQ     _argvloop_L0
+_argvloop_L1
                 LDA     #1
                 TAY
                 TSC
@@ -179,29 +169,9 @@ _argvloop_L2
                 RTL
 _argvloop_L0
                 LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _argvloop_L4
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _argvloop_L4
-                LDA     #1
-                BRA     _argvloop_L5
-_argvloop_L4
-                LDA     #0
-_argvloop_L5
-                CMP     #0
-                BEQ     _argvloop_L3
+                AND     #$00FF
+                ORA     _fcc_img1
+                BNE     _argvloop_L2
                 LDA     #2
                 TAY
                 TSC
@@ -212,12 +182,12 @@ _argvloop_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_argvloop_L3
+_argvloop_L2
                 LDA     [_fcc_img1]
                 AND     #$00FF
                 TAX
                 CMP     #47
-                BEQ     _argvloop_L6
+                BEQ     _argvloop_L3
                 LDA     #3
                 TAY
                 TSC
@@ -228,7 +198,7 @@ _argvloop_L3
                 STA     _fcc_fb
                 TYA
                 RTL
-_argvloop_L6
+_argvloop_L3
                 DO      10+main_FRAMESIZE/256
                 TSC
                 CLC
@@ -301,21 +271,15 @@ _argvloop_L6
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _argvloop_L8
+                BNE     _argvloop_L5
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _argvloop_L8
-                LDA     #0
-                BRA     _argvloop_L9
-_argvloop_L8
-                LDA     #1
-_argvloop_L9
-                CMP     #0
-                BEQ     _argvloop_L7
+                BEQ     _argvloop_L4
+_argvloop_L5
                 LDA     #4
                 TAY
                 TSC
@@ -326,10 +290,10 @@ _argvloop_L9
                 STA     _fcc_fb
                 TYA
                 RTL
-_argvloop_L7
+_argvloop_L4
                 LDA     #0
                 STA     _fcc_img0
-_argvloop_L10
+_argvloop_L6
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -349,10 +313,10 @@ _argvloop_L10
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _argvloop_L13
+                BVC     _argvloop_L9
                 EOR     #$8000
-_argvloop_L13
-                BPL     _argvloop_L12
+_argvloop_L9
+                BPL     _argvloop_L8
                 DO      10+main_FRAMESIZE/256
                 TSC
                 CLC
@@ -388,26 +352,10 @@ _argvloop_L13
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _argvloop_L15
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _argvloop_L15
-                LDA     #1
-                BRA     _argvloop_L16
-_argvloop_L15
-                LDA     #0
-_argvloop_L16
-                CMP     #0
-                BEQ     _argvloop_L14
+                AND     #$00FF
+                ORA     _fcc_fpr0
+                BNE     _argvloop_L10
                 LDA     #5
                 TAY
                 TSC
@@ -418,11 +366,11 @@ _argvloop_L16
                 STA     _fcc_fb
                 TYA
                 RTL
-_argvloop_L14
-_argvloop_L11
+_argvloop_L10
+_argvloop_L7
                 INC     _fcc_img0
-                BRL     _argvloop_L10
-_argvloop_L12
+                BRA     _argvloop_L6
+_argvloop_L8
                 LDA     #42
                 TAY
                 TSC

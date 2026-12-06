@@ -1,0 +1,6 @@
+if ($#argv < 7) then
+	tcsh -f /testdata/nestdeep $argv x
+else
+	vmstat -m | grep -c 65528 > /tmp/nestpeak
+	echo NEST${#argv}DEEP
+endif

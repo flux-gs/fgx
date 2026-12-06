@@ -39,9 +39,11 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _libcadds_L0
+                CMP     _fcc_long_b_lo
+                BNE     _libcadds_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _libcadds_L0
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$0005
@@ -57,9 +59,11 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _libcadds_L0
+                CMP     _fcc_long_b_lo
+                BNE     _libcadds_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _libcadds_L0
                 LDA     #$0000
                 STA     _fcc_long_hi
                 LDA     #$0000
@@ -75,9 +79,11 @@ main_stkok        TCS
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _libcadds_L0
+                CMP     _fcc_long_b_lo
+                BNE     _libcadds_L0
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _libcadds_L0
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
@@ -186,28 +192,8 @@ _libcadds_L0
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
                 LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _libcadds_L3
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _libcadds_L3
-                LDA     #0
-                BRA     _libcadds_L4
-_libcadds_L3
-                LDA     #1
-_libcadds_L4
-                CMP     #0
+                AND     #$00FF
+                ORA     _fcc_img16
                 BEQ     _libcadds_L1
                 LDA     _fcc_img16
                 PEI     _fcc_img17
@@ -243,64 +229,44 @@ _libcadds_L2
                 STA     11,S   ; fccstk d=0 b=11
                 TAX
                 CMP     #3
-                BNE     _libcadds_L5
+                BNE     _libcadds_L3
                 LDA     #0
                 TAX
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #97
-                BNE     _libcadds_L5
+                BNE     _libcadds_L3
                 LDA     #2
                 TAX
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #99
-                BNE     _libcadds_L5
+                BNE     _libcadds_L3
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
-_libcadds_L5
+_libcadds_L3
                 LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _libcadds_L7
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _libcadds_L7
-                LDA     #0
-                BRA     _libcadds_L8
-_libcadds_L7
-                LDA     #1
-_libcadds_L8
-                CMP     #0
-                BEQ     _libcadds_L6
+                AND     #$00FF
+                ORA     _fcc_img16
+                BEQ     _libcadds_L4
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL fclose
                 PLY
                 PLY
-                BRA     _libcadds_L9
-_libcadds_L6
+                BRA     _libcadds_L5
+_libcadds_L4
                 LDA     7,S   ; fccstk d=0 b=7
                 PHA
                 FGX2_FARCALL close
                 PLY
-_libcadds_L9
+_libcadds_L5
                 LDA     #0
                 PHA
                 LDA     #1
@@ -344,29 +310,9 @@ _libcadds_L9
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
                 LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _libcadds_L11
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _libcadds_L11
-                LDA     #0
-                BRA     _libcadds_L12
-_libcadds_L11
-                LDA     #1
-_libcadds_L12
-                CMP     #0
-                BEQ     _libcadds_L10
+                AND     #$00FF
+                ORA     _fcc_img16
+                BEQ     _libcadds_L6
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -396,13 +342,13 @@ _libcadds_L12
                 FGX2_FARCALL fclose
                 PLY
                 PLY
-                BRA     _libcadds_L13
-_libcadds_L10
+                BRA     _libcadds_L7
+_libcadds_L6
                 LDA     7,S   ; fccstk d=0 b=7
                 PHA
                 FGX2_FARCALL close
                 PLY
-_libcadds_L13
+_libcadds_L7
                 SEP     #$20
                 MX      %10
                 PHB
@@ -470,27 +416,27 @@ _libcadds_L13
                 LDA     11,S   ; fccstk d=0 b=11
                 TAX
                 CMP     #4
-                BNE     _libcadds_L14
+                BNE     _libcadds_L8
                 LDA     #0
                 TAX
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #97
-                BNE     _libcadds_L14
+                BNE     _libcadds_L8
                 LDA     #3
                 TAX
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #100
-                BNE     _libcadds_L14
+                BNE     _libcadds_L8
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #10
                 STA     5,S   ; fccstk d=0 b=5
-_libcadds_L14
+_libcadds_L8
                 SEP     #$20
                 MX      %10
                 PHB
@@ -530,7 +476,7 @@ _libcadds_L14
                 STA     9,S   ; fccstk d=0 b=9
                 TAX
                 CMP     #97
-                BNE     _libcadds_L15
+                BNE     _libcadds_L9
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -542,7 +488,7 @@ _libcadds_L14
                 PLY
                 TAX
                 CMP     #90
-                BNE     _libcadds_L15
+                BNE     _libcadds_L9
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -551,7 +497,7 @@ _libcadds_L14
                 PLY
                 TAX
                 CMP     #90
-                BNE     _libcadds_L15
+                BNE     _libcadds_L9
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -560,13 +506,13 @@ _libcadds_L14
                 PLY
                 TAX
                 CMP     #98
-                BNE     _libcadds_L15
+                BNE     _libcadds_L9
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
-_libcadds_L15
+_libcadds_L9
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -604,7 +550,7 @@ _libcadds_L15
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_libcadds_L16
+_libcadds_L10
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -615,9 +561,9 @@ _libcadds_L16
                 PLY
                 PLY
                 CMP     #0
-                BMI     _libcadds_L17
-                BRA     _libcadds_L16
-_libcadds_L17
+                BMI     _libcadds_L11
+                BRA     _libcadds_L10
+_libcadds_L11
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -629,7 +575,7 @@ _libcadds_L17
                 PLY
                 TAX
                 CMP     #81
-                BNE     _libcadds_L18
+                BNE     _libcadds_L12
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -638,13 +584,13 @@ _libcadds_L17
                 PLY
                 TAX
                 CMP     #81
-                BNE     _libcadds_L18
+                BNE     _libcadds_L12
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
-_libcadds_L18
+_libcadds_L12
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16

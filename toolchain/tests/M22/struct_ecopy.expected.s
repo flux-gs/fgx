@@ -368,9 +368,12 @@ _struct_ecopy_L12
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _struct_ecopy_L14
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _struct_ecopy_L13
+_struct_ecopy_L14
                 LDA     #5
                 TAY
                 TSC
@@ -414,7 +417,7 @@ _struct_ecopy_L13
                 AND     #$00FF
                 TAX
                 CMP     #104
-                BEQ     _struct_ecopy_L14
+                BEQ     _struct_ecopy_L15
                 LDA     #6
                 TAY
                 TSC
@@ -425,7 +428,7 @@ _struct_ecopy_L13
                 STA     _fcc_fb
                 TYA
                 RTL
-_struct_ecopy_L14
+_struct_ecopy_L15
                 LDA     #3
                 ASL
                 ASL
@@ -459,7 +462,7 @@ _struct_ecopy_L14
                 AND     #$00FF
                 TAX
                 CMP     #105
-                BEQ     _struct_ecopy_L15
+                BEQ     _struct_ecopy_L16
                 LDA     #7
                 TAY
                 TSC
@@ -470,7 +473,7 @@ _struct_ecopy_L14
                 STA     _fcc_fb
                 TYA
                 RTL
-_struct_ecopy_L15
+_struct_ecopy_L16
                 LDA     #42
                 TAY
                 TSC

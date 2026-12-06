@@ -230,9 +230,12 @@ _memberstructassign_L0
                 STX     _fcc_long_b_lo
                 LDX     #4386
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _memberstructassign_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _memberstructassign_L1
+_memberstructassign_L2
                 LDA     #2
                 TAY
                 TSC
@@ -253,27 +256,8 @@ _memberstructassign_L1
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #22136
-                BEQ     _memberstructassign_L2
-                LDA     #3
-                TAY
-                TSC
-                CLC
-                ADC     #_memberstructassign_landed_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
-                RTL
-_memberstructassign_L2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
-                TAX
-                CMP     #43690
                 BEQ     _memberstructassign_L3
-                LDA     #4
+                LDA     #3
                 TAY
                 TSC
                 CLC
@@ -288,12 +272,11 @@ _memberstructassign_L3
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
-                LDY     #10
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_fpr0]
                 TAX
-                CMP     #48059
+                CMP     #43690
                 BEQ     _memberstructassign_L4
-                LDA     #5
+                LDA     #4
                 TAY
                 TSC
                 CLC
@@ -304,6 +287,26 @@ _memberstructassign_L3
                 TYA
                 RTL
 _memberstructassign_L4
+                LDA     _fcc_img1
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img0
+                STA     _fcc_fpr0
+                LDY     #10
+                LDA     [_fcc_fpr0],Y
+                TAX
+                CMP     #48059
+                BEQ     _memberstructassign_L5
+                LDA     #5
+                TAY
+                TSC
+                CLC
+                ADC     #_memberstructassign_landed_FRAMESIZE
+                TCS
+                PLA
+                STA     _fcc_fb
+                TYA
+                RTL
+_memberstructassign_L5
                 LDA     #0
                 TAY
                 TSC
@@ -395,12 +398,12 @@ main_stkok        TCS
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #6
-_memberstructassign_L5
+_memberstructassign_L6
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _memberstructassign_L5
+                BPL     _memberstructassign_L6
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -408,7 +411,7 @@ _memberstructassign_L5
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _memberstructassign_L6
+                BEQ     _memberstructassign_L7
                 LDA     #10
                 PHA
                 LDA     _fcc_img16
@@ -427,7 +430,7 @@ _memberstructassign_L5
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRL     main_bandx
-_memberstructassign_L6
+_memberstructassign_L7
                 PHA
                 SEP     #$20
                 MX      %10
@@ -460,12 +463,12 @@ _memberstructassign_L6
                 LDA     _fcc_img20
                 STA     _fcc_fpr1
                 LDY     #6
-_memberstructassign_L7
+_memberstructassign_L8
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _memberstructassign_L7
+                BPL     _memberstructassign_L8
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -473,7 +476,7 @@ _memberstructassign_L7
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _memberstructassign_L8
+                BEQ     _memberstructassign_L9
                 LDA     #20
                 PHA
                 LDA     _fcc_img16
@@ -492,7 +495,7 @@ _memberstructassign_L7
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRL     main_bandx
-_memberstructassign_L8
+_memberstructassign_L9
                 PHA
                 SEP     #$20
                 MX      %10
@@ -532,12 +535,12 @@ _memberstructassign_L8
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #6
-_memberstructassign_L9
+_memberstructassign_L10
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _memberstructassign_L9
+                BPL     _memberstructassign_L10
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -557,12 +560,12 @@ _memberstructassign_L9
                 ADC     #2
                 STA     _fcc_fpr1
                 LDY     #6
-_memberstructassign_L10
+_memberstructassign_L11
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _memberstructassign_L10
+                BPL     _memberstructassign_L11
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -570,7 +573,7 @@ _memberstructassign_L10
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _memberstructassign_L11
+                BEQ     _memberstructassign_L12
                 LDA     #30
                 PHA
                 LDA     _fcc_img16
@@ -589,7 +592,7 @@ _memberstructassign_L10
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRL     main_bandx
-_memberstructassign_L11
+_memberstructassign_L12
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
@@ -604,9 +607,12 @@ _memberstructassign_L11
                 STX     _fcc_long_b_lo
                 LDX     #4386
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _memberstructassign_L12
+                CMP     _fcc_long_b_lo
+                BNE     _memberstructassign_L14
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _memberstructassign_L13
+_memberstructassign_L14
                 LDA     #39
                 TAY
                 TSC
@@ -614,7 +620,7 @@ _memberstructassign_L11
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRL     main_bandx
-_memberstructassign_L12
+_memberstructassign_L13
                 PHA
                 SEP     #$20
                 MX      %10
@@ -655,12 +661,12 @@ _memberstructassign_L12
                 STA     _fcc_fpr0
                 PLA
                 LDY     #6
-_memberstructassign_L13
+_memberstructassign_L15
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _memberstructassign_L13
+                BPL     _memberstructassign_L15
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -685,12 +691,12 @@ _memberstructassign_L13
                 STA     _fcc_fpr1
                 PLA
                 LDY     #6
-_memberstructassign_L14
+_memberstructassign_L16
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _memberstructassign_L14
+                BPL     _memberstructassign_L16
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -698,7 +704,7 @@ _memberstructassign_L14
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _memberstructassign_L15
+                BEQ     _memberstructassign_L17
                 LDA     #40
                 PHA
                 LDA     _fcc_img16
@@ -717,7 +723,7 @@ _memberstructassign_L14
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRL     main_bandx
-_memberstructassign_L15
+_memberstructassign_L17
                 PHA
                 SEP     #$20
                 MX      %10
@@ -763,12 +769,12 @@ _memberstructassign_L15
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #6
-_memberstructassign_L16
+_memberstructassign_L18
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _memberstructassign_L16
+                BPL     _memberstructassign_L18
                 LDA     #1
                 STA     _fcc_img24
                 LDA     _fcc_img16
@@ -802,12 +808,12 @@ _memberstructassign_L16
                 MX      %00
                 LDA     _fcc_fpr1
                 LDY     #6
-_memberstructassign_L17
+_memberstructassign_L19
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _memberstructassign_L17
+                BPL     _memberstructassign_L19
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -815,7 +821,7 @@ _memberstructassign_L17
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _memberstructassign_L18
+                BEQ     _memberstructassign_L20
                 LDA     #50
                 PHA
                 LDA     _fcc_img16
@@ -834,7 +840,7 @@ _memberstructassign_L17
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRL     main_bandx
-_memberstructassign_L18
+_memberstructassign_L20
                 LDA     #0
                 STA     13,S   ; fccstk d=0 b=13
                 LDA     #$0000
@@ -871,12 +877,12 @@ _memberstructassign_L18
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #6
-_memberstructassign_L19
+_memberstructassign_L21
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _memberstructassign_L19
+                BPL     _memberstructassign_L21
                 LDA     17,S   ; fccstk d=0 b=17
                 STA     _fcc_long_hi
                 LDA     15,S   ; fccstk d=0 b=15
@@ -884,9 +890,12 @@ _memberstructassign_L19
                 STX     _fcc_long_b_lo
                 LDX     #4386
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _memberstructassign_L20
+                CMP     _fcc_long_b_lo
+                BNE     _memberstructassign_L23
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _memberstructassign_L22
+_memberstructassign_L23
                 LDA     #60
                 TAY
                 TSC
@@ -894,11 +903,11 @@ _memberstructassign_L19
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRL     main_bandx
-_memberstructassign_L20
+_memberstructassign_L22
                 LDA     19,S   ; fccstk d=0 b=19
                 TAX
                 CMP     #22136
-                BEQ     _memberstructassign_L21
+                BEQ     _memberstructassign_L24
                 LDA     #61
                 TAY
                 TSC
@@ -906,7 +915,7 @@ _memberstructassign_L20
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRL     main_bandx
-_memberstructassign_L21
+_memberstructassign_L24
                 LDA     #0
                 STA     g_zero+0
                 LDA     #$0000
@@ -944,12 +953,12 @@ _memberstructassign_L21
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #6
-_memberstructassign_L22
+_memberstructassign_L25
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _memberstructassign_L22
+                BPL     _memberstructassign_L25
                 LDA     g_zero+4
                 STA     _fcc_long_hi
                 LDA     g_zero+2
@@ -957,9 +966,12 @@ _memberstructassign_L22
                 STX     _fcc_long_b_lo
                 LDX     #4386
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _memberstructassign_L23
+                CMP     _fcc_long_b_lo
+                BNE     _memberstructassign_L27
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _memberstructassign_L26
+_memberstructassign_L27
                 LDA     #62
                 TAY
                 TSC
@@ -967,7 +979,7 @@ _memberstructassign_L22
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRL     main_bandx
-_memberstructassign_L23
+_memberstructassign_L26
                 LDA     #0
                 STA     g_zero+0
                 LDA     #$0000
@@ -1026,12 +1038,12 @@ _memberstructassign_L23
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #6
-_memberstructassign_L24
+_memberstructassign_L28
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _memberstructassign_L24
+                BPL     _memberstructassign_L28
                 LDA     17,S   ; fccstk d=0 b=17
                 STA     _fcc_long_hi
                 LDA     15,S   ; fccstk d=0 b=15
@@ -1039,9 +1051,12 @@ _memberstructassign_L24
                 STX     _fcc_long_b_lo
                 LDX     #4386
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _memberstructassign_L25
+                CMP     _fcc_long_b_lo
+                BNE     _memberstructassign_L30
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _memberstructassign_L29
+_memberstructassign_L30
                 LDA     #63
                 TAY
                 TSC
@@ -1049,11 +1064,11 @@ _memberstructassign_L24
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRL     main_bandx
-_memberstructassign_L25
+_memberstructassign_L29
                 LDA     19,S   ; fccstk d=0 b=19
                 TAX
                 CMP     #22136
-                BEQ     _memberstructassign_L26
+                BEQ     _memberstructassign_L31
                 LDA     #64
                 TAY
                 TSC
@@ -1061,7 +1076,7 @@ _memberstructassign_L25
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRL     main_bandx
-_memberstructassign_L26
+_memberstructassign_L31
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -1087,12 +1102,12 @@ _memberstructassign_L26
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #6
-_memberstructassign_L27
+_memberstructassign_L32
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _memberstructassign_L27
+                BPL     _memberstructassign_L32
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -1100,7 +1115,7 @@ _memberstructassign_L27
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _memberstructassign_L28
+                BEQ     _memberstructassign_L33
                 LDA     #70
                 PHA
                 LDA     _fcc_img16
@@ -1119,7 +1134,7 @@ _memberstructassign_L27
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRL     main_bandx
-_memberstructassign_L28
+_memberstructassign_L33
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1160,12 +1175,12 @@ _memberstructassign_L28
                 STA     _fcc_fpr0
                 PLA
                 LDY     #6
-_memberstructassign_L29
+_memberstructassign_L34
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _memberstructassign_L29
+                BPL     _memberstructassign_L34
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1183,7 +1198,7 @@ _memberstructassign_L29
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _memberstructassign_L30
+                BEQ     _memberstructassign_L35
                 LDA     #80
                 PHA
                 PHA
@@ -1212,10 +1227,10 @@ _memberstructassign_L29
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRL     main_bandx
-_memberstructassign_L30
+_memberstructassign_L35
                 LDA     #0
                 STA     _fcc_img24
-_memberstructassign_L31
+_memberstructassign_L36
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -1223,10 +1238,10 @@ _memberstructassign_L31
                 TAX
                 SEC
                 SBC     #3
-                BVC     _memberstructassign_L34
+                BVC     _memberstructassign_L39
                 EOR     #$8000
-_memberstructassign_L34
-                BPL     _memberstructassign_L33
+_memberstructassign_L39
+                BPL     _memberstructassign_L38
                 LDA     _fcc_img24
                 STA     _fcc_tmp_b
                 ASL
@@ -1250,10 +1265,10 @@ _memberstructassign_L34
                 FGX2_FARCALL _memberstructassign_clear
                 PLY
                 PLY
-_memberstructassign_L32
+_memberstructassign_L37
                 INC     _fcc_img24
-                BRA     _memberstructassign_L31
-_memberstructassign_L33
+                BRA     _memberstructassign_L36
+_memberstructassign_L38
                 LDA     #1
                 STA     _fcc_img24
                 STA     _fcc_tmp_b
@@ -1286,12 +1301,12 @@ _memberstructassign_L33
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #6
-_memberstructassign_L35
+_memberstructassign_L40
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _memberstructassign_L35
+                BPL     _memberstructassign_L40
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1309,7 +1324,7 @@ _memberstructassign_L35
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _memberstructassign_L36
+                BEQ     _memberstructassign_L41
                 LDA     #90
                 PHA
                 PHA
@@ -1338,7 +1353,7 @@ _memberstructassign_L35
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRL     main_bandx
-_memberstructassign_L36
+_memberstructassign_L41
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1368,9 +1383,12 @@ _memberstructassign_L36
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _memberstructassign_L37
+                CMP     _fcc_long_b_lo
+                BNE     _memberstructassign_L43
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _memberstructassign_L42
+_memberstructassign_L43
                 LDA     #98
                 TAY
                 TSC
@@ -1378,7 +1396,7 @@ _memberstructassign_L36
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRL     main_bandx
-_memberstructassign_L37
+_memberstructassign_L42
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1408,9 +1426,12 @@ _memberstructassign_L37
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _memberstructassign_L38
+                CMP     _fcc_long_b_lo
+                BNE     _memberstructassign_L45
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _memberstructassign_L44
+_memberstructassign_L45
                 LDA     #99
                 TAY
                 TSC
@@ -1418,7 +1439,7 @@ _memberstructassign_L37
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRL     main_bandx
-_memberstructassign_L38
+_memberstructassign_L44
                 LDA     #52428
                 STA     g_nest+0
                 LDA     #56797
@@ -1473,12 +1494,12 @@ _memberstructassign_L38
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #6
-_memberstructassign_L39
+_memberstructassign_L46
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _memberstructassign_L39
+                BPL     _memberstructassign_L46
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1496,7 +1517,7 @@ _memberstructassign_L39
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _memberstructassign_L40
+                BEQ     _memberstructassign_L47
                 LDA     #100
                 PHA
                 PHA
@@ -1525,11 +1546,11 @@ _memberstructassign_L39
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRL     main_bandx
-_memberstructassign_L40
+_memberstructassign_L47
                 LDA     g_nest+0
                 TAX
                 CMP     #52428
-                BEQ     _memberstructassign_L41
+                BEQ     _memberstructassign_L48
                 LDA     #108
                 TAY
                 TSC
@@ -1537,11 +1558,11 @@ _memberstructassign_L40
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRL     main_bandx
-_memberstructassign_L41
+_memberstructassign_L48
                 LDA     g_nest+14
                 TAX
                 CMP     #56797
-                BEQ     _memberstructassign_L42
+                BEQ     _memberstructassign_L49
                 LDA     #109
                 TAY
                 TSC
@@ -1549,7 +1570,7 @@ _memberstructassign_L41
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRL     main_bandx
-_memberstructassign_L42
+_memberstructassign_L49
                 LDA     #52428
                 STA     g_nest+0
                 LDA     #56797
@@ -1594,12 +1615,12 @@ _memberstructassign_L42
                 STA     _fcc_fpr0
                 PLA
                 LDY     #6
-_memberstructassign_L43
+_memberstructassign_L50
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _memberstructassign_L43
+                BPL     _memberstructassign_L50
                 PHA
                 SEP     #$20
                 MX      %10
@@ -1617,7 +1638,7 @@ _memberstructassign_L43
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _memberstructassign_L44
+                BEQ     _memberstructassign_L51
                 LDA     #110
                 PHA
                 PHA
@@ -1646,11 +1667,11 @@ _memberstructassign_L43
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRL     main_bandx
-_memberstructassign_L44
+_memberstructassign_L51
                 LDA     g_nest+0
                 TAX
                 CMP     #52428
-                BEQ     _memberstructassign_L45
+                BEQ     _memberstructassign_L52
                 LDA     #118
                 TAY
                 TSC
@@ -1658,11 +1679,11 @@ _memberstructassign_L44
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRL     main_bandx
-_memberstructassign_L45
+_memberstructassign_L52
                 LDA     g_nest+14
                 TAX
                 CMP     #56797
-                BEQ     _memberstructassign_L46
+                BEQ     _memberstructassign_L53
                 LDA     #119
                 TAY
                 TSC
@@ -1670,7 +1691,7 @@ _memberstructassign_L45
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRL     main_bandx
-_memberstructassign_L46
+_memberstructassign_L53
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -1696,12 +1717,12 @@ _memberstructassign_L46
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #6
-_memberstructassign_L47
+_memberstructassign_L54
                 LDA     [_fcc_fpr1],Y
                 STA     [_fcc_fpr0],Y
                 DEY
                 DEY
-                BPL     _memberstructassign_L47
+                BPL     _memberstructassign_L54
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -1709,7 +1730,7 @@ _memberstructassign_L47
                 INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                BEQ     _memberstructassign_L48
+                BEQ     _memberstructassign_L55
                 LDA     #120
                 TAY
                 TSC
@@ -1717,7 +1738,7 @@ _memberstructassign_L47
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRL     main_bandx
-_memberstructassign_L48
+_memberstructassign_L55
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -1732,9 +1753,12 @@ _memberstructassign_L48
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
-                BEQ     _memberstructassign_L49
+                CMP     _fcc_long_b_lo
+                BNE     _memberstructassign_L57
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     _memberstructassign_L56
+_memberstructassign_L57
                 LDA     #121
                 TAY
                 TSC
@@ -1742,7 +1766,7 @@ _memberstructassign_L48
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRA     main_bandx
-_memberstructassign_L49
+_memberstructassign_L56
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -1750,7 +1774,7 @@ _memberstructassign_L49
                 ADC     #8
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                BEQ     _memberstructassign_L50
+                BEQ     _memberstructassign_L58
                 LDA     #122
                 TAY
                 TSC
@@ -1758,7 +1782,7 @@ _memberstructassign_L49
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRA     main_bandx
-_memberstructassign_L50
+_memberstructassign_L58
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -1766,7 +1790,7 @@ _memberstructassign_L50
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #43690
-                BEQ     _memberstructassign_L51
+                BEQ     _memberstructassign_L59
                 LDA     #123
                 TAY
                 TSC
@@ -1774,7 +1798,7 @@ _memberstructassign_L50
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRA     main_bandx
-_memberstructassign_L51
+_memberstructassign_L59
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -1783,7 +1807,7 @@ _memberstructassign_L51
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #48059
-                BEQ     _memberstructassign_L52
+                BEQ     _memberstructassign_L60
                 LDA     #124
                 TAY
                 TSC
@@ -1791,7 +1815,7 @@ _memberstructassign_L51
                 ADC     #main_FRAMESIZE-18
                 TCS
                 BRA     main_bandx
-_memberstructassign_L52
+_memberstructassign_L60
                 LDA     #42
                 TAY
                 TSC

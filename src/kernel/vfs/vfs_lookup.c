@@ -82,6 +82,7 @@ extern void vput();      /* VOP_UNLOCK + vrele, as Reno's is */
  * loading shell' and /etc/rc.  THIRD instance of the class filed as
  * apple/fgx#293, after root_ump and vfs_vnops.c's own missing ndslot. */
 extern struct nameidata *ndslot();
+extern void bcopy();     /* vfs/uio_copy.s */
 
 int lookup();
 
@@ -813,6 +814,9 @@ int lookup(ndp, dp)
     register char *dst;
     register int error;
     register int n;
+    unsigned long hash;
+    unsigned s1;
+    unsigned s2;
     int flag;
     int wantparent;
     int lockparent;
@@ -844,23 +848,30 @@ dirloop:
      * (pointer, length) pair, because a filesystem must be able to see the
      * rest of the path -- and because writing a NUL into the buffer is what
      * makes a symlink restart impossible to get right later. */
-    /* EACH BYTE IS WEIGHTED BY ITS POSITION, which is Reno's
-     * `ndp->ni_hash += (unsigned char)*cp * i;` (kern/vfs_lookup.c:180) with
-     * i the 1-BASED index -- upstream increments it in the d_name store on the
-     * line above, so the first character is multiplied by one.
+    /* EACH BYTE IS WEIGHTED BY ITS POSITION, counted from the end of the
+     * name: the second sum below adds the first once for every byte that
+     * follows, so the hash is the sum of byte k times (n - k + 1).  Reno
+     * weights from the front with a multiply for each byte,
+     * `ndp->ni_hash += (unsigned char)*cp * i;` (kern/vfs_lookup.c:180); two
+     * additions give the same property without one.
      *
      * THE WEIGHT IS THE WHOLE POINT.  A plain sum of the bytes gives every
      * anagram the same hash, so with NCHASH at 16 a directory of names built
      * from the same letters walks one bucket.  That is not a correctness bug
      * and no functional test can see it -- namei.h says why in the paragraph
      * on ncs_falsehits: a cache that is merely present answers correctly and
-     * slowly.  It was invisible while nothing called cache_lookup. */
-    ndp->ni_hash = 0;
-    n = 0;
-    for (cp = ndp->ni_ptr; *cp != '\0' && *cp != '/'; cp++) {
-        n++;
-        ndp->ni_hash += (unsigned long)(unsigned char)*cp * (unsigned long)n;
+     * slowly.
+     *
+     * The sums are 16 bits wide and wrap for a long name, which a hash may;
+     * nothing outside the name cache's choice of bucket reads ni_hash. */
+    s1 = 0;
+    s2 = 0;
+    for (cp = ndp->ni_ptr; (n = *cp) != '\0' && n != '/'; cp++) {
+        s1 += (unsigned)n;
+        s2 += s1;
     }
+    hash = (unsigned long)s2;
+    ndp->ni_hash = hash;
     ndp->ni_namelen = cp - ndp->ni_ptr;
     if (ndp->ni_namelen > MAXNAMLEN) {
         error = ENAMETOOLONG;
@@ -881,8 +892,7 @@ dirloop:
      * is one of the member shapes fcc is missing (apple/fgx#171).  The
      * MAXNAMLEN refusal above is what bounds the copy. */
     dst = (char *)&ndp->ni_dent + DIRHDRSIZ;
-    for (n = 0; n < ndp->ni_namelen; n++)
-        dst[n] = ndp->ni_ptr[n];
+    bcopy(ndp->ni_ptr, dst, (int)ndp->ni_namelen);
     dst[ndp->ni_namelen] = '\0';
     ndp->ni_dent.d_namlen = (unsigned short)ndp->ni_namelen;
 

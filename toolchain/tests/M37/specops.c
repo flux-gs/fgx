@@ -31,6 +31,10 @@
  * 50 + the case number, so no failure can land on the pass code.
  */
 
+/* The pools this fixture was written against: both arenas are static here
+ * and share one data segment (fsparam.h, at VNODE_POOL). */
+#define VNODE_POOL 64
+#define NBUF 44
 #include "../../../src/kernel/vfs/fsparam.h"
 #include "../../../src/kernel/vfs/vnode.h"
 #include "../../../src/kernel/vfs/mount.h"
@@ -51,6 +55,10 @@ static int nslept = 0;
 
 void kc_panic(msg)  char *msg;  { npanic++; }
 void kc_sleep(chan) char *chan; { nslept++; }
+/* The cache's request for another bank: none here, so the pool stays the one
+ * this fixture hands bufinit. */
+char *kc_cachegrant() { return ((char *)0); }
+void kc_cachefree(p) char *p; { }
 void kc_wakeup(chan) char *chan; { }
 /* UFS 1.2: vfs_subr.c's ndget asks the kernel which process is running.
  * A fixture is single-process, so pid 1 -- a VALID pid, not a sentinel:
@@ -739,6 +747,31 @@ main()
     if (VOP_CLOSE(vp, 0, (char *)0) != 0)       return (102);
     if (incore(vp, (daddr_t)12))                return (103);  /* dropped */
     if (blk_closes != 0)                        return (166);  /* not last */
+
+    /* ---- 7b. EVERY CLOSE OF A CHARACTER DEVICE REACHES THE REGISTRY ----
+     *
+     * spec_open reports every open to the registry, which runs the driver's
+     * close when its count of them returns to zero.  A close withheld here
+     * because the vnode has another reference -- Reno's vcount test, which is
+     * how Reno finds the last close -- would leave that count one high for
+     * good.  telnetd opens a pty slave twice; two opens and two closes of one
+     * vnode are that case. */
+    reset();
+    if (mkdevvn(&vp) != 0)                      return (167);
+    vp->v_type = VCHR;
+    vp->v_rdev = 7;
+    vp->v_usecount++;                           /* the second open's hold */
+    cd_opens = 0;
+    cd_closes = 0;
+    if (VOP_OPEN(vp, 0, (char *)0) != 0)        return (168);
+    if (VOP_OPEN(vp, 0, (char *)0) != 0)        return (169);
+    if (vcount(vp) < 2)                         return (170);
+    if (VOP_CLOSE(vp, 0, (char *)0) != 0)       return (171);
+    if (cd_closes != 1)                         return (172);  /* the first */
+    vp->v_usecount--;
+    if (VOP_CLOSE(vp, 0, (char *)0) != 0)       return (173);
+    if (cd_opens != 2 || cd_closes != 2)        return (174);
+    vp->v_type = VBLK;
 
     /* ---- 8. spec_open REFUSES what it is supposed to refuse ---- */
     reset();

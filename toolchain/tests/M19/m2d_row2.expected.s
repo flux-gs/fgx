@@ -377,10 +377,6 @@ _m2d_row2_L6
                 LDA     _fcc_img4
                 INC
                 STA     _fcc_img4
-                LDA     _fcc_img5
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img4
-                STA     _fcc_fpr0
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 ASL
@@ -399,23 +395,16 @@ _m2d_row2_L6
                 STA     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr0
+                LDA     _fcc_img4
                 CMP     _fcc_fpr1
-                BNE     _m2d_row2_L8
+                BNE     _m2d_row2_L7
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     _fcc_img5
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _m2d_row2_L8
-                LDA     #1
-                BRA     _m2d_row2_L9
-_m2d_row2_L8
-                LDA     #0
-_m2d_row2_L9
-                CMP     #0
-                BEQ     _m2d_row2_L7
+                BNE     _m2d_row2_L7
                 LDA     _fcc_img0
                 TAX
                 CLC

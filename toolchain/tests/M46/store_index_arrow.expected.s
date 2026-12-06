@@ -342,9 +342,12 @@ _store_index_arrow_L2
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _store_index_arrow_L4
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _store_index_arrow_L3
+_store_index_arrow_L4
                 LDA     _fcc_img0
                 ORA     #8
                 STA     _fcc_img0
@@ -379,7 +382,7 @@ _store_index_arrow_L3
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 CMP     #9
-                BNE     _store_index_arrow_L5
+                BNE     _store_index_arrow_L6
                 LDA     #2
                 ASL
                 ASL
@@ -397,20 +400,20 @@ _store_index_arrow_L3
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #7
-                BEQ     _store_index_arrow_L4
-_store_index_arrow_L5
+                BEQ     _store_index_arrow_L5
+_store_index_arrow_L6
                 LDA     _fcc_img0
                 TAX
                 ORA     #16
                 STA     _fcc_img0
-_store_index_arrow_L4
+_store_index_arrow_L5
                 LDA     _fcc_img0
-                BEQ     _store_index_arrow_L6
+                BEQ     _store_index_arrow_L7
                 LDA     _fcc_img0
-                BRA     _store_index_arrow_L7
-_store_index_arrow_L6
-                LDA     #42
+                BRA     _store_index_arrow_L8
 _store_index_arrow_L7
+                LDA     #42
+_store_index_arrow_L8
                 TAY
                 TSC
                 CLC

@@ -103,7 +103,9 @@ extern void vgone();
 /* vfs.mod, through src/modules/ufs/vfs_import.s.  uiomove and biodone are new
  * at 1.11b and are why VFSCORE_COUNT moved from 9 to 11. */
 extern int  bread();
+extern int  bufroomy();
 extern int  bwrite();
+extern int  vflushbuf();
 extern struct buf *getblk();
 extern void brelse();
 extern int  uiomove();
@@ -310,7 +312,15 @@ char         *cred;
     vap->va_fsid      = (long)ip->i_dev;
     vap->va_fileid    = (long)ip->i_number;
     vap->va_size      = ip->i_size;
-    vap->va_blocksize = (long)FS_BLKSIZE;
+    /* THE SIZE A PROGRAM SHOULD READ AND WRITE IN, which stat(2) hands back as
+     * st_blksize and stdio and cat(1) size their buffers from.  Reno gives a
+     * character device MAXBSIZE and a regular file its filesystem's block
+     * size (ufs/ufs_vnops.c:390-394).  The block is 1 KB here, and a system
+     * call costs far more than the kilobyte it moves, so both answer four
+     * blocks: cat(1) takes its size from its OUTPUT first, which is as often
+     * a terminal or /dev/null as a file. */
+    vap->va_blocksize = (vp->v_type == VREG || vp->v_type == VCHR)
+                            ? (long)(4 * FS_BLKSIZE) : (long)FS_BLKSIZE;
     vap->va_atime     = ip->i_atime;
     vap->va_mtime     = ip->i_mtime;
     vap->va_ctime     = ip->i_ctime;
@@ -434,6 +444,12 @@ int          *eofflagp;
  * anyway, because the day a short read becomes possible is the day its absence
  * silently truncates every transfer that hits one.
  */
+/* A read asking for this much or more takes its whole blocks straight from
+ * the device.  stdio and cat ask for st_blksize, 4 KB, so the files they read
+ * stay in the cache; the loader and a large dd(1) or tar(1) record do not need
+ * to pass through it. */
+#define UFS_DIRECTMIN   8192
+
 int
 ufs_read(vp, uio, ioflag, cred)
 struct vnode *vp;
@@ -449,6 +465,8 @@ char         *cred;
     int           n;
     int           type;
     int           error;
+    daddr_t       dblk;
+    static struct buf dbuf;
 
     ip = VTOI(vp);
     if (uio->uio_rw != UIO_READ)
@@ -464,7 +482,8 @@ char         *cred;
     if (uio->uio_offset < 0)
         return (EINVAL);
 
-    ip->i_flag |= IACC;
+    if ((vp->v_mount->mnt_flag & MNT_NOATIME) == 0)
+        ip->i_flag |= IACC;
     error = 0;
     do {
         lbn = lblkno(uio->uio_offset);
@@ -477,6 +496,41 @@ char         *cred;
             return (0);
         if (diff < (off_t)n)
             n = (int)diff;
+        /* A WHOLE BLOCK OF A LARGE REQUEST GOES STRAIGHT TO THE CALLER when
+         * the cache has no room for it (bufroomy, vfs_bio.c): the pool is at
+         * its floor and no bank is to be had.  The device transfer is aimed
+         * at the caller's buffer through a buf header of this function's
+         * own, so the block is neither copied nor given a cache buffer.  With
+         * room, the block goes through the cache and is there for the next
+         * reader, which a program's file usually has.  Only a block the cache
+         * does not hold may go straight: a resident one can be newer than the
+         * disk.  A hole has nothing
+         * to transfer and takes the ordinary path, which zeroes it.  The
+         * header is static because the transfer never sleeps; ufs_bmap, which
+         * can, is finished before the header is filled. */
+        if (on == 0 && n == FS_BLKSIZE && uio->uio_resid >= UFS_DIRECTMIN
+            && type == IFREG && uio->uio_iov->iov_len >= FS_BLKSIZE
+            && bufroomy() == 0 && incore(vp, lbn) == 0) {
+            error = ufs_bmap(ip->i_devvp, ip->i_addr, lbn, &dblk);
+            if (error)
+                return (error);
+            if (dblk != (daddr_t)-1) {
+                dbuf.b_flags = B_READ | B_BUSY;
+                dbuf.b_vp = (struct vnode *)0;
+                dbuf.b_error = 0;
+                dbuf.b_addr = uio->uio_iov->iov_base;
+                dbuf.b_blkno = dblk;
+                dbuf.b_dev = ip->i_devvp->v_rdev;
+                (*(ip->i_devvp->v_op->vn_strategy))(&dbuf);
+                if (dbuf.b_flags & B_ERROR)
+                    return (dbuf.b_error);
+                uio->uio_iov->iov_base = &uio->uio_iov->iov_base[FS_BLKSIZE];
+                uio->uio_iov->iov_len -= FS_BLKSIZE;
+                uio->uio_resid -= FS_BLKSIZE;
+                uio->uio_offset += (off_t)FS_BLKSIZE;
+                continue;
+            }
+        }
         error = bread(vp, lbn, &bp);
         /* bread sets *bpp BEFORE it can fail (it comes from getblk, which
          * blocks rather than failing), so the buffer is ours to release on the
@@ -687,20 +741,49 @@ char         *cred;
         /* THE BUFFER GOES OUT EVEN ON A uiomove ERROR.  Its block is already
          * threaded into the inode, so releasing it unwritten would leave a
          * block the file owns holding the previous owner's bytes -- worse than
-         * the partial copy this preserves.  bwrite releases it either way. */
-        werror = bwrite(bp);
+         * the partial copy this preserves.  Each arm releases it.
+         *
+         * WHEN IT GOES OUT IS UPSTREAM'S THREE-WAY CHOICE, Reno
+         * ufs_vnops.c:729-735 and 2.11BSD sys_inode.c:286-299 alike:
+         *
+         *      if (ioflag & IO_SYNC)
+         *              (void) bwrite(bp);
+         *      else if (n + on == fs->fs_bsize) {
+         *              bp->b_flags |= B_AGE;
+         *              bawrite(bp);
+         *      } else
+         *              bdwrite(bp);
+         *
+         * A block the write has filled to its end is written now and aged,
+         * so a long write does not push everything else out of the cache.  A
+         * block it has only partly filled is a DELAYED write: the next write
+         * to the file usually lands in the same block, and the buffer goes to
+         * the disk once -- at a sync, at an fsync, when the cache wants the
+         * buffer back, or when the vnode is reclaimed.  A crash before then
+         * loses those bytes.
+         *
+         * bawrite IS bwrite HERE.  The transfer is synchronous whichever is
+         * called (vfs_bio.c), so the full block takes bwrite and keeps the
+         * error upstream's asynchronous write cannot report. */
+        if (ioflag & IO_SYNC)
+            werror = bwrite(bp);
+        else if (n + on == FS_BLKSIZE) {
+            bp->b_flags |= B_AGE;
+            werror = bwrite(bp);
+        } else {
+            bdwrite(bp);
+            werror = 0;
+        }
         if (error == 0)
             error = werror;
     } while (error == 0 && uio->uio_resid > 0 && n != 0);
 
-    /* THE INODE IS LEFT DIRTY, which is upstream's arrangement and is new at
-     * 1.12b.  1.12a wrote it back on every call because nothing else in the
-     * tree would -- close and inactive were both ufs_nullop -- and said in as
-     * many words that the line came out when ufs_inactive landed.  It has.  A
-     * write now marks IUPD|ICHG and the write-back happens at the last vrele,
-     * or here and now if the caller asked for IO_SYNC, which is Reno's
+    /* THE INODE IS LEFT DIRTY, which is upstream's arrangement.  A write marks
+     * IUPD|ICHG and the write-back happens at the last vrele or a sync, or
+     * here and now if the caller asked for IO_SYNC, which is Reno's
      * `if (!error && (ioflag & IO_SYNC)) iupdat(...)`. */
     if (error == 0 && (ioflag & IO_SYNC)) {
+        vflushbuf(ip->i_devvp, B_SYNC);     /* indirect blocks, then the inode */
         werror = iupdat(ip, 1);
         if (error == 0)
             error = werror;
@@ -711,24 +794,22 @@ char         *cred;
 
 /* ufs_fsync -- everything this file has is on the platter when this returns.
  *
- * 4.3BSD-Reno ufs/ufs_vnops.c:791-803.
+ * 4.3BSD-Reno ufs/ufs_vnops.c:791-803:
  *
- * vflushbuf IS ABSENT AND THAT IS NOT A GAP.  Reno's line pushes the vnode's
- * dirty buffer list out; this port has no dirty buffer list to push, because
- * ufs_write bwrites every buffer it fills before it returns and ufs_bmapx does
- * the same for every indirect block it creates.  vfs_bio.c's header already
- * makes synchronous I/O the invariant the rest of the filesystem is written
- * against.  A delayed write has since arrived, and it did not change this:
- * spec_write's partial-block arm is the one bdwrite in the tree and it dirties
- * a DEVICE vnode, never a file's, so there is still nothing on a UFS vnode's
- * dirty list for this function to push.  What that delayed write DID need is
- * a flush in sync(2), which vfs_syscalls.c's vfs_sync now makes
- * (apple/fgx#398).
+ *      vflushbuf(vp, waitfor == MNT_WAIT ? B_SYNC : 0);
+ *      return (iupdat(ip, &time, &time, waitfor == MNT_WAIT));
+ *
+ * THE FILE'S OWN BUFFERS FIRST, which is upstream's line: ufs_write leaves a
+ * partly filled block as a delayed write on the file's vnode.  THEN THE
+ * DEVICE VNODE'S, which upstream does not need here: ufs_bmapx delays the
+ * write of the indirect block a plain file's new data block is threaded into,
+ * and an indirect block belongs to the device.  Both go out BEFORE the inode,
+ * so the inode on the platter never names a block that is not there yet.  The
+ * device push takes every delayed block on the device with it, which is more
+ * than this file's and never less.
  *
  * fflags & FWRITE SETS ICHG upstream, because fsync(2) on a descriptor opened
- * for writing is a change to the file even if nothing was written.  FWRITE is
- * file.h's, and no caller here passes it yet; the arm is carried so the flag
- * has a reader when 1.7's syscall layer starts supplying one.
+ * for writing is a change to the file even if nothing was written.
  */
 int
 ufs_fsync(vp, fflags, cred, waitfor)
@@ -742,6 +823,8 @@ int           waitfor;
     ip = VTOI(vp);
     if (fflags & FWRITE)
         ip->i_flag |= ICHG;
+    vflushbuf(vp, B_SYNC);
+    vflushbuf(ip->i_devvp, B_SYNC);
     return (iupdat(ip, waitfor));
 }
 
@@ -1070,6 +1153,14 @@ struct vnode *vp;
         return (0);
     }
 
+    /* NOTHING TO DO for a live inode with no flag set, which is what a stat
+     * leaves behind: it is not locked, nothing in it wants writing, and the
+     * wipe below would store the zero that is already there.  Reno reaches the
+     * same end through ILOCK, an IUPDAT whose flag test is inline and IUNLOCK
+     * (ufs/ufs_inode.c:262-276); here each of the three is a call. */
+    if (ip->i_flag == 0 && ip->i_nlink > 0)
+        return (0);
+
     /* AFTER the stale-handle arm above and not before it, which is Reno's
      * order: that arm calls vgone, and vgone's vclean takes this same lock. */
     ufs_lock(vp);
@@ -1082,9 +1173,13 @@ struct vnode *vp;
         ufs_ifree(&ump->um_sb, ip->i_number);
     }
 
-    /* Reno's IUPDAT: write it back if any of the four dirty flags is set.
-     * iupdat makes that test itself, so the call is unconditional here and the
-     * guard lives in one place. */
+    /* Reno's `IUPDAT(ip, &time, &time, 0)' (ufs/ufs_inode.c:275): the inode
+     * goes into its block's buffer if any of the four dirty flags is set, and
+     * the buffer is a delayed write.  Nothing is forced to the disk at a last
+     * close, as nothing is upstream: the file's delayed blocks, the indirect
+     * blocks and this inode's block go at the next sync, or sooner when the
+     * cache wants a buffer back.  iupdat makes the flag test itself, so the
+     * call is unconditional here and the guard lives in one place. */
     uerror = iupdat(ip, 0);
     if (error == 0)
         error = uerror;
@@ -2166,7 +2261,8 @@ struct uio   *uio;
 int           ioflag;
 char         *cred;
 {
-    VTOI(vp)->i_flag |= IACC;
+    if ((vp->v_mount->mnt_flag & MNT_NOATIME) == 0)
+        VTOI(vp)->i_flag |= IACC;
     return (spec_read(vp, uio, ioflag, cred));
 }
 

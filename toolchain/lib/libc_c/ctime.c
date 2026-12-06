@@ -230,12 +230,19 @@ static long
 detzcode(codep)
 const char * const	codep;
 {
-	register long	result;
-	register int	i;
+	long		result;
+	register char *	rp;
 
-	result = 0;
-	for (i = 0; i < 4; ++i)
-		result = (result << 8) | (codep[i] & 0xff);
+	/*
+	** The file's order is most significant byte first and a long in
+	** memory here is least significant first, so the value is four
+	** byte stores.
+	*/
+	rp = (char *) &result;
+	rp[3] = codep[0];
+	rp[2] = codep[1];
+	rp[1] = codep[2];
+	rp[0] = codep[3];
 	return result;
 }
 
@@ -405,6 +412,18 @@ static const int	mon_lengths[2][MONSPERYEAR] = {
 	31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31,
 	31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
 };
+
+/* The days before each month, and before the year's end. */
+static const int	mon_starts[2][MONSPERYEAR + 1] = {
+	0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365,
+	0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335, 366
+};
+
+/* timesub's last year and localsub's last transition; see each. */
+static int	ts_y;
+static int	ts_leap;
+static int	ts_start;
+static int	lc_i;
 
 static const int	year_lengths[2] = {
 	DAYSPERNYEAR, DAYSPERLYEAR
@@ -903,6 +922,7 @@ tzset()
 		return;
 	}
 	lcl_is_set = TRUE;
+	lc_i = 0;
 #ifdef ALL_STATE
 	if (lclptr == NULL) {
 		lclptr = (struct state *) malloc(sizeof *lclptr);
@@ -931,6 +951,7 @@ void
 tzsetwall()
 {
 	lcl_is_set = TRUE;
+	lc_i = 0;
 #ifdef ALL_STATE
 	if (lclptr == NULL) {
 		lclptr = (struct state *) malloc(sizeof *lclptr);
@@ -983,9 +1004,19 @@ struct tm * const	tmp;
 				break;
 			}
 	} else {
-		for (i = 1; i < sp->timecnt; ++i)
-			if (t < sp->ats[i])
-				break;
+		/*
+		** lc_i is the transition the last call stopped at; if t lies
+		** in the same interval the scan is skipped.  tzset and
+		** tzsetwall clear it when they replace the table.
+		*/
+		i = lc_i;
+		if (i < 1 || i > sp->timecnt || t < sp->ats[i - 1] ||
+		    (i < sp->timecnt && t >= sp->ats[i])) {
+			for (i = 1; i < sp->timecnt; ++i)
+				if (t < sp->ats[i])
+					break;
+			lc_i = i;
+		}
 		i = sp->types[i - 1];
 	}
 	ttisp = &sp->ttis[i];
@@ -1067,7 +1098,7 @@ register const struct state * const	sp;
 register struct tm * const		tmp;
 {
 	register const struct lsinfo *	lp;
-	register long			days;
+	register int			days;
 	register long			rem;
 	register int			y;
 	register int			yleap;
@@ -1075,6 +1106,8 @@ register struct tm * const		tmp;
 	register long			corr;
 	register int			hit;
 	register int			i;
+	register unsigned		q;
+	unsigned long			u;
 
 	corr = 0;
 	hit = FALSE;
@@ -1094,17 +1127,24 @@ register struct tm * const		tmp;
 			break;
 		}
 	}
-	days = *timep / SECSPERDAY;
-	rem = *timep % SECSPERDAY;
-#ifdef mc68k
-	if (*timep == 0x80000000) {
-		/*
-		** A 3B1 muffs the division on the most negative number.
-		*/
-		days = -24855;
-		rem = -11648;
+	/*
+	** A time_t is at most 24,855 days either side of the epoch, so the
+	** day count and all that is derived from it are int; only the
+	** seconds within the day need a long.  SECSPERDAY is 128 * 675:
+	** the one long division is by 675, a divisor that fits a word, and
+	** its remainder comes back by a word multiply.
+	*/
+	u = (unsigned long) *timep;
+	if (*timep < 0)
+		u = 0 - u;
+	q = (unsigned) u & 127;
+	u >>= 7;
+	days = (int) (u / 675);
+	rem = ((long) ((unsigned) u - (unsigned) days * 675) << 7) + q;
+	if (*timep < 0) {
+		days = -days;
+		rem = -rem;
 	}
-#endif /* mc68k */
 	rem += (offset - corr);
 	while (rem < 0) {
 		rem += SECSPERDAY;
@@ -1114,39 +1154,67 @@ register struct tm * const		tmp;
 		rem -= SECSPERDAY;
 		++days;
 	}
-	tmp->tm_hour = (int) (rem / SECSPERHOUR);
-	rem = rem % SECSPERHOUR;
-	tmp->tm_min = (int) (rem / SECSPERMIN);
-	tmp->tm_sec = (int) (rem % SECSPERMIN);
+	/*
+	** rem is under 86,400, so a sixteenth of it fits a word, and an
+	** hour is 16 * 225 seconds.
+	*/
+	q = (unsigned) (rem >> 4);
+	tmp->tm_hour = q / 225;
+	q = ((q % 225) << 4) | ((unsigned) rem & 15);
+	tmp->tm_min = q / SECSPERMIN;
+	tmp->tm_sec = q % SECSPERMIN;
 	if (hit)
 		/*
 		** A positive leap second requires a special
 		** representation.  This uses "... ??:59:60".
 		*/
 		++(tmp->tm_sec);
-	tmp->tm_wday = (int) ((EPOCH_WDAY + days) % DAYSPERWEEK);
+	tmp->tm_wday = (EPOCH_WDAY + days) % DAYSPERWEEK;
 	if (tmp->tm_wday < 0)
 		tmp->tm_wday += DAYSPERWEEK;
-	y = EPOCH_YEAR;
-	if (days >= 0)
-		for ( ; ; ) {
+	/*
+	** The year the last call found is tried first: a run of timestamps
+	** from one year, which is what ls -l and a log give, then skips the
+	** walk from 1970.  ts_start is that year's January 1 in days from
+	** the epoch.
+	*/
+	if (ts_y != 0 && days >= ts_start &&
+	    (unsigned) (days - ts_start) < (unsigned) year_lengths[ts_leap]) {
+		y = ts_y;
+		yleap = ts_leap;
+		days = days - ts_start;
+	} else {
+		ts_start = days;
+		y = EPOCH_YEAR;
+		if (days >= 0)
+			for ( ; ; ) {
+				yleap = isleap(y);
+				if (days < year_lengths[yleap])
+					break;
+				++y;
+				days = days - year_lengths[yleap];
+			}
+		else do {
+			--y;
 			yleap = isleap(y);
-			if (days < (long) year_lengths[yleap])
-				break;
-			++y;
-			days = days - (long) year_lengths[yleap];
-		}
-	else do {
-		--y;
-		yleap = isleap(y);
-		days = days + (long) year_lengths[yleap];
-	} while (days < 0);
+			days = days + year_lengths[yleap];
+		} while (days < 0);
+		ts_start = ts_start - days;
+		ts_y = y;
+		ts_leap = yleap;
+	}
 	tmp->tm_year = y - TM_YEAR_BASE;
-	tmp->tm_yday = (int) days;
-	ip = mon_lengths[yleap];
-	for (tmp->tm_mon = 0; days >= (long) ip[tmp->tm_mon]; ++(tmp->tm_mon))
-		days = days - (long) ip[tmp->tm_mon];
-	tmp->tm_mday = (int) (days + 1);
+	tmp->tm_yday = days;
+	/*
+	** No month is longer than 31 days, so a thirty-second of the day
+	** of the year is the month or the one before it.
+	*/
+	ip = mon_starts[yleap];
+	i = days >> 5;
+	if (days >= ip[i + 1])
+		++i;
+	tmp->tm_mon = i;
+	tmp->tm_mday = days - ip[i] + 1;
 	tmp->tm_isdst = 0;
 	tmp->tm_gmtoff = offset;
 }

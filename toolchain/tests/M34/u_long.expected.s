@@ -55,9 +55,12 @@ main_stkok        TCS
                 PLA
                 STA     _fcc_long_hi
                 TYA
-                JSR     _fcc_long_gtu
-                CMP     #0
-                BEQ     _u_long_L0
+                STA     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_lo
+                CMP     _fcc_long_gts_tmp_lo
+                LDA     _fcc_long_b_hi
+                SBC     _fcc_long_hi
+                BCS     _u_long_L0
                 LDA     _fcc_img0
                 CLC
                 ADC     #1
@@ -70,9 +73,10 @@ _u_long_L0
                 STX     _fcc_long_b_lo
                 LDX     #32767
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_geu
-                CMP     #0
-                BEQ     _u_long_L1
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BCC     _u_long_L1
                 LDA     _fcc_img0
                 CLC
                 ADC     #2
@@ -102,9 +106,11 @@ _u_long_L1
                 STX     _fcc_long_b_lo
                 LDX     #3276
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _u_long_L2
+                CMP     _fcc_long_b_lo
+                BNE     _u_long_L2
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _u_long_L2
                 LDA     _fcc_img0
                 CLC
                 ADC     #4
@@ -134,9 +140,11 @@ _u_long_L2
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _u_long_L3
+                CMP     _fcc_long_b_lo
+                BNE     _u_long_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _u_long_L3
                 LDA     _fcc_img0
                 CLC
                 ADC     #8
@@ -162,9 +170,11 @@ _u_long_L3
                 STX     _fcc_long_b_lo
                 LDX     #6553
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _u_long_L4
+                CMP     _fcc_long_b_lo
+                BNE     _u_long_L4
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _u_long_L4
                 LDA     _fcc_img0
                 CLC
                 ADC     #16
@@ -189,9 +199,11 @@ _u_long_L4
                 STX     _fcc_long_b_lo
                 LDX     #4095
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _u_long_L5
+                CMP     _fcc_long_b_lo
+                BNE     _u_long_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _u_long_L5
                 LDA     _fcc_img0
                 CLC
                 ADC     #32

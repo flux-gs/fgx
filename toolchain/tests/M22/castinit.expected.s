@@ -19,33 +19,9 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
                 LDA     cq+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     cq
-                STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _castinit_L1
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _castinit_L1
-                LDA     #0
-                BRA     _castinit_L2
-_castinit_L1
-                LDA     #1
-_castinit_L2
-                CMP     #0
+                AND     #$00FF
+                ORA     cq
                 BEQ     _castinit_L0
                 LDA     #1
                 TAY
@@ -58,34 +34,20 @@ _castinit_L2
                 TYA
                 RTL
 _castinit_L0
-                SEP     #$20
-                MX      %10
-                LDA     cx+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     cx
-                STA     _fcc_fpr0
                 LDA     #1
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
+                LDA     cx
                 CMP     _fcc_fpr1
-                BNE     _castinit_L4
+                BNE     _castinit_L2
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     cx+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _castinit_L4
-                LDA     #0
-                BRA     _castinit_L5
-_castinit_L4
-                LDA     #1
-_castinit_L5
-                CMP     #0
-                BEQ     _castinit_L3
+                BEQ     _castinit_L1
+_castinit_L2
                 LDA     #2
                 TAY
                 TSC
@@ -96,35 +58,21 @@ _castinit_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_castinit_L3
-                SEP     #$20
-                MX      %10
-                LDA     cv+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     cv
-                STA     _fcc_fpr0
+_castinit_L1
                 LDA     #4
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
+                LDA     cv
                 CMP     _fcc_fpr1
-                BNE     _castinit_L7
+                BNE     _castinit_L4
                 SEP     #$20
                 MX      %10
-                LDA     _fcc_fpr0+2
+                LDA     cv+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _castinit_L7
-                LDA     #0
-                BRA     _castinit_L8
-_castinit_L7
-                LDA     #1
-_castinit_L8
-                CMP     #0
-                BEQ     _castinit_L6
+                BEQ     _castinit_L3
+_castinit_L4
                 LDA     #3
                 TAY
                 TSC
@@ -135,11 +83,11 @@ _castinit_L8
                 STA     _fcc_fb
                 TYA
                 RTL
-_castinit_L6
+_castinit_L3
                 LDA     gi
                 TAX
                 CMP     #7
-                BEQ     _castinit_L9
+                BEQ     _castinit_L5
                 LDA     #4
                 TAY
                 TSC
@@ -150,7 +98,7 @@ _castinit_L6
                 STA     _fcc_fb
                 TYA
                 RTL
-_castinit_L9
+_castinit_L5
                 LDA     #42
                 TAY
                 TSC

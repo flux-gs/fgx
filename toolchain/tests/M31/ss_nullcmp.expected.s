@@ -36,120 +36,48 @@ main_stkok        TCS
                 STA     gp
                 LDA     _fcc_fpr0+2
                 STA     gp+2
-                SEP     #$20
-                MX      %10
                 LDA     gnull+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     gnull
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 STA     _fcc_img2
-                LDA     _fcc_fpr0
+                LDA     gnull
                 STA     _fcc_img1
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _ss_nullcmp_L1
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _ss_nullcmp_L1
-                LDA     #1
-                BRA     _ss_nullcmp_L2
-_ss_nullcmp_L1
-                LDA     #0
-_ss_nullcmp_L2
-                CMP     #0
-                BEQ     _ss_nullcmp_L0
+                LDA     gnull+2
+                AND     #$00FF
+                ORA     gnull
+                BNE     _ss_nullcmp_L0
                 LDA     _fcc_img0
                 TAX
                 CLC
                 ADC     #1
                 STA     _fcc_img0
 _ss_nullcmp_L0
-                SEP     #$20
-                MX      %10
                 LDA     gp+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     gp
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 STA     _fcc_img2
-                LDA     _fcc_fpr0
+                LDA     gp
                 STA     _fcc_img1
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _ss_nullcmp_L4
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _ss_nullcmp_L4
-                LDA     #1
-                BRA     _ss_nullcmp_L5
-_ss_nullcmp_L4
-                LDA     #0
-_ss_nullcmp_L5
-                CMP     #0
-                BEQ     _ss_nullcmp_L3
+                LDA     gp+2
+                AND     #$00FF
+                ORA     gp
+                BNE     _ss_nullcmp_L1
                 LDA     _fcc_img0
                 TAX
                 CLC
                 ADC     #100
                 STA     _fcc_img0
-_ss_nullcmp_L3
-                SEP     #$20
-                MX      %10
+_ss_nullcmp_L1
                 LDA     gp+2
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     gp
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0+2
                 STA     _fcc_img2
-                LDA     _fcc_fpr0
+                LDA     gp
                 STA     _fcc_img1
-                LDA     #0
-                STA     _fcc_fpr1
-                STZ     _fcc_fpr1+2
-                LDA     _fcc_fpr0
-                CMP     _fcc_fpr1
-                BNE     _ss_nullcmp_L7
-                SEP     #$20
-                MX      %10
-                LDA     _fcc_fpr0+2
-                CMP     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
-                BNE     _ss_nullcmp_L7
-                LDA     #0
-                BRA     _ss_nullcmp_L8
-_ss_nullcmp_L7
-                LDA     #1
-_ss_nullcmp_L8
-                CMP     #0
-                BEQ     _ss_nullcmp_L6
+                LDA     gp+2
+                AND     #$00FF
+                ORA     gp
+                BEQ     _ss_nullcmp_L2
                 LDA     _fcc_img0
                 TAX
                 CLC
                 ADC     #41
                 STA     _fcc_img0
-_ss_nullcmp_L6
+_ss_nullcmp_L2
                 LDA     _fcc_img0
                 TAY
                 TSC

@@ -152,9 +152,12 @@ _iplusp_scale_L1
                 STX     _fcc_long_b_lo
                 LDX     #1
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_ne
-                CMP     #0
+                CMP     _fcc_long_b_lo
+                BNE     _iplusp_scale_L3
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
                 BEQ     _iplusp_scale_L2
+_iplusp_scale_L3
                 LDA     #3
                 TAY
                 TSC
@@ -193,21 +196,15 @@ _iplusp_scale_L2
                 MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _iplusp_scale_L4
+                BNE     _iplusp_scale_L5
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _iplusp_scale_L4
-                LDA     #0
-                BRA     _iplusp_scale_L5
-_iplusp_scale_L4
-                LDA     #1
+                BEQ     _iplusp_scale_L4
 _iplusp_scale_L5
-                CMP     #0
-                BEQ     _iplusp_scale_L3
                 LDA     #4
                 TAY
                 TSC
@@ -218,7 +215,7 @@ _iplusp_scale_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_iplusp_scale_L3
+_iplusp_scale_L4
                 LDA     #42
                 TAY
                 TSC

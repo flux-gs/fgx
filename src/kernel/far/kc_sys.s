@@ -87,6 +87,52 @@ _cfp131         JSL     _FarSh_CurPid           ; A = pid; shim owns the DBR
                 RTL
 
 ;------------------------------------------------------------------------------
+; kc_memlow() -> 1 when the Memory Manager has under two whole banks free,
+; which is the reserve the buffer cache leaves for callers the kernel does not
+; see, the toolbox and the desk accessories; else 0.  _FreeMem answers a long,
+; and its high word is whole banks.  The call takes nothing from this page or
+; this bank: its result space and its answer are on the stack.
+;------------------------------------------------------------------------------
+kc_memlow       MX      %00
+                PHA                             ; result space
+                PHA
+                LDX     #$1B02                  ; _FreeMem
+                JSL     $E10000
+                PLA                             ; low word
+                PLA                             ; high word
+                CMP     #2
+                LDA     #0
+                BCS     @ml_ok
+                INC
+@ml_ok          RTL
+
+;------------------------------------------------------------------------------
+; kc_strayck() - say so when an interrupt came that no handler claimed, as
+; trap() does: `printf("Random intr ignored\n")' (usr/sys/pdp/trap.c).  The
+; ROM leaves such an interrupt through $03FE, where Trap_Init's stub (far.s)
+; counts it.  DBR is this bank's, the message's.
+;------------------------------------------------------------------------------
+kc_strayck      MX      %00
+                LDAL    KFGX_STRAY_COUNT
+                AND     #$00FF
+                BEQ     @sc_none
+                SEP     #$20
+                MX      %10
+                LDA     #0
+                STAL    KFGX_STRAY_COUNT
+                REP     #$20
+                MX      %00
+                PHD
+_cfp993         JSL     _FarSh_KernDP           ; _conStrPtr is on the kernel's page
+                TCD
+                LDA     #@sc_msg
+                STA     _conStrPtr
+_cfp961         JSL     _FarSh_LogStr
+                PLD
+@sc_none        RTL
+@sc_msg         ASC     'Random intr ignored',00
+
+;------------------------------------------------------------------------------
 kc_sleep        MX      %00
                 LDA     4,S                     ; chan = pointer OFFSET
                 PHD                             ; save the kernel-C page

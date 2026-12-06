@@ -229,9 +229,11 @@ _ftrunc_L3
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _ftrunc_L4
+                CMP     _fcc_long_b_lo
+                BNE     _ftrunc_L4
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _ftrunc_L4
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
@@ -259,9 +261,12 @@ _ftrunc_L4
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BNE     *+5
+                CMP     _fcc_long_b_lo
+                BEQ     *+5
+                BRL     _ftrunc_L5
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     *+5
                 BRL     _ftrunc_L5
                 LDA     #32
                 PHA
@@ -357,9 +362,11 @@ _ftrunc_L5
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _ftrunc_L7
+                CMP     _fcc_long_b_lo
+                BNE     _ftrunc_L7
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _ftrunc_L7
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
@@ -425,9 +432,12 @@ _ftrunc_L7
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BNE     *+5
+                CMP     _fcc_long_b_lo
+                BEQ     *+5
+                BRL     _ftrunc_L9
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BEQ     *+5
                 BRL     _ftrunc_L9
                 LDA     #32
                 PHA
@@ -565,9 +575,11 @@ _ftrunc_L8
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
-                JSR     _fcc_long_eq
-                CMP     #0
-                BEQ     _ftrunc_L10
+                CMP     _fcc_long_b_lo
+                BNE     _ftrunc_L10
+                LDA     _fcc_long_hi
+                CMP     _fcc_long_b_hi
+                BNE     _ftrunc_L10
                 LDA     #0
                 PHA
                 SEP     #$20

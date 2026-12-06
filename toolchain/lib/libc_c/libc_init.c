@@ -31,13 +31,8 @@
 extern int write();
 extern void _exit();
 
-static int
-wanted(bits, i)
-unsigned char *bits;
-unsigned i;
-{
-    return bits == (unsigned char *)0 || (bits[i >> 3] & (1 << (i & 7)));
-}
+#define wanted(bits, i) \
+    ((bits) == (unsigned char *)0 || ((bits)[(i) >> 3] & (1 << ((i) & 7))))
 
 void
 _lib_init(tab, bits, copy)
