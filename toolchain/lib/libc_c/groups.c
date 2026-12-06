@@ -31,6 +31,24 @@ int getgroups(int gidsetlen, gid_t *gidset)
     return 1;
 }
 
+/* setgroups(2).  The super-user's, and a list longer than NGROUPS is EINVAL,
+ * as 2.11BSD has it (sys/kern_prot.c, setgroups).  The one group there is
+ * room for is the effective gid, so a list of one installs it there. */
+int setgroups(int gidsetlen, gid_t *gidset)
+{
+    if (geteuid() != 0) {
+        errno = EPERM;
+        return -1;
+    }
+    if (gidsetlen < 0 || gidsetlen > NGROUPS) {
+        errno = EINVAL;
+        return -1;
+    }
+    if (gidsetlen == 0)
+        return 0;
+    return setegid((int)gidset[0]);
+}
+
 /* getgrouplist(3).  The list a named user would get: their base gid, and
  * nothing else here.  *ngroups is in/out as upstream has it. */
 int getgrouplist(char *name, int basegid, gid_t *groups, int *ngroups)

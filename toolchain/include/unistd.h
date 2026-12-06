@@ -189,9 +189,10 @@ int   syncstep();
 
 /* getgroups(2).  FGX has ONE group per process (sys/param.h: NGROUPS 1), so
  * this answers 1 and the effective gid; a zero length asks HOW MANY, which is
- * 2.11BSD's convention.  setgroups(2) is still absent: installing a LIST needs
- * a kernel that can hold one. */
+ * 2.11BSD's convention.  setgroups(2) takes a list of at most that one and
+ * installs it as the effective gid. */
 int   getgroups();
+int   setgroups();
 
 /* getlogin(3)/setlogin(2).  The SESSION's login name -- the one the terminal
  * logged in as, which survives fork, exec and su(1).  It lives in the u-area
@@ -202,8 +203,7 @@ char *getlogin();
 int   setlogin();
 
 /* Not provided by the FGX libc (declare + implement in libc before use):
- *   fchdir.  Also absent: setgroups -- installing a supplementary LIST needs a
- *   kernel that can hold one; see the credentials plan §6.
+ *   fchdir.
  */
 
 #endif /* _UNISTD_H */
