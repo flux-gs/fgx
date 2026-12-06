@@ -3074,6 +3074,10 @@ _ktp109         JSL     KTTY_LD_EXEC
                 JSR     _Img_Leave
                 ; ...and the image-cache home fork gave it for its parent's
                 ; range, unless the carve just re-homed it for the new one.
+                ; The new range can BEGIN where the parent's does -- a carve
+                ; that lands on the group it is leaving -- and the home is
+                ; then the new range's, holding the image the carve staged
+                ; there: a home that is the new range's is never freed here.
                 LDX     _ps_childTCB
                 LDA:    TCB_TaskID,X
                 AND     #$00FF
@@ -3085,6 +3089,11 @@ _ktp109         JSL     KTTY_LD_EXEC
                 SBC     #256
                 CMP    |_uiHomeBase,Y
                 BNE     @evf_softFree
+                LDA:    TCB_StackBase,X
+                SEC
+                SBC     #256
+                CMP    |_uiHomeBase,Y
+                BEQ     @evf_softFree
                 LDA:    TCB_TaskID,X
                 JSR     Uimg_HomeFree
                 BRA     @evf_softFree

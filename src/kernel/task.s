@@ -3614,8 +3614,8 @@ Uimg_SetResident ENT
 ; Uimg_HomeAlloc - give pid A a home for the range _ui_hbase of _ui_hpages
 ; pages: that many bytes of the kernel heap (Kmalloc), which takes a fresh
 ; bank itself when the ones it holds are full.  A home the pid already
-; holds is kept if it is this range's and dropped if it is another's; the
-; range dropped is left in _ui_obase and _ui_opages.
+; holds is kept if it is this range's, base and length both, and dropped if
+; it is another's; the range dropped is left in _ui_obase and _ui_opages.
 ;
 ; Out: C=1 ok, C=0 the heap has no room, with a home of another range's
 ;      dropped all the same.  Preserves X/Y and the heap's scratch.
@@ -3641,7 +3641,17 @@ Uimg_HomeAlloc  ENT
                 LDA    |_uiHomeBase,Y
                 CMP    |_ui_hbase
                 BNE     @uha_other
+                PHY                             ; ...and as long as this one:
+                TYA                             ;   a range that begins where
+                LSR                             ;   the old one did may not
+                TAY                             ;   end where it did
+                LDA    |_uiHomePages,Y
+                PLY
+                AND     #$00FF
+                CMP    |_ui_hpages
+                BNE     @uha_resize
                 JMP     @uha_ok                 ; this range's already
+@uha_resize     LDA    |_uiHomeBase,Y
 @uha_other      STA    |_ui_obase               ; another range's: drop it,
                 TYA                             ;   and say which, for a
                 LSR                             ;   caller that has to take
