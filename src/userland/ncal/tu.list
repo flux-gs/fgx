@@ -1,0 +1,4 @@
+# ncal(1) translation units.  ncal.c is the entry point and so is not listed.
+# The other two are FreeBSD's libcalendar, which ncal(1) is the only user of.
+src/userland/ncal/calendar.c
+src/userland/ncal/easter.c

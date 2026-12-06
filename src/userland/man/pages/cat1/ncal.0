@@ -1,0 +1,77 @@
+CAL(1)                      General Commands Manual                     CAL(1)
+
+NNAAMMEE
+     ccaall, nnccaall - displays a calendar and the date of easter
+
+SSYYNNOOPPSSIISS
+     ccaall [--hhjjyy] [[_m_o_n_t_h]  _y_e_a_r]
+     nnccaall [--hhjjJJppwwyy] [--ss _c_o_u_n_t_r_y___c_o_d_e] [[_m_o_n_t_h]  _y_e_a_r]
+     nnccaall [--JJeeoo] [_y_e_a_r]
+
+DDEESSCCRRIIPPTTIIOONN
+     CCaall displays a simple calendar in traditional format and nnccaall offers an
+     alternative layout, more options and the date of easter.  The new format
+     is a little cramped but it makes a year fit on a 25x80 terminal.  If
+     arguments are not specified, the current month is displayed.
+
+     The options are as follows:
+
+     --hh      Turns off highlighting of today.
+
+     --JJ      Display Julian Calendar, if combined with the --ee option, display
+             date of easter according to the Julian Calendar.
+
+     --ee      Display date of easter (for western churches).
+
+     --jj      Display Julian days (days one-based, numbered from January 1).
+
+     --oo      Display date of orthodox easter (Greek and Russian Orthodox
+             Churches).
+
+     --pp      Print the country codes and switching days from Julian to
+             Gregorian Calendar as they are assumed by nnccaall.  The country code
+             as determined from the local environment is marked with an
+             asterisk.
+
+     --ss _c_o_u_n_t_r_y___c_o_d_e
+             Assume the switch from Julian to Gregorian Calendar at the date
+             associated with the _c_o_u_n_t_r_y___c_o_d_e.  If not specified, nnccaall tries
+             to guess the switch date from the local environment or falls back
+             to September 2, 1752. This was when Great Britain and her
+             colonies switched to the Gregorian Calendar.
+
+     --ww      Print the number of the week below each week column.
+
+     --yy      Display a calendar for the current year.
+
+     A single parameter specifies the year (1 - 9999) to be displayed; note
+     the year must be fully specified: "cal 89" will _n_o_t display a calendar
+     for 1989.  Two parameters denote the month (1 - 12) and year.
+
+     A year starts on Jan 1.
+
+SSEEEE AALLSSOO
+     calendar(3), strftime(3)
+
+
+HHIISSTTOORRYY
+     A ccaall command appeared in Version 6 AT&T UNIX.  The nnccaall command appeared
+     in FreeBSD 2.2.6.
+
+AAUUTTHHOORRSS
+     The nnccaall command and manual were written by Wolfgang Helbig
+     <helbig@FreeBSD.org>.
+
+BBUUGGSS
+     The assignment of Julian - Gregorian switching dates to country codes is
+     historically naive for many countries.
+
+     On FGX the locale is always C, so the country assumed is the United
+     States and the names of months and weekdays are English.
+
+     Today is highlighted, in the terminal's standout mode, where a single
+     month is displayed on a terminal; it is not highlighted in the calendar
+     of a whole year, or with --JJ.  The --hh option and the highlighting are FGX
+     additions, after those of FreeBSD 9.0.
+
+FreeBSD                        December 16, 1997                       FreeBSD

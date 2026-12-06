@@ -30,9 +30,6 @@
    "name": "bigforkx"
   },
   {
-   "name": "cal"
-  },
-  {
    "name": "cat"
   },
   {
@@ -265,6 +262,11 @@
   },
   {
    "name": "nc"
+  },
+  {
+   "name": "ncal",
+   "tu_list": "src/userland/ncal/tu.list",
+   "libs": "termlib"
   },
   {
    "name": "netdump"
@@ -798,7 +800,11 @@
    "dst": "disk_src/bin/basename"
   },
   {
-   "src": "bin/cal.bin",
+   "src": "bin/ncal.bin",
+   "dst": "disk_src/bin/ncal"
+  },
+  {
+   "src": "bin/ncal.bin",
    "dst": "disk_src/bin/cal"
   },
   {

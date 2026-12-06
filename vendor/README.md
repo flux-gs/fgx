@@ -26,12 +26,14 @@ source is unproblematic (see the licence notes below), so it is simply shipped.
                                               files it pairs with
     FreeBSD-2.2.8/usr.bin/ee                  ee(1), the easy editor, built
                                               from here unchanged (its doc/Artistic)
+    FreeBSD-2.2.8/usr.bin/ncal,               ncal(1) and cal(1), and the calendar
+      FreeBSD-2.2.8/lib/libcalendar           library they are built with
     netbsd-1-5/lib/libcurses                  keypad(3), ported into the 2.11BSD
                                               curses pile
     netbsd-0-9/usr.bin/elvis                  elvis (vi)
+    netbsd-0-9/lib/libc/locale, include/locale.h  setlocale(3) and its header
     netbsd-0-9/sys/isofs, sbin/mount_isofs    the ISO 9660 filesystem, ported to
                                               src/kernel/vfs/isofs_*
-    netbsd-0-9/lib/libc/locale, include/locale.h  setlocale(3) and its header
     4.4BSD-Lite2/sys/isofs/cd9660             cd9660, the same code grown: its
                                               node numbering, name handling and
                                               Rock Ridge support

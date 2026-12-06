@@ -67,7 +67,7 @@ src/userland/cmp/cmp.s
 src/userland/wc/wc.s
 src/userland/fold/fold.s
 src/userland/uniq/uniq.s
-src/userland/cal/cal.s
+src/userland/ncal/ncal.s
 src/userland/uname/uname.s
 src/userland/hostname/hostname.s
 src/userland/arch/arch.s
