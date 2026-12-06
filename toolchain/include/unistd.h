@@ -155,6 +155,7 @@ char *crypt_salt(char *hash);
 char *getpass();
 char *re_comp();                /* re_comp(s): 0, or the reason s did not compile */
 int   re_exec();                /* re_exec(s): 1 match, 0 none, -1 bad expression */
+int   nice();                   /* nice(incr): 0, or -1 */
 
 /* mktemp(3)/mkstemp(3) -- turn a "...XXXXXX" template into a unique name.
  * mkstemp returns an open fd (O_CREAT|O_EXCL, so the name is claimed
