@@ -1,0 +1,15 @@
+# zshprobe -- run by /bin/sh; each line is one zsh.  SPDX-License-Identifier: BSD-2-Clause
+zsh -f -c 'echo P1 $[6*7]'
+zsh -f -c 'x=abc; echo P2 ${x}def ${#x} ${y:-dflt}'
+zsh -f -c 'for i in 1 2 3; do echo -n "P3$i "; done; echo'
+zsh -f -c 'f() { echo P4 $1 $#; }; f arg two'
+zsh -f -c 'echo P5 /bin/l[ns]'
+zsh -f -c 'echo one two three | wc -w | read n; ls /bin | wc -l > /tmp/zp; echo P6 `cat /tmp/zp | wc -l`'
+zsh -f -c 'a=(one two three); echo P7 $a[2] $#a'
+zsh -f -c 'if [[ abc = a* && -d /bin ]]; then echo P8 yes; fi'
+zsh -f -c 'echo P9 `echo back` $(echo paren)'
+zsh -f -c 'sleep 1 & wait; echo P10 $?'
+zsh -f -c 'cat =(echo P11 tmpfile)'
+zsh -f -c 'case zsh in z*) echo P12 case;; esac; false || echo P13 $?'
+zsh -f -c 'i=0; while (( i < 300 )); do a[i+1]=word$i; (( i = i + 1 )); done; echo P14 $#a $a[300]'
+echo PDONE

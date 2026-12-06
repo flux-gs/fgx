@@ -1,0 +1,30 @@
+# zsh(1) translation units: zsh 2.3.1, built from vendor/zsh-2.3.1/src
+# with init.c the entry (manifest "main").  config.h is src/userland/zsh's;
+# signals.h and each file's prototypes (NAME.pro) are made by mkheaders.sh.
+vendor/zsh-2.3.1/src/builtin.c
+vendor/zsh-2.3.1/src/cond.c
+vendor/zsh-2.3.1/src/exec.c
+vendor/zsh-2.3.1/src/glob.c
+vendor/zsh-2.3.1/src/hist.c
+vendor/zsh-2.3.1/src/jobs.c
+vendor/zsh-2.3.1/src/lex.c
+vendor/zsh-2.3.1/src/loop.c
+vendor/zsh-2.3.1/src/math.c
+vendor/zsh-2.3.1/src/mem.c
+vendor/zsh-2.3.1/src/params.c
+vendor/zsh-2.3.1/src/parse.c
+vendor/zsh-2.3.1/src/subst.c
+src/userland/zsh/table.c
+vendor/zsh-2.3.1/src/text.c
+vendor/zsh-2.3.1/src/utils.c
+vendor/zsh-2.3.1/src/watch.c
+vendor/zsh-2.3.1/src/zle_bindings.c
+vendor/zsh-2.3.1/src/zle_hist.c
+vendor/zsh-2.3.1/src/zle_main.c
+vendor/zsh-2.3.1/src/zle_misc.c
+vendor/zsh-2.3.1/src/zle_move.c
+vendor/zsh-2.3.1/src/zle_refresh.c
+vendor/zsh-2.3.1/src/zle_tricky.c
+vendor/zsh-2.3.1/src/zle_utils.c
+vendor/zsh-2.3.1/src/zle_vi.c
+vendor/zsh-2.3.1/src/zle_word.c

@@ -695,6 +695,81 @@
    ]
   },
   {
+   "name": "zsh",
+   "main": "vendor/zsh-2.3.1/src/init.c",
+   "tu_list": "src/userland/zsh/tu.list",
+   "libs": "termlib",
+   "commons": true,
+   "split_tus": [
+    "builtin"
+   ],
+   "flags": "-D__STDC__=1 -I tools/zsh-fgx2/gen -I src/userland/zsh -I vendor/zsh-2.3.1/src",
+   "pack": true,
+   "gen_script": "src/userland/zsh/mkheaders.sh",
+   "gen": [
+    "tools/zsh-fgx2/gen/signals.h",
+    "tools/zsh-fgx2/gen/builtin.pro",
+    "tools/zsh-fgx2/gen/cond.pro",
+    "tools/zsh-fgx2/gen/exec.pro",
+    "tools/zsh-fgx2/gen/glob.pro",
+    "tools/zsh-fgx2/gen/hist.pro",
+    "tools/zsh-fgx2/gen/init.pro",
+    "tools/zsh-fgx2/gen/jobs.pro",
+    "tools/zsh-fgx2/gen/lex.pro",
+    "tools/zsh-fgx2/gen/loop.pro",
+    "tools/zsh-fgx2/gen/math.pro",
+    "tools/zsh-fgx2/gen/mem.pro",
+    "tools/zsh-fgx2/gen/params.pro",
+    "tools/zsh-fgx2/gen/parse.pro",
+    "tools/zsh-fgx2/gen/subst.pro",
+    "tools/zsh-fgx2/gen/table.pro",
+    "tools/zsh-fgx2/gen/text.pro",
+    "tools/zsh-fgx2/gen/utils.pro",
+    "tools/zsh-fgx2/gen/watch.pro",
+    "tools/zsh-fgx2/gen/zle_bindings.pro",
+    "tools/zsh-fgx2/gen/zle_hist.pro",
+    "tools/zsh-fgx2/gen/zle_main.pro",
+    "tools/zsh-fgx2/gen/zle_misc.pro",
+    "tools/zsh-fgx2/gen/zle_move.pro",
+    "tools/zsh-fgx2/gen/zle_refresh.pro",
+    "tools/zsh-fgx2/gen/zle_tricky.pro",
+    "tools/zsh-fgx2/gen/zle_utils.pro",
+    "tools/zsh-fgx2/gen/zle_vi.pro",
+    "tools/zsh-fgx2/gen/zle_word.pro"
+   ],
+   "gen_deps": [
+    "vendor/zsh-2.3.1/src/builtin.c",
+    "vendor/zsh-2.3.1/src/cond.c",
+    "vendor/zsh-2.3.1/src/exec.c",
+    "vendor/zsh-2.3.1/src/glob.c",
+    "vendor/zsh-2.3.1/src/hist.c",
+    "vendor/zsh-2.3.1/src/init.c",
+    "vendor/zsh-2.3.1/src/jobs.c",
+    "vendor/zsh-2.3.1/src/lex.c",
+    "vendor/zsh-2.3.1/src/loop.c",
+    "vendor/zsh-2.3.1/src/math.c",
+    "vendor/zsh-2.3.1/src/mem.c",
+    "vendor/zsh-2.3.1/src/params.c",
+    "vendor/zsh-2.3.1/src/parse.c",
+    "vendor/zsh-2.3.1/src/subst.c",
+    "vendor/zsh-2.3.1/src/table.c",
+    "vendor/zsh-2.3.1/src/text.c",
+    "vendor/zsh-2.3.1/src/utils.c",
+    "vendor/zsh-2.3.1/src/watch.c",
+    "vendor/zsh-2.3.1/src/zle_bindings.c",
+    "vendor/zsh-2.3.1/src/zle_hist.c",
+    "vendor/zsh-2.3.1/src/zle_main.c",
+    "vendor/zsh-2.3.1/src/zle_misc.c",
+    "vendor/zsh-2.3.1/src/zle_move.c",
+    "vendor/zsh-2.3.1/src/zle_refresh.c",
+    "vendor/zsh-2.3.1/src/zle_tricky.c",
+    "vendor/zsh-2.3.1/src/zle_utils.c",
+    "vendor/zsh-2.3.1/src/zle_vi.c",
+    "vendor/zsh-2.3.1/src/zle_word.c",
+    "toolchain/include/signal.h"
+   ]
+  },
+  {
    "name": "last"
   },
   {
@@ -976,6 +1051,10 @@
   {
    "src": "bin/ksh.bin",
    "dst": "disk_src/bin/ksh"
+  },
+  {
+   "src": "bin/zsh.bin",
+   "dst": "disk_src/bin/zsh"
   },
   {
    "src": "bin/less.bin",
