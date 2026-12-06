@@ -5647,9 +5647,47 @@ peek_mixed_lvalue_store(void)
         if (is_ptr_array(bt) && bsid >= 0)
             index_then_arrow = 1;
     }
+    /* (h) a member chain of TWO HOPS OR MORE landing on a POINTER member,
+     * then subscripted -- `ap->val.s[n] = c', `v.in.q[n] = c' (pdksh's
+     * `struct tbl', whose string is a member of a union member).  (c) and
+     * (c') route the one-hop forms; with a second hop the store had no arm
+     * and died "expected '='", while the expression layer compiled the same
+     * lvalue as a value and `(ap->val.s)[n] = c' as a store.  K&R A.7.3.1:
+     * "The expression E1[E2] is identical (by definition) to *((E1)+(E2))",
+     * and nothing there depends on how E1 is spelled.  The chain is resolved,
+     * as (e) resolves it, so an ARRAY member, which has its arm, is not
+     * taken. */
+    int chain_ptr_index = 0;
+    if (has_index && (n_dot + n_arrow) >= 2) {
+        Local  *blc = locals_lookup(g_toks[base_tok].id_ptr,
+                                    g_toks[base_tok].id_len);
+        Global *bgv = (blc == NULL) ? globals_lookup(g_toks[base_tok].id_ptr,
+                                                     g_toks[base_tok].id_len)
+                                    : NULL;
+        int sid = blc ? blc->struct_id : (bgv ? bgv->struct_id : -1);
+        int t = base_tok + 1, hops = 0;
+        Field *lastf = NULL;
+        while (sid >= 0 &&
+               (g_toks[t].kind == TOK_DOT || g_toks[t].kind == TOK_ARROW) &&
+               g_toks[t + 1].kind == TOK_IDENT) {
+            int via_dot = (g_toks[t].kind == TOK_DOT);
+            lastf = via_dot
+                  ? field_lookup_dot(sid, g_toks[t + 1].id_ptr,
+                                     g_toks[t + 1].id_len)
+                  : struct_field_lookup(sid, g_toks[t + 1].id_ptr,
+                                        g_toks[t + 1].id_len);
+            if (lastf == NULL) break;
+            sid = lastf->struct_id;
+            t += 2;
+            hops++;
+        }
+        if (lastf != NULL && hops >= 2 && g_toks[t].kind == TOK_LBRACKET &&
+            ISPTR(lastf->type) && !is_ptr_array(lastf->type))
+            chain_ptr_index = 1;
+    }
     int routed = arrow_after_dot || (n_arrow >= 2 && has_index) || dot_then_index
                  || arrow_then_dot || arrow_then_index || member_dbl_index
-                 || index_then_arrow;
+                 || index_then_arrow || chain_ptr_index;
     /* (d) a PLAIN dot chain ending in ++/-- (`B.n++;`, `B.s++;` -- tcsh
      * sh.lex's fseekp macro over B.Bfseekp, an off_t).  The statement dot path
      * has '=' and 'op=' arms but NO incdec arm, while the arrow twin `p->f++`

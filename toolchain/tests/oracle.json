@@ -499,6 +499,7 @@
   "protofnptr": 42,
   "parenpair": 42,
   "nullcastq": 42,
+  "chainptridx": 42,
   "pfvar": 42,
   "pidx_char": 66,
   "pidx_mutidx": 7,
