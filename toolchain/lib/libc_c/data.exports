@@ -14,6 +14,8 @@ _ctype_
 sys_siglist
 tzname
 h_errno
+sys_errlist
+sys_nerr
 # The cells crt0 and every compiled main name (parse_stmt.c: args_argc,
 # args_argv), BSD's __progname, and the block table crt0's _crt0_inits
 # passes to _lib_init.
