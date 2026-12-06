@@ -25,6 +25,7 @@
 #include <sys/time.h>
 #include <sys/vmparam.h>
 #include <sys/vmmeter.h>
+#include <sys/resource.h>
 #include <sys/dk.h>
 
 static int fails;
@@ -50,6 +51,7 @@ char **argv;
 	struct vmtotal vt;              /* on the stack: oldp in bank 0 */
 	long cp[CPUSTATES];
 	long pages;
+	struct loadavg la;
 	int i;
 	extern long time();
 	unsigned len;
@@ -184,9 +186,10 @@ char **argv;
 	report("vm-coremap", r == 0 && pages > 0L && pages / 4 == vt.t_free);
 
 	name[1] = VM_LOADAVG;
-	len = sizeof cp;
-	r = sysctl(name, 2, cp, &len, (void *)0, 0);
-	report("vm-loadavg-enotsup", r == -1 && errno == ENOTSUP);
+	len = sizeof la;
+	la.fscale = 0;
+	r = sysctl(name, 2, &la, &len, (void *)0, 0);
+	report("vm-loadavg", r == 0 && len == sizeof la && la.fscale > 0);
 	name[1] = VM_METER;
 	name[2] = 0;
 	r = sysctl(name, 3, &vt, &len, (void *)0, 0);
