@@ -428,6 +428,7 @@
   "macro_subscr": 42,
   "member_ops": 51,
   "memberstructassign": 42,
+  "memccpyops": 42,
   "memchain2": 42,
   "memchain3": 42,
   "memfnptr": 42,

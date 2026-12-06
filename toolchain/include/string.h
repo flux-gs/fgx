@@ -25,6 +25,7 @@ int   memcmp(void *a, void *b, int n);
 void *memset(void *p, int c, unsigned n);
 void  bcopy(void *s, void *d, int n);   /* BSD arg order (src, dst); overlap-safe */
 void *memchr(void *s, int c, int n);
+char *memccpy(char *t, char *f, int c, int n);  /* copy through the first c; 0 if none in n */
 
 char *strdup(char *s);
 
