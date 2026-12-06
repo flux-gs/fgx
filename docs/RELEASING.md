@@ -54,6 +54,10 @@ A release is a `vX.Y.Z` tag on a fully gate-backed commit on `main`.
    pull request.  Merge it with a **merge commit**, not a squash or rebase:
    the tag is made on the release commit, and only a merge commit puts that
    commit on `main`.  Then run `./release.sh --tag vX.Y.Z` to push the tag.
+   - When the release is one branch that has not been merged yet, run
+     `./release.sh --merge feat/x vX.Y.Z` in place of merging the branch's own
+     pull request first.  The branch and the release commit then land in one
+     pull request, and the release is built once, by its tag.
 
 ## The published image
 
@@ -64,10 +68,12 @@ toolchain, runs fcc's fixture and library suites, builds `disk/fgxroot.fs` with
 `/etc/version`.  A maintainer can also start the build by hand from the
 Actions tab.
 
-Every push to `main` runs the same build and publishes its image on the
+A push to `main` runs the same build and publishes its image on the
 rolling `main-latest` pre-release as `fgx-main-<commit>.fs`, moving the
 `main-latest` tag to that commit and deleting all but the newest three
-(`MAIN_KEEP` in the workflow).  Release assets are stored outside git, so
+(`MAIN_KEEP` in the workflow).  The merge of a release pull request (from a
+`release/vX.Y.Z` branch) is not built: the tag that follows builds the same
+tree, and its image is the release's.  Release assets are stored outside git, so
 neither these nor the release images grow the repository.  A pre-release is
 never GitHub's "Latest", so the newest `vX.Y.Z` stays the default download.
 `/etc/version` in a `main` image is `git describe`'s, e.g.
