@@ -37,9 +37,15 @@
 #define MAXNAMLEN   63
 #define __DIRBUF_MAX 2048           /* snapshot ceiling (names + NULs) */
 
+/* A directory is blocks of DIRBLKSIZ bytes, each claimed whole by its
+ * entries; read(2) on a directory returns them as they are on the disk. */
+#define DIRBLKSIZ   512
+
+/* The entry as it is on the disk, 2.11BSD's own (h/dir.h). */
 struct direct {
     unsigned short d_ino;           /* the entry's inode; 0 = not live */
-    short          d_namlen;
+    unsigned short d_reclen;        /* length of this record */
+    unsigned short d_namlen;
     char           d_name[MAXNAMLEN + 1];
 };
 
