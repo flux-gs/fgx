@@ -404,8 +404,10 @@ field_init_is_null(void)
         else if (k == TOK_CHAR_KW || k == TOK_INT_KW  || k == TOK_VOID_KW ||
                  k == TOK_LONG_KW || k == TOK_STAR ||
                  (k == TOK_IDENT &&
-                  typedefs_lookup(g_cur.id_ptr, g_cur.id_len) >= 0))
-            /* cast type tokens are allowed */ ;
+                  (typedefs_lookup(g_cur.id_ptr, g_cur.id_len) >= 0 ||
+                   is_type_modifier_ident(g_cur.id_ptr, g_cur.id_len))))
+            /* cast type tokens are allowed, a qualifier or `unsigned' among
+             * them: `(const char *) 0' is the same null pointer */ ;
         else { other = 1; }
         lex_peek_save(&last);      /* g_cur is a valid item token; remember it */
         next_tok();
