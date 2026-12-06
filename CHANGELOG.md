@@ -4,6 +4,2057 @@ All notable changes to FGX, a port of 2.11BSD to the Apple IIgs.  Format:
 [Keep a Changelog](https://keepachangelog.com); versions:
 [SemVer](https://semver.org).  See docs/VERSIONING.md.
 
+## [2.4.0] - 2026-12-06
+
+### Changed
+
+- fgxfs: lay files out on consecutive blocks
+  mkfs built the free list with an interleave step of 2, so a file's
+  blocks alternated with free ones and no two were adjacent.  The SmartPort
+  driver reads adjacent blocks in one multi-block call, which an
+  interleaved file never offers it.  The step is now 1.
+  
+  Measured at 7 MHz on the Apple II SCSI card with slot I/O at its real
+  cost: reading a 396 KB file 13.0 s -> 8.4 s, three tcsh launches
+  20.9 s -> 14.9 s, boot to the first prompt 105 s -> 89 s.
+
+- text: 48 shared-text entries instead of 16
+  A text whose last process has exited stays loaded until the bank pool
+  runs dry, but the table that names them had 16 rows, and the programs
+  the boot runs once fill most of those.  A cached program was therefore
+  evicted by count long before memory asked for it: after twelve programs
+  had run, tcsh loaded cold again in 11.3 s where a cached start takes
+  3.6 s.  With 48 rows all twelve stay cached.  The rows cost 1,152 bytes
+  of the tty bank.
+
+- console: draw a pending scroll every 250 ms, not every 100 ms
+  A full-screen scroll left pending by a write is drawn once it is
+  CON_SCROLL_TICKS old, and each draw moves the whole screen.  At 6 ticks
+  a program writing a line at a time paid for ten screen moves a second;
+  at 15 it pays for four.  head -1100 of a 93 KB file to the console at
+  7 MHz: 41.5 s -> 29.1 s.  The screen can trail the output by a quarter
+  of a second.
+
+- vfs: 44 buffers instead of 16
+  The buffer cache held 16 KB, which a shell start and the directories on
+  its path overran, so every launch read the same blocks again.  It now
+  holds 44 KB.  Measured at 48 buffers, 7 MHz, Apple II SCSI card: five
+  sh -c true take 4.5 s where they took 7.7 s, and three short pipelines
+  5.4 s where they took 8.0 s.  Large sequential reads and a walk of /usr
+  do not change.
+  
+  44 and not 48 because the specops and vreclaim fixtures keep the arena
+  in a 64 KB data segment beside the vnode pool, and stop linking at 47.
+
+- ufs: delay the write of an indirect block a data block is threaded into
+  Past its direct blocks, every block a plain file gained cost two
+  synchronous writes: the data, and the indirect block naming it.
+  2.11BSD's bmap() (usr/sys/sys/ufs_bmap.c) ends that arm with
+  bdwrite(bp), and ufs_bmapx now does the same when the child is a plain
+  file's data block.  An indirect or directory child is still zeroed and
+  its parent still written synchronously after it.
+  
+  The delayed blocks hang off the mounted device's vnode, and they are
+  pushed ahead of the inode wherever an inode is put on the disk for a
+  written file: ufs_inactive at the last close, ufs_fsync, ufs_write
+  under IO_SYNC, and ufs_sync, which makes Reno's vflushbuf(um_devvp)
+  call (ufs/ufs_vfsops.c ufs_sync) before its inode pass rather than
+  after it.  An inode on the disk therefore never names an indirect block
+  that is only in core.  A crash while a file is still being written
+  loses its new blocks as before, since its inode is not written until
+  the last close.
+  
+  ufs.mod imports bdwrite and vflushbuf from vfs.mod.
+  
+  Copying a 396 KB file at 7 MHz on the Apple II SCSI card: 53.7 s ->
+  36.3 s; 93 KB: 15.1 s -> 11.1 s; sort of a 93 KB file to a file:
+  53.0 s -> 46.0 s.
+
+- exec: a cached text's data and relocations are read from core
+  A text in the table has its code in core, but every exec of it still
+  read the data segment and the whole relocation table from the file:
+  58 KB for tcsh, which is 1.3 s of a 3.5 s start at 7 MHz on the Apple
+  II SCSI card.
+  
+  The load that brings a text in now copies those bytes -- each segment a
+  later load will not skip, then the relocation table, in the order a
+  load asks for them -- into pages of the pool's map.  The table records
+  the pages in the data segment's slot, which no text segment uses, so
+  they are counted, and freed when the text is reclaimed, as its code is.
+  A load that finds the text reads from that image and does not read or
+  seek the file past its header and segment table.
+  
+  A file with no text segment, one whose image would pass 255 pages, and
+  a load the pool has no pages for keep no image and load as before.
+  
+  Started from the cache at 7 MHz: tcsh -c 3.5 s -> 1.0 s, sed 1.5 s ->
+  0.4 s.
+
+- console: draw a pending scroll every 100 ms again
+  At 250 ms scrolling output arrives in four visible jumps a second, which
+  reads as slower than the ten smaller ones even though the total time for
+  a long listing is shorter.
+
+- vfs: bzero and bcopy as block moves on the path lookup and stat paths
+  ndslot cleared a nameidata, vn_stat cleared the stat buffer and lookup
+  copied each component a byte at a time in C, about 25 cycles a byte.
+  They now call bzero and bcopy, which are MVN.  4.3BSD-Reno's ndinit
+  (kern/vfs_subr.c) clears the nameidata with bzero the same way, and
+  defines bzero and bcopy per machine.
+  
+  bzero is new, in src/modules/common/kc_bzero.s, assembled into vfs.mod
+  and the far bank.  bcopy is the upstream name for vfs.mod's uio_copy.
+  
+  lookup's component hash forms each byte-times-index product in 16 bits
+  and keeps only the sum long.  The hash is unchanged for every name
+  lookup accepts.
+  
+  At 7 MHz an lstat of a cached name goes from 11.5 ms to 8.7 ms, and of
+  a directory from 8.8 ms to 6.2 ms.
+
+- libc: localtime tries the last year and the last transition first
+  timesub walked from 1970 to the timestamp's year on every call, testing
+  each year with isleap's three divisions, and localsub scanned the zone's
+  transition table from its start.  Both now try what the previous call
+  found: the year and its first day, and the transition index.  tzset and
+  tzsetwall clear the index when they replace the table.  A program that
+  converts a run of nearby timestamps, as ls -l and syslogd do, pays for
+  the search once.
+  
+  isleap tests the low two bits before dividing, so three years in four
+  cost no division.  A multiple of 400 is a multiple of 4, so the value
+  is that of the 4.3BSD-Reno macro (lib/libc/gen/ctime.c, tzfile.h).
+  
+  tztest gains G1 and G2: gmtime across 1969, 1999, 2000, 2026 and 2027
+  and localtime across EST and EDT, out of order.
+  
+  At 7 MHz ls -l /bin >/dev/null goes from 8.3 s to 6.9 s.
+
+- kernel: SYS_KCALL dispatches through a table
+  _Sys_KCallImpl found a service's arm by comparing X against each of 62
+  selectors in turn, so a tty write, the 45th, paid 44 failed compares
+  on every call.  It now indexes a table of arm addresses by the service
+  number and reaches the arm with A, X and Y as the caller passed them.
+  A number with no arm, or past KSVC_COUNT, answers ENOSYS as before.
+  
+  dp_sleep_ranges.py reads the arms from the table.  The sleep-safety
+  check reports 28 sleep sites where it reported 35: the seven it no
+  longer counts were the compare lines that named a sleeping selector.
+
+- stat: fields stored a word at a time, and libc copies the result with bcopy
+  vn_stat filled each stat field through sb_put16 or sb_put32, a call
+  that stored one byte at a time; the image is in the machine's own byte
+  order, so a field is now one 16-bit store or two.  libc's stat, fstat
+  and lstat copied the 52-byte result out of the syscall buffer with a
+  byte loop and now use bcopy.
+  
+  At 7 MHz an lstat of a cached name goes from 8.7 ms to 7.0 ms.
+
+- ufs: a lookup starts where the last one in the directory was found
+  4.3BSD-Reno's ufs_lookup (ufs/ufs_lookup.c, numdirpasses) starts a
+  LOOKUP at i_diroff, the directory block where the previous final
+  component was found, and searches from the top up to that block only
+  if the first pass misses.  The inode carried i_diroff but the scan
+  always began at offset 0.  ufs_dirscan now takes the starting offset
+  and makes the second pass, and ufs_lookup sets i_diroff on a hit as
+  Reno does.
+  
+  At 7 MHz ls -l /bin >/dev/null goes from 6.7 s to 6.1 s.
+
+- ufs: disk fields read as words, and a directory entry is checked before the call
+  A 32-bit field on disk is two words in this machine's own byte order,
+  high word first, so reading one is two word moves; sb_u32 assembled it
+  from four bytes with shifts, and ufs_dget32 and ufs_dget16 each called
+  a second function to do the work.  Decoding an inode's 21 fields made
+  42 calls and now makes 21 shorter ones.
+  
+  ufs_dirscan compares an entry's length and first character before it
+  calls ufs_dirmatch, which most entries no longer reach.
+  
+  At 7 MHz find /usr goes from 21.1 s to 19.3 s.
+
+- libc: the binder reads a table word and tests a block bit in line
+  ld_rd16 and wanted were functions called about fifty times each while a
+  dynamic program starts.  Both are macros now; a 16-bit table field is
+  in this machine's byte order, so reading one is a word load.
+  
+  At 7 MHz a hundred launches of true from sh go from 18.4 s to 17.9 s.
+
+- ufs: an inode whose access time alone changed is a delayed write
+  Reading or executing a file marks its inode accessed, and the last
+  close wrote the inode's block to disk at once, so every launch of a
+  program waited on a disk write.  4.3BSD-Reno's iupdat delays every
+  update its caller does not wait for (ufs/ufs_inode.c: bdwrite unless
+  waitfor).  iupdat now does so when the access time is the only change;
+  a size, a block pointer or a link count is still written at once.
+  
+  ufs_sync flushes the device's delayed blocks after it has walked the
+  inodes, where Reno's ufs_sync does, so a sync writes them.
+  
+  A crash before the next sync loses when a file was last read.
+  
+  At 7 MHz a hundred launches of true from sh go from 17.9 s to 13.4 s,
+  and fifty of ls /bin from 53.6 s to 49.3 s.
+
+- stat: st_blksize is filled in, and files and character devices answer 4 KB
+  vn_stat never stored st_blksize, so cat(1) and stdio, which size their
+  buffers from it as they do on BSD, fell back to BUFSIZ and moved a
+  file 1 KB a system call.  It is stored now, as 4.3BSD-Reno's vn_stat
+  does (kern/vfs_vnops.c:296).
+  
+  Reno gives a character device MAXBSIZE and a regular file its
+  filesystem's block size (ufs/ufs_vnops.c:390-394).  The block is 1 KB
+  here, and a read costs more than the kilobyte it moves, so ufs_getattr
+  answers four blocks for both and one for anything else.
+  
+  At 7 MHz cat of a 396 KB file to /dev/null goes from 7.0 s to 6.3 s,
+  cat of a 93 KB file to a file from 7.7 s to 6.9 s, and sort of it from
+  39.1 s to 35.5 s.
+
+- rawdisk: a read of 8 KB or more fetches a run of blocks a call
+  A raw read went to the device one 512-byte block at a time.  On an
+  extended SmartPort bus the block pool can fetch an aligned run of 16
+  in one firmware call, which the filesystem's own device was barred
+  from because the filesystem writes it without telling the pool.
+  
+  A raw read of a whole run or more now goes through the pool for that
+  one transfer: the pool is emptied first, nothing else runs during the
+  transfer, and a shorter read stays a block a call, since a run fetched
+  for one block of it would be wasted.
+  
+  A 384 KB read is 48 firmware calls where it was 768.  On the SCSI card
+  at 7 MHz the time is unchanged, 5.4 s against 5.5 s: that card's cost
+  is in the bytes, not the calls.
+
+- fcc: a long or pointer comparison in a condition branches on the flags
+  `if (a < b)' on two longs or two pointers pushed one operand, staged the
+  other, called a runtime routine for a 0 or 1 and tested that.  It now
+  subtracts both words in line and branches on the carry, or on N and V
+  for a signed long, as a 16-bit comparison already did.  Equality tests
+  the two words and branches without building a value.
+  
+  A pointer is compared whole, bank and offset.  K&R A.7.9: "Pointers to
+  objects of the same type (ignoring any qualifiers) may be compared; the
+  result depends on the relative locations in the address space of the
+  pointed-to objects", and one object may span banks here.
+  
+  A store to a scalar static in a --libso member took no signedness, so
+  `(gsize = maxsize) < 1' in strftime compared signed where the same line
+  outside the library compared unsigned.  K&R A.7.17: "The type of an
+  assignment expression is that of its left operand".  It carries the
+  static's now.  A store through a structure member or an array element
+  still yields a signed value whatever the member is.
+  
+  M46/long_cmp_branch is new.  M38/tcops handed tgetstr a null area and
+  read its answer through it; it passes a buffer.  226 goldens are
+  regenerated.
+  
+  At 7 MHz sed s/the/THE/g on a 93 KB file goes from 25.1 s to 20.1 s,
+  grep -c from 8.8 s to 7.7 s; tcsh is 383,174 bytes where it was
+  396,128.
+
+- fcc: an assignment's value and an unsigned long element keep their signedness
+  K&R A.7.17: "The type of an assignment expression is that of its left
+  operand, and the value is the value stored in the left operand after
+  the assignment has taken place."  Three places lost the unsigned half
+  of that type, so `if ((p->len = m) < 1)' and `if (a[i] < 1)' compared
+  signed on an unsigned long:
+  
+  A store through a member, an element or a pointer was built with its
+  object's type and no signedness.  build_assign gives each one its
+  object's as it is built.
+  
+  A chain of subscripts on a named or computed base began as signed and
+  only a member step corrected it.  build_lvalue_suffixes seeds it from
+  the base.
+  
+  set_arr_read_type set the signedness of a char or int element and not
+  of a long one, for an array or a pointer, local or global.
+  
+  The --libso case the last change handled by itself is now the general
+  rule's.  M46/assign_value_type is new: fifteen stores and reads, each
+  unsigned one beside a signed twin.
+  
+  A plain `u = i' still takes its descriptor from its right-hand side.
+
+- libc: malloc grows the break a kilobyte at a time
+  A request the free list cannot meet grew the break by exactly its own
+  size, so a program building many small objects made one sbrk(2) call per
+  allocation.  The break now grows to the next 1024-byte boundary past the
+  request and the new span is freed, where it joins a free block ending at
+  the old break; the search then takes the request out of it.  This is
+  upstream's growth step, 2.11BSD usr/lib/libc/gen/malloc.c:136, "Line up
+  on page boundry so we can get the last drip at the end", and that file
+  is vendored here beside the line the wrap check already cited.  Where
+  the bank ends before the boundary the grow is for the request alone.
+  
+  tcsh reading a 50-line history file, three starts: 14.18 to 13.58 s in
+  MAME at 7 MHz.
+
+- time: a clock read divides only when a slew has taken it out of range
+  tod_read normalized the microseconds with a 32-bit divide and a 32-bit
+  remainder on every gettimeofday(2).  The fraction converts to less than
+  a second, so the sum is out of range only while adjtime(2)'s slew is
+  being applied, and the divide is now under that test.  4.3BSD-Reno
+  normalizes a timeval the same way, by comparison: kern/kern_time.c:352,
+  timevalfix.
+  
+  tcsh stamps every history entry with time(3); reading a 50-line history
+  file, three starts: 13.58 to 13.38 s in MAME at 7 MHz.
+
+- mount: noaccesstime is honored, and the root is mounted with it
+  mount(8) accepted noaccesstime and statfs reported it, but nothing in
+  the kernel read the flag.  mount(2) now stores MNT_NOATIME with the
+  other option flags, which is the list 2.11BSD keeps (sys/ufs_mount.c:99,
+  `_MF'), and a read of a file or of a device node leaves the access time
+  alone on such a mount, as upstream's rwip does (sys/sys_inode.c:130 and
+  :175, `if (!(ip->i_fs->fs_flags & MNT_NOATIME)) ip->i_flag |= IACC;').
+  utimes(2) still stores an access time it is given, where upstream drops
+  it on such a mount (sys/ufs_fio.c:175).
+  
+  /etc/rc remounts the root `rw,noaccesstime' and /etc/fstab says the
+  same.  Reading or running a file then no longer dirties its inode, so
+  update(8)'s sync has an inode block to read and write only for files
+  that were changed.  Access times on the root stop advancing; mount -u -o
+  accesstime / turns them back on.
+  
+  Boot to the prompt: 82.0 to 77.4 s in MAME at 7 MHz.  A sync after
+  reading six files: 0.42 s less.
+
+- ufs: a whole block of a large read goes straight to the caller's buffer
+  A read of 8 KB or more took every block through a cache buffer and then
+  copied it out.  ufs_read now maps such a request's whole blocks itself
+  and aims the device transfer at the caller's buffer, through a buf
+  header of its own, when the cache does not already hold the block; a
+  resident block, a hole and a partial block take the path they always
+  did.  incore() is exported from vfs.mod for the test.  Requests under
+  8 KB are unchanged, so the files stdio and cat read at st_blksize stay
+  in the cache, while the loader, dd(1) and tar(1) no longer push 44
+  buffers of other files out to read one large one.
+  
+  This is not upstream's shape: 4.3BSD-Reno's ufs_read has the cache on
+  every path.
+  
+  In MAME at 7 MHz: dd of 383 KB in 16 KB records 6.23 to 5.43 s; boot to
+  the prompt 77.8 to 75.2 s; three starts of tcsh 9.18 to 8.58 s.
+
+- fcc: a pointer comparison reads a register-held local and a global in place
+  `p < end' with p in an img pair and end a global copied each pointer
+  into a far-pointer register and compared the registers: eighteen
+  instructions and four width switches for a test that is seven and two.
+  The comparison now notes that both registers are free once it has read
+  them, and the peephole takes that as the liveness answer it otherwise
+  has to find by walking every path, which a loop's back edge defeated.
+  The img alias pattern then lets the comparison read the pair, and a new
+  pattern does the same for a global's copy: its readers take the
+  global's own words and the copy goes, as long as nothing between could
+  have stored to the global.  A reader that goes through the register
+  keeps its copy.
+  
+  The comparison is unchanged: the whole address, bank byte and offset,
+  as K&R 2nd ed. A.7.9 has it -- "Pointers to objects of the same type
+  (ignoring any qualifiers) may be compared; the result depends on the
+  relative locations in the address space of the pointed-to objects."
+  Equality comparisons still go through the registers.
+  
+  Fixture M46/ptr_cmp_inplace; 32 goldens regenerated.  sed over a 93 KB
+  file 20.08 to 18.08 s, od 9.65 to 9.25 s, grep 7.48 to 7.28 s in MAME
+  at 7 MHz.
+
+- fcc: an equality comparison of pointers reads in place, and one with 0 is the truth test
+  A condition `p == q' or `p != q' on two pointers reads a register-held
+  local and a global where they live, as the relational forms do.  The
+  emitter brackets the comparison with two notes, `;__FPRCMP' before its
+  first read and `;__FPRDEAD' after its last, and the peephole's alias
+  patterns follow a branch that lies between them.
+  
+  A comparison with a constant 0 is emitted as the pointer's truth test,
+  three instructions on the pointer where it lives, with no second
+  register built for the constant.  K&R A.7.10: "a pointer may be compared
+  to a constant integral expression with value 0, or to a pointer to
+  void."  A.6.6: "An integral constant expression with value 0, or such an
+  expression cast to type void *, may be converted, by a cast, by
+  assignment, or by comparison, to a pointer of any type.  This produces a
+  null pointer that is equal to another null pointer of the same type, but
+  unequal to any pointer to a function or object."  The truth test counts
+  the bank byte, so bank:0000 stays unequal to the null pointer.
+  
+  The truth test writes the `;__FPRDEAD' note too, so `if (gp)' on a
+  global reads the global.
+  
+  A note no longer names a register that lowering still records as
+  holding a local.  `vp = g; if (vp < e) ...; vp->f' loads g into a
+  register, stores the local from it, and reuses the register for the
+  later `vp->f'; the note called it free after the comparison, the alias
+  pattern removed the load, and the use read a register nothing had set.
+  The relational form had this since it gained the note.  ir.c now drops
+  such a register from the note while lowering, and a comparison whose
+  closing note is gone is left alone.
+  
+  Fixture M46/ptr_eq_inplace covers pointers that differ only in the bank,
+  a zero offset in a nonzero bank, each spelling of the null comparison,
+  and a frame local used after an equality and a relational comparison.
+
+- update: what is dirty is written a block at a time while the machine is idle
+  A disk transfer is synchronous and nothing else runs during one, so
+  update(8)'s sync of everything changed in the last thirty seconds stopped
+  every process for as long as the writes took.  After a login that was
+  0.7 s: a telnet keystroke typed a second after the shell prompt took
+  615 ms to echo against a 45 ms median.
+  
+  update now wakes once a second.  When the machine has been idle for most
+  of that second (vm.cp_time) it calls syncstep(2) until nothing is dirty,
+  sleeping a clock tick between calls; every thirtieth second it calls
+  sync(2) as before, busy or not.
+  
+  syncstep(2), SYS_SYNCSTEP 134, is FGX's own.  It writes one block of what
+  sync(2) would on the mounted UFS filesystems and returns 1, or 0 when
+  they are clean: ufs_sync under the new MNT_STEPSYNC control bit writes
+  the next delayed block (vflushbuf with B_STEP), else one dirty inode
+  (ufs_iflush1), else the superblock, in the order the full walk keeps.
+  Device nodes are passed over: every read and write of a terminal stamps
+  its node, and a step would rewrite that inode block each second.  They,
+  other filesystems, unmounted spindles and the descriptors are left to
+  the full sync.
+
+- libc: setpassent rewinds an open password file instead of reopening it
+  setpassent() and setpwent() closed and reopened /etc/passwd on every
+  call, and getpwnam() and getpwuid() closed it after every search whatever
+  setpassent(1) had asked for.  ls -l calls setpassent(1) once for each
+  file before it consults its own name cache, so a long listing opened
+  /etc/passwd once per file: a path lookup, a stdio buffer and a close each
+  time.
+  
+  They now follow start_pw() in 2.11BSD's lib/libc/gen/getpwent.c, less its
+  ndbm half: an open file is rewound, a closed one is opened, setpassent()
+  records `stayopen', setpwent() is setpassent(0), and getpwnam() and
+  getpwuid() close the file only when stayopen is clear.  As the 2.11BSD
+  man page warns, a program that asks for stayopen keeps reading the file
+  it opened if the password file is replaced under it.
+  
+  ls -l /bin >/dev/null at 7 MHz: 5.27 s -> 4.67 s.
+
+- ufs: the directory scan steps over an entry in half the instructions
+  ufs_dirscan, the search loop of 4.3BSD-Reno's ufs/ufs_lookup.c, kept its
+  position in a block as a signed int and recomputed the end of the
+  enclosing 512-byte directory block for every entry with a signed divide
+  and multiply by DIRBLKSIZ, which compile to eighteen shifts.  It also
+  formed two 32-bit sums an entry, for the previous entry's offset and for
+  the end of the last entry in use, and reloaded the buffer's address from
+  the buf each time round.
+  
+  The position, the block end and the record lengths are unsigned now, so
+  each bound is one unsigned compare.  The block end is worked out once on
+  entering a directory block, by masking.  The previous-entry and
+  end-of-use offsets are kept as offsets in the filesystem block and widened
+  only where they are stored, and the buffer's address is read once a
+  block.  Every check made on an entry is still made, in the same order,
+  and the slot search for a create is unchanged.
+  
+  A lookup in ls's stat pass walks about 21 entries of /bin; it took 5,325
+  instructions and takes 2,646.  At 7 MHz: find /usr 14.67 s -> 13.87 s,
+  five `ls -s /bin' 13.2 s -> 12.4 s, ls -lR /usr 36.45 s -> 35.65 s.
+
+- ufs: a lookup starts at the entry after the last one found
+  A LOOKUP began its scan at the top of the 512-byte directory block that
+  held the last name found there, as 4.3BSD-Reno's ufs_lookup does
+  (ufs/ufs_lookup.c, `i_diroff = ni_offset &~ (DIRBLKSIZ - 1)').  2.11BSD's
+  nc_prevoffset and the i_diroff of 4.4BSD-Lite2, FreeBSD, NetBSD and
+  OpenBSD are rounded the same way.  A program that stats a directory's
+  names in the order it read them therefore walked half a block of entries
+  for each one: about 21 in /bin.
+  
+  i_diroff now holds the offset of the entry that follows the one found,
+  and the scan starts there.  That is the offset FreeBSD's and NetBSD's
+  ufs_dirhash.c keep as dh_seqoff, "the offset of the directory entry
+  immediately following the last entry that was looked up"; the hash
+  itself is not taken.  The offset has to be the start of an entry, and
+  two routines move entry boundaries inside a block: ufs_direnter, which
+  compacts a block to make room, and ufs_dirremove, which gives a removed
+  entry's space to the one before it.  Both round i_diroff down to its
+  block first, and a block always starts with an entry.  The second pass
+  over the part of the directory before the starting point is unchanged.
+  
+  This is a departure from Reno that no program can observe: the same
+  names are found, and only the order in which entries are examined
+  differs.
+  
+  In ls's stat pass over /bin a lookup examines one entry and the scan
+  takes 524 instructions, down from 2,646.  At 7 MHz: find /usr 13.87 s ->
+  13.07 s, five `ls -s /bin' 12.4 s -> 11.6 s, ls -lR /usr 35.65 s ->
+  34.65 s.
+
+- kernel: an alarm that expires while every task sleeps is delivered
+  The clock interrupt only records that a task's alarm has expired; the
+  signal is posted, and a blocked task made runnable, by _Sig_AlarmDeliver
+  in scheduler context.  swtch called it on the way in.  With every task
+  blocked nothing enters swtch: the idle loop woke timer, keyboard, lbolt
+  and klog sleepers on each tick but never looked at the alarm flag, so a
+  task waiting in sigsuspend for its own alarm slept until some other
+  task happened to run.
+  
+  The idle loop now makes the same check.  2.11BSD's schedcpu calls
+  psignal(p, SIGALRM) from the clock (sys/kern_synch.c), which makes the
+  sleeper runnable whatever else the machine is doing.
+
+- libc: pause waits for a signal
+  pause() was a one-second nanosleep, from before sigpause could block: a
+  caller that armed a one-second alarm and paused was racing its own
+  alarm, and which finished first depended on where in a tick the two
+  calls landed.  A caller with no alarm pending returned after a second
+  instead of waiting.
+  
+  It is now 2.11BSD's lib/libc/compat-4.1/pause.c: sigsuspend with nothing
+  blocked.  It returns -1 with errno EINTR once a signal has been
+  delivered, and not before.
+
+- libc: qsort moves an element as a block and computes its offsets once
+  qsort is a Shellsort, FGX's own, so that sorting needs no recursion.  It
+  exchanged two elements a byte at a time in C, multiplied twice to find
+  each pair it compared, and halved the gap each pass.
+  
+  An element out of place is now lifted out with bcopy, the larger ones
+  before it each move up one place, and it is set down in the hole: one
+  block copy a place where an exchange was three passes over the bytes.
+  Elements over 64 bytes, too large to lift out, are exchanged in 64-byte
+  pieces.  Offsets are stepped by the element size and the gap's width in
+  bytes is multiplied out once a pass.  The gaps are Ciura's (1, 4, 10,
+  23, 57, 132, 301, 701), carried on by 2.25 a step.  An array that
+  arrives sorted is compared and never written.
+  
+  The second argument of the comparison may now point at a copy of an
+  element rather than into the array, as qsort(3) allows.  2.11BSD's
+  lib/libc/gen/qsort.c is a recursive quicksort that also exchanges by
+  bytes; it is not taken, the stack being what it is here.
+  
+  The qsortops fixture gains 200 scrambled ints, 30 records of 70 bytes
+  checked to arrive intact, and arrays that start sorted, reversed and all
+  equal.
+  
+  At 7 MHz: five `ls /bin' 5.05 s -> 3.85 s, ls -l /bin >/dev/null 4.47 s
+  -> 4.07 s.
+
+- ls: -r reverses the order
+  ls -r and ls -rt listed in the same order as ls and ls -t.  2.11BSD's
+  ls.c keeps rflg with its char flags, sets it to -1 for -r and multiplies
+  the comparison by it.  fcc's plain char is unsigned, which K&R A.4.2
+  allows: "Other quantities may be stored into char variables, but the
+  available range of values, and especially whether the value is signed,
+  is implementation-dependent."  So the flag read back as 255 and the
+  sign of the comparison never changed.
+  
+  rflg is an int, as it is in the Berkeley ls that SunOS 4.1.3 ships
+  (usr.bin/ls.c), which declares all these flags int; 2.11BSD packed them
+  into chars.  The rest of the file is 2.11BSD's unchanged.
+
+- libc: limits.h gives plain char its real range
+  CHAR_MIN and CHAR_MAX were -128 and 127, with a comment saying fcc
+  sign-extends a char.  It zero-extends one: plain char is unsigned, so
+  the range is 0 to 255.  Nothing in the tree uses either name.
+
+- ufs: an on-disk inode is decoded with one copy and eleven half-swaps
+  ufs_idecode read each of a dinode's 21 fields through ufs_dget16 or
+  ufs_dget32, a function call for each, to turn the PDP-11 form of the 64
+  bytes into this machine's.  The in-core struct dinode has the on-disk
+  one's fields at the same offsets, and a 16-bit field needs no
+  conversion, so the decode is the copy of the structure followed by the
+  exchange of the two halves of each 32-bit field where it lies: di_size
+  and the seven block addresses, then the three times.
+  
+  2.11BSD and Reno read a dinode with a structure assignment (iget:
+  `ip->i_ic1 = dp->di_ic1' in sys/ufs_inode.c, `ip->i_din = *dp' in
+  ufs/ufs_inode.c), which is right there because a PDP-11 long is laid
+  out the way its disk is.  ufs_iencode, the write side, is unchanged.
+  
+  Decoding was 9.1% of a first lstat of a file and is 3.9%.  fsck, which
+  compiles the same file, reads a volume as before.
+
+- vfs: a component's hash is two running sums, with no multiply
+  lookup() weighted each byte of a path component by its index, as Reno
+  does (`ndp->ni_hash += (unsigned char)*cp * i;', kern/vfs_lookup.c),
+  which is a call to the 16-bit multiply routine for every character of
+  every path.  The hash now adds each byte into one sum and that sum into
+  a second, which weights a byte by the number of bytes from it to the end
+  of the name: anagrams still hash apart, which is what the weight is for.
+  
+  ni_hash is read only to choose the name cache's bucket, so nothing
+  outside the cache sees the change.
+  
+  With the inode decode, at 7 MHz: find /usr 13.07 s -> 12.27 s, 1000
+  lstat calls on one path 6.87 s -> 6.47 s.
+
+- libc: printf divides once for each decimal digit
+  _doprnt took each decimal digit as `value % 10' and then divided the
+  value by 10, two calls to the division routine a digit, 32-bit ones for
+  a long that does not fit 16 bits.  The digit is now the value less ten
+  times the quotient, formed with two shifts and an add, so each digit
+  costs one division.
+
+- libc: fputs copies the string into the buffer in blocks
+  fputs called putc for each character, as 2.11BSD's does.  It now copies
+  as much of the string as the stream's buffer has room for with bcopy.
+  On a line-buffered stream a block ends before the next newline and
+  before the byte that would fill the buffer, and putc takes those, so
+  the stream is flushed exactly where it was: at each newline and when
+  full.  An unbuffered stream is written through the same temporary
+  buffer as before.  4.4BSD's fputs is a block write for the same reason
+  (lib/libc/stdio/fputs.c, through __sfvwrite).
+  
+  With the printf change, at 7 MHz: ls -l /bin >/dev/null 4.07 s ->
+  3.87 s, ls -l /bin to the console 7.45 s -> 6.85 s, sort of a 93 KB
+  file 25.5 s -> 23.3 s.
+
+- libc: fgets takes a line out of the buffer as a block
+  fgets called getc for each character, as 2.11BSD's does.  It now does
+  what 4.4BSD's lib/libc/stdio/fgets.c does: searches what the buffer
+  holds for the newline with memchr and copies up to it in one piece.
+  getc is still what refills the buffer, so a stream with nothing
+  buffered, an unbuffered one included, is read a character at a time as
+  before.  What is returned for a line, a long line, the end of the file
+  and a last line with no newline is unchanged.
+
+- kernel: the clock scans the alarm counters only when one is running
+  The heartbeat called _Sys_AlarmTickAll on every tick, and it read every
+  task's 32-bit alarm counter whether or not any task had asked for an
+  alarm: about 1% of the processor at all times.  A word, _kAlarmArmed,
+  now says whether a counter may be running.  alarm(2) and setitimer(2)
+  raise it when they store one, the heartbeat skips the scan while it is
+  zero, and each scan recounts it from the counters it finds running, so
+  it falls to zero one tick after the last of them stops or expires
+  without a reload.
+  
+  2.11BSD decrements p_realtimer for every process in schedcpu, once a
+  second (sys/kern_synch.c); here the counters are in ticks and the scan
+  is sixty times as frequent, which is why skipping it is worth a word.
+
+- kernel: the scheduler picks the next task in one pass
+  pick_next went over the task table twice: once to find the best
+  priority among the READY tasks, and again from the slot after the last
+  one scheduled to find the first task at that priority.  It now makes
+  the second walk only, in the same round-robin order, and replaces its
+  choice only for a strictly better priority, so among equals the first
+  one met still wins and the order tasks take turns in is unchanged.
+  Whether a parked user stack can come back is asked only of a task that
+  would otherwise replace the choice.
+  
+  2.11BSD's swtch makes one pass over its run queue (sys/kern_synch.c:
+  "search for highest-priority runnable process", `p->p_pri < n').
+
+- kernel: the timer walk waits for the earliest deadline
+  With a task asleep in nanosleep or a timed select, every context switch
+  and every idle tick walked the whole task table comparing deadlines to
+  the clock.  The walk now records the earliest deadline it left pending
+  in _kTimerNext, and until the clock reaches it the call is one 32-bit
+  compare.  A task that arms a deadline clears _kTimerNext, so the walk
+  at the switch its own sleep makes counts it.  A sleeper woken early
+  leaves its deadline behind, which costs one walk at that time.
+  
+  2.11BSD's softclock looks only at the head of its sorted callout list
+  (sys/kern_clock.c: `(p1 = calltodo.c_next) == 0 || p1->c_time > 0').
+
+- kernel: wakeup scans a table of sleep channels
+  wakeup read the status and the scheduler entry of every task to find
+  the ones asleep on a channel.  _Slp_Block, the only place a task
+  blocks, now also writes the channel to _slpChanOf, one word a task,
+  and wakeup compares the channel against that packed table.  A match is
+  confirmed against the task's status and its scheduler entry before
+  anything changes, so a word left behind by a task woken some other way
+  (its deadline, a signal, select's wake) is discarded and nothing more.
+  
+  2.11BSD's wakeup walks the one hash chain the channel names and not
+  the process table (sys/kern_synch.c, `slpque[HASH(chan)]'); for a
+  table of 32 tasks a compare against a packed array costs less than a
+  hash.
+
+- kernel: select passes over descriptors no set names
+  The scan in select(2) built the wanted bits for every descriptor below
+  nfds, from each of the three sets in turn, before finding that most
+  were in none of them.  It now forms the union of the requested sets
+  once and tests each descriptor against that first.  The result for any
+  call is unchanged.
+  
+  2.11BSD's selscan visits only the set bits (sys/sys_generic.c,
+  `while ((j = ffs(bits)) && i + --j < nfd)').
+
+- kernel: the alarm scan runs when the earliest alarm is due
+  While any task had an alarm running the heartbeat decremented every
+  task's counter on every tick, and update(8) keeps one running at all
+  times, so on a booted system the scan never stopped.  The heartbeat
+  now counts ticks in _kAlarmLag and scans when the count reaches
+  _kAlarmDue, the smallest running counter the last scan saw; the scan
+  takes the whole count off each counter.  Between scans a counter reads
+  high by the lag, so alarm(2) and setitimer(2) add the lag to what they
+  store, setitimer takes it off the remainder it returns, and both clear
+  _kAlarmDue so the next tick scans and counts the new timer.  When an
+  alarm expires, and what alarm(2) and setitimer(2) return, are
+  unchanged.
+  
+  2.11BSD pays for its timers the same way: softclock looks only at the
+  head of a callout list sorted by time (sys/kern_clock.c), and schedcpu
+  visits every process's p_realtimer once a second, not once a tick
+  (sys/kern_synch.c).
+
+- kernel: nanosleep sleeps on after a signal that takes no action
+  A signal posted to a sleeping task makes it runnable whether or not the
+  signal will do anything, and nanosleep answered EINTR for any wake that
+  came before its deadline.  A signal the task ignores or blocks, or one
+  whose default is to do nothing (SIGCHLD, SIGCONT, SIGWINCH, SIGURG),
+  therefore ended the sleep: `sleep 4 & kill -CONT $!' returned within a
+  second.  nanosleep now takes the sleep's own answer.  If a signal is
+  going to act on the task it returns EINTR as before; if none is and the
+  deadline has not come, it goes back to sleep for the rest of it.
+  
+  2.11BSD absorbs such a wake in the kernel the same way: select1
+  (sys/sys_generic.c) sleeps with `error = tsleep(&selwait, PSOCK |
+  PCATCH, timo);' and follows it with `if (error == 0) goto retry;',
+  which tests the deadline and sleeps again.
+
+- libc: sleep is one wait for the whole interval
+  sleep(3) called nanosleep once for each second, so a process asleep in
+  it ran once a second for as long as it slept.  cron sleeps to the next
+  minute this way, and each of its wakes brought its stack and its kernel
+  image back into bank 0 over those of whatever shared their addresses:
+  with a tcsh logged in over telnet, about 3 KB copied out and back every
+  second.
+  
+  sleep now makes one nanosleep call for the interval, in pieces of 500
+  seconds because the call takes 16-bit ticks, and if a signal ends it
+  returns the seconds left unslept.  That is 2.11BSD's sleep
+  (lib/libc/gen/sleep.c, vendored here), which sleeps in one select and
+  "returns the amount of time left unslept if an interrupt occurs".  It
+  returned 0 before, having slept on through the signal; a caller that
+  wants the whole interval loops on the result, as cron does.
+  
+  One echo command at a tcsh prompt over telnet, emulator at 7 MHz: 246
+  to 241 ms, with the image copying in it down from 6.9 to 4.3 ms.
+
+- vfs: the vnode pool holds a directory listing, and the buffer pool a bank
+  A free vnode keeps its inode and its name cache entry until it is
+  reused, and `ls -l' takes one for every name it stats.  With 64 vnodes
+  a listing of /bin, about 105 names, came round and reclaimed its own
+  first entries, so the next listing of the same directory found nothing
+  cached: 3.6 s the first time and 3.2 s every time after.  The pool is
+  now 160 and repeats take 2.6 s; a first listing is unchanged.
+  
+  The name cache grows with the pool, as it did, and its hash table goes
+  from 16 buckets to 64, Reno's proportion of a bucket for two vnodes
+  (nchinit, kern/vfs_cache.c: `(desiredvnodes + 1) * sizeof *nchp / 2').
+  The inode hash goes from 16 to 64 with it.  Without the larger tables
+  the larger pool made find(1) and `ls -lR' 2 to 3% slower.
+  
+  The buffer pool goes from 44 blocks to 60, the most one heap block
+  holds inside a bank: cp of a 93 KB file and tar of /etc are 5 to 6%
+  faster.
+  
+  The unit fixtures that link both arenas as static arrays in one data
+  segment (biocache, specops, vreclaim) define the pool sizes they were
+  written for; fsparam.h takes a size that is already defined.
+
+- vfs: a read or write of a character device takes no vnode lock
+  vn_read and vn_write locked the vnode for every transfer, and for a
+  character device spec_read and spec_write unlocked it again around the
+  driver and relocked it after: four lock operations to hold the inode
+  across one flag store.  That is 4.3BSD-Reno's shape
+  (kern/vfs_vnops.c:204, kern/spec_vnops.c:177-180).  2.11BSD, with no
+  vnode layer, does not lock a character device at all:
+  
+      if ((ip->i_mode&IFMT) != IFCHR)
+              ILOCK(ip);
+                      -- ino_rw, usr/sys/sys/sys_inode.c:46
+  
+  vn_read and vn_write now do the same and pass IO_UNLOCKED down, which
+  tells spec_read and spec_write there is no lock to give up.  A caller
+  that does lock, vn_rdwr, gets the unlock and relock as before.  What a
+  read or write of a terminal returns is unchanged.
+  
+  8000 one-byte writes to a device: 10.2 to 8.0 s in the emulator at
+  7 MHz.  200 lines to the console: 5.1 to 4.9 s.
+
+- ufs: the last reference to an untouched inode returns at once
+  ufs_inactive locked the inode, called iupdat to find that none of the
+  dirty flags was set, and unlocked it, for every vnode whose last
+  reference went: once for each name a stat or a listing visits.  A live
+  inode with no flag set is not locked and has nothing to write, and it
+  now returns before the lock.
+  
+  4.3BSD-Reno reaches the same end through ILOCK, IUPDAT and IUNLOCK
+  (ufs/ufs_inode.c:262-276), where IUPDAT tests the flags inline; here
+  each of the three is a call.
+  
+  1000 lstat calls on a cached name: 6.1 to 5.5 s in the emulator at
+  7 MHz.  `ls -lR /usr': 28.9 to 27.7 s.
+
+- libc: setpassent notes the rewind and the next read makes it
+  setpassent on a database that is already open rewound it there and
+  then, which is a seek.  ls(1) calls setpassent before it looks in its
+  own name cache, once for every file in a long listing, so `ls -l' made
+  a system call per file to rewind a file it was not going to read.  The
+  rewind is now made by getpwent when it next reads an entry.
+  
+  2.11BSD's start_pw defers it the same way on its ndbm arm
+  (`_pw_rewind = 1;', lib/libc/gen/getpwent.c).
+
+- ufsdir: the patch-site table follows the code above it
+  src/modules/ufsdir/fnptr_patchsites.s is generated from the module's
+  listing and lists where each function-pointer load sits.  The two
+  changes before this one moved code in the module, and the sites with
+  it; this is the table the build writes for them.
+
+- libc: memchr scans in place
+  memchr's loop is a byte scan through [dp],Y, as strlen's is: at most n
+  bytes, counted as an unsigned 16-bit number, with the index of the match
+  left in Y.  The compiled loop of 4.3BSD-Reno's lib/libc/string/memchr.c
+  (`if (*p++ == c) return (p - 1); while (--n != 0)') ran about five times
+  as long per byte.  _doprnt calls it for every %.Ns, which ls -l uses for
+  the owner, the group and the date of each entry.
+  
+  Measured in MAME at 7 MHz, ls -l /bin over telnet, eight runs: memchr
+  1.6% of the run before and 0.7% after.
+
+- libc: printf copies a run of text, and writes padding, at once
+  _doprnt (ported from 4.3BSD-Reno lib/libc/stdio/doprnt.c) put ordinary
+  format characters into the buffer one at a time and wrote each pad
+  character through putc.  It now takes the shape of 4.4BSD's vfprintf
+  (vendor/netbsd-0-9/lib/libc/stdio/vfprintf.c): the format is scanned to
+  the next `%' and the run is copied in one bcopy, and padding is one
+  memset, when the buffer has the room and the stream is not line buffered.
+  A line-buffered or full stream goes through putc as before.  A width or
+  precision is read with 4.4BSD's is_digit, `((unsigned)to_digit(c) <= 9)',
+  in place of isascii and isdigit.
+  
+  The cases a format uses most (s, d, a width, -, a precision, l, u, c)
+  stand first in the conversion switch.  fcc tests a switch's cases in the
+  order they are written, and the walk to `s' passed some thirty others.
+  
+  Measured in MAME at 7 MHz, ls -l /bin over telnet, median of eight runs,
+  with the memchr change before this one: 4.12 s to 3.99 s.
+  
+  Fixture M37/pfpad pins runs, padding on either side, zero padding,
+  precision on strings and numbers, and memchr (oracle 42, cross-checked
+  with the host compiler).
+
+- libc: printf's block copy serves a line-buffered stream
+  _doprnt's run copy and pad fill stood aside for a line-buffered stream,
+  and every character of one went through putc.  A terminal's stdout is
+  line buffered, so that was the path of every printf to a console or a
+  telnet session.
+  
+  The copy now serves it too.  A line-buffered stream counts _cnt down from
+  zero and holds a character while `-_cnt < _bufsiz' -- putc's own test in
+  <stdio.h>, from 2.11BSD -- so a run or a pad that leaves the count inside
+  that bound goes in one move, with _cnt and _ptr stepped by its length.  A
+  run with a newline in it goes through putc as before, because the newline
+  is what writes the line out.
+  
+  Measured in MAME at 7 MHz, five ps -ax to the console: _doprnt takes a
+  quarter fewer samples than the engine before the run copy (141 against
+  189).
+
+- ufs: a partly filled block and an unwaited inode are delayed writes
+  The write path put every block and every changed inode on the disk at
+  once.  It now delays what both upstreams delay.
+  
+  ufs_write makes 4.3BSD-Reno's three-way choice (ufs/ufs_vnops.c:729-735),
+  which is 2.11BSD's in rwip (sys/sys_inode.c:286-299): bwrite under
+  IO_SYNC; a block the write filled to its end is written now and marked
+  B_AGE; a block it only partly filled is bdwrite.  A program that writes
+  a line at a time put the same block on the disk once per line; it now
+  goes once.  Directory and symlink writes pass IO_SYNC and are unchanged.
+  
+  iupdat delays every update its caller does not wait for, Reno's
+  `if (waitfor) return (bwrite(bp)); else { bdwrite(bp); return (0); }'
+  (ufs/ufs_inode.c:361-366).  It had delayed only an access time.  The
+  callers that create, link, rename and truncate pass 1 and still write at
+  once.
+  
+  ufs_inactive no longer forces the device's delayed blocks out at a last
+  close; Reno's is `IUPDAT(ip, &time, &time, 0)' and no more
+  (ufs/ufs_inode.c:275).
+  
+  The flush paths follow the data.  ufs_fsync flushes the file's own vnode
+  first, Reno's line.  ufs_iflushall does for each in-core inode what
+  Reno's ufs_sync does for each vnode of the mount -- vflushbuf if it has
+  delayed blocks, then iupdat (ufs/ufs_vfsops.c:570-574).  The stepped sync
+  that update(8) makes while the machine is idle writes a file's delayed
+  blocks one at a time, before that file's inode.
+  
+  What a crash loses.  update(8) writes dirty blocks during each second
+  the machine is mostly idle and makes a full sync every thirtieth second,
+  so the window is a second or two on an idle machine and thirty seconds
+  on a busy one, and it holds at most the buffer pool.  Inside it: the
+  last partial block of a file being written, and sizes, block pointers,
+  link counts and times not yet synced.  A file can come back at its new
+  length with old bytes in its last block, as it can on either upstream.
+  The volume is left marked not clean and fsck -p repairs the free list at
+  the next boot; a machine killed with unsynced writes showed leaked blocks
+  and a free count off by one, and no block claimed twice.
+  
+  Measured in MAME at 7 MHz with update(8) off: 1,100 lines written to a
+  file one write each, 15.17 s to 5.37 s.  Whole-block copies are
+  unchanged (cp of 93 KB 2.92 s both ways).  The first sync after boot
+  takes 0.35 s against 0.12 s for a later one, which is the boot's own
+  deferred writes.
+
+- libc: printf's common conversions are an assembly loop
+  _doprnt opens each pass of its format loop with an assembly loop that
+  writes straight into the stream's buffer.  It takes ordinary characters
+  and %s, %c, %d, %i, %u, %ld, %lu and %%, with the - and 0 flags, a
+  width, a precision on a string, and a precision on a number, for as long
+  as the buffer has room for each whole field.  It stops at the first
+  thing it does not take -- any other flag or conversion, a precision of
+  zero on a number, a null string, a field that does not fit -- and the C
+  engine (4.3BSD-Reno lib/libc/stdio/doprnt.c) does that one, as it does
+  every one on a line-buffered or unbuffered stream.  The output is the C
+  engine's, byte for byte, including its count of a precision's zeroes
+  against the sign.
+  
+  2.11BSD's own _doprnt is assembly with the same shape
+  (usr/lib/libc/pdp/stdio/doprnt.s): copy to the `%', read the
+  specification, convert, pad.
+  
+  A decimal number is written from its first digit by taking each power
+  of ten off it, so no conversion divides; the C engine made one 32-bit
+  division a digit for a value above 65535.  A string is measured and then
+  copied two bytes at a time.
+  
+  Measured in MAME at 7 MHz, ls -l /bin over telnet, median of eight runs:
+  3.99 s to 3.38 s.  _doprnt and the copy and string routines under it
+  were 19% of that run and are 10%.  ls formats each line with six
+  sprintf calls and thirteen conversions.
+  
+  Fixture M37/pffast prints some 4,000 combinations of format, value and
+  room twice -- through snprintf, which the loop serves, and through a
+  line-buffered string, which only the C engine serves -- and requires the
+  same bytes and the same count (oracle 42).
+
+- libc: a precision on an integer counts digits
+  printf("%.3d", -5) printed -05, and printf("%#.4x", 255) printed 0xff:
+  _doprnt took the sign and the 0x prefix off the precision before adding
+  its zeroes.  They are -005 and 0x00ff now, which is K&R B1.2: the
+  precision is "the number of digits to be printed for an integer (leading
+  0s will be added to make up the necessary width)", and section 7.2 calls
+  it "the minimum number of digits for an integer".  A sign is not a
+  digit.
+  
+  This departs from the source.  4.3BSD-Reno's doprnt.c computes
+  `realsz = dprec > fieldsz ? dprec : fieldsz' with the sign and prefix
+  already in fieldsz, and 4.4BSD's vfprintf.c
+  (vendor/netbsd-0-9/lib/libc/stdio/vfprintf.c) keeps the line.  The
+  2.11BSD patches leave it alone: of the 480, two touch the engine (#69,
+  %c of a NUL; #228, the "(null)" string), and #70 works around a
+  precision fault in telnet instead of in _doprnt.
+  
+  Both the C engine and the assembly loop change, so the fixture that
+  compares them (M37/pffast) cannot see it; M37/pfpad pins the strings,
+  cross-checked with the host compiler.  The callers in src/ and
+  toolchain/lib that put a precision on a number -- asctime's %02.2d and
+  the curses debug traces' %0.2o -- print no sign or prefix and are
+  unchanged.
+
+- tty: the clist copy and scanc are assembly loops
+  Two byte loops in the terminal bank were compiled C and ran once for
+  every character written to a terminal.
+  
+  clist_copy, which b_to_q and q_to_b call where upstream calls bcopy,
+  moves two bytes at a time through long-indirect pointers.  bcopy is
+  assembly on every BSD machine.
+  
+  scanc, which ttwrite uses to find the next character that needs
+  ttyoutput, is 2.11BSD's own loop (usr/sys/pdp/mch_xxx.s:565: fetch the
+  byte, index the table, test the mask, count down).  The C here was
+  4.3BSD-Reno's version for machines without one (ufs/ufs_subr.c:160).
+  
+  Both stay C functions with an __asm body.  Their arguments go through
+  fcc's staging cells, which lie in the static block the bank already
+  saves around the receive interrupt's C, so the interrupt's own b_to_q
+  cannot disturb a copy a system call has staged.
+  
+  Measured in MAME at 7 MHz, ls -l /bin over telnet, median of eight runs:
+  3.38 s to 3.20 s.  The terminal bank's share of that run went from
+  11.9% to 8.1%; clist_copy from 3.2% to 0.4% and scanc from 2.2% to
+  0.9%.
+
+- tty: a clist block is 64 bytes
+  CBLOCK is 4.3BSD's 64 (4.3BSD-Reno sys/param.h:107) in place of
+  2.11BSD's 32, and NCLIST goes from 64 to 32, so the pool is the same
+  2,048 bytes.  A block holds 60 characters where it held 28.
+  
+  Every block is a turn of b_to_q's loop on the way into a queue and a
+  ndqb, a uiomove across two banks and a ndflush on the way out, so a
+  stream of output paid for those twice as often as it does now.  The
+  PDP-11 kept 32 for its 8 KB clist segment.
+  
+  The pool holds 1,920 characters where it held 1,792: both ptys at their
+  9600-baud high watermark take 22 of the 32 blocks.  A queue that holds
+  anything holds a whole block, so a nearly empty queue now pins 64 bytes
+  of the pool, not 32.
+  
+  Measured in MAME at 7 MHz, ls -l /bin over telnet, median of eight runs:
+  3.20 s to 3.12 s.
+
+- libc: timesub works in words past one long division
+  timesub (toolchain/lib/libc_c/ctime.c; 4.3BSD-Reno lib/libc/gen/ctime.c)
+  split a time_t with seven long divisions and found the month by
+  subtracting month lengths in a loop of long compares.  Two of the
+  divisions were by SECSPERDAY, 86,400, which does not fit a word and so
+  took the thirty-two step loop over four memory words.
+  
+  A time_t lies within 24,855 days of the epoch, so the day count is an
+  int, and so are the year walk, the day of the week and the day of the
+  year.  SECSPERDAY is 128 * 675: the day count is one long division by
+  675 after a shift of 7, and its remainder comes back by a word
+  multiply.  The time of day is under 86,400 seconds, so a sixteenth of
+  it fits a word and an hour is 16 * 225 seconds; hours, minutes and
+  seconds are word divisions.  No month is longer than 31 days, so the
+  day of the year shifted right by 5 is the month or the one before it,
+  and one compare against a table of month starts (mon_starts) settles
+  which.
+  
+  detzcode stores the four bytes of a zone file's long in place, a long
+  in memory being least significant byte first, where it shifted and
+  or'ed a long four times.
+  
+  The results are unchanged: a 16-bit model of the new arithmetic agrees
+  with the host calendar over 400,000 random time_t values, the extremes
+  and four zone offsets, and tztest A-G and the ctimeops fixture pass.
+  
+  ls -l /bin over telnet, MAME at 7 MHz, median of 8: 3124.5 -> 2982.7 ms.
+  _fcc_long_udiv 2.8% -> 0.4% of the run, timesub 2.2% -> 0.8%.
+
+- telnetd: pty output crosses to the network buffer a run at a time
+  telnet()'s loop over the bytes read from the pty (2.11BSD
+  libexec/telnetd/telnetd.c, `while (pcc > 0)') moves one byte an
+  iteration and tests each for IAC and for a carriage return, through
+  pointers held in memory: about 210 cycles a byte, 5.0% of an
+  `ls -l /bin' run over telnet.
+  
+  The loop now finds the next carriage return with memchr, and the next
+  IAC before it, and moves what lies ahead of them with bcopy, limited
+  to the room left in netobuf.  The byte that stopped a run goes through
+  upstream's statements, which double an IAC and follow a bare carriage
+  return with a NUL as before.
+  
+  The stream is unchanged: 11 KB of a binary written to a litout
+  terminal, with 99 IACs and 33 bare carriage returns in it, arrives
+  byte for byte as it did.
+  
+  ls -l /bin over telnet, MAME at 7 MHz, median of 8: 2982.7 -> 2851.2 ms.
+  telnet() 5.0% -> 0.8% of the run; memchr and bcopy together 1.7% -> 2.9%.
+
+- fcc: constant shifts are inline; long shift routines step by word
+  THE RUNTIME.  _fcc_long_shl, _fcc_long_shr and _fcc_long_shru
+  (toolchain/lib/fcc_runtime.s) moved one bit a pass over two memory
+  words, about 19 cycles a bit.  A count of 16 or more now moves one word
+  into the other and shifts only that word, in A; a count of 8 to 15
+  first moves three bytes one place; and what is left goes a bit at a
+  time with the low word in A.  _fcc_long_shr shifts a negative value as
+  its complement, through _fcc_long_shru, and complements the result, so
+  the sign-preserving shift has the same steps.  Results are unchanged
+  for counts of 0 to 31.
+  
+  THE COMPILER.  A signed int shifted right by a constant called
+  _fcc_shrs16, which loops once a bit, with the count staged through
+  _fcc_tmp_b; of 61 such calls in the kernel and libc 55 passed a
+  constant.  It is now inline, as a left shift and an unsigned right
+  shift already were.  K&R 2nd ed A.7.8 (p.167): "The right shift is
+  equivalent to division by 2^E2 if E1 is unsigned or it has a
+  nonnegative value; otherwise the result is implementation-defined."
+  FGX's choice is _fcc_shrs16's, which keeps the sign, and the inline
+  code is that routine's step, CMP #$8000 and ROR, written out; eight
+  places at once are XBA and a sign extension of the byte.
+  
+  A shift count is also recognized as constant when it stands behind
+  parentheses, a cast or a macro's arithmetic, where only a bare literal
+  was before.  A.7.8 (p.166): "The type of the result is that of the
+  promoted left operand", so the count's own type does not enter.  Calls
+  to the 16-bit shift routines in the kernel and libc: 88 -> 25.
+  
+  M37/shiftops folds every long shift count from 0 to 31 over eight
+  values into checksums computed on the host, and compares each inline
+  signed shift from 1 to 15 with the same shift by a variable.
+  
+  compress of the bench file, MAME at 7 MHz: 39.15 -> 36.15 s.  The other
+  eighteen workloads measured are unchanged within the 0.2 s step.
+
+- fcc: a long operation by a constant is written on the two words
+  A long `&', `|', `^', `+' or `-' whose right operand is a constant
+  staged the constant in the second-operand cells and called the runtime
+  routine: four instructions and a JSR for what is often one.  The
+  operation is now written on the two words where they sit
+  (emit_long_const_inline): the low word is in A and takes an immediate,
+  and the high word is fetched only if the constant changes it.
+  `& 0x20L' is an AND and a STZ, `| 0x20L' one ORA, `+ 1L' an ADC and a
+  carry into the high word.
+  
+  The constant is at its own width and sign before it is split, as
+  ast_const_int leaves it.  K&R 2nd ed A.7.11 (p.167): "The usual
+  arithmetic conversions are performed; the result is the bitwise AND
+  function of the operands", so 0xFFFFu clears the high word and -2
+  keeps it.
+  
+  Calls in the kernel and libc: _fcc_long_and 623 -> 67, _fcc_long_or
+  385 -> 128, _fcc_long_add 317 -> 135, _fcc_long_sub 109 -> 50.  Those
+  left have a variable operand or are compound assignments, which take
+  another path.
+  
+  M37/longopk puts sixteen constants against ten values under the five
+  operators, compares each result with the same operation on a variable
+  and folds them into a checksum computed on the host.
+  
+  MAME at 7 MHz: _fcc_long_and 0.8% -> 0.1% of a pipeline's busy time;
+  linewrite 5.37 -> 5.17 s, find 9.67 -> 9.47 s, one 0.2 s step each.
+  ls -l /bin over telnet, with the shift changes before this one,
+  median of 8: 2851.2 -> 2818.9 ms.
+
+- fcc: a product or quotient of two constants is folded
+  `BLKSIZE / sizeof (unsigned short)' and the array-count idiom
+  `sizeof a / sizeof a[0]' were divided at run time, by _fcc_divs16, on
+  every evaluation: build_mul_expr folded a literal against a literal
+  and nothing else, and a sizeof is not a literal token.  As a loop
+  bound that is a sixteen-step division on every pass; 187 such calls
+  stood in the tree, 98 of them one table's count.
+  
+  An int `*', `/' or `%' whose operands ast_const_int can both evaluate
+  is now the constant (ast_fold_mul).  K&R 2nd ed A.7.19 (p.170):
+  "Constant expressions may not contain assignments, increment or
+  decrement operators, function calls, or comma operators; except in an
+  operand of sizeof."  Only nonnegative operands are folded, for which
+  the signed and unsigned results agree, so the usual arithmetic
+  conversions cannot change the value; a negative operand keeps the
+  run-time routine.
+  
+  M37/sizeofdiv pins the counts, a remainder, a product and the
+  negative case.
+  
+  vi over telnet, MAME at 7 MHz, medians: deleting a line 464 -> 298 ms,
+  opening a line 579 -> 449 ms, opening a 24 KB file 6.90 -> 6.63 s.
+  elvis's garbage() runs two 512-pass loops bounded by such a
+  quotient each time a change is made.
+
+- vi: three loops over a block's characters use memchr and bcopy
+  Opening a 24 KB file over telnet took 6.6 s, a fifth of it in
+  tmpstart(), and a typed character 115 ms, nearly half of it in
+  elvis's own buffer code.  Three routines of elvis 1.7
+  (vendor/netbsd-0-9/usr.bin/elvis) walked a block a character at a
+  time:
+  
+  tmpstart() (tmp.c), copying the file into the temp file, examined each
+  character three times.  A block that holds no NUL is now taken as read
+  instead of being copied onto itself, and its lines are counted by
+  memchr from newline to newline.
+  
+  blkdirty() (blk.c) counts the lines of the changed block on every
+  change to the text, so once a keystroke in input mode; it counts them
+  the same way.
+  
+  fetchline() (misc.c) steps over the lines before the one wanted with
+  memchr and copies that line out with bcopy.
+  
+  misc.c and tmp.c become FGX copies, named in tu.list and
+  docs/PROVENANCE.md; each is verbatim outside the routine named.
+  
+  vi over telnet, MAME at 7 MHz, medians: opening the file 6.63 ->
+  5.33 s, a typed character 115 -> 100 ms.  Each action sends the same
+  number of bytes as before; a file written back unchanged compares
+  equal to the original, and one with a line deleted and a line added
+  compares equal to sed's and echo's.
+
+- run.py: the MAME machine is selectable, for the ROM 01 IIgs
+  FGX_MAME_MACHINE names the machine, apple2gs (ROM 03) unless set;
+  apple2gsr1 is the ROM 01 IIgs.  The name is also the directory MAME
+  keeps the machine's nvram, saved state and input configuration under,
+  so those follow it, and it joins FGX_MAME_RAM in the key a cached
+  verdict is filed under.  smoke passes on both machines.
+  
+  The elastic-memory design records its stage 0 measurements on both
+  ROMs at 8 MB and 4 MB, and that the out-of-memory queue is in ROM 03's
+  Memory Manager and not in ROM 01's.
+
+- vfs: the buffer cache grows into free memory and gives it back
+  The buffer cache was 60 one-kilobyte buffers on any machine, and an
+  8 MB machine left 2.8 to 3.9 MB with the Memory Manager unused.  The
+  pool bufinit builds is now the cache's floor: past it the cache takes
+  a bank at a time from the Memory Manager and gives one back when
+  something else wants the memory
+  (docs/history/plans/2026-11-30-elastic-memory-design.md, stage 1).
+  
+  4.3BSD-Reno sizes its pool once, at boot (vax/machdep.c startup():
+  "Use 10% of memory for the first 2 Meg, 5% of the remaining memory");
+  this follows the later practice of treating free memory as cache.
+  
+  A cache bank holds 61 buffers and their headers and fills its bank
+  exactly.  getnewbuf takes a bank before it gives up a block that may
+  be read again (bufgrow).  KSVC_CACHEGRANT (64) answers a bank only
+  while the Memory Manager keeps two free beyond it and the block table
+  a quarter of its rows, and runs no reclaim.  The hash chains' heads
+  become Reno's struct bufhd (sys/buf.h), three members, so there can be
+  256 of them.
+  
+  A bank goes back three ways (bufshrink, the one used longest ago
+  first; a bank with a buffer in use stays):
+  - Bank_Alloc and _Kmalloc_Big, refused a bank, ask through far slot 85
+    (bufreclaim) and claim again until the cache has none to give.  No
+    write is made on this path: a bank holding a delayed write waits.
+  - vfs_syncstep, which update(8) calls each idle second, passes the
+    cache whether the Memory Manager is under two free banks (buftick);
+    if so a bank goes back, its delayed writes written first.  ROM 01
+    has no out-of-memory queue, so this is the mechanism on both ROMs.
+  - buftick also lets a refused grant be asked for again.
+  
+  ufs_read sent a whole block of a large request straight to its caller,
+  which kept file data out of the cache altogether.  It does so now only
+  when the cache has no room (bufroomy): at its floor and refused a bank.
+  
+  M37/biocache grows and shrinks two four-buffer banks: a miss with the
+  pool full takes a bank, a refusal is remembered until the tick, the
+  bank used longest ago goes back with its delayed write written, a bank
+  in use stays, the reclaim path writes nothing, and nothing of a bank
+  that went back is left on a list.
+  
+  MAME at 7 MHz.  ROM 03, 8 MB: 23 cache banks at an idle prompt, 38
+  after reading 1.8 MB.  ROM 01, 4 MB: none, and the direct read as
+  before.  With 159 KB free, allocations of 128 KB and 256 KB succeed on
+  ROM 01 at 6 MB and ROM 03 at 8 MB, and 22 background processes start
+  on both.  cat of 585 KB to /dev/null over telnet, repeated: 6.91 s
+  each time -> 1.95 s once read.  ls -l /bin over telnet is unchanged.
+
+- vfs: every close of a character device reaches the open count
+  spec_open (src/kernel/vfs/spec_vnops.c) reports every open(2) of a
+  character device to the device registry, which counts it and runs the
+  driver's close when the count returns to zero.  spec_close reported a
+  close only when vcount(vp) was 1 -- 4.3BSD-Reno's test in
+  kern/spec_vnops.c, "otherwise we only close on last reference", which
+  is how Reno finds the last close with no count beside it.  A close that
+  found a second reference on the vnode returned early and its count was
+  never given back.
+  
+  telnetd opens its pty slave twice, so after the first telnet session a
+  slave was never closed again: ptsclose's work -- ttylclose and ttyclose,
+  which flush both queues and clear t_pgrp and t_state -- did not run, and
+  the next login found TS_ISOPEN set and the last session's process group
+  on the line.
+  
+  spec_close now reports every close.  The registry's count is 2.11BSD's
+  rule (sys/sys_inode.c, closei: "Check that another inode for the same
+  device isn't active"), kept across every vnode and descriptor that names
+  the device.  A forced close of a vnode still in use (VXLOCK) is counted
+  like any other where Reno closes the driver at once; nothing reaches
+  that case today.
+  
+  The specops fixture opens and closes one device vnode twice and counts
+  the calls.  Measured in MAME after one telnet session: the pair record's
+  slave-open flag and the line's t_state and t_pgrp are zero, where they
+  read PTYF_SOPEN, TS_ISOPEN and the dead shell's pid.
+
+- telnetd: the echo option is taken up before login is started
+  A telnet login could show the banner and no "login: ".  login was
+  running and reading; a name typed blind was echoed and answered with
+  "Password:".
+  
+  telnet() (src/userland/telnetd/telnetd.c; 2.11BSD libexec/telnetd)
+  calls dooption(TELOPT_ECHO) after the fork, and dooption sets
+  ECHO|CRMOD with TIOCSETP on the master.  A stty by the controller
+  discards the slave's output queue -- 2.11BSD sys/tty_pty.c, ptyioctl:
+  "IF CONTROLLER STTY THEN MUST FLUSH TO PREVENT A HANG.  ttywflush(tp)
+  will hang if there are characters in the outq." -- and kc_ttioctl
+  carries that rule.  Upstream the parent reaches the call long before
+  login can print.  Here the child of a fork runs first, and a login whose
+  text and files come from cache has written its prompt by the time the
+  parent runs, so the prompt was in the queue that was thrown away.  It
+  showed when a login followed another closely and grew more frequent as
+  program starts got faster.
+  
+  doit() now takes the option up before the fork, so the mode is set
+  while the queue is empty; telnet() finds it taken and skips its own
+  call.
+  4.3BSD-Reno's telnetd keeps upstream's order (telnet(),
+  send_will(TELOPT_ECHO, 1), after startslave), so this is FGX's own.
+  
+  MAME at 7 MHz, twenty pairs of logins, the second of each started as
+  the first logs out: no prompt lost, where every earlier run of the
+  test lost one within its first six pairs.
+
+- telnetd: output in full flow is gathered before it is fetched
+  telnet()'s loop (src/userland/telnetd/telnetd.c; 2.11BSD
+  libexec/telnetd) reads the pty whenever select reports it.  Against a
+  program that writes a line at a time, that is a turn of the loop every
+  scheduling quantum for a line or two: `ls -l /bin' came across in about
+  55 reads of 100 bytes, each turn cost the machine some 40 ms, and the
+  listing took 5.3 s.  In other sessions the same listing came in 17
+  reads of 660 bytes and took 3.8 s, because there telnetd got its turn
+  only when the pty's output queue filled.  Which of the two a session
+  got was settled when it started, and a login that followed another
+  closely got the first about half the time.
+  
+  Once six reads in a row have each brought 48 bytes or more with nothing
+  from the network between, telnetd waits a tenth of a second, or until
+  something arrives from the network, before it looks at the pty again
+  (PTYRUN, PTYBULK, PTYHOLD).  A screen update is shorter than the run
+  and is not held; a wait after every such read made a scripted vi
+  session 9% slower, and this one leaves it within 2%.  Upstream has no
+  such wait.
+  
+  Real IIgs, a login started as another logs out, `ls -l /bin', sixteen
+  runs: 3.6 to 4.2 s, where eight of sixteen took 5.2 to 5.5 s.  MAME at
+  7 MHz: the same test 2.91 to 3.02 s in ten sessions of ten (3.4 s in
+  the slow ones before); an ordinary session's `ls -l /bin' 2833 ->
+  2793 ms; the echo of a command 203 -> 201 ms.
+
+- vfs: the buffer cache stays at its floor until a crash is understood
+  With the cache growing (bufgrow, src/kernel/vfs/vfs_bio.c), one boot
+  sequence breaks a later session: after /etc/rc.local runs
+  `(tcsh -c true; ls -l /bin; cat /bin/vi) &', a telnet login's
+  `tcsh -c true' never returns -- the child is a zombie and the login
+  shell does not wake -- and the machine then crashes (flux-gs/fgx#55).
+  MAME, ROM 03, 8 MB: 7 of 8 runs with growth on, none of 3 with bufgrow
+  answering 0, none of 3 with the cache change taken out.  The reclaim
+  hooks and the depth the bank is asked for at were each ruled out by a
+  build without them.
+  
+  BUFGROW is 0: bufgrow answers that no bank is to be had, as it does on
+  a machine with no memory to spare, and the cache is bufinit's 61
+  buffers.  The growth, shrink and reclaim code stays, and the biocache
+  fixture builds it with BUFGROW 1.
+  
+  What this gives back: a repeated read of a 477 KB file on a IIgs with
+  a CFFA3000 is 6.5 s again, where the grown cache answered in 3.0 s.
+
+- kernel: an exec'd vfork child's direct page goes where its range is
+  Uimg_DPPtr says where a task's direct page lives: bank 0 while its stack
+  range is resident, its home in a swap bank while the range is parked.
+  The carve's zero of the page, and exec's stack floor and soft-frame
+  seed after it, are written through that answer.  It asked _Uimg_Held,
+  which says "bank 0" for every vfork child, because such a child runs on
+  its parent's bytes.  That is true of the range it borrows and not of
+  the one its exec carves.  When the arena has no free run and the new
+  range has to be laid over a task that cannot be parked, Task_AllocStack
+  defers it: the image is built in the home and the range is marked
+  parked.  For a vfork child all three writes still went to bank 0, at
+  the new range's first page, onto whoever was resident there.
+  
+  A shell run from a shell of the same size cannot be placed clear of its
+  parent: tcsh's range is 85 pages of an arena of 165.  When the new range
+  started on the parent's own first page, the parent's direct page was
+  zeroed under it.  libc's signal trampoline takes the data bank from
+  that page, so the parent's SIGCHLD handler then ran against bank 0.
+  Either the child was never reaped and the shell slept in sigpause for
+  good, or the shell ran into bank 0 and took the machine down, at once
+  or when the stuck shell was next woken.
+  
+  Uimg_DPPtr now goes by the range's own mark, _uiResident, which the
+  carve has just set either way; its three callers all ask right after a
+  carve.  2.11BSD has no counterpart: the homes are FGX's bank-0 stack
+  overlay.
+  
+  The stray write happened on every such exec.  With the cache at its
+  floor the login shell's range began at $3600 and the child's at $6A00,
+  so the zero fell on stack the parent was not using.  With the buffer
+  cache growing (flux-gs/fgx#55) program loads take the cached read
+  path, the ranges fall differently, and both began at $6A00: after a
+  boot that runs tcsh, ls and cat in the background, `tcsh -c true' from
+  a telnet login shell hung on 7 runs of 8.  With growth off and every
+  large read forced through the cache it hung on 11 of 11, and a write
+  tap showed bank 0 $6AB8, the parent's data bank cell, stored 00 by the
+  carve's zero loop in the child's exec.  With the change the tap shows
+  the zero in the child's home, and the same runs pass: 3 of 3 forced,
+  and with the cache growing 3 of 3 on ROM 03 and 2 of 2 on ROM 01, in
+  the emulator at 7 MHz.
+
+- vfs: the buffer cache grows again
+  The cache was held at its 61-buffer floor (4dd3ff7) because a boot that
+  ran tcsh, ls and cat in the background left a later login shell unable
+  to reap a child shell, and the machine then crashed.  The cache was not
+  at fault: an exec'd vfork child's direct page was zeroed in bank 0 and
+  not in its home, and the parent's own page was under it when the two
+  stack ranges began at the same address, which the change before this
+  one corrects.  Growth moves program loads onto the cached read path,
+  and that changed where the ranges fell.
+  
+  vfs_bio.c, its fixture and the design note return to their state before
+  the hold.  With both changes that boot passes 3 of 3 on ROM 03 and 2 of
+  2 on ROM 01, in the emulator at 7 MHz.
+
+- rc: the login shell, ls and vi are read in at boot
+  Stage 2 of the elastic-memory design.  The first use of a program after
+  boot paid for reading it from disk while somebody waited.  /etc/rc.local
+  now runs, in the background,
+  
+      (tcsh -c true; ls -l /bin; cat /bin/vi) >/dev/null 2>&1 &
+  
+  which leaves tcsh's text in the shared-text table, and ls, what
+  `ls -l /bin' reads and vi's blocks in the buffer cache.  It is one line
+  a site can comment out or add to.  The design's preload call and list
+  file are not built: the line gets the same reads done with what the
+  system already has.
+  
+  In the emulator at 7 MHz with 8 MB, by telnet, without and with it:
+  
+                          ROM 03          ROM 01
+      first login         5.5 -> 1.7 s    5.5 -> 1.8 s
+      first ls -l /bin    3.7 -> 3.0 s    3.6 -> 2.8 s
+      first vi open       5.2 -> 3.4 s
+  
+  A later login takes 1.1 to 1.3 s and a later vi open 2.5 s either way.
+  The telnet port answered five to six seconds later after boot with the
+  line, by a probe every five seconds.  On a 4 MB ROM 01 machine, where
+  the cache cannot grow, the machine boots and runs with the line and the
+  first login is no faster (5.6 s).
+
+- kernel: a refused exec keeps the swap home of its image
+  An exec that has to place its stack over other tasks asks for the new
+  range's swap home first.  The process already holds one, for the range
+  it is standing on, and Uimg_HomeAlloc gave that up before it looked for
+  the new one.  When the new one was refused -- no run of free units, no
+  bank for another swap bank -- the exec returned ENOMEM to an image with
+  no home, and the kernel halted the next time the scheduler had to park
+  it:
+  
+      stk ENOMEM 84p
+      uimg: no home for pid 8
+      [ system halted ]
+  
+  Uimg_HomeAlloc now leaves the range it dropped in _ui_obase and
+  _ui_opages, and both failure exits of _Uimg_Overlap take a home for it
+  again; the units it gave up are still free.
+  
+  The halt is 2.11BSD's answer to a process that cannot be swapped out:
+  swapout() (usr/sys/sys/vm_swap.c) ends in panic("out of swap space")
+  when malloc3(swapmap, ...) fails.  The defect has no counterpart there:
+  a process in core holds no swap space, swapin() having returned it with
+  mfree(swapmap, ...).
+  
+  Seen on ROM 01 with 4 MB at a second telnet login, and on ROM 03 with
+  8 MB at a login made after five nested tcsh had used up the home pool's
+  runs of eleven units.  With the change login reports that the shell is
+  out of memory and falls back to /bin/sh, and the machine keeps running;
+  write taps on _uiHomeBank and _uiHomeBase show the home dropped and
+  taken back in the same call.
+
+- telnetd: SIGCHLD is caught before the fork
+  doit() sets cleanup as the SIGCHLD handler before it forks.  Upstream's
+  telnet() sets it in the parent afterwards (2.11BSD
+  usr/libexec/telnetd/telnetd.c, signal(SIGCHLD, cleanup) in telnet()).
+  
+  The child of a fork runs first here.  One that could not exec login for
+  lack of memory wrote "/bin/login: Cannot allocate memory" and exited
+  before the parent was back from fork; the signal met its default
+  disposition and was dropped, and the parent, which holds the pty's slave
+  open and so sees no end of file either, went on serving a session with
+  nobody behind it.
+  
+  Seen on ROM 01 with 4 MB at a second telnet login.  With the change the
+  connection is closed.
+
+- kernel: a BRK is its process's signal; no interrupt ends in the Monitor
+  A process that ran into a BRK stopped the whole machine with nothing on
+  the screen, and so did one interrupt that no handler claimed.  The
+  kernel hooks the ROM's interrupt cell at $E10010 and left the rest of
+  the ROM's chain as it was.  A BRK comes through the same cell and was
+  handled as an interrupt; whatever no source claims leaves the ROM
+  through the vector at $03FE, which held the ROM's own value, the
+  Monitor.  The Monitor draws on the text page, which is not on the
+  screen, uses a zero page that is not its own and waits for a key.
+  
+  The three cases are 2.11BSD's trap() (usr/sys/pdp/trap.c):
+  
+      case T_BPTTRAP + USER:
+              i = SIGTRAP;
+  
+      default:
+              ...
+              printf("trap type %o\n", dev);
+              ...
+              panic("trap");
+  
+      case T_RANDOMTRAP:              /* generated by autoconfig */
+      case T_RANDOMTRAP + USER:
+              printf("Random intr ignored\n");
+  
+  _KernIrq_Dispatch tells a BRK from an interrupt by V, which the ROM's
+  entry stubs set: `SEP #$40' at $C071 for the native BRK vector, `CLV'
+  at $C074 for the interrupt vector, in ROM 01 and ROM 03 alike.  In
+  emulation mode the B bit of the stacked P decides, as before.  A BRK
+  goes to the far bank's _Trap_Brk.  For a process it turns the trap's
+  frame to a gate that runs in the process's own context and does
+  kill(getpid(), SIGTRAP), as the missing floating point simulator's
+  entry does with SIGILL.  For the kernel it records the bank, the
+  address and S in the trap cells at $0310, turns the border orange,
+  prints `panic: trap at bb/pppp' and halts.  The ROM's break exit is no
+  longer taken, and its cell and setup are gone from the core bank.
+  
+  A COP reaches the ROM's cell at $E10014, which now points at a stub
+  that sets V and enters the interrupt's cell, so it takes the same arm.
+  
+  The vector at $03FE points at four bytes in bank 0 that count the
+  interrupt and return, which is what the ROM asks of that routine
+  ("return to the built-in interrupt handler by executing an RTI
+  instruction", Firmware Reference ch. 8).  vfs_syncstep, which update
+  calls each idle second, prints trap()'s line when the count has moved.
+  
+  Bank 0's own vectors at $FFE4 to $FFFF are set to two entries that do
+  what the ROM's stubs do.  The processor reads the ROM's table while I/O
+  shadowing is on, which is always; MAME reads a BRK's vector from bank
+  0's RAM, where it found zero.
+  
+  Not as trap(): a handler for SIGTRAP that returns ends the process,
+  where trap() resumes it after the instruction; a COP raises SIGTRAP,
+  where an EMT is SIGEMT; a BRK in emulation mode is taken as the
+  kernel's, whatever was running; and a trap is counted with the
+  interrupts in vmstat.  A source that stays asserted with no handler
+  still holds the machine, now without the Monitor.
+  
+  Measured in MAME, ROM 03 with 8 MB, a telnet session:
+  
+    /testbin/trapme, before: the line is not echoed, no ping, no new
+        login; PC $00/0502, bank 0 filled with trap frames
+    after: `Trace/BPT trap', status 133, the shell, ping and a new login
+        answer; the same for `trapme cop'
+    a BRK written over _Sys_GetPid: `panic: trap at 7C/72C3'
+    the VGC's one-second interrupt enabled for 100 frames, before: PC
+        $FF/CF3B in the ROM, no new login
+    after: `Random intr ignored' on the console and in the log, the
+        machine answers
+  
+  The hardware path, through the ROM's vectors, has not been run.
+  
+  trapquiet runs trapme both ways and expects 133 twice with the trap
+  cells still zero.
+
+- kernel: reboot resets the W5100 before the ROM's cold start
+  reboot with the interface up printed `[ rebooting ]' and stayed there.
+  _Kern_Doboot enters the ROM at PWRUP, which does not pull the slots'
+  reset line, so the W5100 kept socket 0 open with its interrupt armed.
+  The next frame raised an interrupt the ROM has no handler for, and it
+  never got as far as the startup device.
+  
+  2.11BSD's _doboot (usr/sys/conf/boot/rlboot.s and its siblings)
+  executes RESET on its way to the boot block.  That the instruction
+  initializes every device on the bus is the PDP-11's definition of it
+  and was not read from a source in this tree.
+  
+  _Dev_Reset in the far bank writes the reset bit of the chip's mode
+  register, which closes every socket and clears the interrupt mask.
+  _Kern_Doboot calls it after the shutdown sync, with interrupts masked.
+  
+  Measured in MAME, ROM 03 with 8 MB and other traffic on the guest's
+  bridge: `echo /sbin/inetd >>/etc/rc.local; reboot' at the console.
+  Before, the CPU is in the ROM at $FF/9B09 five minutes later with the
+  interrupt line asserted and no second boot.  After, the second boot
+  comes up and a telnet session on it runs clean.  Not run on hardware.
+
+- rc: inetd is started at boot
+  /etc/rc.local shipped with inetd's line commented out, so a telnet
+  login needed someone at the console after every boot.  The line is on
+  now, under the test it already had: only when the network came up.
+  
+  2.11BSD's rc (usr/etc/rc) starts it with the network and asks nothing:
+  
+      /usr/sbin/inetd;		echo -n ' inetd'>/dev/console 2>&1
+  
+  A telnet login is a password sent in the clear, and the image's
+  accounts ship with known passwords.  docs/CONFIGURING.md says so, and
+  how to turn the daemon off.  ntpd and the hardware modules stay
+  commented out.
+  
+  Measured in MAME with the image's own rc.local and nothing typed at the
+  console, one telnet session each: ROM 03 with 8 MB, the port answers
+  and the first login takes 2.2 s; ROM 01 with 4 MB, 2.1 s.
+
+- sort: the text space starts after a table of pointers
+  sort of a file that began with several hundred empty lines lost most of
+  them: /usr/man/cat1/tcsh.1 sorted to 2601 lines, and sorting that output
+  gave 1718.
+  
+  main() divides its space into a table of nlines line pointers followed
+  by the text, and placed the text at `(char *)(lspace + nlines)' with
+  lspace an `int *'.  That is nlines pointers on the PDP-11, where an int
+  and a pointer are the same width, and half of the table here, where a
+  pointer is four bytes.  A run of more lines than fit in the half grew
+  the table over the text it pointed at.  Empty lines reach that count in
+  the least text, two bytes each, which is why a run of them at the start
+  of the input showed it and the same lines scattered through a file did
+  not.
+  
+  The text now starts at `(char **)lspace + nlines'.  The sizes computed
+  just above already count a pointer per line (`5*(sizeof(char *)/
+  sizeof(char))'), so nothing else changes.  This is the one line that
+  differs from vendor/2.11BSD/usr/usr.bin/sort.c.
+  
+  Checked in MAME with the two sorts above: cmp reports no difference and
+  the second output has 2601 lines.
+
+- fcc: sizeof takes an operand that begins with a parenthesis
+  `sizeof ((a)[0])', which a macro that parenthesizes its argument always
+  writes, was refused: "sizeof(expr): only a (struct TAG *) member cast is
+  supported".  Inside sizeof's parentheses a second `(' was taken to open
+  the member-cast form `((struct TAG *) 0)->field' and nothing else.
+  
+  K&R A.7.4.8: "The operand is either an expression, which is not
+  evaluated, or a parenthesized type name."  A.7.2: "A parenthesized
+  expression is a primary expression whose type and value are identical to
+  those of the unadorned expression."  So the operand is built as an
+  expression and sized from its type, as an operand with an operator in it
+  already was, unless the first thing inside the parentheses is `struct'
+  or `union'.
+  
+  A bare name that is the whole operand, `sizeof ((tab))', has its
+  parentheses taken off and is sized as the name: an expression node for
+  an array carries the pointer it becomes, and A.7.4.8 has "when applied
+  to an array, the result is the total number of bytes in the array".
+  
+  Fixture M37/sizeofparen: element sizes through a parenthesizing macro
+  for int, pointer and struct arrays, a parenthesized array and long, a
+  member through a parenthesized pointer, and the member-cast form.
+
+- kernel: a device table record is 16 bytes, as its lookups assume
+  A block device registered on row 30 or 31 of the device table stopped
+  the machine at its first transfer.  With the RAM disk moved to row 31
+  the boot ended at the ProDOS mount with "panic: trap at 0A/0000".
+  
+  The record in include/fs.s added up to 15 bytes under a comment that
+  said 16, and the check after it passed anything up to 16.  The table is
+  allocated as 32 records, so it was 480 bytes, while every lookup shifts
+  the row four times.  Rows 30 and 31 were therefore past the end of the
+  allocation: neither zeroed nor owned, and by the time of the mount they
+  held another allocation's bytes (process names, in the dump).  The block
+  layer read a class there that was neither empty nor RAM and made a
+  SmartPort call through whatever the state pointer was.
+  
+  The pad is now two bytes, the check requires exactly 16, and the table
+  is the 512 bytes its 32 rows need.  The RAM disk stays on row 8; the
+  notes that kept every driver's rows low are gone.
+  
+  Checked in MAME, ROM 03, 8 MB, with the RAM disk on row 31 and again on
+  row 29: /ram5 mounts, df lists it, and a file written there reads back.
+
+- kernel: the ROM's RAM disk is /dev/ram0 and nothing else
+  After a soft reboot the ROM RAM disk had two names.  The ROM keeps the
+  disk across a reset, so the SmartPort scan found it on port 5 and gave
+  it an sd row ("sd4 at sp2 unit 1: <RAMCARD> RAM disk, 2048 blocks"), and
+  ramdisk.mod then adopted the same memory as /dev/ram0.  After power-on
+  there was only /dev/ram0: on an 8 MB ROM 03 the ROM does not make the
+  disk until the module asks it to, which is after the scan.  Two names
+  for one set of blocks are two caches over them.
+  
+  The scan now leaves a unit alone when its DIB type is $00 and its port
+  is slot 5 (Firmware Reference ch. 7: type $00 is the "Apple IIGS Memory
+  Expansion Card configured as a RAM disk"), and says where it went:
+  
+      sp2 unit 1: <RAMCARD> RAM disk, see /dev/ram0
+  
+  A type $00 unit in any other slot is attached as before.  A memory card
+  of that type in slot 5 itself is not reachable as an sd unit.
+  
+  Checked in MAME, ROM 03, 8 MB: after `reboot' the line above appears,
+  ramdisk.mod reports the disk adopted, and /ram5 is mounted from
+  /dev/ram0.
+
+- tcsh: the time and nice builtins are linked again
+  `time command' in tcsh ran the command and printed nothing, and `time'
+  alone and `nice' answered "not available in this build".  sh.time.c was
+  one of six translation units left out for code size, with empty
+  functions standing in for it; the image has had room for it since the
+  segment limit rose to nine code banks.
+  
+  vendor/2.11BSD/usr/bin/tcsh/sh.time.c is linked unchanged (5,886 bytes
+  of tcsh.bin) and its stand-ins are gone from tcsh_trim.c.  It calls
+  getrusage(2), which libc declared and did not have; libc now has it,
+  filling the structure with zeros as wait3 does, because the kernel does
+  not yet hand a child's processor time back to its parent.  2.11BSD's
+  getrusage (usr/sys/sys/kern_resource.c) copies out u.u_ru or u.u_cru.
+  
+  So the elapsed time is measured and the user and system times read 0.0:
+  
+      # time sleep 2
+      0.0u 0.0s 0:01.98 0.0% 0+0io 0ov 0sw
+  
+  Checked in MAME: the line above, `time ls -l /bin > /dev/null' at
+  0:02.53, and `time' alone reporting the shell's own elapsed time.
+
+- kernel: a reaped child's processor time goes to its parent
+  wait3(2) zero-filled its rusage, getrusage(2) answered zeros and
+  times(3) four zeros, so nothing could say how much processor time a
+  command had used.  The heartbeat has charged every tick to the running
+  process's TCB all along; the counts stopped there.
+  
+  2.11BSD (usr/sys/sys/kern_exit.c) sums a process's own time and its
+  reaped children's into p_ru at exit, and wait4 copies p_ru out and adds
+  it to the parent's u.u_cru; getrusage (kern_resource.c) copies out
+  u.u_ru or u.u_cru.  The same is kept in a table in the tty bank
+  (src/kernel/tty/kern_ru.s), one row per process: the user and system
+  ticks of the children reaped so far, and of the child reaped last.  The
+  sum is made when the zombie is reaped, from its TCB and its own row,
+  which it keeps until then.
+  
+  rutime(sel), system call 135, returns one count of the caller's: its
+  own, its reaped children's, or the last reaped child's.  libc's
+  getrusage, wait3 and times are built on it.  Of a struct rusage only
+  ru_utime and ru_stime are kept; the other members stay zero.  A tick is
+  taken as 1/60 s.
+  
+  FGX_TASK_TBL_OFF moves from task.s to include/kernel.s so the tty bank
+  can turn a TCB offset into a row.
+
+- time: user and system time are reported
+  tcsh's `time' and time(1) print what the kernel now keeps:
+  
+      # time ls -lR /usr > /dev/null
+      8.3u 13.7s 0:21.81 101.2% 0+0io 0ov 0sw
+  
+      $ /bin/time ls -lR /usr > /dev/null
+             22.1 real         8.3 user        13.6 sys
+  
+  time(1) is vendor/2.11BSD/usr/bin/time.c verbatim again: fork, execvp,
+  wait3's rusage and gettimeofday are all there, so the spawn, the tick
+  counter and the missing two columns of the earlier port are gone.
+  
+  tcsh's sh.time.c becomes an FGX copy for one format.  pdeltat() printed
+  a timeval's two longs with `%d.%01d'; an int is 16 bits, so the tenths
+  were always 0 (the high word of the seconds) and the seconds wrapped at
+  65,536.  It is `%ld.%01ld'.
+  
+  The percentage can pass 100: the shell notes the start time when vfork
+  returns, which is after the child's exec, and the child's time includes
+  that exec.
+  
+  Checked in MAME, ROM 03: the two lines above, `time sleep 2' at 0.0u
+  0.0s 0:02.00, a command with children of its own (`sh -c "ls; ls"',
+  2.2u 2.0s), `time' alone, and sh's `times'.
+
+- kernel: a parked stack's home comes from the kernel heap
+  A task whose bank-0 stack range another task is placed over is copied
+  out to a home image.  Homes came from a pool of their own: up to four
+  banks taken from Bank_Alloc, cut into 2 KB units, first fit.  A tcsh
+  range needs eleven units, so five nested tcsh left no run of eleven in
+  any of the four banks and the sixth was refused with ENOMEM while the
+  machine had megabytes free; and a unit that was free was of use to
+  nothing but another home.
+  
+  Uimg_HomeAlloc now asks Kmalloc for the range's length in bytes and
+  Uimg_HomeFree gives it back with Kfree.  The heap takes another bank
+  when the ones it holds are full, so the limit is memory, and what a
+  home frees is there for any kernel allocation.  The pool's bank table,
+  its unit map and the scan are gone; a home's page count is kept where
+  its unit count was, for the exec that has to take a dropped home back.
+  Both routines keep the heap's direct-page scratch (_libcTmp0 through
+  _kmallocResult) across the call, because callers of Task_AllocStack
+  and Task_FreeStack hold pointers there.
+  
+  2.11BSD takes swap space the same way, from one map shared by every
+  kind of image: malloc(swapmap, ...) in sys/vm_swap.c, sys/vm_text.c
+  and sys/kern_exec.c, first fit in sys/subr_rmap.c.
+  
+  With fourteen tcsh nested in one telnet session (ROM 03, 8 MB) every
+  one starts, a further login gets its shell, and the heap stands at ten
+  banks.
+
+- kernel: the heap gives back a bank it has emptied
+  The kernel heap takes another bank when the ones it holds are full, and
+  kept every one of them for good.  After a burst -- ten nested shells
+  whose stack homes fill three more banks -- that memory stayed with the
+  heap, out of reach of a process's code and data banks and the program
+  cache.
+  
+  When a Kfree leaves an arena with nothing allocated in it, the arena's
+  bank is returned and the table closes over its record
+  (_Kmem_DropArena).  A bank the heap claimed from the Memory Manager
+  itself is disposed by its block-table row; any other goes to Bank_Free,
+  which knows a pool bank from a grant.  The two arenas made at boot are
+  kept.  So is an empty arena while interrupts are masked, because the
+  Memory Manager is not reentrant; it goes at a later free.  The cells
+  the release uses (_shTmp0/1, _kCopyPtr, _kHeapCur) are kept across it,
+  so Kfree clobbers what it did before.
+  
+  An arena's cumulative allocation and free counts go with it, so the
+  totals in `vmstat -m' count the arenas that are there.
+  
+  2.11BSD returns space to the map it came from as soon as it is free:
+  mfree() in sys/subr_rmap.c, whose header says "Returning of resources
+  may also cause the map to collapse by coalescing two existing segments
+  and the returned space into a single segment."
+  
+  Ten tcsh nested and left, twice over (ROM 03, 8 MB): the heap goes from
+  five arenas to eight and back to five each time, and the Memory
+  Manager's free space reads 927K, 542K, 926K, 542K, 926K.
+
+- gate: nesthome takes dbgbank's place
+  nesthome runs eight tcsh, each waiting on the next, from the console
+  shell.  That is more stack than bank 0 holds, so seven of them are
+  parked in home images from the kernel heap, about 150 KB, and the heap
+  has to take banks for them and return them when the shells exit.  The
+  script counts the arena rows of `vmstat -m' before, at the deepest
+  shell and after, and the test wants the eighth shell to have run, the
+  count to have risen, and the count to be back: 4, 7 and 4 here.  With
+  _Kmem_DropArena made a bare return the counts are 4, 7 and 7 and the
+  test fails.
+  
+  dbgbank leaves the gate and stays in the corpus.  It checks that the
+  harness's frame-sampled memory regions resolve the bank they name,
+  which is a property of the debug plugin and not of the system.  Both
+  declare 120 seconds, so the budget stands at 6080 of 6105.
+
+- rc: the warm-up says what it is doing and for how long
+  /etc/rc.local reads tcsh, ls and vi into memory at boot.  The job is
+  started in the background, but the machine does nothing else while tcsh
+  loads, so the console prompt comes later by that long, and the last
+  thing on the screen through the pause was `starting system logger'.
+  
+  A line on the console now names the pause:
+  
+      reading tcsh, ls and vi into memory (6 seconds on a fast IIgs, 15 or more on a stock one)
+  
+  The 6 is hardware: on a ROM 03 with a 15.4 MHz TransWarp GS and a
+  CFFA3000 the console login comes 6 s after cron's pid file, inetd's
+  start included.  The 15 is MAME at 2.8 MHz (ROM 03, 8 MB, SCSI card),
+  where rc.local takes 15 s, against 7 s at 7 MHz and 5 s at 7.9 MHz and
+  about 1 s at each without the warm-up.  The emulator at 7.9 MHz is
+  faster than the hardware at 15.4, so its 2.8 MHz figure is a floor for
+  a stock machine, not a measurement of one.
+  
+  docs/CONFIGURING.md says the same, and that both lines go together.
+
+- kernel: an exec can stop once the image is loaded
+  execload() (SYS_EXECLOAD, 136) marks the calling process, and the next
+  exec that process makes goes through the whole of the ordinary path --
+  the load, the text table, the shared libraries, the stack -- and at the
+  commit resumes at _Exec_LoadDone in place of _Task_FirstRun, which
+  exits with status 0.  Not one instruction of the image runs.  Its text
+  stays in the table with a count of zero, which is where the text of any
+  program that has exited stays, so the program's next start finds it
+  loaded.
+  
+  The mark is SEF_EXECLOAD in the task's flags.  A fork child starts
+  without it, the commit clears it, and an exec that fails leaves it set
+  for the caller to try again or exit.
+  
+  2.11BSD's exec has one per-process flag that changes what happens to
+  the new image: sys/kern_exec.c ends getxfile() with
+  `if ((u.u_procp->p_flag & P_TRACED)==0) { ... } else
+  psignal(u.u_procp, SIGTRAP);', stopping a traced image before its
+  first instruction.  This is that shape with an exit where the stop is.
+  
+  libc has execload(), declared in <unistd.h>.
+
+- preload: programs are loaded into memory by name
+  /sbin/preload [-v] file ... loads each file as exec would and stops
+  before it runs: a vfork child calls execload() and execs the file.
+  With -v it prints a line for each file when it is done, with the
+  file's size and the time the load took:
+  
+      /bin/tcsh: 378085 bytes, loaded in 4.84 seconds
+      /bin/ls: 25376 bytes, loaded in 0.40 seconds
+      /bin/vi: 226224 bytes, loaded in 2.94 seconds
+  
+  Those are MAME at 7 MHz, at boot.  A second preload of vi takes 0.26 s
+  and `tcsh -c true' afterwards 0.9 s.  A file exec refuses is reported
+  with exec's reason (No such file or directory, Permission denied, Exec
+  format error), the rest are still loaded, and the exit status is 1.
+  
+  /etc/rc.local runs `preload -v /bin/tcsh /bin/ls /bin/vi' on the
+  console in place of the line that ran tcsh and ls and read vi through
+  cat, and of the message that guessed how long that would take: the
+  lines preload prints are the progress report, timed on the machine
+  they appear on.  vi's code is now loaded as well as read, which cat
+  could not do.  The directory blocks `ls -l /bin' used to leave in the
+  buffer cache are no longer read at boot.
+  
+  Nothing is pinned: preloaded code is given up, least recently used
+  first, when processes need the memory.  preload(8) says so.
+
+- rc: each step of the boot is named as it starts
+  After `starting system logger' the console said nothing until the
+  first program had been preloaded: update, cron and the whole of the
+  first load went by behind that one line.
+  
+  /etc/rc names the standard daemons, and each name goes up before its
+  daemon is started:
+  
+      standard daemons: update cron.
+  
+  2.11BSD's rc prints that line too, each name after its daemon
+  (`update; echo -n ' update'', usr/etc/rc:126-130); 4.3BSD-Reno turned
+  the pairs round (`echo -n ' update'; update', etc/rc:121-124), which is
+  the order that tells a waiting user what the wait is for.  It is two
+  echo commands and not four, an echo here being a program to load.
+  
+  preload -v prints a file's name when its load starts and finishes the
+  line when it is done, where it printed the whole line afterwards; a
+  file that is not loaded gets `not loaded' there, and exec's reason on
+  the standard error as before.
+  
+  /etc/rc.local announces inetd as both BSDs' rc.local announce theirs:
+  
+      starting local daemons: inetd.
+  
+  The console now reads, from the logger on (MAME, 7 MHz, with a network
+  card):
+  
+      starting system logger
+      standard daemons: update cron.
+      /bin/tcsh: 378085 bytes, loaded in 4.20 seconds
+      /bin/ls: 25376 bytes, loaded in 0.39 seconds
+      /bin/vi: 226224 bytes, loaded in 2.48 seconds
+      starting local daemons: inetd.
+
+- rc: the preload is announced, and the daemons line is BSD's
+  /etc/rc.local prints "preloading programs:" before it runs preload(8), so
+  the wait that follows has a heading as well as the name of the program
+  being loaded.
+  
+  The "standard daemons:" line is written as 4.3BSD-Reno's /etc/rc writes
+  it: the heading, then each name before its daemon is started, then the
+  full stop once the last one is up.
+
+- rc: syslogd is the first of the standard daemons
+  The console names syslogd on the "standard daemons:" line with update and
+  cron, and the separate "starting system logger" line is gone.  2.11BSD's
+  and 4.3BSD-Reno's /etc/rc give the logger a line of its own; here the one
+  line names every daemon rc starts, each as it starts.
+
+- modules: a module is one file and one load
+  The network stack is loaded as `modload bsdnet' and the ProDOS file system
+  as `modload prodos'.  Each was several files in /lib/modules (bsdnetd and
+  bsdnet0-3; prodos and prodosw) that had to be loaded together and in order,
+  and each printed a `loaded' line of its own.  The console now shows one
+  line for each module:
+  
+      module: bsdnet loaded
+      module: prodos loaded
+  
+  A module too big for one bank is still built as several images.  They are
+  build intermediates under build/modparts, and tools/modcat.py writes them
+  end to end, in load order, as the module's one file.  modload(8) loads
+  every image in a file; an image is its header and the text bytes the
+  header counts, so the next header follows the last text byte.  Every image
+  but the last carries FGXM_OFF_PART (header byte 36), which the kernel
+  loads without a line, and the last carries the module's name.
+  
+  mount_prodos(8) loads prodos once, so the write half is in memory for a
+  read-only mount as well: one more bank than before.  A mount without
+  `-o write' is read-only as it was.
+  
+  /etc/rc and /etc/modload.conf name bsdnet.  The netpartial test is
+  removed: a partial set of network images can no longer be asked for.
+
+- kernel: pipes are the kernel's own
+  pipe(2) works with no module loaded.  The rings were part of net.mod, so a
+  machine that did not load it had no shell pipelines; they are now in the
+  kernel image, in the tty bank (src/kernel/tty/pipe.s), entered from the
+  core's four stubs through one slot, KTTY_PIPE, with the operation in Y.
+  The scratch statics and _AllocPipeTable stay in the core bank as before.
+  
+  2.11BSD's pipe is part of the kernel and owes nothing to the network code:
+  usr/sys/sys/sys_pipe.c, where pipe() allocates an inode and two file
+  structures and readp() and writep() move the data.  The rings here are
+  FGX's own and are unchanged; what follows 2.11BSD is where they live.
+  
+  net.mod is now only the socket system calls' entry, 819 bytes of text.
+  Its four pipe ops answer EINVAL like the other retired slots.
+  
+  Booted with neither net nor bsdnet loaded: `echo abc | tr a-c A-C',
+  `ls /bin | wc -l' and a three-stage pipeline run; syslogd reports that
+  socket(2) is not implemented and the boot goes on to the prompt.
+  
+  tools/check_far_rtl_calls.py no longer takes an `RTL ; PILECALL' for a
+  routine's return: it is a far call through a pushed address, which
+  _Net_Uio1 uses to reach uiomove.  The tty bank has 9,618 bytes free.
+
+- modules: the network is the one module bsdnet
+  net.mod, the socket system calls' entry, is the first image of the bsdnet
+  module file, ahead of the stack's five.  `modload bsdnet' loads the
+  network whole and the boot shows one line for it:
+  
+      module: bsdnet loaded
+  
+  /etc/rc and /etc/modload.conf no longer name net.  Nothing but sockets
+  depends on the module: a machine with no network card can take bsdnet off
+  the modload line in /etc/rc.
+
+- tty: a line on any device in the registry is bound
+  tty_devbind asks the registry, device by device, which line each
+  one is, and binds the line: its device, its output routine, its
+  carrier and its default modes.  The loop ran to the tty bank's own
+  copy of CHARDEV_MAX, which was 16; the registry holds 32
+  (include/chardev.s).  A terminal registered at device 16 or above
+  was never asked about, so its line stayed unbound: no device, no
+  output routine, and tty_byidx answering NULL for it.
+  
+  The serial line is such a terminal.  /dev/tty01 registers at
+  device 18, and with serial.mod loaded tty_bound[5] read 0; it reads
+  19 now.  No session was run over a serial cable.
+  
+  The copy is 32, vhangup's scan of the registry uses it in place of
+  a literal, and check_ntty holds it against include/chardev.s as it
+  holds NTTY against include/kernel.s.
+
+- pty: four pairs
+  There are four pseudo terminals, /dev/ptyp0 to ptyp3 with their
+  slaves /dev/ttyp0 to ttyp3, where there were two.  A telnet session
+  holds one, so a third connection was answered "All network ports in
+  use", and so was one that arrived while a session that had just
+  logged out was still closing its pair.  2.11BSD is configured with
+  sixteen (usr/sys/sys/tty_pty.c: `#define NPTY 16', `struct tty
+  pt_tty[NPTY]', and `if (minor(dev) >= NPTY) return (ENXIO)' in
+  ptsopen and ptcopen); four is what the core bank's remaining room
+  pays for, at 39 bytes of its data a pair.
+  
+  Pairs 0 and 1 are registered by the kernel at boot, as before.
+  Pairs 2 and 3 are registered by pty.mod when it loads, at device
+  numbers 25 to 28, and their slaves are tty[7] and tty[8]: the module
+  registers each device, says which line the slave is, and links the
+  pair record, the way serial.mod does for tty01.
+  
+  - NTTY is 9.  The controlling terminal in a task's flags is four
+    bits where it was three, which is fifteen lines; P_SELECT moves to
+    $2000 to make room.
+  - A pair record holds its master's device index.  A master's ioctl
+    reaches its slave's line (ptyioctl, tty_pty.c) by finding its
+    record, and ptcwakeup finds a line's record the same way; both
+    compared against pairs 0 and 1 by name.
+  - KSVC_CDSETTTYIDX records the line's device, which is what /dev/tty
+    resolves a session on that line to.  The lines the kernel
+    registers had it; a line a module registers did not, the serial
+    line among them (#60).  Not run on a serial line.
+  - /etc/ttys lists ttyp2 and ttyp3.
+  - ptyshell takes the pair to drive, and the test ptypairs runs a
+    shell over pairs 2, 3 and 1.
+  
+  In MAME four telnet sessions were open at once, each on its own
+  line, with /dev/tty and a keyboard interrupt working in each, and a
+  fifth connection was refused.  Not run on hardware.  The core bank
+  has 99 bytes free, from 189.
+
+
+### Documentation
+
+- A design for caches that use the memory that is free
+  The loader claims a fixed 66 banks and the file cache is 60 buffers on
+  any machine.  This proposes leaving RAM with the Memory Manager and
+  letting the file cache and the program cache grow into what is free and
+  give it back first, with the boot-time program preload on top.  It is a
+  proposal; nothing in it is built.
+
+- The elastic-memory stages, in the order stage 0 supports
+  The 4 MB machine with a RAM disk cannot fork because an idle system's
+  process images fill its 34-bank pool, not because of how the boot
+  claim is shared, so the smaller claim returns to third place and the
+  file cache, which an 8 MB machine has 2.8 to 3.9 MB free for, is
+  first.
+
+- Elastic memory stage 3 was measured and not built
+  The design note records why: the pool's banks are not idle but hold the
+  programs that have exited, a 4 MB machine is short of memory for
+  processes and not of a way to share it, and asking the Memory Manager
+  before freeing unused programs made no measurable difference with the
+  binaries in the file cache.
+
+- The roadmap's performance section, after the launch and I/O work
+  The two findings of the 2026-10-23 profile have landed, and the
+  section says so.  What is next is listed: tcsh's redraw for every
+  character of typeahead, the length of a one-byte terminal read or
+  write, and the two open issues.
+
+
 ## [2.3.0] - 2026-11-17
 
 ### Changed
