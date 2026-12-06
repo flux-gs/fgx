@@ -418,6 +418,13 @@ field_init_is_null(void)
         else if (k == TOK_RPAREN)  depth--;
         else if (k == TOK_INT_LIT && g_cur.value == 0 && g_cur.value_hi == 0)
             zeros++;
+        else if ((k == TOK_STRUCT_KW || k == TOK_UNION_KW) && depth > 0 &&
+                 g_toks[g_tok_idx].kind == TOK_IDENT) {
+            /* a cast to a pointer to a tagged type, `(struct process *) 0':
+             * the keyword and its tag */
+            lex_peek_save(&last);
+            next_tok();
+        }
         else if (k == TOK_CHAR_KW || k == TOK_INT_KW  || k == TOK_VOID_KW ||
                  k == TOK_LONG_KW || k == TOK_STAR ||
                  /* inside the parentheses only: the parameter list of a
@@ -3889,6 +3896,13 @@ build_block_stmt(void)
     expect(TOK_LBRACE, "'{'");
     int scope_mark = g_n_locals;    /* K&R A.11.1: block scope boundary */
     int tag_mark   = g_n_structs;   /* ...and tags are scoped by the same rule */
+    /* The block's number, for locals_layout.  Past the table's end a block
+     * goes by its enclosing block's number, which only shares less. */
+    int blk_outer = g_blk_cur;
+    if (g_blk_n + 1 < MAX_FN_BLOCKS) {
+        g_blk_parent[++g_blk_n] = g_blk_cur;
+        g_blk_cur = g_blk_n;
+    }
     g_tag_scope_depth++;
     int tmp[1024];
     int cnt = 0;
@@ -3908,6 +3922,7 @@ build_block_stmt(void)
      * shadowed the function's `TREPTR t`, breaking `case 1`'s `t->comset`. */
     for (int i = scope_mark; i < g_n_locals; i++)
         g_locals[i].scope_hidden = 1;
+    g_blk_cur = blk_outer;
     /* A TAG DECLARED IN THIS BLOCK GOES OUT OF SCOPE HERE TOO, by the same
      * sentence of A.11.1 -- "or to the end of the block (for declarations
      * within a function)".  fcc kept one flat table, so a second function
@@ -9418,9 +9433,11 @@ parse_func_decl_with_spec(TypeSpec ret_t)
      * compiled is named "main" and has at least one int param, bind:
      *   - first int param  -> args_argc  (init at prologue from the global)
      *   - second ptr param -> argv       (bound to &args_argv[0] at prologue)
-     * Outside main, both stay NULL so the bindings are no-ops. */
+     *   - third ptr param  -> envp       (the value of environ at prologue)
+     * Outside main, all stay NULL so the bindings are no-ops. */
     g_main_argc_local = NULL;
     g_main_argv_local = NULL;
+    g_main_envp_local = NULL;
     if (name_len == 4 && memcmp(name_ptr, "main", 4) == 0) {
         int param_base = g_n_locals - n_params;
         for (int i = 0; i < n_params; i++) {
@@ -9433,7 +9450,10 @@ parse_func_decl_with_spec(TypeSpec ret_t)
              * param so emit_func_prologue can bind it to &args_argv[0]. */
             if (g_main_argv_local == NULL && ISPTR(p->type)) {
                 g_main_argv_local = p;
+                continue;
             }
+            if (g_main_envp_local == NULL && ISPTR(p->type))
+                g_main_envp_local = p;
         }
     }
 
@@ -9616,6 +9636,18 @@ parse_func_decl_with_spec(TypeSpec ret_t)
         emit_slot_sta16(g_main_argv_local, 2);
         ir_emitf("                LDA     #args_argv\n");
         emit_slot_sta16(g_main_argv_local, 0);
+    }
+
+    /* main(argc, argv, envp): the third parameter is the environment vector.
+     * 2.11BSD's crt0 (lib/libc/pdp/csu/crt0.s) puts the addresses of argv[0]
+     * and envv[0] under argc "to set the stack up as main expects to see
+     * it", and stores the second in environ; here crt0 has filled environ
+     * and the parameter is given its value. */
+    if (g_main_envp_local != NULL) {
+        ir_emitf("                LDA     environ+2\n");
+        emit_slot_sta16(g_main_envp_local, 2);
+        ir_emitf("                LDA     environ\n");
+        emit_slot_sta16(g_main_envp_local, 0);
     }
 
     /* fcc2 P1.3-inc2: mark the entry-seed point — after the prologue + any

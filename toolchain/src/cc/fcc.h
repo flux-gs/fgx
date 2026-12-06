@@ -275,6 +275,8 @@ typedef struct {
      * resumes).  The entry is KEPT (AST nodes hold Local* pointers and
      * g_total_slots is monotonic) -- only its lookup visibility is cleared. */
     int        scope_hidden;
+    int        blk;            /* the block that declares it: 0 the function's
+                                * own, else build_block_stmt's number */
     /* fcc2 P1.3-inc2: set when the var is accessed inside a loop (g_loop_depth>0).
      * Gates PARAM promotion — a param's entry-seed cost is only justified when
      * the param is loop-hot (locals have no seed, so they aren't gated). */
@@ -692,6 +694,10 @@ extern int   g_n_locals;
 extern int   g_n_params;
 extern int   g_n_local_decls;
 extern int   g_total_slots;
+#define MAX_FN_BLOCKS 2048
+extern int   g_blk_cur;              /* the block being parsed (Local.blk) */
+extern int   g_blk_n;                /* blocks numbered in this function */
+extern int   g_blk_parent[MAX_FN_BLOCKS];
 #define MAX_SOFT_SCC 1024      /* tcsh's largest recursion component is 117 */
 extern char *g_soft_scc[MAX_SOFT_SCC];
 extern int   g_n_soft_scc;
@@ -707,6 +713,7 @@ extern StaticAlias g_static_aliases[MAX_STATIC_ALIASES];
 extern int         g_n_static_aliases;
 extern Local *g_main_argc_local;
 extern Local *g_main_argv_local;
+extern Local *g_main_envp_local;
 extern UserLabel g_user_labels[MAX_USER_LABELS];
 extern int       g_n_user_labels;
 extern LocalType g_expr_type;

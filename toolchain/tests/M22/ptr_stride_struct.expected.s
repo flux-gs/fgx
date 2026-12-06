@@ -4632,9 +4632,9 @@ _ptr_stride_struct_L77
                 MX      %00
                 LDA     _fcc_fpr0
                 STA     _fcc_tmp_b
-                STA     77,S   ; fccstk d=0 b=77
+                STA     61,S   ; fccstk d=0 b=61
                 LDA     _fcc_ptr+2
-                STA     79,S   ; fccstk d=0 b=79
+                STA     63,S   ; fccstk d=0 b=63
                 LDA     _fcc_tmp_b
                 SEP     #$20
                 MX      %10
@@ -4644,7 +4644,7 @@ _ptr_stride_struct_L77
                 MX      %00
                 LDA     _fcc_fb
                 CLC
-                ADC     #68
+                ADC     #52
                 STA     _fcc_fpr0
                 LDY     #8
                 LDA     [_fcc_fpr0],Y
@@ -4699,7 +4699,7 @@ _ptr_stride_struct_L78
                 MX      %00
                 LDA     _fcc_fb
                 CLC
-                ADC     #68
+                ADC     #52
                 STA     _fcc_fpr0
                 LDY     #8
                 LDA     [_fcc_fpr0],Y
@@ -4782,6 +4782,6 @@ main_bandx
                 STA     _fcc_fb
                 TYA
                 RTL
-main_FRAMESIZE   EQU     116
+main_FRAMESIZE   EQU     100
 main_STKGUARD    EQU     0
                 FGX2_RELOC_COUNT 6

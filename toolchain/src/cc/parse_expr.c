@@ -2900,6 +2900,10 @@ build_unary(void)
                     g_ast[n].type = deref_result_expr_type(DECREF(lc->type));
                     g_ast[n].is_unsigned = lc->is_unsigned;
                     g_ast[n].struct_id = lc->struct_id;
+                    /* `(*fp++)(args)', fp a T (**)(): the function pointer
+                     * read keeps its signature, as `*fp' does above. */
+                    if (fnptr_based(g_ast[n].type))
+                        g_ast[n].fn_sig = lc->fn_sig_id;
                     return n;
                 }
                 if (lc->type == LT_FN_PTR) {

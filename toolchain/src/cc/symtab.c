@@ -58,6 +58,8 @@ user_labels_reset(void)
     g_n_user_labels = 0;
 }
 
+static int g_inner_slots;   /* slots of inner blocks' large objects so far */
+
 void
 locals_reset(const char *fname, int fname_len)
 {
@@ -65,6 +67,9 @@ locals_reset(const char *fname, int fname_len)
     g_n_params        = 0;
     g_n_local_decls   = 0;
     g_total_slots     = 0;
+    g_blk_cur         = 0;
+    g_blk_n           = 0;
+    g_inner_slots     = 0;
     g_s_delta         = 0;
     g_n_static_aliases = 0;   /* C-3 */
     if (fname_len >= MAX_IDENT) fname_len = MAX_IDENT - 1;
@@ -109,7 +114,11 @@ locals_declare(const char *name, int name_len, LocalKind kind,
      * larger than the old 4KB bank-0 hardware stack — capped at MAX_SOFT_SLOTS,
      * leaving region headroom for the call chain. */
     if (kind == LK_LOCAL) {
-        if (g_total_slots + eff_slots > MAX_SOFT_SLOTS) {
+        /* An inner block's large object is held to the cap by locals_layout,
+         * which knows what it shares storage with. */
+        if (g_blk_cur != 0 && eff_slots > 4)
+            g_inner_slots += eff_slots;
+        else if (g_total_slots - g_inner_slots + eff_slots > MAX_SOFT_SLOTS) {
             char m[64];
             snprintf(m, sizeof m, "too many local slots (max %d)", MAX_SOFT_SLOTS);
             die(line, col, m);
@@ -128,6 +137,7 @@ locals_declare(const char *name, int name_len, LocalKind kind,
     g_locals[g_n_locals].raw_accessed  = 0;
     g_locals[g_n_locals].loop_accessed = 0;
     g_locals[g_n_locals].scope_hidden  = 0;           /* K&R A.11.1 block scope */
+    g_locals[g_n_locals].blk           = (kind == LK_LOCAL) ? g_blk_cur : 0;
     g_locals[g_n_locals].homed_from    = -1;
     g_locals[g_n_locals].is_register   = (kind == LK_LOCAL) ? g_decl_is_register : 0;
     /* Use-before-set: entries are REUSED across functions and this routine
@@ -230,7 +240,8 @@ params_home(int first)
 {
     int i, n, need = 0, bytes = 0;
 
-    if (g_fn_is_soft || g_main_argc_local || g_main_argv_local)
+    if (g_fn_is_soft || g_main_argc_local || g_main_argv_local ||
+        g_main_envp_local)
         return 0;
     for (i = 0; i < first; i++)
         if (g_locals[i].kind == LK_PARAM)
@@ -265,6 +276,14 @@ locals_layout(int first)
         slot = 0;                               /* the frame's first slot */
         g_total_slots += homed;
     }
+    /* The large objects of INNER blocks are laid out last and share storage:
+     * K&R A.4.1, automatic objects "are local to a block (Par.9.3), and are
+     * discarded on exit from the block", so two blocks neither of which encloses the
+     * other never hold their objects at once.  A block's run starts where
+     * its enclosing block's ends, and the frame is as long as the deepest
+     * chain.  Everything else -- the function's own block, and every object
+     * of four slots or fewer -- keeps one slot run each, small ones first. */
+    int inner = 0;
     for (int pass = 0; pass < 2; pass++) {
         for (int i = homed ? 0 : first; i < g_n_locals; i++) {
             Local *lc = &g_locals[i];
@@ -274,8 +293,41 @@ locals_layout(int first)
                 slot = lc->slot_first;
             if ((lc->slot_count > 4) != pass)
                 continue;
+            if (pass && lc->blk != 0) {
+                inner += lc->slot_count;
+                continue;
+            }
             lc->slot_first = slot;
             slot += lc->slot_count;
+        }
+    }
+    if (inner) {
+        static int own[MAX_FN_BLOCKS], start[MAX_FN_BLOCKS], used[MAX_FN_BLOCKS];
+        int end = slot;
+        for (int b = 0; b <= g_blk_n; b++)
+            own[b] = used[b] = 0;
+        for (int i = first; i < g_n_locals; i++)
+            if (g_locals[i].kind == LK_LOCAL && g_locals[i].blk != 0 &&
+                g_locals[i].slot_count > 4)
+                own[g_locals[i].blk] += g_locals[i].slot_count;
+        start[0] = slot;                        /* a parent's number is lower */
+        for (int b = 1; b <= g_blk_n; b++) {
+            start[b] = start[g_blk_parent[b]] + own[g_blk_parent[b]];
+            if (start[b] + own[b] > end)
+                end = start[b] + own[b];
+        }
+        for (int i = first; i < g_n_locals; i++) {
+            Local *lc = &g_locals[i];
+            if (lc->kind != LK_LOCAL || lc->blk == 0 || lc->slot_count <= 4)
+                continue;
+            lc->slot_first = start[lc->blk] + used[lc->blk];
+            used[lc->blk] += lc->slot_count;
+        }
+        g_total_slots -= inner - (end - slot);
+        if (g_total_slots > MAX_SOFT_SLOTS) {
+            char m[64];
+            snprintf(m, sizeof m, "too many local slots (max %d)", MAX_SOFT_SLOTS);
+            die(g_cur.line, g_cur.col, m);
         }
     }
 }
