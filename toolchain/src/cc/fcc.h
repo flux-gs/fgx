@@ -406,6 +406,9 @@ typedef struct {
     int   is_union;          /* 1 if declared `union` (members overlap at 0) */
     int   scope_hidden;      /* 1 once its block closed -- see structs_lookup */
     int   scope_depth;       /* 0 = file scope; >0 = declared inside a block */
+    int   is_row;            /* 1: the pointee of a pointer to an array, made
+                              * by parse_declarator for `T (*p)[N]'; its one
+                              * member, __row, is the `T [N]' */
 } Struct;
 /* No typedef cap: g_typedefs is FCC_GROW'd.  A MAX_TYPEDEFS constant used to
  * sit here, unused by any code -- it read as a limit that did not exist and
@@ -571,6 +574,10 @@ typedef struct {
     int         is_unsigned; /* threaded from the base spec                   */
     int         sizeless;    /* outer `[]` with no size: caller sizes from the
                               * initializer (locals prescan; globals defer)    */
+    int         row_sid;     /* >= 0: the declarator is a pointer to an array,
+                              * `(*name)[N]'; `type' is then a pointer to
+                              * the row structure with this id, which the
+                              * caller declares the object with */
     int         is_func_proto;/* a `(` follows the NAME (G27 function declaration):
                               * params NOT consumed -- the caller owns that path */
 } Declarator;
@@ -668,6 +675,7 @@ extern int    g_globals_cap;
 extern int    g_n_globals;
 extern Struct g_structs[MAX_STRUCTS];
 extern int    g_n_structs;
+extern int    g_n_row_structs;   /* how many of them have is_row set */
 extern int    g_tag_scope_depth;
 extern Typedef *g_typedefs;      /* dynamic (FCC_GROW); no fixed ceiling */
 extern int      g_typedefs_cap;

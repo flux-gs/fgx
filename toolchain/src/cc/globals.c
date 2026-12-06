@@ -180,6 +180,7 @@ int    g_n_globals = 0;
 Struct g_structs[MAX_STRUCTS];
 
 int    g_n_structs = 0;
+int    g_n_row_structs = 0;
 /* K&R A.11.1: a tag declared inside a function is scoped to its block.  Depth
  * 0 is file scope; a function body and every nested block push one. */
 int    g_tag_scope_depth = 0;

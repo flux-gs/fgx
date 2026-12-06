@@ -123,6 +123,9 @@ parse_struct_def(const char *tag_ptr, int tag_len, int is_union)
             Declarator md = parse_declarator(t, /*allow_abstract=*/0);
             if (md.is_func_proto)
                 die(g_cur.line, g_cur.col, "function-typed struct field not supported");
+            if (md.row_sid >= 0)
+                die(md.name_line, md.name_col,
+                    "a pointer to an array as a structure member is not supported");
             if (md.sizeless)
                 die(g_cur.line, g_cur.col, "struct array field needs an explicit size");
             if (s->n_fields >= MAX_FIELDS_PER_STRUCT)
@@ -673,6 +676,77 @@ parse_type_spec_base(void)
  * `( declarator )` group around one, trailing `[]`s, and a function `(` left
  * for the caller.  Pointer to function has its own parser
  * (parse_fn_ptr_declarator, and build_primary_ast for a cast). */
+/* A POINTER TO AN ARRAY IS A POINTER TO A STRUCTURE HOLDING THE ARRAY.
+ *
+ * `T (*p)[N]' -- K&R A.8.6.1 and A.8.6.2 applied in that order, the
+ * parentheses having "change[d] the binding of complex declarators" (A.8.6) --
+ * points at objects N elements long, so `p + 1' is N elements on, `sizeof *p'
+ * is N elements, and `p[i]' is the i-th such array, which A.7.1 then makes a
+ * pointer to its first element for the second subscript of `p[i][j]'.
+ *
+ * A tword has no pointer-to-array, and needs none: a structure whose only
+ * member is `T __row[N]' has that size and that stride, and every operation
+ * on a pointer to a structure is already built.  So the declarator is given
+ * that type, and `p[i]' is read as `p[i].__row' (lex_row_subscript), whose
+ * array member decays as the row should.  Rows of an odd number of bytes are
+ * refused: a structure's size is rounded to an even one and the stride would
+ * be a byte long.
+ *
+ * One structure serves every declarator of the same row, so a cast to
+ * `T (*)[N]' and the object it is assigned to have one type. */
+static int
+row_struct_intern(tword row_type, int elem_sid, int n, int is_unsigned,
+                  int line, int col)
+{
+    int     i, size;
+    tword   elem = DECREF(row_type);
+    Struct *s;
+    Field  *f;
+
+    for (i = 0; i < g_n_structs; i++) {
+        s = &g_structs[i];
+        if (s->is_row && s->fields[0].type == row_type &&
+            s->fields[0].struct_id == elem_sid &&
+            s->fields[0].n_elems == n &&
+            s->fields[0].is_unsigned == is_unsigned)
+            return i;
+    }
+    if (BTYPE(elem) == BT_STRUCT && !ISPTR(elem))
+        size = elem_size_for(row_type, elem_sid) * n;
+    else
+        size = type_size_bytes(row_type, n);
+    if (size & 1)
+        die(line, col,
+            "a pointer to an array of an odd number of bytes is not supported");
+    if (g_n_structs >= MAX_STRUCTS)
+        die(line, col, "too many structs (max " FCC_STR(MAX_STRUCTS) ")");
+    s = &g_structs[g_n_structs];
+    s->name         = lex_intern_ident("<row>", 5);
+    s->n_fields     = 1;
+    s->total_size   = size;
+    s->is_forward   = 0;
+    s->is_union     = 0;
+    s->scope_hidden = 0;
+    s->scope_depth  = 0;
+    s->is_row       = 1;
+    f = &s->fields[0];
+    f->name         = lex_intern_ident("__row", 5);
+    f->type         = row_type;
+    f->struct_id    = elem_sid;
+    f->fn_sig_id    = -1;
+    f->n_elems      = n;
+    f->n_dims       = 1;
+    f->row_stride   = 0;
+    f->byte_offset  = 0;
+    f->byte_size    = size;
+    f->is_bit_field = 0;
+    f->bit_offset   = 0;
+    f->bit_width    = 0;
+    f->is_unsigned  = is_unsigned;
+    g_n_row_structs++;
+    return g_n_structs++;
+}
+
 Declarator
 parse_declarator(TypeSpec base, int allow_abstract)
 {
@@ -691,6 +765,8 @@ parse_declarator(TypeSpec base, int allow_abstract)
     d.is_unsigned = base.is_unsigned;
     d.sizeless    = 0;
     d.is_func_proto = 0;
+    d.row_sid     = -1;
+    int ptr_to_arr = 0;          /* `(*name)[N]': see row_struct_intern */
 
     /* leading pointer `*`s (nfdeclarator: MUL nfdeclarator) */
     int stars = 0;
@@ -749,11 +825,18 @@ parse_declarator(TypeSpec base, int allow_abstract)
                 d.type = INCREF(d.type, DERIV_PTR);
             return d;
         }
-        if (inner && (g_cur.kind == TOK_LBRACKET || g_cur.kind == TOK_LPAREN))
-            die(g_cur.line, g_cur.col,
-                "parse_declarator: pointer to array/function declared as "
-                "`(*name)[...]'/`(*name)(...)' is not supported here");
-        stars += inner;
+        if (inner == 1 && g_cur.kind == TOK_LBRACKET) {
+            /* `(*name)[N]': the one `*' binds to the name and the `[N]' to
+             * what the name points at.  The suffix below reads the array;
+             * the pointer is put on last. */
+            ptr_to_arr = 1;
+        } else {
+            if (inner && (g_cur.kind == TOK_LBRACKET || g_cur.kind == TOK_LPAREN))
+                die(g_cur.line, g_cur.col,
+                    "parse_declarator: pointer to array/function declared as "
+                    "`(*name)[...]'/`(*name)(...)' is not supported here");
+            stars += inner;
+        }
     } else if (!allow_abstract) {
         die(g_cur.line, g_cur.col, "expected declarator name");
     }
@@ -823,6 +906,28 @@ parse_declarator(TypeSpec base, int allow_abstract)
         d.dims[0]  = base.ary_n;
         d.sizeless = (base.ary_n == 0);
         d.type     = base.base;             /* already the array tword */
+        return d;
+    }
+
+    if (ptr_to_arr) {
+        TypeSpec rs = base;
+        if (d.n_dims != 1 || d.sizeless)
+            die(d.name_line, d.name_col,
+                "a pointer to an array needs one dimension, with its size");
+        d.row_sid = row_struct_intern(type_for_decl(base, stars, 1),
+                                      d.struct_id, d.dims[0], base.is_unsigned,
+                                      d.name_line, d.name_col);
+        rs.base        = LT_STRUCT;
+        rs.struct_id   = d.row_sid;
+        rs.is_unsigned = 0;
+        rs.ary_n       = 0;
+        d.type        = type_for_decl(rs, 1, 0);
+        d.struct_id   = d.row_sid;
+        d.fn_sig_id   = -1;
+        d.n_dims      = 0;
+        d.dims[0]     = 0;
+        d.row_stride  = 0;
+        d.is_unsigned = 0;
         return d;
     }
 
@@ -3023,7 +3128,9 @@ build_decl(TypeSpec t)
         expect(TOK_SEMI, "';' after fn-ptr local decl");
         goto make_decl_node;
     }
-    for (;;) {
+    TypeSpec row_t0 = t;            /* t as written: a pointer to an array */
+    for (;;) {                      /*   borrows it for its own declarator */
+        t = row_t0;
         /* declarator-refactor Increment 3: the local's `*name[dims...]`
          * declarator (pointer chain + name + multidim array) flows through the
          * ONE parse_declarator.  It returns the merged tword (== the old
@@ -3052,6 +3159,10 @@ build_decl(TypeSpec t)
             }
         }
         Declarator d = parse_declarator(t, /*allow_abstract=*/0);
+        if (d.row_sid >= 0) {       /* `T (*p)[N]': a pointer to its row */
+            t.struct_id   = d.row_sid;
+            t.is_unsigned = 0;
+        }
         int line = d.name_line, col = d.name_col;
         const char *name_ptr = d.name;
         int         name_len = d.name_len;
@@ -8632,6 +8743,9 @@ parse_func_decl_with_spec(TypeSpec ret_t)
      * reject stays -- it is a CODEGEN limit (no struct-return ABI), not a
      * grammar one. */
     Declarator rd = parse_declarator(ret_t, /*allow_abstract=*/0);
+    if (rd.row_sid >= 0)
+        die(rd.name_line, rd.name_col,
+            "a pointer to an array is not supported in this declaration");
     if (!rd.is_func_proto)
         die(rd.name_line, rd.name_col, "expected '(' after function name");
     LocalType ret_type = rd.type;
@@ -9915,7 +10029,9 @@ parse_global_decl(TypeSpec t)
         expect(TOK_SEMI, "';' after fn-ptr global decl");
         return;
     }
+    TypeSpec row_t0 = t;            /* as the local declarator loop does */
     for (;;) {
+        t = row_t0;
         /* declarator-refactor Increment 3c: the global's `*name[dims...]`
          * declarator flows through the ONE parse_declarator (same parser as the
          * local path).  d.type == the old type_for_decl(t, stars, is_array).
@@ -9949,6 +10065,10 @@ parse_global_decl(TypeSpec t)
             }
         }
         Declarator d = parse_declarator(t, /*allow_abstract=*/0);
+        if (d.row_sid >= 0) {       /* `T (*p)[N]': a pointer to its row */
+            t.struct_id   = d.row_sid;
+            t.is_unsigned = 0;
+        }
         const char *name_ptr = d.name;
         int         name_len = d.name_len;
         int         line     = d.name_line, col = d.name_col;

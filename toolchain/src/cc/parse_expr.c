@@ -4204,6 +4204,12 @@ build_primary_ast(void)
                 }
                 lex_peek_restore(&ppk);
             }
+            /* `T (*)[N]', a pointer to an array, is parse_declarator's too. */
+            if (g_cur.kind == TOK_LPAREN &&
+                g_toks[g_tok_idx].kind == TOK_STAR &&
+                g_toks[g_tok_idx + 1].kind == TOK_RPAREN &&
+                g_toks[g_tok_idx + 2].kind == TOK_LBRACKET)
+                fnptr_pp = 1;
             if (g_cur.kind == TOK_LPAREN && !fnptr_pp) {
                 /* Inline abstract fn-ptr declarator cast, `T (*)(params)`.
                  *
@@ -4217,9 +4223,7 @@ build_primary_ast(void)
                  * Widening is safe because this path FAILS CLOSED: after a type
                  * name in a cast the only legal thing a `(` can begin is an
                  * abstract declarator, and the sequence below dies unless it
-                 * sees `*`, `)`, `(` in that order -- so e.g. a
-                 * pointer-to-array `(T (*)[10])` still dies here rather than
-                 * being mis-typed, exactly as it did before.
+                 * sees `*`, `)`, `(` in that order.
                  *
                  * This is a BRIDGE, not the answer.  K&R A.8.6 says grouping
                  * parens are type-transparent and only rebind, so the honest
@@ -4274,6 +4278,8 @@ build_primary_ast(void)
             cspec.ary_n      = 0;
             cspec.is_register = 0;
             Declarator cd = parse_declarator(cspec, /*allow_abstract=*/1);
+            if (cd.row_sid >= 0)            /* `(T (*)[N])': its row structure */
+                cast_sid = cd.row_sid;
             expect(TOK_RPAREN, "')'");
             LocalType target = cd.type;
             int is_ptr = tw_ptr_depth(target);

@@ -2775,12 +2775,88 @@ lex_tokenize_all(void)
     g_tok_idx = 0;
 }
 
+/* Put n tokens into the stream before index `at'. */
+static void
+lex_insert_toks(int at, const Tok *t, int n)
+{
+    while (g_n_toks + n > g_toks_cap) {
+        g_toks_cap = g_toks_cap ? g_toks_cap * 2 : 4096;
+        g_toks = (Tok *)realloc(g_toks, (size_t)g_toks_cap * sizeof(Tok));
+        if (!g_toks) die(g_line, g_col, "out of memory (token vector)");
+    }
+    memmove(&g_toks[at + n], &g_toks[at],
+            (size_t)(g_n_toks - at) * sizeof(Tok));
+    memcpy(&g_toks[at], t, (size_t)n * sizeof(Tok));
+    g_n_toks += n;
+}
+
+/* THE FIRST SUBSCRIPT OF A POINTER TO AN ARRAY SELECTS A ROW.  The pointer
+ * is declared as a pointer to a structure whose one member, __row, is the
+ * array (row_struct_intern, parse_stmt.c), so `p[i]' has to be read as
+ * `p[i].__row': the member is an array, and K&R A.7.1 makes it a pointer to
+ * its first element for a second subscript or wherever else the row is
+ * used.  g_cur is the NAME and the next token its `['; the two tokens go in
+ * after the matching `]', once, however often the parser comes back to the
+ * name. */
+static void
+lex_row_subscript(void)
+{
+    Local  *lc;
+    Global *gv;
+    int     sid, i, d;
+    Tok     ins[2];
+
+    if (g_tok_idx >= 2) {
+        /* A member after `.' or `->', and a declarator after its type, are
+         * other names than the pointer. */
+        const Tok *pv = &g_toks[g_tok_idx - 2];
+        if (pv->kind == TOK_DOT || pv->kind == TOK_ARROW ||
+            pv->kind == TOK_INT_KW || pv->kind == TOK_CHAR_KW ||
+            pv->kind == TOK_LONG_KW || pv->kind == TOK_VOID_KW ||
+            pv->kind == TOK_FLOAT_KW ||
+            (pv->kind == TOK_IDENT &&
+             (typedefs_lookup(pv->id_ptr, pv->id_len) >= 0 ||
+              is_type_modifier_ident(pv->id_ptr, pv->id_len))))
+            return;
+    }
+    lc = locals_lookup(g_cur.id_ptr, g_cur.id_len);
+    gv = lc ? NULL : globals_lookup(g_cur.id_ptr, g_cur.id_len);
+    if (lc == NULL && gv == NULL)
+        return;
+    if ((lc ? lc->type : gv->type) != LT_STRUCT_PTR)
+        return;
+    sid = lc ? lc->struct_id : gv->struct_id;
+    if (sid < 0 || !g_structs[sid].is_row)
+        return;
+    d = 0;
+    for (i = g_tok_idx; g_toks[i].kind != TOK_EOF; i++) {
+        if (g_toks[i].kind == TOK_LBRACKET) d++;
+        else if (g_toks[i].kind == TOK_RBRACKET && --d == 0) break;
+    }
+    if (g_toks[i].kind != TOK_RBRACKET)
+        return;
+    if (g_toks[i + 1].kind == TOK_DOT && g_toks[i + 2].kind == TOK_IDENT &&
+        g_toks[i + 2].id_len == 5 &&
+        memcmp(g_toks[i + 2].id_ptr, "__row", 5) == 0)
+        return;
+    ins[0] = g_toks[i];
+    ins[0].kind = TOK_DOT;
+    ins[1] = g_toks[i];
+    ins[1].kind   = TOK_IDENT;
+    ins[1].id_ptr = lex_intern_ident("__row", 5);
+    ins[1].id_len = 5;
+    lex_insert_toks(i + 1, ins, 2);
+}
+
 void
 next_tok(void)
 {
     while (g_toks[g_tok_idx].kind == TOK_SKIP) g_tok_idx++;
     g_cur = g_toks[g_tok_idx];
     if (g_cur.kind != TOK_EOF) g_tok_idx++;   /* EOF is sticky */
+    if (g_n_row_structs && g_cur.kind == TOK_IDENT &&
+        g_toks[g_tok_idx].kind == TOK_LBRACKET)
+        lex_row_subscript();
 }
 
 /* Returns the token AFTER g_cur without consuming it; idempotent. */
