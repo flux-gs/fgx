@@ -14,6 +14,8 @@
  * 4. Forks.  The child, without an exec, overwrites a block in the data bank
  *    and one in an arena, allocates more, and exits; the parent's two blocks
  *    must be as it left them.
+ * 5. The same one level down: the fork child forks in turn, and it is the
+ *    first child's blocks that must survive its own child.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -91,6 +93,33 @@ main()
 	    hi[0], ((unsigned long)hi >> 16) != home,
 	    (pid > 0 && ((st >> 8) & 255) == 7 && lo[0] == 'L' && hi[0] == 'H' &&
 	     ((unsigned long)hi >> 16) != home) ? "ok" : "FAIL");
+	/* 5. The same one level down: a fork child forks, and its child writes
+	 * the two blocks and exits; the first child's copies must be as it
+	 * had them. */
+	pid = fork();
+	if (pid == 0) {
+		int p2, st2;
+
+		lo[0] = 'c';
+		hi[0] = 'd';
+		p2 = fork();
+		if (p2 == 0) {
+			lo[0] = 'x';
+			hi[0] = 'y';
+			for (i = 0; i < 20; i++)
+				free(malloc(1024L));
+			_exit(0);
+		}
+		st2 = 0;
+		while (wait(&st2) != p2)
+			;
+		_exit(lo[0] == 'c' && hi[0] == 'd' ? 9 : 5);
+	}
+	st = 0;
+	while (wait(&st) != pid)
+		;
+	printf("MA5 child=%d lo=%c hi=%c %s\n", (st >> 8) & 255, lo[0], hi[0],
+	    (((st >> 8) & 255) == 9 && lo[0] == 'L' && hi[0] == 'H') ? "ok" : "FAIL");
 	printf("MADONE\n");
 	return 0;
 }

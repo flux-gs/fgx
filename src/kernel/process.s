@@ -1517,12 +1517,21 @@ _Fork_Snapshot  ENT
                 ; rows stamped with our pid; the cursor rides a static because
                 ; Bank_Alloc and the bank copy clobber the allocator scratch it
                 ; returns in.
+                ;
+                ; ...AND THE BLOCKS IT WAS FORKED WITH.  A fork child that has
+                ; not exec'd runs on its parent's blocks, which stay stamped
+                ; with the parent's pid; when it forks in turn they are part of
+                ; its image as much as its data bank is, so the walk goes up
+                ; the chain of such parents.  Without them the child's home has
+                ; no pair for those banks, and what its own child writes there
+                ; is what it finds when it runs again.
+                LDA     _curTask                    ; fork runs in the parent
+@fs_ownL        STA     _fs_own
                 STZ     _fs_bigRow
 @fs_bigL        LDX     _fs_bigRow
-                LDA     _curTask                    ; fork runs in the parent
-                AND     #$00FF
+                LDA     _fs_own
                 JSR     _BlkRow_FindOwned
-                BCC     @fs_stack                   ; no more owned blocks
+                BCC     @fs_up                      ; no more of this owner's
                 STA     _fs_orig                    ; base bank
                 STX     _fs_bigCnt                  ; bank count
                 STY     _fs_bigRow                  ; resume point for the walk
@@ -1534,6 +1543,15 @@ _Fork_Snapshot  ENT
 @fs_bankNext    DEC     _fs_bigCnt
                 INC     _fs_orig                    ; next bank of this block
                 BRA     @fs_bankL
+@fs_up          LDA     _fs_own
+                JSR     Task_Lookup                 ; X = that owner's TCB
+                BCC     @fs_stack
+                JSR     _tsl_seoff
+                LDA     [_schedTblPtr],Y
+                AND     #SEF_SNAPCHILD
+                BEQ     @fs_stack                   ; on an image of its own
+                LDA:    TCB_ParentID,X
+                BRA     @fs_ownL
 @fs_stack
                 ; The child is about to run in place on the parent's region, so
                 ; the parent's high-water mark is the sampled one from here on:
@@ -4969,6 +4987,7 @@ _fs_bigRow      DS      2                       ; block-table walk cursor (#11):
                                                 ;   the bank copy clobber the
                                                 ;   allocator scratch it rides in
 _fs_bigCnt      DS      2                       ; banks left in the current block
+_fs_own         DS      2                       ; whose blocks the walk is on
 _fs_end         DS      2                       ; the pair's last offset ($FFFF
                                                 ;   but for the data bank's)
 _fs_start       DS      2                       ; the pair's live floor: 0 for a
