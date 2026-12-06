@@ -1,6 +1,6 @@
 {
  "name": "zshprobe",
- "description": "zsh(1), 2.3.1: fourteen one-line scripts, each its own shell -- arithmetic, parameter forms, a loop, a function, a glob, pipelines and redirection, an array, [[ ]], both command substitutions, a background job and wait, =( ), case and ||, and an array of 300 words, which with the shell's own tables takes its heap past the data bank.",
+ "description": "zsh(1), 2.3.1: sixteen one-line scripts, each its own shell -- arithmetic, parameter forms, a loop, a function, a glob, pipelines and redirection, an array, [[ ]], both command substitutions, a background job and wait, =( ), case and ||, and an array of 300 words, which with the shell's own tables takes its heap past the data bank, and pipelines inside command substitutions, one substitution inside another.",
  "command": "sh /testbin/zshprobe",
  "boot_s": 45,
  "timeout_s": 300,
@@ -27,6 +27,8 @@
    "P12 case",
    "P13 1",
    "P14 300 word299",
+   "P15 2 x",
+   "P16 in deep",
    "PDONE"
   ],
   "screen_lacks": [

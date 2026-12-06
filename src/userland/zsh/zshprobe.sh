@@ -12,4 +12,6 @@ zsh -f -c 'sleep 1 & wait; echo P10 $?'
 zsh -f -c 'cat =(echo P11 tmpfile)'
 zsh -f -c 'case zsh in z*) echo P12 case;; esac; false || echo P13 $?'
 zsh -f -c 'i=0; while (( i < 300 )); do a[i+1]=word$i; (( i = i + 1 )); done; echo P14 $#a $a[300]'
+zsh -f -c 'echo P15 `echo a b | wc -w` $(echo x | cat | cat)'
+zsh -f -c 'x=`echo in; echo \`echo deep | cat\``; echo P16 $x'
 echo PDONE

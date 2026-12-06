@@ -2767,10 +2767,6 @@ BBUUGGSS
        <<((_l_i_s_t)) and >>((_l_i_s_t)) are not available: they are made with named pipes,
        and the kernel has none.  ==((_l_i_s_t)), which uses a temporary file, is.
 
-       An interrupt typed at the prompt takes effect at the next key.  A read
-       from the terminal is resumed after a signal, and the line editor learns
-       of the interrupt when the read returns.
-
        The terminal is driven through sgtty, and children are placed in
        process groups with the BSD calls.
 
