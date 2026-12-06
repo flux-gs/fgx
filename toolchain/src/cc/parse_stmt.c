@@ -75,14 +75,23 @@ parse_struct_def(const char *tag_ptr, int tag_len, int is_union)
                 ff->struct_id   = -1;
                 ff->fn_sig_id   = ff_sig_id;
                 ff->n_elems     = 1;
-                cur = (cur + 1) & ~1;  /* even-align: a packed char before
-                                          this field leaves cur odd (B-8) */
-                ff->byte_offset = cur;
+                /* A union's member is at offset 0 whatever its type: K&R
+                 * A.8.3, "A union may be thought of as a structure all of
+                 * whose members begin at offset 0 and whose size is
+                 * sufficient to contain any of its members." */
+                if (is_union) {
+                    ff->byte_offset = 0;
+                    if (union_max < 4) union_max = 4;
+                } else {
+                    cur = (cur + 1) & ~1;  /* even-align: a packed char before
+                                              this field leaves cur odd (B-8) */
+                    ff->byte_offset = cur;
+                    cur += 4;
+                }
                 ff->byte_size   = 4;
                 ff->is_bit_field = 0;
                 ff->bit_offset  = 0;
                 ff->bit_width   = 0;
-                cur += 4;
                 bf_container = -1;     /* end any bit-field run */
                 continue;
             }
@@ -100,13 +109,18 @@ parse_struct_def(const char *tag_ptr, int tag_len, int is_union)
             ff->struct_id   = -1;
             ff->fn_sig_id   = t.struct_id;   /* overloaded */
             ff->n_elems     = 1;
-            cur = (cur + 1) & ~1;  /* even-align after a packed char (B-8) */
-            ff->byte_offset = cur;
+            if (is_union) {            /* offset 0, as above */
+                ff->byte_offset = 0;
+                if (union_max < 4) union_max = 4;
+            } else {
+                cur = (cur + 1) & ~1;  /* even-align after a packed char (B-8) */
+                ff->byte_offset = cur;
+                cur += 4;
+            }
             ff->byte_size   = 4;
             ff->is_bit_field = 0;
             ff->bit_offset  = 0;
             ff->bit_width   = 0;
-            cur += 4;
             bf_container = -1;
             next_tok();
             expect(TOK_SEMI, "';' after fn-ptr field");
