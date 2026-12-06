@@ -52,6 +52,13 @@ source is unproblematic (see the licence notes below), so it is simply shipped.
                                               ported to src/userland/novi; its
                                               author states BSD-2-Clause
                                               (docs/PROVENANCE.md)
+    pdpsrc/bsd/ksh                            ksh(1), pdksh 5.2.14 from NetBSD
+                                              5.0.2 as John D. Bruner ported it to
+                                              2.11BSD (jdbruner/ksh a7a376b), at
+                                              davepl/pdpsrc commit e77a0bd; built
+                                              from here, config.h and the header
+                                              generator in src/userland/ksh; its
+                                              LICENSE.txt
     pdpsrc/bsd/pdpfetch                       pdpfetch, his system summary, at
                                               commit 7fc5a31, ported to
                                               src/userland/fgxfetch

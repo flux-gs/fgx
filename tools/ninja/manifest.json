@@ -677,6 +677,24 @@
    "name": "who"
   },
   {
+   "name": "ksh",
+   "main": "vendor/pdpsrc/bsd/ksh/main.c",
+   "tu_list": "src/userland/ksh/tu.list",
+   "flags": "-I tools/ksh-fgx2/gen -I src/userland/ksh -I vendor/pdpsrc/bsd/ksh",
+   "pack": true,
+   "gen_script": "src/userland/ksh/mkheaders.sh",
+   "gen": [
+    "tools/ksh-fgx2/gen/emacs.gen.out",
+    "tools/ksh-fgx2/gen/siglist.out"
+   ],
+   "gen_deps": [
+    "vendor/pdpsrc/bsd/ksh/emacs.c",
+    "vendor/pdpsrc/bsd/ksh/emacs-gen.sh",
+    "vendor/pdpsrc/bsd/ksh/siglist.2bsd.in",
+    "toolchain/include/signal.h"
+   ]
+  },
+  {
    "name": "last"
   },
   {
@@ -951,6 +969,10 @@
   {
    "src": "bin/fgxfetch.bin",
    "dst": "disk_src/bin/fgxfetch"
+  },
+  {
+   "src": "bin/ksh.bin",
+   "dst": "disk_src/bin/ksh"
   },
   {
    "src": "bin/less.bin",
