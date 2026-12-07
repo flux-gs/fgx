@@ -1,0 +1,103 @@
+NFSD(8)                     System Manager's Manual                    NFSD(8)
+
+NNAAMMEE
+       nfsd - serve directories over NFS version 3
+
+SSYYNNOOPPSSIISS
+       //ssbbiinn//nnffssdd [ --dd ] [ --ff _e_x_p_o_r_t_s ] [ --pp _p_o_r_t ] [ --PP _p_m_a_p_p_o_r_t ] [ --ww
+       _w_i_n_d_o_w ]
+
+DDEESSCCRRIIPPTTIIOONN
+       _N_f_s_d lets other machines mount directories of this one.  It serves NFS
+       version 3 over TCP, the MOUNT protocol, versions 1 and 3, over TCP and
+       UDP, and a portmapper, version 2, over TCP and UDP, that knows these
+       three programs.  The NFS and MOUNT port is 2049 and the portmapper's is
+       111.  It is one process and answers one request at a time.
+
+       Started without --dd, it reads the exports file, goes into the background
+       and logs mounts and problems through _s_y_s_l_o_g(3), facility daemon.
+
+       --dd     Stay in the foreground and print each request; given twice,
+              print more.
+
+       --ff _e_x_p_o_r_t_s
+              Read this file in place of _/_e_t_c_/_e_x_p_o_r_t_s.
+
+       --pp _p_o_r_t
+              The NFS and MOUNT port.
+
+       --PP _p_m_a_p_p_o_r_t
+              The portmapper's port.
+
+       --ww _w_i_n_d_o_w
+              The size in bytes of each connection's socket buffers, 512 to
+              6144; 1024 when not given.  A larger one is faster and holds
+              more of the network's buffers for each client that is sending.
+
+EEXXPPOORRTTSS
+       _/_e_t_c_/_e_x_p_o_r_t_s has one directory to a line:
+
+            /path  [-option[,option...]]  [host | network/bits] ...
+
+       The options are
+
+       rroo     Read-only.  This is the default.
+
+       rrww     Writable.
+
+       rroooott   The client's root is root here.  Otherwise it is uid 65534.
+
+       mmaappaallll==_u_i_d[_:_g_i_d]
+              Every client user acts as this local user, a number or a name
+              from _/_e_t_c_/_p_a_s_s_w_d.
+
+       rreessvvppoorrtt
+              Refuse a request that does not come from a port below 1024.
+
+       A host is a dotted address, with _/_b_i_t_s for a network.  With no hosts,
+       any machine that can reach this one may mount the directory.  There may
+       be 8 exports of 6 hosts each.  A client may mount a directory below an
+       exported one.  A line that starts with # is a comment.
+
+       For example:
+
+            /usr/src
+            /home/fgx  -rw,mapall=fgx  192.168.1.0/24
+
+       A client mounts with version 3, TCP and no locking:
+
+            mount -t nfs -o vers=3,tcp,nolock host:/home/fgx /mnt
+
+SSIIGGNNAALLSS
+       SIGHUP reads the exports file again; a mistake in it leaves nothing
+       exported until it is corrected and read again.  SIGTERM stops the
+       server.
+
+FFIILLEESS
+       /etc/exports
+
+SSEEEE AALLSSOO
+       inetd(8), syslogd(8)
+
+BBUUGGSS
+       A request carries the user and group numbers the client claims and they
+       are believed; export read-only, or to named hosts, or with mmaappaallll,
+       unless the network is yours.
+
+       A process here has one group, so of the groups a client sends only the
+       first counts.
+
+       There is no NFS version 2 or 4, no NFS over UDP, no file locking and no
+       MKNOD.
+
+       A file handle is the inode numbers on the way down from the exported
+       directory, at most 28 of them.  A file moved to another directory keeps
+       its old handle only while the server remembers it, 40 handles; after
+       that, and after a restart, the client is told the handle is stale.  An
+       inode has no generation number, so a handle to a removed file can reach
+       a new file of the same kind that was given its number in the same
+       directory.
+
+       A name is at most 63 characters and a path 127.
+
+4th Berkeley Distribution      December 6, 2026                        NFSD(8)

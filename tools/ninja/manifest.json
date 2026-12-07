@@ -695,6 +695,12 @@
    ]
   },
   {
+   "name": "nfsd",
+   "main": "vendor/pdpsrc/bsd/nfsd/nfsd.c",
+   "tu_list": "src/userland/nfsd/tu.list",
+   "flags": "-DPDP11=1 -I vendor/pdpsrc/bsd/nfsd"
+  },
+  {
    "name": "zsh",
    "main": "vendor/zsh-2.3.1/src/init.c",
    "tu_list": "src/userland/zsh/tu.list",
@@ -1090,6 +1096,10 @@
   {
    "src": "bin/syslogd.bin",
    "dst": "disk_src/sbin/syslogd"
+  },
+  {
+   "src": "bin/nfsd.bin",
+   "dst": "disk_src/sbin/nfsd"
   },
   {
    "src": "bin/update.bin",

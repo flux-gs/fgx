@@ -26,5 +26,7 @@ then
 	/sbin/inetd
 	# network time
 	#/sbin/ntpd
+	# NFS server, for the directories in /etc/exports
+	#/sbin/nfsd
 	:
 fi

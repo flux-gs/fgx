@@ -66,6 +66,9 @@ source is unproblematic (see the licence notes below), so it is simply shipped.
                                               from here, config.h and the header
                                               generator in src/userland/ksh; its
                                               LICENSE.txt
+    pdpsrc/bsd/nfsd                           nfsd(8), his NFS version 3 server,
+                                              at commit e77a0bd; built from here,
+                                              the page in src/userland/man
     pdpsrc/bsd/pdpfetch                       pdpfetch, his system summary, at
                                               commit 7fc5a31, ported to
                                               src/userland/fgxfetch

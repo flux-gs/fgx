@@ -154,6 +154,24 @@ Like `ntpd`, it runs only when the network came up at boot.  The network itself
 is always started (`/etc/netstart`, DHCP through `dhclient(8)`); see
 [networking.md](networking.md).
 
+`nfsd(8)` lets other machines mount FGX's directories over NFS version 3.  It
+is off as shipped.  List what to share in `/etc/exports`, one directory to a
+line, read-only unless the line says otherwise:
+
+    /usr/src
+    /home/fgx  -rw,mapall=fgx  192.168.1.0/24
+
+and take the `#` off its line in `/etc/rc.local`:
+
+    #/sbin/nfsd
+
+A client mounts with version 3 over TCP and without locking:
+
+    mount -t nfs -o vers=3,tcp,nolock fgx:/home/fgx /mnt
+
+NFS believes the user number a client claims, so name the hosts, or share
+read-only, on a network that is not yours.
+
 ## Building an image with a zone already set
 
 When you build the image yourself, it can carry your zone from the start: put
