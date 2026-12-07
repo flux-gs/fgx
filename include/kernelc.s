@@ -645,3 +645,10 @@ MOD_KC_LEAVE    MAC
 ; -- and it belongs AFTER the ORG, with the rest of the far bank's code.
 ;------------------------------------------------------------------------------
 
+;------------------------------------------------------------------------------
+; KC_DP_STRIDE - bytes per task in the kernel-C register-file save table
+; (_kcDpSaveBase).  A power of two so the slot is a shift, not a multiply.
+; Named here because the core allocates the table (main.s) and the far bank
+; copies to and from it (far/kcdp.s).  sched.s ERRs if the band outgrows it.
+;------------------------------------------------------------------------------
+KC_DP_STRIDE    EQU     128

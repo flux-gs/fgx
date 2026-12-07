@@ -192,6 +192,10 @@ KFAR_TRAP_INIT      EQU     KFAR_SLOT0+4*86 ; slot 86: Trap_Init -- the COP cell
                                             ;   $03FE and bank 0's vectors
 KFAR_DEV_RESET      EQU     KFAR_SLOT0+4*87 ; slot 87: _Dev_Reset -- devices quiet
                                             ;   before reboot(2)'s cold start
+KFAR_KCDP_SAVE      EQU     KFAR_SLOT0+4*88 ; slot 88: the kernel-C register file
+KFAR_KCDP_REST      EQU     KFAR_SLOT0+4*89 ;   to / from the running task's slot
+                                            ;   (far/kcdp.s); swtch's, by _KcDp_Save
+                                            ;   and _KcDp_Rest in sched.s
 KFAR_BUFRECLAIM     EQU     KFAR_SLOT0+4*85 ; slot 85: bufreclaim() -- the buffer
                                             ;   cache gives a bank back to the
                                             ;   Memory Manager; A = 1 one went

@@ -393,8 +393,14 @@
                 JMP     _Dev_Reset              ; slot 87
                 DFB     0
 
-                ; --- slots 88.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
-                LUP     KFAR_SLOT_COUNT-88
+                ; --- slots 88-89: the kernel-C register file, for swtch ---
+                JMP     _KcDp_SaveFar           ; slot 88
+                DFB     0
+                JMP     _KcDp_RestFar           ; slot 89
+                DFB     0
+
+                ; --- slots 90.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
+                LUP     KFAR_SLOT_COUNT-90
                 JMP     _Far_StubHalt
                 DFB     0
                 --^
@@ -1384,6 +1390,7 @@ Far_BootChime   MX      %00
                 PUT     clock.s
                 PUT     sigmask.s
                 PUT     itimer.s
+                PUT     kcdp.s
 
 ;--- Console driver (17 files, 9,555 B).  Order preserved from the core
 ;--- kernel's original PUT sequence: console_bankpatch.s is GENERATED and

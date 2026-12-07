@@ -1404,8 +1404,8 @@ _swSeoff        DS      2                       ; sched-entry byte offset scratc
 ; slots it borrows BACK to zeros for that to stay true; it does, and the reason
 ; is written out there.
 ;------------------------------------------------------------------------------
-KC_DP_STRIDE    EQU     128
-                ERR     {KC_DP_BYTES-1}/KC_DP_STRIDE  ; stride must cover the band
+                ERR     {KC_DP_BYTES-1}/KC_DP_STRIDE  ; stride (include/kernelc.s)
+                                                      ;   must cover the band
 
 ; THESE ARE NOT GATED ON KCPROBE, apple/fgx#204.  They were, and the gate meant
 ; that a kernel built the way include/kernel.s says a SHIPPING one is built --
@@ -1418,114 +1418,21 @@ KC_DP_STRIDE    EQU     128
 
 ;------------------------------------------------------------------------------
 ; _KcDp_Save / _KcDp_Rest - copy the kernel-C register file to/from the
-; CURRENT task's slot.
+; CURRENT task's slot.  The copy loops live in the far bank (far/kcdp.s), which
+; has the room; these are the core's names for them.
 ;
-; In:  nothing.  MX %00.  The slot comes from _curTask.
+; In:  nothing.  MX %00.  DBR = this bank.  The slot comes from _kCurPid.
 ; Out: A, X, Y clobbered.  Carry undefined -- both callers set it themselves.
-;
-; The slot used to be an argument, computed as `_swSeoff ASL ASL` at each of
-; the two call sites.  That put the same arithmetic in two places and left it
-; unreachable from any test -- the boot check drove these routines with literal
-; slot numbers, so a call site that computed the WRONG slot but still landed
-; inside the table would have passed everything in the tree.  Both sides derive
-; _swSeoff from _curTask anyway (the save path from _curTask directly, the
-; restore path from the incoming TCB after it has already stored _curTask), so
-; taking it from _curTask here makes it ONE computation, on the only path that
-; matters, and the boot check drives that computation instead of bypassing it.
-;
-; These are SUBROUTINES rather than inline copies in swtch for one reason: a
-; loop nobody can call is a loop nobody can test.  Inline, the only thing that
-; would ever execute them is a context switch between two tasks that have both
-; entered kernel C -- which nothing does yet -- so a wrong stride or a wrong
-; bound would sit green through every test in the tree and surface later as
-; corrupted C state in a task that did nothing wrong.  Factored out, _KcProbe
-; can drive them at boot with a known pattern and prove they round-trip.
-;
-; The band is KC_DP_LO/KC_DP_BYTES from the GENERATED slot map.  Never a
-; literal: that would be a second copy of the map.
 ;------------------------------------------------------------------------------
-; _KcDp_Slot - A = the current task's slot base, C=1.  C=0 if there is none.
-;
-; pid 0 is the boot/idle context.  It has no slot and never needs one: the save
-; path returns before reaching here for pid 0, and every task pick_next chooses
-; has pid >= 1.  The guard exists so the boot self-test can drive these routines
-; before any task exists without writing 128 bytes below the table.
-_KcDp_Slot      ; Refuse if the table was never allocated.  Only the BANK byte
-                ; is tested: a Kmalloc'd pointer never lands in bank 0, and a
-                ; 16-bit read at +2 would take the bank plus whatever follows
-                ; it in memmap, which is a different variable.
-                SEP     #$20
-                MX      %10
-                LDA    |_kcDpSaveBase+2
-                REP     #$20
-                MX      %00
-                AND     #$00FF
-                BEQ     @kdsl_none          ; never allocated -- see _AllocKcDpSave
-                ; _kCurPid, not _curTask: this runs on BOTH sides of the D
-                ; switch (save on the outgoing page, restore on the incoming
-                ; one), so it must ask who is RUNNING rather than which page
-                ; it happens to be standing on.
-                LDA     _kCurPid
-                AND     #$00FF
-                BEQ     @kdsl_none
-                DEC
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL                             ; *128 = KC_DP_STRIDE
-                ; Bound the result against the table.  The boot check catches a
-                ; DROPPED shift (slots collide and the patterns fail), but an
-                ; ADDED one round-trips two test slots perfectly while sending
-                ; pid 7 and up past the end of the table -- 104 bytes written
-                ; over whatever follows it, silently.  This turns that into a
-                ; task with no slot, which the dispatcher's stamp check reports.
-                CMP     #CFG_KERNEL_NPROC*KC_DP_STRIDE
-                BCS     @kdsl_none
-                SEC
-                RTS
-@kdsl_none      CLC
-                RTS
-
 _KcDp_Save      ENT
                 MX      %00
-                JSR     _KcDp_Slot
-                BCC     @kds_out
-                PHA
-                KHEAP_USE _kcDpSaveBase
-                PLA
-                TAY                             ; Y = slot base
-                LDX     #0
-@kds_lp         LDAL    $000000+FGX_DP_KERNELC+KC_DP_LO,X
-                STA     [_kHeapCur],Y
-                INX
-                INX
-                INY
-                INY
-                CPX     #KC_DP_BYTES
-                BCC     @kds_lp
-@kds_out        RTS
+_kfp1103        JSL     KFAR_KCDP_SAVE
+                RTS
 
 _KcDp_Rest      ENT
                 MX      %00
-                JSR     _KcDp_Slot
-                BCC     @kdr_out
-                PHA
-                KHEAP_USE _kcDpSaveBase
-                PLA
-                TAY
-                LDX     #0
-@kdr_lp         LDA     [_kHeapCur],Y
-                STAL    $000000+FGX_DP_KERNELC+KC_DP_LO,X
-                INX
-                INX
-                INY
-                INY
-                CPX     #KC_DP_BYTES
-                BCC     @kdr_lp
-@kdr_out        RTS
+_kfp1104        JSL     KFAR_KCDP_REST
+                RTS
 _slpChan        DS      2                       ; _sleep wait channel stash
 _wkChan         DS      2                       ; _wakeup target channel
 _slpChanOf      DS      TASK_MAX_SLOTS*2        ; by pid-1: the channel each task
