@@ -663,13 +663,13 @@ _kfp011         JSL     KFAR_SOUND_INIT         ; far bank; configure DOC oscill
                 ; does.
 _kfp012         JSL     KFAR_BOOT_CHIME         ; far bank; gated internally
 
-                ; Boot card scan + W5100 slot-bind, BEFORE Mod_LoadConf so that
-                ; net.mod/bpf.mod mod_init self-patch (_W5_PatchSlot) sees the
-                ; detected slot in _u2Slot.  _ScanSlots clobbers X; the LDX _curTask
+                ; Boot card scan, BEFORE Mod_LoadConf so that bpf.mod's mod_init
+                ; self-patch (its _W5_PatchSlot) sees the first card's slot in
+                ; _u2Slot.  The kernel's own W5100 accesses are indexed by slot
+                ; and need no binding.  _ScanSlots clobbers X; the LDX _curTask
                 ; below restores X for the user-task setup.
-                JSR     _ScanSlots              ; boot card scan -> _slotTab/_u2Slot
-                JSR     _W5_PatchSlot           ; bind kernel U2_* sites to _u2Slot
-                                                ; (slot-1 = no-op; self-mod, slotscan B)
+                JSR     _ScanSlots              ; boot card scan -> _slotTab, the
+                                                ; card table and _u2Slot
 
                 ; Restore X = TCB offset for the user-task setup below.
                 LDX     _bootTcbSave
@@ -873,9 +873,9 @@ _ktp076         JSL     KTTY_KC_TTYCHARS        ; slot 13, on _KTty_Chars
                                                 ; via Mod_LoadConf above).  preserves X
                                                 ; (TCB below).
 
-                JSR     _ProbeUthernet2         ; networking Phase 0a: detect
-                                                ; Uthernet II (W5100); _u2Slot already
-                                                ; set by _ScanSlots above.
+                JSR     _ProbeUthernet2         ; bring up every Uthernet II
+                                                ; (W5100) _ScanSlots listed in the
+                                                ; card table above.
 
                 ; Re-restore X = TCB offset: Mod_LoadConf / _Net_LoadOpsPtr
                 ; CLOBBER X, so the line-418 restore is stale by here.  The
@@ -3600,7 +3600,7 @@ _kfp101         JSL     KFAR_CON_INIT
                 ; Banner — first line on the live console.  The build version
                 ; is NOT embedded here: a git-state-variable string in the
                 ; kernel binary would shift the layout that the listing-scraped
-                ; W5100 offset tables (w5100_patchsites.s) depend on.  The
+                ; offset tables (the bank-patch tables) depend on.  The
                 ; version lives on disk in /etc/version instead ('uname -r').
                 ; NO BANNER.  `fgx kernel booting' said only that something
                 ; was running, which the next line says better by naming the
@@ -3665,7 +3665,6 @@ _kfp102         JSL     KFAR_CON_WRITE          ; via VT parser — honours ESC 
                 PUT     ../kernel/tty_tty.s     ; /dev/tty: the indirect driver
 
                 PUT     ../kernel/wavee_bankpatch.s             ; GENERATED: $02->live-kernel-bank self-mod table
-                PUT     ../kernel/w5100_patchsites.s            ; GENERATED: W5100 U2_* slot-bind self-mod table
                 PUT     ../kernel/far_shims.s                   ; RTL entry points for far-bank callers
                 PUT     ../kernel/far_patchsites.s              ; GENERATED: core->far JSL bank-byte sites
                 PUT     ../kernel/tty_patchsites.s              ; GENERATED: core->tty JSL bank-byte sites

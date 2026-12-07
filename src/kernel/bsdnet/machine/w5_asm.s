@@ -3,13 +3,22 @@
 ; SPDX-FileCopyrightText: Copyright (c) 2026 flux and the FGX contributors
 ;
 ; w5_asm.s - the W5100's indirect bus, for net/if_w5.c.  X holds the slot in its
-; high nibble for every chip access, so the same code runs in any slot with no
-; patch table.  Entered with DBR on the data bank, where w5_slotx and w5_end are,
-; and where every buffer passed here must be.  The kernel's bus state is reached
-; by moving DBR to the live kernel bank, the bank its exports are relative to.
+; high nibble for every chip access, so the same code runs for a card in any
+; slot with no patch table.  Entered with DBR on the data bank, where w5_slotx,
+; w5_card and w5_end are, and where every buffer passed here must be.  The
+; kernel's bus state is reached by moving DBR to the live kernel bank, the bank
+; its exports are relative to.
 ;
-; The ISR skips the chip while _u2Locked is set, as net.mod's U2_LOCK arranges.
-; w5_lock also drops IMR so a skipped interrupt cannot hold the line.
+; THE CARD IS THE ONE w5_lock WAS LAST GIVEN.  It leaves the card's slot in
+; w5_slotx and its number in w5_card, and every routine after it works on that
+; card until w5_unlock.  All of the driver's chip access is between the two, and
+; nothing of the driver's runs inside another's lock, so one selection serves.
+;
+; The kernel's interrupt handler passes over a card while its _u2Locked is set
+; (src/kernel/uthernet.s), and only that card.  w5_lock also drops the card's
+; IMR, so that an interrupt the handler passed over cannot hold the line.
+; _u2Locked and _u2Imr are indexed by the card's number, as the kernel's card
+; table is.
 ;==============================================================================
 W5_MR0          EQU     $E0C084         ; slot 0's addresses; X adds the slot
 W5_ARH0         EQU     $E0C085
@@ -26,24 +35,27 @@ W5_KBANK        MAC
                 PLB
                 <<<
 
-; w5_init() - the card's slot, 0 for none.
+; w5_init(card) - the card's slot, shifted as X wants it, from the kernel's
+; table; 0 if the kernel lists no such card.
 w5_init         MX      %00
+                LDA     4,S
+                TAY
                 W5_KBANK
-                LDA     |_u2Slot
-                PLB
+                TYA
+                CMP     |_u2NCards
+                BCS     @in_none
+                LDA     |_u2CardX,Y
+                BRA     @in_out
+@in_none        LDA     #0
+@in_out         PLB
                 REP     #$20
                 MX      %00
                 AND     #$00FF
-                PHA
-                ASL
-                ASL
-                ASL
-                ASL
-                STA     |w5_slotx
-                PLA
                 RTL
 
-; w5_claim0() - claim socket 0 from the kernel's allocator.  0, or 1 if it is held.
+; w5_claim0() - claim CARD 0's socket 0 from the kernel's allocator.  0, or 1 if
+; it is held.  bpf.mod captures on card 0 alone, so no other card's socket has a
+; second claimant, and the kernel keeps no bitmap for one.
 w5_claim0       MX      %00
                 W5_KBANK
                 LDA     |_w5SockInUse
@@ -64,16 +76,24 @@ w5_claim0       MX      %00
                 LDA     #1
                 RTL
 
+; w5_lock(slotx, card) - take the bus of card `card', whose slot, shifted, is
+; slotx (w5_init's answer).  It is the card every routine here means until
+; w5_unlock.
 w5_lock         MX      %00
-                LDX     |w5_slotx
+                LDA     6,S
+                STA     |w5_card
+                TAY
+                LDA     4,S
+                STA     |w5_slotx
+                TAX
                 PHP
                 W5_KBANK
                 SEI
-                LDAL    W5_SLTROMSEL    ; firmware may have put the slot back
-                ORA     |_u2SltBit
+                LDAL    W5_SLTROMSEL    ; firmware may have put a slot back
+                ORA     |_u2AllBits
                 STAL    W5_SLTROMSEL
                 LDA     #1
-                STA     |_u2Locked
+                STA     |_u2Locked,Y
                 LDA     #0
                 STAL    W5_ARH0,X
                 LDA     #$16
@@ -88,15 +108,16 @@ w5_lock         MX      %00
 
 w5_unlock       MX      %00
                 LDX     |w5_slotx
+                LDY     |w5_card
                 PHP
                 W5_KBANK
                 SEI
                 LDA     #0
-                STA     |_u2Locked
+                STA     |_u2Locked,Y
                 STAL    W5_ARH0,X
                 LDA     #$16
                 STAL    W5_ARL0,X
-                LDA     |_u2Imr
+                LDA     |_u2Imr,Y
                 STAL    W5_DAT0,X
                 PLB
                 REP     #$20
@@ -106,12 +127,10 @@ w5_unlock       MX      %00
 
 ; w5_arm() - under the lock: socket 0's interrupt back on at w5_unlock.
 w5_arm          MX      %00
+                LDY     |w5_card
                 W5_KBANK
-                LDA     |_u2RxReady
-                AND     #$FE
-                STA     |_u2RxReady
                 LDA     #1
-                STA     |_u2Imr
+                STA     |_u2Imr,Y
                 PLB
                 REP     #$20
                 MX      %00

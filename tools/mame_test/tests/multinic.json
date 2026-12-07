@@ -1,0 +1,50 @@
+{
+ "name": "multinic",
+ "description": "EVERY UTHERNET II IS AN INTERFACE.  Cards in slots 1, 2 and 4: the kernel's scan lists all three, in slot order, and brings each up with the address derived from its own slot (`uthernet2: W5100 @ slot N', `net: slot N mac=...', once per card); the network modules' driver attaches one interface per listed card -- wz0, wz1, and wz2 for the card in slot 4, because a card's unit is its place in slot order and not its slot -- and each reads back its own card's address from the chip.  Each then takes an address on a network of its own, ifconfig shows it with its own inet and ether lines, and an echo to it is answered: that is arpresolve finding the address in THAT card's arpcom.  The last echo is to a host that is not there on wz1's network, so the frame that leaves is wz1's ARP request and the echo times out; what is asserted is that the machine is at its prompt afterwards with nothing broken.  THREE CARDS AND NOT TWO so that a table, a loop bound or an index that only ever worked for card 0 and card 1 has a test that says so.  WHICH CARD A FRAME LEFT BY is not visible here: that needs a peer on the wire, which multinicdhcp, multinicrenew and forward.sh have.  THE NEEDLES are the attach lines: each card's address ends in its slot, so none can be another card's read twice.",
+ "command": "sh /etc/multinic.sh",
+ "timeout_s": 120,
+ "mame_slots": [
+  "-sl1",
+  "uthernet2",
+  "-sl2",
+  "uthernet2",
+  "-sl4",
+  "uthernet2"
+ ],
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/multinic.sh",
+   "prodos_dir": "/FGX/etc",
+   "name": "multinic.sh",
+   "replace": true
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "uthernet2: W5100 @ slot 1 MR=$03",
+   "uthernet2: W5100 @ slot 2 MR=$03",
+   "uthernet2: W5100 @ slot 4 MR=$03",
+   "net: slot 2 mac=00:08:DC:F6:00:02",
+   "net: slot 4 mac=00:08:DC:F6:00:04",
+   "wz0: attached, 00:08:dc:f6:00:01, rx 8192",
+   "wz1: attached, 00:08:dc:f6:00:02, rx 8192",
+   "wz2: attached, 00:08:dc:f6:00:04, rx 8192",
+   "inet 10.77.1.1 netmask FFFFFF00 broadcast 10.77.1.255",
+   "ether 00:08:dc:f6:00:02",
+   "inet 10.77.2.1 netmask FFFFFF00 broadcast 10.77.2.255",
+   "ether 00:08:dc:f6:00:04",
+   "64 bytes from 10.77.0.1",
+   "64 bytes from 10.77.1.1",
+   "64 bytes from 10.77.2.1",
+   "1 packets transmitted, 0 received",
+   "fgx#"
+  ],
+  "screen_lacks": [
+   "wz3: attached",
+   "w5: no card",
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK"
+  ]
+ }
+}

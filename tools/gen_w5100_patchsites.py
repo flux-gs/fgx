@@ -1,45 +1,50 @@
 #!/usr/bin/env python3
-"""Generate src/kernel/w5100_patchsites.s from the kernel build listing.
+"""Generate a module's w5100_patchsites.s from its build listing.
 
-W5100 slot-bind self-mod table (slotscan Phase B).  The kernel's W5100 register
+W5100 slot-bind self-mod table (slotscan Phase B).  bpf.mod's W5100 register
 accesses bake slot 1 (U2_MR=$E0C094, U2_ARH=$E0C095, U2_ARL=$E0C096,
-U2_DAT=$E0C097 -- the EQUs in src/kernel/uthernet.s).  At boot, once _ScanSlots
-has found the card's real slot (_u2Slot), _W5_PatchSlot rewrites each of these
-STAL/LDAL instructions' operand LOW byte so they address the detected slot's
-W5100 base ($E0C084 + (slot<<4)).  For slot 1 the new low byte equals the baked
-$94/$95/$96/$97 -> the patch is a no-op (backward compatible).
+U2_DAT=$E0C097 -- the EQUs in src/modules/bpf/bpf.s).  At mod_init, with the
+first card's slot in the kernel's _u2Slot, the module's _W5_PatchSlot rewrites
+each of these STAL/LDAL instructions' operand LOW byte so they address that
+slot's W5100 base ($E0C084 + (slot<<4)).  For slot 1 the new low byte equals
+the baked $94/$95/$96/$97 -> the patch is a no-op (backward compatible).
 
-This generator scrapes the freshly-built kernel listing for every fixed-base
+THE KERNEL HAS NO SUCH TABLE.  It drives every Uthernet II in the
+machine, so its accesses are indexed by the card's slot (src/kernel/uthernet.s)
+and there is nothing to bind; the network modules' driver is
+indexed (src/kernel/bsdnet/machine/w5_asm.s).  bpf.mod captures on the first
+card only, and is what this generator serves.  The kernel arm (bank 02,
+--anchor) is kept because the scanner is the same code and a later fixed-base
+site in the kernel would need it again.
+
+This generator scrapes the freshly-built listing for every fixed-base
 STAL/LDAL whose operand resolves to $E0C094..$E0C097 and records, per site:
-  - the 16-bit in-kernel-bank OFFSET of the operand low byte (instr_addr + 1),
+  - the 16-bit in-bank OFFSET of the operand low byte (instr_addr + 1),
   - the register index regoff (0=MR/$94, 1=ARH/$95, 2=ARL/$96, 3=DAT/$97).
 _W5_PatchSlot then computes newlow = $84 + (_u2Slot<<4) + regoff and stores it at
-kernel_bank:offset via the _RelocPatchWaveE self-mod idiom (DBR=kernel-bank,
-STA: $0000,X).
+load_bank:offset (self-mod; DBR = the module's bank, STA: $0000,X).
 
 BSD ld-A-style build-time resolution, mirroring tools/gen_kernel_exports.py: the
 table is regenerated from the listing every build, so the offsets can never
-drift stale.  Because w5100_patchsites.s is PUT into the kernel itself (not a
-module), there is a chicken-and-egg (the listing comes from a build that PUTs
-this file): the committed file is used to build, and `--check` re-renders
-against the fresh listing and fails the build on any drift (same pattern as
+drift stale.  Because w5100_patchsites.s is PUT into the module itself, there
+is a chicken-and-egg (the listing comes from a build that PUTs this file): the
+committed file is used to build, and `--check` re-renders against the fresh
+listing and fails the build on any drift (same pattern as
 tools/gen_syscall_table.py --check).  To update after the W5100 sites move:
 run this with no flag, rebuild, and commit the regenerated .s.
 
-The same generator serves the kernel (default bank `02`) AND the loadable
-modules net.mod/bpf.mod, which bake their own U2_* sites.  Modules ORG at
-$050000 for ASSEMBLY ONLY (their listing rows are `05/XXXX`), so pass
-`--bank 05` to scrape a module listing -- BUT the recorded values are still
+Modules ORG at $050000 for ASSEMBLY ONLY (their listing rows are `05/XXXX`), so
+pass `--bank 05` to scrape a module listing -- BUT the recorded values are still
 16-bit bank-relative OFFSETS (`& 0xFFFF`).  The bank `05` is purely a
 listing-parse filter: at RUNTIME a module loads at a dynamically-allocated bank
 (never $05), and its _W5_PatchSlot self-mods load_bank:offset (the bank coming
 from PHK at load time).  No $05 is ever baked into a runtime store.
 
 Usage:
-  gen_w5100_patchsites.py <listing> <out.s>                       # (re)generate (kernel, bank 02)
-  gen_w5100_patchsites.py <listing> <out.s> --check               # gate: exit 1 on drift
-  gen_w5100_patchsites.py <listing> <out.s> --bank 05             # module listing (rows 05/XXXX)
-  gen_w5100_patchsites.py <listing> <out.s> --bank 05 --check
+  gen_w5100_patchsites.py <listing> <out.s> --bank 05             # (re)generate (module, rows 05/XXXX)
+  gen_w5100_patchsites.py <listing> <out.s> --bank 05 --check     # gate: exit 1 on drift
+  gen_w5100_patchsites.py <listing> <out.s>                       # a kernel listing (bank 02)
+  gen_w5100_patchsites.py --self-test
 """
 import os
 import re
@@ -182,29 +187,47 @@ def parse_args(argv):
 def _selftest():
     """Prove the site scanner can see, and that --check is drift-sensitive.
 
-    The gate re-renders the patch table from the kernel listing and compares it
-    to the committed src/kernel/w5100_patchsites.s.  If the site regex stopped
-    matching -- a listing format change, a renamed U2_* symbol -- the scan finds
-    zero sites, and "zero sites, table unchanged" is not distinguishable from
-    "no drift" without checking that it found anything at all.
+    The gate re-renders the patch table from bpf.mod's listing and compares it
+    to the committed src/modules/bpf/w5100_patchsites.s.  If the site regex
+    stopped matching -- a listing format change, a renamed U2_* symbol -- the
+    scan finds zero sites, and "zero sites, table unchanged" is not
+    distinguishable from "no drift" without checking that it found anything at
+    all.  (bpf.mod's is the only listing with such sites.)
     """
-    import glob
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    lst = sorted(glob.glob(os.path.join(root, "build", "fgx_S01_*Output.txt")))
-    if not lst:
-        print("  SELFTEST NOTE: no kernel listing -- run `ninja kernel` first")
+    lst = os.path.join(root, "build", "module_bpf_Output.txt")
+    if not os.path.exists(lst):
+        print("  SELFTEST NOTE: no bpf.mod listing -- run `ninja modules` first")
         return 0
     fails = 0
-    sites = parse_listing(lst[0])
+    sites = parse_listing(lst, '05')
     if len(sites) < 10:
         print(f"  SELFTEST FAIL: only {len(sites)} W5100 sites found in "
-              f"{os.path.basename(lst[0])} -- the gate would compare an empty table")
+              f"{os.path.basename(lst)} -- the gate would compare an empty table")
         fails += 1
     # The regex must be selective, not matching every line in the listing.
-    total = sum(1 for _ in open(lst[0], errors="replace"))
+    total = sum(1 for _ in open(lst, errors="replace"))
     if len(sites) > total // 10:
         print(f"  SELFTEST FAIL: {len(sites)} sites out of {total} lines -- "
               f"the site regex is matching far too much")
+        fails += 1
+    # The indexed form the kernel and the network modules use must NOT match:
+    # `STAL $E0C084,X' (9F 84 C0 E0) is already slot-relative, and a scanner
+    # that recorded it would have _W5_PatchSlot rewrite a correct instruction.
+    fake = ("  1 | 1 x.s 1 | Code | 11 | | 4 | 05/0100 : 9F 84 C0 E0 | "
+            " STAL W5_MR0,X\n"
+            "  2 | 1 x.s 2 | Code | 11 | | 4 | 05/0104 : 8F 95 C0 E0 | "
+            " STAL U2_ARH\n")
+    import tempfile
+    with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
+        f.write(fake)
+    try:
+        got = parse_listing(f.name, '05')
+    finally:
+        os.unlink(f.name)
+    if got != [(0x0105, 1)]:
+        print(f"  SELFTEST FAIL: indexed/fixed discrimination: got {got!r}, "
+              f"want only the fixed-base ARH site at $0105")
         fails += 1
     if fails:
         print(f"gen_w5100_patchsites self-test: {fails} FAILURE(S)")

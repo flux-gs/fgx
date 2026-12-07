@@ -852,18 +852,20 @@ _trapMsgAt      ASC     '00/0000',00
 _Dev_Reset      MX      %00
                 SEP     #$30
                 MX      %11
-_cfp962         LDAL    _u2Slot
+_cfp962         LDAL    _u2NCards
                 BEQ     @dr_none                ; no card
-                ASL
-                ASL
-                ASL
-                ASL
-                TAX                             ; the slot, as w5_asm.s indexes it
-                LDAL    $E0C02D                 ; SLTROMSEL: the card, not the port
-_cfp963         ORAL    _u2SltBit
+                TAY                             ; every card in the table, last first
+                LDAL    $E0C02D                 ; SLTROMSEL: the cards, not the ports
+_cfp963         ORAL    _u2AllBits
                 STAL    $E0C02D
+@dr_card        DEY
+                BMI     @dr_none
+                TYX
+_cfp964         LDAL    _u2CardX,X
+                TAX                             ; the slot, as w5_asm.s indexes it
                 LDA     #$80
                 STAL    $E0C084,X               ; MR: reset
+                BRA     @dr_card
 @dr_none        REP     #$30
                 MX      %00
                 RTL

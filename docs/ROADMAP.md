@@ -249,10 +249,13 @@ archived tracker; new work is tracked in GitHub Issues.
 - **Socket defects:** apple/fgx#156 (loopback connector has no local port),
   #157 (`bind(2)` leaves TCP and loopback unchecked), #546 (getpeername on
   AF_UNIX answers ENOTCONN).
-- **Multi-NIC (2nd Uthernet II)** -- the ifnet table holds 4 (`IF_MAX`), but
-  the W5100 driver is self-mod-bound to one detected slot (`_w5PatchTbl`), so a
-  2nd card is detected but undriven.  Needs per-card indexed base addressing +
-  ifnet multi-registration + slotscan-all.  Shares the P1 `ifnet` seam.
+- **Multi-NIC follow-ups.**  Every Uthernet II is an interface now (`wz0`,
+  `wz1`, ...) and IPv4 is forwarded between them (`docs/networking.md`, *More
+  than one card*).  Owed: a run on hardware with two cards, which MAME's are
+  not; the stack's `net` sysctl subtree, which is the only switch
+  `ipforwarding` would have; DHCP on more than one card (one lease file, one
+  `resolv.conf`, one default route today); capture on a card other than the
+  first.
 - **No socket limit: 2.11BSD TCP/IP in the kernel, over the W5100's MACRAW
   socket.**  The chip runs TCP and UDP itself in four hardware sockets, so the
   whole machine holds four endpoints; a multiuser system needs as many as

@@ -12,7 +12,7 @@ fcc_runtime.s each sit at a different depth.  A nested `PUT fcc_dp.s` inside
 fcc_runtime.s was tried and every multi-bank binary failed to assemble.
 
 So the map is EXTRACTED instead, the same way src/kernel/far/kernel_exports.s
-and src/kernel/w5100_patchsites.s are: one authored copy, a generated second
+and src/modules/bpf/w5100_patchsites.s are: one authored copy, a generated second
 copy, and a build edge that keeps them equal.  Two hand-maintained copies of a
 DP map would be the worst kind of silent divergence -- a slot that moved on one
 side only miscompiles into its neighbour with no diagnostic anywhere.

@@ -122,6 +122,10 @@ MANIFESTS = {
         ('_FarSh_FdInstall', '_FarSh_FdInstall', 0, 'abs24'),
         # _Trap_Brk (far.s): whether a BRK found a process or the kernel.
         ('_kCpState', '_kCpState', 0, 'abs24'),
+        # _Dev_Reset (far.s): each Uthernet II's bus index, to reset every card
+        # at reboot.  The table is inline in uthernet.s, not in memmap.s, so it
+        # reaches the far bank here.
+        ('_u2CardX', '_u2CardX', 0, 'abs24'),
     ],
     # tty: the TTY KERNEL BANK (src/kernel/tty, bin/fgxtty.bin).  A THIRD
     # statically linked kernel image, at live kernel bank + 2.  See
@@ -316,11 +320,14 @@ MANIFESTS = {
         ('_unpNameOp', '_unpNameOp', 0, 'lo16'),
         ('_unpfArgs', '_unpfArgs', 0, 'lo16'),
         ('_unpSlot', '_unpSlot', 0, 'lo16'),
-        ('_u2Slot', '_u2Slot', 0, 'lo16'),
-        ('_u2SltBit', '_u2SltBit', 0, 'lo16'),
+        # The card table (src/kernel/uthernet.s): how many cards the boot scan
+        # found and their SLTROMSEL bits, then each card's bus index, lock and
+        # IMR shadow, indexed by card number.  _w5SockInUse is card 0's alone.
+        ('_u2NCards', '_u2NCards', 0, 'lo16'),
+        ('_u2AllBits', '_u2AllBits', 0, 'lo16'),
+        ('_u2CardX', '_u2CardX', 0, 'lo16'),
         ('_u2Locked', '_u2Locked', 0, 'lo16'),
         ('_u2Imr', '_u2Imr', 0, 'lo16'),
-        ('_u2RxReady', '_u2RxReady', 0, 'lo16'),
         ('_w5SockInUse', '_w5SockInUse', 0, 'lo16'),
     ],
     # net: the networking stack module (src/modules/net): the socket syscalls,

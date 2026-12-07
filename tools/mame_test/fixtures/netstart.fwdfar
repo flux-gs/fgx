@@ -1,0 +1,7 @@
+# /etc/netstart for forward.sh's far host: on the router's wz1 network, with
+# the router as its default route.
+echo >/dev/console 2>&1
+echo Starting network... >/dev/console 2>&1
+ifconfig wz0 inet 10.77.1.2 netmask 255.255.255.0 >/dev/console 2>&1
+route add default 10.77.1.1 1 >/dev/console 2>&1
+INET=YES

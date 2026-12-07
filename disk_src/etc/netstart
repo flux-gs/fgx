@@ -11,3 +11,8 @@ fi
 # ifconfig wz0 inet 192.168.2.50 netmask 255.255.255.0 broadcast 192.168.2.255
 # route add default 192.168.2.1 1
 # INET=YES
+
+# a second Uthernet II is wz1, a third wz2, in slot order.  Each takes a
+# static address on a network that is no other card's, and the machine
+# forwards between them:
+# ifconfig wz1 inet 192.168.9.1 netmask 255.255.255.0 broadcast 192.168.9.255

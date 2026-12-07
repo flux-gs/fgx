@@ -1,0 +1,40 @@
+{
+ "name": "fwdrouter",
+ "description": "The ROUTER of tools/mame_test/forward.sh's three machines (NOT in the gate; run that script, not this test): cards in slots 1 and 2, wz0 at 10.77.0.1 and wz1 at 10.77.1.1 from a staged /etc/netstart, and nothing else done -- ipforwarding is 1 as 2.11BSD's in_proto.c leaves it.  It waits while fwdnear's echoes to fwdfar cross it, then shows both interfaces.  The forwarding itself is fwdnear's assertion; this one's are that both cards came up with their addresses and the machine was at its prompt afterwards.",
+ "command": "sleep 70; ifconfig wz0; ifconfig wz1",
+ "timeout_s": 240,
+ "mame_slots": [
+  "-sl1",
+  "uthernet2",
+  "-sl2",
+  "uthernet2"
+ ],
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/netstart.fwdrouter",
+   "prodos_dir": "/FGX/etc",
+   "name": "netstart",
+   "replace": true
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "wz0: attached, 00:08:dc:f6:00:01",
+   "wz1: attached, 00:08:dc:f6:00:02",
+   "inet 10.77.0.1 netmask FFFFFF00",
+   "inet 10.77.1.1 netmask FFFFFF00",
+   "fgx#"
+  ],
+  "screen_lacks": [
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK"
+  ]
+ },
+ "requires": {
+  "env": [
+   "FGX_FORWARD_RIG"
+  ],
+  "reason": "one of three machines that tools/mame_test/forward.sh boots together; alone it tests nothing"
+ }
+}
