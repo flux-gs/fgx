@@ -9,11 +9,11 @@ each of these STAL/LDAL instructions' operand LOW byte so they address that
 slot's W5100 base ($E0C084 + (slot<<4)).  For slot 1 the new low byte equals
 the baked $94/$95/$96/$97 -> the patch is a no-op (backward compatible).
 
-THE KERNEL HAS NO SUCH TABLE ANY MORE.  It drives every Uthernet II in the
+THE KERNEL HAS NO SUCH TABLE.  It drives every Uthernet II in the
 machine, so its accesses are indexed by the card's slot (src/kernel/uthernet.s)
-and there is nothing to bind; the network modules' driver has always been
+and there is nothing to bind; the network modules' driver is
 indexed (src/kernel/bsdnet/machine/w5_asm.s).  bpf.mod captures on the first
-card only, and is what this generator still serves.  The kernel arm (bank 02,
+card only, and is what this generator serves.  The kernel arm (bank 02,
 --anchor) is kept because the scanner is the same code and a later fixed-base
 site in the kernel would need it again.
 
@@ -192,8 +192,7 @@ def _selftest():
     stopped matching -- a listing format change, a renamed U2_* symbol -- the
     scan finds zero sites, and "zero sites, table unchanged" is not
     distinguishable from "no drift" without checking that it found anything at
-    all.  (It read the KERNEL listing until the kernel's accesses became
-    slot-indexed and its table went away; bpf.mod's is the one left.)
+    all.  (bpf.mod's is the only listing with such sites.)
     """
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     lst = os.path.join(root, "build", "module_bpf_Output.txt")

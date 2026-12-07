@@ -41,8 +41,8 @@ while the modules are still loading.
 ## The hardware (W5100 over the indirect bus)
 
 The boot card scan (`_ScanSlots`, `src/kernel/uthernet.s`) lists **every**
-W5100 it finds in the kernel's card table, in slot order.  It tries each slot
-that does not hold a storage controller; slot 3 is not a slot for a card.  A
+W5100 it finds in the kernel's card table, in slot order.  It tries each slot,
+1 to 7, that does not hold a storage controller.  A
 card's place in the table is its number, and the number is its interface's
 unit: the card in the lowest slot is `wz0`, the next `wz1`.  The table holds
 six.

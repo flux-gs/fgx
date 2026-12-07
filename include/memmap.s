@@ -1461,9 +1461,7 @@ _u2IrqCount             DS   1                  ; claimed-IRQ count (8-bit; >0 =
 _u2IrqLastIR            DS   1                  ; last IRQR ($0015) the ISR saw
 ; The Uthernet II cards the boot scan found.  The card table itself is in
 ; src/kernel/uthernet.s; the count and the mask are here because the far bank's
-; reboot reset reads them, and this file is what it sees of the core bank.  The
-; three sit where the single card's _u2RxReady, _u2Locked and _u2Imr were --
-; those are per-card arrays in uthernet.s now -- so nothing after them moved.
+; reboot reset reads them, and this file is what it sees of the core bank.
 _u2NCards               DS   1                  ; W5100 cards found, 0..U2_MAXCARDS
 _u2AllBits              DS   1                  ; every card's SLTROMSEL bit, ORed
 _u2IsrHit               DS   1                  ; handler scratch: nonzero once a card has interrupted

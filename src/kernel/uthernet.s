@@ -5,9 +5,12 @@
 ; The Uthernet II exposes the W5100 indirect-bus interface in the slot I/O
 ; space: base = (slot<<4)+$84, so slot 1's Mode Register (MR) = $E0C094.
 ; (FGX I/O rule: bank $E0, never $00.)  Detection = WIZnet's reset signature
-; (ported from examples/hdtelnet/hdtelnet.s wizinit2/slotdet):
+; (ported from examples/hdtelnet/hdtelnet.s wizinit2/slotdet) and two readbacks
+; more, against an empty slot's floating bus (_W5_IsCard):
 ;   1. write MR=$80 (reset) -> the chip auto-clears MR to $00;
-;   2. write MR=$03 (indirect + addr auto-increment) -> reads back $03.
+;   2. write MR=$01 (indirect) -> reads back $01;
+;   3. write MR=$03 (indirect + addr auto-increment) -> reads back $03;
+;   4. MR reads $03 a second time.
 ; A non-W5100 device fails one of these.
 ;
 ; EVERY CARD IN THE MACHINE IS DRIVEN.  _ScanSlots lists them in slot order in
@@ -26,7 +29,7 @@ W5_DAT0         EQU     $E0C087         ; W5100 indirect data (auto-increments a
 SLTROMSEL       EQU     $E0C02D         ; slot select: bit n=1 -> slot n peripheral
                                         ; card (vs IIgs internal port); gates $C0nX I/O
 
-U2_MAXCARDS     EQU     6               ; every slot the scan probes: 1, 2 and 4-7
+U2_MAXCARDS     EQU     6               ; the card table's rows; a card past them is not listed
 
 ;------------------------------------------------------------------------------
 ; _ProbeUthernet2 - bring up every card the scan listed, in card order
@@ -355,7 +358,7 @@ _w5InitTbl      HEX     001A03                  ; RMSR = 8KB to socket 0
 ; _u2Locked and _u2Imr are each card's bus state, and the network modules'
 ; driver indexes them by its card number as this file does (machine/w5_asm.s).
 ; bpf.mod captures on card 0 only and names them with no index, which is card
-; 0's: that is why they keep the names the single card's cells had.
+; 0's.
 ;------------------------------------------------------------------------------
 _u2CardX        DS      U2_MAXCARDS     ; the card's bus index, slot<<4
 _u2Locked       DS      U2_MAXCARDS     ; 1 = foreground owns this card's bus (IMR-gating)
@@ -654,9 +657,9 @@ _ScanSlots      MX      %00
                 ; NB: we deliberately do NOT touch the slot-3 SETINTC3ROM/SETSLOTC3ROM
                 ; soft switch.  It is NOT covered by the SLTROMSEL save/restore, so
                 ; writing it would leave slot 3 mis-routed after boot.  Slot 3 thus
-                ; reads its internal 80-col ROM here -> classified HASROM -> never
-                ; destructively probed (safe).  Detecting a W5100 in slot 3 is an
-                ; unsupported corner (a bad NIC slot); the non-default test uses slot 5.
+                ; reads its internal 80-col ROM here -> classified HASROM, which
+                ; is for display: the slot is probed like any other, and a W5100
+                ; in it is listed.
                 REP     #$30
                 MX      %00
 
