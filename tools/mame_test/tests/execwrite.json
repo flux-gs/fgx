@@ -1,0 +1,19 @@
+{
+ "name": "execwrite",
+ "description": "A writer arrives while a program file is being loaded (flux-gs/fgx#49): ldpoke overwrites 64 bytes of the file three ticks after its exec begins.  The write must wait for the load, so the program runs intact (LDOK big); and the write must still land, so the file then differs from the original (cmp exits 1).",
+ "command": "cp /testbin/ldbig /tmp/ldw; /testbin/ldrace /tmp/ldw /testbin/ldpoke /tmp/ldw; cmp -s /testbin/ldbig /tmp/ldw; echo W2=$?",
+ "timeout_s": 120,
+ "expect": {
+  "screen_contains": [
+   "LDOK big",
+   "POKED",
+   "RACE DONE 0 0",
+   "W2=1"
+  ],
+  "screen_lacks": [
+   "LDBAD",
+   "PANIC",
+   "BRK"
+  ]
+ }
+}

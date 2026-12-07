@@ -1,0 +1,20 @@
+{
+ "name": "execrace",
+ "description": "Two program loads in progress at once, of different files (flux-gs/fgx#49): ldrace starts the 121 KB ldbig and, three ticks later and from another process, the 25 KB ldsmall.  The second process must get to make its exec call on time (RACE ONTIME), which it cannot on a kernel whose exec holds the machine for the whole load (RACE LATE <ticks>); and both programs must find their own image intact, which they do not if the two loads share state.",
+ "command": "/testbin/ldrace /testbin/ldbig /testbin/ldsmall",
+ "timeout_s": 25,
+ "expect": {
+  "screen_contains": [
+   "LDOK big",
+   "LDOK small",
+   "RACE ONTIME",
+   "RACE DONE 0 0"
+  ],
+  "screen_lacks": [
+   "LDBAD",
+   "PANIC",
+   "BRK",
+   "RACE LATE"
+  ]
+ }
+}
