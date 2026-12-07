@@ -1,0 +1,25 @@
+{
+ "name": "execleak",
+ "description": "Execs that fail, each twice in one process (flux-gs/fgx#49): a missing file, a file without the execute bit, an executable that is not a program, and a truncated program whose load fails partway.  Then two processes exec the truncated program at once, and the process execs ldsmall.  A failed exec that kept its exec area halts the kernel on the next one (exarea), and one that left the file locked hangs the next open.",
+ "command": "/testbin/execleak",
+ "timeout_s": 120,
+ "expect": {
+  "screen_contains": [
+   "EL missing 2 errno",
+   "EL noexec 2 errno",
+   "EL notext 2 errno",
+   "EL trunc 2 errno",
+   "RACE DONE",
+   "EL DONE",
+   "LDOK small"
+  ],
+  "screen_lacks": [
+   "LDBAD",
+   "PANIC",
+   "BRK",
+   "exarea",
+   "EL final",
+   "LDOK big"
+  ]
+ }
+}

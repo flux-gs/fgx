@@ -883,6 +883,9 @@
    "name": "ldpoke"
   },
   {
+   "name": "execleak"
+  },
+  {
    "name": "spawnenv"
   },
   {
@@ -2021,6 +2024,10 @@
   {
    "src": "bin/ldpoke.bin",
    "dst": "disk_src/testbin/ldpoke"
+  },
+  {
+   "src": "bin/execleak.bin",
+   "dst": "disk_src/testbin/execleak"
   },
   {
    "src": "bin/spawnenv.bin",

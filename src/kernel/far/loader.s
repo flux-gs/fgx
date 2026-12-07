@@ -13,8 +13,14 @@
 ;==============================================================================
 
 ;------------------------------------------------------------------------------
-; Module-local state (bank-$02 static, one Load_Binary call lifetime).
+; Module-local state, one Load_Binary call's lifetime.
+;
+; _exFarBeg to _exFarEnd is one run of the exec area (exarea.s): a load is
+; suspended at its yield points and inside its reads, and these cells are
+; saved for it while another task runs.  EVERY CELL A LOAD KEEPS ACROSS A READ
+; BELONGS BETWEEN THE TWO LABELS, and nothing else does.
 ;------------------------------------------------------------------------------
+_exFarBeg       EQU     *
 _ldFd           DS      2               ; open fd from Fs_Open
 _ldSugidWant    DS      2               ; _Ld_ExecSugid's selector
 _ldIsVnode      DS      2               ; UFS 2.4: this fd's ops are in THIS
@@ -128,6 +134,7 @@ _la_frameT      DS      2               ; #45: argv/envp frame size T (pre-walk)
 _la_byteScratch DS      2               ; per-byte transfer slot (low byte used)
 _la_argStrAddrs DS      2*LSARGV_MAX    ; bank-0 addr of argv[i]'s first byte
 _la_envStrAddrs DS      2*LSARGV_MAX    ; bank-0 addr of envp[j]'s first byte
+_exFarEnd       EQU     *
 
 ;==============================================================================
 ; Load_Binary - load and validate an FGX1 binary.

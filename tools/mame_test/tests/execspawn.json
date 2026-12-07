@@ -1,0 +1,20 @@
+{
+ "name": "execspawn",
+ "description": "execrace with spawn in place of exec (flux-gs/fgx#49): each load is made by a parent on behalf of a child it is creating, so the task in the loader is not the one the program is for.",
+ "command": "/testbin/ldrace -s /testbin/ldbig /testbin/ldsmall",
+ "timeout_s": 120,
+ "expect": {
+  "screen_contains": [
+   "LDOK big",
+   "LDOK small",
+   "RACE ONTIME",
+   "RACE DONE 0 0"
+  ],
+  "screen_lacks": [
+   "LDBAD",
+   "PANIC",
+   "BRK",
+   "RACE LATE"
+  ]
+ }
+}

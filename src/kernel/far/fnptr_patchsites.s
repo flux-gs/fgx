@@ -8,11 +8,11 @@
 ; single-bank image already is.
 
 _modFnPtrTab    ANOP
-                DA      $91E4
-                DA      $91E8
-                DA      $91EC
-                DA      $91F0
-                DA      $91F4
-                DA      $A614
-                DA      $A618
+                DA      $9202
+                DA      $9206
+                DA      $920A
+                DA      $920E
+                DA      $9212
+                DA      $A632
+                DA      $A636
 _modFnPtrBytes  EQU     14      ; 7 cell(s), 2 bytes of table each

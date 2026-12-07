@@ -869,8 +869,8 @@ _Sys_HandlerAddr DS 2
 ; MAXPATHLEN 128, namei bounds its own walk by it (vfs_lookup.c) and the far
 ; bank's staging buffer is FS_FARPATH_MAX 127 + NUL -- a shorter buffer here
 ; would silently decide a limit the rest of the system does not agree with.
-SYS_PATHBUF_MAX EQU 128                 ; buffer bytes = MAXPATHLEN
-SYS_PATH_MAX    EQU 127                 ; chars; the buffer holds MAX+1 with NUL
+; SYS_PATHBUF_MAX and SYS_PATH_MAX are in include/kernel.s: the far bank saves
+; this buffer with the exec area (far/exarea.s) and needs its size.
 _Sys_PathBuf   DS  SYS_PATHBUF_MAX     ; kernel-bank scratch for path-taking syscalls
 _Sys_LinkBuf   DS  SYS_PATHBUF_MAX     ; readlink(2)'s target, staged here for
                                        ;   the same reason the path is: the far

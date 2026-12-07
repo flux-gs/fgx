@@ -1602,3 +1602,10 @@ KMEM_LOGBUF_SIZE        EQU $1000           ; kernel log ring size (4096 B); the
                                             ;   ring itself is heap, reached
                                             ;   through the _kLogBufPtr DP
                                             ;   long-pointer
+
+;------------------------------------------------------------------------------
+; The path buffer's size (_Sys_PathBuf, syscall.s, where the reason it is
+; MAXPATHLEN and nothing smaller is written out).
+;------------------------------------------------------------------------------
+SYS_PATHBUF_MAX EQU     128             ; buffer bytes = MAXPATHLEN
+SYS_PATH_MAX    EQU     127             ; chars; the buffer holds MAX+1 with NUL

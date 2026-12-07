@@ -196,6 +196,10 @@ KFAR_KCDP_SAVE      EQU     KFAR_SLOT0+4*88 ; slot 88: the kernel-C register fil
 KFAR_KCDP_REST      EQU     KFAR_SLOT0+4*89 ;   to / from the running task's slot
                                             ;   (far/kcdp.s); swtch's, by _KcDp_Save
                                             ;   and _KcDp_Rest in sched.s
+KFAR_EX_BEGIN       EQU     KFAR_SLOT0+4*90 ; slot 90: _Ex_Begin -- the running task
+                                            ;   enters spawn or exec; C=0 = ENOMEM
+KFAR_EX_END         EQU     KFAR_SLOT0+4*91 ; slot 91: _Ex_End -- and leaves it
+                                            ;   (far/exarea.s)
 KFAR_BUFRECLAIM     EQU     KFAR_SLOT0+4*85 ; slot 85: bufreclaim() -- the buffer
                                             ;   cache gives a bank back to the
                                             ;   Memory Manager; A = 1 one went

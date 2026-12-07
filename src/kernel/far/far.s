@@ -399,8 +399,14 @@
                 JMP     _KcDp_RestFar           ; slot 89
                 DFB     0
 
-                ; --- slots 90.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
-                LUP     KFAR_SLOT_COUNT-90
+                ; --- slots 90-91: a task enters and leaves spawn or exec ---
+                JMP     _Ex_BeginFar            ; slot 90
+                DFB     0
+                JMP     _Ex_EndFar              ; slot 91
+                DFB     0
+
+                ; --- slots 92.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
+                LUP     KFAR_SLOT_COUNT-92
                 JMP     _Far_StubHalt
                 DFB     0
                 --^
@@ -1391,6 +1397,7 @@ Far_BootChime   MX      %00
                 PUT     sigmask.s
                 PUT     itimer.s
                 PUT     kcdp.s
+                PUT     exarea.s
 
 ;--- Console driver (17 files, 9,555 B).  Order preserved from the core
 ;--- kernel's original PUT sequence: console_bankpatch.s is GENERATED and
@@ -1538,10 +1545,19 @@ _fw__Con_InstallPalettes PHB
                 JSR     _Con_InstallPalettes
                 PLB
                 RTL
+; The font loader reads through the program loader's cells and can sleep in a
+; read, so it holds an exec area for its duration (exarea.s).
 _fw_Con_LoadFontFromFile PHB
                 PHK
                 PLB
-                JSR     Con_LoadFontFromFile
+                JSR     _Ex_Begin               ; A, X, Y kept
+                BCS     @fwl_go
+                LDA     #ENOMEM
+                SEC                             ; C=1 is this call's failure
+                PLB
+                RTL
+@fwl_go         JSR     Con_LoadFontFromFile
+                JSR     _Ex_End                 ; A and the carry kept
                 PLB
                 RTL
 _fw_Con_RevertToDefault  PHB

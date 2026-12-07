@@ -237,6 +237,14 @@ _FarSh_Kmalloc  PHB
                 PLB
                 RTL
 
+; _FarSh_Kfree - Kfree for the far bank: the pointer in _kmallocResult.
+_FarSh_Kfree    PHB
+                PHK
+                PLB                     ; DBR = CORE bank
+                JSR     Kfree
+                PLB
+                RTL
+
 _FarSh_Sleep    PHB
                 PHK
                 PLB                     ; DBR = CORE bank

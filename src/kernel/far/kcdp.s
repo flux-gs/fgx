@@ -99,4 +99,5 @@ _KcDp_RestFar   MX      %00
                 INY
                 CPX     #KC_DP_BYTES
                 BCC     @kdr_lp
-@kdr_out        RTL
+@kdr_out        JSR     _Ex_SwIn                ; the exec area follows the
+                RTL                             ;   task in too (exarea.s)

@@ -80,7 +80,32 @@ _Sys_PosixSpawnX ENT
                 STZ     _ps_argBlkBank          ; SPAWNX's block is always a C
                                                 ; stack local, so bank 0
                 ; Fall through.
-_ps_common
+_ps_common      JSR     _Ex_Enter               ; the exec area, for the load
+                JSR     _ps_spawn
+                JMP     _Ex_Leave
+
+;------------------------------------------------------------------------------
+; _Ex_Enter / _Ex_Leave - a spawn or exec takes an exec area (far/exarea.s)
+; before it can sleep and gives it back on every way out.  The handlers'
+; bodies are called between the two, so each of their returns passes through
+; _Ex_Leave; exec's successful hand-off, which does not return, ends its own.
+;
+; _Ex_Enter: A, X, Y kept.  With no memory for the area it returns ENOMEM to
+; the handler's caller, not to the handler.
+; _Ex_Leave: A, X, Y and the carry kept.
+;------------------------------------------------------------------------------
+_Ex_Enter       MX      %00
+_kfp1105        JSL     KFAR_EX_BEGIN
+                BCS     @exn_ok
+                PLA                             ; drop the handler's return
+                LDA     #ENOMEM
+                CLC
+@exn_ok         RTS
+_Ex_Leave       MX      %00
+_kfp1106        JSL     KFAR_EX_END
+                RTS
+
+_ps_spawn       MX      %00
                 ; Stage path into _Sys_PathBuf (DBR=kernel-bank already; the
                 ; dispatcher does PHB+PHK+PLB before any handler runs).
                 JSR     _Sys_CopyPathToBuf
@@ -2875,6 +2900,10 @@ _Sys_Brk        ENT
 ;------------------------------------------------------------------------------
 _Sys_ExecveVfork ENT
                 MX      %00
+                JSR     _Ex_Enter               ; the exec area, for the load
+                JSR     _evf_exec
+                JMP     _Ex_Leave
+_evf_exec       MX      %00
                 JSR     _Sys_CopyPathToBuf      ; A = path -> _Sys_PathBuf
                 BCC     @evf_plok
                 LDA     #ENAMETOOLONG           ; apple/fgx#436
@@ -3305,6 +3334,7 @@ _ktp122         JSL     KTTY_TEXT_SET
                 LDX     _ps_childTCB
                 LDA     #TASK_READY
                 STA:    TCB_Status,X
+_kfp1107        JSL     KFAR_EX_END             ; this exec is over
                 SEI
                 JMP     swtch_nosave            ; never returns here
 
@@ -4909,13 +4939,24 @@ _Sys_Getpgrp    ENT
 ;==============================================================================
 ; Module locals.
 ;==============================================================================
-_ps_childTCB    DS      2
 _vf_childTCB    DS      2                       ; vfork: child TCB offset
 _vf_childPid    DS      2                       ; vfork: child pid (pre-block)
 _vf_parentTCB   DS      2                       ; vfork: parent TCB offset
 _vf_childSe     DS      2                       ; vfork: child sched-entry off
-; _Sys_ExecveVfork borrowed-field saves (V2).  Written before the first
-; possible block, consumed only on this task's own failure paths.
+;------------------------------------------------------------------------------
+; THE EXEC AREA'S CORE CELLS, _exCoreBeg to _exCoreEnd: spawn's and exec's
+; state.  One copy for the system, and a load yields and sleeps while they
+; hold a task's values, so far/exarea.s saves them for a task that is switched
+; away from inside spawn or exec and brings them back when it resumes.
+; EVERY CELL SPAWN OR EXEC KEEPS ACROSS THE LOAD BELONGS BETWEEN THE TWO
+; LABELS.  Others may write them (fork uses _ps_savedErr); what they leave
+; does not survive a sleep.
+;------------------------------------------------------------------------------
+_exCoreBeg      EQU     *
+_ps_childTCB    DS      2
+; _Sys_ExecveVfork's saves of the fields it overwrites.  Read at the commit,
+; by the roll-downs and by Img_HandOff, after the load -- which yields and
+; sleeps.
 _ev_oldDP       DS      2                       ; TCB_DirectPage (the caller's,
                                                 ; or the parent's for a child)
 _ev_loadOnly    DS      2                       ; SEF_EXECLOAD was set at the commit
@@ -4941,6 +4982,29 @@ _ev_isChild     DS      2                       ; #14: SEF_VFORKCHILD/SNAPCHILD
                                                 ; sampled at ENTRY -- the commit
                                                 ; clears them before the last
                                                 ; place that needs to know.
+_ps_childPid    DS      2
+_ps_seParent    DS      2               ; spawn ctty/pgrp inheritance: parent SE
+_ps_seChild     DS      2               ;   base, child SE base, and one staged
+_ps_seCtty      DS      2               ;   field in transit (apple/fgx#51)
+_ps_childBank   DS      2
+_ps_savedErr    DS      2
+_ps_argBlk      DS      2               ; caller's arg-block offset ...
+_ps_argBlkBank  DS      2               ;   ... and its bank (low byte)
+_ps_fdActionsPtr DS     2
+
+_afa_savedFdtab DS      4               ; 3-byte parent fdtab ptr + 1 pad
+_afa_savedErr   DS      2
+_afa_listPtr    DS      4               ; 3-byte caller-bank long ptr + 1 pad
+_afa_op         DS      2
+_afa_fd         DS      2
+_afa_arg1       DS      2
+_afa_arg2       DS      2
+_afa_newFd      DS      2
+_afa_srcOff     DS      2
+_afa_dstOff     DS      2
+_afa_tmp3       DS      4               ; 3-byte slot scratch + 1 pad
+_exCoreEnd      EQU     *
+
 ; _Sys_Brk syscall-lifetime scratch (Stage S; no blocking in the handler).
 _sb_arg         DS      2                       ; A in: the new break offset
 _sb_bankArg     DS      2                       ; Y in: bank to validate
@@ -5004,14 +5068,6 @@ _fcr_dst        DS      4                       ;   ... destination, and the byt
 _fcr_len        DS      2                       ;   count.  3-byte pointers, padded
                                                 ;   to 4 so a 16-bit store to the
                                                 ;   offset cannot reach the bank.
-_ps_childPid    DS      2
-_ps_seParent    DS      2               ; spawn ctty/pgrp inheritance: parent SE
-_ps_seChild     DS      2               ;   base, child SE base, and one staged
-_ps_seCtty      DS      2               ;   field in transit (apple/fgx#51)
-_ps_childBank   DS      2
-_ps_savedErr    DS      2
-_ps_argBlk      DS      2               ; caller's arg-block offset ...
-_ps_argBlkBank  DS      2               ;   ... and its bank (low byte)
 _K_StkOflowMsg  ASC     'stack overflow',00
 _K_HeapFullMsg  ASC     'heap exhausted',00
 _K_ForkFailMsg  ASC     'fork refused: errno ',00
@@ -5019,19 +5075,6 @@ _K_StkOflowSys  ASC     ' (syscall floor)',00
 _K_StkOflowSoft ASC     ' (soft frame)',00
 _K_StkOflowSfp  ASC     ' sfp=$',00
 _K_StkOflowPid  ASC     ': killed pid $',00
-_ps_fdActionsPtr DS     2
-
-_afa_savedFdtab DS      4               ; 3-byte parent fdtab ptr + 1 pad
-_afa_savedErr   DS      2
-_afa_listPtr    DS      4               ; 3-byte caller-bank long ptr + 1 pad
-_afa_op         DS      2
-_afa_fd         DS      2
-_afa_arg1       DS      2
-_afa_arg2       DS      2
-_afa_newFd      DS      2
-_afa_srcOff     DS      2
-_afa_dstOff     DS      2
-_afa_tmp3       DS      4               ; 3-byte slot scratch + 1 pad
 
 _ex_encStatus   DS      2
 _ex_childPid    DS      2
