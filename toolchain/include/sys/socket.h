@@ -19,6 +19,7 @@
 
 #define SOL_SOCKET   0xFFFF
 #define SO_DEBUG     0x0001
+#define SO_ACCEPTCONN 0x0002 /* socket has had listen() */
 #define SO_REUSEADDR 0x0004
 #define SO_KEEPALIVE 0x0008
 #define SO_DONTROUTE 0x0010
@@ -26,6 +27,16 @@
 #define SO_USELOOPBACK 0x0040
 #define SO_LINGER    0x0080  /* linger on close if data present */
 #define SO_OOBINLINE 0x0100
+
+/* Additional options, not kept in so_options. */
+#define SO_SNDBUF    0x1001  /* send buffer size */
+#define SO_RCVBUF    0x1002  /* receive buffer size */
+#define SO_SNDLOWAT  0x1003  /* send low-water mark */
+#define SO_RCVLOWAT  0x1004  /* receive low-water mark */
+#define SO_SNDTIMEO  0x1005  /* send timeout */
+#define SO_RCVTIMEO  0x1006  /* receive timeout */
+#define SO_ERROR     0x1007  /* get error status and clear */
+#define SO_TYPE      0x1008  /* get socket type */
 
 #define MSG_OOB      0x0001
 #define MSG_PEEK     0x0002

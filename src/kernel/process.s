@@ -866,7 +866,7 @@ _vf_common
                 ASL     _vf_sigChd
                 LDA     #SIGHND_MASK_OFF
                 STA     _vf_sigBase
-                LDX     #3
+                LDX     #4                          ; ...and the INTERRUPT mask
 @vf_sigML       LDA     _vf_sigBase
                 CLC
                 ADC     _vf_sigPar
@@ -1191,8 +1191,17 @@ _ktp108         JSL     KTTY_LD_FORK
                 ; (sys/kern_fork.c:297-298), below PZERO.  _sleep would
                 ; return at once with a signal pending and this loop would
                 ; spin without ever letting the child run.
+                ;
+                ; AND RELEASING (_sleepUnRel): this parent may itself be a
+                ; snapshot child that has not released ITS parent -- a shell
+                ; in a command substitution that forks again.  It is pinned
+                ; on the group's addresses until it releases, and what it
+                ; waits for here is a child on those same addresses; left
+                ; pinned across this sleep, the wakeup that child's exit
+                ; sends brings it back onto them, it sleeps again for the
+                ; next child down, and nothing below it can ever run.
                 LDA     #WCHAN_VFORK
-                JSR     _sleepUn                    ; blocks; CLIs on wake
+                JSR     _sleepUnRel                 ; blocks; CLIs on wake
                 BRA     @vf_waitLoop
 @vf_done        CLI
                 PLA                                 ; child pid
@@ -1508,12 +1517,21 @@ _Fork_Snapshot  ENT
                 ; rows stamped with our pid; the cursor rides a static because
                 ; Bank_Alloc and the bank copy clobber the allocator scratch it
                 ; returns in.
+                ;
+                ; ...AND THE BLOCKS IT WAS FORKED WITH.  A fork child that has
+                ; not exec'd runs on its parent's blocks, which stay stamped
+                ; with the parent's pid; when it forks in turn they are part of
+                ; its image as much as its data bank is, so the walk goes up
+                ; the chain of such parents.  Without them the child's home has
+                ; no pair for those banks, and what its own child writes there
+                ; is what it finds when it runs again.
+                LDA     _curTask                    ; fork runs in the parent
+@fs_ownL        STA     _fs_own
                 STZ     _fs_bigRow
 @fs_bigL        LDX     _fs_bigRow
-                LDA     _curTask                    ; fork runs in the parent
-                AND     #$00FF
+                LDA     _fs_own
                 JSR     _BlkRow_FindOwned
-                BCC     @fs_stack                   ; no more owned blocks
+                BCC     @fs_up                      ; no more of this owner's
                 STA     _fs_orig                    ; base bank
                 STX     _fs_bigCnt                  ; bank count
                 STY     _fs_bigRow                  ; resume point for the walk
@@ -1525,6 +1543,15 @@ _Fork_Snapshot  ENT
 @fs_bankNext    DEC     _fs_bigCnt
                 INC     _fs_orig                    ; next bank of this block
                 BRA     @fs_bankL
+@fs_up          LDA     _fs_own
+                JSR     Task_Lookup                 ; X = that owner's TCB
+                BCC     @fs_stack
+                JSR     _tsl_seoff
+                LDA     [_schedTblPtr],Y
+                AND     #SEF_SNAPCHILD
+                BEQ     @fs_stack                   ; on an image of its own
+                LDA:    TCB_ParentID,X
+                BRA     @fs_ownL
 @fs_stack
                 ; The child is about to run in place on the parent's region, so
                 ; the parent's high-water mark is the sampled one from here on:
@@ -3065,6 +3092,10 @@ _ktp109         JSL     KTTY_LD_EXEC
                 JSR     _Img_Leave
                 ; ...and the image-cache home fork gave it for its parent's
                 ; range, unless the carve just re-homed it for the new one.
+                ; The new range can BEGIN where the parent's does -- a carve
+                ; that lands on the group it is leaving -- and the home is
+                ; then the new range's, holding the image the carve staged
+                ; there: a home that is the new range's is never freed here.
                 LDX     _ps_childTCB
                 LDA:    TCB_TaskID,X
                 AND     #$00FF
@@ -3076,6 +3107,11 @@ _ktp109         JSL     KTTY_LD_EXEC
                 SBC     #256
                 CMP    |_uiHomeBase,Y
                 BNE     @evf_softFree
+                LDA:    TCB_StackBase,X
+                SEC
+                SBC     #256
+                CMP    |_uiHomeBase,Y
+                BEQ     @evf_softFree
                 LDA:    TCB_TaskID,X
                 JSR     Uimg_HomeFree
                 BRA     @evf_softFree
@@ -4951,6 +4987,7 @@ _fs_bigRow      DS      2                       ; block-table walk cursor (#11):
                                                 ;   the bank copy clobber the
                                                 ;   allocator scratch it rides in
 _fs_bigCnt      DS      2                       ; banks left in the current block
+_fs_own         DS      2                       ; whose blocks the walk is on
 _fs_end         DS      2                       ; the pair's last offset ($FFFF
                                                 ;   but for the data bank's)
 _fs_start       DS      2                       ; the pair's live floor: 0 for a

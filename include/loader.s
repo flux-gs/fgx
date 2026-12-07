@@ -681,8 +681,9 @@ SYS_SYSCTL      EQU     117                 ; sysctl(name,namelen,old,oldlenp,
                                             ; is marshalled the same way.  It
                                             ; serves kern.securelevel,
                                             ; kern.clockrate, kern.boottime,
-                                            ; the machdep node and the vm node
-                                            ; (sysctl(3)); every other name is
+                                            ; the hw node, the machdep node and
+                                            ; the vm node (sysctl(3)); every
+                                            ; other name is
                                             ; ENOTSUP.  The block is twelve
                                             ; words (far/root_sysctl.c): a value
                                             ; of up to 8 bytes travels in it,

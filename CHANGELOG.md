@@ -4,6 +4,932 @@ All notable changes to FGX, a port of 2.11BSD to the Apple IIgs.  Format:
 [Keep a Changelog](https://keepachangelog.com); versions:
 [SemVer](https://semver.org).  See docs/VERSIONING.md.
 
+## [2.4.1] - 2026-12-07
+
+### Changed
+
+- release: a changelog section too long for a pull request is given by its subjects
+  GitHub refuses a pull request description over 65536 characters.  The
+  v2.4.0 section is 108085, so release.sh pushed release/v2.4.0 and then
+  failed to open its pull request, which was opened by hand.
+  
+  When the section is over 50000 characters the description carries each
+  entry's subject line and the group headings, and says that the full text
+  is CHANGELOG.md on the release branch.  A shorter section is quoted whole,
+  as before.
+
+- ci: the merge of a release pull request is not built
+  A release ran the 15-minute build three times on one tree: for the merge
+  of the branch it released, for the merge of the release pull request,
+  which changes CHANGELOG.md and README.md only, and for the tag.
+  
+  The build job is skipped for a push to main whose head is the merge
+  commit of a release/vX.Y.Z branch.  The tag pushed afterwards builds that
+  tree and publishes it as the release image; the rolling main-latest
+  pre-release gets no image for the merge commit.  A tag, any other push
+  to main and a run started by hand build as before.
+  
+  docs/RELEASING.md names `release.sh --merge feat/x vX.Y.Z` for a release
+  that is one unmerged branch: the branch and the release commit land in
+  one pull request, and the tag's build is the only one.
+
+- fcc: a long literal after *, / or % makes the operation long
+  `year * 365L', with `year' an int, was a 16-bit multiply whose result
+  was then widened: 2026 * 365L came out as 19284.  `year * 100000L' and
+  `year * 40000' went the same way, as did `/' and `%', which divided by
+  the literal's low word.  A long operand fared no better against a long
+  literal: `l * 65538L' was a shift by one and `l * 65537L' was `l'.
+  
+  When the token after the operator is an integer literal,
+  build_mul_expr builds the constant form from the literal's low word
+  without building the operand.  That arm is now taken only for a
+  literal that is an int.
+  
+  K&R A.2.5.1: "It may also be suffixed by the letter l or L to specify
+  that it is long", and an unsuffixed decimal constant "has the first of
+  these types in which its value can be represented: int, long int,
+  unsigned long int".  A.6.5: "if one operand is long int, the other is
+  converted to long int".  A long literal now goes to the general path,
+  which builds it whole and types the product from both operands, as it
+  already did for `365L * year'.
+  
+  Two files in the tree compile differently, both in elvis.  unix.c's
+  `t.tv_usec = (time % 10) * 100000L' is the timeout of a key read in
+  tenths of a second: half a second had been 41,248 microseconds.
+  tmp.c's `MAXBLKS * BLKSIZE / 1024L' is the limit printed by "File too
+  big".
+  
+  Fixture M37/mulconstl: an int against a suffixed literal, against an
+  unsuffixed one past 65535 and one past 32767, under each of the three
+  operators, and a long against a literal whose low word is a power of
+  two.
+
+- libc: setlocale(3), for the C locale
+  setlocale and <locale.h> are NetBSD 0.9's, Berkeley's 5.2 of 1991:
+  the six LC_ categories, and a setlocale that accepts the C locale and
+  no other.  2.11BSD has neither.  A program written for a later BSD
+  opens with setlocale(LC_ALL, "") or one of its categories, and had
+  nothing to link against.
+  
+  One difference from 5.2: "" names the C locale.  ANSI makes "" the
+  implementation's native environment, and FreeBSD 2.2.8's setlocale
+  resolves it to "C" when no LC_ or LANG variable is set.  5.2 refuses
+  it, and such a program would report the failure on every run.
+  
+  <locale.h> has no struct lconv and declares no localeconv: libc has
+  none.
+
+- libc: strftime is declared with a prototype
+  <time.h> declared `size_t strftime();', so a caller's arguments went
+  unconverted.  maxsize is a size_t, 32 bits, and a call that passed an
+  int for it, as `strftime(buf, 4, "%a", &tm)' does, pushed two bytes
+  where strftime reads four and took its format and its struct tm from
+  the wrong place.
+  
+  It is now `size_t strftime(char *, size_t, char *, struct tm *)', and
+  an int maxsize is widened at the call.  Nothing in the tree declares
+  strftime for itself.
+
+- cal, ncal: FreeBSD's ncal(1) in place of 2.11BSD's cal
+  cal(1) and ncal(1) are FreeBSD 2.2.8's ncal, one binary under both
+  names, built with the two files of its calendar library.  It replaces
+  2.11BSD's usr.bin/cal.c, which printed a usage line when run with no
+  argument.
+  
+  cal with no argument prints the current month, -y the current year
+  and -j days of the year.  ncal prints a weekday to a line, so a year
+  fits a 25-line screen, and adds -w for week numbers, -e and -o for
+  the date of Easter, -J for the Julian calendar, and -s and -p for the
+  country whose change to the Gregorian calendar is followed.
+  
+  A day number is a long here.  It counts days from March 1st of year
+  zero, about 740,000 by 2026, which FreeBSD holds in a 32-bit int.
+  The functions that take, return or hold one are changed to match:
+  calendar.h's six, calendar.c's and easter.c's static ones, and in
+  ncal.c nswitch, nswitchb, firstday, sndays, sndaysb, sdate, sdateb
+  and the day-number locals of mkmonth and mkmonthb.
+  
+  One addition: today is shown in standout when a single month is
+  printed on a terminal, and -h turns that off.  FreeBSD 9.0's ncal has
+  the same option and takes standout from termcap's so and se, as this
+  does; its code is written for wide characters and is not used.  A
+  whole year is printed without it, as is -J.
+  
+  The locale is always C, so the country assumed is the United States
+  and month and weekday names are English.
+  
+  The manual page is FreeBSD's, under both names, with -h and those two
+  limits added.  The calprobe test checks a month from each layout,
+  ISO week numbers and Easter, each of which depends on a day number
+  past 700,000.
+
+- libc: re_comp(3) and re_exec(3)
+  2.11BSD's lib/libc/gen/regex.c, verbatim: re_comp compiles a regular
+  expression and returns 0 or the reason it did not compile, and
+  re_exec matches a string against the last one compiled.  <unistd.h>
+  declares them, where 2.11BSD declares re_comp.
+
+- man: the pager is $PAGER
+  man(1) ran more(1) whatever the environment said.  It now runs
+  $PAGER when that is set, as 2.11BSD's man.c takes it (`pager =
+  getenv("PAGER")'), and more otherwise.  A value too long for the
+  command line it builds, with the page's path after it, is not used.
+  
+  Upstream adds "-s" when the pager named is more; this does not.
+
+- less(1), version 61 from 2.11BSD's /usr/local
+  less pages a file or a pipe forward and backward: f and b by screens,
+  j and k by lines, d and u by half screens, g and G to a line or the
+  end, p to a percentage, m and ' for marks, /, ? and n to search by
+  regular expression, E, N and P across files, v for the editor, ! for
+  a shell command and h for help.
+  
+  It is built from vendor/2.11BSD/usr/local/less with its makefile's
+  BSD settings.  The help file is /usr/share/misc/less.help.  Three
+  files are FGX copies with one change each:
+  
+  screen.c takes the screen's size from the terminal line (TIOCGWINSZ)
+  and uses termcap's li and co where the line gives none, as 2.11BSD's
+  more(1) does.  The console has 25 rows and its vt100 entry says 24,
+  which left the prompt a row above the bottom and a stale line under
+  it.
+  
+  command.c takes the cursor keys and Page Up, Page Down, Home and End
+  as k, j, b, f, g and G, reading the escape sequence each one sends.
+  Version 61 has no command that begins with ESC.  A lone ESC waits
+  for the next key and takes it with it.
+  
+  line.c passes a color or attribute sequence, ESC [ parameters m, to
+  the terminal and counts it as no columns, where version 61 shows the
+  ESC as ^[.  The staged manual pages carry such sequences for bold
+  and underline, so `PAGER=less man ls' reads as it does under more.
+  Later versions of less do this under -R; here it is always done.
+  
+  The manual page is 2.11BSD's, with those three noted under BUGS.
+  The lessprobe test pages a listing, searches it by regular
+  expression, sends a cursor key and quits.
+
+- sysctltest: vm.loadavg is served
+  The probe still expected ENOTSUP from vm.loadavg, which the kernel has
+  answered since getloadavg(3) was added, so the securelevel test, which
+  runs it, failed.  It now reads the struct loadavg and checks its size
+  and that fscale is set.
+
+- sysctl: the hw node
+  sysctl(2) answers CTL_HW, as 2.11BSD's hw_sysctl does:
+  
+      hw.machine    "apple2gs", the machine class
+      hw.model      the model, which names the ROM: "Apple IIgs ROM 03"
+      hw.ncpu       1
+      hw.byteorder  1234
+      hw.physmem    a long: the bytes of memory installed
+      hw.usermem    a long: the bytes a process could still be given
+      hw.pagesize   256, the click of the coremap and of vm.meter
+      hw.cpuspeed   the measured speed, in tenths of a megahertz
+  
+  hw.cpuspeed is FGX's own, numbered after 2.11BSD's nine: an
+  accelerated IIgs is the same model at another speed.  hw.disknames
+  and hw.diskstats answer ENOTSUP.
+  
+  Each leaf goes through the helper upstream sends it through,
+  sysctl_rdint, sysctl_rdlong or sysctl_rdstring, with upstream's
+  tests in upstream's order: ENOMEM for a buffer too short, then EPERM
+  for a write, then the size, then the value.  A name of three
+  components is ENOTDIR.  hw.usermem is free memory and not installed
+  memory less the kernel, as upstream's `ctob((long)freemem)' is: what
+  the Memory Manager has free and the free pages of the coremap.
+  
+  It is in the far bank, in root_sysctl.c, where a name the core does
+  not answer itself already arrives; the core bank is unchanged.  Four
+  routines in kc_sys.s read the ROM version, the speed and the memory
+  size the core measured at boot, and ask the Memory Manager and the
+  coremap what is free.  A string is the first value the far bank
+  writes to the caller's oldp itself, being longer than the eight bytes
+  the argument block carries.
+  
+  sysctl(3) lists the node, and with it vm.loadavg, which it still
+  described as unserved.  sysctltest reads a string, both longs and
+  each refusal.
+
+- fgxfetch(1): a system summary, from Dave Plummer's pdpfetch
+  fgxfetch prints a logo beside what the machine is: the user and host,
+  the FGX release and kernel build, the CPU and its measured speed, the
+  model, the time since boot, memory in use, the load averages, the
+  login shell, the terminal type, the root disk and the number of
+  mounted filesystems.  -p gives the rows alone, -n the logo without
+  color, -c forces color.
+  
+  It is pdpfetch 1.0 from davepl/pdpsrc, written for 2.11BSD on the
+  PDP-11, with its layout, options, color rules and bounded copying
+  kept.  What it describes is changed:
+  
+  The logo is FGX's, a color to each row.  The host name is
+  gethostname(3)'s and the release and kernel lines are /etc/version
+  and /etc/build, which uname(1) prints: the kernel serves no
+  kern.hostname, kern.osrelease or kern.version.  CPU is the 65C816
+  at hw.cpuspeed, and the row upstream calls Arch is Machine,
+  hw.model.  Upstream's second disk row, /usr, is gone, /usr being on
+  the root.  Color is automatic for the vt100 and fgxpty terminal
+  types as well, the names FGX gives its console and its ptys.
+  
+  Uptime, memory, load, the login shell, the terminal, the root disk
+  and the mounts are upstream's code over kern.boottime, hw.physmem,
+  hw.usermem, vm.loadavg, the passwd file, statfs and getfsstat.
+  
+  The fetchprobe test runs the plain form and fails on a row the
+  kernel did not answer.
+
+- fcc: a type qualifier may follow the * of a declarator
+  `int *const cpi = &i;', `void f(char ** volatile *);' and every other
+  declarator with `const' or `volatile' after a `*' was a parse error.
+  A qualifier before the type was already passed over.
+  
+  K&R A.8.6.1: "In a declaration T D where D has the form
+  * type-qualifier-list(opt) D1 ... Qualifiers following * apply to
+  pointer itself, rather than to the object to which the pointer
+  points."  fcc keeps no qualifier on any type, so one in this position
+  is taken out of the token stream before parsing, which covers each
+  place a declarator is read: an object, a member, a parameter, an
+  abstract declarator, a typedef, a cast and sizeof.  `const' and
+  `volatile' are keywords and cannot begin an operand, so after a `*'
+  they can be nothing else.
+  
+  Fixture M37/ptrqual: the section's own example and one of each of
+  those forms, with a product by a dereference to show `* *' still
+  multiplies.
+
+- fcc: a function-pointer typedef parameter needs no name in a prototype
+  `int setsig(Trap *, handler_t, int);', with handler_t a typedef for a
+  pointer to function, was refused: "expected parameter name".  A
+  parameter of any other type could already go unnamed.
+  
+  K&R A.8.6.3: "parameter-declaration: declaration-specifiers declarator
+  / declaration-specifiers abstract-declarator(opt)".  The abstract
+  declarator is optional, so the typedef name alone declares the
+  parameter.
+  
+  Fixture M37/protofnptr: the typedef unnamed in the first, middle and
+  last position of a prototype, each then defined and called.
+
+- fcc: a second pair of parentheses directly inside a first is dropped
+  `(((ap)) += n)' stopped at the `+=', and `((a)) = 2' and `((a))++'
+  were refused in the same way: one pair of parentheses was read
+  wherever an operand is, and a second directly inside it was not
+  where the operand is assigned to.  <stdarg.h>'s va_arg parenthesizes
+  its argument, so `va_arg((ap), int)' could not be compiled.
+  
+  K&R A.7.2: "A parenthesized expression is a primary expression whose
+  type and value are identical to those of the unadorned expression.
+  The precedence of parentheses does not affect whether the expression
+  is an lvalue."  The inner pair is taken out of the token stream.  A
+  pair that holds a comma of its own is kept: `f((a, b))' passes one
+  argument.
+  
+  Fixture M37/parenpair: assignment, compound assignment and increment
+  through two pairs, va_arg of a parenthesized list for an int and a
+  long, and a comma expression as one argument.
+
+- fcc: a qualified cast of 0 is a null pointer in an initializer
+  `static const char *const args[] = { "unalias", "-ta", (const char *)
+  0 };' was refused: an item of a pointer array had to be a string, a
+  global's address or a null pointer, and `(const char *) 0' was not
+  taken for one.  `(char *) 0' was.
+  
+  K&R A.6.6: "An integral constant expression with value 0, or such an
+  expression cast to type void *, may be converted, by a cast, by
+  assignment, or by comparison, to a pointer of any type."  The cast's
+  type may now carry `const', `volatile', `unsigned' and the other
+  specifiers a type name can.
+  
+  Fixture M37/nullcastq: such an item in a pointer array and in a
+  structure, at file scope and in a static local.
+
+- libc: <sys/times.h>, and bool_t in <sys/types.h>
+  <sys/times.h> is 2.11BSD's struct tms, the four longs times(3) has
+  always filled here, with its declaration.  A program that includes
+  the header to call times had nothing to include.
+  
+  <sys/types.h> gains `typedef char bool_t', which 2.11BSD's has and
+  programs written for it use without declaring.
+
+- fcc: a store through a pointer member two steps deep, then subscripted
+  `ap->val.s[n] = c;', with s a pointer that is a member of a member,
+  was refused as a statement: "expected '='".  The same lvalue compiled
+  as a value, as `(ap->val.s)[n] = c', and with one step, `p->s[n] = c'.
+  The statement forms `+=' and `++' failed the same way, and so did
+  `v.in.q[n] = c' through two dots.
+  
+  K&R A.7.3.1: "The expression E1[E2] is identical (by definition) to
+  *((E1)+(E2))", and nothing there depends on how E1 is spelled.  A
+  statement that begins with such a chain is now built by the lvalue
+  walker, as the one-step forms are.  A chain that ends on an array
+  member is not taken: that store has its own code.
+  
+  Fixture M37/chainptridx: plain, compound and incrementing stores
+  through `->' then `.' and through `.' twice, with the bytes on either
+  side and the structure's other members checked.
+
+- fcc: a function name's value can be called through
+  `(c ? f : g)(x)' and `(f)(x)', with f and g functions, were refused:
+  the value of a function name carried no signature, so the call after
+  the parentheses could not be built.  A conditional between two
+  function pointer variables was callable, and one whose last operand
+  was a function name was not.
+  
+  K&R A.7.3.2: "A function call is a postfix expression, called the
+  function designator, followed by parentheses containing a possibly
+  empty, comma-separated list of assignment expressions", and A.7.1 has
+  made a function name a pointer to the function by then.  The name's
+  value now carries the function's own signature, as a function
+  pointer's value carries its symbol's.
+  
+  Fixture M37/calldesig: a conditional between two names called with an
+  int and with a long argument, a parenthesized name, the conditional
+  dereferenced, and conditionals mixing a name with a pointer variable.
+
+- fcc: a pointer to an array, `T (*p)[N]'
+  `static Findex (*x_tab)[X_TABSZ];' was refused: "pointer to
+  array/function declared as `(*name)[...]' is not supported here".  So
+  was the cast `(Findex (*)[X_TABSZ])'.
+  
+  K&R A.8.6: the parentheses of a declarator "do not alter the type,
+  but may change the binding of complex declarators", so A.8.6.1's
+  pointer is to A.8.6.2's array.  `p + 1' is then N elements on,
+  `sizeof *p' is N elements, and `p[i]' is the i-th array, which A.7.1
+  makes a pointer to its first element for the second subscript of
+  `p[i][j]'.
+  
+  fcc's type word has no pointer to an array.  The declarator is given
+  the type of a pointer to a structure whose one member is the array:
+  that has the size and the stride wanted, and everything a pointer to
+  a structure can do is already built.  A first subscript of such a
+  pointer is read as selecting that member, so `p[i][j]' is the element
+  and `p[i]' alone is the row, as a pointer.  One structure serves every
+  declarator of the same row, so a cast to `T (*)[N]' has the type of
+  the object it is assigned to.
+  
+  It can be an object at file scope or in a function, static or not, and
+  a cast.  As a structure member or a function's return type it is
+  refused, and so is a row of an odd number of bytes, a structure's size
+  being rounded to an even one.  Where such a name is in scope, a new
+  declaration of the same name as an array of pointers, `T *name[N]',
+  is not told from a use of the pointer and is refused; one whose name
+  follows its type directly, and a structure member of that name, are
+  taken as what they are.
+  
+  Fixture M37/ptrtoarr: rows of unsigned char, of pointers and of int,
+  at file scope and local, set through the pointer and read back from
+  the array underneath, with sizeof, the cast, a row used as a pointer,
+  and the pointer stepped.
+
+- libc: nice(3)
+  2.11BSD's lib/libc/compat-4.1/nice.c, verbatim: the priority read with
+  getpriority(2) and set again, higher by the increment, with
+  setpriority(2).  FGX keeps no priority, so it succeeds and changes
+  nothing, as those two calls do.
+
+- fcc tests: what is still refused of a pointer to an array
+  The reject suite expected `int (*p)[4];' to be refused, which it no
+  longer is.  That case is now `int (**p)[4];', a pointer to a pointer to
+  an array, which keeps the diagnostic, and two cases are added for the
+  forms of a pointer to an array that are refused by name: one as a
+  structure member, and one whose row is an odd number of bytes.
+
+- fork: a parent waiting for its child releases its own parent
+  A process that forked, whose child forked, whose child forked again,
+  never finished: the third level exited and was not collected, and the
+  second sat runnable and never ran.  A shell does this for three
+  command substitutions nested, `$(a $(b $(c)))'.
+  
+  A snapshot fork child holds its group's addresses, and cannot be
+  parked, until it releases its parent, which it does at its first
+  interruptible sleep.  The parent side of fork waits for its child in
+  an uninterruptible sleep that released nothing, so a fork child that
+  had itself forked slept there still holding the addresses.  When the
+  process two levels below it exited, the wakeup brought it back onto
+  them; it found its own child alive and slept again, and that child
+  could never have them back.  With two levels the one that goes back
+  to sleep is the top process, which is no fork child and holds
+  nothing.
+  
+  The wait is now _sleepUnRel, the uninterruptible sleep that releases
+  first, which sched.s provides for "a wait for a resource that only
+  another process can free".  2.11BSD's newproc waits only for a vfork
+  child (sys/kern_fork.c, `while (rpp->p_flag & SVFORK)'); a fork there
+  returns to both at once.
+  
+  /testbin/forkdeep is the reduction: N levels of fork, pipe and wait
+  with no exec, collected by wait(2) or, with -s, by a SIGCHLD handler
+  and sigpause(2).  The forkdeep test runs six levels each way.
+
+- exec: a home that is the new stack range's is kept
+  A fork child that exec'd could halt the machine at its first run:
+  "uimg: no home for pid N".  It happened when the stack range exec
+  carved for the new program began at the address its parent's range
+  begins at, which a carve that lands on the group the child is leaving
+  does; ksh, with 84 of the arena's 165 pages, did it whenever it ran
+  `ksh -c' under nested command substitutions.
+  
+  When the new range's addresses cannot be had yet, the carve stages the
+  new image in the task's home.  The home fork gave the child for its
+  parent's range was kept as the new range's, the two having one base,
+  and the exec commit then freed it as "the home fork gave it for its
+  parent's range", by the same comparison of bases.  The scheduler had
+  nothing to restore the task from.
+  
+  The commit now frees that home only when it is not the new range's.
+  Uimg_HomeAlloc, which keeps a home the task already holds for the
+  range asked for, compares its length as well as its base: a range
+  that begins where the old one did need not end where it did, and a
+  longer one would have been staged into a home too short for it.
+
+- fcc, libc: _setjmp and _longjmp
+  The pair that leaves the signal mask alone.  2.11BSD's setjmp.3:
+  "Setjmp and longjmp save and restore the signal mask sigmask(2), while
+  _setjmp and _longjmp manipulate only the C stack and registers."  Its
+  lib/libc/pdp/gen/_setjmp.s is that pair for the PDP-11; both files are
+  vendored here.
+  
+  The two names are builtins as setjmp and longjmp are, parsed at the
+  same two places and held to the same rule that the jmp_buf has static
+  storage.  K&R's library has only setjmp and longjmp (B.8); the names
+  are the implementation's to give, by Appendix B: "External identifiers
+  that begin with an underscore are reserved for use by the library".
+  
+  In libc _setjmp is setjmp's entry: the mask it stores costs two loads
+  and no system call, and _longjmp does not read it.  _longjmp is
+  longjmp without the sigsetmask, joining it where the stack is rewound.
+  The jmp_buf is the same 48 bytes for both pairs.
+  
+  pdksh's 2.11BSD configuration uses this pair for every function call
+  and command substitution, where longjmp would make a system call each
+  time.
+  
+  The usetjmp fixture blocks a signal between the save and the jump,
+  once with each pair: after _longjmp it is still blocked and after
+  longjmp it is not.
+
+- libc: memccpy(3) and <memory.h>
+  2.11BSD's <memory.h> declares the five System V memory routines, and
+  libc had four of them.  memccpy is its lib/libc/compat-sys5/memccpy.c,
+  verbatim: the bytes are copied through the first one equal to c, and
+  the address after that copy is returned, or 0 when n bytes hold none.
+  
+  <memory.h> includes <string.h>, where FGX declares the five with their
+  parameters.  2.11BSD's header declares them itself, as `char *f()',
+  which would contradict those declarations in a file that includes both,
+  as ksh(1) does.
+
+- ksh(1), the public domain Korn shell
+  pdksh 5.2.14, from NetBSD 5.0.2 as it was ported to 2.11BSD
+  (jdbruner/ksh a7a376b), taken from davepl/pdpsrc bsd/ksh at e77a0bd and
+  vendored at vendor/pdpsrc/bsd/ksh.  It is /bin/ksh.
+  
+  It has what sh and tcsh here do not have together: Bourne syntax with
+  functions, local variables, arrays, $(( )) arithmetic, $( ), [[ ]],
+  ${var#pattern} and its kin, aliases, getopts, select, coprocesses and
+  job control, and a command line edited in emacs or vi mode with
+  history and file name completion.
+  
+  The sources are built from vendor/ unchanged, all 29 files.  Two files
+  are FGX's:
+  
+  config.h is the port's config.2bsd.h but for one setting.  rlim_t is
+  left undefined, <sys/resource.h> having the type.
+  
+  mkheaders.sh makes the two files the port's makefile generates.
+  emacs.gen.out is the vendored emacs-gen.sh's output.  siglist.out, the
+  signal table, is made with siglist.sh's sed expression and row rules
+  over FGX's <signal.h>, where siglist.sh preprocesses all of sh.h and
+  sorts with `sort +4n', which a current sort(1) does not take.
+  
+  The binary is 396,701 bytes and its stack is 83 pages, the most a
+  process is given.
+  
+  `time' reports a real time of 0.00s.  The shell takes it as the
+  difference of two returns of times(3), which returns 0 here as it does
+  in 2.11BSD's lib/libc/compat-4.1/times.c.  The user and system times
+  are right.
+  
+  The manual page is the ksh variant of the port's ksh.Man, selected by
+  its mkman.sh as its makefile does, with those two notes and the
+  configuration under BUGS.
+  
+  The kshsuite test runs the regression script that came with the port:
+  67 checks of functions, recursion, arrays, arithmetic, substitutions,
+  patterns, redirection, traps, background jobs, autoload, getopts,
+  aliases, a coprocess and 200 pipelines.  It takes some four minutes of
+  the machine's time and is not one of the gate's.
+
+- fcc: a union's function pointer members are at offset 0
+  K&R A.8.3: "A union may be thought of as a structure all of whose
+  members begin at offset 0 and whose size is sufficient to contain any
+  of its members."
+  
+  The two member arms that take a function pointer, the declarator
+  `T (*name)(params)' and a typedef name for one, placed the member
+  after the one before it and did not count it in the union's size, as
+  if the union were a structure.  A union of two function pointers had
+  size 0 and its second member at offset 4, so the member lay in the
+  storage of whatever followed the union.
+  
+  Both arms now ask whether the aggregate is a union, as the ordinary
+  member arm does.  No golden changes.
+
+- fcc: seven constructs zsh 2.5.03 is written with
+  Each was refused, or in the first case read wrongly, and each has a
+  fixture named for it.
+  
+  A macro name longer than 31 characters (longmacro).  The name after
+  #define, #ifdef, #ifndef and #undef, and a macro parameter's, was read
+  into 31 characters and the rest left as the macro's body, so
+  `#define z_historyincrementalsearchforward 42' defined a shorter name
+  as `rd 42'.  K&R A.2.1: "the next token is the longest string of
+  characters that could constitute a token"; A.2.3: "Identifiers may
+  have any length".  The whole name is taken, as the lexer takes an
+  identifier.
+  
+  A comma expression statement led by a parenthesis (parencomma):
+  `(*argv)--, argv--, ready = 1;'.  A.7.18: "A pair of expressions
+  separated by a comma is evaluated left-to-right, and the value of the
+  left expression is discarded."
+  
+  A store through `pp[i]->m' where pp is a pointer to struct pointers
+  (pptrarrow).  An array of struct pointers was taken; A.7.3.1: "The
+  expression E1[E2] is identical (by definition) to *((E1)+(E2))".
+  
+  A function pointer member's initializer that is a function name cast
+  and grouped to any depth, `((int (*)())(f))' and that again as the
+  same cast's operand, and a null pointer whose cast has a parameter
+  list (fnptrinitcast).  A.7.19: "More latitude is permitted for the
+  constant expressions of initializers", and "The unary & operator can
+  also be applied implicitly by appearance of unsubscripted arrays and
+  functions."
+  
+  A call through a function pointer member reached by two `->' and a
+  `.', `v->pm->gets.afn(v->pm)' (arrowruncall).  A.7.3.2: "The postfix
+  expression ... must be of type ``pointer to function returning T,''
+  for some type T".
+  
+  A typedef name for a function type, used through a pointer
+  (functypedef): `typedef void bindfunc(void); typedef bindfunc *F;'.
+  A.8.9: "A typedef declaration attributes a type to each name among its
+  declarators in the usual way (see Par.A.8.6). Thereafter, each such
+  typedef name is syntactically equivalent to a type specifier keyword
+  for the associated type."  The name is taken only as `name *'; a
+  function declared with it, or a member of that type, is refused.  A
+  typedef of a function pointer typedef now keeps its signature.
+  
+  A static local array of function pointers (slfnptrarr).  A.4.1:
+  "Static objects may be local to a block or external to all blocks".
+  It is the file-scope array under the static local's alias.
+  
+  No golden changes.
+
+- fcc: sibling blocks share frame storage, main's envp, and two shapes
+  The large objects of blocks that do not enclose one another share the
+  frame (blkoverlay).  K&R A.4.1: "Automatic objects are local to a
+  block (Par.9.3), and are discarded on exit from the block."  Every
+  object had its own storage for the whole function, so zsh's putprompt,
+  with a `char tbuf[2048]' in each of six cases, wanted a 12 KB frame
+  and was refused.  An inner block's objects of more than four slots are
+  now laid out after everything else, each block's run starting where
+  its enclosing block's ends, and the frame is as long as the deepest
+  chain.  The function's own block and every small object are laid out
+  as before.  One golden changes, ptr_stride_struct, whose frame is 16
+  bytes shorter.
+  
+  main's third parameter is the environment vector (mainenvp).  2.11BSD's
+  crt0 (lib/libc/pdp/csu/crt0.s) puts the addresses of argv[0] and
+  envv[0] under argc "to set the stack up as main expects to see it" and
+  keeps the second in environ; the parameter is given environ's value.
+  It was left unset.
+  
+  A call through `*fp++', fp a pointer to function pointers (fnptrwalk):
+  `(*fptr++)(&buf, *lptr++)'.  A.7.3.2: "The postfix expression ... must
+  be of type ``pointer to function returning T,'' for some type T".
+  
+  A pointer member initialized with a null pointer cast to a pointer to
+  a tagged type, `(struct process *) NULL' (nullstructcast).  A.6.6: "An
+  integral constant expression with value 0, or such an expression cast
+  to type void *, may be converted, by a cast, by assignment, or by
+  comparison, to a pointer of any type."
+
+- libc: sys_errlist, sys_nerr and <sys/errno.h>
+  The table of error messages behind syserrlst(3) and its count have
+  the names 2.11BSD's liberrlst gives them (usr.lib/liberrlst/errlst.c),
+  sys_errlist and sys_nerr, and libc exports both.  A program that
+  indexes the messages itself, as zsh does, finds them there; in
+  4.3BSD they are libc's own.  A number FGX does not define has a null
+  entry.
+  
+  <sys/errno.h> forwards to <errno.h>.  In 2.11BSD /usr/include/sys is
+  the kernel's h directory and the two spellings name the same content.
+
+- libc: malloc continues past the break in up to two more banks
+  When the break cannot grow, malloc takes a dedicated block of one bank
+  from the kernel, puts it on the free list whole, and cuts small
+  requests from it as it does from the break.  A process takes at most
+  two such arenas, so a program that allocates until it is refused
+  still stops.
+  
+  2.11BSD's malloc returns NULL at that point (usr/lib/libc/gen/malloc.c,
+  `if ((INT)q == -1) return(NULL);'): its data space is all the memory a
+  process has.  Here the break is what a program's own static data
+  leaves of one 64 KB bank, 23 KB for a program with 34 KB of data, and
+  the machine has banks beyond it.
+  
+  The free list is ordered by bank and offset where it was ordered by
+  offset alone.  Blocks join only where one ends at the next one's
+  start, which blocks in different banks never do.
+  
+  An arena is a big block to the kernel, as malloc(80000L)'s is: fork
+  copies each one with the image, one bank more per arena, and exit
+  frees them.  An arena is not given back before exit.
+  
+  heapcap, which allocates 256-byte blocks until refused, now gets
+  183,552 bytes: the break and two arenas.  The marena test fills
+  the heap past the data bank, frees it and takes 40000 bytes in one
+  block, grows a block inside an arena, and checks that a fork child's
+  writes to a data-bank block and an arena block do not reach the
+  parent.
+
+- linker: a source file too big for a bank is packed function by function
+  A pack tool's manifest entry may name tu.list files in `split_tus'.
+  Each is compiled with --sections and handed to fgx_dyn as
+  --pack-split; fgx_pack's split_code cuts it at its section boundaries
+  into one pack unit per function, as it does for the single-file tools
+  that set `split', and the packer places the pieces with every other
+  file's.
+  
+  zsh's builtin.c, 3,142 lines, compiles to more than one bank of code.
+
+- zsh(1), the Z shell, version 2.3.1
+  zsh 2.3.1 of 1992, from www.zsh.org/pub/old, vendored at
+  vendor/zsh-2.3.1.  It is /bin/zsh.
+  
+  It is a Bourne-family shell with arrays, [[ ]], functions, $[ ]
+  arithmetic, extended globbing, command and filename completion, a
+  programmable completion table (compctl), spelling correction, job
+  control, and a line editor with emacs and vi key maps and history.
+  This version writes arithmetic as $[ ] and (( )), not $(( )), and
+  compares in [[ ]] with `=', not `=='.
+  
+  2.5.03 was tried first and links to ten segments; a process has eight.
+  
+  The sources are built from vendor/ but for one file.  FGX's are:
+  
+  config.h, the file buildzsh writes, with FGX's answers: sgtty, the BSD
+  process group calls, no NIS, no FIFOs, the host type and wtmp's path.
+  
+  mkheaders.sh, which makes what buildzsh and the makefile generate:
+  each file's prototypes, by the makefile's two sed commands, and
+  signals.h, with buildzsh's messages and the signal names read from
+  <signal.h> where buildzsh runs `csh -fc "kill -l"'.
+  
+  table.c, whose hasher folds the top four bits of a 16-bit unsigned.
+  The vendored one folds those of a 32-bit unsigned, and with a 16-bit
+  int returned negative table indexes.
+  
+  It is compiled with prototypes on (-D__STDC__=1, the switch its own
+  headers test), with its tentative definitions coalesced, and with
+  builtin.c packed function by function.
+  
+  The binary is 498 KB in eight segments.  Its static data is 34 KB of
+  the data bank, and its heap continues from there into malloc's arenas.
+  
+  With no FIFOs, <(list) and >(list) are refused; =(list) works.  An
+  interrupt typed at the prompt takes effect at the next key: a read
+  from the terminal is resumed after a signal, and the line editor
+  learns of the interrupt when the read returns.  Both are in the manual
+  page's BUGS.
+  
+  The zshprobe test runs fourteen one-line scripts, each its own shell.
+
+- fork: a child's fork copies the blocks it was forked with
+  A fork child that has not exec'd runs on its parent's big blocks, the
+  dedicated banks malloc takes for a request of 61440 bytes or more and
+  for a heap that has outgrown the data bank.  Their rows stay stamped
+  with the parent's pid, and _Fork_Snapshot made a copy pair only for
+  the blocks the forking process owns.  So when such a child forked in
+  turn, its home had pairs for its data and soft-stack banks and none
+  for those blocks; once it slept in wait and released its parent, the
+  parent's bytes were swapped into them and the child's never came back.
+  
+  The walk now goes up from the forking process through every parent
+  whose image it is still running on, and pairs their blocks too.
+  
+  zsh showed it: its heap is in an arena from startup, and a pipeline
+  inside a command substitution is a fork child forking.  The marena
+  test's fifth case is the reduction: a child writes an arena block,
+  forks, and must find its own byte there after its child has written
+  the block and exited.
+
+- signals: a handler may interrupt a system call instead of restarting it
+  A handler installed by sigvec(2) with SV_INTERRUPT, or by sigaction(2)
+  without SA_RESTART, now interrupts a blocked system call, which fails
+  with EINTR.  One installed by signal(3), by sigvec without the flag or
+  by sigaction with SA_RESTART has the call restarted, as every handler
+  did before.
+  
+  It is 2.11BSD's u_sigintr.  setsigvec (sys/kern_sig2.c): `if
+  ((sa->sa_flags & SA_RESTART) == 0) u.u_sigintr |= bit; else
+  u.u_sigintr &= ~bit;'.  tsleep (sys/kern_synch.c): `if (u.u_sigintr &
+  sigmask(sig)) return(EINTR); return(ERESTART);'.
+  
+  The kernel keeps the bit in a fourth per-task table beside the mask,
+  ignore and catch tables; fork inherits it with them.  The choice
+  reaches the kernel as bit 15 of signal's first argument and is written
+  at every install.  Where the system call exit would restart a call
+  for a signal it is delivering to a handler, it first looks at that
+  signal's bit.  A restart with no handler to deliver to, the stopped
+  and continued read, is unchanged.
+  
+  The three per-signal bit writes in the signal system call are one
+  routine now, which is where the room in the core bank came from.
+  
+  sigaction reports sa_flags as given; it reported SA_RESTART always.
+  
+  <signal.h> brings in <sys/signal.h>, as struct sigvec and the SV_ flags
+  are <signal.h>'s in 2.11BSD and a program tests `#ifdef SV_INTERRUPT'
+  after including that alone.  SV_BSDSIG and SV_RESETHAND are gone from
+  it: 2.11BSD has SV_ONSTACK and SV_INTERRUPT, and SV_BSDSIG is HP-UX's,
+  which zsh took as meaning its interrupt flag was that one.
+  
+  A line editor that reads a key at a time and catches SIGINT to abandon
+  the line needs this: restarted, the read went on waiting and the
+  interrupt took effect at the next key.
+  
+  The sigintr test arms an alarm under a terminal read each way, and
+  then types the interrupt character under one.
+
+- zsh: an interrupt at the prompt abandons the line at once
+  With SV_INTERRUPT honored and <signal.h> defining it, zsh installs its
+  SIGINT handler to interrupt the line editor's read, as it does on BSD.
+  The manual page's BUGS no longer lists the delay.
+  
+  zshprobe gains two lines: pipelines inside command substitutions, and
+  one substitution inside another.
+
+- etc: the fgxz account, fgx with zsh as its shell
+  fgxz is uid 101, group staff, a member of wheel, home /home/fgxz, and
+  has the password fgx has.  Its shell is /bin/zsh where fgx's is
+  /bin/tcsh.
+  
+  The fgxzuser test logs it in on a virtual console and checks who it
+  is, that it owns the file it writes, that login gave it SHELL and
+  USER, and that it can su to root.
+
+- swtch: fcc's stack floor is the switch stack's while swtch stands on it
+  A machine with a task asleep in a socket call and terminal output
+  pending at an idle tick stopped at _fcc_stkoflow, yellow border, with a
+  healthy stack.  The trap cells read D $BF00, S $DFD6 and floor $E880:
+  S on the scheduler's own stack, the floor a kernel slot's.
+  
+  bn_sysent puts the caller's slot floor in _fcc_stkfloor on the shared
+  kernel-C page for the length of a socket call.  When the task sleeps
+  there swtch saves the page for it and moves to FGX_STK_SWITCH, and the
+  live page kept that floor until _KcDp_Rest restored a picked task's.
+  With nothing ready the idle arm runs kernel C (_Tty_DrainOutPend) on
+  the switch stack, all of which lies below any slot's floor, so the
+  first guarded prologue trapped.
+  
+  @sw_pick now sets the floor to the switch stack's, FGX_STK_SWITCH plus
+  FCC_STK_FLOOR_MARGIN, as it takes that stack.  The idle arm's C is
+  then guarded against the stack it runs on.  The stack's high-water
+  mark over three runs of an NFS protocol test was 113 of its 512 bytes;
+  the floor leaves it 384.
+  
+  Found with nfsd(8) answering a host client while the console echoed a
+  command: seed 1 of its protocol test stopped the machine on every run
+  and passes now, with seeds 2 and 3.
+  
+  The core bank is full: 57,168 of 57,168 bytes.
+
+- include: <netinet/tcp.h>, and the socket buffer options
+  <netinet/tcp.h> is 2.11BSD's usr/sys/netinet/tcp.h, the header a
+  program includes for TCP_NODELAY and TCP_MAXSEG.  One line differs:
+  BYTE_ORDER takes the VAX arm under __FGX__, as <netinet/ip.h> does.
+  
+  <sys/socket.h> gains SO_ACCEPTCONN and the options 2.11BSD's
+  usr/sys/h/socket.h lists as "not kept in so_options": SO_SNDBUF,
+  SO_RCVBUF, SO_SNDLOWAT, SO_RCVLOWAT, SO_SNDTIMEO, SO_RCVTIMEO,
+  SO_ERROR and SO_TYPE.  The kernel's sosetopt and sogetopt already take
+  them (bsdnet/sys/uipc_socket.c); a program had no names for them.
+
+- <sys/dir.h>: struct direct is the entry on the disk, and DIRBLKSIZ
+  struct direct gains d_reclen between d_ino and d_namlen, which makes
+  it 2.11BSD's (usr/sys/h/dir.h): inode, record length, name length,
+  name.  d_namlen is unsigned as it is there.  DIRBLKSIZ is 512.
+  
+  A directory opened for reading reads as its blocks, each claimed whole
+  by its entries, and a program that walks them with d_reclen now
+  compiles against the structure the bytes have.
+  
+  readdir(3) fills d_reclen with the length the entry has on the disk,
+  upstream's DIRSIZ of it.
+
+- libc: setgroups(2), for a list of one
+  The super-user's, and a list longer than NGROUPS is EINVAL, as in
+  2.11BSD's setgroups (usr/sys/sys/kern_prot.c).  NGROUPS is 1 here: a
+  process's group set is its effective gid.  A list of one installs it
+  as the effective gid and an empty list changes nothing.
+
+- nfsd(8), an NFS version 3 server
+  davepl/pdpsrc bsd/nfsd at e77a0bd, vendored at vendor/pdpsrc/bsd/nfsd
+  and built from there unchanged, all five files.  It is /sbin/nfsd.
+  
+  One process serves NFS version 3 over TCP, the MOUNT protocol over TCP
+  and UDP, and its own portmapper, so the directories listed in
+  /etc/exports can be mounted from another machine.  It needs nothing
+  from the kernel that was not there.
+  
+  It is compiled with PDP11 defined, which selects the 2.11BSD
+  interfaces in the source: a directory read as its blocks of struct
+  direct, statfs(2), and 1 KB socket buffers by default.  The header
+  block that symbol guards upstream is left to its other arm, FGX having
+  <unistd.h>, <fcntl.h> and <errno.h>.
+  
+  The page, cat8/nfsd.0, is FGX's: upstream's page and README rewritten,
+  with the path, the exports file and the limits.  One limit is FGX's
+  own.  A process has one group, so of the groups a client sends only
+  the first counts; the source already clamps to NGROUPS.
+  
+  /etc/rc.local has the line that starts it, off as shipped, and
+  docs/CONFIGURING.md says how to export a directory and mount it.
+  
+  Measured in MAME with an Uthernet II, the machine at its 7 MHz
+  setting: the port's protocol test, tests/nfstest.py, run from the
+  host passes its 95 checks as root and as uid 100; macOS mounts an
+  export with vers=3,tcp,nolocks, and a 94 KB file copied to it reads
+  back identical after a remount; tests/nfsbench.py writes 1 MB at 19
+  KB/s and reads it at 21 KB/s.  Not run on hardware.
+  
+  The binary is 93,868 bytes.
+
+- etc: /etc/exports, with its examples commented out
+  The file nfsd(8) reads now ships, as a description of a line and its
+  options and two examples behind a `#': /usr/man read-only to anyone,
+  and /home/fgx writable from one network with every client acting as
+  fgx.
+  
+  With nothing turned on nfsd says "nothing usable in /etc/exports" and
+  exits 1, so the line in /etc/rc.local does nothing until an export is
+  on.  docs/CONFIGURING.md says so.
+
+- libc: strcspn(3), and <string.h> includes <strings.h>
+  strcspn is 2.11BSD's lib/libc/string/strcspn.c, vendored with this
+  commit, a member of its own in the pile.  One line differs: it returns
+  int, as 2.11BSD's <string.h> declares it and as strspn does here,
+  size_t being 32 bits on FGX.
+  
+  <string.h> now includes <strings.h>, as 2.11BSD's does, so a program
+  that includes only the first has index and rindex declared.  A caller
+  without the declaration took rindex's result for an int and lost the
+  pointer's bank.
+  
+  Fixture strcspnops.
+
+- httpd(8), a web server run by inetd
+  Aaron Jackson's 2.11BSDhttpd (MIT, as its header says) as
+  davepl/pdpsrc carries it in bsd/httpd at e77a0bd, vendored at
+  vendor/pdpsrc/bsd/httpd and built from there unchanged.  It is
+  /sbin/httpd, 8,182 bytes.
+  
+  inetd starts it for each connection.  It reads one request, sends the
+  file the path names under /var/www, index.html for a directory, with a
+  Content-Type from the name's ending and a Content-Length, and logs the
+  request in /usr/adm/httpd.log.  A path with /cgi-bin/ in it runs that
+  program with the connection as its output.
+  
+  /var/www ships with an index.html.  The line for it in /etc/inetd.conf
+  is commented out, and docs/CONFIGURING.md says how to turn it on.
+  
+  The page, cat8/httpd.0, is FGX's, upstream having none.  One of its
+  BUGS is FGX's own: inetd here starts a server as root only, so a
+  cgi-bin program runs as root.
+  
+  Measured in MAME with an Uthernet II, fetched from the host: the index
+  page by its name and by /, 251 bytes in 0.3 s; a text file as
+  text/plain; 404 for a missing name; 403 for a path with /.. in it; a
+  program under cgi-bin run and its output returned; curl reads the page
+  with status 200.  Not run on hardware.
+
+- wget(1), an HTTP fetch to standard output
+  davepl/pdpsrc bsd/wget at e77a0bd, vendored at vendor/pdpsrc/bsd/wget
+  and built from there unchanged.  It is /bin/wget, 5,240 bytes.
+  
+  `wget host port /path' sends an HTTP/1.0 GET and writes the whole
+  response, status line and headers included, to standard output.  The
+  host is a name or a dotted address.  It does not parse a URL, save to
+  a file, follow a redirect or speak HTTPS.
+  
+  The page, cat1/wget.0, is upstream's, formatted.
+  
+  Test httpwget: httpd under inetd over loopback, wget fetching the
+  index page with its 200 and headers and a 404 for a missing name.
+
+
 ## [2.4.0] - 2026-12-06
 
 ### Changed

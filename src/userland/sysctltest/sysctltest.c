@@ -21,10 +21,12 @@
  */
 #include <stdio.h>
 #include <errno.h>
+#include <string.h>
 #include <sys/sysctl.h>
 #include <sys/time.h>
 #include <sys/vmparam.h>
 #include <sys/vmmeter.h>
+#include <sys/resource.h>
 #include <sys/dk.h>
 
 static int fails;
@@ -50,6 +52,9 @@ char **argv;
 	struct vmtotal vt;              /* on the stack: oldp in bank 0 */
 	long cp[CPUSTATES];
 	long pages;
+	long phys, usr;
+	struct loadavg la;
+	char str[32];
 	int i;
 	extern long time();
 	unsigned len;
@@ -68,13 +73,13 @@ char **argv;
 
 	/* AN UNKNOWN NAME IS ENOTSUP, which is upstream's `default:' answer
 	 * (kern_sysctl.c's __sysctl, EOPNOTSUPP).  KERN_HOSTNAME exists in the
-	 * numbering and is not served here, so it tests the LEAF arm; CTL_HW
+	 * numbering and is not served here, so it tests the LEAF arm; CTL_DEBUG
 	 * tests the top-level one. */
 	name[1] = KERN_HOSTNAME;
 	len = sizeof level;
 	r = sysctl(name, 2, &level, &len, (void *)0, 0);
 	report("unknown-leaf-enotsup", r == -1 && errno == ENOTSUP);
-	name[0] = CTL_HW;
+	name[0] = CTL_DEBUG;
 	name[1] = 1;
 	len = sizeof level;
 	r = sysctl(name, 2, &level, &len, (void *)0, 0);
@@ -184,13 +189,48 @@ char **argv;
 	report("vm-coremap", r == 0 && pages > 0L && pages / 4 == vt.t_free);
 
 	name[1] = VM_LOADAVG;
-	len = sizeof cp;
-	r = sysctl(name, 2, cp, &len, (void *)0, 0);
-	report("vm-loadavg-enotsup", r == -1 && errno == ENOTSUP);
+	len = sizeof la;
+	la.fscale = 0;
+	r = sysctl(name, 2, &la, &len, (void *)0, 0);
+	report("vm-loadavg", r == 0 && len == sizeof la && la.fscale > 0);
 	name[1] = VM_METER;
 	name[2] = 0;
 	r = sysctl(name, 3, &vt, &len, (void *)0, 0);
 	report("vm-namelen-3-enotdir", r == -1 && errno == ENOTDIR);
+
+	/* THE HW NODE (root_sysctl.c, hw_sysctl): a string longer than the
+	 * argument block's eight bytes, written to oldp by the kernel; the two
+	 * longs; and the refusals, each from the helper upstream's hw_sysctl
+	 * sends the leaf through. */
+	name[0] = CTL_HW;
+	name[1] = HW_MACHINE;
+	len = sizeof str;
+	str[0] = 0;
+	r = sysctl(name, 2, str, &len, (void *)0, 0);
+	report("hw-machine", r == 0 && len == 9 && strcmp(str, "apple2gs") == 0);
+	len = 4;
+	r = sysctl(name, 2, str, &len, (void *)0, 0);
+	report("hw-string-short-enomem", r == -1 && errno == ENOMEM);
+	name[1] = HW_PHYSMEM;
+	len = sizeof phys;
+	phys = 0L;
+	r = sysctl(name, 2, &phys, &len, (void *)0, 0);
+	name[1] = HW_USERMEM;
+	usr = 0L;
+	sysctl(name, 2, &usr, &len, (void *)0, 0);
+	report("hw-mem", r == 0 && len == sizeof phys && phys >= 1048576L &&
+	    usr > 0L && usr < phys);
+	name[1] = HW_NCPU;
+	i = 2;
+	r = sysctl(name, 2, (void *)0, (unsigned *)0, &i, sizeof i);
+	report("hw-write-eperm", r == -1 && errno == EPERM);
+	name[2] = 0;
+	len = sizeof i;
+	r = sysctl(name, 3, &i, &len, (void *)0, 0);
+	report("hw-namelen-3-enotdir", r == -1 && errno == ENOTDIR);
+	name[1] = HW_DISKNAMES;
+	r = sysctl(name, 2, str, &len, (void *)0, 0);
+	report("hw-disknames-enotsup", r == -1 && errno == ENOTSUP);
 
 	printf("SYSCTLTEST %s\n", fails ? "FAILED" : "DONE");
 	return (fails != 0);

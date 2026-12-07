@@ -725,6 +725,7 @@ _Tty_CurIsFg    MX      %00
 ;------------------------------------------------------------------------------
 _Sys_Signal     ENT
                 MX      %00
+                STA     _shTmp2                     ; bit 15: interrupt, not restart
                 AND     #$00FF
                 STA     _shTmp0                     ; sig
                 STX     _shTmp1                     ; new handler
@@ -745,10 +746,11 @@ _Sys_Signal     ENT
                 ; Phase 5.1: SIGKILL and SIGSTOP are uncatchable — you cannot
                 ; install a handler OR SIG_IGN for them (BSD: sigaction EINVAL).
                 CMP     #SIGKILL
-                BEQ     @ss_nocatch
+                BEQ     @ss_refuse
                 CMP     #SIGSTOP
-                BEQ     @ss_nocatch
-
+                BNE     @ss_catchable
+@ss_refuse      BRL     @ss_nocatch                 ; past a short branch's reach
+@ss_catchable
                 LDA     _curTask
                 AND     #$00FF
                 BNE     @ss_haveTask
@@ -784,23 +786,13 @@ _Sys_Signal     ENT
                 ; stale.  FGX splits them, so both halves must move together:
                 ; ONLY SIG_IGN sets the bit, SIG_DFL and any real handler clear
                 ; it.
-                LDA     _shTmp0
-                LDY     #SIGHND_IGN_OFF
-                JSR     _SigUserBitY
-                SEP     #$20
-                MX      %10
-                LDX     _shTmp1
-                CPX     #1
-                BEQ     @ss_setIgn                 ; SIG_IGN: set the bit
-                LDA     _kSigMask                  ; SIG_DFL or a real handler:
-                EOR     #$FF                       ;   clear it
-                AND     [_sigHndPtr],Y
-                BRA     @ss_wrIgn
-@ss_setIgn      LDA     [_sigHndPtr],Y
-                ORA     _kSigMask
-@ss_wrIgn       STA     [_sigHndPtr],Y
-                REP     #$20
-                MX      %00
+                LDX     #0
+                LDA     _shTmp1
+                CMP     #1
+                BNE     @ss_wrIgn
+                INX                                 ; SIG_IGN: set the bit
+@ss_wrIgn       LDY     #SIGHND_IGN_OFF
+                JSR     _SigTabWr
 @ss_realh       ; --- CATCH BIT + ENTRY POINT (apple/fgx#58) ---
                 ; This used to look up one of five per-signal handler tables and
                 ; store the handler offset there, which is why only five signals
@@ -814,23 +806,13 @@ _Sys_Signal     ENT
                 ; per signal saying "a handler is installed" (p_sigcatch) plus
                 ; one entry offset per task.  All 31 signals become catchable,
                 ; and the sigHnd block got SMALLER doing it (288 -> 224 B).
-                LDA     _shTmp0
-                LDY     #SIGHND_CATCH_OFF
-                JSR     _SigUserBitY                ; Y = byte, _kSigMask = bit
-                SEP     #$20
-                MX      %10
-                LDX     _shTmp1
-                CPX     #2
-                BCS     @ss_setCat
-                LDA     _kSigMask                   ; SIG_DFL/SIG_IGN: not caught
-                EOR     #$FF
-                AND     [_sigHndPtr],Y
-                BRA     @ss_wrCat
-@ss_setCat      LDA     [_sigHndPtr],Y
-                ORA     _kSigMask
-@ss_wrCat       STA     [_sigHndPtr],Y
-                REP     #$20
-                MX      %00
+                LDX     #0
+                LDA     _shTmp1
+                CMP     #2
+                BCC     @ss_wrCat                   ; SIG_DFL/SIG_IGN: not caught
+                INX
+@ss_wrCat       LDY     #SIGHND_CATCH_OFF
+                JSR     _SigTabWr
                 LDA     _shTmp1
                 CMP     #2
                 BCC     @ss_ret                     ; DFL/IGN: leave ENTRY alone.
@@ -846,7 +828,16 @@ _Sys_Signal     ENT
                 TAY
                 LDA     _shTmp1
                 STA     [_sigHndPtr],Y
-@ss_ret         ; PREVIOUS DISPOSITION IS LIBC'S TO REPORT.  The kernel only
+@ss_ret         ; --- INTERRUPT BIT.  2.11BSD setsigvec (sys/kern_sig2.c):
+                ; `if ((sa->sa_flags & SA_RESTART) == 0) u.u_sigintr |= bit;
+                ; else u.u_sigintr &= ~bit;'.  The caller's choice arrives as
+                ; bit 15 of the signal argument and is written on every install.
+                LDA     _shTmp2
+                AND     #$8000
+                TAX
+                LDY     #SIGHND_INTR_OFF
+                JSR     _SigTabWr
+                ; PREVIOUS DISPOSITION IS LIBC'S TO REPORT.  The kernel only
                 ; ever sees the trampoline offset, which is the same for every
                 ; signal, so returning it would be a useless answer; libc keeps
                 ; the real per-signal shadow and signal() returns that.
@@ -856,6 +847,31 @@ _Sys_Signal     ENT
 
 @ss_nocatch      LDA     #EINVAL
                 CLC
+                RTS
+
+;------------------------------------------------------------------------------
+; _SigTabWr - set or clear the current task's bit for signal _shTmp0 in one of
+; the per-task tables.
+;
+; In:  Y = the table (SIGHND_IGN_OFF, _CATCH_OFF or _INTR_OFF); X = 0 to clear
+;      the bit, anything else to set it.  MX %00.
+; Clobbers A, X, Y.
+;------------------------------------------------------------------------------
+_SigTabWr       MX      %00
+                PHX
+                LDA     _shTmp0
+                JSR     _SigUserBitY                ; Y = byte, _kSigMask = bit
+                PLX
+                SEP     #$20
+                MX      %10
+                LDA     [_sigHndPtr],Y
+                ORA     _kSigMask
+                CPX     #0
+                BNE     @stw_wr
+                EOR     _kSigMask
+@stw_wr         STA     [_sigHndPtr],Y
+                REP     #$20
+                MX      %00
                 RTS
 
 ;------------------------------------------------------------------------------

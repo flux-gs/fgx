@@ -4,8 +4,13 @@
  * messages are read-only strings, so a shared libc costs no process
  * anything for them.  Wording is 4.3BSD-Reno sys/errno.h's; message 0 is
  * 2.11BSD's (usr.lib/liberrlst/errlst.c).
+ *
+ * The table and its count have liberrlst's names, sys_errlist and sys_nerr,
+ * which is where a 2.11BSD program that indexes the messages itself finds
+ * them, and where 4.3BSD's libc has them.  A number FGX does not define has
+ * no message and a null entry.
  */
-static char *_sys_errmsg[] = {
+char *sys_errlist[] = {
     "Undefined error: 0",                      /*  0 */
     "Operation not permitted",                 /*  1 */
     "No such file or directory",               /*  2 */
@@ -86,12 +91,12 @@ static char *_sys_errmsg[] = {
     (char *)0,                               /* 77 */
     "Function not implemented",                /* 78 */
 };
-#define _SYS_NERR (sizeof(_sys_errmsg) / sizeof(_sys_errmsg[0]))
+int sys_nerr = sizeof(sys_errlist) / sizeof(sys_errlist[0]);
 
 char *syserrlst(err)
     int err;
 {
-    if ((unsigned)err >= _SYS_NERR)
+    if ((unsigned)err >= sys_nerr)
         return (char *)0;
-    return _sys_errmsg[err];
+    return sys_errlist[err];
 }

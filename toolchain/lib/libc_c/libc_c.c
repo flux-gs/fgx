@@ -117,6 +117,7 @@ extern char _libc_lstrBufB[];
  * that calls strlen.  These three did exactly that and pushed an M37 fixture's
  * 64 KB code segment over the limit.  Upstream's own layout is one per file. */
 #include "strcasecmp.c"
+#include "strcspn.c"
 #include "strpbrk.c"
 #include "strsep.c"
 #include "strstr.c"
@@ -239,6 +240,10 @@ extern char _libc_lstrBufB[];
 #include "uid.c"
 #include "calloc.c"
 #include "getopt.c"
+#include "setlocale.c"
+#include "regex.c"
+#include "nice.c"
+#include "memccpy.c"
 #include "qsort.c"
 #include "ctime.c"
 #include "strftime.c"

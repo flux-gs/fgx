@@ -5,7 +5,7 @@
  *   Copyright (c) 1982, 1986, 1989, 1993 The Regents of the University of California.
  *   All rights reserved.
  */
-/* root_sysctl.c -- sysctl(2), carrying one leaf.  apple/fgx#410.
+/* root_sysctl.c -- sysctl(2): kern.securelevel and the hw node.  apple/fgx#410.
  *
  * FGX-Origin: ported from 2.11BSD usr/sys/sys/kern_sysctl.c (__sysctl and
  * kern_sysctl), which its own patch #219 records as "sysctl() was borrowed
@@ -14,12 +14,14 @@
  * docs/PROVENANCE.md.
  *
  *----------------------------------------------------------------------------
- * ONE LEAF, AND EVERY OTHER NAME ANSWERS ENOTSUP.
+ * ONE KERN LEAF AND THE HW NODE; EVERY OTHER NAME HERE ANSWERS ENOTSUP.
  *
  * Upstream's kern_sysctl serves twenty-four CTL_KERN ids and __sysctl
- * dispatches six top-level ones.  What this carries is CTL_KERN /
- * KERN_SECURELVL, because that is the leaf securelevel needs to be settable
- * through and the rest have no caller on FGX yet.  The NAMESPACE IS STILL THE
+ * dispatches six top-level ones.  What this carries of CTL_KERN is
+ * KERN_SECURELVL, the leaf securelevel is set through, and of the rest the
+ * whole of hw_sysctl, below.  The core answers the vm node and sends the
+ * clock's names to the tty bank before a name reaches here (_Sys_Sysctl).
+ * The NAMESPACE IS STILL THE
  * KERNEL'S: libc marshals and copies bytes, and every decision about which
  * name exists, who may write it and how big it is, is made here.  A libc that
  * knew the answer would have to be reissued to add a leaf.
@@ -68,16 +70,142 @@
 #define CTL_MAXNAME     12      /* largest number of components supported */
 #define CTL_KERN         1      /* "high kernel": proc, limits */
 #define KERN_SECURELVL   9      /* int: system security level */
+#define CTL_HW           6      /* generic cpu/io */
+#define HW_MACHINE       1      /* string: machine class */
+#define HW_MODEL         2      /* string: specific machine model */
+#define HW_NCPU          3      /* int: number of cpus */
+#define HW_BYTEORDER     4      /* int: machine byte order */
+#define HW_PHYSMEM       5      /* long: total memory */
+#define HW_USERMEM       6      /* long: memory a process can still be given */
+#define HW_PAGESIZE      7      /* int: software page size */
+#define HW_CPUSPEED     10      /* int: cpu speed, tenths of a megahertz (FGX) */
 
 /* ...and the flag words libc sets, which stand in for upstream's test of
  * `uap->old != NULL' and `uap->new != NULL'. */
 #define SYSCTL_OLDP     0x0001
 #define SYSCTL_NEWP     0x0002
+#define SYSCTL_COPIED   0x0004  /* out: the value was written to oldp here */
 
 /* vfs.mod, through vfs_import.s.  The variable lives beside spec_open's gate,
  * which is the reader on the hot path; this is the rare direction. */
 extern int vfs_getsecurelevel();
 extern int vfs_setsecurelevel();
+
+/* kc_sys.s: what the core and the Memory Manager know of the machine. */
+extern int kc_ramkb();
+extern int kc_freekb();
+extern int kc_romver();
+extern int kc_cpuspeed();
+
+/* sysctl_rdint, sysctl_rdlong and sysctl_rdstring, kern_sysctl.c: a read-only
+ * leaf of each type.  Each is upstream's four steps in upstream's order --
+ *
+ *      if (oldp && *oldlenp < size)  return (ENOMEM);
+ *      if (newp)                     return (EPERM);
+ *      *oldlenp = size;
+ *      if (oldp)  error = copyout(&val, oldp, size);
+ *
+ * -- over the argument block: an int or a long is left in words 6 and 7 for
+ * libc to copy out, and a string, which may be longer than the block's eight
+ * bytes, is written to oldp from here, with SYSCTL_COPIED to say so. */
+static int
+sysctl_rdint(blk, val)
+int *blk;
+int  val;
+{
+    if ((blk[3] & SYSCTL_OLDP) && blk[4] < 2)
+        return (ENOMEM);
+    if (blk[3] & SYSCTL_NEWP)
+        return (EPERM);
+    blk[4] = 2;
+    blk[6] = val;
+    return (0);
+}
+
+static int
+sysctl_rdlong(blk, val)
+int *blk;
+long val;
+{
+    if ((blk[3] & SYSCTL_OLDP) && blk[4] < 4)
+        return (ENOMEM);
+    if (blk[3] & SYSCTL_NEWP)
+        return (EPERM);
+    blk[4] = 4;
+    *(long *)&blk[6] = val;
+    return (0);
+}
+
+static int
+sysctl_rdstring(blk, str)
+int  *blk;
+char *str;
+{
+    int   len;
+    char *p;
+
+    for (len = 1; str[len - 1] != 0; len++)     /* strlen(str) + 1 */
+        ;
+    if ((blk[3] & SYSCTL_OLDP) && blk[4] < len)
+        return (ENOMEM);
+    if (blk[3] & SYSCTL_NEWP)
+        return (EPERM);
+    blk[4] = len;
+    if (blk[3] & SYSCTL_OLDP) {
+        p = *(char **)&blk[10];         /* oldp: words 10 and 11 */
+        while (len-- > 0)
+            *p++ = *str++;
+        blk[3] |= SYSCTL_COPIED;
+    }
+    return (0);
+}
+
+/* hw_sysctl -- "hardware related system variables", kern_sysctl.c.
+ *
+ * Upstream's seven leaves, each through the helper upstream sends it through,
+ * and one of FGX's own.  HW_MACHINE is the machine class, upstream's "pdp11".
+ * HW_MODEL is upstream's cputype as a string, "70" for an 11/70; here it names
+ * the ROM, the one thing that tells one IIgs from another.  HW_PHYSMEM is the
+ * Memory Manager's total.  HW_USERMEM is upstream's `ctob((long)freemem)',
+ * free memory and not installed memory less the kernel: what the Memory
+ * Manager and the coremap have left between them.  HW_PAGESIZE is the
+ * coremap's 256-byte page, the unit of vm.meter.  HW_BYTEORDER is 1234,
+ * upstream's ENDIAN being the PDP's 3412.  HW_CPUSPEED is not upstream's: an
+ * accelerated IIgs is the same model at another speed.
+ *
+ * In: blk[1] the leaf, blk[2] the count of name components. */
+static char hw_model[] = "Apple IIgs ROM 0?";
+
+static int
+hw_sysctl(blk)
+int *blk;
+{
+    /* all sysctl names at this level are terminal */
+    if (blk[2] != 2)
+        return (ENOTDIR);               /* overloaded */
+
+    switch (blk[1]) {
+    case HW_MACHINE:
+        return (sysctl_rdstring(blk, "apple2gs"));
+    case HW_MODEL:
+        hw_model[sizeof(hw_model) - 2] = '0' + kc_romver();
+        return (sysctl_rdstring(blk, hw_model));
+    case HW_NCPU:
+        return (sysctl_rdint(blk, 1));
+    case HW_BYTEORDER:
+        return (sysctl_rdint(blk, 1234));
+    case HW_PHYSMEM:
+        return (sysctl_rdlong(blk, (long)(unsigned)kc_ramkb() << 10));
+    case HW_USERMEM:
+        return (sysctl_rdlong(blk, (long)(unsigned)kc_freekb() << 10));
+    case HW_PAGESIZE:
+        return (sysctl_rdint(blk, 256));
+    case HW_CPUSPEED:
+        return (sysctl_rdint(blk, kc_cpuspeed()));
+    default:
+        return (ENOTSUP);               /* upstream's EOPNOTSUPP */
+    }
+}
 
 
 /* root_sysctl -- the whole of sysctl(2).
@@ -119,6 +247,9 @@ int *blk;
      * the shortest name that can name anything. */
     if (namelen > CTL_MAXNAME || namelen < 2)
         return (EINVAL);
+    /* __sysctl's switch on name[0]: `case CTL_HW: fn = hw_sysctl;'. */
+    if (blk[0] == CTL_HW)
+        return (hw_sysctl(blk));
     /* __sysctl's `default:' arm, and kern_sysctl's "all sysctl names at this
      * level are terminal" (:192) folded into it -- with one leaf there is no
      * node below CTL_KERN for a third component to mean anything in. */

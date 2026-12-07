@@ -153,6 +153,9 @@ char *crypt_salt(char *hash);
  * call overwrites, truncated to _PASSWORD_LEN. */
 #define _PASSWORD_LEN 32
 char *getpass();
+char *re_comp();                /* re_comp(s): 0, or the reason s did not compile */
+int   re_exec();                /* re_exec(s): 1 match, 0 none, -1 bad expression */
+int   nice();                   /* nice(incr): 0, or -1 */
 
 /* mktemp(3)/mkstemp(3) -- turn a "...XXXXXX" template into a unique name.
  * mkstemp returns an open fd (O_CREAT|O_EXCL, so the name is claimed
@@ -186,9 +189,10 @@ int   syncstep();
 
 /* getgroups(2).  FGX has ONE group per process (sys/param.h: NGROUPS 1), so
  * this answers 1 and the effective gid; a zero length asks HOW MANY, which is
- * 2.11BSD's convention.  setgroups(2) is still absent: installing a LIST needs
- * a kernel that can hold one. */
+ * 2.11BSD's convention.  setgroups(2) takes a list of at most that one and
+ * installs it as the effective gid. */
 int   getgroups();
+int   setgroups();
 
 /* getlogin(3)/setlogin(2).  The SESSION's login name -- the one the terminal
  * logged in as, which survives fork, exec and su(1).  It lives in the u-area
@@ -199,8 +203,7 @@ char *getlogin();
 int   setlogin();
 
 /* Not provided by the FGX libc (declare + implement in libc before use):
- *   fchdir.  Also absent: setgroups -- installing a supplementary LIST needs a
- *   kernel that can hold one; see the credentials plan §6.
+ *   fchdir.
  */
 
 #endif /* _UNISTD_H */

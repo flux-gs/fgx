@@ -2900,6 +2900,10 @@ build_unary(void)
                     g_ast[n].type = deref_result_expr_type(DECREF(lc->type));
                     g_ast[n].is_unsigned = lc->is_unsigned;
                     g_ast[n].struct_id = lc->struct_id;
+                    /* `(*fp++)(args)', fp a T (**)(): the function pointer
+                     * read keeps its signature, as `*fp' does above. */
+                    if (fnptr_based(g_ast[n].type))
+                        g_ast[n].fn_sig = lc->fn_sig_id;
                     return n;
                 }
                 if (lc->type == LT_FN_PTR) {
@@ -4204,6 +4208,12 @@ build_primary_ast(void)
                 }
                 lex_peek_restore(&ppk);
             }
+            /* `T (*)[N]', a pointer to an array, is parse_declarator's too. */
+            if (g_cur.kind == TOK_LPAREN &&
+                g_toks[g_tok_idx].kind == TOK_STAR &&
+                g_toks[g_tok_idx + 1].kind == TOK_RPAREN &&
+                g_toks[g_tok_idx + 2].kind == TOK_LBRACKET)
+                fnptr_pp = 1;
             if (g_cur.kind == TOK_LPAREN && !fnptr_pp) {
                 /* Inline abstract fn-ptr declarator cast, `T (*)(params)`.
                  *
@@ -4217,9 +4227,7 @@ build_primary_ast(void)
                  * Widening is safe because this path FAILS CLOSED: after a type
                  * name in a cast the only legal thing a `(` can begin is an
                  * abstract declarator, and the sequence below dies unless it
-                 * sees `*`, `)`, `(` in that order -- so e.g. a
-                 * pointer-to-array `(T (*)[10])` still dies here rather than
-                 * being mis-typed, exactly as it did before.
+                 * sees `*`, `)`, `(` in that order.
                  *
                  * This is a BRIDGE, not the answer.  K&R A.8.6 says grouping
                  * parens are type-transparent and only rebind, so the honest
@@ -4274,6 +4282,8 @@ build_primary_ast(void)
             cspec.ary_n      = 0;
             cspec.is_register = 0;
             Declarator cd = parse_declarator(cspec, /*allow_abstract=*/1);
+            if (cd.row_sid >= 0)            /* `(T (*)[N])': its row structure */
+                cast_sid = cd.row_sid;
             expect(TOK_RPAREN, "')'");
             LocalType target = cd.type;
             int is_ptr = tw_ptr_depth(target);
@@ -4469,8 +4479,14 @@ build_primary_ast(void)
         }
 
         if (g_cur.kind == TOK_LPAREN) {
-            int is_setjmp  = (name_len == 6 && memcmp(name_ptr, "setjmp",  6) == 0);
-            int is_longjmp = (name_len == 7 && memcmp(name_ptr, "longjmp", 7) == 0);
+            /* _setjmp / _longjmp are the pair that leaves the signal mask
+             * alone; the node's val says which pair was written. */
+            int is_ujmp    = (name_len == 7 && memcmp(name_ptr, "_setjmp",  7) == 0) ||
+                             (name_len == 8 && memcmp(name_ptr, "_longjmp", 8) == 0);
+            int is_setjmp  = (name_len == 6 && memcmp(name_ptr, "setjmp",  6) == 0) ||
+                             (name_len == 7 && memcmp(name_ptr, "_setjmp", 7) == 0);
+            int is_longjmp = (name_len == 7 && memcmp(name_ptr, "longjmp", 7) == 0) ||
+                             (name_len == 8 && memcmp(name_ptr, "_longjmp", 8) == 0);
             if (is_setjmp || is_longjmp) {
                 next_tok();                       /* consume '(' */
                 if (g_cur.kind == TOK_IDENT) {
@@ -4492,6 +4508,7 @@ build_primary_ast(void)
                     expect(TOK_RPAREN, "')' after setjmp(env)");
                     int n = ast_new(N_SETJMP, line, col);
                     g_ast[n].a = env;
+                    g_ast[n].val = (unsigned)is_ujmp;
                     g_ast[n].type = LT_INT;
                     return n;
                 }
@@ -4500,6 +4517,7 @@ build_primary_ast(void)
                 expect(TOK_RPAREN, "')' after longjmp(env, val)");
                 int n = ast_new(N_LONGJMP, line, col);
                 g_ast[n].a = env; g_ast[n].b = val;
+                g_ast[n].val = (unsigned)is_ujmp;
                 g_ast[n].type = LT_INT;
                 return n;
             }
@@ -4863,6 +4881,14 @@ build_primary_ast(void)
                 int n = ast_new(N_ADDR_FUNC, line, col);
                 g_ast[n].val = (unsigned)fn_idx_rv;
                 g_ast[n].type = LT_FN_PTR;
+                /* The function's own signature rides on its value, as a
+                 * function pointer's rides on its symbol, so the value can
+                 * be called wherever it ends up: K&R A.7.3.2, "A function
+                 * call is a postfix expression, called the function
+                 * designator, followed by parentheses", and A.7.1 has made
+                 * the designator a pointer by then.  `(f)(x)' and `(c ? f :
+                 * g)(x)' are such calls. */
+                g_ast[n].fn_sig = g_funcs[fn_idx_rv].fn_sig_id;
                 return n;
             }
             char buf[64];
@@ -5459,7 +5485,15 @@ arrow_run_value(LexPeek *pk_base, Local *lc, Global *gv, int cur_sid,
     g_ast[lvh].c = -1;
     g_ast[lvh].sym_lc = lc; g_ast[lvh].sym_gv = gv;
     build_lvalue_suffixes(lvh, lc ? lc->type : gv->type, cur_sid);
-    return lv_chain_value(lvh, line, col);
+    int n = lv_chain_value(lvh, line, col);
+    /* A function-pointer leaf followed by its arguments is a call through
+     * it, `v->pm->gets.fn(v)'.  K&R A.7.3.2: "The postfix expression ... must
+     * be of type ``pointer to function returning T,'' for some type T", and
+     * a member reached by any run of `->' and `.' is such an expression. */
+    if (g_cur.kind == TOK_LPAREN && g_ast[n].type == LT_FN_PTR &&
+        g_ast[n].fn_sig >= 0)
+        return build_postfix_value_chain(n);
+    return n;
 }
 
 /* ptr->field... — g_cur is the '->'. */
@@ -6052,7 +6086,16 @@ build_mul_expr(void)
         if (can_inline && lhs_type != LT_FLOAT && !IS_QUAD(lhs_type) &&
             (lhs_type != LT_LONG || long_star)) {
             next_tok();                            /* consume * / % */
-            if (g_cur.kind == TOK_INT_LIT) {
+            /* A LONG literal is not this arm's: it reads the literal's low
+             * word only.  A.2.5.1: "It may also be suffixed by the letter l
+             * or L to specify that it is long", and unsuffixed decimal "has
+             * the first of these types in which its value can be represented:
+             * int, long int, unsigned long int".  A.6.5: "if one operand is
+             * long int, the other is converted to long int".  So `i * 365L'
+             * and `i * 40000' are long products, which the general path below
+             * builds from the whole constant. */
+            if (g_cur.kind == TOK_INT_LIT && !g_cur.is_long &&
+                !g_cur.is_llong) {
                 unsigned k = g_cur.value & 0xFFFF;
                 Tok after = peek_tok();
                 int bare = !(after.kind == TOK_STAR || after.kind == TOK_SLASH ||
@@ -8902,7 +8945,7 @@ walk_expr_body(int n)
         int nspill = emit_fpr_spill_live();
         walk_val(g_ast[n].a);          /* env -> A = &jmp_buf offset */
         ir_record_raw(IR_TAX, 0, 0, NULL);
-        emit_libc_call("setjmp");
+        emit_libc_call(g_ast[n].val ? "_setjmp" : "setjmp");
         emit_fpr_restore_live(nspill);
         g_expr_type      = LT_INT;
         g_expr_struct_id = -1;
@@ -8916,7 +8959,7 @@ walk_expr_body(int n)
         walk_val(g_ast[n].b);          /* val -> A */
         ir_emitf("                PLX\n");
         g_s_delta -= 2;
-        emit_libc_call("longjmp");
+        emit_libc_call(g_ast[n].val ? "_longjmp" : "longjmp");
         emit_fpr_restore_live(nspill);
         g_expr_type      = LT_INT;
         g_expr_struct_id = -1;

@@ -30,9 +30,6 @@
    "name": "bigforkx"
   },
   {
-   "name": "cal"
-  },
-  {
    "name": "cat"
   },
   {
@@ -267,6 +264,11 @@
    "name": "nc"
   },
   {
+   "name": "ncal",
+   "tu_list": "src/userland/ncal/tu.list",
+   "libs": "termlib"
+  },
+  {
    "name": "netdump"
   },
   {
@@ -414,6 +416,13 @@
    "name": "ldd"
   },
   {
+   "name": "less",
+   "main": "vendor/2.11BSD/usr/local/less/main.c",
+   "tu_list": "src/userland/less/tu.list",
+   "flags": "-I vendor/2.11BSD/usr/local/less -DTERMIO=0 -DSIGSETMASK=1 -Doff_t=long -DVOID=1 -DREGCMP=0 -DRECOMP=1 -DSHELL_ESCAPE=1 -DEDITOR=1 -DEDIT_PGM=\\\"vi\\\" -DHELPFILE=\\\"/usr/share/misc/less.help\\\" -DLOGFILE=1 -DONLY_RETURN=0 -DGLOB=1 -DXENIX=0",
+   "libs": "termlib"
+  },
+  {
    "name": "eject"
   },
   {
@@ -484,6 +493,9 @@
    "name": "patch",
    "tu_list": "src/userland/patch/tu.list",
    "flags": "-I src/userland/patch"
+  },
+  {
+   "name": "fgxfetch"
   },
   {
    "name": "ftp",
@@ -665,6 +677,113 @@
    "name": "who"
   },
   {
+   "name": "ksh",
+   "main": "vendor/pdpsrc/bsd/ksh/main.c",
+   "tu_list": "src/userland/ksh/tu.list",
+   "flags": "-I tools/ksh-fgx2/gen -I src/userland/ksh -I vendor/pdpsrc/bsd/ksh",
+   "pack": true,
+   "gen_script": "src/userland/ksh/mkheaders.sh",
+   "gen": [
+    "tools/ksh-fgx2/gen/emacs.gen.out",
+    "tools/ksh-fgx2/gen/siglist.out"
+   ],
+   "gen_deps": [
+    "vendor/pdpsrc/bsd/ksh/emacs.c",
+    "vendor/pdpsrc/bsd/ksh/emacs-gen.sh",
+    "vendor/pdpsrc/bsd/ksh/siglist.2bsd.in",
+    "toolchain/include/signal.h"
+   ]
+  },
+  {
+   "name": "wget",
+   "main": "vendor/pdpsrc/bsd/wget/wget.c"
+  },
+  {
+   "name": "httpd",
+   "main": "vendor/pdpsrc/bsd/httpd/httpd.c"
+  },
+  {
+   "name": "nfsd",
+   "main": "vendor/pdpsrc/bsd/nfsd/nfsd.c",
+   "tu_list": "src/userland/nfsd/tu.list",
+   "flags": "-DPDP11=1 -I vendor/pdpsrc/bsd/nfsd"
+  },
+  {
+   "name": "zsh",
+   "main": "vendor/zsh-2.3.1/src/init.c",
+   "tu_list": "src/userland/zsh/tu.list",
+   "libs": "termlib",
+   "commons": true,
+   "split_tus": [
+    "builtin"
+   ],
+   "flags": "-D__STDC__=1 -I tools/zsh-fgx2/gen -I src/userland/zsh -I vendor/zsh-2.3.1/src",
+   "pack": true,
+   "gen_script": "src/userland/zsh/mkheaders.sh",
+   "gen": [
+    "tools/zsh-fgx2/gen/signals.h",
+    "tools/zsh-fgx2/gen/builtin.pro",
+    "tools/zsh-fgx2/gen/cond.pro",
+    "tools/zsh-fgx2/gen/exec.pro",
+    "tools/zsh-fgx2/gen/glob.pro",
+    "tools/zsh-fgx2/gen/hist.pro",
+    "tools/zsh-fgx2/gen/init.pro",
+    "tools/zsh-fgx2/gen/jobs.pro",
+    "tools/zsh-fgx2/gen/lex.pro",
+    "tools/zsh-fgx2/gen/loop.pro",
+    "tools/zsh-fgx2/gen/math.pro",
+    "tools/zsh-fgx2/gen/mem.pro",
+    "tools/zsh-fgx2/gen/params.pro",
+    "tools/zsh-fgx2/gen/parse.pro",
+    "tools/zsh-fgx2/gen/subst.pro",
+    "tools/zsh-fgx2/gen/table.pro",
+    "tools/zsh-fgx2/gen/text.pro",
+    "tools/zsh-fgx2/gen/utils.pro",
+    "tools/zsh-fgx2/gen/watch.pro",
+    "tools/zsh-fgx2/gen/zle_bindings.pro",
+    "tools/zsh-fgx2/gen/zle_hist.pro",
+    "tools/zsh-fgx2/gen/zle_main.pro",
+    "tools/zsh-fgx2/gen/zle_misc.pro",
+    "tools/zsh-fgx2/gen/zle_move.pro",
+    "tools/zsh-fgx2/gen/zle_refresh.pro",
+    "tools/zsh-fgx2/gen/zle_tricky.pro",
+    "tools/zsh-fgx2/gen/zle_utils.pro",
+    "tools/zsh-fgx2/gen/zle_vi.pro",
+    "tools/zsh-fgx2/gen/zle_word.pro"
+   ],
+   "gen_deps": [
+    "vendor/zsh-2.3.1/src/builtin.c",
+    "vendor/zsh-2.3.1/src/cond.c",
+    "vendor/zsh-2.3.1/src/exec.c",
+    "vendor/zsh-2.3.1/src/glob.c",
+    "vendor/zsh-2.3.1/src/hist.c",
+    "vendor/zsh-2.3.1/src/init.c",
+    "vendor/zsh-2.3.1/src/jobs.c",
+    "vendor/zsh-2.3.1/src/lex.c",
+    "vendor/zsh-2.3.1/src/loop.c",
+    "vendor/zsh-2.3.1/src/math.c",
+    "vendor/zsh-2.3.1/src/mem.c",
+    "vendor/zsh-2.3.1/src/params.c",
+    "vendor/zsh-2.3.1/src/parse.c",
+    "vendor/zsh-2.3.1/src/subst.c",
+    "vendor/zsh-2.3.1/src/table.c",
+    "vendor/zsh-2.3.1/src/text.c",
+    "vendor/zsh-2.3.1/src/utils.c",
+    "vendor/zsh-2.3.1/src/watch.c",
+    "vendor/zsh-2.3.1/src/zle_bindings.c",
+    "vendor/zsh-2.3.1/src/zle_hist.c",
+    "vendor/zsh-2.3.1/src/zle_main.c",
+    "vendor/zsh-2.3.1/src/zle_misc.c",
+    "vendor/zsh-2.3.1/src/zle_move.c",
+    "vendor/zsh-2.3.1/src/zle_refresh.c",
+    "vendor/zsh-2.3.1/src/zle_tricky.c",
+    "vendor/zsh-2.3.1/src/zle_utils.c",
+    "vendor/zsh-2.3.1/src/zle_vi.c",
+    "vendor/zsh-2.3.1/src/zle_word.c",
+    "toolchain/include/signal.h"
+   ]
+  },
+  {
    "name": "last"
   },
   {
@@ -716,6 +835,15 @@
   },
   {
    "name": "tztest"
+  },
+  {
+   "name": "forkdeep"
+  },
+  {
+   "name": "marena"
+  },
+  {
+   "name": "sigintr"
   },
   {
    "name": "forkpair"
@@ -798,7 +926,11 @@
    "dst": "disk_src/bin/basename"
   },
   {
-   "src": "bin/cal.bin",
+   "src": "bin/ncal.bin",
+   "dst": "disk_src/bin/ncal"
+  },
+  {
+   "src": "bin/ncal.bin",
    "dst": "disk_src/bin/cal"
   },
   {
@@ -930,6 +1062,30 @@
    "dst": "disk_src/bin/mkdir"
   },
   {
+   "src": "bin/fgxfetch.bin",
+   "dst": "disk_src/bin/fgxfetch"
+  },
+  {
+   "src": "bin/ksh.bin",
+   "dst": "disk_src/bin/ksh"
+  },
+  {
+   "src": "bin/wget.bin",
+   "dst": "disk_src/bin/wget"
+  },
+  {
+   "src": "bin/zsh.bin",
+   "dst": "disk_src/bin/zsh"
+  },
+  {
+   "src": "bin/less.bin",
+   "dst": "disk_src/bin/less"
+  },
+  {
+   "src": "vendor/2.11BSD/usr/local/less/less.help",
+   "dst": "disk_src/usr/share/misc/less.help"
+  },
+  {
    "src": "bin/more.bin",
    "dst": "disk_src/bin/more"
   },
@@ -952,6 +1108,14 @@
   {
    "src": "bin/syslogd.bin",
    "dst": "disk_src/sbin/syslogd"
+  },
+  {
+   "src": "bin/nfsd.bin",
+   "dst": "disk_src/sbin/nfsd"
+  },
+  {
+   "src": "bin/httpd.bin",
+   "dst": "disk_src/sbin/httpd"
   },
   {
    "src": "bin/update.bin",
@@ -1788,6 +1952,18 @@
   {
    "src": "bin/tztest.bin",
    "dst": "disk_src/testbin/tztest"
+  },
+  {
+   "src": "bin/forkdeep.bin",
+   "dst": "disk_src/testbin/forkdeep"
+  },
+  {
+   "src": "bin/marena.bin",
+   "dst": "disk_src/testbin/marena"
+  },
+  {
+   "src": "bin/sigintr.bin",
+   "dst": "disk_src/testbin/sigintr"
   },
   {
    "src": "bin/forkpair.bin",

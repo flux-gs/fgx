@@ -190,6 +190,28 @@ adv_ch(void)
     return c;
 }
 
+/* The name a directive introduces -- after #define, #ifdef, #ifndef and
+ * #undef, and each parameter of a function-like macro -- taken whole, as
+ * next_tok takes an identifier.  K&R A.2.1: "the next token is the longest
+ * string of characters that could constitute a token"; A.2.3: "Identifiers
+ * may have any length", and macro names are among the internal identifiers
+ * of which "at least the first 31 characters are significant".  Every
+ * character is significant here. */
+#define PP_NAME_MAX 128
+static int
+pp_scan_name(char *buf)
+{
+    int n = 0;
+    while (peek_ch() >= 0 &&
+           (is_ident_start(peek_ch()) || is_ident_cont(peek_ch()))) {
+        if (n >= PP_NAME_MAX - 1)
+            die(g_line, g_col, "name in a preprocessor directive is too long");
+        buf[n++] = (char)adv_ch();
+    }
+    buf[n] = '\0';
+    return n;
+}
+
 /* lint's VARARGSn: a comment that is exactly `VARARGS' or `VARARGSn' says
  * the next function definition takes a variable number of arguments after its
  * first n (none for a bare VARARGS).  2.11BSD marks its forwarders with it --
@@ -724,12 +746,7 @@ scan_tok(void)
 
         if (strcmp(dir, "define") == 0) {
             while (peek_ch() == ' ' || peek_ch() == '\t') adv_ch();
-            char mn[32]; int ml = 0;
-            while (peek_ch() >= 0 && ml < 31 &&
-                   (is_ident_start(peek_ch()) || is_ident_cont(peek_ch()))) {
-                mn[ml++] = (char)adv_ch();
-            }
-            mn[ml] = '\0';
+            char mn[PP_NAME_MAX]; int ml = pp_scan_name(mn);
             if (ml == 0) die(g_line, g_col, "expected name after #define");
             /* Function-like macro: `name(p1, p2, ...)` with NO whitespace
              * between name and `(` (per C standard — `#define X (1)` is
@@ -763,11 +780,7 @@ scan_tok(void)
                         if (n_params >= PP_MAX_FN_PARAMS)
                             die(g_line, g_col,
                                 "too many params in function-like #define (max 8)");
-                        char pn[32]; int pl = 0;
-                        while (peek_ch() >= 0 && pl < 31 &&
-                               (is_ident_start(peek_ch()) || is_ident_cont(peek_ch()))) {
-                            pn[pl++] = (char)adv_ch();
-                        }
+                        char pn[PP_NAME_MAX]; int pl = pp_scan_name(pn);
                         if (pl == 0)
                             die(g_line, g_col,
                                 "expected parameter name in function-like #define");
@@ -855,12 +868,7 @@ scan_tok(void)
         if (strcmp(dir, "ifdef") == 0 || strcmp(dir, "ifndef") == 0) {
             int is_ifdef = (strcmp(dir, "ifdef") == 0);
             while (peek_ch() == ' ' || peek_ch() == '\t') adv_ch();
-            char mn[32]; int ml = 0;
-            while (peek_ch() >= 0 && ml < 31 &&
-                   (is_ident_start(peek_ch()) || is_ident_cont(peek_ch()))) {
-                mn[ml++] = (char)adv_ch();
-            }
-            mn[ml] = '\0';
+            char mn[PP_NAME_MAX]; int ml = pp_scan_name(mn);
             while (peek_ch() >= 0 && peek_ch() != '\n') adv_ch();
             if (peek_ch() == '\n') adv_ch();
             int defined = (pp_macro_lookup(mn, ml) >= 0);
@@ -940,12 +948,7 @@ scan_tok(void)
 
         if (strcmp(dir, "undef") == 0) {
             while (peek_ch() == ' ' || peek_ch() == '\t') adv_ch();
-            char mn[32]; int ml = 0;
-            while (peek_ch() >= 0 && ml < 31 &&
-                   (is_ident_start(peek_ch()) || is_ident_cont(peek_ch()))) {
-                mn[ml++] = (char)adv_ch();
-            }
-            mn[ml] = '\0';
+            char mn[PP_NAME_MAX]; int ml = pp_scan_name(mn);
             while (peek_ch() >= 0 && peek_ch() != '\n') adv_ch();
             if (peek_ch() == '\n') adv_ch();
             int idx = pp_macro_lookup(mn, ml);
@@ -2589,6 +2592,21 @@ lex_is_postfix_run(int a, int b)
     return lex_is_postfix_run_sel(a, b, NULL);
 }
 
+/* Does the group that opens at `open' and closes at `close' hold a comma of
+ * its own, one not inside a group nested in it? */
+static int
+lex_group_has_comma(int open, int close)
+{
+    int i, depth = 0;
+    for (i = open + 1; i < close; i++) {
+        TokKind k = g_toks[i].kind;
+        if (k == TOK_LPAREN || k == TOK_LBRACKET || k == TOK_LBRACE) depth++;
+        else if (k == TOK_RPAREN || k == TOK_RBRACKET || k == TOK_RBRACE) depth--;
+        else if (k == TOK_COMMA && depth == 0) return 1;
+    }
+    return 0;
+}
+
 static void
 lex_normalize_paren_postfix(void)
 {
@@ -2597,6 +2615,30 @@ lex_normalize_paren_postfix(void)
         if (g_toks[i].kind != TOK_LPAREN) continue;
         int close = lex_match_close(i);
         if (close < 0) continue;
+
+        /* ( ( E ) )   ->   ( E )              K&R A.7.2: "A parenthesized
+         * expression is a primary expression whose type and value are
+         * identical to those of the unadorned expression.  The precedence of
+         * parentheses does not affect whether the expression is an lvalue."
+         * One pair is read everywhere an operand is; a second directly
+         * inside it was not where the operand is assigned to, so
+         * `(((ap)) += n)', which va_arg makes of a parenthesized argument,
+         * stopped at the `+='.  The inner pair is dropped unless it holds a
+         * comma of its own: `f((a, b))' passes one argument. */
+        for (;;) {
+            int in = i + 1, inclose, k;
+            while (in < close && g_toks[in].kind == TOK_SKIP) in++;
+            if (in >= close || g_toks[in].kind != TOK_LPAREN) break;
+            inclose = lex_match_close(in);
+            if (inclose < 0) break;
+            k = inclose + 1;
+            while (k < close && g_toks[k].kind == TOK_SKIP) k++;
+            if (k != close || inclose == in + 1 ||
+                lex_group_has_comma(in, inclose))
+                break;
+            g_toks[in].kind      = TOK_SKIP;
+            g_toks[inclose].kind = TOK_SKIP;
+        }
         int after = close + 1;
         while (after < g_n_toks && g_toks[after].kind == TOK_SKIP) after++;
         if (after >= g_n_toks) continue;
@@ -2675,6 +2717,36 @@ lex_concat_adjacent_strings(void)
     }
 }
 
+/* A QUALIFIER AFTER `*' IS THE POINTER'S OWN, AND IS DROPPED.  K&R A.8.6.1:
+ * "In a declaration T D where D has the form  * type-qualifier-list(opt) D1
+ * ... Qualifiers following * apply to pointer itself, rather than to the
+ * object to which the pointer points."  fcc keeps no qualifier on any type
+ * -- one before the type is passed over where a declaration is parsed -- so
+ * this one is taken out of the token stream, which serves every place a
+ * declarator is read: an object, a member, a parameter, a typedef, a cast
+ * and sizeof alike.  `const' and `volatile' are keywords (A.2.4) and cannot
+ * begin an operand, so after a `*' they can only be this list. */
+static void
+lex_drop_pointer_qualifiers(void)
+{
+    int i, j;
+    for (i = 0; i < g_n_toks; i++) {
+        if (g_toks[i].kind != TOK_STAR)
+            continue;
+        for (j = i + 1; j < g_n_toks; j++) {
+            if (g_toks[j].kind == TOK_SKIP)
+                continue;
+            if (g_toks[j].kind != TOK_IDENT ||
+                !((g_toks[j].id_len == 5 &&
+                   memcmp(g_toks[j].id_ptr, "const", 5) == 0) ||
+                  (g_toks[j].id_len == 8 &&
+                   memcmp(g_toks[j].id_ptr, "volatile", 8) == 0)))
+                break;
+            g_toks[j].kind = TOK_SKIP;
+        }
+    }
+}
+
 /* CLOSE THE HOLES THE TWO PASSES ABOVE LEAVE.  next_tok() and peek_tok()
  * step over a TOK_SKIP, but the parser's lookahead helpers index g_toks[]
  * directly, and to them a hole reads as whatever it is not -- so `(*p).a[i]
@@ -2701,8 +2773,82 @@ lex_tokenize_all(void)
     lex_append_tok(g_cur);   /* the root buffer's TOK_EOF (sticky sentinel) */
     lex_concat_adjacent_strings();
     lex_normalize_paren_postfix();
+    lex_drop_pointer_qualifiers();
     lex_drop_skips();
     g_tok_idx = 0;
+}
+
+/* Put n tokens into the stream before index `at'. */
+static void
+lex_insert_toks(int at, const Tok *t, int n)
+{
+    while (g_n_toks + n > g_toks_cap) {
+        g_toks_cap = g_toks_cap ? g_toks_cap * 2 : 4096;
+        g_toks = (Tok *)realloc(g_toks, (size_t)g_toks_cap * sizeof(Tok));
+        if (!g_toks) die(g_line, g_col, "out of memory (token vector)");
+    }
+    memmove(&g_toks[at + n], &g_toks[at],
+            (size_t)(g_n_toks - at) * sizeof(Tok));
+    memcpy(&g_toks[at], t, (size_t)n * sizeof(Tok));
+    g_n_toks += n;
+}
+
+/* THE FIRST SUBSCRIPT OF A POINTER TO AN ARRAY SELECTS A ROW.  The pointer
+ * is declared as a pointer to a structure whose one member, __row, is the
+ * array (row_struct_intern, parse_stmt.c), so `p[i]' has to be read as
+ * `p[i].__row': the member is an array, and K&R A.7.1 makes it a pointer to
+ * its first element for a second subscript or wherever else the row is
+ * used.  g_cur is the NAME and the next token its `['; the two tokens go in
+ * after the matching `]', once, however often the parser comes back to the
+ * name. */
+static void
+lex_row_subscript(void)
+{
+    Local  *lc;
+    Global *gv;
+    int     sid, i, d;
+    Tok     ins[2];
+
+    if (g_tok_idx >= 2) {
+        /* A member after `.' or `->', and a declarator after its type, are
+         * other names than the pointer. */
+        const Tok *pv = &g_toks[g_tok_idx - 2];
+        if (pv->kind == TOK_DOT || pv->kind == TOK_ARROW ||
+            pv->kind == TOK_INT_KW || pv->kind == TOK_CHAR_KW ||
+            pv->kind == TOK_LONG_KW || pv->kind == TOK_VOID_KW ||
+            pv->kind == TOK_FLOAT_KW ||
+            (pv->kind == TOK_IDENT &&
+             (typedefs_lookup(pv->id_ptr, pv->id_len) >= 0 ||
+              is_type_modifier_ident(pv->id_ptr, pv->id_len))))
+            return;
+    }
+    lc = locals_lookup(g_cur.id_ptr, g_cur.id_len);
+    gv = lc ? NULL : globals_lookup(g_cur.id_ptr, g_cur.id_len);
+    if (lc == NULL && gv == NULL)
+        return;
+    if ((lc ? lc->type : gv->type) != LT_STRUCT_PTR)
+        return;
+    sid = lc ? lc->struct_id : gv->struct_id;
+    if (sid < 0 || !g_structs[sid].is_row)
+        return;
+    d = 0;
+    for (i = g_tok_idx; g_toks[i].kind != TOK_EOF; i++) {
+        if (g_toks[i].kind == TOK_LBRACKET) d++;
+        else if (g_toks[i].kind == TOK_RBRACKET && --d == 0) break;
+    }
+    if (g_toks[i].kind != TOK_RBRACKET)
+        return;
+    if (g_toks[i + 1].kind == TOK_DOT && g_toks[i + 2].kind == TOK_IDENT &&
+        g_toks[i + 2].id_len == 5 &&
+        memcmp(g_toks[i + 2].id_ptr, "__row", 5) == 0)
+        return;
+    ins[0] = g_toks[i];
+    ins[0].kind = TOK_DOT;
+    ins[1] = g_toks[i];
+    ins[1].kind   = TOK_IDENT;
+    ins[1].id_ptr = lex_intern_ident("__row", 5);
+    ins[1].id_len = 5;
+    lex_insert_toks(i + 1, ins, 2);
 }
 
 void
@@ -2711,6 +2857,9 @@ next_tok(void)
     while (g_toks[g_tok_idx].kind == TOK_SKIP) g_tok_idx++;
     g_cur = g_toks[g_tok_idx];
     if (g_cur.kind != TOK_EOF) g_tok_idx++;   /* EOF is sticky */
+    if (g_n_row_structs && g_cur.kind == TOK_IDENT &&
+        g_toks[g_tok_idx].kind == TOK_LBRACKET)
+        lex_row_subscript();
 }
 
 /* Returns the token AFTER g_cur without consuming it; idempotent. */

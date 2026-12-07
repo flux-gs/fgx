@@ -1,0 +1,30 @@
+{
+ "name": "kshsuite",
+ "description": "ksh(1), pdksh 5.2.14 as ported to 2.11BSD: the regression script that came with that port, 67 checks of functions, recursion, arrays, arithmetic, substitutions, patterns, redirection, traps, background jobs, autoload, getopts, aliases, a coprocess, and 200 pipelines.  It runs child shells as $PWD/ksh, so it is run from /bin.  It is the slowest test here, some four minutes of the machine's time.",
+ "command": "cd /bin; ksh /testbin/kshtests | grep -v '^PASS'",
+ "boot_s": 45,
+ "timeout_s": 900,
+ "exit_on_prompt": {
+  "sentinel": "fgx#",
+  "count_delta": 1
+ },
+ "stage_files": [
+  {
+   "host": "vendor/pdpsrc/bsd/ksh/mentec-tests.ksh",
+   "prodos_dir": "/FGX/TESTBIN",
+   "name": "kshtests",
+   "replace": true
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "RESULT: 67 passed, 0 failed"
+  ],
+  "screen_lacks": [
+   "FAIL:",
+   "PANIC",
+   "BRK",
+   "halted"
+  ]
+ }
+}

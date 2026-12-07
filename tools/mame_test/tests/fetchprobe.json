@@ -1,0 +1,13 @@
+{
+ "name": "fetchprobe",
+ "description": "fgxfetch(1), the system summary ported from pdpfetch.  Its plain form must fill every row: CPU from hw.cpuspeed, the machine from hw.model, memory from hw.physmem and hw.usermem, the root disk from statfs and the mounts from getfsstat.  A row the kernel did not answer reads `unavailable' or `unknown'.",
+ "command": "fgxfetch -p",
+ "boot_s": 45,
+ "timeout_s": 60,
+ "exit_on_prompt": {"sentinel": "fgx#", "count_delta": 1},
+ "expect": {
+  "screen_contains": ["65C816 @ ", "Apple IIgs ROM 0", "KiB used",
+                      "filesystems", "fgxfetch 1.0"],
+  "screen_lacks": ["unavailable", "unknown", "PANIC", "BRK"]
+ }
+}

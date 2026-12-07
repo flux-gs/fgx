@@ -1,0 +1,23 @@
+{
+ "name": "forkdeep",
+ "description": "A shell's nested command substitution, reduced: each level forks without an exec, its child goes a level deeper with a pipe as its output, and the parent copies the pipe and collects the child.  Six levels keep seven processes of one image alive, each a fork child waiting on its own fork child.  Once with wait(2) and once as a job-control shell collects, by a SIGCHLD handler and sigpause(2).  A parent that waits for its child without releasing its own parent stops the chain at three levels.",
+ "command": "/testbin/forkdeep 6; /testbin/forkdeep -s 6",
+ "boot_s": 45,
+ "timeout_s": 120,
+ "exit_on_prompt": {
+  "sentinel": "fgx#",
+  "count_delta": 1
+ },
+ "expect": {
+  "screen_contains": [
+   "FORKDEEP wait depth=6 DONE",
+   "FORKDEEP sig depth=6 DONE"
+  ],
+  "screen_lacks": [
+   "FAILED",
+   "PANIC",
+   "BRK",
+   "halted"
+  ]
+ }
+}

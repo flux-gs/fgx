@@ -25,15 +25,17 @@ three.  Edit the line to choose the programs, or put a `#` in front of it.
 ## Logins and passwords
 
 The console (Option-1) is a root shell as soon as the machine has booted.  The
-other consoles (Option-2 and Option-3) and telnet ask for a login.  Two
-accounts can log in, and **both passwords are `fgx`**:
+other consoles (Option-2 and Option-3) and telnet ask for a login.  Three
+accounts can log in, and **every password is `fgx`**:
 
 | Account | What it is |
 |---|---|
 | `root` | the super-user |
 | `fgx` | an ordinary user, in group `wheel`, so it can `su` to root |
+| `fgxz` | the same, with zsh as its shell where `fgx` has tcsh |
 
-Change them with `passwd(1)` -- as root, `passwd root` and `passwd fgx` -- before
+Change them with `passwd(1)` -- as root, `passwd root`, `passwd fgx` and
+`passwd fgxz` -- before
 the machine is on a network you do not control, and before turning on telnet
 logins (see [Network services](#network-services)).
 
@@ -151,6 +153,35 @@ putting a `#` in front of its line in `/etc/rc.local`:
 Like `ntpd`, it runs only when the network came up at boot.  The network itself
 is always started (`/etc/netstart`, DHCP through `dhclient(8)`); see
 [networking.md](networking.md).
+
+`httpd(8)` serves the files under `/var/www` to a web browser, started by
+`inetd` for each request.  It is off as shipped; take the `#` off its line in
+`/etc/inetd.conf` and restart `inetd`:
+
+    #http		stream	tcp	nowait	root	/sbin/httpd	httpd
+
+`/var/www/index.html` is the page a bare address gets, and requests are logged
+in `/usr/adm/httpd.log`.  A program under `/var/www/cgi-bin` runs as root.
+`wget(1)` fetches a page to standard output: `wget localhost 80 /index.html`.
+
+`nfsd(8)` lets other machines mount FGX's directories over NFS version 3.  It
+is off as shipped.  List what to share in `/etc/exports`, one directory to a
+line, read-only unless the line says otherwise.  The file ships with its two
+examples commented out, and `nfsd` does not start until a line is on:
+
+    /usr/man
+    /home/fgx  -rw,mapall=fgx  192.168.1.0/24
+
+and take the `#` off its line in `/etc/rc.local`:
+
+    #/sbin/nfsd
+
+A client mounts with version 3 over TCP and without locking:
+
+    mount -t nfs -o vers=3,tcp,nolock fgx:/home/fgx /mnt
+
+NFS believes the user number a client claims, so name the hosts, or share
+read-only, on a network that is not yours.
 
 ## Building an image with a zone already set
 

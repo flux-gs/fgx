@@ -144,7 +144,11 @@ int sigsuspend(sigset_t *set)
     return ((int)sigpause(set ? *set : 0L));
 }
 
-/* sigvec(2): the BSD struct form of signal(2).  Only sv_handler is applied.
+/* sigvec(2): the BSD struct form of signal(2).  sv_handler is applied, and
+ * of sv_flags SV_INTERRUPT: a handler installed with it interrupts a system
+ * call, which then fails with EINTR, where one installed without has the call
+ * restarted (2.11BSD sigvec(2); sys/kern_sig2.c keeps the choice in
+ * u_sigintr).  A query reports no flags.
  *
  * ITS OLD COMMENT SAID "FGX has no signal mask (sv_mask)", WHICH STOPPED BEING
  * TRUE on 2026-07-27 when the kernel-backed per-task 32-bit masks landed, and is
@@ -167,8 +171,12 @@ int sigvec(int sig, struct sigvec *vec, struct sigvec *ovec)
     extern char *_sig_query();
     int old;
 
-    if (vec != (struct sigvec *)0)
+    if (vec != (struct sigvec *)0) {
+        extern int _sig_intr;
+        _sig_intr = (vec->sv_flags & SV_INTERRUPT) ? 0x8000 : 0;
         old = (int)signal(sig, (char *)vec->sv_handler);
+        _sig_intr = 0;
+    }
     else
         old = (int)_sig_query(sig);       /* query-only: report the shadow,
                                           * not a hardwired SIG_DFL */

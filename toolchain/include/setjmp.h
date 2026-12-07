@@ -35,8 +35,8 @@
  * a delivered signal blocked for its handler's duration (as postsig() does).
  * crt0's trampoline unblocks on NORMAL return, so a handler that longjmps out
  * left its signal blocked forever -- the standard BSD idiom, and why bsh took
- * exactly one ^C.  _setjmp/_longjmp are NOT provided: no port in the tree calls
- * them, and adding them means teaching fcc two more builtin names.
+ * exactly one ^C.  _setjmp and _longjmp are builtins too, with the same
+ * jmp_buf: _longjmp leaves the mask as it finds it.
  */
 #ifndef _SETJMP_H
 #define _SETJMP_H
@@ -47,6 +47,7 @@ typedef struct { char _jb[48]; } jmp_buf;
  *                               resume.  Usable in any expression context.
  * longjmp(jmp_buf env, int v) -> does not return; setjmp returns v (or 1 if
  *                               v == 0, per the C standard).
- * Both are fcc builtins — intentionally no prototypes. */
+ * _setjmp(env) / _longjmp(env, v) -> the same, the signal mask untouched.
+ * All four are fcc builtins -- intentionally no prototypes. */
 
 #endif /* _SETJMP_H */

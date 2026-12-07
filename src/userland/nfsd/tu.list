@@ -1,0 +1,7 @@
+# nfsd(8) translation units: the NFS version 3 server of davepl/pdpsrc,
+# built from vendor/pdpsrc/bsd/nfsd unchanged, with nfsd.c the entry
+# (manifest "main").
+vendor/pdpsrc/bsd/nfsd/nfs3.c
+vendor/pdpsrc/bsd/nfsd/fh.c
+vendor/pdpsrc/bsd/nfsd/dir.c
+vendor/pdpsrc/bsd/nfsd/xdr.c

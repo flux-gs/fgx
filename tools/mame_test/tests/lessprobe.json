@@ -1,0 +1,80 @@
+{
+ "name": "lessprobe",
+ "description": "less(1), version 61 from 2.11BSD's /usr/local: page a listing of /bin, search for the regular expression `t.sh$' (re_comp and re_exec, in libc for this), send the cursor-down key's escape sequence, and quit.  The search must find tcsh and less must exit 0.",
+ "command": "ls -l /bin > /tmp/l; less /tmp/l; echo LESSRC=$?",
+ "boot_s": 45,
+ "timeout_s": 70,
+ "exit_on_prompt": {
+  "sentinel": "fgx#",
+  "count_delta": 1
+ },
+ "raw_inject": [
+  [
+   500,
+   47,
+   0
+  ],
+  [
+   520,
+   116,
+   0
+  ],
+  [
+   540,
+   46,
+   0
+  ],
+  [
+   560,
+   115,
+   0
+  ],
+  [
+   580,
+   104,
+   0
+  ],
+  [
+   600,
+   36,
+   0
+  ],
+  [
+   620,
+   13,
+   0
+  ],
+  [
+   760,
+   27,
+   0
+  ],
+  [
+   766,
+   91,
+   0
+  ],
+  [
+   772,
+   66,
+   0
+  ],
+  [
+   860,
+   113,
+   0
+  ]
+ ],
+ "expect": {
+  "screen_contains": [
+   "tcsh",
+   "LESSRC=0"
+  ],
+  "screen_lacks": [
+   "Pattern not found",
+   "not found",
+   "PANIC",
+   "BRK"
+  ]
+ }
+}

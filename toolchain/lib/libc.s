@@ -267,6 +267,12 @@ vfork           MX      %00
 ; (the saved DBR and PB are independent).
 ;==============================================================================
 
+; _setjmp is setjmp: the mask it stores is two loads from libc's shadow, and
+; _longjmp does not read it.  _longjmp is longjmp without the SYS_SIGSETMASK,
+; the pair 2.11BSD's setjmp(3) says "manipulate only the C stack and
+; registers".
+                LIBC_EXPORT _setjmp
+_setjmp         MX      %00
                 LIBC_EXPORT setjmp
 setjmp          MX      %00
                 PHP
@@ -362,6 +368,16 @@ setjmp          MX      %00
                 LDA     #0
                 LIBC_RET
 
+                LIBC_EXPORT _longjmp
+_longjmp        MX      %00
+                REP     #$30
+                MX      %00
+                CMP     #0
+                BNE     @ulj_valOK
+                LDA     #1
+@ulj_valOK      STA     _setjmpVal
+                BRL     lj_rewind
+
                 LIBC_EXPORT longjmp
 longjmp         MX      %00
                 REP     #$30
@@ -397,6 +413,7 @@ longjmp         MX      %00
                 DFB     SYS_SIGSETMASK_NUM
                 PLX
 
+lj_rewind       MX      %00
                 ; Stash env.pc and env.pb in bank-statics so we can
                 ; load them after S restore.
                 LDA:    $0004,X                  ; env.pc (16-bit)

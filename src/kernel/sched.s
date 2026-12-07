@@ -293,6 +293,12 @@ swtch_nosave    ENT
                 JSR     _Sw_StkReport
 @sw_swOk        LDA     #FGX_STK_SWITCH_TOP
                 TCS
+                ; fcc's floor is this stack's while swtch stands on it.  The
+                ; page still holds the outgoing task's, a slot's when it sleeps
+                ; in a socket call, and the idle arm's kernel C would be
+                ; measured against that; _KcDp_Rest puts the picked task's back.
+                LDA     #FGX_STK_SWITCH+FCC_STK_FLOOR_MARGIN
+                STAL    $000000+FGX_DP_KERNELC+FCC_STKFLOOR_DP
                 JSR     pick_next               ; C=1 + X=TCB off, or C=0
                 BCC     @sw_none
                 ; THE USER IMAGE: bring the chosen task's bytes back to its

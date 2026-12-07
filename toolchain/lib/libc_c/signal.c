@@ -13,6 +13,13 @@ extern int _sig_tramp_off;
  * libc_data rather than as a static for crt0's sake; see the note there. */
 extern char *_sig_c_tab[];
 
+/* Set by sigvec and sigaction around their call of signal(): 0x8000 asks the
+ * kernel to let this signal INTERRUPT a system call, 0 to have the call
+ * restarted.  It rides bit 15 of the signal argument, and is BSD's u_sigintr
+ * bit (2.11BSD sys/kern_sig2.c setsigvec).  signal(3) itself always installs
+ * a restarting handler, as 2.11BSD's does. */
+int _sig_intr;
+
 char *signal(int sig, char *handler)
 {
     unsigned long lh = (unsigned long)handler;
@@ -43,7 +50,7 @@ char *signal(int sig, char *handler)
      * undetectable from a port (apple/fgx#58).  Now every signal goes to the
      * kernel and the kernel decides: SIGKILL and SIGSTOP come back EINVAL, as
      * BSD's sigaction answers for them, and everything else is installed. */
-    r = (int)__syscall(48, sig, _sig_tramp_off, 0);
+    r = (int)__syscall(48, sig | _sig_intr, _sig_tramp_off, 0);
     if (__syscall_c() == 0) { errno = r; return (char *)-1; }
     _sig_c_tab[sig] = handler;
     return prev;

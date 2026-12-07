@@ -44,14 +44,8 @@ double difftime();                   /* (time1, time0): time1 - time0, in second
 void tzset();                        /* reread TZ / /etc/localtime */
 void tzsetwall();                    /* /etc/localtime, ignoring TZ */
 extern char *tzname[2];              /* standard and summer abbreviations */
-/* strftime(buf, maxsize, format, tm).  NO PROTOTYPE, and `maxsize' is the one
- * argument that makes that matter: it is a size_t, which is 32 bits here, so a
- * caller passing a plain int literal pushes a 2-byte slot where the callee reads
- * 4 and mis-frames `format' and `tm' behind it.  PASS A size_t -- `sizeof buf'
- * yields one, which is what upstream's own call site does.  Declared empty
- * rather than prototyped because K&R callers in the ported tree declare it
- * themselves and fcc does no widening.
- */
-size_t strftime();    /* "%h %e %T " -> "Mon dd hh:mm:ss "; 0 on truncation, buf untouched past maxsize */
+/* strftime(buf, maxsize, format, tm): 0 on truncation.  Prototyped, so a
+ * caller's int `maxsize' is widened to the 32-bit size_t the callee reads. */
+size_t strftime(char *buf, size_t maxsize, char *format, struct tm *tm);
 
 #endif /* _TIME_H */

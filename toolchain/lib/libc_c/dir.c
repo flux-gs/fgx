@@ -82,6 +82,7 @@ struct direct *readdir(DIR *dirp)
     }
     __lc_dirent.d_name[i] = 0;
     __lc_dirent.d_namlen  = i;
+    __lc_dirent.d_reclen  = (unsigned short)((6 + i + 1 + 3) & ~3);
     __lc_dirent.d_ino     = (unsigned short)ino; /* the filesystem's, not a 1 */
     while (names[loc + i] != 0)                  /* overlong: skip rest */
         i++;

@@ -538,7 +538,24 @@ _Sys_JslEntry  ENT
                 LDY     #U_RestartY
                 LDA     [_u],Y
                 STA     _Sys_RestartY
-                INC     _Sys_RestartPend
+                ; A signal whose handler was installed to INTERRUPT leaves the
+                ; call's EINTR standing: 2.11BSD tsleep (sys/kern_synch.c),
+                ; `if (u.u_sigintr & sigmask(sig)) return(EINTR);
+                ; return(ERESTART);'.  With no handler to deliver, the stop
+                ; case, the call is restarted as before.
+                LDA     _Sys_DeliveredSig
+                AND     #$00FF
+                BEQ     @je_restart
+                LDY     #SIGHND_INTR_OFF
+                JSR     _SigUserBitY
+                SEP     #$20
+                MX      %10
+                LDA     [_sigHndPtr],Y
+                AND     _kSigMask
+                REP     #$20
+                MX      %00
+                BNE     @je_noHarvest
+@je_restart     INC     _Sys_RestartPend
 @je_noHarvest   PLP
                 STZ    |_kCpState               ; CP_USER: back to user code
                                                 ;   (STZ keeps A and the flags)

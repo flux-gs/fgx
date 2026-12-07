@@ -1,0 +1,44 @@
+{
+ "name": "sigintr",
+ "description": "A caught signal interrupts a system call or has it restarted, as its handler was installed.  A one-second alarm goes off under a read from the terminal four times: installed by sigvec with SV_INTERRUPT and by sigaction without SA_RESTART the read fails with EINTR; installed by signal(3) and by sigaction with SA_RESTART it is still waiting and returns the key typed later.  Two keys are typed, one for each restarted read.  Last, SIGINT is caught with SV_INTERRUPT and the terminal's interrupt character typed under a read, which fails with EINTR.",
+ "command": "/testbin/sigintr",
+ "boot_s": 45,
+ "timeout_s": 90,
+ "exit_on_prompt": {
+  "sentinel": "fgx#",
+  "count_delta": 1
+ },
+ "raw_inject": [
+  [
+   900,
+   120,
+   0
+  ],
+  [
+   1200,
+   121,
+   0
+  ],
+  [
+   1500,
+   3,
+   0
+  ]
+ ],
+ "expect": {
+  "screen_contains": [
+   "SI1 n=-1 errno=4 hits=1 key=- ok",
+   "SI2 n=-1 errno=4 hits=1 key=- ok",
+   "SI3 n=1 errno=0 hits=1 key=x ok",
+   "SI4 n=1 errno=0 hits=1 key=y ok",
+   "SI5 n=-1 errno=4 hits=1 ok",
+   "SIDONE"
+  ],
+  "screen_lacks": [
+   "FAIL",
+   "PANIC",
+   "BRK",
+   "halted"
+  ]
+ }
+}

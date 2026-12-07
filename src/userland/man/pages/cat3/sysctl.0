@@ -38,10 +38,10 @@ DESCRIPTION
      If a new value is not to be set, _n_e_w_p should be set to NULL
      and _n_e_w_l_e_n set to 0.
 
-     THIS KERNEL SERVES: three names under CTL_KERN, four under
-     CTL_MACHDEP for the kernel clock, whose identifiers are in
-     <machine/cpu.h>, and four under CTL_VM, whose identifiers
-     are in <sys/vmparam.h>.  Every other name returns -1 with
+     THIS KERNEL SERVES: three names under CTL_KERN, eight under
+     CTL_HW, four under CTL_MACHDEP for the kernel clock, whose
+     identifiers are in <machine/cpu.h>, and five under CTL_VM,
+     whose identifiers are in <sys/vmparam.h>.  Every other name returns -1 with
      _e_r_r_n_o set to ENOTSUP.  See BUGS.
 
    CTL_KERN.KERN_SECURELVL
@@ -85,6 +85,34 @@ DESCRIPTION
      VM_CPTIME       A _l_o_n_g cp_time[CPUSTATES] (<sys/dk.h>):
                      clock ticks charged to user, system and
                      idle time.
+
+     VM_LOADAVG      A struct loadavg (<sys/resource.h>): the
+                     load averages over 1, 5 and 15 minutes,
+                     each scaled by its fscale.
+
+   CTL_HW
+     Read only.  What the machine is.
+
+     HW_MACHINE      A string: the machine class, "apple2gs".
+
+     HW_MODEL        A string: the model, which names the ROM,
+                     as "Apple IIgs ROM 03".
+
+     HW_NCPU         An _i_n_t: the number of processors, 1.
+
+     HW_BYTEORDER    An _i_n_t: 1234.
+
+     HW_PHYSMEM      A _l_o_n_g: the bytes of memory installed.
+
+     HW_USERMEM      A _l_o_n_g: the bytes a process could still
+                     be given, which is free memory, as it is
+                     on 2.11BSD.
+
+     HW_PAGESIZE     An _i_n_t: 256, the click.
+
+     HW_CPUSPEED     An _i_n_t, FGX's own: the measured speed of
+                     the processor in tenths of a megahertz, 28
+                     for an unaccelerated machine.
 
    CTL_MACHDEP
      The kernel clock's variables, FreeBSD's.  A write needs the
@@ -134,7 +162,7 @@ SEE ALSO
      adjkerntz(8), fsck(8), init(8), reboot(2)
 
 BUGS
-     ELEVEN LEAVES.  4.4BSD's kernel answers six top-level
+     TWENTY LEAVES.  4.4BSD's kernel answers six top-level
      identifiers and twenty-four under CTL_KERN; this one answers
      the leaves above.  <sys/sysctl.h> still carries the whole
      numbering, so a name keeps the value it has on every other
@@ -142,8 +170,13 @@ BUGS
 
      VM_SUM AND VM_CPTIME ARE FGX'S.  2.11BSD's _v_m_s_t_a_t(1) reads
      those counters through /dev/kmem, which FGX does not have.
-     VM_LOADAVG and VM_SWAPMAP return ENOTSUP: no load average
-     is kept, and there is no swap.
+     VM_SWAPMAP returns ENOTSUP: there is no swap.
+
+     KERN_HOSTNAME, KERN_OSRELEASE AND KERN_VERSION ARE NOT
+     SERVED.  The host name is in /etc/hostname, where
+     gethostname(3) reads it, and the release and build are in
+     /etc/version and /etc/build, where uname(1) reads them.
+     HW_DISKNAMES and HW_DISKSTATS return ENOTSUP.
 
      A NEW VALUE IS AT MOST 8 BYTES.  The six arguments do not
      fit the FGX syscall ABI, so libc marshals them into a block

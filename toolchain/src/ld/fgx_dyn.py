@@ -669,9 +669,17 @@ def main():
     ap.add_argument("--split", action="store_true",
                     help="the one --code file is fcc --sections output too big "
                     "for a bank: its functions are packed one by one (fgx_pack)")
+    ap.add_argument("--pack-split", action="append", default=[],
+                    help="comma-separated --pack files, each fcc --sections "
+                    "output too big for a bank: packed function by function")
     a = ap.parse_args()
     code = [os.path.abspath(p) for p in a.code.split(",")]
     pack = [os.path.abspath(p) for x in a.pack for p in x.split(",")]
+    for x in a.pack_split:
+        for p in x.split(","):
+            pack += fgx_pack.split_code(os.path.abspath(p),
+                                        os.path.abspath(a.dir) + ".split",
+                                        keep=None)[1]
     if a.split:
         if len(code) != 1:
             die("--split takes one --code file")

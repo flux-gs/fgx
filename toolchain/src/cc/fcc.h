@@ -275,6 +275,8 @@ typedef struct {
      * resumes).  The entry is KEPT (AST nodes hold Local* pointers and
      * g_total_slots is monotonic) -- only its lookup visibility is cleared. */
     int        scope_hidden;
+    int        blk;            /* the block that declares it: 0 the function's
+                                * own, else build_block_stmt's number */
     /* fcc2 P1.3-inc2: set when the var is accessed inside a loop (g_loop_depth>0).
      * Gates PARAM promotion — a param's entry-seed cost is only justified when
      * the param is loop-hot (locals have no seed, so they aren't gated). */
@@ -406,6 +408,9 @@ typedef struct {
     int   is_union;          /* 1 if declared `union` (members overlap at 0) */
     int   scope_hidden;      /* 1 once its block closed -- see structs_lookup */
     int   scope_depth;       /* 0 = file scope; >0 = declared inside a block */
+    int   is_row;            /* 1: the pointee of a pointer to an array, made
+                              * by parse_declarator for `T (*p)[N]'; its one
+                              * member, __row, is the `T [N]' */
 } Struct;
 /* No typedef cap: g_typedefs is FCC_GROW'd.  A MAX_TYPEDEFS constant used to
  * sit here, unused by any code -- it read as a limit that did not exist and
@@ -416,6 +421,9 @@ typedef struct {
     LocalType  base_type;
     int        struct_id;
     int        fn_sig_id;     /* -1 unless base_type is LT_FN_PTR (M18) */
+    int        is_func;       /* names a FUNCTION type, `typedef T f(params)':
+                               * fn_sig_id is its signature, and the name is
+                               * usable only behind a `*' */
     int        n_elems;
     int        is_unsigned;   /* apple/fgx#399.  base_type is a TWORD and a
                                * TWORD has no room for signedness, so without
@@ -571,6 +579,10 @@ typedef struct {
     int         is_unsigned; /* threaded from the base spec                   */
     int         sizeless;    /* outer `[]` with no size: caller sizes from the
                               * initializer (locals prescan; globals defer)    */
+    int         row_sid;     /* >= 0: the declarator is a pointer to an array,
+                              * `(*name)[N]'; `type' is then a pointer to
+                              * the row structure with this id, which the
+                              * caller declares the object with */
     int         is_func_proto;/* a `(` follows the NAME (G27 function declaration):
                               * params NOT consumed -- the caller owns that path */
 } Declarator;
@@ -668,6 +680,7 @@ extern int    g_globals_cap;
 extern int    g_n_globals;
 extern Struct g_structs[MAX_STRUCTS];
 extern int    g_n_structs;
+extern int    g_n_row_structs;   /* how many of them have is_row set */
 extern int    g_tag_scope_depth;
 extern Typedef *g_typedefs;      /* dynamic (FCC_GROW); no fixed ceiling */
 extern int      g_typedefs_cap;
@@ -681,6 +694,10 @@ extern int   g_n_locals;
 extern int   g_n_params;
 extern int   g_n_local_decls;
 extern int   g_total_slots;
+#define MAX_FN_BLOCKS 2048
+extern int   g_blk_cur;              /* the block being parsed (Local.blk) */
+extern int   g_blk_n;                /* blocks numbered in this function */
+extern int   g_blk_parent[MAX_FN_BLOCKS];
 #define MAX_SOFT_SCC 1024      /* tcsh's largest recursion component is 117 */
 extern char *g_soft_scc[MAX_SOFT_SCC];
 extern int   g_n_soft_scc;
@@ -696,6 +713,7 @@ extern StaticAlias g_static_aliases[MAX_STATIC_ALIASES];
 extern int         g_n_static_aliases;
 extern Local *g_main_argc_local;
 extern Local *g_main_argv_local;
+extern Local *g_main_envp_local;
 extern UserLabel g_user_labels[MAX_USER_LABELS];
 extern int       g_n_user_labels;
 extern LocalType g_expr_type;
@@ -796,8 +814,8 @@ typedef enum {
     N_ARROW_CHAIN,        /* value-base '->' chain: a=base, hops in g_ast_fields */
     N_CALL_STASHED,       /* call through fn-ptr VALUE: a=callee, args=kid span */
     /* primary IDENT arm (3a-E part 2) */
-    N_SETJMP,             /* setjmp(env): a=env */
-    N_LONGJMP,            /* longjmp(env,val): a=env, b=val */
+    N_SETJMP,             /* setjmp(env): a=env; val=1 for _setjmp */
+    N_LONGJMP,            /* longjmp(env,val): a=env, b=val; val=1 for _longjmp */
     N_SYSCALL,            /* __syscall[_db](num,...): val=num, kids=a,x,y[,bank] */
     N_SYSCALL_CELL,       /* __syscall_c()/__syscall_y(): val = 0 carry, 1 Y */
     N_CALL_FPVAR,         /* fp(args), fp a fn-ptr var: load-after-args */

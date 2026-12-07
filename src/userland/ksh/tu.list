@@ -1,0 +1,32 @@
+# ksh(1) translation units: pdksh 5.2.14 as ported to 2.11BSD, built from
+# vendor/pdpsrc/bsd/ksh with main.c the entry (manifest "main").  config.h
+# is src/userland/ksh's; emacs.gen.out and siglist.out are made by
+# mkheaders.sh.
+vendor/pdpsrc/bsd/ksh/alloc.c
+vendor/pdpsrc/bsd/ksh/bsdstrl.c
+vendor/pdpsrc/bsd/ksh/c_ksh.c
+vendor/pdpsrc/bsd/ksh/c_sh.c
+vendor/pdpsrc/bsd/ksh/c_test.c
+vendor/pdpsrc/bsd/ksh/c_ulimit.c
+vendor/pdpsrc/bsd/ksh/edit.c
+vendor/pdpsrc/bsd/ksh/emacs.c
+vendor/pdpsrc/bsd/ksh/eval.c
+vendor/pdpsrc/bsd/ksh/exec.c
+vendor/pdpsrc/bsd/ksh/expr.c
+vendor/pdpsrc/bsd/ksh/history.c
+vendor/pdpsrc/bsd/ksh/io.c
+vendor/pdpsrc/bsd/ksh/jobs.c
+vendor/pdpsrc/bsd/ksh/lex.c
+vendor/pdpsrc/bsd/ksh/mail.c
+vendor/pdpsrc/bsd/ksh/misc.c
+vendor/pdpsrc/bsd/ksh/path.c
+vendor/pdpsrc/bsd/ksh/shf.c
+vendor/pdpsrc/bsd/ksh/sigact.c
+vendor/pdpsrc/bsd/ksh/syn.c
+vendor/pdpsrc/bsd/ksh/table.c
+vendor/pdpsrc/bsd/ksh/trap.c
+vendor/pdpsrc/bsd/ksh/tree.c
+vendor/pdpsrc/bsd/ksh/tty.c
+vendor/pdpsrc/bsd/ksh/var.c
+vendor/pdpsrc/bsd/ksh/version.c
+vendor/pdpsrc/bsd/ksh/vi.c

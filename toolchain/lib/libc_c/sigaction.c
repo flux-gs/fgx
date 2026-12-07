@@ -25,14 +25,13 @@
  * too (apple/fgx#471), so a handler cannot make itself unkillable by listing
  * them in sa_mask.
  *
- * THE FLAGS ARE RECORDED AND REPORTED; two of the three are not acted on, and
- * saying which beats implying all of them work:
+ * OF THE FLAGS, one is not acted on and one is ignored, and saying which beats
+ * implying all of them work:
  *
- *   SA_RESTART is always in force.  A syscall marked by `_Sys_MarkRestart' is
- *     re-entered unconditionally after delivery (src/kernel/syscall.s), so it is
- *     the ABSENCE of SA_RESTART -- upstream's u_sigintr bit -- that FGX cannot
- *     express.  A caller clearing it gets restart anyway.  Reported as set,
- *     because that is what the system does.
+ *   SA_RESTART is honoured.  A handler installed with it has an interrupted
+ *     system call restarted; one installed without it interrupts the call,
+ *     which fails with EINTR -- upstream's u_sigintr bit (sys/kern_sig2.c
+ *     setsigvec), kept by the kernel per signal.
  *   SA_NOCLDSTOP is not honoured.  FGX posts SIGCHLD for stopped children as
  *     well as dead ones on purpose (src/kernel/signal.s: tcsh's pchild reaps
  *     stops via wait3(WNOHANG|WUNTRACED), and without the post pjwait polled
@@ -138,9 +137,7 @@ int sigaction(sig, nsa, osa)
     if (osa != (struct sigaction *)0) {
         osa->sa_handler = (void (*)())_sig_query(sig);
         osa->sa_mask    = _sa_mask_tab[sig];
-        /* SA_RESTART is reported set because it IS in force, whatever was
-         * asked for; the rest is echoed back as recorded. */
-        osa->sa_flags   = _sa_flag_tab[sig] | SA_RESTART;
+        osa->sa_flags   = _sa_flag_tab[sig];    /* as recorded */
     }
 
     if (nsa != (struct sigaction *)0) {
@@ -148,7 +145,12 @@ int sigaction(sig, nsa, osa)
          * the two cannot run the new handler with the old set. */
         _sa_mask_tab[sig] = nsa->sa_mask & ~SIG_CANTMASK;
         _sa_flag_tab[sig] = nsa->sa_flags;
-        prev = signal(sig, (char *)nsa->sa_handler);
+        {
+            extern int _sig_intr;
+            _sig_intr = (nsa->sa_flags & SA_RESTART) ? 0 : 0x8000;
+            prev = signal(sig, (char *)nsa->sa_handler);
+            _sig_intr = 0;
+        }
         if (prev == (char *)-1) {
             _sa_mask_tab[sig] = 0L;     /* nothing was installed */
             _sa_flag_tab[sig] = 0;

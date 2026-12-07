@@ -1,13 +1,14 @@
 {
  "name": "calprobe",
- "description": "cal(1) is 2.11BSD usr.bin/cal.c: with no argument it prints upstream's usage line (it never reads the clock); `cal 9 2026' prints September 2026, which starts on a Tuesday.",
- "command": "cal; cal 9 2026",
+ "description": "cal(1) and ncal(1) are FreeBSD 2.2.8's ncal, one binary under two names. `cal 9 2026' prints September 2026 a week to a line, starting on a Tuesday; `ncal -w 9 2026' prints it a weekday to a line with ISO week numbers 36 to 40; `ncal -e 2026' prints Easter, April 5.  The day numbers behind all three are past 700,000, so each line also shows they are held in a long.",
+ "command": "cal 9 2026; ncal -w 9 2026; ncal -e 2026",
  "boot_s": 45,
  "timeout_s": 60,
  "exit_on_prompt": {"sentinel": "fgx#", "count_delta": 1},
  "expect": {
-  "screen_contains": ["usage: cal [month] year", "September 2026",
-                      " S  M Tu  W Th  F  S", "       1  2  3  4  5"],
-  "screen_lacks": ["PANIC", "BRK"]
+  "screen_contains": ["   September 2026", "Su Mo Tu We Th Fr Sa",
+                      "       1  2  3  4  5", "Tu  1  8 15 22 29",
+                      "   36 37 38 39 40", "April  5, 2026"],
+  "screen_lacks": ["PANIC", "BRK", "setlocale"]
  }
 }

@@ -148,10 +148,10 @@ int sigsuspend(sigset_t *set);
  * 16-bit-int machine cannot express SIGSTOP (17) upward.  2.11BSD carries
  * sigaction as syscall 31 and marks 108 "(old sigvec)" for the same reason.
  *
- * FGX honours sa_handler and sa_mask.  THE FLAGS ARE RECORDED AND REPORTED BUT
- * NOT ALL ACTED ON, and lib/libc_c/sigaction.c says which and why:
- *   SA_RESTART   -- always in force; FGX restarts a marked syscall
- *                   unconditionally, so its ABSENCE is what cannot be expressed.
+ * FGX honours sa_handler, sa_mask and SA_RESTART; lib/libc_c/sigaction.c says
+ * what becomes of the other flags and why:
+ *   SA_RESTART   -- honoured: with it an interrupted system call is restarted,
+ *                   without it the call fails with EINTR.
  *   SA_NOCLDSTOP -- not honoured: FGX posts SIGCHLD for stopped children as well
  *                   as dead ones, deliberately, and suppressing it needs kernel
  *                   state this does not add.
@@ -163,7 +163,7 @@ struct sigaction {
     int      sa_flags;           /* SA_* below */
 };
 #define SA_ONSTACK   0x0001      /* ignored: no signal stack in FGX */
-#define SA_RESTART   0x0002      /* always in force here */
+#define SA_RESTART   0x0002      /* restart an interrupted system call */
 #define SA_NOCLDSTOP 0x0004      /* recorded, not honoured */
 
 int sigaction(int sig, struct sigaction *nsa, struct sigaction *osa);
@@ -175,5 +175,10 @@ int sigismember(sigset_t *set, int sig);
 
 
 #define sigmask(n)  (1L << ((n) - 1))
+
+/* sigvec(2) and its SV_ flags are <signal.h>'s in 2.11BSD (include/signal.h),
+ * where a program tests `#ifdef SV_INTERRUPT' after including this file
+ * alone.  They are kept in <sys/signal.h>, which this brings in. */
+#include <sys/signal.h>
 
 #endif /* _SIGNAL_H */

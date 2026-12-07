@@ -1,0 +1,27 @@
+{
+ "name": "marena",
+ "description": "malloc past the end of the break.  Small blocks are taken until malloc refuses: the heap must leave the data bank for an arena, stop after its arenas, and keep every block's contents.  Freed, the arena's blocks join again into one of 40000 bytes.  realloc carries a block's bytes within an arena.  A fork child that writes a data-bank block and an arena block, allocates more and exits leaves the parent's copies as they were.  A fork child that forks in turn keeps its own copies through its child's writes.",
+ "command": "/testbin/marena",
+ "boot_s": 45,
+ "timeout_s": 120,
+ "exit_on_prompt": {
+  "sentinel": "fgx#",
+  "count_delta": 1
+ },
+ "expect": {
+  "screen_contains": [
+   "MA1 n=",
+   "MA2 ok",
+   "MA3 ok",
+   "MA4 child=7 lo=L hi=H far=1 ok",
+   "MA5 child=9 lo=L hi=H ok",
+   "MADONE"
+  ],
+  "screen_lacks": [
+   "FAIL",
+   "PANIC",
+   "BRK",
+   "halted"
+  ]
+ }
+}

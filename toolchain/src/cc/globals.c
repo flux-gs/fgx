@@ -180,6 +180,7 @@ int    g_n_globals = 0;
 Struct g_structs[MAX_STRUCTS];
 
 int    g_n_structs = 0;
+int    g_n_row_structs = 0;
 /* K&R A.11.1: a tag declared inside a function is scoped to its block.  Depth
  * 0 is file scope; a function body and every nested block push one. */
 int    g_tag_scope_depth = 0;
@@ -206,6 +207,9 @@ int   g_n_params = 0;     /* count of LK_PARAM entries */
 int   g_n_local_decls = 0;/* count of LK_LOCAL entries (drives prologue size) */
 
 int   g_total_slots = 0;  /* sum of slot_count across LK_LOCAL decls */
+int   g_blk_cur = 0;
+int   g_blk_n = 0;
+int   g_blk_parent[MAX_FN_BLOCKS];
 /* Bank-0 stack campaign 1.3: the recursion-SCC member list, and whether the
  * function being compiled is on it.  A cycle member puts ALL its locals in the
  * task's DATA bank -- all-or-nothing per function, which is why one slot space
@@ -225,6 +229,7 @@ int         g_n_static_aliases = 0;
 Local *g_main_argc_local = NULL;
 
 Local *g_main_argv_local = NULL;
+Local *g_main_envp_local = NULL;
 
 UserLabel g_user_labels[MAX_USER_LABELS];
 

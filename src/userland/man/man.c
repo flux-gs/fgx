@@ -15,11 +15,11 @@
  * src/userland/man/pages/README.md).
  *
  * FGX/fcc adaptations (no feature loss for the catman model):
- *  - One compiled-in manual root "/usr/man" (2.11BSD's DEF_PATH head) and pager
- *    "more".  FGX has no environ yet (getenv() returns NULL), so upstream's
- *    MANPATH/PAGER env branches and the DEF_PATH multi-root list collapse to a
- *    single root + more -- exactly upstream's behaviour when those vars are
- *    unset.  Pages are the formatted-page layout cat<N>/<name>.<N> (the modern
+ *  - One compiled-in manual root "/usr/man" (2.11BSD's DEF_PATH head):
+ *    upstream's MANPATH branch and the DEF_PATH multi-root list collapse to a
+ *    single root, which is upstream's behaviour when MANPATH is unset.  The
+ *    pager is $PAGER, as upstream takes it, and "more" when that is unset;
+ *    upstream's "-s" for a pager named more is not added.  Pages are the formatted-page layout cat<N>/<name>.<N> (the modern
  *    BSD convention; 2.11BSD's older cat pages used a flat ".0" suffix).
  *  - getopt's "-M/-P/-a/-f/-k/-w" thicket -> a hand-rolled arg scan (the
  *    strings/grep/ul idiom; fcc can't parse 2.11BSD's getopt.c).  Kept: "-"
@@ -39,6 +39,8 @@
  */
 
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 /* libc decls not provided by <stdio.h>; fcc needs a prototype even for bound
  * calls.  system() is posix_spawn(/bin/sh -c cmd)+wait. */
@@ -91,13 +93,21 @@ int page_exists(char *dir, char *name)
     return 1;
 }
 
-/* Display the page now in `path`: cat to stdout, or page via more. */
+/* Display the page now in `path`: cat to stdout, or page it. */
 void show(void)
 {
+    char *pager;
+
     if (catmode)
         strcpy(cmd, "cat ");
     else {
-        strcpy(cmd, PAGER);
+        /* 2.11BSD man.c: `else if (pager = getenv("PAGER"))'.  One too long
+         * for cmd[] with the path after it is not used. */
+        pager = getenv("PAGER");
+        if (pager == NULL || *pager == '\0' ||
+            strlen(pager) + strlen(path) + 2 > sizeof(cmd))
+            pager = PAGER;
+        strcpy(cmd, pager);
         strcat(cmd, " ");
     }
     strcat(cmd, path);

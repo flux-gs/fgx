@@ -20,15 +20,20 @@ source is unproblematic (see the licence notes below), so it is simply shipped.
     2.11BSD/usr/man                           upstream man pages (sources and
                                               cat pages) for ported tools
     2.11BSD/patches                           individual 2.11BSD patches ported from
+    2.11BSD/usr/local/less, local/man/cat1    less(1), version 61, built from here
+                                              but for two files, and its page
     2.11BSD/README                            upstream's own README
     4.3BSD-Reno/{kern,sys,ufs}                the VFS port SOURCE
     FreeBSD-2.2.8/{sbin/adjkerntz,sys}        adjkerntz(8) and the kernel time
                                               files it pairs with
     FreeBSD-2.2.8/usr.bin/ee                  ee(1), the easy editor, built
                                               from here unchanged (its doc/Artistic)
+    FreeBSD-2.2.8/usr.bin/ncal,               ncal(1) and cal(1), and the calendar
+      FreeBSD-2.2.8/lib/libcalendar           library they are built with
     netbsd-1-5/lib/libcurses                  keypad(3), ported into the 2.11BSD
                                               curses pile
     netbsd-0-9/usr.bin/elvis                  elvis (vi)
+    netbsd-0-9/lib/libc/locale, include/locale.h  setlocale(3) and its header
     netbsd-0-9/sys/isofs, sbin/mount_isofs    the ISO 9660 filesystem, ported to
                                               src/kernel/vfs/isofs_*
     4.4BSD-Lite2/sys/isofs/cd9660             cd9660, the same code grown: its
@@ -47,6 +52,33 @@ source is unproblematic (see the licence notes below), so it is simply shipped.
                                               ported to src/userland/novi; its
                                               author states BSD-2-Clause
                                               (docs/PROVENANCE.md)
+    zsh-2.3.1/                                zsh(1) 2.3.1, from
+                                              www.zsh.org/pub/old; built from here
+                                              but for table.c, with config.h and
+                                              the header generator in
+                                              src/userland/zsh.  Its notice allows
+                                              copying and use where no profit is
+                                              made from it and it is not sold
+    pdpsrc/bsd/ksh                            ksh(1), pdksh 5.2.14 from NetBSD
+                                              5.0.2 as John D. Bruner ported it to
+                                              2.11BSD (jdbruner/ksh a7a376b), at
+                                              davepl/pdpsrc commit e77a0bd; built
+                                              from here, config.h and the header
+                                              generator in src/userland/ksh; its
+                                              LICENSE.txt
+    pdpsrc/bsd/nfsd                           nfsd(8), his NFS version 3 server,
+                                              at commit e77a0bd; built from here,
+                                              the page in src/userland/man
+    pdpsrc/bsd/httpd                          httpd(8), Aaron Jackson's
+                                              2.11BSDhttpd (MIT, its header) as
+                                              davepl/pdpsrc carries it at commit
+                                              e77a0bd; built from here
+    pdpsrc/bsd/wget                           wget(1), his HTTP fetch to standard
+                                              output, at commit e77a0bd; built
+                                              from here
+    pdpsrc/bsd/pdpfetch                       pdpfetch, his system summary, at
+                                              commit 7fc5a31, ported to
+                                              src/userland/fgxfetch
     pdpsrc/bsd/top, pdpsrc/bsd/pdp11_unistd.h top(1), Dave Plummer's process
                                               monitor at davepl/pdpsrc commit
                                               f489ca9, ported to src/userland/top

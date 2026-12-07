@@ -7,7 +7,8 @@
 #endif
 
 /* malloc takes the FULL 32-bit size_t.  Small requests come from the process
- * break (sbrk, in the data bank, so fork's snapshot carries them); requests
+ * break (sbrk, in the data bank, so fork's snapshot carries them) and, once
+ * the break is at its end, from up to two further banks; requests
  * >= $F000 come back as a dedicated multi-bank MM block, so malloc(80000L) is
  * real.  realloc refuses the big shape in BOTH directions -- a new size
  * >= $F000, or an old pointer that IS a big block -- and returns NULL/ENOMEM:

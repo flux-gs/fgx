@@ -1,0 +1,58 @@
+HTTPD(8)                    System Manager's Manual                   HTTPD(8)
+
+NNAAMMEE
+       httpd - serve the files under /var/www over HTTP
+
+SSYYNNOOPPSSIISS
+       //ssbbiinn//hhttttppdd
+
+DDEESSCCRRIIPPTTIIOONN
+       _H_t_t_p_d answers one HTTP request and exits.  It is started by _i_n_e_t_d(8)
+       with the connection as its standard input and output, by a line in
+       _/_e_t_c_/_i_n_e_t_d_._c_o_n_f:
+
+            http  stream  tcp  nowait  root  /sbin/httpd  httpd
+
+       It reads the request's lines up to the empty one, and takes the path
+       from a GET or a POST line.  The file sent is that path under _/_v_a_r_/_w_w_w;
+       for a directory it is the _i_n_d_e_x_._h_t_m_l in it.  The reply is a status
+       line, a Content-Type from the name's ending, text/html for .html,
+       image/jpeg for .jpg, image/x-icon for .ico and text/plain for the rest,
+       a Content-Length, and the file.
+
+       A path with _/_c_g_i_-_b_i_n_/ in it names a program.  It must be executable and
+       neither set-user-ID nor set-group-ID.  It is run with the connection as
+       its standard output and with no arguments and no environment, and
+       writes the whole reply itself, status line and headers included.
+
+       A request that does not complete within 60 seconds ends the server.
+       Each request is logged as a line in _/_u_s_r_/_a_d_m_/_h_t_t_p_d_._l_o_g: the client's
+       name or address, the time, the request line, and the status with the
+       file's size or the reason.
+
+DDIIAAGGNNOOSSTTIICCSS
+       The status line is 403 for a path with _/_._.  in it, for a file that may
+       not be read, and for anything that is not a regular file; 404 for a
+       name that is not there; 500 when the log cannot be opened or a program
+       cannot be run.  An error reply is the status line alone.
+
+FFIILLEESS
+       /var/www  the files served
+       /usr/adm/httpd.log  the log
+       /etc/inetd.conf     the line that starts it, off as shipped
+
+SSEEEE AALLSSOO
+       inetd(8)
+
+BBUUGGSS
+       _I_n_e_t_d(8) here starts a server as root only, so a program under _c_g_i_-_b_i_n
+       runs as root.
+
+       A program is given nothing of the request: no query, no headers, no
+       body.
+
+       The method, the protocol version and every header are ignored, and a
+       POST's body is not read.  There is no directory listing, and the log
+       grows without limit.
+
+4th Berkeley Distribution      December 6, 2026                       HTTPD(8)
