@@ -2926,7 +2926,19 @@ _evf_exec       MX      %00
                 CLC
                 ADC     #SE_Flags
                 TAY
+                ; A SNAPSHOT CHILD THAT HAS RELEASED ITS PARENT TAKES THE
+                ; RELEASE BACK HERE.  The bind below puts the new image's bank
+                ; in this task's TCB, and the image group finds its members by
+                ; that field (_Img_Find), so from the bind to the commit this
+                ; task cannot be told from a stranger.  Parked in that window
+                ; -- the load yields and sleeps -- it leaves the group with no
+                ; holder for the member brought in over it, which is a halt.
+                ; With SEF_FORKREL clear it is pinned resident, as a child is
+                ; before its first release, and the group waits for the commit
+                ; or for this task's next release.
                 LDA     [_schedTblPtr],Y
+                AND     #SEF_FORKREL_CLR
+                STA     [_schedTblPtr],Y
                 AND     #SEF_VFORKCHILD+SEF_SNAPCHILD
                 STA     _ev_isChild             ; 0 = plain exec = we own it
                 ; Save every field the exec path overwrites.

@@ -1057,12 +1057,16 @@ SEF_SELECT_CLR  EQU     $DFFF           ; ~SEF_SELECT
 SEF_EXECLOAD    EQU     $1000           ; execload(): this task's next exec loads
                                         ; its image and exits with status 0 where
                                         ; the image would have started
+SEF_FORKREL_CLR EQU     $FF7F           ; ~SEF_FORKREL
 SEF_FORKREL     EQU     %10000000       ; a snapshot child that has RELEASED its
-                                        ; parent: set by Img_Release at its first
-                                        ; interruptible sleep or quantum yield, and
-                                        ; cleared with SEF_SNAPCHILD at exec/exit.
-                                        ; Until then the child is pinned resident
-                                        ; and the parent waits on WCHAN_VFORK.
+                                        ; parent: set by Img_Release at an
+                                        ; interruptible sleep.  Cleared when the
+                                        ; child enters exec, which pins it again
+                                        ; until the commit, and with
+                                        ; SEF_SNAPCHILD at exec's commit and at
+                                        ; exit.  While it is clear the child is
+                                        ; pinned resident; before its first
+                                        ; release the parent waits on WCHAN_VFORK.
 
 ;==============================================================================
 ; TTY TABLE (job control, Phase 5.2) — per-terminal foreground process group.
