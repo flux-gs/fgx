@@ -47,6 +47,14 @@ card's place in the table is its number, and the number is its interface's
 unit: the card in the lowest slot is `wz0`, the next `wz1`.  The table holds
 six.
 
+A slot holds a W5100 if its mode register answers four things in order
+(`_W5_IsCard`): a reset, `$80`, clears itself; `$01` reads back; `$03` reads
+back; and `$03` is still there at a second look.  Four, because an empty slot
+does not read as nothing: it reads as the floating bus, which on a IIgs is the
+byte the video scanner is fetching, and `$00` followed by `$03` is something a
+row of pixels says often enough to list a card that is not there -- which then
+takes `wz0`, and the real card's unit with it.
+
 FGX reaches a W5100 through its **indirect-bus** register window at
 `$E0C084 + slot*16` in bank `$E0` (the FGX I/O rule: bank `$E0`, never `$00`).
 The kernel and the stack's driver index the slot-0 addresses by `slot<<4`, so
@@ -66,10 +74,10 @@ bpf.mod is the exception.  It captures on the first card only, and in
 Every register or ring byte is a 3-write address-set plus a data cycle over a
 ~1 MHz cardbus -- there is no DMA, so the driver is written for small packets and
 masks IRQs around each multi-step sequence (see *The bus lock* below).  Each
-card's bring-up (`_W5_ProbeCard`) writes `MR=$80` (reset -> chip auto-clears to
-`$00`) then `MR=$03` (reads back `$03`), and logs `uthernet2: W5100 @ slot N
-MR=$03` and the address it gives the chip, `net: slot N mac=...`.  A slot with
-no card says nothing.
+card's bring-up (`_W5_ProbeCard`) asks the scan's question again, which resets
+the chip and leaves `MR=$03`, and logs `uthernet2: W5100 @ slot N MR=$03` and
+the address it gives the chip, `net: slot N mac=...`.  A slot with no card
+says nothing.
 
 The W5100 has four hardware sockets; MACRAW exists only on socket 0, and the
 stack's driver (`src/kernel/bsdnet/net/if_w5.c`, after 2.11BSD's `if_de.c`)

@@ -102,6 +102,41 @@ _W5_CardX       MX      %00
                 RTS
 
 ;------------------------------------------------------------------------------
+; _W5_IsCard - is there a W5100 at bus index X?  Z set if there is, and it is
+; then reset, with MR = $03 (indirect bus, auto-increment).
+;
+; MR is asked four things: a reset ($80) clears itself, $01 reads back, $03
+; reads back, and $03 is there at a second look.
+;
+; AN EMPTY SLOT DOES NOT READ AS NOTHING.  It reads as the floating bus, and on
+; a IIgs that is the byte the video scanner is fetching: a byte of the screen.
+; $00 and, a dozen cycles on, $03 -- a reset that cleared and a mode that took,
+; which alone would be the whole of a test -- is something a row of pixels
+; says often enough to list a card that is not there.  Four answers in order,
+; $01 among them, it does not say by chance.
+;
+; This WRITES to $C0n4 of whatever is in the slot, which is why _ScanSlots
+; keeps it from a slot whose ROM says storage.
+;
+; M8/X16 in and out.  Clobbers A.
+;------------------------------------------------------------------------------
+_W5_IsCard      MX      %10
+                LDA     #$80
+                STAL    W5_MR0,X
+                LDAL    W5_MR0,X                ; a reset clears itself
+                BNE     @ic_out
+                LDA     #$01                    ; indirect
+                STAL    W5_MR0,X
+                CMPL    W5_MR0,X
+                BNE     @ic_out
+                LDA     #$03                    ; indirect + auto-increment
+                STAL    W5_MR0,X
+                CMPL    W5_MR0,X
+                BNE     @ic_out
+                CMPL    W5_MR0,X                ; and still
+@ic_out         RTS
+
+;------------------------------------------------------------------------------
 ; _W5_ProbeCard - verify card _u2ProbeN, log it and its Ethernet address, and
 ; bring it up: SHAR, the fixed registers, and its interrupt armed.
 ;
@@ -130,17 +165,7 @@ _W5_ProbeCard   MX      %00
                 JSR     _W5_CardX               ; X = the card's bus index
                 SEP     #$20
                 MX      %10
-                ; --- reset: write MR=$80; W5100 auto-clears MR to $00 (and its
-                ;     IMR, and zeros its pointers) ---
-                LDA     #$80
-                STAL    W5_MR0,X
-                LDAL    W5_MR0,X                ; reset readback (expect $00)
-                BNE     @pc_absent
-                ; --- mode: write MR=$03 (indirect + auto-inc); reads back $03 ---
-                LDA     #$03
-                STAL    W5_MR0,X
-                LDAL    W5_MR0,X                ; mode readback (expect $03)
-                CMP     #$03
+                JSR     _W5_IsCard              ; reset, and MR = $03
                 BEQ     @pc_here
 ; @pc_absent: the scan found the card but its MR readback is wrong now.  A CARD
 ; THAT IS NOT THERE SAYS NOTHING.  2.11BSD's boot log names the interfaces it
@@ -727,14 +752,7 @@ _ScanSlots      MX      %00
                 TAX                             ; X = slot<<4 (X16)
                 SEP     #$20
                 MX      %10
-                LDA     #$80                    ; reset
-                STAL    $E0C084,X               ; MR <- $80
-                LDAL    $E0C084,X               ; auto-clears to $00 if W5100
-                BNE     @sc_notW5
-                LDA     #$03                    ; indirect + auto-inc
-                STAL    $E0C084,X
-                LDAL    $E0C084,X
-                CMP     #$03
+                JSR     _W5_IsCard
                 BNE     @sc_notW5
                 ; W5100 confirmed -> flags |= W5100|OCCUPIED (X still 16-bit; value reloaded w/ recOff)
                 LDX     |_ssRecOff
