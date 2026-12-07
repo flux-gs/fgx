@@ -1,0 +1,37 @@
+{
+ "name": "multinicdhcp",
+ "description": "The second Uthernet II on the host's real network (NOT in the gate: a real DHCP server and a real gateway). multinic shows two cards as two interfaces but has nothing on the wire to answer either; this has.  The release /etc/rc has already leased wz0 an address at boot.  The script moves wz0 to a network nothing is on, so the LAN's network route is no longer wz0's, and runs `dhclient wz1': the DISCOVER leaves by wz1 -- its 0.0.0.0 is the gateway of the broadcast host route the driver adds, and wz1 is the interface that has that address -- with wz1's Ethernet address as the client's, and the lease that comes back is for it.  The echo to the lease's gateway then goes out by wz1's network route and its reply is addressed to wz1's Ethernet address, which the first card's filter does not pass: `64 bytes from' is the second card's receiver.  A lease is needed on a LAN with at least two addresses free.",
+ "command": "sh /etc/multinicdhcp.sh",
+ "timeout_s": 180,
+ "mame_slots": [
+  "-sl1",
+  "uthernet2",
+  "-sl2",
+  "uthernet2"
+ ],
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/multinicdhcp.sh",
+   "prodos_dir": "/FGX/etc",
+   "name": "multinicdhcp.sh",
+   "replace": true
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "wz1: attached, 00:08:dc:f6:00:02",
+   "wz1: bound to",
+   "64 bytes from",
+   "fgx#"
+  ],
+  "screen_lacks": [
+   "no DHCPOFFER",
+   "no DHCPACK",
+   "socket failed",
+   "100% packet loss",
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK"
+  ]
+ }
+}

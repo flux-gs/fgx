@@ -1,0 +1,4 @@
+# /etc/hwaddr.conf for forward.sh's far host.  Its card is in slot 4, as the
+# near host's is, and the address derived from a slot is the same on every
+# machine; three machines on one wire need three.
+4 00:08:dc:f6:00:14

@@ -19,7 +19,9 @@ DESCRIPTION
      one and the gateway as a default route, as route(8) adds
      one.  With no iface it configures the first interface with
      an Ethernet address; one with no address yet is given
-     0.0.0.0 while the exchange runs.
+     0.0.0.0 while the exchange runs, and one that has an address
+     is given it again, which sends the exchange by that interface
+     on a machine with several.
 
      The lease is remembered in /etc/dhcp.lease, with the gateway,
      whose default route the next lease deletes; on the next boot
@@ -58,6 +60,11 @@ BUGS
      honored, matching the slim FGX resolver.  DHCP option 119 (the
      domain search list) is not parsed; use option 15, the conf
      file, or -d.
+
+     There is one /etc/dhcp.lease, one /etc/resolv.conf and one
+     default route.  On a machine with several cards one interface
+     can hold a lease; give the others their addresses with
+     ifconfig(8).
 
 
 

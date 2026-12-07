@@ -1459,18 +1459,20 @@ _simGenericLimit        DS   1                  ; count*3 (pre-multiplied walk b
 ; each claimed slot IRQ and records the IRQR it saw — read by the net_irq gate.
 _u2IrqCount             DS   1                  ; claimed-IRQ count (8-bit; >0 = fired)
 _u2IrqLastIR            DS   1                  ; last IRQR ($0015) the ISR saw
-; IRQ-driven RX (2026-06-04): lazy ISR flags readiness; bus-safety statics.
-_u2RxReady              DS   1                  ; per-socket readable bitmask (bit n = socket n)
-_u2Locked               DS   1                  ; 1 = foreground owns the W5100 bus (IMR-gating)
-_u2Imr                  DS   1                  ; software IMR shadow (0 unarmed, $EF armed)
+; The Uthernet II cards the boot scan found.  The card table itself is in
+; src/kernel/uthernet.s; the count and the mask are here because the far bank's
+; reboot reset reads them, and this file is what it sees of the core bank.
+_u2NCards               DS   1                  ; W5100 cards found, 0..U2_MAXCARDS
+_u2AllBits              DS   1                  ; every card's SLTROMSEL bit, ORed
+_u2IsrHit               DS   1                  ; handler scratch: nonzero once a card has interrupted
 _arSaveH                DS   1                  ; transparent-ISR: saved indirect-bus AR hi
 _arSaveL                DS   1                  ; transparent-ISR: saved indirect-bus AR lo
 _u2SltSave              DS   1                  ; ISR-saved SLTROMSEL (re-assert slot-1 ext)
 ; slotscan (boot card scan): the detected W5100 slot + its SLTROMSEL bit, plus
 ; the per-slot result table (7 records of {flags, sig[6]}).  Inline DS statics
 ; (zero-filled at boot by _KMem_ClearGlobals); tail-appended so no KAD offset shifts.
-_u2Slot                 DS   1                  ; detected W5100 slot (1..7; 0 = none)
-_u2SltBit               DS   1                  ; (1<<slot) SLTROMSEL mask for that slot
+_u2Slot                 DS   1                  ; the FIRST W5100's slot (1..7; 0 = none): card 0,
+_u2SltBit               DS   1                  ; and its (1<<slot) SLTROMSEL mask.  bpf.mod binds to these.
 _ssSltSave              DS   1                  ; _ScanSlots-saved SLTROMSEL (restore at end)
 _slotTab                DS   49                 ; 7 x {flags, sig[0..5]} for slots 1..7
 _ssSlot                 DS   1                  ; _ScanSlots current slot 1..7 (byte)

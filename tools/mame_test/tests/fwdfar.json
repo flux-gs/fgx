@@ -1,0 +1,42 @@
+{
+ "name": "fwdfar",
+ "description": "The FAR HOST of tools/mame_test/forward.sh's three machines (NOT in the gate; run that script, not this test): one card, 10.77.1.2 on the router's wz1 network, the router its default route, both from a staged /etc/netstart.  Its card is in slot 4 like the near host's, so a staged /etc/hwaddr.conf gives it an Ethernet address of its own.  It answers fwdnear's echoes -- icmp_input does, with nothing running here -- and waits out the run.",
+ "command": "sleep 70; ifconfig wz0",
+ "timeout_s": 240,
+ "mame_slots": [
+  "-sl4",
+  "uthernet2"
+ ],
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/netstart.fwdfar",
+   "prodos_dir": "/FGX/etc",
+   "name": "netstart",
+   "replace": true
+  },
+  {
+   "host": "tools/mame_test/fixtures/hwaddr.conf.fwdfar",
+   "prodos_dir": "/FGX/etc",
+   "name": "hwaddr.conf",
+   "replace": true
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "wz0: attached, 00:08:dc:f6:00:14",
+   "inet 10.77.1.2 netmask FFFFFF00",
+   "fgx#"
+  ],
+  "screen_lacks": [
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK"
+  ]
+ },
+ "requires": {
+  "env": [
+   "FGX_FORWARD_RIG"
+  ],
+  "reason": "one of three machines that tools/mame_test/forward.sh boots together; alone it tests nothing"
+ }
+}

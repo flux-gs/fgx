@@ -1,11 +1,13 @@
 ;==============================================================================
-; hwaddr.s - the Uthernet II's Ethernet address: derived from its slot, and
+; hwaddr.s - a Uthernet II's Ethernet address: derived from its slot, and
 ; overridden by /etc/hwaddr.conf (hwaddr.conf(5)).
 ;
 ; The address is one cell, _u2Mac, with the slot it was derived for in
-; _u2MacSlot.  uthernet.s derives it at the card's probe, applies the file, logs
-; it and writes it to the chip's SHAR, which is where the network modules' w5
-; driver reads it at attach (if_w5.c) to give wz0 its link-level address.
+; _u2MacSlot, used for each card in turn.  uthernet.s derives it at a card's
+; probe, applies the file, logs it and writes it to that chip's SHAR, which is
+; where the network modules' w5 driver reads it at attach (if_w5.c) to give the
+; card's interface its link-level address.  Nothing keeps it after that: the
+; chip has it.
 ;
 ; PUT by src/kernel/main.s.
 ;==============================================================================
@@ -296,7 +298,7 @@ _ifhwPath       ASC     '/etc/hwaddr.conf',00
 ;------------------------------------------------------------------------------
 _IFHW_LINE_MAX  EQU     64
 _IFHW_BUF_MAX   EQU     64
-_u2Mac          DS      6               ; the card's Ethernet address
+_u2Mac          DS      6               ; the Ethernet address of the card being probed
 _u2MacSlot      DS      2               ; the slot it was derived for
 _ifhwFd         DS      2               ; /etc/hwaddr.conf open fd
 _ifhwBuf        DS      _IFHW_BUF_MAX   ; read-ahead window, refilled by

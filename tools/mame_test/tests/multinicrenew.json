@@ -1,0 +1,28 @@
+{
+ "name": "multinicrenew",
+ "description": "A LEASE IS RENEWED BY THE CARD THAT HOLDS IT, whichever card was given an address last (NOT in the gate: a real DHCP server).  The driver routes 255.255.255.255 to a card through that card's own address, and rtrequest puts a new route at the head of its chain, so the broadcast address belongs to the card ifconfig(8) was at most recently.  Here that is wz1: the release /etc/rc leases wz0 an address at boot, the command gives wz1 one on a network of its own, and then runs dhclient, which renews wz0's lease by broadcast.  dhclient gives its interface the address it already has before it sends, which is what puts wz0's route back at the head.  THE SECOND CARD IS NOT WIRED (`mame_wire' is `first', MAME's own arrangement), and that is what makes this a test: with both cards on the host's one network the request would reach the server from either.  MEASURED 2026-12-07 with dhclient as it was, the request left by wz1 into nothing and the run ended `dhclient: no DHCPOFFER'.  THE NEEDLE IS `re-requesting lease', which dhclient prints only when its INIT-REBOOT request is acknowledged, and which the boot's own lease cannot print: a fresh image has no /etc/dhcp.lease to re-request.",
+ "command": "ifconfig wz1 inet 10.77.1.1 netmask 255.255.255.0; dhclient",
+ "timeout_s": 180,
+ "mame_slots": [
+  "-sl1",
+  "uthernet2",
+  "-sl2",
+  "uthernet2"
+ ],
+ "mame_wire": "first",
+ "expect": {
+  "screen_contains": [
+   "wz1: attached, 00:08:dc:f6:00:02",
+   "re-requesting lease",
+   "fgx#"
+  ],
+  "screen_lacks": [
+   "no DHCPOFFER",
+   "no DHCPACK",
+   "socket failed",
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK"
+  ]
+ }
+}

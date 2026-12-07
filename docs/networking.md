@@ -10,8 +10,9 @@
 > The design and its history are in
 > `docs/history/plans/2026-11-03-net-multiplex-design.md`.
 
-FGX talks to the network through an **Uthernet II** card (a WIZnet **W5100**
-Ethernet controller).  The chip carries frames and nothing else: its socket 0
+FGX talks to the network through **Uthernet II** cards (each a WIZnet **W5100**
+Ethernet controller): one, or several, each an interface of its own.  The chip
+carries frames and nothing else: its socket 0
 runs in **MACRAW** mode with all 8 KB of its buffer memory each way, and
 **2.11BSD's TCP/IP runs in the kernel** above it -- ARP, IP, ICMP, UDP, TCP, raw
 sockets, routing and AF_UNIX, in the module `bsdnet`, which `/etc/rc` loads at boot.  Sockets are Unix fds with
@@ -25,6 +26,8 @@ What's shipped:
   descriptors with `sendmsg(2)` and `recvmsg(2)`
 - **interfaces and routes** configured by 2.11BSD's `ifconfig(8)` and `route(8)`,
   through socket ioctls
+- **several cards**, `wz0`, `wz1`, ..., with IPv4 forwarded between them (see
+  *More than one card*)
 - **DHCP** (userland `dhclient`)
 - **raw frame capture** via `/dev/bpf0` -- used by `netdump`
 - **name lookup** in libc: `gethostbyname` / `gethostbyaddr` read `/etc/hosts`,
@@ -37,31 +40,49 @@ while the modules are still loading.
 
 ## The hardware (W5100 over the indirect bus)
 
-The boot card scan (`_ScanSlots`, `src/kernel/uthernet.s`) finds the first
-W5100 in slots 1-7 and records it in `_u2Slot`; `_W5_PatchSlot` binds the
-kernel's `U2_*` access sites to that slot, and net.mod and bpf.mod patch their
-own in `mod_init`.  FGX reaches the W5100 through its **indirect-bus** register
-window at `$E0C084 + slot*16` in bank `$E0` (the FGX I/O rule: bank `$E0`,
-never `$00`).  For slot 1:
+The boot card scan (`_ScanSlots`, `src/kernel/uthernet.s`) lists **every**
+W5100 it finds in the kernel's card table, in slot order.  It tries each slot,
+1 to 7, that does not hold a storage controller.  A
+card's place in the table is its number, and the number is its interface's
+unit: the card in the lowest slot is `wz0`, the next `wz1`.  The table holds
+six.
 
-| Reg | Addr | Role |
-|-----|------|------|
-| `U2_MR`  | `$E0C094` | Mode Register (`$03` = indirect + address auto-increment) |
-| `U2_ARH` | `$E0C095` | indirect address, high byte |
-| `U2_ARL` | `$E0C096` | indirect address, low byte |
-| `U2_DAT` | `$E0C097` | data port -- **auto-increments the address** after each access |
-| `SLTROMSEL` | `$E0C02D` | slot routing; bit *n* must be set to reach the card in slot *n* |
+A slot holds a W5100 if its mode register answers four things in order
+(`_W5_IsCard`): a reset, `$80`, clears itself; `$01` reads back; `$03` reads
+back; and `$03` is still there at a second look.  Four, because an empty slot
+does not read as nothing: it reads as the floating bus, which on a IIgs is the
+byte the video scanner is fetching, and `$00` followed by `$03` is something a
+row of pixels says often enough to list a card that is not there -- which then
+takes `wz0`, and the real card's unit with it.
+
+FGX reaches a W5100 through its **indirect-bus** register window at
+`$E0C084 + slot*16` in bank `$E0` (the FGX I/O rule: bank `$E0`, never `$00`).
+The kernel and the stack's driver index the slot-0 addresses by `slot<<4`, so
+one body of code serves a card in any slot and nothing is patched to one:
+
+| Reg | Slot 0 | Slot 1 | Role |
+|-----|--------|--------|------|
+| `W5_MR0`  | `$E0C084` | `$E0C094` | Mode Register (`$03` = indirect + address auto-increment) |
+| `W5_ARH0` | `$E0C085` | `$E0C095` | indirect address, high byte |
+| `W5_ARL0` | `$E0C086` | `$E0C096` | indirect address, low byte |
+| `W5_DAT0` | `$E0C087` | `$E0C097` | data port -- **auto-increments the address** after each access |
+| `SLTROMSEL` | `$E0C02D` | | slot routing; bit *n* must be set to reach the card in slot *n* |
+
+bpf.mod is the exception.  It captures on the first card only, and in
+`mod_init` binds its own fixed-address sites to that card's slot (`_u2Slot`).
 
 Every register or ring byte is a 3-write address-set plus a data cycle over a
 ~1 MHz cardbus -- there is no DMA, so the driver is written for small packets and
-masks IRQs around each multi-step sequence (see *U2_LOCK* below). Detection
-(`_ProbeUthernet2`) writes `MR=$80` (reset -> chip auto-clears to `$00`) then
-`MR=$03` (reads back `$03`), logging `uthernet2: W5100 @ slot 1` or `... absent`.
+masks IRQs around each multi-step sequence (see *The bus lock* below).  Each
+card's bring-up (`_W5_ProbeCard`) asks the scan's question again, which resets
+the chip and leaves `MR=$03`, and logs `uthernet2: W5100 @ slot N MR=$03` and
+the address it gives the chip, `net: slot N mac=...`.  A slot with no card
+says nothing.
 
 The W5100 has four hardware sockets; MACRAW exists only on socket 0, and the
 stack's driver (`src/kernel/bsdnet/net/if_w5.c`, after 2.11BSD's `if_de.c`)
-takes it, with the chip's whole receive and transmit buffer.  Sockets 1-3 are
-unused.
+takes each card's, with the chip's whole receive and transmit buffer.  Sockets
+1-3 are unused.
 
 ## Sockets are fds
 
@@ -91,7 +112,7 @@ kernel `printf` (2.11BSD's `prf`), `bcopy` in assembly, and the drain.
 Received frames are drained by `netintr`, which runs at the kernel's
 deferred-work point, never from an interrupt, on a 1024-byte stack of its own.
 The heartbeat marks the drain every 8th tick, so a lost interrupt costs at most
-133 ms.  The interfaces are `wz0`, the card, and `lo0`.
+133 ms.  The interfaces are `wz0`, `wz1`, ..., one for each card, and `lo0`.
 
 ## Syscalls and wire formats
 
@@ -151,38 +172,57 @@ A blocked call sleeps in the stack (`sbwait`) on its own kernel stack slot.  The
 stack saves a process's `u` across the sleep, so any number of processes can
 block in socket calls at once.
 
-**`U2_LOCK` / `U2_UNLOCK`** bracket every foreground indirect-bus sequence
-(`include/macros.s`, copied into `bpf.s`). They `SEI`, set a `_u2Locked` flag, and
-**mask the W5100 IRQ (chip IMR <- 0)**; UNLOCK restores the IMR shadow. This is
-mandatory: the indirect **address register is a single shared resource**, so an
-ISR firing mid-sequence would move the AR and corrupt the in-flight transfer. The
-ISR also checks `_u2Locked` and bails if foreground owns the bus.
+### The bus lock
+
+Every foreground indirect-bus sequence is bracketed by a lock **on that card**:
+`w5_lock` / `w5_unlock` in the stack's driver (`machine/w5_asm.s`), and
+`U2_LOCK` / `U2_UNLOCK` in bpf.mod (`include/macros.s`), which are card 0's.
+The lock `SEI`s, sets the card's `_u2Locked`, and **masks that W5100's IRQ
+(chip IMR <- 0)**; the unlock restores the chip's IMR from the card's shadow,
+`_u2Imr`.  This is mandatory: a chip's indirect **address register is a single
+shared resource**, so an ISR firing mid-sequence would move the AR and corrupt
+the in-flight transfer.  The ISR passes over a card whose `_u2Locked` is set.
+
+The lock is per card because the bus is.  Each chip has its own address
+register, so the ISR can service one card while foreground is mid-sequence on
+another -- and it has to: a locked card's IMR is masked, so it is not holding
+the interrupt line, but nothing has masked the others.  One lock for all of
+them would have the ISR decline an interrupt that another card was still
+asserting, and the machine would re-enter it without end.
 
 ## The W5100 interrupt handler
 
-`_Net_BringUp` calls `_ArmUthernet2` once at boot to register `_Uthernet2_ISR` as
-a SIM generic (non-SCC) IRQ source and arm the chip IMR.  The handler does no
-heavy work in interrupt context: it records the event, write-1-clears the
-W5100's interrupt bits, and returns; the drain does the rest.
+`_ProbeUthernet2` registers `_Uthernet2_ISR` once at boot as a SIM generic
+(non-SCC) IRQ source, and each card's bring-up arms its chip's IMR.  One
+handler serves every card: it walks the card table, reads each unlocked card's
+interrupt register, and claims the interrupt if any card had raised one.  It
+does no heavy work in interrupt context: it records the event, write-1-clears
+the W5100's interrupt bits, and returns; the drain does the rest, for every
+card (`w5rint`).
+
+A card is locked from the moment the scan lists it until its bring-up is done,
+so the handler -- which runs on every non-SCC interrupt in the machine -- never
+touches a chip that is being set up.
 
 Two IIgs-specific hazards shaped the ISR:
 
-- **SLTROMSEL reset on IRQ entry.** IIgs IRQ entry can flip slot 1 back to the
-  internal port, so the ISR's `$E0C09x` reads would hit internal ROM (garbage)
+- **SLTROMSEL reset on IRQ entry.** IIgs IRQ entry can flip a slot back to the
+  internal port, so the ISR's `$E0C0nx` reads would hit internal ROM (garbage)
   and falsely claim *every* interrupt -> a storm. The ISR **saves SLTROMSEL,
-  routes the card's slot to the card for its reads, and restores it at every exit** before
-  chaining the firmware.
-- **Lazy ISR.** On a RECV the handler sets a per-socket ready bit and **disarms
+  routes every card's slot to its card for its reads, and restores it at every
+  exit** before chaining the firmware.
+- **Lazy ISR.** On a RECV the handler marks the drain and **disarms that card's
   IMR** so the level-triggered RECV can't re-fire before foreground drains the
   ring (the capture "firehose" guard).
 
 ## Interface configuration
 
-The card is the interface **`wz0`**: 2.11BSD's `struct ifnet`, attached by the
-W5100 driver (`src/kernel/bsdnet/net/if_w5.c`). Its link-level address comes
-from the chip's SHAR, which the kernel writes at the card's probe
+A card is an interface, **`wz0`** for the first: 2.11BSD's `struct ifnet`,
+attached by the W5100 driver (`src/kernel/bsdnet/net/if_w5.c`), which logs
+`wz0: attached, <address>, rx 8192`.  Its link-level address comes from the
+chip's SHAR, which the kernel writes at the card's probe
 (`src/kernel/hwaddr.s`): `00:08:DC:F6:00:<slot>` by default, overridable per
-slot via `/etc/hwaddr.conf`. The loopback interface is `lo0`.
+slot via `/etc/hwaddr.conf`.  The loopback interface is `lo0`.
 
 Interfaces and routes are configured as in 2.11BSD, through socket ioctls:
 `SIOCGIFCONF` lists the interfaces (each with an `AF_LINK` entry carrying the
@@ -192,7 +232,48 @@ set them (`ifioctl`), and `SIOCADDRT`/`SIOCDELRT` edit the routing table
 sourced by `/etc/rc` -- which `init` runs to completion **before** the login
 shell appears -- runs `dhclient` and sets `INET` for the network daemons; a
 static-address template (`ifconfig wz0 inet ...`, `route add default ... 1`) is
-commented out there.
+commented out there, and one for a second card.
+
+## More than one card
+
+Every Uthernet II in the machine is an interface.  Units follow slot order --
+cards in slots 2 and 4 are `wz0` and `wz1`, wherever else a card might have
+gone -- and the boot log says which is which: the kernel's `net: slot N mac=`
+line and the driver's `wzN: attached, <address>` line carry the same address.
+Two FGX machines derive the same address for the same slot, so cards that
+share a wire need `/etc/hwaddr.conf` on one of them.
+
+Give each card an address on a network that is no other card's:
+
+    ifconfig wz0 inet 192.168.2.50 netmask 255.255.255.0
+    ifconfig wz1 inet 192.168.9.1 netmask 255.255.255.0
+
+**IPv4 is forwarded between them** with nothing more done.  `ipforwarding` is
+1, as 2.11BSD's `in_proto.c` leaves it, so a packet that arrives on one card
+for a host on another's network goes out by that card, its TTL one less; hosts
+on each network name this machine's address there as their route to the other.
+Routes are static (`route(8)`); there is no routing daemon.
+
+What there is not:
+
+- **A switch for forwarding.**  The stack's `net` sysctl subtree is not wired
+  up, so `ipforwarding` cannot be turned off, nor `ipsendredirects`.
+- **DHCP on more than one card.**  `dhclient wz1` works, but there is one
+  `/etc/dhcp.lease`, one `/etc/resolv.conf` and one default route, so one
+  interface holds a lease and the others take static addresses.
+- **Capture on any card but the first.**  `/dev/bpf0` is `wz0`'s wire.
+- **A filter, or address translation.**  Forwarding is routing and nothing else.
+
+`255.255.255.255` leaves by one card: the driver gives each card a host route
+for it through the card's own address, and the newest route is found first, so
+it is the card that was given an address last.  Two cards with one address --
+`0.0.0.0`, before either has a lease -- have one route between them, and it is
+the last one's.  `dhclient` gives its interface the address it already has
+before it sends, for that reason.
+
+Every card shares the one mbuf pool and the one drain, and the interrupt
+handler reads each card's interrupt register on every non-SCC interrupt, so
+cards cost a little each even when idle.
 
 ## DHCP (userland)
 
@@ -217,8 +298,9 @@ While the stack holds socket 0, bpf is a tap on the interface, as in 2.11BSD:
 the driver copies each frame into a ring in the network modules' data, and bpf
 reads it from there.  Without the network modules, bpf puts socket 0 into MACRAW
 itself.  It is **single-opener** (a second `open` returns `EBUSY`), and a capture
-that holds socket 0 before the modules load makes the driver log `w5: socket 0
-busy` and leave the stack with `lo0` alone.
+that holds socket 0 before the modules load makes the driver log `wz0: socket 0
+busy` and leave the stack without that card.  Capture is on the first card:
+bpf.mod is bound to it, and the driver's ring holds `wz0`'s frames alone.
 
 Each `read()` returns **one record** --
 `[caplen.w LE][datalen.w LE][frame bytes...]` -- snaplen 60 (Ethernet + IP + L4
@@ -265,8 +347,8 @@ ICMP/UDP/TCP, and prints a tcpdump-style line per frame.
 |------|------|
 | The socket calls' entry | `src/modules/net/net.s`, `src/modules/net/net_kso.s` (kernel thunks: `src/kernel/net_dispatch.s`; fd lookup: `src/kernel/socket.s`) |
 | The network stack | `src/kernel/bsdnet/{sys,net,netinet}/`; the machine seam `src/kernel/bsdnet/machine/` (`bn_sys.c` takes the calls) |
-| W5100 driver (`wz0`) | `src/kernel/bsdnet/net/if_w5.c`, `src/kernel/bsdnet/machine/w5_asm.s` |
-| W5100 probe, bring-up, ISR | `src/kernel/uthernet.s` |
+| W5100 driver (`wz0`, `wz1`, ...) | `src/kernel/bsdnet/net/if_w5.c`, `src/kernel/bsdnet/machine/w5_asm.s` |
+| W5100 card scan, bring-up, ISR | `src/kernel/uthernet.s` |
 | `/dev/mem`, `/dev/kmem` (for `route -f`) | `mem.mod`; the stack's name list `/netnix` |
 | `/dev/bpf0` capture module | `src/modules/bpf/bpf.s` (block alloc: `src/kernel/bpf.s`) |
 | Resolver | `toolchain/lib/libc_c/netdb.c` |

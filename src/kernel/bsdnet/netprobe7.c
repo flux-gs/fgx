@@ -12,8 +12,8 @@
 #include "../netinet/in.h"
 #include "../netinet/if_ether.h"
 
-extern	struct arpcom w5_ac;
-extern	u_long w5_rtaddr;
+extern	struct arpcom w5_ac[];		/* the probes run on card 0: wz0 */
+extern	u_long w5_rtaddr[];
 extern	int kc_printstr();
 
 /* 52: one would-block errno, userland's (include/errno.s, toolchain errno.h). */
@@ -87,7 +87,7 @@ np7_route(dst, hostp)
 	rtalloc(&ro);
 	if ((rt = ro.ro_rt) == 0)
 		return (-1L);
-	*hostp = (rt->rt_flags & RTF_HOST) && rt->rt_ifp == &w5_ac.ac_if;
+	*hostp = (rt->rt_flags & RTF_HOST) && rt->rt_ifp == &w5_ac[0].ac_if;
 	gw = (rt->rt_flags & RTF_GATEWAY) ?
 	    (long)((struct sockaddr_in *)&rt->rt_gateway)->sin_addr.s_addr : 0L;
 	RTFREE(rt);
@@ -130,13 +130,13 @@ np7_routes()
 	int host;
 
 	gw = 0;
-	if ((w5_ac.ac_if.if_flags & IFF_UP) == 0 || np7_defaults(&gw) == 0)
+	if ((w5_ac[0].ac_if.if_flags & IFF_UP) == 0 || np7_defaults(&gw) == 0)
 		return (0);
 	host = 0;
 	if (np7_route(htonl(0x08080808L), &host) != (long)gw)
 		return (54);
 	if (np7_route(INADDR_BROADCAST, &host) != 0L || !host ||
-	    w5_rtaddr != w5_ac.ac_ipaddr.s_addr)
+	    w5_rtaddr[0] != w5_ac[0].ac_ipaddr.s_addr)
 		return (54);
 	if (np7_defaults(&gw) != 1)
 		return (55);

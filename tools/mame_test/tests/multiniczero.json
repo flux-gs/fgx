@@ -1,0 +1,28 @@
+{
+ "name": "multiniczero",
+ "description": "A LEASE FOR THE SECOND CARD WHILE THE FIRST HAS NO ADDRESS AND CANNOT SEND (NOT in the gate: a real DHCP server).  The release /etc/rc has leased wz0 an address at boot.  The command gives wz0 0.0.0.0 and marks it down, which stands for a first card with no cable: w5output refuses a frame for an interface that is down.  `dhclient wz1' then gives wz1 0.0.0.0 as well -- two cards with one address, and the broadcast host route goes through that address.  The DISCOVER has to leave by wz1, the card dhclient was asked about; by wz0 it is refused and the run ends `dhclient: no DHCPOFFER'.  boot_s is long because a two-card boot does not reach its prompt in the default 60 seconds.",
+ "command": "ifconfig wz0 inet 0.0.0.0; ifconfig wz0 down; rm -f /etc/dhcp.lease; dhclient wz1",
+ "timeout_s": 150,
+ "boot_s": 150,
+ "mame_slots": [
+  "-sl1",
+  "uthernet2",
+  "-sl2",
+  "uthernet2"
+ ],
+ "expect": {
+  "screen_contains": [
+   "wz1: attached, 00:08:dc:f6:00:02",
+   "wz1: bound to",
+   "fgx#"
+  ],
+  "screen_lacks": [
+   "no DHCPOFFER",
+   "no DHCPACK",
+   "socket failed",
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK"
+  ]
+ }
+}

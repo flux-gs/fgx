@@ -20,7 +20,7 @@
 #include "../netinet/icmp_var.h"
 
 extern	struct ifnet loif;
-extern	struct arpcom w5_ac;
+extern	struct arpcom w5_ac[];		/* the probes run on card 0: wz0 */
 extern	int w5_force_badlen;
 extern	long w5_iqdrops;
 extern	int w5_hold;
@@ -186,7 +186,7 @@ static long np_op0;
 static void
 burst_start()
 {
-	register struct ifnet *ifp = &w5_ac.ac_if;
+	register struct ifnet *ifp = &w5_ac[0].ac_if;
 	register int i;
 
 	np_rx0 = ifp->if_ipackets;
@@ -276,7 +276,7 @@ noreply_sample()
 static void
 wire_sample()
 {
-	register struct ifnet *ifp = &w5_ac.ac_if;
+	register struct ifnet *ifp = &w5_ac[0].ac_if;
 	register struct arptab *at;
 	register int i;
 
@@ -310,7 +310,7 @@ wire_sample()
 		w5_txhold = 0;
 		np_op0 = ifp->if_opackets;
 		kc_ticks(&np_t);
-		w5start();
+		w5start(0);
 		kc_ticks(&np_now);
 		if (ifp->if_opackets - np_op0 != 5L)
 			kc_printstr("bsdnet: BROKEN 56");
@@ -365,7 +365,7 @@ static struct mbuf *np_hoard;
 static void
 w5_sample()
 {
-	register struct ifnet *ifp = &w5_ac.ac_if;
+	register struct ifnet *ifp = &w5_ac[0].ac_if;
 	register struct mbuf *m;
 
 	if ((ifp->if_flags & IFF_UP) == 0)

@@ -1,0 +1,38 @@
+{
+ "name": "fwdnear",
+ "description": "IPv4 IS FORWARDED BETWEEN TWO CARDS.  The NEAR HOST of tools/mame_test/forward.sh's three machines (NOT in the gate; run that script, not this test): one card, 10.77.0.2 on the router's wz0 network, the router its default route.  It sends five echoes to fwdfar at 10.77.1.2, a network it reaches only through the router, whose own route back is through the router too.  `64 bytes from 10.77.1.2' is a request that went in at the router's wz0 and out at its wz1 and a reply that came back the other way.  THE NEEDLE IS `ttl=254': the far host sends at 255 and ip_forward takes one off, so a reply that somehow came straight across the wire the three machines share would say 255.",
+ "command": "sleep 15; ping 10.77.1.2 5",
+ "timeout_s": 240,
+ "mame_slots": [
+  "-sl4",
+  "uthernet2"
+ ],
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/netstart.fwdnear",
+   "prodos_dir": "/FGX/etc",
+   "name": "netstart",
+   "replace": true
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "64 bytes from 10.77.1.2",
+   "ttl=254",
+   "5 packets transmitted, 5 received",
+   "fgx#"
+  ],
+  "screen_lacks": [
+   "ttl=255",
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK"
+  ]
+ },
+ "requires": {
+  "env": [
+   "FGX_FORWARD_RIG"
+  ],
+  "reason": "one of three machines that tools/mame_test/forward.sh boots together; alone it tests nothing"
+ }
+}
