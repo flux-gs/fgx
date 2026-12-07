@@ -23,6 +23,7 @@
 #include "../net/if.h"
 #include "../net/netisr.h"
 #include "../net/route.h"
+#include "../net/af.h"
 #include "../netinet/in.h"
 #include "../netinet/in_systm.h"
 #include "../netinet/in_var.h"
@@ -297,26 +298,50 @@ w5attach()
 }
 
 /* The broadcast address's host route, kept so the card's next address can delete
- * it: rtrequest deletes only a route whose gateway matches (net/route.c).  Each
- * card has its own, through its own address, and rtrequest puts a new route at
+ * it: rtrequest deletes only a route whose gateway matches (net/route.c).  A
+ * card's route goes through its own address, and rtrequest puts a new route at
  * the head of its chain, so 255.255.255.255 leaves by the card that was given an
- * address last. */
+ * address last.  Two cards with one address -- 0.0.0.0, before either has a
+ * lease -- have one route between them, and it is the last one's: rtrequest
+ * keeps a single route for a destination and gateway. */
 u_long	w5_rtaddr[NW5];			/* the probe reads card 0's */
 static	int w5_routed[NW5];
 
+/* Add or delete the broadcast address's host route through `gw'.  rtrequest
+ * finds a route's interface from its gateway, with ifa_ifwithaddr, and that is
+ * the first interface to have the address: an added route is given `ifp' here,
+ * as NetBSD 0.9's rtinit gives one the interface of the address it was passed. */
 static void
-w5route(dst, gw, cmd, flags)
-	u_long dst, gw;
-	int cmd, flags;
+w5route(ifp, gw, cmd)
+	struct ifnet *ifp;
+	u_long gw;
+	int cmd;
 {
 	struct sockaddr_in d, g;
+	register struct mbuf *m;
+	register struct rtentry *rt;
+	struct afhash h;
+	int s;
 
 	bzero((caddr_t)&d, sizeof(d));
 	bzero((caddr_t)&g, sizeof(g));
 	d.sin_family = g.sin_family = AF_INET;
-	d.sin_addr.s_addr = dst;
+	d.sin_addr.s_addr = INADDR_BROADCAST;
 	g.sin_addr.s_addr = gw;
-	(void) rtinit((struct sockaddr *)&d, (struct sockaddr *)&g, cmd, flags);
+	(void) rtinit((struct sockaddr *)&d, (struct sockaddr *)&g, cmd, RTF_HOST);
+	if (cmd != SIOCADDRT)
+		return;
+	(*afswitch[AF_INET].af_hash)((struct sockaddr *)&d, &h);
+	s = splimp();
+	for (m = rthost[RTHASHMOD(h.afh_hosthash)]; m; m = m->m_next) {
+		rt = mtod(m, struct rtentry *);
+		if (bcmp((caddr_t)&rt->rt_dst, (caddr_t)&d, sizeof(d)) == 0 &&
+		    bcmp((caddr_t)&rt->rt_gateway, (caddr_t)&g, sizeof(g)) == 0) {
+			rt->rt_ifp = ifp;
+			break;
+		}
+	}
+	splx(s);
 }
 
 /* As deioctl's SIOCSIFADDR. */
@@ -329,6 +354,7 @@ w5ioctl(ifp, cmd, data)
 	register struct ifaddr *ifa = (struct ifaddr *)data;
 	register struct arpcom *ac = &w5_ac[ifp->if_unit];
 	int unit = ifp->if_unit;
+	register int u;
 
 	if (cmd != SIOCSIFADDR)
 		return (EINVAL);
@@ -346,11 +372,21 @@ w5ioctl(ifp, cmd, data)
 		 * to the router.  No address yet is 0.0.0.0, as early BOOTP
 		 * clients configured: in_ifinit (netinet/in.c) routes network 0
 		 * to the interface, and in_netof of 255.255.255.255 is 0.
+		 *
+		 * The card's old route goes, and so does another card's through
+		 * the new address: rtrequest would refuse a second one (EEXIST)
+		 * and leave the first, with the other card as its interface.
 		 */
 		if (w5_routed[unit])
-			w5route(INADDR_BROADCAST, w5_rtaddr[unit], SIOCDELRT, RTF_HOST);
+			w5route(ifp, w5_rtaddr[unit], SIOCDELRT);
+		w5_routed[unit] = 0;
 		w5_rtaddr[unit] = ac->ac_ipaddr.s_addr;
-		w5route(INADDR_BROADCAST, w5_rtaddr[unit], SIOCADDRT, RTF_HOST);
+		for (u = 0; u < NW5; u++)
+			if (w5_routed[u] && w5_rtaddr[u] == w5_rtaddr[unit]) {
+				w5route(ifp, w5_rtaddr[u], SIOCDELRT);
+				w5_routed[u] = 0;
+			}
+		w5route(ifp, w5_rtaddr[unit], SIOCADDRT);
 		w5_routed[unit] = 1;
 	}
 	return (0);

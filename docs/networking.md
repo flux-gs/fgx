@@ -266,8 +266,10 @@ What there is not:
 
 `255.255.255.255` leaves by one card: the driver gives each card a host route
 for it through the card's own address, and the newest route is found first, so
-it is the card that was given an address last.  `dhclient` gives its interface
-the address it already has before it sends, for that reason.
+it is the card that was given an address last.  Two cards with one address --
+`0.0.0.0`, before either has a lease -- have one route between them, and it is
+the last one's.  `dhclient` gives its interface the address it already has
+before it sends, for that reason.
 
 Every card shares the one mbuf pool and the one drain, and the interrupt
 handler reads each card's interrupt register on every non-SCC interrupt, so
