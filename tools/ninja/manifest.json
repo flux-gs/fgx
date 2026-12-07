@@ -695,6 +695,10 @@
    ]
   },
   {
+   "name": "wget",
+   "main": "vendor/pdpsrc/bsd/wget/wget.c"
+  },
+  {
    "name": "httpd",
    "main": "vendor/pdpsrc/bsd/httpd/httpd.c"
   },
@@ -1064,6 +1068,10 @@
   {
    "src": "bin/ksh.bin",
    "dst": "disk_src/bin/ksh"
+  },
+  {
+   "src": "bin/wget.bin",
+   "dst": "disk_src/bin/wget"
   },
   {
    "src": "bin/zsh.bin",

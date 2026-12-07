@@ -1,0 +1,15 @@
+WGET(1)                     General Commands Manual                    WGET(1)
+
+NNAAMMEE
+       wget - Fetch an HTTP response, including headers, to stdout
+
+SSYYNNOOPPSSIISS
+       wwggeett host port /path
+
+DDEESSCCRRIIPPTTIIOONN
+       Write the complete HTTP/1.0 response, including headers, to standard
+       output. For example, wget pdp1173.com 80 /dpak/INDEX. Binary bodies are
+       copied unchanged. HTTP error responses are also copied; the exit status
+       reports transport errors. HTTPS and redirect following are unavailable.
+
+                                                                       WGET(1)

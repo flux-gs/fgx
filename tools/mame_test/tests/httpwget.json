@@ -1,0 +1,20 @@
+{
+ "name": "httpwget",
+ "description": "httpd(8) under inetd serves /var/www over loopback and wget(1) fetches it: the index page with its 200 and headers, a 404 for a missing name, and the two lines httpd logs.",
+ "command": "echo 'http stream tcp nowait root /sbin/httpd httpd' >> /etc/inetd.conf; /sbin/inetd; sleep 2; wget 127.0.0.1 80 /index.html; echo RC=$?; wget localhost 80 /nope; grep -c . /usr/adm/httpd.log",
+ "timeout_s": 60,
+ "expect": {
+  "screen_contains": [
+   "HTTP/1.1 200 OK",
+   "Content-Type: text/html",
+   "It works.",
+   "RC=0",
+   "HTTP/1.1 404 Not Found"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "unknown IPv4 host",
+   "connect failed"
+  ]
+ }
+}

@@ -162,6 +162,7 @@ is always started (`/etc/netstart`, DHCP through `dhclient(8)`); see
 
 `/var/www/index.html` is the page a bare address gets, and requests are logged
 in `/usr/adm/httpd.log`.  A program under `/var/www/cgi-bin` runs as root.
+`wget(1)` fetches a page to standard output: `wget localhost 80 /index.html`.
 
 `nfsd(8)` lets other machines mount FGX's directories over NFS version 3.  It
 is off as shipped.  List what to share in `/etc/exports`, one directory to a

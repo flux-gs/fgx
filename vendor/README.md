@@ -73,6 +73,9 @@ source is unproblematic (see the licence notes below), so it is simply shipped.
                                               2.11BSDhttpd (MIT, its header) as
                                               davepl/pdpsrc carries it at commit
                                               e77a0bd; built from here
+    pdpsrc/bsd/wget                           wget(1), his HTTP fetch to standard
+                                              output, at commit e77a0bd; built
+                                              from here
     pdpsrc/bsd/pdpfetch                       pdpfetch, his system summary, at
                                               commit 7fc5a31, ported to
                                               src/userland/fgxfetch
