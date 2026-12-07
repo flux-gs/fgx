@@ -156,9 +156,10 @@ is always started (`/etc/netstart`, DHCP through `dhclient(8)`); see
 
 `nfsd(8)` lets other machines mount FGX's directories over NFS version 3.  It
 is off as shipped.  List what to share in `/etc/exports`, one directory to a
-line, read-only unless the line says otherwise:
+line, read-only unless the line says otherwise.  The file ships with its two
+examples commented out, and `nfsd` does not start until a line is on:
 
-    /usr/src
+    /usr/man
     /home/fgx  -rw,mapall=fgx  192.168.1.0/24
 
 and take the `#` off its line in `/etc/rc.local`:

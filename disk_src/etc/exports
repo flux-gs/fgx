@@ -1,0 +1,10 @@
+# /etc/exports - the directories nfsd(8) shares, one to a line:
+#
+#	/path  [-option[,option...]]  [host | network/bits] ...
+#
+# Options: ro (the default), rw, root, mapall=uid[:gid], resvport.
+# With no hosts, any machine that can reach this one may mount it.
+# Remove the `#' to turn a line on, then start nfsd or send it SIGHUP.
+#
+#/usr/man
+#/home/fgx	-rw,mapall=fgx	192.168.1.0/24
