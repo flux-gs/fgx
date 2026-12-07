@@ -886,6 +886,9 @@
    "name": "execleak"
   },
   {
+   "name": "fdact"
+  },
+  {
    "name": "spawnenv"
   },
   {
@@ -2028,6 +2031,10 @@
   {
    "src": "bin/execleak.bin",
    "dst": "disk_src/testbin/execleak"
+  },
+  {
+   "src": "bin/fdact.bin",
+   "dst": "disk_src/testbin/fdact"
   },
   {
    "src": "bin/spawnenv.bin",

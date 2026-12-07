@@ -1,0 +1,25 @@
+{
+ "name": "execfdact",
+ "description": "A spawn that sleeps inside its file actions (flux-gs/fgx#49).  The program file being loaded by another process is locked for the load, so an OPEN action on it sleeps for about a second.  Meanwhile a third process closes and reopens its descriptor 0 in a loop.  The kernel points descriptor work at the spawn's child while the actions run; none of the third process's calls may land on the child, so the child must still find the terminal on its own descriptor 0 (FDX C ok).  And the child's argument frame must be where its stack is even though the loading process's exec may have parked that stack while the spawner slept: the child runs, and ldbig, whose stack would have taken the misplaced frame, checks its own image.",
+ "command": "/testbin/fdact",
+ "timeout_s": 120,
+ "expect": {
+  "screen_contains": [
+   "FDX P slept",
+   "FDX T ok",
+   "FDX C ok",
+   "LDOK big",
+   "FDX DONE"
+  ],
+  "screen_lacks": [
+   "FDX P NOSLEEP",
+   "FDX T FAIL",
+   "FDX C FAIL",
+   "FDX spawnx",
+   "LDBAD",
+   "PANIC",
+   "BRK",
+   "exarea"
+  ]
+ }
+}

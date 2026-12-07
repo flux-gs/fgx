@@ -15,6 +15,7 @@
    "PANIC",
    "BRK",
    "RACE LATE"
-  ]
+  ],
+  "check_script": "kstkhwm_check.py"
  }
 }
