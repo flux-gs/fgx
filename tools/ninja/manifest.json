@@ -695,6 +695,10 @@
    ]
   },
   {
+   "name": "httpd",
+   "main": "vendor/pdpsrc/bsd/httpd/httpd.c"
+  },
+  {
    "name": "nfsd",
    "main": "vendor/pdpsrc/bsd/nfsd/nfsd.c",
    "tu_list": "src/userland/nfsd/tu.list",
@@ -1100,6 +1104,10 @@
   {
    "src": "bin/nfsd.bin",
    "dst": "disk_src/sbin/nfsd"
+  },
+  {
+   "src": "bin/httpd.bin",
+   "dst": "disk_src/sbin/httpd"
   },
   {
    "src": "bin/update.bin",

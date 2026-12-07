@@ -154,6 +154,15 @@ Like `ntpd`, it runs only when the network came up at boot.  The network itself
 is always started (`/etc/netstart`, DHCP through `dhclient(8)`); see
 [networking.md](networking.md).
 
+`httpd(8)` serves the files under `/var/www` to a web browser, started by
+`inetd` for each request.  It is off as shipped; take the `#` off its line in
+`/etc/inetd.conf` and restart `inetd`:
+
+    #http		stream	tcp	nowait	root	/sbin/httpd	httpd
+
+`/var/www/index.html` is the page a bare address gets, and requests are logged
+in `/usr/adm/httpd.log`.  A program under `/var/www/cgi-bin` runs as root.
+
 `nfsd(8)` lets other machines mount FGX's directories over NFS version 3.  It
 is off as shipped.  List what to share in `/etc/exports`, one directory to a
 line, read-only unless the line says otherwise.  The file ships with its two
