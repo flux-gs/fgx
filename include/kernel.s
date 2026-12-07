@@ -654,6 +654,12 @@ TASK_BLOCKED    EQU     $0003           ; Task is waiting for something
 TASK_ZOMBIE     EQU     $0004           ; Task has exited, awaiting collection
 TASK_STOPPED    EQU     $0005           ; Job-control stop (^Z/SIGTSTP); skipped by
                                         ; swtch until SIGCONT makes it READY again
+TASK_IDL        EQU     $0006           ; being created: 2.11BSD's SIDL,
+                                        ; "intermediate state in process
+                                        ; creation" (h/proc.h).  Not runnable:
+                                        ; spawn's child, until spawn has built
+                                        ; it.  A signal sent to it is posted
+                                        ; as pending (_Kill_PostOne)
 
 ;==============================================================================
 ; TASK FLAGS

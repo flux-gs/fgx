@@ -97,6 +97,12 @@ _ps_common
                 CLC                                 ; A already = EAGAIN
                 RTS
 @psp_haveTCB     STX     _ps_childTCB
+                ; Task_Alloc hands the slot over READY, and this child has no
+                ; kernel stack and no image yet.  The load below yields and
+                ; sleeps, and the scheduler must not pick the child meanwhile:
+                ; it stays IDL until the READY store at the end of the spawn.
+                LDA     #TASK_IDL
+                STA:    TCB_Status,X
                 ; Read pid back out of the TCB so we can use it as a save
                 ; key without recomputing.
                 LDA:     TCB_TaskID,X
