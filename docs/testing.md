@@ -144,6 +144,13 @@ Optional `"requires": {"env": [...], "tcp": "host:port", "reason": "..."}`
 declares a rig the test needs; unmet, it is reported as **skipped** and named
 individually, never counted as a pass.
 
+`"mame_slots": ["-sl1", "uthernet2"]` puts a card in a slot.  A test with an
+Uthernet II runs at real-time pace and after the parallel batch, because the
+card is on the host's network.  With more than one, every card is wired to
+that network; left to itself MAME wires the first and leaves the rest
+connected to nothing, which `"mame_wire": "first"` asks for -- the way to give
+a test a second card on a network that is not the first card's.
+
 Two traps worth keeping in mind, both of which produced long-lived false results
 here:
 

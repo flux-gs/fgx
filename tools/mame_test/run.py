@@ -520,7 +520,8 @@ KNOWN_MANIFEST_KEYS = {
     "name", "description", "command", "timeout_s", "expect",
     "memory_regions", "post_commands", "post_gap_frames", "exit_on_prompt",
     "raw_inject", "capture_writes", "stage_files", "pc_sample", "boot_device",
-    "mame_slots", "extra_hards", "cycle_markers", "disk_image", "exit_marker",
+    "mame_slots", "mame_wire", "extra_hards", "cycle_markers", "disk_image",
+    "exit_marker",
     "boot_s", "primary_input",
     "fresh_nvram", "serial", "bram",
     "out_path", "paste_mode", "png_snapshot", "requires", "stack_excursion",
@@ -1508,6 +1509,30 @@ def run_mame(*, manifest, mode, debug=False, headless=True, scratch=None):
     # a dedicated per-run cfg dir (deterministic; matches mame-hd.sh's intent
     # and the real accelerated IIgs FGX targets). Override via FGX_MAME_A2CFG.
     _a2cfg = os.environ.get("FGX_MAME_A2CFG", "1")   # 1 = 7 MHz ZipGS
+    # EVERY UTHERNET II GETS A WIRE.  Left to itself MAME connects the FIRST
+    # network device to host interface 0 and gives every other one interface
+    # -1: a card that attaches, takes an address and sends into nothing.  A
+    # manifest with more than one card means all of them to be on the network,
+    # so each card's W5100 is named here.  One card needs no entry, and gets
+    # none, so that a single-card run's cfg is what it always was.
+    #
+    # `"mame_wire": "first"' ASKS FOR MAME'S OWN ARRANGEMENT, and is how a test
+    # puts its second card on a network that is not the first card's: the cards
+    # wired here all share the host's one network, so a frame that left by the
+    # wrong card would still arrive, and a test of WHICH card a frame leaves by
+    # needs a card that goes nowhere.
+    _sl = [str(x) for x in (manifest.get("mame_slots") or [])]
+    _cards = [_sl[i][1:] for i in range(len(_sl) - 1)
+              if _sl[i].startswith("-sl") and _sl[i + 1] == "uthernet2"]
+    _wire = manifest.get("mame_wire", "all")
+    if _wire not in ("all", "first"):
+        fatal(f"{manifest.get('name')}: mame_wire is \"all\" or \"first\", "
+              f"not {_wire!r}")
+    _netcfg = ""
+    if len(_cards) > 1 and _wire == "all":
+        _netcfg = ('        <network>\n' + "".join(
+            '            <device tag=":%s:uthernet2:w5100" interface="0" />\n'
+            % c for c in _cards) + '        </network>\n')
     _cfgdir = scratch / "cfg"
     _cfgdir.mkdir(parents=True, exist_ok=True)
     (_cfgdir / (MACHINE + ".cfg")).write_text(
@@ -1515,7 +1540,7 @@ def run_mame(*, manifest, mode, debug=False, headless=True, scratch=None):
         '    <system name="' + MACHINE + '">\n        <input>\n'
         '            <port tag=":a2_config" type="CONFIG" mask="7" '
         'defvalue="0" value="%s" />\n' % _a2cfg +
-        '        </input>\n    </system>\n</mameconfig>\n')
+        '        </input>\n' + _netcfg + '    </system>\n</mameconfig>\n')
 
     dump_path = scratch / "dump.json"
     stdout    = scratch / "mame_stdout.log"
