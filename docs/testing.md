@@ -151,6 +151,11 @@ that network; left to itself MAME wires the first and leaves the rest
 connected to nothing, which `"mame_wire": "first"` asks for -- the way to give
 a test a second card on a network that is not the first card's.
 
+One test needs more than one machine.  `tools/mame_test/forward.sh` boots three
+at once -- a router with two cards and a host on each of its networks -- and
+passes when an echo crosses the router; its three manifests (`fwdrouter`,
+`fwdnear`, `fwdfar`) skip when run any other way.
+
 Two traps worth keeping in mind, both of which produced long-lived false results
 here:
 

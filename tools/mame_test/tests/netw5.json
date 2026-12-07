@@ -17,7 +17,7 @@
  ],
  "expect": {
   "screen_contains": [
-   "w5: attached",
+   "wz0: attached",
    "rx 8192",
    "bsdnet: ok",
    "bsdnet: w5 received",

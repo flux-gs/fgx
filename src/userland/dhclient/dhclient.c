@@ -382,7 +382,10 @@ static int defroute(int s, int cmd, unsigned char *g)
 
 /* An interface with no address yet gets 0.0.0.0, so a DISCOVER to
  * 255.255.255.255 has one to leave by (the kernel routes the broadcast
- * address to it).  One that has an address keeps it until the lease. */
+ * address to it).  One that has an address keeps it until the lease, and is
+ * given it again: with more than one card the broadcast address is routed to
+ * the card that was given an address LAST (if_w5.c w5ioctl), and that has to
+ * be this one, whichever card ifconfig(8) has been at since. */
 static void ensure_addr(int s)
 {
     struct ifreq ifr;
@@ -392,6 +395,9 @@ static void ensure_addr(int s)
     strncpy(ifr.ifr_name, ifname, IFNAMSIZ);
     if (ioctl(s, SIOCGIFADDR, (char *)&ifr) < 0)
         (void) setifaddr(s, SIOCSIFADDR, zero);
+    else
+        (void) setifaddr(s, SIOCSIFADDR, (unsigned char *)
+            &((struct sockaddr_in *)&ifr.ifr_addr)->sin_addr);
 }
 
 /* The lease, as ifconfig(8) and route(8) would set it: the mask before the

@@ -263,7 +263,9 @@ bpf_vtdir       ASC     'VTDR'
 
 ;------------------------------------------------------------------------------
 ; _W5_PatchSlot (module) - bind THIS module's W5100 U2_* register accesses to the
-; detected slot (_u2Slot), mirroring the kernel's uthernet.s _W5_PatchSlot.
+; FIRST card's slot (_u2Slot).  The kernel and the network modules' driver index
+; every access by the card's slot instead and drive every card; this module
+; captures on card 0 and is bound to it here.
 ;
 ; bpf.mod bakes its ~34 fixed-base STAL/LDAL U2_ARH/ARL/DAT sites at slot 1
 ; ($E0C095..97).  This rewrites each instruction's operand LOW byte to address the
@@ -277,8 +279,7 @@ bpf_vtdir       ASC     'VTDR'
 ; loads at a dynamically-allocated bank at RUNTIME (never $05).  The patch table
 ; (_w5PatchTbl, GENERATED) holds 16-bit bank-relative OFFSETS only.  The self-mod
 ; store's bank comes from PHK at load time (the real load bank) -- exactly like
-; mod_init's op-table self-patch and the kernel's _W5_PatchSlot.  $05 never
-; appears in any runtime store.
+; mod_init's op-table self-patch.  $05 never appears in any runtime store.
 ;
 ; Two banks bridged: _u2Slot is a KERNEL static, reachable DBR-relative ONLY while
 ; DBR = kernel bank.  So this MUST be called as the FIRST thing in mod_init, BEFORE

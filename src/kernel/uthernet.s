@@ -1,10 +1,6 @@
 ;==============================================================================
-; uthernet.s - Uthernet II (WIZnet W5100) boot-time detection.
-;
-; First networking step (design: docs/superpowers/specs/
-; 2026-06-03-fgx-networking-uthernet2-design.md; plan: docs/superpowers/plans/
-; 2026-06-03-fgx-networking-phase0.md).  Probe the card at boot and log it,
-; proving bank-$E0 indirect-bus access works before any module/IRQ machinery.
+; uthernet.s - Uthernet II (WIZnet W5100): the boot card scan, each card's
+; bring-up, and the interrupt handler they share.
 ;
 ; The Uthernet II exposes the W5100 indirect-bus interface in the slot I/O
 ; space: base = (slot<<4)+$84, so slot 1's Mode Register (MR) = $E0C094.
@@ -12,161 +8,172 @@
 ; (ported from examples/hdtelnet/hdtelnet.s wizinit2/slotdet):
 ;   1. write MR=$80 (reset) -> the chip auto-clears MR to $00;
 ;   2. write MR=$03 (indirect + addr auto-increment) -> reads back $03.
-; A non-W5100 device fails one of these.  Detection only touches MR; the
-; indirect address/data registers ($E0C095-97) come with the driver later.
+; A non-W5100 device fails one of these.
+;
+; EVERY CARD IN THE MACHINE IS DRIVEN.  _ScanSlots lists them in slot order in
+; the card table below, and a card's place in that list is its NUMBER: card 0
+; is the network modules' wz0, card 1 their wz1.  Every chip access here is
+; indexed by the card's BUS INDEX, X = slot<<4, against the slot-0 addresses
+; W5_MR0..W5_DAT0, so one body of code serves a card in any slot and nothing in
+; the kernel is patched to a slot.  (bpf.mod still binds its own fixed-address
+; sites to card 0, through _u2Slot: src/modules/bpf/bpf.s _W5_PatchSlot.)
 ;==============================================================================
 
-U2_MR           EQU     $E0C094         ; W5100 Mode Register, slot 1, bank $E0
-U2_ARH          EQU     $E0C095         ; W5100 indirect address, high byte
-U2_ARL          EQU     $E0C096         ; W5100 indirect address, low byte
-U2_DAT          EQU     $E0C097         ; W5100 indirect data (auto-increments addr)
+W5_MR0          EQU     $E0C084         ; W5100 Mode Register at slot 0; X adds slot<<4
+W5_ARH0         EQU     $E0C085         ; W5100 indirect address, high byte
+W5_ARL0         EQU     $E0C086         ; W5100 indirect address, low byte
+W5_DAT0         EQU     $E0C087         ; W5100 indirect data (auto-increments addr)
 SLTROMSEL       EQU     $E0C02D         ; slot select: bit n=1 -> slot n peripheral
                                         ; card (vs IIgs internal port); gates $C0nX I/O
 
+U2_MAXCARDS     EQU     6               ; every slot the scan probes: 1, 2 and 4-7
+
 ;------------------------------------------------------------------------------
-; _ProbeUthernet2 - boot probe; logs the detection result to the kern log.
-; MX %00 in/out (PHP/PLP).  Clobbers A, Y.  Logs "uthernet2: W5100 @ slot 1
-; MR=$XX" on success, "uthernet2: absent (slot 1) MR=$XX" otherwise (the MR
-; readback is logged either way for first-bring-up observability).
+; _ProbeUthernet2 - bring up every card the scan listed, in card order
+; (_W5_ProbeCard), having registered the one interrupt handler they share.  A
+; machine with no card registers nothing and says nothing.
+;
+; ONE HANDLER SERVES EVERY CARD: _Uthernet2_ISR walks the card table, so the SIM
+; registry (SIM_GENERIC_MAX entries) spends one entry on the network however
+; many cards there are.  It is registered before any card is up, and that is
+; safe: the scan left every card locked, and the handler passes over a locked
+; card.  Registered ONCE on purpose -- _Sim_InstallGeneric is NOT idempotent.
+;
+; MX %00 in/out (PHP/PLP).  Clobbers A, X, Y.
 ;------------------------------------------------------------------------------
 _ProbeUthernet2 MX      %00
                 PHP
+                PHB
+                PHK
+                PLB                             ; DBR = kernel bank, for the card table
                 REP     #$30
                 MX      %00
-                ; --- absent check: _ScanSlots sets _u2Slot=0 if no W5100 found ---
-                LDA     |_u2Slot
+                LDA     |_u2NCards
                 AND     #$00FF
-                BEQ     @u2_absent              ; _ScanSlots found no W5100 anywhere
-                ; --- reset: write MR=$80; W5100 auto-clears MR to $00 ---
+                BEQ     @pu_done                ; _ScanSlots found no W5100 anywhere
+                ; Register _Uthernet2_ISR as a non-SCC generic source.
+                ; RELOC: the handler runs at the LIVE kernel bank, not the baked
+                ; ^_Uthernet2_ISR ($02 = assembly ORG).  Pass PHK (running kernel
+                ; bank) as the SIM handler bank, else the dispatcher JMLs to
+                ; $02:offset (empty after the direct kernel load) -> wild crash
+                ; into ROM on the first W5100 IRQ (the boot IRQ self-test).
+                ; Behaviour-identical at clean boot (PHK = $02).
                 SEP     #$20
                 MX      %10
-                ; Route detected slot to the peripheral card (not the IIgs internal
-                ; port) so the W5100 I/O appears at $E0C0(slot*16+4)x.  Read-
-                ; modify-write SLTROMSEL to preserve the other slots.
-                LDAL    SLTROMSEL
-                ORA     |_u2SltBit              ; route detected slot -> card
-                STAL    SLTROMSEL
-                LDA     #$80
-; _w5SiteBase - the anchor the W5100 patch table's offsets are measured from,
-; and it must stay the FIRST fixed-base U2_* site in the kernel listing.
-;
-; Without it the table held absolute offsets, so any change to the kernel's size
-; -- anywhere, including code with nothing to do with networking -- rewrote all
-; 51 entries and made two branches conflict on a generated file whose merge is
-; never meaningful (apple/fgx#79).  Anchored, the entries are deltas WITHIN this
-; file, so they change only when this file does.
-;
-; gen_w5100_patchsites.py refuses a negative delta rather than emitting one, so
-; adding a U2_* site earlier in the kernel than this one fails the build with an
-; instruction to move the label rather than silently producing a table that
-; patches the wrong addresses.
-_w5SiteBase     STAL    U2_MR
-                LDAL    U2_MR
-                STA     _u2_mr                  ; reset readback (expect $00)
-                BNE     @u2_absent
-                ; --- mode: write MR=$03 (indirect + auto-inc); reads back $03 ---
-                LDA     #$03
-                STAL    U2_MR
-                LDAL    U2_MR
-                STA     _u2_mr                  ; mode readback (expect $03)
-                CMP     #$03
-                BNE     @u2_absent
-                ; --- present ---
+                PHK
+                PLA                             ; A.lo = live kernel bank
                 REP     #$20
                 MX      %00
-                ; Patch the slot digit in @u2_okMsg ('uthernet2: W5100 @ slot X MR=$')
-                ; with the actual detected slot (_Net_RegPrimary patches its own).
-                ; DBR=kernel-bank; strings live in writable kernel-bank RAM.
-                ; Digit offset in @u2_okMsg: 24 ('uthernet2: W5100 @ slot ' = 24 chars).
-                LDA     |_u2Slot
                 AND     #$00FF
-                CLC
-                ADC     #$30                    ; slot -> ASCII digit ('1'..'7')
+                TAY                             ; Y.lo = handler bank = live kernel bank
+                LDA     #_Uthernet2_ISR         ; 16-bit handler offset
+                JSR     _Sim_InstallGeneric     ; C ignored (registry has room)
+                STZ     |_u2ProbeN
+@pu_loop        JSR     _W5_ProbeCard
+                INC     |_u2ProbeN
+                LDA     |_u2NCards
+                AND     #$00FF
+                CMP     |_u2ProbeN
+                BNE     @pu_loop
+@pu_done        PLB
+                PLP
+                RTS
+
+;------------------------------------------------------------------------------
+; _W5_CardX - X = the bus index (slot<<4) of card _u2ProbeN, the card being
+; brought up, with every card's slot routed to its card (not the IIgs internal
+; port) so the W5100 I/O appears at $E0C0(slot*16+4)x.  Read-modify-write
+; SLTROMSEL to preserve the other slots.  Called again after anything that may
+; have put a slot back: firmware does, and reading /etc/hwaddr.conf runs it.
+; MX %00 in/out.  DBR = kernel bank.  Clobbers A.
+;------------------------------------------------------------------------------
+_W5_CardX       MX      %00
                 SEP     #$20
                 MX      %10
-                STA     |@u2_okMsg+24           ; patch 'slot X' digit in ok msg
+                LDAL    SLTROMSEL
+                ORA     |_u2AllBits
+                STAL    SLTROMSEL
+                REP     #$20
+                MX      %00
+                LDX     |_u2ProbeN
+                LDA     |_u2CardX,X
+                AND     #$00FF
+                TAX
+                RTS
+
+;------------------------------------------------------------------------------
+; _W5_ProbeCard - verify card _u2ProbeN, log it and its Ethernet address, and
+; bring it up: SHAR, the fixed registers, and its interrupt armed.
+;
+; Logs "uthernet2: W5100 @ slot N MR=$03" (the readback that proved the card),
+; then "net: slot N mac=aa:bb:cc:dd:ee:ff" after /etc/hwaddr.conf has had its
+; say, so that line is the address the chip gets.
+;
+; THE CARD IS LOCKED UNTIL THIS IS DONE.  _ScanSlots set its _u2Locked when it
+; listed it, and the interrupt handler passes over a locked card.  The handler
+; is live throughout, and it runs on every non-SCC interrupt in the machine:
+; without the lock it would move this card's indirect address register in the
+; middle of a sequence here.  The chip's IMR is 0 from its reset until the last
+; write below, so the card is not holding the interrupt line meanwhile.  A card
+; that fails the readback stays locked, and so is never touched by the handler,
+; until a driver takes it.
+;
+; Socket 0 stays CLOSED -- the network modules' driver, or /dev/bpf0 capture
+; without them, modes it to MACRAW -- so arming the interrupt here fires nothing:
+; no boot firehose.  A MACRAW socket ASSUMES the handler is registered, else a
+; received frame's RECV IRQ is unhandled and storms (hang).
+;
+; MX %00 in/out.  DBR = kernel bank.  Clobbers A, X, Y.  All loops are bounded
+; so boot always completes.
+;------------------------------------------------------------------------------
+_W5_ProbeCard   MX      %00
+                JSR     _W5_CardX               ; X = the card's bus index
+                SEP     #$20
+                MX      %10
+                ; --- reset: write MR=$80; W5100 auto-clears MR to $00 (and its
+                ;     IMR, and zeros its pointers) ---
+                LDA     #$80
+                STAL    W5_MR0,X
+                LDAL    W5_MR0,X                ; reset readback (expect $00)
+                BNE     @pc_absent
+                ; --- mode: write MR=$03 (indirect + auto-inc); reads back $03 ---
+                LDA     #$03
+                STAL    W5_MR0,X
+                LDAL    W5_MR0,X                ; mode readback (expect $03)
+                CMP     #$03
+                BEQ     @pc_here
+; @pc_absent: the scan found the card but its MR readback is wrong now.  A CARD
+; THAT IS NOT THERE SAYS NOTHING.  2.11BSD's boot log names the interfaces it
+; ATTACHED -- `attaching de0 csr 174510', `de0: DELUA addr 08:00:2b:b7:ea:e6' --
+; and is silent about every controller the kernel probed for and did not find.
+@pc_absent      REP     #$20
+                MX      %00
+                RTS
+                ; --- present.  Its slot's digit goes into both messages; DBR =
+                ;     kernel bank, and the strings are in writable kernel RAM. ---
+@pc_here        REP     #$20
+                MX      %00
+                TXA
+                LSR
+                LSR
+                LSR
+                LSR                             ; the slot, 1..7
+                PHA
+                ORA     #$0030                  ; slot -> ASCII digit ('1'..'7')
+                SEP     #$20
+                MX      %10
+                STA     |@u2_okMsg+24           ; 'uthernet2: W5100 @ slot ' is 24 characters
+                STA     |@rpMsg+10              ; 'net: slot ' is 10
                 REP     #$20
                 MX      %00
                 LDA     #@u2_okMsg
                 STA     _conStrPtr
-                JSR     Kern_LogStrNoEOL
-                SEP     #$20
-                MX      %10
-                LDA    |_u2_mr                  ; = $03
-                JSR     Kern_LogHex8
-                REP     #$20
-                MX      %00
-                JSR     Kern_LogEOL
-                ; --- derive the card's MAC, apply /etc/hwaddr.conf, log it.
-                ;     Out-of-line so _ProbeUthernet2 stays short (keeps the
-                ;     @u2_absent branches in range). ---
-                JSR     _Net_RegPrimary
-                ; NOTE: _Net_BringUp below registers the W5100 ISR + arms IMR
-                ; (_ArmUthernet2), but does NOT open/MACRAW any socket — socket 0
-                ; stays CLOSED, so no IRQ fires at boot.  The firehose risk is
-                ; from MACRAW-promiscuous on an OPEN socket (netdump's job, on
-                ; /dev/bpf0 open), not from registering the ISR or arming IMR
-                ; over a closed socket.  Foreground bus sequences mask the
-                ; W5100 IRQ via U2_LOCK so an IRQ mid-sequence can't corrupt the
-                ; shared indirect AR.
-                JSR     _Net_BringUp            ; polled W5100 reset/mode + SHAR;
-                                                ; registers ISR + arms IMR (no DHCP)
-                PLP
-                RTS
-; @u2_absent: reachable at MX %00 (new absence check: _ScanSlots found no card)
-;             AND at MX %10 (BNE above: card found but MR readback wrong).
-; REP #$20 below normalises M width for both entry paths before doing M8 byte ops.
-@u2_absent      REP     #$20
-                MX      %00
-                ; For the early-exit path (_u2Slot=0): _u2_mr was never written.
-                ; Narrow to M8 to zero it so we log 'MR=$00' (not stale BSS).
-                SEP     #$20
-                MX      %10
-                STZ     _u2_mr
-                ; A CARD THAT IS NOT THERE SAYS NOTHING.  2.11BSD's boot log
-                ; names the interfaces it ATTACHED -- `attaching de0 csr
-                ; 174510', `de0: DELUA addr 08:00:2b:b7:ea:e6' -- and is silent
-                ; about every controller the kernel probed for and did not
-                ; find.  `uthernet2: absent (slot 0) MR=$00' was on the console
-                ; of every machine without a card, which is most of them, and
-                ; it reported a register readback nobody but the driver's
-                ; author can use.  The card being PRESENT is still announced.
-                REP     #$20
-                MX      %00
-                PLP
-                RTS
-@u2_okMsg       ASC     'uthernet2: W5100 @ slot 1 MR=$',00
-_u2_mr          DS      2
-_w5SockInUse    DS      1               ; W5100 hw-socket allocator bitmap: bits
-                                        ; 0..3 = sockets 0..3 (1 = in use).  Shared
-                                        ; by the socket core (socket()) + the
-                                        ; /dev/bpf0 capture driver.  Zero from the
-                                        ; loaded kernel image (inline DS), like
-                                        ; _u2_mr.
-
-;------------------------------------------------------------------------------
-; _Net_RegPrimary - derive the card's Ethernet address from its slot, apply
-; /etc/hwaddr.conf, and log "net: slot N mac=aa:bb:cc:dd:ee:ff" (after the
-; override, so the line is the address the chip gets).  MX %00 in/out (PHP/PLP).
-; Called from _ProbeUthernet2 on detect.
-;------------------------------------------------------------------------------
-_Net_RegPrimary MX      %00
-                PHP
-                REP     #$30
-                MX      %00
-                LDA     |_u2Slot                ; the detected slot
-                AND     #$00FF
+                JSR     Kern_LogStr
+                ; --- derive the card's MAC into _u2Mac, apply /etc/hwaddr.conf,
+                ;     log it. ---
+                PLA                             ; the slot
                 JSR     _Net_DeriveMac
                 JSR     _Net_LoadHwaddr         ; /etc/hwaddr.conf override (if any)
-                LDA     |_u2Slot                ; the slot digit in @rpMsg
-                AND     #$00FF
-                CLC
-                ADC     #$30
-                SEP     #$20
-                MX      %10
-                STA     |@rpMsg+10              ; 'net: slot ' is 10 characters
-                REP     #$20
-                MX      %00
                 LDA     #@rpMsg
                 STA     _conStrPtr
                 JSR     Kern_LogStrNoEOL
@@ -191,204 +198,274 @@ _Net_RegPrimary MX      %00
                 PLX
                 BRA     @rp_l
 @rp_done        JSR     Kern_LogEOL
-                PLP
-                RTS
-@rpMsg          ASC     'net: slot 1 mac=',00   ; digit [10] patched at runtime
-
-;------------------------------------------------------------------------------
-; _ArmUthernet2 - register the W5100 ISR as a SIM non-SCC generic source and
-; enable the chip's interrupts (IMR=$EF).  Called from _ProbeUthernet2 on
-; detect.  MX %00 in/out.  No socket activity exists yet, so no IRQ fires until
-; something triggers a W5100 event (Task 8) — this stays behavior-neutral.
-;------------------------------------------------------------------------------
-_ArmUthernet2   MX      %00
-                PHP
-                REP     #$30
-                MX      %00
-                ; Register _Uthernet2_ISR as a non-SCC generic source.
-                ; RELOC: the handler runs at the LIVE kernel bank, not the baked
-                ; ^_Uthernet2_ISR ($02 = assembly ORG).  Pass PHK (running kernel
-                ; bank) as the SIM handler bank, else the dispatcher JMLs to
-                ; $02:offset (empty after the direct kernel load) -> wild crash
-                ; into ROM on the first W5100 IRQ (the boot IRQ self-test).
-                ; Behaviour-identical at clean boot (PHK = $02).
+                JSR     _W5_CardX               ; X = the bus index again, kept to the end
                 SEP     #$20
                 MX      %10
-                PHK
-                PLA                             ; A.lo = live kernel bank
+                DO      U2_DIAG=1
+                ; --- AR-readback diagnostic (U2_DIAG): write AR=$1A2B, read it
+                ;     back, read DAT once (auto-inc), re-read AR.  r=$1A2B & i=$1A2C
+                ;     => the W5100 indirect AR is read-back-able + tracks auto-inc
+                ;     (transparent-ISR / U2_XPARENT=1 viable on this target).  The
+                ;     real-hardware measurement instrument; read via dmesg.  The
+                ;     log routines clobber X, hence the PHX/PLX around each. ---
+                LDA     #$1A
+                STAL    W5_ARH0,X
+                LDA     #$2B
+                STAL    W5_ARL0,X
                 REP     #$20
                 MX      %00
-                AND     #$00FF
-                TAY                             ; Y.lo = handler bank = live kernel bank
-                LDA     #_Uthernet2_ISR         ; 16-bit handler offset
-                JSR     _Sim_InstallGeneric     ; C ignored (registry has room)
+                PHX
+                LDA     #@arMsg
+                STA     _conStrPtr
+                JSR     Kern_LogStrNoEOL        ; "net: ARtest w=$1A2B r=$"
+                PLX
                 SEP     #$20
                 MX      %10
-                ; --- clear pending IRQs so arming starts clean: discard the DISCOVER's
-                ;     SEND_OK (S0_IR) + any IR system bits, else they fire the instant we
-                ;     arm and storm before the OFFER's RECV (W5100 events are per-edge;
-                ;     a pending edge re-fires on arm). ---
-                LDA     #$04
-                STAL    U2_ARH
-                LDA     #$02
-                STAL    U2_ARL                  ; AR=$0402 (S0_IR)
-                LDA     #$FF
-                STAL    U2_DAT                  ; S0_IR <- $FF (write-1-to-clear)
-                LDA     #$00
-                STAL    U2_ARH
-                LDA     #$15
-                STAL    U2_ARL                  ; AR=$0015 (IR)
-                LDA     #$FF
-                STAL    U2_DAT                  ; IR <- $FF (clears system bits 7-5)
-                ; --- enable W5100 interrupts: IMR ($0016) = $01 (socket 0 only) ---
-                LDA     #$00
-                STAL    U2_ARH
-                LDA     #$16
-                STAL    U2_ARL
+                LDAL    W5_ARH0,X               ; AR readback hi
+                PHX
+                JSR     Kern_LogHex8
+                PLX
+                LDAL    W5_ARL0,X               ; AR readback lo
+                PHX
+                JSR     Kern_LogHex8
+                PLX
+                LDAL    W5_DAT0,X               ; one data read -> AR auto-increments
+                REP     #$20
+                MX      %00
+                PHX
+                LDA     #@arMsgI
+                STA     _conStrPtr
+                JSR     Kern_LogStrNoEOL        ; " i=$"
+                PLX
+                SEP     #$20
+                MX      %10
+                LDAL    W5_ARH0,X               ; AR hi after one auto-inc
+                PHX
+                JSR     Kern_LogHex8
+                PLX
+                LDAL    W5_ARL0,X               ; AR lo after one auto-inc
+                PHX
+                JSR     Kern_LogHex8
+                PLX
+                REP     #$20
+                MX      %00
+                PHX
+                JSR     Kern_LogEOL
+                PLX
+                SEP     #$20
+                MX      %10
+                FIN
+                ; --- SHAR (our MAC) from _u2Mac.  Set AR -> SHAR0 once; the data
+                ;     port auto-increments (MR=$03), so 6 writes walk SHAR[0..5]. ---
+                LDA     #>W5_SHAR0              ; AR hi = $00
+                STAL    W5_ARH0,X
+                LDA     #<W5_SHAR0              ; AR lo = $09
+                STAL    W5_ARL0,X
+                LDY     #$0000
+@ws_lp          LDA     |_u2Mac,Y               ; MAC byte
+                STAL    W5_DAT0,X               ; -> SHAR (AR auto-increments)
+                INY
+                CPY     #6
+                BNE     @ws_lp
+                ; --- the fixed registers, in _w5InitTbl's order: {addr_hi,
+                ;     addr_lo, value} triples, $FF hi = end.  (addr_hi is always
+                ;     $00/$04 for real registers, so $FF is an unambiguous
+                ;     terminator while a value byte of $FF stays legal.)  The
+                ;     table's last write arms the interrupt. ---
+                LDY     #$0000
+@ri_lp          LDA     |_w5InitTbl,Y           ; addr hi (or $FF terminator)
+                CMP     #$FF
+                BEQ     @ri_done
+                STAL    W5_ARH0,X
+                INY
+                LDA     |_w5InitTbl,Y           ; addr lo
+                STAL    W5_ARL0,X
+                INY
+                LDA     |_w5InitTbl,Y           ; value
+                STAL    W5_DAT0,X
+                INY
+                BRA     @ri_lp
+@ri_done        LDY     |_u2ProbeN
                 LDA     #$01
-                STA     |_u2Imr         ; socket-0-only enable (mask system/other-socket
-                STAL    U2_DAT          ;   storm sources); U2_UNLOCK restores this. IMR<-$01
+                STA     |_u2Imr,Y               ; the shadow of the IMR just written;
+                                                ;   an unlock restores the chip from it
+                DEC
+                STA     |_u2Locked,Y            ; up: the handler may service it now
                 REP     #$20
                 MX      %00
-                PLP
                 RTS
+@u2_okMsg       ASC     'uthernet2: W5100 @ slot 1 MR=$03',00   ; digit [24] patched at runtime
+@rpMsg          ASC     'net: slot 1 mac=',00   ; digit [10] patched at runtime
+                DO      U2_DIAG=1
+@arMsg          ASC     'net: ARtest w=$1A2B r=$',00
+@arMsgI         ASC     ' i=$',00
+                FIN
+_u2ProbeN       DS      2               ; the card _ProbeUthernet2 is bringing up
+
+; W5100 fixed-register init.  Socket 0 has the chip's whole 8 KB of RX and of TX
+; memory, the others none -- socket 0 in MACRAW is the only socket anything
+; opens (the network modules' driver, or bpf's capture without them) -- and
+; retry 200ms x8.  Then any pending interrupt is discarded so that arming starts
+; clean (W5100 events are per-edge; a pending edge re-fires on arm), and the
+; interrupt is armed for socket 0 alone, which masks the system and
+; other-socket storm sources.  SHAR (our MAC) is not here: it is written from
+; _u2Mac (derived default 00:08:DC:F6:00:<slot> + /etc/hwaddr.conf override,
+; hwaddr.s), so a per-card/per-machine MAC is possible.
+_w5InitTbl      HEX     001A03                  ; RMSR = 8KB to socket 0
+                HEX     001B03                  ; TMSR = 8KB to socket 0
+                HEX     001707                  ; RTR hi  (retry timeout 0x07D0)
+                HEX     0018D0                  ; RTR lo
+                HEX     001908                  ; RCR = 8 retries
+                HEX     0402FF                  ; S0_IR <- $FF (write-1-to-clear)
+                HEX     0015FF                  ; IR <- $FF (clears system bits 7-5)
+                HEX     001601                  ; IMR = $01: socket 0 only
+                HEX     FF                       ; terminator
 
 ;------------------------------------------------------------------------------
-; _Uthernet2_ISR - SIM generic-source handler for the W5100 slot IRQ.  Reached
-; from _KernIrq_Dispatch's non-SCC walk (via the _simTramp JML; RTLs back).
+; The card table.  A card's NUMBER is its index here, 0.._u2NCards-1, in slot
+; order.  The count is _u2NCards and the cards' SLTROMSEL bits, ORed, are
+; _u2AllBits, both in include/memmap.s.  These are inline DS, zero from the
+; loaded kernel image.
+;
+; _u2Locked and _u2Imr are each card's bus state, and the network modules'
+; driver indexes them by its card number as this file does (machine/w5_asm.s).
+; bpf.mod captures on card 0 only and names them with no index, which is card
+; 0's: that is why they keep the names the single card's cells had.
+;------------------------------------------------------------------------------
+_u2CardX        DS      U2_MAXCARDS     ; the card's bus index, slot<<4
+_u2Locked       DS      U2_MAXCARDS     ; 1 = foreground owns this card's bus (IMR-gating)
+_u2Imr          DS      U2_MAXCARDS     ; software IMR shadow (0 unarmed, $01 armed)
+_w5SockInUse    DS      1               ; CARD 0's hw-socket allocator bitmap: bits
+                                        ; 0..3 = sockets 0..3 (1 = in use).  Bit 0
+                                        ; is how the network modules' driver and
+                                        ; the /dev/bpf0 capture driver share card
+                                        ; 0's MACRAW socket.  No other card has a
+                                        ; second claimant, so none has a bitmap.
+
+;------------------------------------------------------------------------------
+; _Uthernet2_ISR - SIM generic-source handler for the W5100 slot IRQs: every
+; card's.  Reached from _KernIrq_Dispatch's non-SCC walk (via the _simTramp JML;
+; RTLs back).
 ; Entry: MX %11 (M8/X8), DBR=kernel-bank ($02 = assembly ORG; sim.s PHK/PLB),
 ; DP=0.  Honors the SIM handler contract: stays DBR=kernel-bank / DP=0 / MX %11,
 ; touches no $E1:0108-0119 and not the I flag; clobbers
-; A, X (the walk PHX/PLX's its index around us).
+; A, X, Y (the walk PHX/PLX's its index around us, and its caller saved Y).
 ;
-; Read IRQR ($0015): 0 -> SEC (not ours).  Else bump _u2IrqCount, record
-; _u2IrqLastIR, then CLEAR the source (write IRQR back to clear system bits;
-; write $00 to all 4 sockets' Sn_IR) so the W5100 INT deasserts BEFORE the
-; firmware chain, and RTL with CLC (claimed).
+; For each card whose bus foreground does not own: read IRQR ($0015); 0 -> not
+; this card.  Else bump _u2IrqCount, record _u2IrqLastIR, then CLEAR the source
+; (write IRQR back to clear system bits; write $FF to socket 0's Sn_IR) so the
+; W5100 INT deasserts BEFORE the firmware chain.  RTL with CLC (claimed) if any
+; card interrupted, SEC if none did.
+;
+; A LOCKED CARD IS PASSED OVER, AND ONLY THAT CARD.  The lock is per card
+; because the bus is: each chip has its own indirect address register, so the
+; handler may service card B while foreground is mid-sequence on card A.  It
+; has to -- whoever locks a card also drops that card's IMR, so a locked card
+; is not holding the interrupt line, but nothing has masked the others.  One
+; lock for all of them would have the handler decline an interrupt that card B
+; is still asserting, and the machine would re-enter it without end.
+;
+; SOCKET 0 IS THE ONLY SOCKET SERVICED.  It is the only one anything opens --
+; MACRAW exists on no other, and it has all of the chip's buffer memory -- and
+; the only one IMR ever enables, so no other socket's Sn_IR can be set.
 ;------------------------------------------------------------------------------
 _Uthernet2_ISR  MX      %11
-                DO      U2_XPARENT=0
-                ; --- IMR-gating: skip if foreground owns the bus (no W5100 access).
-                ;     The shared generic walk calls us on EVERY non-SCC IRQ (incl.
-                ;     sound), so a plain-memory _u2Locked check must gate any AR use. ---
-                LDA     |_u2Locked              ; DBR=kernel (ISR); matches net.s/bpf.s + the kernel macro
-                BEQ     @u2i_go
-                SEC                             ; foreground locked -> not ours
-                RTL
-                FIN
-@u2i_go
-                ; The IIgs IRQ entry can reset SLTROMSEL to internal -> our $E0C09x
-                ; reads would then hit the slot-1 internal ROM (garbage IRQR) and we'd
-                ; falsely claim every IRQ. Re-assert slot-1 = external for our reads;
-                ; restored at every exit so the firmware chain sees the original value.
+                ; The IIgs IRQ entry can reset SLTROMSEL to internal -> our $E0C0xx
+                ; reads would then hit a slot's internal ROM (garbage IRQR) and we'd
+                ; falsely claim every IRQ. Re-assert every card's slot = external for
+                ; our reads; restored at the exit so the firmware chain sees the
+                ; original value.
                 LDAL    SLTROMSEL
                 STA    |_u2SltSave
-                ORA     |_u2SltBit
+                ORA     |_u2AllBits
                 STAL    SLTROMSEL
-                DO      U2_XPARENT=1
-                ; --- transparent-ISR: snapshot the foreground AR (restored on exit) ---
-                LDAL    U2_ARH
-                STAL    _arSaveH
-                LDAL    U2_ARL
-                STAL    _arSaveL
+                STZ     |_u2IsrHit              ; no card has interrupted yet
+                LDY     |_u2NCards
+@u2i_card       DEY                             ; cards N-1 .. 0
+                DO      U2_XPARENT=0
+                BMI     @u2i_out
+                ; --- IMR-gating: skip a card whose bus foreground owns (no W5100
+                ;     access).  The shared generic walk calls us on EVERY non-SCC IRQ
+                ;     (incl. sound), so a plain-memory _u2Locked check must gate any
+                ;     AR use. ---
+                LDA     |_u2Locked,Y            ; DBR=kernel (ISR); matches w5_asm.s/bpf.s
+                BNE     @u2i_card
+                LDX     |_u2CardX,Y             ; X = the card's bus index
+                ELSE
+                BPL     @u2i_this               ; (the transparent arms put the exit
+                JMP     @u2i_out                ;   past a short branch's reach)
+@u2i_this       LDX     |_u2CardX,Y             ; X = the card's bus index
+                ; --- transparent-ISR: snapshot the foreground AR (restored below) ---
+                LDAL    W5_ARH0,X
+                STA     |_arSaveH
+                LDAL    W5_ARL0,X
+                STA     |_arSaveL
                 FIN
                 ; --- read IRQR ($0015) for ownership ---
                 LDA     #$00
-                STAL    U2_ARH
+                STAL    W5_ARH0,X
                 LDA     #$15
-                STAL    U2_ARL
-                LDAL    U2_DAT                  ; A = IRQR
-                BNE     @u2i_mine
-                DO      U2_XPARENT=1
-                LDAL    _arSaveH                ; not ours: restore AR before bailing
-                STAL    U2_ARH
-                LDAL    _arSaveL
-                STAL    U2_ARL
-                FIN
-                LDA    |_u2SltSave              ; restore slot routing for the firmware chain
-                STAL    SLTROMSEL
-                SEC                             ; IRQR=0 -> not our interrupt
-                RTL
-@u2i_mine       STA    |_u2IrqLastIR            ; record the IRQR we saw
-                INC     _u2IrqCount             ; bump (8-bit; >0 means it fired)
+                STAL    W5_ARL0,X
+                LDAL    W5_DAT0,X               ; A = IRQR
+                BEQ     @u2i_next               ; IRQR=0 -> not this card's interrupt
+                STA    |_u2IrqLastIR            ; record the IRQR we saw
+                INC     |_u2IrqCount            ; bump (8-bit; >0 means it fired)
+                INC     |_u2IsrHit              ; claimed
                 ; --- clear IRQR system bits (write-1-to-clear) ---
                 LDA     #$00
-                STAL    U2_ARH
+                STAL    W5_ARH0,X
                 LDA     #$15
-                STAL    U2_ARL
+                STAL    W5_ARL0,X
                 LDA    |_u2IrqLastIR
-                STAL    U2_DAT                  ; write IRQR back -> clears its set bits
-                ; --- per-socket: read Sn_IR ($0n02), set _u2RxReady bit on RECV ($04),
-                ;     then clear Sn_IR <- $FF (write-1-to-clear).  LAZY: no data copy here
-                ;     (foreground recv drains the RX buffer).  Sn_IR is write-1-to-clear
-                ;     (MAME m_ir &= ~data; datasheet agrees) — $00 would clear nothing and
-                ;     leave the W5100 INT asserted (infinite IRQ). ---
-                LDX     #$04                    ; AR hi walks socket pages $04..$07
-@u2i_sL         TXA
-                STAL    U2_ARH
+                STAL    W5_DAT0,X               ; write IRQR back -> clears its set bits
+                ; --- socket 0: read S0_IR ($0402); on RECV ($04) tell the drain and
+                ;     disarm; then clear S0_IR <- $FF (write-1-to-clear).  LAZY: no
+                ;     data copy here (foreground recv drains the RX buffer).  Sn_IR is
+                ;     write-1-to-clear (MAME m_ir &= ~data; datasheet agrees) -- $00
+                ;     would clear nothing and leave the W5100 INT asserted (infinite
+                ;     IRQ). ---
+                LDA     #$04
+                STAL    W5_ARH0,X
                 LDA     #$02
-                STAL    U2_ARL                  ; AR lo = $02 (Sn_IR offset)
-                LDAL    U2_DAT                  ; A = Sn_IR (AR auto-incs to $0n03)
+                STAL    W5_ARL0,X               ; AR = $0402 (S0_IR)
+                LDAL    W5_DAT0,X               ; A = S0_IR (AR auto-incs to $0403)
                 AND     #$04                    ; RECV bit set?
                 BEQ     @u2i_clr
-                ; set _u2RxReady bit (1 << (socket# = X-4))
-                TXA
-                SEC
-                SBC     #$04                    ; A = socket index 0..3
-                TAY                             ; Y = shift count (dispatch saved caller Y)
-                LDA     #$01
-@u2i_shl        CPY     #$00
-                BEQ     @u2i_set
-                ASL
-                DEY
-                BRA     @u2i_shl
-@u2i_set        ORA     _u2RxReady              ; DBR=kernel-bank (SIM handler contract)
-                STA    |_u2RxReady
                 INC    |_kTtyOutAny             ; the network modules drain at the next
                                                 ;   soft site, if they are loaded
-                ; one-shot guard: disarm the W5100 IRQ (IMR=0) the instant we flag a
+                ; one-shot guard: disarm the card's IRQ (IMR=0) the instant we flag a
                 ; RECV, so the LEVEL-triggered RECV can't re-fire before foreground
                 ; drains the RX buffer (the lazy-ISR firehose that hung Phase 0b).
                 LDA     #$00
-                STA     |_u2Imr                 ; shadow = disarmed (U2_UNLOCK keeps it 0)
-                STAL    U2_ARH
+                STA     |_u2Imr,Y               ; shadow = disarmed (an unlock keeps it 0)
+                STAL    W5_ARH0,X
                 LDA     #$16
-                STAL    U2_ARL
+                STAL    W5_ARL0,X
                 LDA     #$00
-                STAL    U2_DAT                  ; IMR <- $00 (chip)
-@u2i_clr        TXA                             ; re-point AR to $0n02 for the clear write
-                STAL    U2_ARH
+                STAL    W5_DAT0,X               ; IMR <- $00 (chip)
+@u2i_clr        LDA     #$04                    ; re-point AR to $0402 for the clear write
+                STAL    W5_ARH0,X
                 LDA     #$02
-                STAL    U2_ARL
+                STAL    W5_ARL0,X
                 LDA     #$FF
-                STAL    U2_DAT                  ; Sn_IR <- $FF (write-1-to-clear)
-                INX
-                CPX     #$08
-                BCC     @u2i_sL
-                DO      U2_XPARENT=1
+                STAL    W5_DAT0,X               ; S0_IR <- $FF (write-1-to-clear)
+@u2i_next
+                DO      U2_XPARENT=0
+                BRA     @u2i_card
+                ELSE
                 ; --- transparent-ISR: restore the foreground AR ---
-                LDAL    _arSaveH
-                STAL    U2_ARH
-                LDAL    _arSaveL
-                STAL    U2_ARL
+                LDA     |_arSaveH
+                STAL    W5_ARH0,X
+                LDA     |_arSaveL
+                STAL    W5_ARL0,X
+                JMP     @u2i_card
                 FIN
-                LDA    |_u2SltSave              ; restore slot routing before chaining
+@u2i_out        LDA    |_u2SltSave              ; restore slot routing before chaining
                 STAL    SLTROMSEL
-                CLC                             ; claimed
-                RTL
+                LDA     #$00
+                CMP     |_u2IsrHit              ; C=0 (claimed) if any card interrupted,
+                RTL                             ;   C=1 if none did: not ours
 
-;==============================================================================
-; _Net_BringUp - polled W5100 reset/mode/init + SHAR-from-record.
-;
-; Runs at boot (from _ProbeUthernet2) with the chip IMR=0 — NO interrupts, so
-; the indirect-bus address pointer is ours exclusively (no ISR re-entrancy).
-; All loops are bounded so boot always completes.  Sequence:
-;   1. reset + indirect/auto-inc mode;
-;   2. _W5_RunInit: RMSR/TMSR, RTR/RCR;
-;   3. SHAR (our MAC) from the ifnet record, then the ISR armed.
-; MX %00 in/out (PHP/PLP); DBR forced to the live kernel-bank (PHK/PLB) for the
-; abs,X/abs,Y table reads ($02 = assembly ORG only).
-;==============================================================================
 W5_SHAR0        EQU     $0009           ; source MAC, byte 0
 W5_S0_CR        EQU     $0401           ; socket 0 command
 W5_S0_SR        EQU     $0403           ; socket 0 status
@@ -404,89 +481,6 @@ W5_SR_MACRAW    EQU     $42             ; Sn_SR value for an open MACRAW socket
 W5_CR_RECV      EQU     $40             ; Sn_CR RECV (commit RX_RD advance)
 BPF_SNAPLEN     EQU     60              ; bytes captured per frame (header-only view)
 
-_Net_BringUp    MX      %00
-                PHB
-                PHK
-                PLB                     ; DBR = kernel-bank for abs,X/abs,Y table reads
-                PHP
-                REP     #$30
-                MX      %00
-                ; --- slot 1 -> card (idempotent); reset + mode the W5100 ---
-                SEP     #$30
-                MX      %11
-                LDAL    SLTROMSEL
-                ORA     |_u2SltBit
-                STAL    SLTROMSEL
-                LDA     #$80
-                STAL    U2_MR           ; reset (auto-clears to $00; zeros ptrs)
-                LDA     #$03
-                STAL    U2_MR           ; indirect + address auto-increment
-                DO      U2_DIAG=1
-                ; --- AR-readback diagnostic (U2_DIAG): write AR=$1A2B, read it
-                ;     back, read DAT once (auto-inc), re-read AR.  r=$1A2B & i=$1A2C
-                ;     => the W5100 indirect AR is read-back-able + tracks auto-inc
-                ;     (transparent-ISR / U2_XPARENT=1 viable on this target).  The
-                ;     real-hardware measurement instrument; read via dmesg. ---
-                LDA     #$1A
-                STAL    U2_ARH
-                LDA     #$2B
-                STAL    U2_ARL
-                REP     #$30
-                MX      %00
-                LDA     #@arMsg
-                STA     _conStrPtr
-                JSR     Kern_LogStrNoEOL        ; "net: ARtest w=$1A2B r=$"
-                SEP     #$20
-                MX      %10
-                LDAL    U2_ARH                  ; AR readback hi
-                JSR     Kern_LogHex8
-                LDAL    U2_ARL                  ; AR readback lo
-                JSR     Kern_LogHex8
-                LDAL    U2_DAT                  ; one data read -> AR auto-increments
-                REP     #$20
-                MX      %00
-                LDA     #@arMsgI
-                STA     _conStrPtr
-                JSR     Kern_LogStrNoEOL        ; " i=$"
-                SEP     #$20
-                MX      %10
-                LDAL    U2_ARH                  ; AR hi after one auto-inc
-                JSR     Kern_LogHex8
-                LDAL    U2_ARL                  ; AR lo after one auto-inc
-                JSR     Kern_LogHex8
-                REP     #$30
-                MX      %00
-                JSR     Kern_LogEOL
-                SEP     #$30
-                MX      %11
-                FIN
-                ; --- fixed-register init (MX %11 in/out) ---
-                JSR     _W5_RunInit
-                ; --- SHAR (our MAC) from _u2Mac ---
-                JSR     _W5_WriteShar
-                REP     #$30
-                MX      %00
-                ; Register the W5100 ISR with SIM + arm IMR=$01.  Socket 0 is
-                ; CLOSED here — /dev/bpf0 capture (_Net_CaptureStart) re-modes it
-                ; to MACRAW on open — so NO RECV IRQ fires until then: no boot
-                ; firehose.  This is what boot DHCP's _ArmUthernet2 used to do
-                ; (deleted with boot DHCP in T9); netdump's MACRAW capture ASSUMES
-                ; the ISR is registered, else a captured frame's RECV IRQ is
-                ; unhandled and storms (hang).  Done ONCE here on purpose —
-                ; _Sim_InstallGeneric is NOT idempotent, so it must not live in
-                ; _Net_CaptureStart (repeated opens would bloat the SIM registry).
-                JSR     _ArmUthernet2
-                ; (The MACRAW capture self-test that used to live here under
-                ;  U2_DIAG=1 moved to bpf.mod with the capture driver in P0.4;
-                ;  exercise capture via the userland `netdump` tool instead.)
-                PLP
-                PLB
-                RTS
-                DO      U2_DIAG=1
-@arMsg          ASC     'net: ARtest w=$1A2B r=$',00
-@arMsgI         ASC     ' i=$',00
-                FIN
-
 ;------------------------------------------------------------------------------
 ; _nbMacColon - emit a ':' MAC-octet separator.  M8/X8 in and out (PHP/PLP);
 ; widens to M16/X16 internally for the string emit.
@@ -501,60 +495,6 @@ _nbMacColon     MX      %10
                 PLP
                 RTS
 @colStr         ASC     ':',00
-
-;------------------------------------------------------------------------------
-; _W5_RunInit - write the fixed-register init table to the W5100 over the
-; indirect bus.  Table = {addr_hi, addr_lo, value} triples, $FF hi = end.
-; (addr_hi is always $00/$04 for real registers, so $FF is an unambiguous
-; terminator while a value byte of $FF stays legal.)  MX %11 in/out.
-;------------------------------------------------------------------------------
-_W5_RunInit     MX      %11
-                LDX     #$00
-@ri_lp          LDA     _w5InitTbl,X            ; addr hi (or $FF terminator)
-                CMP     #$FF
-                BEQ     @ri_done
-                STAL    U2_ARH
-                INX
-                LDA     _w5InitTbl,X            ; addr lo
-                STAL    U2_ARL
-                INX
-                LDA     _w5InitTbl,X            ; value
-                STAL    U2_DAT
-                INX
-                BRA     @ri_lp
-@ri_done        RTS
-
-; W5100 fixed-register init: socket 0 has the chip's whole 8 KB of RX and of TX
-; memory, the others none -- socket 0 in MACRAW is the only socket anything
-; opens (the network modules' driver, or bpf's capture without them) -- and
-; retry 200ms x8.  SHAR (our
-; MAC) is written by _W5_WriteShar from _u2Mac (derived default
-; 00:08:DC:F6:00:<slot> + /etc/hwaddr.conf override, hwaddr.s), so a
-; per-card/per-machine MAC is possible.
-_w5InitTbl      HEX     001A03                  ; RMSR = 8KB to socket 0
-                HEX     001B03                  ; TMSR = 8KB to socket 0
-                HEX     001707                  ; RTR hi  (retry timeout 0x07D0)
-                HEX     0018D0                  ; RTR lo
-                HEX     001908                  ; RCR = 8 retries
-                HEX     FF                       ; terminator
-
-;------------------------------------------------------------------------------
-; _W5_WriteShar - write the W5100 SHAR (source MAC) from _u2Mac.  MX %11 (M8/X8)
-; in/out; DBR=kernel-bank (for _u2Mac).  Set AR -> SHAR0 once; U2_DAT
-; auto-increments (MR=$03), so 6 writes walk SHAR[0..5].
-;------------------------------------------------------------------------------
-_W5_WriteShar   MX      %11
-                LDA     #>W5_SHAR0      ; AR hi = $00
-                STAL    U2_ARH
-                LDA     #<W5_SHAR0      ; AR lo = $09
-                STAL    U2_ARL
-                LDX     #0
-@ws_lp          LDA     |_u2Mac,X       ; MAC byte
-                STAL    U2_DAT          ; -> SHAR (AR auto-increments)
-                INX
-                CPX     #6
-                BNE     @ws_lp
-                RTS
 
 ;------------------------------------------------------------------------------
 ; _SlotHasRom - decide if the slot whose record is at _ssRecOff has a firmware
@@ -627,9 +567,11 @@ _SlotIsStorage  MX      %00
 ; _ScanSlots - boot-time card scan.  For each slot 1..7: route it external,
 ; (Pass 1) read the $Cn00 ROM signature bytes and decide if a firmware ROM is
 ; present, (Pass 2 - Task 5) if NO ROM, do the destructive W5100 reset/verify
-; probe.  Caches results in _slotTab; sets _u2Slot/_u2SltBit to the first W5100
-; found.  Runs at boot before _ProbeUthernet2 (no IRQs live yet); SEI + SLTROMSEL
-; save/restore for safety.  Does NOT bind anything (Phase A).
+; probe.  Caches results in _slotTab; lists every W5100 found in the card table,
+; in slot order, and sets _u2Slot/_u2SltBit to the first (card 0, which bpf.mod
+; binds to).  Runs at boot before _ProbeUthernet2 (no IRQs live yet); SEI +
+; SLTROMSEL save/restore for safety.  Does NOT bring a card up: each is left
+; LOCKED, so the interrupt handler passes over it until _W5_ProbeCard has.
 ;------------------------------------------------------------------------------
 ; SLREC_SZ + SLF_OCCUPIED/W5100/HASROM/BOUND are defined in syscall.s (Task 2).
 ; signature offsets captured into sig[0..5] (this DFB table is kernel-bank data):
@@ -650,6 +592,7 @@ _ScanSlots      MX      %00
                 REP     #$30
                 MX      %00
                 STZ     |_u2Slot                ; (clears _u2Slot + _u2SltBit, M16)
+                STZ     |_u2NCards              ; (and _u2NCards + _u2AllBits)
                 ; clear _slotTab (49 bytes)
                 SEP     #$20
                 MX      %10
@@ -799,13 +742,33 @@ _ScanSlots      MX      %00
                 ORA     #SLF_W5100
                 ORA     #SLF_OCCUPIED
                 STA     |_slotTab,X
-                ; record the FIRST W5100 slot found
-                LDA     |_u2Slot
-                BNE     @sc_notW5               ; already recorded one
-                LDA     |_ssSlot
+                ; list the card, while the table has room: its number is the
+                ; count so far, so the cards are numbered in slot order
+                LDA     |_u2NCards
+                CMP     #U2_MAXCARDS
+                BCS     @sc_notW5
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                TAX                             ; X = this card's number
+                SEP     #$20
+                MX      %10
+                BNE     @sc_listed              ; (Z is the TAX's.)  The FIRST card is
+                LDA     |_ssSlot                ;   also _u2Slot/_u2SltBit, for bpf.mod
                 STA     |_u2Slot
                 LDA     |_ssSltBitTmp
                 STA     |_u2SltBit
+@sc_listed      LDA     |_ssSlot
+                ASL
+                ASL
+                ASL
+                ASL
+                STA     |_u2CardX,X             ; its bus index, slot<<4
+                LDA     #$01
+                STA     |_u2Locked,X            ; locked until _W5_ProbeCard is done
+                INC     |_u2NCards
+                LDA     |_ssSltBitTmp
+                TSB     |_u2AllBits             ; its slot is routed with the others'
 @sc_notW5       REP     #$30
                 MX      %00
 @sc_next        ; restore SLTROMSEL + advance slot (M8: _ssSlot is a byte; REP
@@ -834,80 +797,3 @@ _ScanSlots      MX      %00
                 PLB
                 PLP
                 RTS
-
-;------------------------------------------------------------------------------
-; _W5_PatchSlot - bind the kernel's W5100 register accesses to the detected slot.
-;
-; The kernel's ~51 fixed-base STAL/LDAL U2_MR/ARH/ARL/DAT sites bake slot 1
-; ($E0C094..97).  After _ScanSlots has found the card (boot, before
-; _ProbeUthernet2), this rewrites each instruction's operand LOW byte so it
-; addresses the detected slot's W5100 base = $E0C084 + (_u2Slot<<4); the four
-; registers sit at base+0/+1/+2/+3 (regoff from the patch table).  So:
-;     newlow = $84 + (_u2Slot<<4) + regoff
-; The high operand bytes ($C0,$E0) are identical for every slot 1..7, so only
-; the low byte changes -- a single-byte self-mod per site.  For slot 1, newlow
-; == the baked $94/$95/$96/$97 -> every store is a NO-OP (backward compatible;
-; the slot-1 net path is unchanged).
-;
-; Self-mod idiom: identical to _RelocPatchWaveE (main.s).  _DBRK sets DBR = live
-; kernel bank, so STA: $0000,X writes to kernel-bank:offset -- i.e. into the
-; kernel's own (relocated) code.  _w5PatchTbl (GENERATED: w5100_patchsites.s) is
-; DA(offset)+DFB(regoff) triples, $FFFF-terminated.
-;
-; Guard: _u2Slot==0 (no card) -> RTS (nothing to bind).  Note net.mod/bpf.mod
-; have their OWN U2_* sites and are patched separately (a later task); the
-; kernel-only patch keeps slot 1 working and binds the kernel's own accesses.
-;
-; Entry: called from FGX boot after _ScanSlots, MX %00.  Preserves MX/flags
-; (PHP); DBR restored (PHB/PLB).  Clobbers A, X, Y.
-;------------------------------------------------------------------------------
-_W5_PatchSlot   MX      %00
-                PHP
-                PHB
-                ; --- DBR = live kernel bank FIRST, so the |abs reads/writes
-                ;     below (_u2Slot, _wpBaseLow, _w5PatchTbl) AND the STA: $0000,X
-                ;     self-mod all land in the kernel bank regardless of the
-                ;     caller's DBR.  Same idiom as _RelocPatchWaveE. ---
-                _DBRK                           ; (MX-agnostic: PHK/PLB)
-                REP     #$30
-                MX      %00
-                ; --- guard: no W5100 detected -> nothing to bind ---
-                SEP     #$20
-                MX      %10
-                LDA     |_u2Slot
-                BEQ     @wp_done                ; 0 = no card
-                ; --- precompute the slot base low byte: $84 + (_u2Slot<<4).
-                ;     regoff (0..3) is added per-site inside the loop. ---
-                ASL
-                ASL
-                ASL
-                ASL                             ; _u2Slot<<4 (slot 1..7 -> $10..$70)
-                CLC
-                ADC     #$84                    ; base low byte for this slot's W5100
-                STA     |_wpBaseLow             ; e.g. slot1=$94, slot5=$D4
-                REP     #$30
-                MX      %00
-                LDY     #0
-@wp_loop        LDX     _w5PatchTbl,Y           ; X = operand-low-byte offset (M16/X16)
-                CPX     #$FFFF
-                BEQ     @wp_done                ; sentinel -> done
-                INY
-                INY                             ; Y -> the DFB regoff byte
-                SEP     #$20
-                MX      %10
-                LDA     _w5PatchTbl,Y           ; A.lo = regoff (0..3)
-                CLC
-                ADC     |_wpBaseLow             ; newlow = $84 + (slot<<4) + regoff
-                STA:    $0000,X                 ; self-mod: kernel-bank:offset <- newlow
-                REP     #$30
-                MX      %00
-                INY                             ; past the DFB byte -> next entry
-                BRA     @wp_loop
-@wp_done        REP     #$30
-                MX      %00
-                PLB                             ; restore caller DBR (balances entry PHB)
-                PLP
-                RTS
-
-_wpBaseLow      DS      1                       ; scratch: $84 + (_u2Slot<<4), set per call
-

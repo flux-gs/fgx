@@ -157,8 +157,9 @@ BUGS
        not compiled in.  A status line also shows an interface's
        link-level address as ether xx:xx:xx:xx:xx:xx, from the
        AF_LINK entry SIOCGIFCONF returns (4.3BSD-Reno's
-       sockaddr_dl); 2.11BSD's ifconfig shows none.  The card is
-       wz0, lo0 the loopback.
+       sockaddr_dl); 2.11BSD's ifconfig shows none.  The first
+       card is wz0, a second wz1 and so on in slot order, and lo0
+       is the loopback.
 
        An interface marked down still carries what the routing
        table sends it: 2.11BSD's ip_output and loopback driver do
