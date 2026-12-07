@@ -428,31 +428,15 @@ _kfp943         LDAL    KFAR_LD_HEADER+FGX1_OFF_STACK    ; hint byte
                 STA     [_schedTblPtr],Y
 @psp_inhDone    PLX
 
-                ; Apply file_actions to the child's fd table (slice-4
-                ; redirection).  Runs AFTER Load_Binary so the singleton FS
-                ; write-path state (_fwDataBlk, _fwDataBlkIdx, _fsCurOwnerFcb)
-                ; is left in the redirect-target file's "fresh seedling"
-                ; state when the child first writes — matching Fs_Write's
-                ; same-block fast path.  If we ran ApplyFdActions first,
-                ; Load_Binary's Fs_Open of the binary would clobber the
-                ; singleton with sapling-state sentinels and the child's
-                ; first Fs_Write would hit the slow path's SEED case
-                ; (which the legacy code rejects with ENOSYS).
-                ;
-                ; When _ps_fdActionsPtr is 0 this is a no-op + C=1.
-                JSR     _Sys_ApplyFdActions
-                BCS     @psp_actsOK
-                STA     _ps_savedErr
-                ; Uniform child teardown: _Task_FreeBanks frees TCB_BankList
-                ; (the image's own banks, the spawn-top bank among them) and
-                ; its text reference.
-                LDX     _ps_childTCB
-                JSR     _Task_FreeBanks
-                JSR     Task_Free
-                LDA     _ps_savedErr
-                CLC
-                RTS
-@psp_actsOK
+                ; THE ARGUMENT FRAME IS STAGED BEFORE THE FILE ACTIONS, with nothing
+                ; that can sleep between the stack's allocation above and this.
+                ; _Loader_StageArgs writes the frame where Task_AllocStack said
+                ; the child's stack bytes live.  The child is not runnable yet,
+                ; so while this task sleeps another task's exec may park that
+                ; stack to make room -- and an OPEN action sleeps, on a file or a
+                ; directory that a program load has locked.  Staged after such a
+                ; sleep, the frame went to the old addresses, which were by then
+                ; the other task's stack.
                 ; Stash entry into the child's TCB.EntryPoint (low 16 bits).
                 LDX     _ps_childTCB
 _kfp944         LDAL    KFAR_LD_ENTRY
@@ -489,8 +473,35 @@ _kfp945         JSL     KFAR_LOADER_STAGEARGS
                 LDX     _ps_childTCB
                 STA:     TCB_SavedS,X
 
+                ; Apply file_actions to the child's fd table (slice-4
+                ; redirection).  Runs AFTER Load_Binary so the singleton FS
+                ; write-path state (_fwDataBlk, _fwDataBlkIdx, _fsCurOwnerFcb)
+                ; is left in the redirect-target file's "fresh seedling"
+                ; state when the child first writes — matching Fs_Write's
+                ; same-block fast path.  If we ran ApplyFdActions first,
+                ; Load_Binary's Fs_Open of the binary would clobber the
+                ; singleton with sapling-state sentinels and the child's
+                ; first Fs_Write would hit the slow path's SEED case
+                ; (which the legacy code rejects with ENOSYS).
+                ;
+                ; When _ps_fdActionsPtr is 0 this is a no-op + C=1.
+                JSR     _Sys_ApplyFdActions
+                BCS     @psp_actsOK
+                STA     _ps_savedErr
+                ; Uniform child teardown: _Task_FreeBanks frees TCB_BankList
+                ; (the image's own banks, the spawn-top bank among them) and
+                ; its text reference.
+                LDX     _ps_childTCB
+                JSR     _Task_FreeBanks
+                JSR     Task_Free
+                LDA     _ps_savedErr
+                CLC
+                RTS
+@psp_actsOK
+
                 ;--- Prime the child's kernel stack so the first swtch to it
                 ;    lands at _Task_FirstRun (which RTLs into the child's entry).
+                LDX     _ps_childTCB
                 JSR     Task_PrimeKernStack         ; X = child TCB (preserved)
 
                 ;--- ASYNC (Phase 3.2): mark the child READY and return to the
