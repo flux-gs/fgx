@@ -19,3 +19,7 @@ fi
 # static address on a network that is no other card's, and the machine
 # forwards between them:
 # ifconfig wz1 inet 192.168.9.1 netmask 255.255.255.0 broadcast 192.168.9.255
+
+# hosts on wz1's network reach the world through wz0's one address, when the
+# network wz0 is on has no route back to them (ifconfig(8), nat):
+# ifconfig wz0 nat

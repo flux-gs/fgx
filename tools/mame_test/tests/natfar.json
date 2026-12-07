@@ -1,0 +1,51 @@
+{
+ "name": "natfar",
+ "description": "WHAT THE OUTSIDE HOST SEES IS THE ROUTER.  The OUTSIDE HOST of tools/mame_test/nat.sh's three machines (NOT in the gate; run that script, not this test): one card, 10.77.1.2 on the router's wz1 network, and no default route -- its /etc/netstart gives it an address and nothing more, so it cannot send to 10.77.0.2 at all.  Its card is in slot 4 like the inside host's, so a staged /etc/hwaddr.conf gives it an Ethernet address of its own.  It serves /var/www under inetd, with sh(1)'s manual page copied in as /big; the ntpd /etc/rc starts has the one numeric peer of a staged /etc/ntp.conf to report; icmp_input answers the echoes.  THE NEEDLE IS httpd's log, which names each client: both of natnear's fetches are there as from 10.77.1.1, the router's address on this network, the second with all 24069 bytes sent, and 10.77.0.2 is nowhere on the screen.",
+ "command": "cp /usr/man/cat1/sh.1 /var/www/big; echo 'http stream tcp nowait root /sbin/httpd httpd' >> /etc/inetd.conf; /sbin/inetd; sleep 110; cat /usr/adm/httpd.log",
+ "timeout_s": 300,
+ "mame_slots": [
+  "-sl4",
+  "uthernet2"
+ ],
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/netstart.natfar",
+   "prodos_dir": "/FGX/etc",
+   "name": "netstart",
+   "replace": true
+  },
+  {
+   "host": "tools/mame_test/fixtures/hwaddr.conf.fwdfar",
+   "prodos_dir": "/FGX/etc",
+   "name": "hwaddr.conf",
+   "replace": true
+  },
+  {
+   "host": "tools/mame_test/fixtures/ntp.conf.natfar",
+   "prodos_dir": "/FGX/etc",
+   "name": "ntp.conf",
+   "replace": true
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "wz0: attached, 00:08:dc:f6:00:14",
+   "10.77.1.1",
+   "\"GET /index.html HTTP/1.0\" 200 186",
+   "\"GET /big HTTP/1.0\" 200 24069",
+   "fgx#"
+  ],
+  "screen_lacks": [
+   "10.77.0.2",
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK"
+  ]
+ },
+ "requires": {
+  "env": [
+   "FGX_NAT_RIG"
+  ],
+  "reason": "one of three machines that tools/mame_test/nat.sh boots together; alone it tests nothing"
+ }
+}

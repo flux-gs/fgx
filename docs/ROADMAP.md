@@ -265,6 +265,11 @@ archived tracker; new work is tracked in GitHub Issues.
   wants the file read somewhere the network modules can ask; a way to poll it
   that does not run `netintr` at every system call's return while it is in
   use, which wants a word from the clock; a reset when the chip stops taking frames; capture.
+- **Address translation follow-ups.**  `ifconfig wz0 nat` hides the hosts
+  behind the machine (`docs/networking.md`, *Address translation*).  Owed:
+  ICMP errors about a translated datagram passed on to the host inside, which
+  is `traceroute` and path-MTU discovery; port forwarding, for a server
+  inside; a listing of the flows; more than 32 flows at a time.
 - **No socket limit: 2.11BSD TCP/IP in the kernel, over the W5100's MACRAW
   socket.**  The chip runs TCP and UDP itself in four hardware sockets, so the
   whole machine holds four endpoints; a multiuser system needs as many as

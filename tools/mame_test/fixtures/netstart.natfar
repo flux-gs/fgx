@@ -1,0 +1,7 @@
+# /etc/netstart for nat.sh's outside host: on the router's wz1 network, and NO
+# default route.  It can answer its own network and nothing else, which is the
+# test: an answer to the inside host is one the router sent on as its own.
+echo >/dev/console 2>&1
+echo Starting network... >/dev/console 2>&1
+ifconfig wz0 inet 10.77.1.2 netmask 255.255.255.0 >/dev/console 2>&1
+INET=YES

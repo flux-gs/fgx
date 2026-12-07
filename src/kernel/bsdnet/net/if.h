@@ -91,6 +91,8 @@ struct ifnet {
 /* next two not supported now, but reserved: */
 #define	IFF_PROMISC	0x100		/* receive all packets */
 #define	IFF_ALLMULTI	0x200		/* receive all multicast packets */
+/* FGX: what is forwarded out by it goes as from this host (ip_nat.c) */
+#define	IFF_NAT		0x400
 /* flags set internally only: */
 #define	IFF_CANTCHANGE	(IFF_BROADCAST | IFF_POINTOPOINT | IFF_RUNNING)
 

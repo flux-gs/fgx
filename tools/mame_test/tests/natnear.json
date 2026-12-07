@@ -1,0 +1,45 @@
+{
+ "name": "natnear",
+ "description": "A HOST BEHIND THE ROUTER REACHES ONE THAT HAS NO ROUTE TO IT.  The INSIDE HOST of tools/mame_test/nat.sh's three machines (NOT in the gate; run that script, not this test): one card, 10.77.0.2 on the router's wz0 network, the router its default route.  natfar, at 10.77.1.2 on the router's wz1 network, has NO route but to its own network, so it can answer nothing that says it is from 10.77.0.2: every answer here is one the router sent on as from 10.77.1.1 and gave back.  Three protocols, each a needle only an answer prints.  ICMP: five echoes, `5 received', and `ttl=254', natfar's 255 less the one ip_forward takes off the reply on its way in.  TCP: wget of natfar's index page (`It works.'), then of sh(1)'s manual page, 24 KB and some twenty segments each of whose checksums the router adjusted; tail prints the page's last lines, its footer among them (`May 5, 1986').  UDP: ntpdc's query to natfar's ntpd and the peer table that comes back (`Strat Poll Reach', and the one peer natfar's ntp.conf names).",
+ "command": "sleep 25; ping 10.77.1.2 5; wget 10.77.1.2 80 /index.html; wget 10.77.1.2 80 /big | tail -6; ntpdc -n 10.77.1.2",
+ "timeout_s": 300,
+ "mame_slots": [
+  "-sl4",
+  "uthernet2"
+ ],
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/netstart.natnear",
+   "prodos_dir": "/FGX/etc",
+   "name": "netstart",
+   "replace": true
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "64 bytes from 10.77.1.2",
+   "ttl=254",
+   "5 packets transmitted, 5 received",
+   "HTTP/1.1 200 OK",
+   "It works.",
+   "May 5, 1986",
+   "Strat Poll Reach",
+   "127.0.0.2",
+   "fgx#"
+  ],
+  "screen_lacks": [
+   "ttl=255",
+   "connect failed",
+   "Timed out waiting",
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK"
+  ]
+ },
+ "requires": {
+  "env": [
+   "FGX_NAT_RIG"
+  ],
+  "reason": "one of three machines that tools/mame_test/nat.sh boots together; alone it tests nothing"
+ }
+}

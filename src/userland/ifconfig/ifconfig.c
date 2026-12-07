@@ -80,6 +80,8 @@ struct	cmd {
 	{ "-arp",	IFF_NOARP,	setifflags },
 	{ "debug",	IFF_DEBUG,	setifflags },
 	{ "-debug",	-IFF_DEBUG,	setifflags },
+	{ "nat",	IFF_NAT,	setifflags },	/* FGX */
+	{ "-nat",	-IFF_NAT,	setifflags },
 #ifdef notdef
 #define	EN_SWABIPS	0x1000
 	{ "swabips",	EN_SWABIPS,	setifflags },
@@ -127,12 +129,13 @@ main(argc, argv)
 	int af = AF_INET;
 
 	if (argc < 2) {
-		fprintf(stderr, "usage: ifconfig interface\n%s%s%s%s%s",
+		fprintf(stderr, "usage: ifconfig interface\n%s%s%s%s%s%s",
 		    "\t[ af [ address [ dest_addr ] ] [ up ] [ down ]",
 			    "[ netmask mask ] ]\n",
 		    "\t[ metric n ]\n",
 		    "\t[ trailers | -trailers ]\n",
-		    "\t[ arp | -arp ]\n");
+		    "\t[ arp | -arp ]\n",
+		    "\t[ nat | -nat ]\n");
 		exit(1);
 	}
 	argc--, argv++;
@@ -301,7 +304,7 @@ setifmetric(val)
 
 #define	IFFBITS \
 "\020\1UP\2BROADCAST\3DEBUG\4LOOPBACK\5POINTOPOINT\6NOTRAILERS\7RUNNING\10NOARP\
-"
+\13NAT"
 
 /*
  * Print the status of the interface.  If an address family was

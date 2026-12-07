@@ -99,6 +99,21 @@ DESCRIPTION
 
        -debug         Disable driver dependent debugging code.
 
+       nat            (FGX, Inet only) Make this an outside
+                      interface.  A datagram the system forwards
+                      out by it, having come in by another
+                      interface, is sent as from this interface's
+                      own address, and the answer is given back
+                      to the host that sent it.  TCP, UDP and
+                      ICMP echo are translated, 32 flows at a
+                      time; anything else that would be forwarded
+                      out by the interface is dropped.  A host
+                      beyond the interface cannot open a
+                      connection to one behind it.
+
+       -nat           Forward out by this interface without
+                      translation.
+
        netmask mask   (Inet only) Specify how much of the address
                       to reserve for subdividing networks into
                       sub-networks.  The mask includes the
@@ -160,6 +175,12 @@ BUGS
        sockaddr_dl); 2.11BSD's ifconfig shows none.  The first
        card is wz0, a second wz1 and so on in slot order, and lo0
        is the loopback.
+
+       nat is FGX's, 2.11BSD having no address translation.  It
+       does not pass on an ICMP error about a datagram it
+       translated, and it cannot translate a fragment or an
+       address a protocol carries in its data, as ftp(1) does
+       outside passive mode.
 
        An interface marked down still carries what the routing
        table sends it: 2.11BSD's ip_output and loopback driver do
