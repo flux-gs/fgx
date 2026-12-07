@@ -258,6 +258,51 @@ _cfp472         STAL    _frnDstOff
                 RTS
 
 ;==============================================================================
+; _Ld_Lock / _Ld_Unlock - lock and unlock the vnode behind a descriptor
+; (ld_lock, ld_unlock in vfs/vfs_syscalls.c; nothing happens for a descriptor
+; that is not a vnode's).  In: A = fd (16-bit).  MX %00.  Clobbers A, X, Y.
+;
+; EVERY CALLER OF _Ld_VnodeRead HOLDS THIS LOCK: ld_read reads with the vnode
+; already locked and takes no lock of its own.
+;
+; _Ld_CloseFd - unlock, then close.  In: A = fd.  Out: _FarSh_Fs_Close's.
+;==============================================================================
+_Ld_Lock        MX      %00
+                STA     _ldRdFd
+                PHD
+                LDA     #FGX_DP_KERNELC
+                TCD
+                LDA     _ldRdFd
+                PHA                             ; fd
+                PHK                             ; see _Ld_VnodeRead on the
+                PEA     @llk_ret-1              ;   frame and the JMP
+                JMP     ld_lock
+@llk_ret        PLX                             ; drop the argument copy
+                PLD
+                RTS
+
+_Ld_Unlock      MX      %00
+                STA     _ldRdFd
+                PHD
+                LDA     #FGX_DP_KERNELC
+                TCD
+                LDA     _ldRdFd
+                PHA                             ; fd
+                PHK
+                PEA     @lul_ret-1
+                JMP     ld_unlock
+@lul_ret        PLX                             ; drop the argument copy
+                PLD
+                RTS
+
+_Ld_CloseFd     MX      %00
+                PHA
+                JSR     _Ld_Unlock
+                PLA
+_cfp1130        JSL     _FarSh_Fs_Close
+                RTS
+
+;==============================================================================
 ; _Ld_FdIsVnode - does this fd dispatch through THIS bank's vnops?
 ; In:  A = fd (16-bit).  Out: A = 0 or non-zero.  MX %00.
 ;==============================================================================
@@ -437,6 +482,12 @@ _cfp405         JSL     _FarSh_Fs_OpenCore
                 ; A = fd (low byte).  Save it.
                 AND     #$00FF
                 STA     _ldFd
+                ; THE FILE IS LOCKED FROM HERE TO ITS CLOSE (_Ld_CloseFd), as
+                ; both BSDs hold the inode across an exec.  The load yields
+                ; between reads; the lock is what keeps a second exec of this
+                ; file, or a writer, out until the image is in.
+                JSR     _Ld_Lock                ; clobbers A
+                LDA     _ldFd
                 ; WHICH READER THIS DESCRIPTOR WANTS, asked ONCE -- UFS 2.4.
                 ; A descriptor opened against the mounted root dispatches
                 ; through vnops, which is compiled into THIS bank, so its reads
@@ -712,7 +763,7 @@ _cfp403         LDAL    _frnDstOff              ; core static; bank byte patched
                 REP     #$20
                 MX      %00
                 AND     #$00FF
-_cfp412         JSL     _FarSh_Fs_Close
+                JSR     _Ld_CloseFd     
                 ; _ldEntry / _ldUserBank are populated.
                 PLP
                 SEC
@@ -721,7 +772,7 @@ _cfp412         JSL     _FarSh_Fs_Close
 @lb_enoexec     ; Magic mismatch — close + return ENOEXEC.
                 LDA     _ldFd
                 AND     #$00FF
-_cfp413         JSL     _FarSh_Fs_Close
+                JSR     _Ld_CloseFd     
                 LDA     #ENOEXEC
                 JMP     @lb_errA8
 
@@ -736,7 +787,7 @@ _cfp413         JSL     _FarSh_Fs_Close
                 PHA
                 LDA     _ldFd
                 AND     #$00FF
-_cfp414         JSL     _FarSh_Fs_Close
+                JSR     _Ld_CloseFd     
                 ; If A was 0 (EOF / short read), report EIO.
                 PLA
                 AND     #$00FF
@@ -1326,7 +1377,7 @@ _cfp1001        JSL     _FarSh_TextFill
                 ; --- Step F9: close fd + success. ---
                 LDA     _ldFd
                 AND     #$00FF
-_cfp424         JSL     _FarSh_Fs_Close
+                JSR     _Ld_CloseFd     
                 SEC
                 RTS
 
@@ -1347,7 +1398,7 @@ _cfp424         JSL     _FarSh_Fs_Close
                 PHA
                 LDA     _ldFd
                 AND     #$00FF
-_cfp425         JSL     _FarSh_Fs_Close
+                JSR     _Ld_CloseFd     
                 PLA
                 CLC
                 RTS
@@ -1358,7 +1409,7 @@ _cfp425         JSL     _FarSh_Fs_Close
                 PHA
                 LDA     _ldFd
                 AND     #$00FF
-_cfp426         JSL     _FarSh_Fs_Close
+                JSR     _Ld_CloseFd     
                 PLA
                 AND     #$00FF
                 BNE     @lf2_errCloseEIO_pass
@@ -1373,7 +1424,7 @@ _cfp426         JSL     _FarSh_Fs_Close
                 JSR     _FreeExtras
                 LDA     _ldFd
                 AND     #$00FF
-_cfp427         JSL     _FarSh_Fs_Close
+                JSR     _Ld_CloseFd     
                 PLA
                 CLC
                 RTS

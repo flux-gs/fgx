@@ -1547,17 +1547,87 @@ int dev;
     return (0);
 }
 
+/* ld_lock / ld_unlock -- the program file is locked for the whole load.
+ *
+ * 2.11BSD's execve holds the inode it got from namei locked until its iput
+ * (usr/sys/sys/kern_exec.c: `if ((ip = namei(ndp)) == NULL)' ... `iput(ip)'),
+ * and Reno's the same: `ndp->ni_nameiop = LOOKUP | FOLLOW | LOCKLEAF' at the
+ * top and `vput(vp)' at the end (vendor/4.3BSD-Reno/kern/kern_exec.c:106,
+ * :424).  That lock is what keeps a second exec of the file, or a writer, out
+ * until the image is in: the second sleeps in its lookup, the writer in
+ * write().
+ *
+ * The loader yields between reads, so it needs the same.  It opens its file
+ * through a descriptor, which comes back unlocked, so the lock is taken here
+ * right after the open and dropped right before the close.
+ *
+ * A descriptor that is not a vnode's has nothing to lock, and its load does
+ * not yield (far/loader.s, _Ld_YieldPt). */
+int
+ld_lock(fd)
+int fd;
+{
+    struct file *fp;
+
+    fp = getf(kc_curpid(), fd);
+    if (fp_isvn(fp))
+        VOP_LOCK((struct vnode *)fp->f_data);
+    return (0);
+}
+
+int
+ld_unlock(fd)
+int fd;
+{
+    struct file *fp;
+
+    fp = getf(kc_curpid(), fd);
+    if (fp_isvn(fp))
+        VOP_UNLOCK((struct vnode *)fp->f_data);
+    return (0);
+}
+
+/* ld_read -- the loader's read, with the vnode already locked (ld_lock).
+ *
+ * Reno's exec reads the same way, `vn_rdwr(UIO_READ, vp, ..., UIO_SYSSPACE,
+ * (IO_UNIT|IO_NODELOCKED), cred, &resid)' (kern/kern_exec.c:156).  This is
+ * vn_rdwr's body with IO_NODELOCKED (kern/vfs_vnops.c:157: build the uio, call
+ * VOP_READ, take no lock) rather than a call to it, because vn_rdwr is linked
+ * into vfs.mod and this bank reaches a vnode only through its ops.  The offset
+ * is the descriptor's, advanced here as vn_read would, because the loader
+ * seeks through it.
+ *
+ * Returns the count, 0 at EOF, or -errno; the sign is the discriminator, as it
+ * is at every other far entry.  The descriptor must be a vnode's: the loader
+ * asks ld_fd_is_vnode first. */
 int
 ld_read(fd, buf, len)
 int   fd;
 char *buf;
 int   len;
 {
+    struct file *fp;
+    struct vnode *vp;
+    struct uio   auio;
+    struct iovec aiov;
     int cnt;
     int error;
 
-    cnt = 0;
-    error = vfs_read(kc_curpid(), fd, buf, len, &cnt);
+    fp = getf(kc_curpid(), fd);
+    if (!fp_isvn(fp))
+        return (-EBADF);
+    vp = (struct vnode *)fp->f_data;
+    aiov.iov_base   = buf;
+    aiov.iov_len    = len;
+    auio.uio_iov    = &aiov;
+    auio.uio_iovcnt = 1;
+    auio.uio_resid  = (unsigned short)len;
+    auio.uio_offset = fp->f_offset;
+    auio.uio_segflg = UIO_SYSSPACE;
+    auio.uio_rw     = UIO_READ;
+    error = VOP_READ(vp, &auio, IO_UNIT | IO_NODELOCKED, (char *)0);
+    cnt = len - (int)auio.uio_resid;
+    fp->f_offset += (off_t)cnt;
     if (cnt > 0)
         return (cnt);
     if (error)
@@ -1565,21 +1635,6 @@ int   len;
     return (0);
 }
 
-/* ld_exec_check -- may the file behind this descriptor be executed?
- *
- * apple/fgx#416.  This is the DESCRIPTOR half; vn_execchk (vfs_vnops.c) is the
- * half that asks the filesystem, and the split is vfs_access's exactly: the
- * far bank owns the descriptor, vfs.mod owns the vnode and the permission
- * logic.  Upstream needs no such split -- Reno's exec has the vnode from
- * namei and no fd anywhere in it (kern/kern_exec.c:110) -- but FGX's
- * Load_Binary is fd-keyed, for the reason ld_read's header gives.
- *
- * A LEGACY DESCRIPTOR IS LET THROUGH.  A ProDOS fd carries no vnode and no
- * mode; its f_ops live in the core bank, and dispatching through them from
- * here would run THIS bank at that offset -- the hazard ld_fd_is_vnode exists
- * for.  Refusing it instead would make every ProDOS-hosted binary
- * unexecutable to buy an enforcement that filesystem cannot express.
- */
 int
 ld_exec_check(fd)
 int fd;
