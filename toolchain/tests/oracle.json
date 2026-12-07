@@ -683,6 +683,7 @@
   "str_walk": 42,
   "strblob": 42,
   "strcopy_test": 42,
+  "strcspnops": 42,
   "strescapes": 42,
   "strinit": 42,
   "strlen_test": 42,
