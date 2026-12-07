@@ -168,6 +168,32 @@ _exFarEnd       EQU     *
 LD_VNREAD_MAX   EQU     $7F00           ; 32512: the largest count vfs_read
                                         ; will look at without seeing a
                                         ; negative one.  See _Ld_VnodeRead.
+LD_CHUNK        EQU     $2000           ; 8192: the most an image's copy loop
+                                        ; asks for at once, so a yield point
+                                        ; (_Ld_YieldPt) comes round every 8 KB.
+                                        ; Not smaller: UFS reads of 8 KB and up
+                                        ; go straight to the caller's buffer
+                                        ; (UFS_DIRECTMIN).
+
+;==============================================================================
+; _Ld_YieldPt - between two reads of an image: let the rest of the system run.
+;
+; Called where a load has just finished one read and is about to start the
+; next, with nothing in a register that the next read does not reload.  See
+; _FarSh_LdYield (far_shims.s) for what happens there.
+;
+; ONLY A LOAD FROM A VNODE YIELDS.  Its file is locked for the whole load, so
+; nothing can change the image while the load is suspended.  A legacy
+; descriptor has no vnode to lock; its load runs to the end in one piece.
+;
+; MX %00 in and out.  Clobbers A, X, Y.
+;==============================================================================
+_Ld_YieldPt     MX      %00
+                LDA     _ldIsVnode
+                BEQ     @lyp_out
+_cfp1117        JSL     _FarSh_LdYield
+@lyp_out        RTS
+
 _Ld_VnodeRead   MX      %00
                 STA     _ldRdFd
                 ; vfs_read's `len' IS A SIGNED 16-BIT int, and rwcommon refuses
@@ -679,9 +705,12 @@ _cfp409         STAL    _frnDstBank
 _cfp410         STAL    _frnDstOff
                 LDA     _ldTextBytes
                 BEQ     @lb_copyDone
-@lb_copyChunk   LDA     _ldFd
+@lb_copyChunk   LDX     _ldTextBytes
+                CPX     #LD_CHUNK+1
+                BCC     @lb_copyCnt
+                LDX     #LD_CHUNK
+@lb_copyCnt     LDA     _ldFd
                 AND     #$00FF
-                LDX     _ldTextBytes
                 LDY     _ldIsVnode
                 BEQ     @lb_copyLegacy
                 JSR     _Ld_VnodeRead                   ; advances _frnDstOff too
@@ -704,6 +733,7 @@ _cfp411         JSL     _FarSh_Fs_ReadN                 ; C=1 + Y=copied; C=0 + 
                 STA     _ldTextBytes
                 BEQ     @lb_copyDone
                 ; More to read — _frnDstOff already advanced by Fs_ReadN.
+                JSR     _Ld_YieldPt
                 BRA     @lb_copyChunk
 
 @lb_copyDone    ;--- Step 6: zero `_ldBssBytes` bytes after text. ---
@@ -1283,6 +1313,7 @@ _cfp423         JSL     _FarSh_Fs_ReadN
                 ; grew the block between them.  Inverting and jumping is this
                 ; tree's answer to a branch that outgrows its range.
                 BEQ     @lf2_relocDone
+                JSR     _Ld_YieldPt
                 JMP     @lf2_relocBatch
 @lf2_relocDone
 
@@ -1485,15 +1516,17 @@ _cfp429         STAL    _frnDstOff
                 ; Bulk-copy seg.size bytes via Fs_ReadN loop.
                 LDA     _ldTextBytes
                 BEQ     @los_textDone
-@los_copyL      LDA     _ldTplMode
+@los_copyL      LDX     _ldTextBytes             ; at most LD_CHUNK a time
+                CPX     #LD_CHUNK+1
+                BCC     @los_copyCnt
+                LDX     #LD_CHUNK
+@los_copyCnt    LDA     _ldTplMode
                 CMP     #1
                 BNE     @los_file
-                LDX     _ldTextBytes             ; a cached text's load reads
-                JSR     _Ld_TplRead              ;   its image
-                BRA     @los_join
+                JSR     _Ld_TplRead              ; a cached text's load reads
+                BRA     @los_join                ;   its image
 @los_file       LDA     _ldFd
                 AND     #$00FF
-                LDX     _ldTextBytes
                 LDY     _ldIsVnode              ; UFS 2.4: a root fd
                 BEQ     @los_legacy              ;   reads in this bank
                 JSR     _Ld_VnodeRead
@@ -1518,6 +1551,7 @@ _cfp430         JSL     _FarSh_Fs_ReadN
                 ADC     _ldTextBytes
                 STA     _ldTextBytes
                 BEQ     @los_textDone
+                JSR     _Ld_YieldPt
                 BRA     @los_copyL
 
 @los_textDone   ; Zero seg.bss bytes after text.  _frnDstOff points at

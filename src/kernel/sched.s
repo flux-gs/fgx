@@ -1262,10 +1262,12 @@ _Timer_WakeExpired MX   %00
 ;=============================================================================
 ; _Sys_Yield (SYS_YIELD = 79) - voluntarily yield the CPU.  Keeps the caller
 ; READY so pick_next reselects it when nothing else is runnable (returns to
-; self in the single-task case).  MX %00.
+; self in the single-task case).  pick_next starts its scan after the slot it
+; scheduled last, so tasks of one priority take turns.  MX %00.
 ;
-; (Round-robin within a priority level is a later refinement — pick_next still
-; breaks ties by lowest slot, so two same-priority tasks don't yet alternate.)
+; Also the program loader's yield, between two reads of an image
+; (_FarSh_LdYield): a caller in the middle of a system call, on its own kernel
+; stack, which swtch saves and resumes like any other.
 ;=============================================================================
 _Sys_Yield      ENT
                 MX      %00

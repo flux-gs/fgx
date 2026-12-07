@@ -58,6 +58,7 @@ MANIFESTS = {
         ('_exCoreBeg',      '_exCoreBeg',      0, 'abs24'),
         ('_exCoreEnd',      '_exCoreEnd',      0, 'abs24'),
         ('_Sys_PathBuf',    '_Sys_PathBuf',    0, 'abs24'),
+        ('_FarSh_LdYield',  '_FarSh_LdYield',  0, 'abs24'),
         ('_FarSh_Sleep',    '_FarSh_Sleep',    0, 'abs24'),
         ('_FarSh_SleepUn',  '_FarSh_SleepUn',  0, 'abs24'),
         ('_FarSh_Wakeup',   '_FarSh_Wakeup',   0, 'abs24'),

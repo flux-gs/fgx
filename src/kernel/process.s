@@ -2899,10 +2899,11 @@ _Sys_Brk        ENT
 ; errno in _shTmp0 and then called Fs_Close, which uses _shTmp0 as scratch.)
 ;
 ; Claim order mirrors spawn (bank -> pre-load TCB bind -> DP -> load ->
-; stack -> stage-args -> commit).  Load_Binary's FS reads may block, but
-; every _ev_* save static is written before the first block and only
-; consumed on this task's own failure paths, and the pre-load TCB binds are
-; restored on failure -- same singleton discipline spawn itself uses.
+; stack -> stage-args -> commit).  The load yields between reads and sleeps
+; on locks inside them, and the _ev_* saves are read after it -- at the
+; commit, by the roll-downs and by Img_HandOff.  They are this task's for the
+; whole call because they are in its exec area (far/exarea.s).  The pre-load
+; TCB binds are restored on failure.
 ;
 ; In:  A = path offset (caller = the borrowed parent bank);
 ;      _ps_argBlk/_ps_argBlkBank staged by _Sys_Execve.  MX %00, DBR=kernel.

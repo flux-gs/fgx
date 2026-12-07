@@ -413,7 +413,7 @@ FGX_STK_SWITCH_TOP EQU  CFG_STK_SWITCH+FGX_STK_SWITCH_SIZE-1
 
 ; netintr's stack, directly below the scheduler's, entered from the deferred-work
 ; drain by the network modules.  netintr never sleeps and the drain does not
-; re-enter, so one stack serves both drain sites.  The modules paint it when they
+; re-enter, so one stack serves every drain site.  The modules paint it when they
 ; load; a kernel without them never touches it.  DERIVED; genconfig.py mirrors
 ; the size.
 FGX_STK_NET_SIZE EQU    1024
