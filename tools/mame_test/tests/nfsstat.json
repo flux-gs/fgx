@@ -23,9 +23,9 @@
  },
  "expect": {
   "screen_contains": [
-   "hello.txt",
+   "10 Nov 14  2023 /mnt/hello.txt",
    "70000",
-   "/mnt/sub/deep/leaf",
+   "5 Nov 14  2023 /mnt/sub/deep/leaf",
    "2147483647",
    "65534",
    "C=0",
