@@ -1,0 +1,45 @@
+{
+ "name": "csfar",
+ "description": "The FAR HOST of tools/mame_test/cs.sh's three machines (NOT in the gate; run that script, not this test): one Uthernet II, 10.77.1.2 on the network of the router's cs0, the router its default route.  Its card is in slot 4 like the near host's, so a staged /etc/hwaddr.conf gives it an Ethernet address of its own.  It answers csnear's echoes and serves it two pages, the larger a copy of sh(1)'s manual page, and shows what its httpd logged: both fetches, from the near host's own address, which is forwarding and not translation.",
+ "command": "cp /usr/man/cat1/sh.1 /var/www/big; echo 'http stream tcp nowait root /sbin/httpd httpd' >> /etc/inetd.conf; /sbin/inetd; sleep 110; cat /usr/adm/httpd.log",
+ "timeout_s": 300,
+ "mame_slots": [
+  "-sl4",
+  "uthernet2"
+ ],
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/netstart.fwdfar",
+   "prodos_dir": "/FGX/etc",
+   "name": "netstart",
+   "replace": true
+  },
+  {
+   "host": "tools/mame_test/fixtures/hwaddr.conf.fwdfar",
+   "prodos_dir": "/FGX/etc",
+   "name": "hwaddr.conf",
+   "replace": true
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "wz0: attached, 00:08:dc:f6:00:14",
+   "10.77.0.2",
+   "\"GET /index.html HTTP/1.0\" 200 186",
+   "\"GET /big HTTP/1.0\" 200 24069",
+   "fgx#"
+  ],
+  "screen_lacks": [
+   "cs0:",
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK"
+  ]
+ },
+ "requires": {
+  "env": [
+   "FGX_CS_RIG"
+  ],
+  "reason": "one of three machines that tools/mame_test/cs.sh boots together; alone it tests nothing"
+ }
+}

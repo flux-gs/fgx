@@ -1509,12 +1509,13 @@ def run_mame(*, manifest, mode, debug=False, headless=True, scratch=None):
     # a dedicated per-run cfg dir (deterministic; matches mame-hd.sh's intent
     # and the real accelerated IIgs FGX targets). Override via FGX_MAME_A2CFG.
     _a2cfg = os.environ.get("FGX_MAME_A2CFG", "1")   # 1 = 7 MHz ZipGS
-    # EVERY UTHERNET II GETS A WIRE.  Left to itself MAME connects the FIRST
+    # EVERY ETHERNET CARD GETS A WIRE.  Left to itself MAME connects the FIRST
     # network device to host interface 0 and gives every other one interface
     # -1: a card that attaches, takes an address and sends into nothing.  A
     # manifest with more than one card means all of them to be on the network,
-    # so each card's W5100 is named here.  One card needs no entry, and gets
-    # none, so that a single-card run's cfg is what it always was.
+    # so each card's chip is named here: an Uthernet II's W5100, an Uthernet's
+    # CS8900A.  One card needs no entry, and gets none, so that a single-card
+    # run's cfg is what it always was.
     #
     # `"mame_wire": "first"' ASKS FOR MAME'S OWN ARRANGEMENT, and is how a test
     # puts its second card on a network that is not the first card's: the cards
@@ -1522,8 +1523,9 @@ def run_mame(*, manifest, mode, debug=False, headless=True, scratch=None):
     # wrong card would still arrive, and a test of WHICH card a frame leaves by
     # needs a card that goes nowhere.
     _sl = [str(x) for x in (manifest.get("mame_slots") or [])]
-    _cards = [_sl[i][1:] for i in range(len(_sl) - 1)
-              if _sl[i].startswith("-sl") and _sl[i + 1] == "uthernet2"]
+    _chip = {"uthernet2": "w5100", "uthernet": "cs8900a"}
+    _cards = [(_sl[i][1:], _sl[i + 1]) for i in range(len(_sl) - 1)
+              if _sl[i].startswith("-sl") and _sl[i + 1] in _chip]
     _wire = manifest.get("mame_wire", "all")
     if _wire not in ("all", "first"):
         fatal(f"{manifest.get('name')}: mame_wire is \"all\" or \"first\", "
@@ -1531,8 +1533,8 @@ def run_mame(*, manifest, mode, debug=False, headless=True, scratch=None):
     _netcfg = ""
     if len(_cards) > 1 and _wire == "all":
         _netcfg = ('        <network>\n' + "".join(
-            '            <device tag=":%s:uthernet2:w5100" interface="0" />\n'
-            % c for c in _cards) + '        </network>\n')
+            '            <device tag=":%s:%s:%s" interface="0" />\n'
+            % (c, d, _chip[d]) for c, d in _cards) + '        </network>\n')
     _cfgdir = scratch / "cfg"
     _cfgdir.mkdir(parents=True, exist_ok=True)
     (_cfgdir / (MACHINE + ".cfg")).write_text(
@@ -1867,11 +1869,11 @@ def run_mame(*, manifest, mode, debug=False, headless=True, scratch=None):
         # guest-visible timing is bit-identical; only wall-clock shrinks.
         #
         # EXCEPT where the guest talks to the HOST on a real clock: the
-        # uthernet2 gates wait on a real DHCP server, real TCP peers and real
+        # Ethernet-card gates wait on a real DHCP server, real TCP peers and real
         # DNS, which do not speed up.  Those keep real-time pacing so the
         # emulated side cannot outrun its peer.  Manifests self-identify via
         # mame_slots (see above), so no per-test annotation is needed.
-        _wants_net = any("uthernet2" in str(s) for s in (_slots or []))
+        _wants_net = any("uthernet" in str(s) for s in (_slots or []))
         if not _wants_net and os.environ.get("FGX_MAME_THROTTLE", "0") != "1":
             args += ["-nothrottle"]
     else:
@@ -3179,13 +3181,13 @@ def main():
     # outright.  Such a test declares `"serial": true` and runs alone after the
     # parallel batch drains.  A test that wants the boot save-state is serial
     # too: STATE_DIR is shared and regenerating it under concurrency would race.
-    # So is one with the Uthernet II: every emulated card has the same MAC, so
+    # So is one with an Ethernet card: every emulated card has the same MAC, so
     # two on the LAN at once lease the same address and take each other's
     # frames (the kernel logs `duplicate IP address').
     def _is_serial(t):
         m = load_manifest(t)
         return (bool(m.get("serial")) or bool(m.get("use_state"))
-                or any("uthernet2" in str(s) for s in (m.get("mame_slots") or [])))
+                or any("uthernet" in str(s) for s in (m.get("mame_slots") or [])))
 
     if args.jobs > 1:
         par = [t for t in tests if not _is_serial(t)]

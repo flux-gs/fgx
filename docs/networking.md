@@ -11,8 +11,10 @@
 > `docs/history/plans/2026-11-03-net-multiplex-design.md`.
 
 FGX talks to the network through **Uthernet II** cards (each a WIZnet **W5100**
-Ethernet controller): one, or several, each an interface of its own.  The chip
-carries frames and nothing else: its socket 0
+Ethernet controller): one, or several, each an interface of its own.  An
+original **Uthernet** (a Cirrus Logic **CS8900A**) is an interface too, by a
+driver that has run only under emulation; see *The Uthernet (CS8900A)*.  The
+W5100 carries frames and nothing else: its socket 0
 runs in **MACRAW** mode with all 8 KB of its buffer memory each way, and
 **2.11BSD's TCP/IP runs in the kernel** above it -- ARP, IP, ICMP, UDP, TCP, raw
 sockets, routing and AF_UNIX, in the module `bsdnet`, which `/etc/rc` loads at boot.  Sockets are Unix fds with
@@ -26,8 +28,8 @@ What's shipped:
   descriptors with `sendmsg(2)` and `recvmsg(2)`
 - **interfaces and routes** configured by 2.11BSD's `ifconfig(8)` and `route(8)`,
   through socket ioctls
-- **several cards**, `wz0`, `wz1`, ..., with IPv4 forwarded between them (see
-  *More than one card*)
+- **several cards**, `wz0`, `wz1`, ..., and an Uthernet's `cs0`, with IPv4
+  forwarded between them (see *More than one card*)
 - **DHCP** (userland `dhclient`)
 - **raw frame capture** via `/dev/bpf0` -- used by `netdump`
 - **name lookup** in libc: `gethostbyname` / `gethostbyaddr` read `/etc/hosts`,
@@ -215,6 +217,78 @@ Two IIgs-specific hazards shaped the ISR:
   IMR** so the level-triggered RECV can't re-fire before foreground drains the
   ring (the capture "firehose" guard).
 
+## The Uthernet (CS8900A)
+
+The original Uthernet carries a Cirrus Logic CS8900A: an Ethernet MAC and
+10BASE-T transceiver with 4 KB of memory for the frames it holds, and no
+protocol engine, which the stack does not miss.  Its driver is the network
+modules' own (`src/kernel/bsdnet/net/if_cs.c`, `machine/cs_asm.s`), and nothing
+of it is in the kernel.  Each card is an interface, **`cs0`** the one in the
+lowest slot, and the driver logs `cs0: attached, <address>, slot N`.
+
+**It has not been run on hardware.**  What follows is what the data sheet says
+and what MAME's model of the chip does.
+
+**Finding it.**  The kernel's scan knows the W5100 and not this chip, so
+`csattach` asks the slots itself when the modules load: every slot, 1 to 7,
+but one the scan found a W5100 or a storage controller in.  The chip's sixteen
+I/O ports are the slot's `$C0n0`-`$C0nF`.  The driver writes 0 to the
+PacketPage pointer, at `$C0nA` and `$C0nB`, and takes the slot for a CS8900A
+if the pointer reads back with its two wired bits set and a low byte of 0, the
+register it then points at is Cirrus's EISA number (`$0E`, `$63`), and the
+next is the CS8900A's product code -- six answers, which the floating bus of
+an empty slot does not give by chance.  **Those two writes go to whatever card
+is in the slot.**  A slot that fails is routed as it was before.
+
+**No interrupt.**  The chip raises none on an 8-bit bus, so it is asked:
+`csrint`, from `netintr`, reads `RxEvent`.  The clock asks for the drain that
+enters `netintr` every 133 ms, which is too seldom for a chip that holds two
+or three full frames and a conversation that waits on each.  So for two
+seconds after a frame has come for a `cs` card or gone out by one, `csrint`
+asks for the drain again each time it is entered, and the drain then runs at
+every system call's return and every time the idle loop wakes, which the clock
+sees to 60 times a second.  So:
+
+- while frames are coming and going, one waits up to 17 ms on an idle machine
+  before it is read.  Under MAME an echo through a router with one card of
+  each kind, from a host with an Uthernet, comes back in 68 ms;
+- the first frame after two seconds of silence waits for the clock, up to
+  133 ms;
+- for those two seconds `netintr` runs at every system call's return, and
+  every process on the machine pays for it: a program that does little but
+  small reads and writes ran half again as long (4.3 s against 6.3) with the
+  drain asked for every time.  A broadcast does not start the two seconds, so
+  a card nothing is talking through costs what the clock's eight entries a
+  second cost;
+- a machine with no Uthernet, or with one that has no address yet, pays
+  nothing.
+
+**Receiving.**  A read of `RxEvent`'s high byte says whether a good frame is
+held, and lets go of the frame before if that was not read to its end.  The
+frame's status and length are then read from the data port, high byte first,
+and its bytes low byte first.  The chip is read a whole word at a time, so an
+odd frame costs a byte more.  A frame of an Ethernet type the stack has no
+use for is let go after its header (`RxCFG`'s `Skip_1`).  The chip is told to
+take good frames to its own address and to broadcast (`RxCTL` `$0D05`), so it
+passes no multicast.
+
+**Sending.**  A frame is bid for -- `TxCMD` `$00C9`, which is to start when
+the whole frame is in the chip, and then its length -- and written when
+`BusST` says there is room, low byte first, padded to 60 bytes and to a whole
+word.  It stays on the interface's queue until then.  The chip has no room
+while the frame before is on the wire, and that is waited out, for at most
+some 3 ms.  It has none either while its memory is full of what it received,
+or while a frame cannot leave for want of a link, and those are not waited
+for: the frame is tried again at the next entry, within a tick.  Nothing
+resets a chip that stays that way; the queue fills and `sendto(2)` answers
+`ENOBUFS`.
+
+**Its address** is the slot's, `00:08:DC:F6:00:<slot>`, as a W5100's is by
+default.  `/etc/hwaddr.conf` does not reach it: the kernel applies that file
+to the cards it lists, and it does not list this one.
+
+`/dev/bpf0` does not show its frames: capture is `wz0`'s wire.
+
 ## Interface configuration
 
 A card is an interface, **`wz0`** for the first: 2.11BSD's `struct ifnet`,
@@ -222,7 +296,12 @@ attached by the W5100 driver (`src/kernel/bsdnet/net/if_w5.c`), which logs
 `wz0: attached, <address>, rx 8192`.  Its link-level address comes from the
 chip's SHAR, which the kernel writes at the card's probe
 (`src/kernel/hwaddr.s`): `00:08:DC:F6:00:<slot>` by default, overridable per
-slot via `/etc/hwaddr.conf`.  The loopback interface is `lo0`.
+slot via `/etc/hwaddr.conf`.  An Uthernet's interface is **`cs0`**, and it is
+configured the same way.  The loopback interface is `lo0`.
+
+`dhclient` with no interface named takes the first Ethernet interface, and
+the W5100s come first: `wz0` if there is one, `cs0` in a machine that has only
+an Uthernet.
 
 Interfaces and routes are configured as in 2.11BSD, through socket ioctls:
 `SIOCGIFCONF` lists the interfaces (each with an `AF_LINK` entry carrying the
@@ -240,6 +319,10 @@ Every Uthernet II in the machine is an interface.  Units follow slot order --
 cards in slots 2 and 4 are `wz0` and `wz1`, wherever else a card might have
 gone -- and the boot log says which is which: the kernel's `net: slot N mac=`
 line and the driver's `wzN: attached, <address>` line carry the same address.
+Every Uthernet is one too, `cs0`, `cs1`, ... in slot order among themselves:
+the two kinds are numbered apart, so a W5100 in slot 2 and a CS8900A in slot 1
+are `wz0` and `cs0`.  What is said here of two cards is so whatever their
+chips.
 Two FGX machines derive the same address for the same slot, so cards that
 share a wire need `/etc/hwaddr.conf` on one of them.
 
@@ -333,6 +416,8 @@ ICMP/UDP/TCP, and prints a tcpdump-style line per frame.
   12 clusters) holds about ninety TCP sockets that are not connected, or some
   thirty connections (an idle one holds eight mbufs, four at each end); past that
   `socket(2)` waits for a free mbuf.
+- **The Uthernet is polled**, and while frames pass through one the machine
+  runs `netintr` at every system call's return (*The Uthernet (CS8900A)*).
 - **~1 MHz indirect cardbus, no DMA.**  Every frame byte crosses the card's
   register window.  The stack itself moves 1 MB over `lo0` in about 28 s under
   MAME, about 37 KB/s.
@@ -348,6 +433,7 @@ ICMP/UDP/TCP, and prints a tcpdump-style line per frame.
 | The socket calls' entry | `src/modules/net/net.s`, `src/modules/net/net_kso.s` (kernel thunks: `src/kernel/net_dispatch.s`; fd lookup: `src/kernel/socket.s`) |
 | The network stack | `src/kernel/bsdnet/{sys,net,netinet}/`; the machine seam `src/kernel/bsdnet/machine/` (`bn_sys.c` takes the calls) |
 | W5100 driver (`wz0`, `wz1`, ...) | `src/kernel/bsdnet/net/if_w5.c`, `src/kernel/bsdnet/machine/w5_asm.s` |
+| CS8900A driver (`cs0`, ...) | `src/kernel/bsdnet/net/if_cs.c`, `src/kernel/bsdnet/machine/cs_asm.s`; the table of cards the two drivers share is `net/if_w5.h` |
 | W5100 card scan, bring-up, ISR | `src/kernel/uthernet.s` |
 | `/dev/mem`, `/dev/kmem` (for `route -f`) | `mem.mod`; the stack's name list `/netnix` |
 | `/dev/bpf0` capture module | `src/modules/bpf/bpf.s` (block alloc: `src/kernel/bpf.s`) |

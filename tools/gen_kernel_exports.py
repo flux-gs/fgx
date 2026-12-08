@@ -335,6 +335,10 @@ MANIFESTS = {
         ('_u2Locked', '_u2Locked', 0, 'lo16'),
         ('_u2Imr', '_u2Imr', 0, 'lo16'),
         ('_w5SockInUse', '_w5SockInUse', 0, 'lo16'),
+        # The boot scan's record of each slot, {flags, six firmware bytes}:
+        # which slots the CS8900A's scan must leave alone (machine/cs_asm.s
+        # cs_skip).
+        ('_slotTab', '_slotTab', 0, 'lo16'),
     ],
     # net: the networking stack module (src/modules/net): the socket syscalls,
     # whose args come from the dispatcher's _Sys_Saved* slots.

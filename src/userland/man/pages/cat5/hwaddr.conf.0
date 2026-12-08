@@ -28,6 +28,9 @@ DESCRIPTION
      IDENTICAL ACROSS MACHINES, so two FGX systems on the same
      network segment collide.  Pin a unique address here on each.
 
+     The file is applied to Uthernet II cards.  An original
+     Uthernet (cs0) has the derived default and no other.
+
 FILES
      /etc/hwaddr.conf
 

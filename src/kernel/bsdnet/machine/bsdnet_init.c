@@ -14,8 +14,8 @@
 #include "../netinet/in.h"
 
 extern int mbinit(), domaininit(), net_hookinit(), net_stack_paint();
-extern int loattach(), ifinit(), in_control(), w5attach();
-extern void net_calloutinit(), bn_ready();
+extern int loattach(), ifinit(), in_control(), w5attach(), csattach();
+extern void net_calloutinit(), bn_ready(), kc_printstr();
 extern struct ifnet loif;
 #ifdef NETPROBE
 extern int netprobe();
@@ -43,7 +43,8 @@ bsdnet_init()
 	net_hookinit();		/* first: the initializers below may schedule */
 	net_calloutinit();
 	mbinit();
-	(void) w5attach();
+	if (w5attach() + csattach() == 0)
+		kc_printstr("w5: no card, lo0 only");
 	loattach();
 	s = splimp();
 	ifinit();

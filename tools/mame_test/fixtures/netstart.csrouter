@@ -1,0 +1,7 @@
+# /etc/netstart for cs.sh's router: an Uthernet II and an Uthernet, a network
+# on each, and no DHCP.  ip_forward does the rest; nothing here turns it on.
+echo >/dev/console 2>&1
+echo Starting network... >/dev/console 2>&1
+ifconfig wz0 inet 10.77.0.1 netmask 255.255.255.0 >/dev/console 2>&1
+ifconfig cs0 inet 10.77.1.1 netmask 255.255.255.0 >/dev/console 2>&1
+INET=YES

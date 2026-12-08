@@ -256,6 +256,15 @@ archived tracker; new work is tracked in GitHub Issues.
   `ipforwarding` would have; DHCP on more than one card (one lease file, one
   `resolv.conf`, one default route today); capture on a card other than the
   first.
+- **Uthernet (CS8900A) follow-ups.**  The original Uthernet is an interface,
+  `cs0` (`docs/networking.md`, *The Uthernet (CS8900A)*), by a driver written
+  from the data sheet and run only under MAME.  Owed: a run on hardware, which
+  is the first thing -- the probe, the reset and the order of byte accesses are
+  as the data sheet and IP65's driver have them, and MAME's chip holds 4096
+  frames where the real one holds three; `/etc/hwaddr.conf` for it, which
+  wants the file read somewhere the network modules can ask; a way to poll it
+  that does not run `netintr` at every system call's return while it is in
+  use, which wants a word from the clock; a reset when the chip stops taking frames; capture.
 - **No socket limit: 2.11BSD TCP/IP in the kernel, over the W5100's MACRAW
   socket.**  The chip runs TCP and UDP itself in four hardware sockets, so the
   whole machine holds four endpoints; a multiuser system needs as many as
