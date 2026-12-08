@@ -24,6 +24,10 @@ source is unproblematic (see the licence notes below), so it is simply shipped.
                                               but for two files, and its page
     2.11BSD/README                            upstream's own README
     4.3BSD-Reno/{kern,sys,ufs}                the VFS port SOURCE
+    4.3BSD-Reno/nfs                           the NFS client (version 2), whose
+                                              vnode operations, node table and
+                                              buffer-cache use src/kernel/vfs/nfs_*
+                                              follows; the server is not here
     FreeBSD-2.2.8/{sbin/adjkerntz,sys}        adjkerntz(8) and the kernel time
                                               files it pairs with
     FreeBSD-2.2.8/usr.bin/ee                  ee(1), the easy editor, built
@@ -43,6 +47,13 @@ source is unproblematic (see the licence notes below), so it is simply shipped.
                                               (sergev/4.4BSD-Lite2 on GitHub):
                                               its passive mode, carried into
                                               the 2.11BSD ftp in src/userland/ftp
+    4.4BSD-Lite2/sys/nfs                      the same client grown to NFS
+                                              version 3 (8.x, 1995), from the same
+                                              archive: read beside RFC 1813 for
+                                              the version 3 calls
+    rfc/rfc1813.txt, rfc1831.txt, rfc1832.txt NFS version 3, RPC version 2 and
+                                              XDR, from rfc-editor.org: the wire
+                                              format src/kernel/vfs/nfs_* speaks
     SunOS-4.1.3/bin/ldd.c                     ldd(1), ported to src/userland/ldd
     SunOS-4.1.3/usr.bin/eject.c, man1/eject.1 eject(1), ported to src/userland/eject
     frotz-2.44/                               Frotz, ported to src/userland/frotz
@@ -139,7 +150,8 @@ porting without them, the oracle mount test) is in
 
 2.11BSD and NetBSD-0.9 are BSD-licensed; the sources carry their original UCB
 copyright and SCCS headers, which are preserved verbatim. Nothing here has been
-relicensed.
+relicensed.  The RFCs are as the RFC Editor publishes them: "Distribution of
+this memo is unlimited."
 
 FGX code *derived* from these sources carries an `FGX-Provenance:` header and a
 row in `docs/PROVENANCE.md`; `tools/check_provenance.py` gates that on every
