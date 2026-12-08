@@ -43,7 +43,8 @@ A release is a `vX.Y.Z` tag on a fully gate-backed commit on `main`.
    - `--summary` is a sentence or two on what the release brings, such as
      "This release adds additional software, notably ksh and zsh."  It is
      written under the new section's heading, and it is the summary on the
-     release page.
+     release page.  A claim such as "improves performance" carries its
+     measured figure and what it was measured against.
    - Do **not** use `git-cliff --tag … -o CHANGELOG.md` (full regen) for normal
      releases: it re-derives every prior section from the entire history and
      rewrites frozen changelogs. (The `v0.1.0` baseline was a one-time full regen
