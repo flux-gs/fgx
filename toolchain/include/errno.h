@@ -54,6 +54,7 @@ extern int errno;
 #define EOPNOTSUPP      ENOTSUP /* BSD spelling on a socket (same number) */
 #define ELOOP           62      /* too many levels of symbolic links */
 #define ENOTEMPTY       66      /* directory not empty (rmdir) */
+#define ESTALE          70      /* Stale NFS file handle (2.11BSD h/errno.h) */
 #define EADDRNOTAVAIL   49      /* can't assign requested address */
 #define ECONNRESET      54      /* connection reset by peer */
 #define EISCONN         56      /* socket is already connected */
