@@ -12,7 +12,11 @@
  *
  * Every card the kernel lists is an interface, and a card's unit is its number
  * in the kernel's table, which is in slot order: the card in the lowest slot is
- * wz0, the next wz1 (src/kernel/uthernet.s). */
+ * wz0, the next wz1 (src/kernel/uthernet.s).
+ *
+ * The Uthernet's CS8900A is if_cs.c's, and its interfaces are rows of w5_ac past
+ * the W5100s' (if_w5.h).  What an Ethernet interface does that is not the chip's
+ * is here for both: w5output, w5ioctl and w5input take either's. */
 #include "param.h"
 #include "mbuf.h"
 #include "domain.h"
@@ -29,6 +33,7 @@
 #include "../netinet/in_var.h"
 #include "../netinet/ip.h"
 #include "../netinet/if_ether.h"
+#include "../net/if_w5.h"
 
 #define	W5_SHAR		0x0009
 #define	W5_RMSR		0x001A	/* socket 0's RX size in bits 1-0: 1 KB << n */
@@ -53,20 +58,19 @@
 #define	W5_MINFRAME	60	/* an Ethernet minimum, without the FCS */
 #define	W5_MAXBURST	8	/* frames a drain takes before asking for another */
 
-#define	NW5		6	/* as many as the kernel lists: U2_MAXCARDS */
-
 extern	int w5_init(), w5_claim0(), w5_rreg(), w5_rreg16();
 extern	void w5_lock(), w5_unlock(), w5_arm(), w5_setpb(), w5_setar();
 extern	void w5_wreg(), w5_wreg16(), w5_rxcopy(), w5_txcopy();
 extern	void kc_printstr(), setsoftnet();
 extern	int arpresolve(), arpwhohas(), in_control(), if_attach(), rtinit();
 extern	int arpinput();
+extern	void csstart();
 
 int	w5_slotx;		/* the card w5_lock was given, as its slot, shifted, */
 int	w5_card;		/*   and as its number; w5_asm.s keeps and reads both */
 unsigned w5_end;		/* where a w5_asm.s copy stops */
 
-struct	arpcom w5_ac[NW5];
+struct	arpcom w5_ac[NETHER];
 long	w5_iqdrops;		/* frames with no mbuf to go into, on any card */
 static	int w5_slot[NW5];	/* the card's slot, shifted, and 0 past the last card */
 static	int w5_up[NW5];
@@ -279,22 +283,20 @@ w5attach1(unit)
 	return (1);
 }
 
-/* An interface for every card the kernel lists, in its order.  The number
- * attached: with none, lo0 serves alone. */
+/* An interface for every card the kernel lists, in its order.  The number of
+ * cards listed: with none here and none of if_cs.c's, lo0 serves alone
+ * (machine/bsdnet_init.c). */
 int
 w5attach()
 {
-	register int unit, n;
+	register int unit;
 
-	n = 0;
 	for (unit = 0; unit < NW5; unit++) {
 		if ((w5_slot[unit] = w5_init(unit)) == 0)
 			break;
-		n += w5attach1(unit);
+		(void) w5attach1(unit);
 	}
-	if (unit == 0)
-		kc_printstr("w5: no card, lo0 only");
-	return (n);
+	return (unit);
 }
 
 /* The broadcast address's host route, kept so the card's next address can delete
@@ -304,8 +306,8 @@ w5attach()
  * address last.  Two cards with one address -- 0.0.0.0, before either has a
  * lease -- have one route between them, and it is the last one's: rtrequest
  * keeps a single route for a destination and gateway. */
-u_long	w5_rtaddr[NW5];			/* the probe reads card 0's */
-static	int w5_routed[NW5];
+u_long	w5_rtaddr[NETHER];		/* by row; the probe reads card 0's */
+static	int w5_routed[NETHER];
 
 /* Add or delete the broadcast address's host route through `gw'.  rtrequest
  * finds a route's interface from its gateway, with ifa_ifwithaddr, and that is
@@ -344,7 +346,7 @@ w5route(ifp, gw, cmd)
 	splx(s);
 }
 
-/* As deioctl's SIOCSIFADDR. */
+/* As deioctl's SIOCSIFADDR, for a card of either chip: `unit' is its row. */
 int
 w5ioctl(ifp, cmd, data)
 	register struct ifnet *ifp;
@@ -352,8 +354,8 @@ w5ioctl(ifp, cmd, data)
 	caddr_t data;
 {
 	register struct ifaddr *ifa = (struct ifaddr *)data;
-	register struct arpcom *ac = &w5_ac[ifp->if_unit];
-	int unit = ifp->if_unit;
+	int unit = W5_ROW(ifp);
+	register struct arpcom *ac = &w5_ac[unit];
 	register int u;
 
 	if (cmd != SIOCSIFADDR)
@@ -381,7 +383,7 @@ w5ioctl(ifp, cmd, data)
 			w5route(ifp, w5_rtaddr[unit], SIOCDELRT);
 		w5_routed[unit] = 0;
 		w5_rtaddr[unit] = ac->ac_ipaddr.s_addr;
-		for (u = 0; u < NW5; u++)
+		for (u = 0; u < NETHER; u++)
 			if (w5_routed[u] && w5_rtaddr[u] == w5_rtaddr[unit]) {
 				w5route(ifp, w5_rtaddr[u], SIOCDELRT);
 				w5_routed[u] = 0;
@@ -444,7 +446,7 @@ w5start(unit)
 	}
 }
 
-/* As deoutput, with no trailers. */
+/* As deoutput, with no trailers, for a card of either chip. */
 int
 w5output(ifp, m0, dst)
 	struct ifnet *ifp;
@@ -456,7 +458,8 @@ w5output(ifp, m0, dst)
 	struct in_addr idst;
 	register struct mbuf *m = m0;
 	register struct ether_header *eh;
-	register struct arpcom *ac = &w5_ac[ifp->if_unit];
+	int row = W5_ROW(ifp);
+	register struct arpcom *ac = &w5_ac[row];
 
 	if ((ifp->if_flags & (IFF_UP|IFF_RUNNING)) != (IFF_UP|IFF_RUNNING)) {
 		error = ENETDOWN;
@@ -511,7 +514,10 @@ w5output(ifp, m0, dst)
 	}
 	IF_ENQUEUE(&ifp->if_snd, m);
 	splx(s);
-	w5start(ifp->if_unit);
+	if (row < NW5)
+		w5start(row);
+	else
+		csstart(row - NW5);
 	return (0);
 bad:
 	m_freem(m0);
@@ -573,8 +579,8 @@ bad:
 	return ((struct mbuf *)0);
 }
 
-/* As deread's dispatch. */
-static void
+/* As deread's dispatch, for a card of either chip. */
+void
 w5input(ac, eh, m)
 	struct arpcom *ac;
 	register struct ether_header *eh;
@@ -639,9 +645,9 @@ w5_rsr()
 }
 
 /* A frame the stack has no use for: one to a group address other than broadcast,
- * which the chip's filter passes and the DEUNA's does not, or one of a type
+ * which the W5100's filter passes and the DEUNA's does not, or one of a type
  * w5input frees. */
-static int
+int
 w5_unwanted(eh)
 	register struct ether_header *eh;
 {

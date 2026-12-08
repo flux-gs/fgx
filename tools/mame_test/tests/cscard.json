@@ -1,0 +1,29 @@
+{
+ "name": "cscard",
+ "description": "AN UTHERNET'S CS8900A IS AN INTERFACE, ON A REAL NETWORK (NOT in the gate: a real DHCP server and a real gateway).  One original Uthernet in slot 1 and no Uthernet II, the release image as it ships.  The kernel's scan lists no card; the network modules' own finds the CS8900A and attaches cs0, with the address its slot derives.  /etc/netstart's dhclient, given no interface, takes the first Ethernet one, which is cs0 here, so the lease at boot is DHCP over the chip both ways: a broadcast sent, and unicast and broadcast frames received by a card that is only ever asked.  The echo to the lease's router is then an ARP exchange and two round trips.  `rx 8192' is the W5100 driver's line and must not be there.",
+ "command": "ifconfig cs0; ping `sed -n 2p /etc/dhcp.lease` 2",
+ "timeout_s": 240,
+ "mame_slots": [
+  "-sl1",
+  "uthernet"
+ ],
+ "expect": {
+  "screen_contains": [
+   "cs0: attached, 00:08:dc:f6:00:01, slot 1",
+   "cs0: bound to",
+   "ether 00:08:dc:f6:00:01",
+   "64 bytes from",
+   "fgx#"
+  ],
+  "screen_lacks": [
+   "rx 8192",
+   "no DHCPOFFER",
+   "no DHCPACK",
+   "socket failed",
+   "100% packet loss",
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK"
+  ]
+ }
+}

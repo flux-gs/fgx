@@ -1,0 +1,44 @@
+{
+ "name": "csnear",
+ "description": "THE UTHERNET'S CS8900A IS AN INTERFACE, AND FRAMES CROSS BETWEEN IT AND A W5100.  The NEAR HOST of tools/mame_test/cs.sh's three machines (NOT in the gate; run that script, not this test): one Uthernet, cs0 at 10.77.0.2 on the router's wz0 network, the router its default route.  It sends five echoes to csfar at 10.77.1.2 and fetches two pages from the httpd there, one of 24 KB.  Everything it sends leaves by a CS8900A here, enters the router by its W5100 and leaves it by its CS8900A; every answer comes back the other way, so each chip's driver has received and sent on a host and on a router.  `ttl=254' is one router crossed.  THE LAST LINES OF THE LARGE PAGE ARE THE NEEDLE FOR THE CHIP'S BYTE ORDER: the page is some twenty full frames, each read from the router's CS8900A a byte at a time, low then high, into mbufs whose lengths are odd as often as even, and written to this one's the same way.",
+ "command": "sleep 25; ping 10.77.1.2 5; wget 10.77.1.2 80 /index.html; wget 10.77.1.2 80 /big | tail -6",
+ "timeout_s": 300,
+ "mame_slots": [
+  "-sl4",
+  "uthernet"
+ ],
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/netstart.csnear",
+   "prodos_dir": "/FGX/etc",
+   "name": "netstart",
+   "replace": true
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "cs0: attached, 00:08:dc:f6:00:04, slot 4",
+   "64 bytes from 10.77.1.2",
+   "ttl=254",
+   "5 packets transmitted, 5 received",
+   "HTTP/1.1 200 OK",
+   "It works.",
+   "May 5, 1986",
+   "fgx#"
+  ],
+  "screen_lacks": [
+   "ttl=255",
+   "connect failed",
+   "wz0:",
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK"
+  ]
+ },
+ "requires": {
+  "env": [
+   "FGX_CS_RIG"
+  ],
+  "reason": "one of three machines that tools/mame_test/cs.sh boots together; alone it tests nothing"
+ }
+}

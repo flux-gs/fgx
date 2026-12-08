@@ -144,17 +144,21 @@ Optional `"requires": {"env": [...], "tcp": "host:port", "reason": "..."}`
 declares a rig the test needs; unmet, it is reported as **skipped** and named
 individually, never counted as a pass.
 
-`"mame_slots": ["-sl1", "uthernet2"]` puts a card in a slot.  A test with an
-Uthernet II runs at real-time pace and after the parallel batch, because the
-card is on the host's network.  With more than one, every card is wired to
+`"mame_slots": ["-sl1", "uthernet2"]` puts a card in a slot; `"uthernet"` is
+the original Uthernet, with its CS8900A.  A test with either runs at real-time
+pace and after the parallel batch, because the card is on the host's network.  With more than one, every card is wired to
 that network; left to itself MAME wires the first and leaves the rest
 connected to nothing, which `"mame_wire": "first"` asks for -- the way to give
 a test a second card on a network that is not the first card's.
 
-One test needs more than one machine.  `tools/mame_test/forward.sh` boots three
+Two tests need more than one machine.  `tools/mame_test/forward.sh` boots three
 at once -- a router with two cards and a host on each of its networks -- and
 passes when an echo crosses the router; its three manifests (`fwdrouter`,
-`fwdnear`, `fwdfar`) skip when run any other way.
+`fwdnear`, `fwdfar`) skip when run any other way.  `tools/mame_test/cs.sh` is
+the same three with an Uthernet in two of them: the router has one card of each
+kind and the near host only an Uthernet, and it passes when echoes and a 24 KB
+page cross (`csrouter`, `csnear`, `csfar`).  `cscard` is one machine with one
+Uthernet on the host's real network, as `boot_netstart` is with an Uthernet II.
 
 Two traps worth keeping in mind, both of which produced long-lived false results
 here:

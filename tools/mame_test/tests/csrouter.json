@@ -1,0 +1,42 @@
+{
+ "name": "csrouter",
+ "description": "The ROUTER of tools/mame_test/cs.sh's three machines (NOT in the gate; run that script, not this test): an Uthernet II in slot 1 and an Uthernet in slot 2, wz0 at 10.77.0.1 and cs0 at 10.77.1.1 from a staged /etc/netstart.  It waits while csnear's echoes and fetches cross it to csfar, then shows both interfaces.  What crossed is csnear's assertion; this one's are that the kernel's scan listed the W5100 and the network modules' found the CS8900A, each in its slot, that both took their addresses, and that the machine was at its prompt afterwards.",
+ "command": "sleep 110; ifconfig wz0; ifconfig cs0",
+ "timeout_s": 300,
+ "mame_slots": [
+  "-sl1",
+  "uthernet2",
+  "-sl2",
+  "uthernet"
+ ],
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/netstart.csrouter",
+   "prodos_dir": "/FGX/etc",
+   "name": "netstart",
+   "replace": true
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "wz0: attached, 00:08:dc:f6:00:01",
+   "cs0: attached, 00:08:dc:f6:00:02, slot 2",
+   "inet 10.77.0.1 netmask FFFFFF00",
+   "inet 10.77.1.1 netmask FFFFFF00",
+   "fgx#"
+  ],
+  "screen_lacks": [
+   "cs1:",
+   "wz1:",
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK"
+  ]
+ },
+ "requires": {
+  "env": [
+   "FGX_CS_RIG"
+  ],
+  "reason": "one of three machines that tools/mame_test/cs.sh boots together; alone it tests nothing"
+ }
+}

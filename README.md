@@ -90,7 +90,8 @@ the K&R C compiler that builds the whole system on your host.
 - **RAM**: 4 MB is the realistic minimum; 8 MB is comfortable.
 - **Storage**: a SmartPort hard disk or card (SCSI, CFFA, MicroDrive) for the
   32 MB `fgxroot.fs` image.
-- **Networking** (optional): Uthernet II in slot 1.
+- **Networking** (optional): Uthernet II in slot 1.  An original Uthernet has
+  a driver too, which has run only under emulation.
 - **Display**: Super Hi-Res; optionally a Second Sight card for a fourth console.
 
 FGX runs on real hardware and in MAME, including the **Ample** front end.
