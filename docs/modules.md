@@ -37,6 +37,7 @@ Every directory under `src/modules/`:
 | `prodos` | 5, 6 | the ProDOS filesystem type under the VFS (`vfssw[MOUNT_PRODOS]`), two images in one file: mount, lookup, read and readdir in ordinal 5 (`src/modules/prodos`), the write half -- bitmap, write, create, remove, rename, truncate -- in ordinal 6 (`src/modules/prodosw`) | `mount_prodos(8)` |
 | `bsdnet` | 0, -- | the network, six images in one file: the socket system calls' entry (`src/modules/net`, in the shared bank), then 2.11BSD's stack as a data bank (`bsdnetd`) and four code banks (`bsdnet0`-`bsdnet3`), linked by `tools/build_bsdnet.py`.  Without it the system runs with no sockets | `/etc/rc` |
 | `isofs` | 7 | the ISO 9660 filesystem type, with Rock Ridge: mount, lookup, read, readdir, readlink (`vfssw[MOUNT_ISOFS]`) | `mount_isofs(8)` |
+| `nfs` | 13 | the NFS version 3 client over TCP, read-only: mount, lookup, attributes, readdir, readlink, and file data through the buffer cache (`vfssw[MOUNT_NFS]`); it calls the network stack through `bsdnet`'s call block and has no writing call at all | `mount_nfs(8)` |
 | `common` | -- | not a module: `kc_sys.s` (the C-to-kernel seam every C module shares) and `probe_dev.s` (the probe disk scan), `PUT` into the modules that need them | -- |
 
 Ordinals come from `tools/gen_modplace.py` `OWN_BANK`; absent means 0, the
@@ -115,8 +116,9 @@ At boot:
    [CONFIGURING.md](CONFIGURING.md)).  `/etc/modload.conf` holds the same
    list in the same order and `tools/check_modload_lists.py` fails the build
    if they disagree; **`rc.in` and `rc.local` are the list that runs**.
-3. `mount_prodos(8)` and `mount_isofs(8)` run `modload(8)` when the kernel
-   answers `ENODEV` (no such filesystem type): `prodos` and `isofs`.
+3. `mount_prodos(8)`, `mount_isofs(8)` and `mount_nfs(8)` run `modload(8)`
+   when the kernel answers `ENODEV` (no such filesystem type): `prodos`,
+   `isofs` and `nfs`.
 
 A module too big for one bank is built as several images, and its file in
 `/lib/modules` holds them end to end in load order (`tools/modcat.py`).

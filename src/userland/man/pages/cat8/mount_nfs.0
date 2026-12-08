@@ -1,0 +1,99 @@
+MOUNT_NFS(8)         UNIX Programmer's Manual         MOUNT_NFS(8)
+
+
+
+NAME
+     mount_nfs - mount a file system exported over NFS
+
+SYNOPSIS
+     mount_nfs [ -r ] [ -o options ] host:/path node
+
+DESCRIPTION
+     Mount_nfs attaches the directory path, exported by the NFS
+     server host, to the directory node.  It is not normally run
+     by hand: mount(8) runs it for "mount -t nfs".  host is a
+     name or an address; path must begin with "/".
+
+     The client speaks NFS version 3 over TCP.  The kernel asks
+     the server's port mapper where its mount daemon and NFS
+     server are, and asks the mount daemon for the export's root;
+     a program the port mapper does not know fails the mount.
+     The server must export path to this machine; most do not
+     need it to be "insecure", but see BUGS.
+
+     The mount is always read-only, and -r says so again.
+     Nothing on the mount can be created, removed, renamed or
+     written, and no call that changes a file is ever sent: the
+     client is the module nfs, which has none.  It is not loaded
+     at boot; mount_nfs loads it with modload(8) the first time
+     it is needed.
+
+     The options are mount(8)'s -o list, and these, for a server
+     whose services are not where the port mapper says:
+
+     port=n        the NFS server's port, instead of asking the
+                   port mapper for it
+
+     mountport=n   the mount daemon's port, likewise
+
+     pmapport=n    the port mapper's port, instead of 111
+
+BEHAVIOR
+     The mount is hard and interruptible: a call waits for its
+     reply for as long as it takes, and a signal ends the wait
+     with EINTR.  A connection the server closes is made again
+     and the call sent again, once.  A server that answers
+     "try later" is asked again every second.
+
+     A file's attributes are kept for five seconds, and its data
+     for as long as its modify time on the server does not
+     change.  A file changed on the server is seen within five
+     seconds.
+
+     A handle the server no longer knows is "Stale NFS file
+     handle".  Looking the name up again finds the file anew.
+
+EXAMPLES
+     Mount the export /export of the server fileserver on /mnt:
+
+          mount -t nfs fileserver:/export /mnt
+
+SEE ALSO
+     mount(8), umount(8), mount_isofs(8), nfsd(8), modload(8)
+
+HISTORY
+     The client is 4.3BSD-Reno's, with NFS version 3 as
+     4.4BSD-Lite2 has it.
+
+BUGS
+     There is no timeout: a server that goes away leaves a call
+     waiting until it is interrupted.
+
+     One call is made at a time, for all NFS mounts together.
+     There is no read-ahead.
+
+     Inode numbers are the server's 64-bit numbers folded to the
+     16 bits a stat carries, so two files can share one: about
+     one pair in 65,536.  pwd(1) can name a directory wrongly
+     when a sibling shares its number, and cp(1) can take two
+     files for the same one.
+
+     A name longer than 63 characters, the longest this system
+     can hold, is left out of a directory's listing, and looking
+     it up is ENAMETOOLONG.
+
+     There is no file locking.
+
+     A file larger than 2 GB reads as 2 GB less a byte.  A user
+     or group number over 65535 reads as 65534.
+
+     Only root's calls come from a reserved port.  A connection
+     made again by another user's call, after the server closed
+     the first, uses an ordinary one, and a server that insists
+     on reserved ports ("secure", Linux's default) refuses it.
+
+     Writing needs the module nfsw, which does not exist yet.
+
+
+
+Printed 12/08/26                                               1

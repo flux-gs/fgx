@@ -162,6 +162,20 @@ and the toolchain.  Sub-projects 1-5 merged.  Open defect: apple/fgx#519
 and its SP2-SP5 specs and step plans beside it.  Archive: "Chartered
 campaigns", item 6.
 
+### NFS client -- phase 1 landed (read-only); phases 2-4 open
+
+`mount -t nfs host:/path dir` mounts an NFS version 3 export over TCP,
+read-only, as the module `nfs` (`mount_nfs(8)`).  Lookup, attributes,
+directories, symbolic links, file data through the buffer cache,
+reconnection, interruption and stale handles are in; no writing call can
+be sent.  Tested against `tools/mame_test/nfs3fake.py` under MAME.  Open:
+a run against FGX's own `nfsd` and a Linux server (read-only), the same on
+the IIgs, and the measured figures (time to mount, read rate, stack depth);
+then `nfsw.mod` for writing, and larger transfers with read-ahead.  Design
+and plan:
+[`history/plans/2026-12-07-nfs-client-design.md`](history/plans/2026-12-07-nfs-client-design.md),
+[`history/plans/2026-12-07-nfs-client-plan.md`](history/plans/2026-12-07-nfs-client-plan.md).
+
 ### Public repository -- landed
 
 FGX is developed on GitHub, at <https://github.com/flux-gs/fgx>; this tree
