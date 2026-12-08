@@ -4300,7 +4300,14 @@ build_primary_ast(void)
             g_ast[n].val = (unsigned)target;
             g_ast[n].val_hi = (unsigned)is_ptr;
             g_ast[n].type = target;
-            if (target == LT_STRUCT_PTR) g_ast[n].struct_id = cast_sid;
+            /* THE STRUCTURE IS THE TYPE'S AT EVERY POINTER DEPTH, as a
+             * declared `struct node **pp' keeps it: K&R A.7.5, a cast "causes
+             * conversion of the value of the expression to the named type",
+             * and A.7.4.3 then gives `*(struct node **)p' the type ``struct
+             * node *''.  A.7.3.3 needs the structure to find the member:
+             * "the identifier must name a member of the structure or union". */
+            if (BTYPE(target) == BT_STRUCT && is_ptr > 0)
+                g_ast[n].struct_id = cast_sid;
             if (fnptr_based(target))         /* `(int (**)())x' */
                 g_ast[n].fn_sig = cd.fn_sig_id;
             /* A-1: scalar unsigned casts mark the value; a POINTER cast

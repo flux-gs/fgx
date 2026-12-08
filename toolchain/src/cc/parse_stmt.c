@@ -5505,7 +5505,13 @@ build_lvalue_suffixes(int head, LocalType cur, int cur_sid)
                 int csid = -1;
                 f = field_lookup_global(g_cur.id_ptr, g_cur.id_len, &csid);
                 if (f == NULL) die(g_cur.line, g_cur.col, "no such field");
-                deref = (mtok == TOK_ARROW);
+                /* ...except on a COMPUTED base's first step, whose `cur' is
+                 * already the pointee: the base's value IS the address the
+                 * '->' names, which emit_lvalue_addr_off has in hand, so the
+                 * member is an offset from it.  `(p + 2)->m = c' and
+                 * `((char *)p)->m = c' followed the pointer twice. */
+                deref = (mtok == TOK_ARROW) &&
+                        !(g_ast[head].c >= 0 && first < 0);
             }
             next_tok();
             leaf_f = f;
