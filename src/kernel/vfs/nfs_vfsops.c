@@ -193,7 +193,12 @@ struct nameidata *ndp;
 
     nmp->nm_so = 0;
     nmp->nm_rsize = NFS_RSIZE;
-    nmp->nm_fsid = (long)(nmp - nfs_mpool) | 0x4E460000L;
+    /* THE DEVICE A STAT REPORTS: Reno's makedev(nblkdev, nfs_mntid), a major
+     * no block device has and a minor that is never 0.  It is unique without
+     * Reno's search of the mount list because each pool slot is one mount.
+     * st_dev is 16 bits, and getwd tells a mount point from the directory
+     * under it by it. */
+    nmp->nm_fsid = (long)(unsigned)makedev(NBLKDEV, (int)(nmp - nfs_mpool) + 1);
     if ((from = nfs_parse(nmp, data, &error)) < 0)
         return (error);
     if (nmp->nm_mport == 0 &&
