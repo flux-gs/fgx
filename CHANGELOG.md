@@ -936,6 +936,10 @@ server (nfsd).
 
 ## [2.4.0] - 2026-12-06
 
+This release improves performance, notably program launch and disk I/O: a
+buffer cache that grows into free memory, delayed writes, faster directory
+lookups, and commonly used programs loaded into memory at boot.
+
 ### Changed
 
 - fgxfs: lay files out on consecutive blocks
