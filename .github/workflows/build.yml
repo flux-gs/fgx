@@ -108,8 +108,10 @@ jobs:
           name: fgxroot
           path: disk/fgxroot.fs
 
-  # A vX.Y.Z tag publishes the image it built as fgx-X.Y.Z.fs.  Re-pushing a
-  # tag replaces the asset rather than failing on the existing release.
+  # A vX.Y.Z tag publishes the image it built as fgx-X.Y.Z.fs, on a release
+  # whose description tools/release_notes.sh writes from that version's
+  # CHANGELOG.md section.  Re-pushing a tag replaces the asset and leaves the
+  # existing release's description as it is.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
@@ -117,6 +119,8 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+
       - uses: actions/download-artifact@v8
         with:
           name: fgxroot
@@ -131,9 +135,10 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "$img" --clobber --repo "$GITHUB_REPOSITORY"
           else
+            tools/release_notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
             gh release create "$GITHUB_REF_NAME" "$img#$img (32MB hard-disk image)" \
               --repo "$GITHUB_REPOSITORY" --title "FGX $GITHUB_REF_NAME" \
-              --notes "Bootable image: $img (32MB hard disk).  See CHANGELOG.md.  The image includes GPL programs (frotz); their source is this release's tagged tree."
+              --notes-file "$RUNNER_TEMP/notes.md"
           fi
 
   # A push to main publishes its image on the `main-latest' pre-release as
@@ -169,7 +174,7 @@ jobs:
             gh api "repos/$GH_REPO/git/refs" \
               -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" >/dev/null
           fi
-          notes="Disk images of the newest $MAIN_KEEP commits on main, newest $sha.  Untested builds between releases: the emulator tests need an Apple IIgs ROM and do not run in CI.  For a release, take the newest vX.Y.Z.  The image includes GPL programs (frotz); their source is the commit named in the file name."
+          notes="Disk images of the newest $MAIN_KEEP commits on main, newest $sha.  Untested builds between releases: the emulator tests need an Apple IIgs ROM and do not run in CI.  For a release, take the newest vX.Y.Z.  The components not under the BSD 2-Clause license are listed in LICENSE and docs/PROVENANCE.md at the commit named in the file name."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --prerelease --notes "$notes"
           else

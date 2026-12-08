@@ -3,7 +3,7 @@
 A release is a `vX.Y.Z` tag on a fully gate-backed commit on `main`.
 
 > **One command:** `./release.sh` previews (suggested bump + the unreleased
-> commits, does nothing); `./release.sh vX.Y.Z` (or `--auto`) runs the whole loop
+> commits, does nothing); `./release.sh vX.Y.Z --summary '...'` (or `--auto`) runs the whole loop
 > below — gate receipt, changelog, `chore(release)` commit, parked on
 > `release/vX.Y.Z` and pushed with a pull request opened. `main` changes only
 > through pull requests, so pushing the tag is a **second** step once the pull
@@ -40,6 +40,11 @@ A release is a `vX.Y.Z` tag on a fully gate-backed commit on `main`.
      commit is listed under "Changed" with its full subject; older Conventional
      Commits sort by type.  Merge and `wip` commits are left out.  A commit with
      no body shows its subject alone.  See [CONTRIBUTING.md](CONTRIBUTING.md).
+   - `--summary` is a sentence or two on what the release brings, such as
+     "This release adds additional software, notably ksh and zsh."  It is
+     written under the new section's heading, and it is the summary on the
+     release page.  A claim such as "improves performance" carries its
+     measured figure and what it was measured against.
    - Do **not** use `git-cliff --tag … -o CHANGELOG.md` (full regen) for normal
      releases: it re-derives every prior section from the entire history and
      rewrites frozen changelogs. (The `v0.1.0` baseline was a one-time full regen
@@ -65,7 +70,10 @@ Pushing a `vX.Y.Z` tag runs `.github/workflows/build.yml`.  It builds the
 toolchain, runs fcc's fixture and library suites, builds `disk/fgxroot.fs` with
 `ninja release` on Linux, and publishes it on the tag's GitHub release as
 `fgx-X.Y.Z.fs`; the version is in the file name and in the image as
-`/etc/version`.  A maintainer can also start the build by hand from the
+`/etc/version`.  The release's description is written by
+`tools/release_notes.sh vX.Y.Z` from that version's `CHANGELOG.md` section:
+the image's name, the summary, a link to the section, and where the licenses
+are listed.  A maintainer can also start the build by hand from the
 Actions tab.
 
 A push to `main` runs the same build and publishes its image on the
