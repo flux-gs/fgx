@@ -1,0 +1,42 @@
+{
+ "name": "nfsro",
+ "description": "NOTHING WRITES TO AN NFS MOUNT (NOT in the gate: a card and tools/mame_test/nfs3fake.py, which logs any writing call as WRITE-CLASS).  touch, rm, mkdir, mv, ln -s, chmod and a redirect into a file on the mount are each refused Read-only file system by the vnode operations before any call is made, the server sees no writing call, and the file is unchanged.",
+ "command": "G=`sed -n 2p /etc/dhcp.lease`; mount -t nfs -o pmapport=20490 $G:/ /mnt; touch /mnt/x; rm /mnt/hello.txt; mkdir /mnt/d; mv /mnt/big /mnt/b; ln -s a /mnt/s; chmod 600 /mnt/big; echo hi > /mnt/hello.txt; cat /mnt/hello.txt; umount /mnt; echo U=$?",
+ "timeout_s": 240,
+ "mame_slots": [
+  "-sl1",
+  "uthernet2"
+ ],
+ "host_proc": {
+  "cmd": [
+   "python3",
+   "tools/mame_test/nfs3fake.py",
+   "--port",
+   "20490",
+   "--idle-exit",
+   "20",
+   "--max-secs",
+   "300"
+  ],
+  "delay_s": 0,
+  "timeout_s": 330
+ },
+ "expect": {
+  "screen_contains": [
+   "Read-only file system",
+   "It works.",
+   "U=0"
+  ],
+  "host_proc_contains": [
+   "write-class calls: 0"
+  ],
+  "host_proc_rc": 0,
+  "screen_lacks": [
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK",
+   "KSTK CANARY"
+  ],
+  "check_script": "kstkhwm_check.py"
+ }
+}

@@ -112,6 +112,12 @@ struct nfs_uio {
 #define NFS_P_MOUNT     1       /* MOUNT version 3, at nm_mport */
 #define NFS_P_PMAP      2       /* the port mapper, version 2, at nm_pmport or 111 */
 
+/* The version 3 procedures the read module may call, one bit each: NULL 0,
+ * GETATTR 1, LOOKUP 3, ACCESS 4, READLINK 5, READ 6, READDIR 16,
+ * READDIRPLUS 17, FSSTAT 18, FSINFO 19, PATHCONF 20.  nfs_call refuses the
+ * rest with EROFS. */
+#define NFS_ROPROCS     0x001F007BL
+
 extern char             nfs_buf[];
 extern int              nfs_len, nfs_pos, nfs_err;
 extern long             nfs_rem;

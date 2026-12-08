@@ -1241,6 +1241,12 @@ rule buildidcheck
   command = python3 tools/check_build_id.py --self-test > /dev/null && python3 tools/check_build_id.py && touch $out
   description = build identity agreement
 
+# The NFS read module names no call that changes a file.  Its stamp is an
+# input of nfs.mod's image edge, so the module cannot build without it.
+rule nfsro
+  command = python3 tools/check_nfs_readonly.py --self-test > /dev/null && python3 tools/check_nfs_readonly.py $in && touch $out
+  description = nfs.mod names no writing call
+
 # A module image with a deliberately WRONG build id, for the runtime test that
 # proves Mod_Load refuses one.  Built, never shipped: it exists only in build/
 # and the test stages it onto its own disk copy.
@@ -2176,6 +2182,11 @@ def emit(tools, out_path):
                        + [os.path.join(ROOT, "toolchain/lib/libdouble", _x)
                           for _x in ("softdouble.s", "softdouble.data.s")])))
         out = modimg(m)
+        if m == "nfs":
+            nfs_src = " ".join(f"src/kernel/vfs/{_v}.c" for _v in _NFS_C)
+            lines.append(f"build build/.nfs_readonly: nfsro {nfs_src}"
+                         " | tools/check_nfs_readonly.py")
+            mdeps.append("build/.nfs_readonly")
         lines.append(
             f"build {out} build/module_{m}_Output.txt: module | "
             + " ".join(mdeps) + f"\n  name = {m}\n  img = {out}")

@@ -247,35 +247,39 @@ int
 nfs_call(prog, proc, whole)
 int prog, proc, whole;
 {
-    register struct nfsmount *nmp;
     unsigned port;
     int      alen, error;
-    long     xid, v;
+    long     v;
 
-    nmp = nfs_nmp;
     if (nfs_err)
         return (nfs_err);
+    /* THE READ MODULE SENDS NO CALL THAT CHANGES A FILE.  Every vnode
+     * operation that would is EROFS before it gets here; this is the one
+     * place all calls pass, so it holds whatever a later change to those
+     * does.  tools/check_nfs_readonly.py holds the sources to the same. */
+    if (prog == NFS_P_NFS &&
+        (proc < 0 || proc > 31 || ((NFS_ROPROCS >> proc) & 1L) == 0L))
+        return (EROFS);
     alen = nfs_len;
     nfs_len = 0;
     nfs_put32(0x80000000L | (long)(alen - 4));  /* one fragment, the last */
     if (nfs_xid == 0L)
         nfs_xid = kc_time();
-    xid = ++nfs_xid;
-    nfs_put32(xid);
+    nfs_put32(++nfs_xid);
     nfs_put32(RPC_CALL);
     nfs_put32(RPC_VER2);
     if (prog == NFS_P_NFS) {
         nfs_put32(NFS_PROG);
         nfs_put32(NFS_VER3);
-        port = nmp->nm_port ? nmp->nm_port : NFS_PORT;
+        port = nfs_nmp->nm_port ? nfs_nmp->nm_port : NFS_PORT;
     } else if (prog == NFS_P_MOUNT) {
         nfs_put32(RPCPROG_MNT);
         nfs_put32(RPCMNT_VER3);
-        port = nmp->nm_mport;
+        port = nfs_nmp->nm_mport;
     } else {
         nfs_put32(PMAPPROG);
         nfs_put32(PMAPVERS);
-        port = nmp->nm_pmport ? nmp->nm_pmport : PMAPPORT;
+        port = nfs_nmp->nm_pmport ? nfs_nmp->nm_pmport : PMAPPORT;
     }
     nfs_put32((long)proc);
     nfs_put32(RPCAUTH_UNIX);
@@ -293,9 +297,9 @@ int prog, proc, whole;
     nfs_put32(0L);
     nfs_len = alen;
 
-    if (nmp->nm_so && nmp->nm_soport != port)
-        nfs_disconnect(nmp);
-    if (nmp->nm_so == 0 && (error = nfs_connect(port)) != 0)
+    if (nfs_nmp->nm_so && nfs_nmp->nm_soport != port)
+        nfs_disconnect(nfs_nmp);
+    if (nfs_nmp->nm_so == 0 && (error = nfs_connect(port)) != 0)
         return (error);
     if ((error = nfs_io(BNOP_WRITE, nfs_buf, alen)) != 0)
         return (error);
@@ -309,7 +313,7 @@ int prog, proc, whole;
     nfs_len = nfs_pos = 0;
     nfs_rem = v & 0x7FFFFFFFL;
     if ((v & 0x80000000L) == 0L || (whole && nfs_rem > (long)NFS_BUFSZ)) {
-        nfs_disconnect(nmp);
+        nfs_disconnect(nfs_nmp);
         return (EIO);
     }
 
@@ -317,18 +321,18 @@ int prog, proc, whole;
     if ((error = nfs_rx(20)) != 0)
         return (error);
     v = nfs_get32();
-    if (v != xid || nfs_get32() != RPC_REPLY) {
-        nfs_disconnect(nmp);
+    if (v != nfs_xid || nfs_get32() != RPC_REPLY) {
+        nfs_disconnect(nfs_nmp);
         return (EIO);
     }
     if (nfs_get32() != RPC_MSGACCEPTED) {
-        nfs_disconnect(nmp);
+        nfs_disconnect(nfs_nmp);
         return (EACCES);                /* the credential was refused */
     }
     (void) nfs_get32();
     v = nfs_get32();
     if (v < 0L || v > 400L) {           /* RFC 1831 8.2: opaque body<400> */
-        nfs_disconnect(nmp);
+        nfs_disconnect(nfs_nmp);
         return (EIO);
     }
     /* The verifier's body, and accept_stat. */
@@ -336,7 +340,7 @@ int prog, proc, whole;
         return (error);
     nfs_skip((unsigned)v);
     if (nfs_get32() != 0L) {            /* not SUCCESS */
-        nfs_disconnect(nmp);
+        nfs_disconnect(nfs_nmp);
         return (EIO);
     }
     if (whole && nfs_rem > 0L)
