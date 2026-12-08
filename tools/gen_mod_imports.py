@@ -147,6 +147,7 @@ TABLES = {
         ('vrele',         'VFSCORE_Vrele',        4, 'vrele(vp)'),
         ('vflush',        'VFSCORE_Vflush',      10, 'vflush(mp, skipvp, flags) -> errno'),
         ('vfs_setvfsops', 'VFSCORE_Setvfsops',    6, 'vfs_setvfsops(type, ops) -> errno'),
+        ('uiomove',       'VFSCORE_Uiomove',     10, 'uiomove(cp, n, uio) -> errno'),
     ]),
 
     # What prodosw.mod, the ProDOS write half, imports from vfs.mod -- ProDOS FST

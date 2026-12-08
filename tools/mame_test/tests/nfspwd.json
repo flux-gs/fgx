@@ -1,0 +1,45 @@
+{
+ "name": "nfspwd",
+ "description": "pwd WORKS ON AN NFS MOUNT WITH 64-BIT FILE NUMBERS AND 64-BYTE HANDLES (NOT in the gate: a card and tools/mame_test/nfs3fake.py --big-ids --fh64).  getwd walks up through `..' matching each directory's number against its parent's entries, so d_ino from READDIR and st_ino from GETATTR must be the same fold of the server's 64-bit number.",
+ "command": "G=`sed -n 2p /etc/dhcp.lease`; mount -t nfs -o pmapport=20490 $G:/ /mnt; cd /mnt/sub/deep; echo P=`pwd`; cd ..; echo Q=`pwd`; cd /; umount /mnt; echo U=$?",
+ "timeout_s": 240,
+ "mame_slots": [
+  "-sl1",
+  "uthernet2"
+ ],
+ "host_proc": {
+  "cmd": [
+   "python3",
+   "tools/mame_test/nfs3fake.py",
+   "--port",
+   "20490",
+   "--idle-exit",
+   "20",
+   "--max-secs",
+   "300",
+   "--big-ids",
+   "--fh64"
+  ],
+  "delay_s": 0,
+  "timeout_s": 330
+ },
+ "expect": {
+  "screen_contains": [
+   "P=/mnt/sub/deep",
+   "Q=/mnt/sub",
+   "U=0"
+  ],
+  "host_proc_contains": [
+   "nfs READDIR",
+   "write-class calls: 0"
+  ],
+  "host_proc_rc": 0,
+  "screen_lacks": [
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK",
+   "KSTK CANARY"
+  ],
+  "check_script": "kstkhwm_check.py"
+ }
+}

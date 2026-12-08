@@ -22,6 +22,7 @@
 #define NFS_RSIZE       1024    /* a READ's count: the buffer cache's block */
 #define NFS_ATTRTIMEO   5       /* seconds a node's attributes are kept: Reno's */
 #define NFSX_FATTR      84      /* a fattr3's bytes on the wire */
+#define NFS_DIRCOUNT    1024    /* the reply size a READDIR asks for */
 
 #define VT_NFS          5       /* the vnode tag; FGX-local, as VT_ISOFS is */
 
@@ -65,6 +66,13 @@ struct nfsnode {
     long             n_fileid[2];   /* the server's number for it, high word first */
     long             n_attrstamp;   /* kc_time() when n_vattr was read; 0 = never */
     struct vattr     n_vattr;
+    /* A directory being read: the cookie and verifier READDIR continues
+     * from, and the byte offset of the block they begin.  n_doff -1 is
+     * none; n_deof says the directory ended at n_doff. */
+    long             n_dcookie[2];
+    long             n_dverf[2];
+    long             n_doff;
+    short            n_deof;
 };
 
 #define NLOCKED         0x0001

@@ -182,6 +182,7 @@ loop:
     np->n_flag = 0;
     np->n_lockholder = 0;
     np->n_attrstamp = 0L;
+    np->n_doff = -1L;
     np->n_fhlen = len;
     for (i = 0; i < len; i++)
         np->n_fh[i] = fh[i];

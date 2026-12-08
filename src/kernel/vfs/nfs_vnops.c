@@ -1,9 +1,12 @@
 /* SPDX-License-Identifier: BSD-2-Clause
  * SPDX-FileCopyrightText: Copyright (c) 2026 flux and the FGX contributors
  * FGX-Provenance: 4.3BSD-Reno nfs/nfs_vnops.c
- *   nfs_lookup, nfs_access, nfs_getattr and the vnode operations vector,
- *   nfsv2_vnodeops, after nfs/nfs_vnops.c, 4.3BSD-Reno, in vnode.h's order,
- *   with NFS version 3's LOOKUP and GETATTR (RFC 1813 3.3.3, 3.3.1).  FGX
+ *   nfs_lookup, nfs_access, nfs_getattr, nfs_readdir (with
+ *   nfs_readdirrpc), nfs_readlink (with nfs_readlinkrpc) and the vnode
+ *   operations vector, nfsv2_vnodeops, after nfs/nfs_vnops.c, 4.3BSD-Reno,
+ *   in vnode.h's order, with NFS version 3's LOOKUP, GETATTR, READDIR and
+ *   READLINK (RFC 1813 3.3.3, 3.3.1, 3.3.16, 3.3.5).  Directory blocks are
+ *   2.11BSD struct direct in isofs_vnops.c iso_readdir's form.  FGX
  *   deltas: every operation that would change a file is EROFS without a
  *   call to the server, nfs.mod being the read-only client; and a lookup
  *   lets go of the call buffer before it waits for a node.  Original work:
@@ -34,6 +37,9 @@ extern void nfs_end(), nfs_putopq(), nfs_skip(), nfs_loadattrcache();
 extern long nfs_get32(), nfs_be32(), kc_time();
 extern int  kc_curuid(), kc_curgid(), kc_curpid();
 extern void vref(), vrele();
+extern void nfs_put32(), nfs_skipattr();
+extern unsigned nfs_ino16();
+extern int  uiomove();
 
 
 /* nfs_attr -- the node's attributes, from the server when they are older
@@ -273,6 +279,213 @@ struct nameidata *ndp;
 }
 
 
+/* A directory block is built here, under the call buffer. */
+static char nfs_dirbuf[DIRBLKSIZ];
+
+#define NFS_BADCOOKIE   (-1)    /* nfs_dirblk: the server refused the cookie */
+
+/* nfs_dirblk -- the directory's next DIRBLKSIZ block: one READDIR from the
+ * node's cookie (RFC 1813 3.3.16: "The cookieverf must match that returned
+ * by the READDIR in which the cookie was acquired"), its entries rendered as
+ * 2.11BSD struct direct and moved out through uio -- or dropped, when uio is
+ * null, for a block on the way to the one asked for.  An entry that does not
+ * fit is left for the next call, as Reno's nfs_readdirrpc trims the record
+ * that overflows; a name over MAXNAMLEN is left out.  The last entry's
+ * d_reclen runs to the block's end, dir.h's invariant.  The node's cookie,
+ * verifier and offset move past what was taken.  -> 0, an errno, or
+ * NFS_BADCOOKIE. */
+static int
+nfs_dirblk(np, uio)
+struct nfsnode *np;
+struct uio     *uio;
+{
+    struct direct *d;
+    long           hi, lo, n;
+    int            error, dout, last, took, at, eof, i;
+
+    if ((error = nfs_start(np->n_mnt)) != 0)
+        return (error);
+    nfs_putopq(np->n_fh, np->n_fhlen);
+    nfs_put32(np->n_dcookie[0]);
+    nfs_put32(np->n_dcookie[1]);
+    nfs_put32(np->n_dverf[0]);
+    nfs_put32(np->n_dverf[1]);
+    nfs_put32((long)NFS_DIRCOUNT);
+    error = nfs_call(NFS_P_NFS, (int)NFSPROC_READDIR, 1);
+    if (error == 0) {
+        n = nfs_get32();
+        if (n == NFSERR_BAD_COOKIE)
+            error = NFS_BADCOOKIE;
+        else if (n != 0L)
+            error = nfs_errno(n);
+    }
+    if (error) {
+        nfs_end();
+        return (error);
+    }
+    nfs_skipattr();
+    np->n_dverf[0] = nfs_get32();
+    np->n_dverf[1] = nfs_get32();
+    for (i = 0; i < DIRBLKSIZ; i++)
+        nfs_dirbuf[i] = 0;
+    dout = last = took = eof = 0;
+    for (;;) {
+        if (nfs_get32() == 0L) {        /* the reply's last entry */
+            eof = nfs_get32() != 0L;
+            break;
+        }
+        hi = nfs_get32();
+        lo = nfs_get32();
+        n  = nfs_get32();
+        if (nfs_err || n <= 0L || n > (long)NFS_MAXNAMLEN) {
+            error = EIO;
+            break;
+        }
+        if (n <= (long)MAXNAMLEN && dout + DIRSIZ((int)n) > DIRBLKSIZ)
+            break;                      /* the next block's first */
+        at = nfs_pos;
+        nfs_skip((unsigned)n);
+        np->n_dcookie[0] = nfs_get32();
+        np->n_dcookie[1] = nfs_get32();
+        if (nfs_err) {
+            error = EIO;
+            break;
+        }
+        took++;
+        if (n > (long)MAXNAMLEN)
+            continue;
+        d = (struct direct *)&nfs_dirbuf[dout];
+        d->d_ino    = (ino_t)nfs_ino16(hi, lo);
+        d->d_namlen = (unsigned short)n;
+        d->d_reclen = (unsigned short)DIRSIZ((int)n);
+        for (i = 0; i < (int)n; i++)
+            d->d_name[i] = nfs_buf[at + i];
+        last = dout;
+        dout += DIRSIZ((int)n);
+    }
+    if (error == 0 && (nfs_err || (took == 0 && !eof)))
+        error = EIO;                    /* a reply that moves nothing along */
+    if (error == 0 && dout == 0 && eof) {
+        np->n_deof = 1;                 /* ended where the last block did */
+        nfs_end();
+        return (0);
+    }
+    if (error == 0) {
+        ((struct direct *)&nfs_dirbuf[last])->d_reclen =
+            (unsigned short)(DIRBLKSIZ - last);
+        if (uio)
+            error = uiomove(nfs_dirbuf, DIRBLKSIZ, uio);
+    }
+    nfs_end();
+    if (error) {
+        np->n_doff = -1L;               /* the cookie is past what was shown */
+        return (error);
+    }
+    np->n_doff += (long)DIRBLKSIZ;
+    np->n_deof = eof;
+    return (0);
+}
+
+
+/* nfs_readdir -- the VOP_READDIR slot, in ufs_readdir's interface as
+ * iso_readdir keeps it: offsets are multiples of DIRBLKSIZ, a request is
+ * rounded down to them and one smaller than a block is EINVAL.  A read at the
+ * offset the node's cookie belongs to continues from it; any other starts the
+ * directory over and passes the blocks before it.  NFS3ERR_BAD_COOKIE starts
+ * it over once. */
+int
+nfs_readdir(vp, uio, cred, eofflagp)
+struct vnode *vp;
+struct uio   *uio;
+char         *cred;
+int          *eofflagp;
+{
+    struct nfsnode *np;
+    int             lost, again, error;
+
+    if (vp->v_type != VDIR)
+        return (ENOTDIR);
+    if (uio->uio_resid < DIRBLKSIZ ||
+        (uio->uio_offset & (off_t)(DIRBLKSIZ - 1)) != 0L)
+        return (EINVAL);
+    lost = (int)(uio->uio_resid & (DIRBLKSIZ - 1));
+    uio->uio_resid        -= (unsigned short)lost;
+    uio->uio_iov->iov_len  = uio->uio_resid;
+
+    np = VTONFS(vp);
+    *eofflagp = 0;
+    error = again = 0;
+    while (uio->uio_resid >= DIRBLKSIZ) {
+        if (np->n_doff < 0L || np->n_doff > uio->uio_offset) {
+            np->n_dcookie[0] = np->n_dcookie[1] = 0L;
+            np->n_dverf[0] = np->n_dverf[1] = 0L;
+            np->n_doff = 0L;
+            np->n_deof = 0;
+        }
+        if (np->n_deof) {
+            *eofflagp = 1;
+            break;
+        }
+        error = nfs_dirblk(np, np->n_doff == uio->uio_offset ?
+                               uio : (struct uio *)0);
+        if (error == NFS_BADCOOKIE && !again) {
+            again = 1;
+            np->n_doff = -1L;
+            error = 0;
+            continue;
+        }
+        if (error)
+            break;
+    }
+    if (error == NFS_BADCOOKIE)
+        error = EIO;
+    uio->uio_resid += (unsigned short)lost;
+    return (error);
+}
+
+
+/* nfs_readlink -- READLINK (RFC 1813 3.3.5): the link's target, moved out
+ * through uio.  Reno's nfs_readlinkrpc, called directly: there is no buffer
+ * cache under it here.  A target over MAXPATHLEN is ENAMETOOLONG. */
+int
+nfs_readlink(vp, uio, cred)
+struct vnode *vp;
+struct uio   *uio;
+char         *cred;
+{
+    struct nfsnode *np;
+    long            st, n;
+    int             at, error;
+
+    if (vp->v_type != VLNK)
+        return (EINVAL);
+    np = VTONFS(vp);
+    if ((error = nfs_start(np->n_mnt)) != 0)
+        return (error);
+    nfs_putopq(np->n_fh, np->n_fhlen);
+    error = nfs_call(NFS_P_NFS, (int)NFSPROC_READLINK, 1);
+    if (error == 0) {
+        st = nfs_get32();
+        nfs_skipattr();
+        n = nfs_get32();
+        at = nfs_pos;
+        if (st != 0L)
+            error = nfs_errno(st);
+        else if (n > (long)MAXPATHLEN)
+            error = ENAMETOOLONG;
+        else {
+            nfs_skip((unsigned)n);
+            if (n < 0L || nfs_err)
+                error = EIO;
+            else
+                error = uiomove(&nfs_buf[at], (int)n, uio);
+        }
+    }
+    nfs_end();
+    return (error);
+}
+
+
 int
 nfs_erofs()
 {
@@ -325,8 +538,8 @@ struct vnodeops nfs_vnodeops = {
     nfs_erofs,      /* mkdir */
     nfs_erofs,      /* rmdir */
     nfs_erofs,      /* symlink */
-    nfs_enotsup,    /* readdir */
-    nfs_enotsup,    /* readlink */
+    nfs_readdir,
+    nfs_readlink,
     nfs_nullop,     /* abortop */
     nfs_inactive,
     nfs_reclaim,
