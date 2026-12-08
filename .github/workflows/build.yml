@@ -158,6 +158,12 @@ jobs:
       TAG: main-latest
       MAIN_KEEP: 3
     steps:
+      # Full history: the description lists what was merged since the last
+      # v* tag.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
       - uses: actions/download-artifact@v8
         with:
           name: fgxroot
@@ -174,12 +180,12 @@ jobs:
             gh api "repos/$GH_REPO/git/refs" \
               -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" >/dev/null
           fi
-          notes="Disk images of the newest $MAIN_KEEP commits on main, newest $sha.  Untested builds between releases: the emulator tests need an Apple IIgs ROM and do not run in CI.  For a release, take the newest vX.Y.Z.  The components not under the BSD 2-Clause license are listed in LICENSE and docs/PROVENANCE.md at the commit named in the file name."
+          tools/release_notes.sh main "$GITHUB_SHA" > "$RUNNER_TEMP/notes.md"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --prerelease --notes "$notes"
+            gh release edit "$TAG" --prerelease --notes-file "$RUNNER_TEMP/notes.md"
           else
             gh release create "$TAG" --prerelease --latest=false \
-              --title "FGX main (rolling)" --notes "$notes"
+              --title "FGX main (rolling)" --notes-file "$RUNNER_TEMP/notes.md"
           fi
           gh release upload "$TAG" "$img#$img (32MB hard-disk image, main $sha)" --clobber
 

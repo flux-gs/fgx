@@ -79,7 +79,10 @@ Actions tab.
 A push to `main` runs the same build and publishes its image on the
 rolling `main-latest` pre-release as `fgx-main-<commit>.fs`, moving the
 `main-latest` tag to that commit and deleting all but the newest three
-(`MAIN_KEEP` in the workflow).  The merge of a release pull request (from a
+(`MAIN_KEEP` in the workflow).  Its description is written by
+`tools/release_notes.sh main`: the title of each pull request merged since
+the last version, a link to the comparison, and where the licenses are
+listed.  The merge of a release pull request (from a
 `release/vX.Y.Z` branch) is not built: the tag that follows builds the same
 tree, and its image is the release's.  Release assets are stored outside git, so
 neither these nor the release images grow the repository.  A pre-release is
