@@ -21,6 +21,27 @@ MOUNT call; `mount_nfs(8)` resolves the name and passes a string.
 **Spec:** `docs/history/plans/2026-12-07-nfs-client-design.md`. Read it first;
 this plan argues from it. Phases 2-4 get their own plans.
 
+## Amendment, from Task 1
+
+There is no `tools/mame_test/nfs.sh`.  run.py already starts a program on the
+host beside a test (`host_proc`) and checks its output
+(`expect.host_proc_contains`, `host_proc_rc`), so each manifest starts the
+test server itself, with the flags it wants:
+
+    "host_proc": {"cmd": ["python3", "tools/mame_test/nfs3fake.py", "--port",
+        "20490", "--idle-exit", "20", "--max-secs", "420"], "delay_s": 0,
+        "timeout_s": 460}
+
+The server prints each call and ends with `write-class calls: N`, leaving
+with status 1 when N is not 0; every manifest expects `host_proc_rc` 0.
+Where a step below says `tools/mame_test/nfs.sh T`, run
+`python3 tools/mame_test/run.py --headless --no-state --fresh T`; where it
+says the log holds a line, that is a `host_proc_contains` entry; `nfs: ok` is
+`1 passed, 0 failed`.  No `FGX_NFS_RIG`: the tests need a network card and
+are out of the gate for that.  The guest finds the host at its gateway,
+the second line of `/etc/dhcp.lease`.  The server also takes
+`--change-after N` (hello.txt changes at the Nth NFS call).
+
 ## Global Constraints
 
 - **Never send a writing call to a live server.** `nfs.mod` contains no
