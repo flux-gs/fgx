@@ -88,7 +88,7 @@ _PRODOSW_C = ("kern_time", "prodos_write")
 _ISOFS_C = ("kern_epoch", "isofs_node", "isofs_vfsops", "isofs_vnops",
             "isofs_rrip")
 # The NFS client, in nfs.mod.  Same rule, same flags.
-_NFS_C = ("nfs_vfsops",)
+_NFS_C = ("nfs_xdr", "nfs_rpc", "nfs_vfsops")
 # spec_vnops JOINED ufsdir on 2026-09-05 and the move DELETED code rather than
 # adding any.  ufs_vnops.c is its only caller -- it names all ten spec_* in its
 # device-vnode ops vector -- and it lives here, so those ten were ten cross-bank

@@ -19,8 +19,8 @@ It can be told to misbehave, one fault a run:
   --change-after N  hello.txt becomes "Changed.\\n" at the Nth NFS call
 
 As a test's host program (run.py `host_proc') it leaves by itself: --idle-exit S
-ends it S seconds after the last call once one has been served, and --max-secs
-bounds the whole run.  Every call is printed as `<program> <procedure>'.
+ends it S seconds after the last call once a client has connected, --max-secs
+bounds the whole run, and it does not outlive the program that started it.  Every call is printed as `<program> <procedure>'.
 
 The tree: hello.txt ("It works.\\n"), big (70,000 bytes, byte i = (i*7+3)&255),
 sub/deep/leaf ("leaf\\n"), link -> hello.txt, many/f000..f299, huge (says it is
@@ -94,6 +94,7 @@ class Fake:
         self.calls = self.writes = 0
         self.last = self.start = time.time()
         self.once = set()               # faults that have fired
+        self.seen = False               # a client has connected
         self.port = a.port
 
     def say(self, line):
@@ -243,6 +244,7 @@ class Handler(socketserver.BaseRequestHandler):
     def handle(self):
         f = self.server.fake
         f.say("connect")
+        f.seen, f.last = True, time.time()
         try:
             while True:
                 msg = b""
@@ -397,7 +399,9 @@ def main():
         now = time.time()
         if now - fake.start > a.max_secs:
             break
-        if a.idle_exit and fake.calls and now - fake.last > a.idle_exit:
+        if a.idle_exit and fake.seen and now - fake.last > a.idle_exit:
+            break
+        if os.getppid() == 1:           # whoever started this has gone
             break
     fake.say("write-class calls: %d" % fake.writes)
     sys.exit(1 if fake.writes else 0)

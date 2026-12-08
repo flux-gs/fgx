@@ -1,0 +1,42 @@
+{
+ "name": "nfsnull",
+ "description": "NFS OVER TCP FROM A KERNEL MODULE (NOT in the gate: an Uthernet II on the host's network, and tools/mame_test/nfs3fake.py as the server, which this test starts).  mount_nfs is given the host's address, the gateway, and the fake's one port.  nfs.mod opens a TCP connection through the network stack's call block and makes one call, the NFS NULL procedure, which the fake prints.  A mount is not made yet: the answer is `Operation not supported' after the call has come back.",
+ "command": "G=`sed -n 2p /etc/dhcp.lease`; mount -t nfs -o port=20490,mountport=20490 $G:/ /mnt; echo RC=$?",
+ "timeout_s": 240,
+ "mame_slots": [
+  "-sl1",
+  "uthernet2"
+ ],
+ "host_proc": {
+  "cmd": [
+   "python3",
+   "tools/mame_test/nfs3fake.py",
+   "--port",
+   "20490",
+   "--idle-exit",
+   "20",
+   "--max-secs",
+   "300"
+  ],
+  "delay_s": 0,
+  "timeout_s": 330
+ },
+ "expect": {
+  "screen_contains": [
+   "Operation not supported",
+   "RC=1",
+   "fgx#"
+  ],
+  "host_proc_contains": [
+   "nfs NULL",
+   "write-class calls: 0"
+  ],
+  "host_proc_rc": 0,
+  "screen_lacks": [
+   "No such device",
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK"
+  ]
+ }
+}
