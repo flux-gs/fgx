@@ -118,6 +118,14 @@ struct nfs_uio {
  * rest with EROFS. */
 #define NFS_ROPROCS     0x001F007BL
 
+/* The longest call this client makes: the RPC header, a 64-byte handle and a
+ * 255-byte name with their lengths, and room to spare.  nfs_call keeps a copy
+ * of it to send again. */
+#define NFS_REQMAX      512
+
+/* The kernel's lbolt, include/kernel.s WCHAN_LBOLT: woken once a second. */
+#define NFS_LBOLT       ((char *)0xFF09)
+
 extern char             nfs_buf[];
 extern int              nfs_len, nfs_pos, nfs_err;
 extern long             nfs_rem;

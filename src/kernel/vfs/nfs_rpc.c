@@ -51,6 +51,18 @@ extern int  kc_sleepi();
 extern void kc_wakeup();
 extern int  kc_curuid(), kc_curgid();
 extern long kc_time();
+extern long nfs_be32();
+
+
+/* nfs_copy -- n bytes from src to dst. */
+static void
+nfs_copy(dst, src, n)
+char *dst, *src;
+int   n;
+{
+    while (n-- > 0)
+        *dst++ = *src++;
+}
 
 int              nfs_soval;     /* nfs_so's value (src/modules/nfs/nfs_sock.s) */
 long             nfs_rem;       /* of the reply's record, not yet received */
@@ -61,6 +73,8 @@ static long nfs_xid;
 static char nfs_sa[16];         /* a sockaddr_in, for BIND and CONNECT */
 static struct nfs_iov nfs_iov;  /* READ and WRITE: the one buffer, */
 static struct nfs_uio nfs_uio;  /*   and its uio */
+static char nfs_req[NFS_REQMAX];/* the call as sent, to send again */
+static int  nfs_again;          /* it has been sent again once */
 
 #define NFS_AF_INET     2
 #define NFS_SOCK_STREAM 1
@@ -231,36 +245,21 @@ unsigned n;
 }
 
 
-/* nfs_call -- send the call whose arguments nfs_start began: procedure `proc'
- * of program `prog', NFS_P_NFS, NFS_P_MOUNT or NFS_P_PMAP, at the port the
- * mount names for it.  Receive the reply's header, and with `whole' the rest
- * of the record too, which must fit nfs_buf; without, the caller receives the
- * results itself, with nfs_rx and nfs_rxfar.
- * -> 0 with nfs_pos at the results, or an errno.
+/* nfs_hdr -- the record mark and RPC header of a call whose arguments end at
+ * alen, in front of them in nfs_buf, with a new transaction ID.  -> the port
+ * the mount names for the program.
  *
  * The header is RFC 1831's call body -- "In version 2 of the RPC protocol
  * specification, rpcvers must be equal to two" -- then the program, its
  * version and the procedure, the credential and a null verifier.  The
  * credential is AUTH_UNIX's authsys_parms, with the calling process's
  * effective user and group and no other groups. */
-int
-nfs_call(prog, proc, whole)
-int prog, proc, whole;
+static unsigned
+nfs_hdr(prog, proc, alen)
+int prog, proc, alen;
 {
     unsigned port;
-    int      alen, error;
-    long     v;
 
-    if (nfs_err)
-        return (nfs_err);
-    /* THE READ MODULE SENDS NO CALL THAT CHANGES A FILE.  Every vnode
-     * operation that would is EROFS before it gets here; this is the one
-     * place all calls pass, so it holds whatever a later change to those
-     * does.  tools/check_nfs_readonly.py holds the sources to the same. */
-    if (prog == NFS_P_NFS &&
-        (proc < 0 || proc > 31 || ((NFS_ROPROCS >> proc) & 1L) == 0L))
-        return (EROFS);
-    alen = nfs_len;
     nfs_len = 0;
     nfs_put32(0x80000000L | (long)(alen - 4));  /* one fragment, the last */
     if (nfs_xid == 0L)
@@ -296,19 +295,72 @@ int prog, proc, whole;
     nfs_put32(RPCAUTH_NULL);
     nfs_put32(0L);
     nfs_len = alen;
+    return (port);
+}
 
+
+/* nfs_call -- send the call whose arguments nfs_start began: procedure `proc'
+ * of program `prog', NFS_P_NFS, NFS_P_MOUNT or NFS_P_PMAP, at the port the
+ * mount names for it.  Receive the reply's header, and with `whole' the rest
+ * of the record too, which must fit nfs_buf; without, the caller receives the
+ * results itself, with nfs_rx and nfs_rxfar -- all but an NFS reply's
+ * status, which is received here.
+ * -> 0 with nfs_pos at the results, or an errno.
+ *
+ * A CONNECTION FOUND GONE IS MADE AGAIN AND THE CALL SENT AGAIN, ONCE, with
+ * the same transaction ID: a server closes an idle connection (Reno's
+ * nfs_socket.c nfs_reconnect, which resends what was outstanding).  Gone is
+ * a send that fails or a first receive that finds no reply; EINTR is a
+ * signal, and is answered rather than retried.
+ *
+ * NFS3ERR_JUKEBOX ("the server initiated the request, but was not able to
+ * complete it in a timely fashion", RFC 1813 2.6) is waited out a second at a
+ * time on lbolt and the call sent again with a new transaction ID, as
+ * 4.4BSD-Lite2's nfs_request does for NFSERR_TRYLATER.  A signal ends the
+ * wait with EINTR. */
+int
+nfs_call(prog, proc, whole)
+int prog, proc, whole;
+{
+    unsigned port;
+    int      alen, error;
+    long     v;
+
+    if (nfs_err)
+        return (nfs_err);
+    /* THE READ MODULE SENDS NO CALL THAT CHANGES A FILE.  Every vnode
+     * operation that would is EROFS before it gets here; this is the one
+     * place all calls pass, so it holds whatever a later change to those
+     * does.  tools/check_nfs_readonly.py holds the sources to the same. */
+    if (prog == NFS_P_NFS &&
+        (proc < 0 || proc > 31 || ((NFS_ROPROCS >> proc) & 1L) == 0L))
+        return (EROFS);
+    alen = nfs_len;
+    if (alen > NFS_REQMAX)
+        return (EIO);
+    port = nfs_hdr(prog, proc, alen);
+    nfs_copy(nfs_req, nfs_buf, alen);
+    nfs_again = 0;
+
+again:
     if (nfs_nmp->nm_so && nfs_nmp->nm_soport != port)
         nfs_disconnect(nfs_nmp);
     if (nfs_nmp->nm_so == 0 && (error = nfs_connect(port)) != 0)
         return (error);
-    if ((error = nfs_io(BNOP_WRITE, nfs_buf, alen)) != 0)
-        return (error);
-
-    /* The record mark, which is not part of the record. */
-    nfs_len = nfs_pos = 0;
-    nfs_rem = 4L;
-    if ((error = nfs_rx(4)) != 0)
-        return (error);
+    error = nfs_io(BNOP_WRITE, nfs_buf, alen);
+    if (error == 0) {
+        /* The record mark, which is not part of the record. */
+        nfs_len = nfs_pos = 0;
+        nfs_rem = 4L;
+        error = nfs_rx(4);
+    }
+    if (error) {
+        if (error == EINTR || nfs_again)
+            return (error);
+        nfs_again = 1;
+        nfs_copy(nfs_buf, nfs_req, alen);
+        goto again;
+    }
     v = nfs_get32();
     nfs_len = nfs_pos = 0;
     nfs_rem = v & 0x7FFFFFFFL;
@@ -343,7 +395,22 @@ int prog, proc, whole;
         nfs_disconnect(nfs_nmp);
         return (EIO);
     }
-    if (whole && nfs_rem > 0L)
-        return (nfs_rx((unsigned)nfs_rem));
-    return (0);
+    if (whole && nfs_rem > 0L && (error = nfs_rx((unsigned)nfs_rem)) != 0)
+        return (error);
+    if (prog != NFS_P_NFS)
+        return (0);
+    if (!whole && (error = nfs_rx(4)) != 0)
+        return (error);
+    if (nfs_be32(&nfs_buf[nfs_pos]) != NFSERR_JUKEBOX)
+        return (0);
+    nfs_disconnect(nfs_nmp);            /* the rest of the record is not wanted */
+    v = kc_time();
+    while (kc_time() <= v)
+        if (kc_sleepi(NFS_LBOLT))
+            return (EINTR);
+    nfs_copy(nfs_buf, nfs_req, alen);
+    port = nfs_hdr(prog, proc, alen);
+    nfs_copy(nfs_req, nfs_buf, alen);
+    nfs_again = 0;
+    goto again;
 }

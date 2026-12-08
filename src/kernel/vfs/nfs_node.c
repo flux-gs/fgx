@@ -22,6 +22,7 @@
 #include "vnode.h"
 #include "mount.h"
 #include "nfs.h"
+#include "nfsproto.h"
 
 extern int             getnewvnode();
 extern int             vget();
@@ -31,6 +32,7 @@ extern void            kc_wakeup();
 extern int             kc_curpid();
 extern long            kc_time();
 extern void            kc_panic();
+extern int             nfs_errno();
 extern struct vnodeops nfs_vnodeops;    /* nfs_vnops.c */
 
 #define NFSHSZ  16
@@ -240,6 +242,21 @@ struct vnode *vp;
  * readdir carry, never 0.  All 64 bits go in, by a multiply: XORing the
  * halves together collided on the first directory of a real server tried.
  * Two files can still share a number, one pair in 65,536. */
+/* nfs_nerr -- the errno for status st of a call on node np.  A stale
+ * handle drops the node's cached attributes, as 4.4BSD-Lite2's
+ * nfs_socket.c nfs_request purges the name cache "if the File Handle was
+ * stale": what is asked of the node next is asked of the server. */
+int
+nfs_nerr(np, st)
+struct nfsnode *np;
+long            st;
+{
+    if (st == NFSERR_STALE)
+        np->n_attrstamp = 0L;
+    return (nfs_errno(st));
+}
+
+
 unsigned
 nfs_ino16(hi, lo)
 long hi, lo;

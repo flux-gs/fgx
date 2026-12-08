@@ -28,7 +28,7 @@
 
 extern int  bread(), uiomove(), vinvalbuf();
 extern void brelse(), biodone();
-extern int  nfs_start(), nfs_call(), nfs_errno(), nfs_rx(), nfs_rxfar();
+extern int  nfs_start(), nfs_call(), nfs_errno(), nfs_nerr(), nfs_rx(), nfs_rxfar();
 extern int  nfs_attr();
 extern void nfs_end(), nfs_putopq(), nfs_put32(), nfs_disconnect();
 extern void nfs_loadattrcache();
@@ -119,7 +119,7 @@ struct buf *bp;
         nfs_put32((long)bp->b_bcount);
         error = nfs_call(NFS_P_NFS, (int)NFSPROC_READ, 0);
         if (error == 0)
-            error = nfs_rx(8);
+            error = nfs_rx(4);          /* the status nfs_call received, and this */
         if (error == 0) {
             st = nfs_get32();
             if (nfs_get32() != 0L) {        /* post_op_attr */
@@ -128,7 +128,7 @@ struct buf *bp;
                 nfs_pos += NFSX_FATTR;
             }
             if (error == 0 && st != 0L) {
-                error = nfs_errno(st);
+                error = nfs_nerr(np, st);
                 if (nfs_rem != 0L)
                     nfs_disconnect(nfs_nmp);
             }

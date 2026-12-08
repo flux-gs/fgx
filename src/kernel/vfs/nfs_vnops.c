@@ -32,7 +32,7 @@
 
 extern int  nfs_lock(), nfs_unlock(), nfs_islocked();
 extern int  nfs_inactive(), nfs_reclaim();
-extern int  nfs_start(), nfs_call(), nfs_errno(), nfs_nget(), nfs_fhsame();
+extern int  nfs_start(), nfs_call(), nfs_errno(), nfs_nerr(), nfs_nget(), nfs_fhsame();
 extern void nfs_end(), nfs_putopq(), nfs_skip(), nfs_loadattrcache();
 extern long nfs_get32(), nfs_be32(), kc_time();
 extern int  kc_curuid(), kc_curgid(), kc_curpid();
@@ -64,7 +64,7 @@ struct nfsnode *np;
     if (error == 0) {
         st = nfs_get32();
         if (st != 0L)
-            error = nfs_errno(st);
+            error = nfs_nerr(np, st);
         else if (nfs_err || nfs_pos + NFSX_FATTR > nfs_len)
             error = EIO;
         else
@@ -149,7 +149,7 @@ struct nameidata *ndp;
     if (error == 0) {
         st = nfs_get32();
         if (st != 0L)
-            error = nfs_errno(st);
+            error = nfs_nerr(dnp, st);
         else {
             nfs_lfh = nfs_pos;
             len = nfs_get32();
@@ -318,7 +318,7 @@ struct uio     *uio;
         if (n == NFSERR_BAD_COOKIE)
             error = NFS_BADCOOKIE;
         else if (n != 0L)
-            error = nfs_errno(n);
+            error = nfs_nerr(np, n);
     }
     if (error) {
         nfs_end();
@@ -471,7 +471,7 @@ char         *cred;
         n = nfs_get32();
         at = nfs_pos;
         if (st != 0L)
-            error = nfs_errno(st);
+            error = nfs_nerr(np, st);
         else if (n > (long)MAXPATHLEN)
             error = ENAMETOOLONG;
         else {

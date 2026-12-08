@@ -1,0 +1,45 @@
+{
+ "name": "nfsdrop",
+ "description": "A CONNECTION THE SERVER CLOSES IS MADE AGAIN (NOT in the gate: a card and tools/mame_test/nfs3fake.py --drop-after 25).  The fake closes the connection after every 25th call, as a server closes an idle one; the next call finds it gone, connects again and sends the same call once more, and nothing the reader sees changes.",
+ "command": "G=`sed -n 2p /etc/dhcp.lease`; mount -t nfs -o pmapport=20490 $G:/ /mnt; sum /mnt/big; N=`ls /mnt/many|wc -l`; echo N=$N; umount /mnt; echo U=$?",
+ "timeout_s": 240,
+ "mame_slots": [
+  "-sl1",
+  "uthernet2"
+ ],
+ "host_proc": {
+  "cmd": [
+   "python3",
+   "tools/mame_test/nfs3fake.py",
+   "--port",
+   "20490",
+   "--idle-exit",
+   "20",
+   "--max-secs",
+   "300",
+   "--drop-after",
+   "25"
+  ],
+  "delay_s": 0,
+  "timeout_s": 330
+ },
+ "expect": {
+  "screen_contains": [
+   "41507    69",
+   "N= 300",
+   "U=0"
+  ],
+  "host_proc_contains": [
+   "dropping the connection",
+   "write-class calls: 0"
+  ],
+  "host_proc_rc": 0,
+  "screen_lacks": [
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK",
+   "KSTK CANARY"
+  ],
+  "check_script": "kstkhwm_check.py"
+ }
+}

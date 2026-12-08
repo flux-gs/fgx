@@ -1,0 +1,44 @@
+{
+ "name": "nfsintr",
+ "description": "A CALL THE SERVER NEVER ANSWERS CAN BE INTERRUPTED (NOT in the gate: a card and tools/mame_test/nfs3fake.py --stall READ).  The mount is hard and interruptible: cat waits on a READ that never comes until a signal ends it, the connection is closed, and the next call connects again.  TERM, not INT, because sh starts a background job with SIGINT ignored.",
+ "command": "G=`sed -n 2p /etc/dhcp.lease`; mount -t nfs -o pmapport=20490 $G:/ /mnt; cat /mnt/big >/dev/null & sleep 3; kill -TERM $!; wait; echo RC=$?; ls -l /mnt/hello.txt; umount /mnt; echo U=$?",
+ "timeout_s": 240,
+ "mame_slots": [
+  "-sl1",
+  "uthernet2"
+ ],
+ "host_proc": {
+  "cmd": [
+   "python3",
+   "tools/mame_test/nfs3fake.py",
+   "--port",
+   "20490",
+   "--idle-exit",
+   "20",
+   "--max-secs",
+   "300",
+   "--stall",
+   "READ"
+  ],
+  "delay_s": 0,
+  "timeout_s": 330
+ },
+ "expect": {
+  "screen_contains": [
+   "10 Nov 14  2023 /mnt/hello.txt",
+   "U=0"
+  ],
+  "host_proc_contains": [
+   "stalling READ",
+   "write-class calls: 0"
+  ],
+  "host_proc_rc": 0,
+  "screen_lacks": [
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK",
+   "KSTK CANARY"
+  ],
+  "check_script": "kstkhwm_check.py"
+ }
+}
