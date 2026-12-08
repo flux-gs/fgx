@@ -36,7 +36,9 @@
    "No such device",
    "bsdnet: BROKEN",
    "PANIC",
-   "BRK"
-  ]
+   "BRK",
+   "KSTK CANARY"
+  ],
+  "check_script": "kstkhwm_check.py"
  }
 }

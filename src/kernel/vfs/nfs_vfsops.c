@@ -136,10 +136,9 @@ struct nameidata *ndp;
     nmp->nm_so = 0;
     if ((error = nfs_parse(nmp, data)) != 0)
         return (error);
-    if ((error = nfs_start()) != 0)
+    if ((error = nfs_start(nmp)) != 0)
         return (error);
-    error = nfs_call(nmp, nmp->nm_port ? nmp->nm_port : NFS_PORT,
-                     NFS_PROG, NFS_VER3, NFSPROC_NULL, 1);
+    error = nfs_call(NFS_P_NFS, (int)NFSPROC_NULL, 1);
     nfs_end();
     nfs_disconnect(nmp);
     return (error ? error : ENOTSUP);

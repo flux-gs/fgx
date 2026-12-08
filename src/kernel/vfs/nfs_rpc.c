@@ -15,9 +15,16 @@
 /* nfs_rpc.c -- one remote procedure call (RFC 1831) over TCP, and its reply.
  *
  * ONE CALL AT A TIME, FOR EVERY MOUNT.  There is one buffer, nfs_buf, and
- * nfs_start takes it: a caller builds its arguments from NFS_ARGOFF, nfs_call
- * writes the header in front and sends, the reply is read back into the same
- * buffer, the caller takes the results out, and nfs_end lets the next in.
+ * nfs_start takes it for a mount: a caller builds its arguments from
+ * NFS_ARGOFF, nfs_call writes the header in front and sends, the reply is read
+ * back into the same buffer, the caller takes the results out, and nfs_end
+ * lets the next in.  The mount the buffer was taken for is nfs_nmp, and
+ * nothing below takes it as an argument.
+ *
+ * FEW FRAMES AND FEW ARGUMENTS, because a call is made from inside a file
+ * operation and the network stack's send or receive runs on the same kernel
+ * stack, under it: 1,024 bytes for the whole of a system call.  A program,
+ * its version and its port are one small number, NFS_P_*.
  *
  * A REPLY IS A RECORD (RFC 1831 section 10): "A record fragment is a
  * four-byte header followed by 0 to (2**31) - 1 bytes of fragment data ...
@@ -44,23 +51,26 @@ extern void kc_wakeup();
 extern int  kc_curuid(), kc_curgid();
 extern long kc_time();
 
-int         nfs_soval;          /* nfs_so's value (src/modules/nfs/nfs_sock.s) */
-long        nfs_rem;            /* of the reply's record, not yet received */
+int              nfs_soval;     /* nfs_so's value (src/modules/nfs/nfs_sock.s) */
+long             nfs_rem;       /* of the reply's record, not yet received */
+struct nfsmount *nfs_nmp;       /* the mount the buffer was taken for */
 
 static int  nfs_busy, nfs_want; /* the buffer is taken; somebody waits for it */
 static long nfs_xid;
 static char nfs_sa[16];         /* a sockaddr_in, for BIND and CONNECT */
-static int  nfs_blk[4];         /* SEND and RECV: offset, length, flags, bank */
+static struct nfs_iov nfs_iov;  /* READ and WRITE: the one buffer, */
+static struct nfs_uio nfs_uio;  /*   and its uio */
 
 #define NFS_AF_INET     2
 #define NFS_SOCK_STREAM 1
 #define NFS_EADDRINUSE  48
 
 
-/* nfs_start -- take the buffer, and begin a call's arguments.  EINTR if a
- * signal comes while another call has it. */
+/* nfs_start -- take the buffer for a call on mount nmp, and begin the call's
+ * arguments.  EINTR if a signal comes while another call has it. */
 int
-nfs_start()
+nfs_start(nmp)
+struct nfsmount *nmp;
 {
     while (nfs_busy) {
         nfs_want = 1;
@@ -68,6 +78,7 @@ nfs_start()
             return (EINTR);
     }
     nfs_busy = 1;
+    nfs_nmp = nmp;
     nfs_len = NFS_ARGOFF;
     nfs_err = 0;
     return (0);
@@ -96,10 +107,9 @@ struct nfsmount *nmp;
 
 
 static void
-nfs_sockaddr(nmp, port, any)
-struct nfsmount *nmp;
-unsigned         port;
-int              any;
+nfs_sockaddr(port, any)
+unsigned port;
+int      any;
 {
     register int i;
 
@@ -110,7 +120,7 @@ int              any;
     nfs_sa[3] = (char)port;
     if (!any)
         for (i = 0; i < 4; i++)
-            nfs_sa[4 + i] = nmp->nm_addr[i];
+            nfs_sa[4 + i] = nfs_nmp->nm_addr[i];
 }
 
 
@@ -118,25 +128,26 @@ int              any;
  * reserved port when one is free, as Reno's nfs_connect binds one: a server
  * may refuse any other. */
 static int
-nfs_connect(nmp, port)
-struct nfsmount *nmp;
-unsigned         port;
+nfs_connect(port)
+unsigned port;
 {
+    register struct nfsmount *nmp;
     unsigned p;
     int      error;
 
+    nmp = nfs_nmp;
     error = nfs_so(BNOP_SOCKET, 0, NFS_AF_INET, NFS_SOCK_STREAM, 0);
     if (error)
         return (error);
     nmp->nm_so = nfs_soval;
     if (kc_curuid() == 0)
         for (p = 1023; p >= 1000; p--) {
-            nfs_sockaddr(nmp, p, 1);
+            nfs_sockaddr(p, 1);
             if (nfs_so(BNOP_BIND, nmp->nm_so, (int)(long)nfs_sa, 0, 16)
                 != NFS_EADDRINUSE)
                 break;
         }
-    nfs_sockaddr(nmp, port, 0);
+    nfs_sockaddr(port, 0);
     error = nfs_so(BNOP_CONNECT, nmp->nm_so, (int)(long)nfs_sa, 0, 16);
     if (error) {
         nfs_disconnect(nmp);
@@ -147,27 +158,34 @@ unsigned         port;
 }
 
 
-/* Receive exactly n bytes at p, which may be in any bank. */
+/* nfs_io -- all n bytes at p, which may be in any bank, read from the
+ * connection or written to it as read(2) and write(2) on a socket move them:
+ * one uio, and the stack's uiomove moves its base and count along.  The
+ * connection is closed on any error, and on a read that finds it closed. */
 static int
-nfs_recvn(nmp, p, n)
-struct nfsmount *nmp;
-char            *p;
-unsigned         n;
+nfs_io(op, p, n)
+int      op;
+char    *p;
+unsigned n;
 {
     int error;
 
-    while (n > 0) {
-        nfs_blk[0] = (int)(long)p;
-        nfs_blk[1] = n;
-        nfs_blk[2] = 0;
-        nfs_blk[3] = (int)((long)p >> 16);
-        error = nfs_so(BNOP_RECV, nmp->nm_so, (int)(long)nfs_blk, 0, 0);
-        if (error)
+    nfs_iov.iov_base = p;
+    nfs_iov.iov_len = n;
+    nfs_uio.uio_iov = &nfs_iov;
+    nfs_uio.uio_iovcnt = 1;
+    nfs_uio.uio_offset = 0L;
+    nfs_uio.uio_resid = n;
+    nfs_uio.uio_segflg = 0;
+    nfs_uio.uio_rw = op == BNOP_READ ? 0 : 1;
+    while (nfs_uio.uio_resid > 0) {
+        error = nfs_so(op, nfs_nmp->nm_so, (int)(long)&nfs_uio, 0, 0);
+        if (error == 0 && nfs_soval == 0)
+            error = EIO;                /* the server closed it */
+        if (error) {
+            nfs_disconnect(nfs_nmp);
             return (error);
-        if (nfs_soval == 0 || (unsigned)nfs_soval > n)
-            return (EIO);               /* the server closed it */
-        p = &p[nfs_soval];
-        n -= nfs_soval;
+        }
     }
     return (0);
 }
@@ -175,20 +193,17 @@ unsigned         n;
 
 /* nfs_rx -- n more bytes of the reply's record, onto the end of nfs_buf. */
 int
-nfs_rx(nmp, n)
-struct nfsmount *nmp;
-unsigned         n;
+nfs_rx(n)
+unsigned n;
 {
     int error;
 
-    if ((long)n > nfs_rem || n > NFS_BUFSZ || nfs_len + n > NFS_BUFSZ)
-        error = EIO;
-    else
-        error = nfs_recvn(nmp, &nfs_buf[nfs_len], n);
-    if (error) {
-        nfs_disconnect(nmp);
-        return (error);
+    if ((long)n > nfs_rem || n > NFS_BUFSZ || nfs_len + n > NFS_BUFSZ) {
+        nfs_disconnect(nfs_nmp);
+        return (EIO);
     }
+    if ((error = nfs_io(BNOP_READ, &nfs_buf[nfs_len], n)) != 0)
+        return (error);
     nfs_len += n;
     nfs_rem -= (long)n;
     return (0);
@@ -198,27 +213,28 @@ unsigned         n;
 /* nfs_rxfar -- n bytes of the record to p, wherever p is: a READ's data, to
  * the buffer cache's block. */
 int
-nfs_rxfar(nmp, p, n)
-struct nfsmount *nmp;
-char            *p;
-unsigned         n;
+nfs_rxfar(p, n)
+char    *p;
+unsigned n;
 {
     int error;
 
-    error = (long)n > nfs_rem ? EIO : nfs_recvn(nmp, p, n);
-    if (error) {
-        nfs_disconnect(nmp);
-        return (error);
+    if ((long)n > nfs_rem) {
+        nfs_disconnect(nfs_nmp);
+        return (EIO);
     }
+    if ((error = nfs_io(BNOP_READ, p, n)) != 0)
+        return (error);
     nfs_rem -= (long)n;
     return (0);
 }
 
 
-/* nfs_call -- send the call whose arguments nfs_start began, to `prog' at
- * the server's `port', and receive its reply's header.  With `whole' the
- * rest of the record is received too, and must fit nfs_buf; without, the
- * caller receives the results itself, with nfs_rx and nfs_rxfar.
+/* nfs_call -- send the call whose arguments nfs_start began: procedure `proc'
+ * of program `prog', NFS_P_NFS, NFS_P_MOUNT or NFS_P_PMAP, at the port the
+ * mount names for it.  Receive the reply's header, and with `whole' the rest
+ * of the record too, which must fit nfs_buf; without, the caller receives the
+ * results itself, with nfs_rx and nfs_rxfar.
  * -> 0 with nfs_pos at the results, or an errno.
  *
  * The header is RFC 1831's call body -- "In version 2 of the RPC protocol
@@ -227,15 +243,15 @@ unsigned         n;
  * credential is AUTH_UNIX's authsys_parms, with the calling process's
  * effective user and group and no other groups. */
 int
-nfs_call(nmp, port, prog, vers, proc, whole)
-struct nfsmount *nmp;
-unsigned         port;
-long             prog, vers, proc;
-int              whole;
+nfs_call(prog, proc, whole)
+int prog, proc, whole;
 {
-    int  alen, error;
-    long xid, v;
+    register struct nfsmount *nmp;
+    unsigned port;
+    int      alen, error;
+    long     xid, v;
 
+    nmp = nfs_nmp;
     if (nfs_err)
         return (nfs_err);
     alen = nfs_len;
@@ -247,9 +263,20 @@ int              whole;
     nfs_put32(xid);
     nfs_put32(RPC_CALL);
     nfs_put32(RPC_VER2);
-    nfs_put32(prog);
-    nfs_put32(vers);
-    nfs_put32(proc);
+    if (prog == NFS_P_NFS) {
+        nfs_put32(NFS_PROG);
+        nfs_put32(NFS_VER3);
+        port = nmp->nm_port ? nmp->nm_port : NFS_PORT;
+    } else if (prog == NFS_P_MOUNT) {
+        nfs_put32(RPCPROG_MNT);
+        nfs_put32(RPCMNT_VER3);
+        port = nmp->nm_mport;
+    } else {
+        nfs_put32(PMAPPROG);
+        nfs_put32(PMAPVERS);
+        port = PMAPPORT;
+    }
+    nfs_put32((long)proc);
     nfs_put32(RPCAUTH_UNIX);
     nfs_put32(24L);
     nfs_put32(0L);                              /* stamp */
@@ -267,23 +294,15 @@ int              whole;
 
     if (nmp->nm_so && nmp->nm_soport != port)
         nfs_disconnect(nmp);
-    if (nmp->nm_so == 0 && (error = nfs_connect(nmp, port)) != 0)
+    if (nmp->nm_so == 0 && (error = nfs_connect(port)) != 0)
         return (error);
-
-    nfs_blk[0] = (int)(long)nfs_buf;
-    nfs_blk[1] = alen;
-    nfs_blk[2] = 0;
-    nfs_blk[3] = (int)((long)nfs_buf >> 16);
-    error = nfs_so(BNOP_SEND, nmp->nm_so, (int)(long)nfs_blk, 0, 0);
-    if (error) {
-        nfs_disconnect(nmp);
+    if ((error = nfs_io(BNOP_WRITE, nfs_buf, alen)) != 0)
         return (error);
-    }
 
     /* The record mark, which is not part of the record. */
     nfs_len = nfs_pos = 0;
     nfs_rem = 4L;
-    if ((error = nfs_rx(nmp, 4)) != 0)
+    if ((error = nfs_rx(4)) != 0)
         return (error);
     v = nfs_get32();
     nfs_len = nfs_pos = 0;
@@ -294,7 +313,7 @@ int              whole;
     }
 
     /* xid, REPLY, MSG_ACCEPTED, the verifier's flavor and length. */
-    if ((error = nfs_rx(nmp, 20)) != 0)
+    if ((error = nfs_rx(20)) != 0)
         return (error);
     v = nfs_get32();
     if (v != xid || nfs_get32() != RPC_REPLY) {
@@ -312,7 +331,7 @@ int              whole;
         return (EIO);
     }
     /* The verifier's body, and accept_stat. */
-    if ((error = nfs_rx(nmp, (((unsigned)v + 3) & ~3) + 4)) != 0)
+    if ((error = nfs_rx((((unsigned)v + 3) & ~3) + 4)) != 0)
         return (error);
     nfs_skip((unsigned)v);
     if (nfs_get32() != 0L) {            /* not SUCCESS */
@@ -320,6 +339,6 @@ int              whole;
         return (EIO);
     }
     if (whole && nfs_rem > 0L)
-        return (nfs_rx(nmp, (unsigned)nfs_rem));
+        return (nfs_rx((unsigned)nfs_rem));
     return (0);
 }

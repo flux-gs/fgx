@@ -9,9 +9,11 @@
 ; bank, which BNOP_SOCKET answers and every later op is given.
 ;
 ; THE BLOCK'S BANK IS THIS MODULE'S.  bn_sys.c reads the block's `a' as an
-; offset in the block's bank -- a sockaddr for BIND and CONNECT, and for SEND
-; and RECV four words {buffer offset, length, flags, buffer bank} -- so those
-; are this module's own statics, and the buffer they name may be in any bank.
+; offset in the block's bank -- a sockaddr for BIND and CONNECT -- and for READ
+; and WRITE the block's uio is `a' too, in the same bank: a struct uio of the
+; network stack's layout, whose iovec names a buffer in any bank.  READ and
+; WRITE are what read(2) and write(2) on a socket reach, soreceive and sosend
+; called directly, without recv's and send's frames and sendit's and recvit's.
 ;
 ; WHAT bn_sysent WANTS ON ENTRY (machine/net_asm.s): A = the block's offset in
 ; bank 0, where the stack is, and DBR on the KERNEL bank, because the first
@@ -29,6 +31,7 @@ NFS_ENXIO       EQU     6
 
 ;------------------------------------------------------------------------------
 ; int nfs_so(op, so, a, x, y) - one BNOP_* on socket `so' (0 for BNOP_SOCKET).
+; `a' is the sockaddr, or for READ and WRITE the uio.
 ; -> 0, with the call's value in nfs_soval, or the errno.  ENXIO when the
 ; network modules are not loaded or the stack is not up.
 ;
@@ -67,8 +70,15 @@ nfs_so          MX      %00
                 ;   +0 op  +2 so  +4 a  +6 x  +8 y  +10 bank  +12 uio
                 ;   +14 uio bank  +16 nb
                 PEA     0                       ; +16 nb
-                PEA     0                       ; +14 no uio:
-                PEA     0                       ; +12   READ and WRITE are not used
+                SEP     #$20
+                MX      %10
+                LDA     #0
+                PHA
+                PHK                             ; +14 uio bank: this module's
+                REP     #$20
+                MX      %00
+                LDA     17,S                    ; +12 uio: `a'
+                PHA
                 SEP     #$20
                 MX      %10
                 LDA     #0

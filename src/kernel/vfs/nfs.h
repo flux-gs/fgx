@@ -40,12 +40,34 @@ struct nfsmount {
 #define BNOP_SOCKET     0
 #define BNOP_BIND       1
 #define BNOP_CONNECT    2
-#define BNOP_SEND       5
-#define BNOP_RECV       6
+#define BNOP_READ       11
+#define BNOP_WRITE      12
 #define BNOP_CLOSE      15
 
-extern char nfs_buf[];
-extern int  nfs_len, nfs_pos, nfs_err;
-extern long nfs_rem;
+/* The network stack's struct uio and iovec (src/kernel/bsdnet/sys/uio.h),
+ * which BNOP_READ and BNOP_WRITE take.  The stack's uiomove copies to and from
+ * iov_base, a far pointer, and reads no segment flag. */
+struct nfs_iov {
+    char     *iov_base;
+    unsigned  iov_len;
+};
+struct nfs_uio {
+    struct nfs_iov *uio_iov;
+    int             uio_iovcnt;
+    long            uio_offset;
+    unsigned        uio_resid;
+    int             uio_segflg;
+    int             uio_rw;     /* 0 read, 1 write */
+};
+
+/* nfs_call's programs: each with its version and the port it is at. */
+#define NFS_P_NFS       0       /* NFS version 3, at nm_port or 2049 */
+#define NFS_P_MOUNT     1       /* MOUNT version 3, at nm_mport */
+#define NFS_P_PMAP      2       /* the port mapper, version 2, at 111 */
+
+extern char             nfs_buf[];
+extern int              nfs_len, nfs_pos, nfs_err;
+extern long             nfs_rem;
+extern struct nfsmount *nfs_nmp;
 
 #endif /* _NFS_H_ */
