@@ -6,6 +6,10 @@ All notable changes to FGX, a port of 2.11BSD to the Apple IIgs.  Format:
 
 ## [2.4.1] - 2026-12-07
 
+This release adds additional software, notably the ksh and zsh shells,
+less, ncal, wget, fgxfetch, a web server (httpd) and an NFS version 3
+server (nfsd).
+
 ### Changed
 
 - release: a changelog section too long for a pull request is given by its subjects

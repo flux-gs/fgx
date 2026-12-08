@@ -10,16 +10,19 @@
 #
 # Usage:
 #   ./release.sh                          preview: suggested bump + unreleased commits (does nothing)
-#   ./release.sh v0.11.0                  STEP 1: gate -> changelog -> chore commit -> push release/v0.11.0 -> open PR
+#   ./release.sh v0.11.0 --summary '...'  STEP 1: gate -> changelog -> chore commit -> push release/v0.11.0 -> open PR
 #   ./release.sh --tag v0.11.0            STEP 2 (after the PR merges): push the v0.11.0 tag onto main
 #   ./release.sh --auto                   step 1 at the git-cliff-suggested bump
 #   ./release.sh --merge feat/x v0.11.0   fold feat/x into the release first (tags pre-x-merge)
 #   ./release.sh v0.11.0 --no-push        stop before pushing the branch; --yes skips the prompt
 # Flags: --no-gate, --abi changed|unchanged (tag annotation; default changed).
+# --summary is a sentence or two on what the release brings.  It goes under
+# the version's heading in CHANGELOG.md and from there onto the release page
+# (tools/release_notes.sh).
 set -euo pipefail
 cd "$(cd "$(dirname "$0")" && pwd)"
 
-VERSION=""; MERGE=""; DO_GATE=1; DO_PUSH=1; ASSUME_YES=0; AUTO=0; ABI=changed; TAG_ONLY=0
+VERSION=""; MERGE=""; DO_GATE=1; DO_PUSH=1; ASSUME_YES=0; AUTO=0; ABI=changed; TAG_ONLY=0; SUMMARY=""
 while [ $# -gt 0 ]; do
   case "$1" in
     v[0-9]*)           VERSION="$1" ;;
@@ -30,7 +33,8 @@ while [ $# -gt 0 ]; do
     --yes|-y)          ASSUME_YES=1 ;;
     --auto)            AUTO=1 ;;
     --abi)             ABI="${2:?}"; shift ;;
-    -h|--help)         sed -n '2,22p' "$0"; exit 0 ;;
+    --summary)         SUMMARY="${2:?--summary needs text}"; shift ;;
+    -h|--help)         sed -n '2,25p' "$0"; exit 0 ;;
     *) echo "release: unknown arg '$1' (try --help)" >&2; exit 2 ;;
   esac; shift
 done
@@ -96,6 +100,7 @@ fi
 case "$VERSION" in v[0-9]*.[0-9]*.[0-9]*) ;; *) die "version '$VERSION' must look like vX.Y.Z";; esac
 git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null && die "tag $VERSION already exists."
 note "releasing $VERSION"
+[ -n "$SUMMARY" ] || die "pass --summary '...': a sentence or two on what $VERSION brings, for the release page."
 
 # --- gate (must be green on the commit we will tag) ---
 GATE="skipped"
@@ -154,6 +159,10 @@ set -f
 # shellcheck disable=SC2086  # deliberate word-split of an arg list; glob disabled
 git-cliff --unreleased --tag "$VERSION" ${CLIFF_EXTRA:-} --prepend CHANGELOG.md
 set +f
+# The summary is the paragraph under the new section's heading.
+SUMMARY="$SUMMARY" perl -0pi -e 's/^(## \[\Q'"${VERSION#v}"'\E\][^\n]*\n)/$1\n$ENV{SUMMARY}\n/m' CHANGELOG.md
+tools/release_notes.sh "$VERSION" | grep -qF -- "$SUMMARY" \
+  || die "the summary did not reach CHANGELOG.md's [${VERSION#v}] section"
 # The README's download button names this version's image.
 perl -pi -e 's#releases/download/v[0-9.]+/fgx-[0-9.]+\.fs#releases/download/'"$VERSION"'/fgx-'"${VERSION#v}"'.fs#g; s#Download `fgx-[0-9.]+\.fs`#Download `fgx-'"${VERSION#v}"'.fs`#g' README.md
 grep -q "releases/download/$VERSION/fgx-${VERSION#v}.fs" README.md \
@@ -204,6 +213,8 @@ Entry subjects only: the full text of each entry is in CHANGELOG.md on this bran
 fi
 LANDS="$(git log --oneline --no-decorate "origin/main..$REL_BRANCH")"
 PR_DESC="Release **$VERSION** of FGX (kernel + userland + disk).
+
+$SUMMARY
 
 ## What this pull request lands (origin/main..release/$VERSION)
 \`\`\`
