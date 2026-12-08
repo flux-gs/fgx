@@ -237,6 +237,50 @@ _FarSh_Kmalloc  PHB
                 PLB
                 RTL
 
+; _FarSh_Kfree - Kfree for the far bank: the pointer in _kmallocResult.
+_FarSh_Kfree    PHB
+                PHK
+                PLB                     ; DBR = CORE bank
+                JSR     Kfree
+                PLB
+                RTL
+
+;------------------------------------------------------------------------------
+; _FarSh_LdYield - the program loader's yield point, between two reads of an
+; image (far/loader.s, _Ld_YieldPt).
+;
+; A load is one system call and the kernel is not preempted, so without this
+; nothing else runs and the network is not serviced until the whole image is
+; in.  Here deferred terminal and network output is drained, as it is at every
+; system call's exit, and the processor is given up if the scheduler has asked
+; for it.  The drain comes first and does not wait on the yield: a yield that
+; finds nobody else READY returns to this task without reaching the idle loop,
+; which is the only other place the drain runs.
+;
+; kernel.ldyieldall = 1 (cfg/system.cfg) yields at every point, asked or not.
+;
+; THE BOOT'S OWN LOAD OF INIT DOES NOTHING HERE.  main.s loads init from the
+; boot context, on the boot stack, before any task runs: _kCurPid is still 0.
+; There is nobody to yield to and no task kernel stack to come back on.
+;
+; In:  MX %00.  D = the task's kernel direct page.  Interrupts enabled.
+; Out: A, X, Y clobbered.  DBR preserved.
+;------------------------------------------------------------------------------
+_FarSh_LdYield  PHB
+                PHK
+                PLB                     ; DBR = CORE bank
+                LDA     _kCurPid
+                BEQ     @fly_out
+                JSR     _Tty_DrainOutPend
+                DO      CFG_KERNEL_LDYIELDALL
+                ELSE
+                LDA     _kYieldReq
+                BEQ     @fly_out
+                FIN
+                JSR     _Sys_Yield
+@fly_out        PLB
+                RTL
+
 _FarSh_Sleep    PHB
                 PHK
                 PLB                     ; DBR = CORE bank

@@ -1,0 +1,21 @@
+{
+ "name": "execdir",
+ "description": "A lookup of a file while it is being loaded (flux-gs/fgx#49): ls -l of ldbig three ticks into its exec.  The lookup sleeps on the file's lock, holding the directory, until the load is over -- BSD's behavior -- and must then finish; so must an exec from the same directory afterwards.",
+ "command": "A=D; /testbin/ldrace /testbin/ldbig /bin/ls -l /testbin/ldbig; /testbin/ldsmall; echo ${A}2=$?",
+ "timeout_s": 120,
+ "expect": {
+  "screen_contains": [
+   "LDOK big",
+   "RACE DONE 0 0",
+   "LDOK small",
+   "D2=0"
+  ],
+  "screen_lacks": [
+   "LDBAD",
+   "PANIC",
+   "BRK",
+   "exarea",
+   "RACE LATE"
+  ]
+ }
+}

@@ -31,6 +31,7 @@ static char stchar(int s)
     if (s == 3) return 'S';             /* BLOCKED (sleeping) */
     if (s == 4) return 'Z';             /* ZOMBIE */
     if (s == 5) return 'T';             /* STOPPED */
+    if (s == 6) return 'I';             /* IDL: being created */
     return '?';
 }
 

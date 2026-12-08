@@ -264,11 +264,11 @@ struct vnodeops {
  * only IO_NDELAY, which needs a syscall layer that can set FNDELAY.  1.12a
  * gives IO_APPEND and IO_SYNC their first reader in ufs_write.
  *
- * IO_UNIT and IO_NODELOCKED ARE CARRIED WITHOUT A READER, deliberately: they
- * are Reno's numbers, and defining three of five would leave the other two to
- * be invented later against whatever was free.  IO_UNIT's consumer is itrunc
- * (1.12b), which rolls a failed write back; IO_NODELOCKED's is the inode lock,
- * which this port does not have yet.
+ * IO_UNIT IS CARRIED WITHOUT A READER, deliberately: it is Reno's number, and
+ * leaving it out would leave it to be invented later against whatever was
+ * free.  Its consumer is itrunc (1.12b), which rolls a failed write back.
+ * IO_NODELOCKED's reader is vn_rdwr, which takes the vnode lock unless the
+ * caller says it already holds it; the program loader does (ld_lock).
  */
 #define IO_UNIT         0x01    /* do I/O as an atomic unit */
 #define IO_APPEND       0x02    /* append write to end */

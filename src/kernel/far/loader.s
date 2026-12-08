@@ -13,8 +13,14 @@
 ;==============================================================================
 
 ;------------------------------------------------------------------------------
-; Module-local state (bank-$02 static, one Load_Binary call lifetime).
+; Module-local state, one Load_Binary call's lifetime.
+;
+; _exFarBeg to _exFarEnd is one run of the exec area (exarea.s): a load is
+; suspended at its yield points and inside its reads, and these cells are
+; saved for it while another task runs.  EVERY CELL A LOAD KEEPS ACROSS A READ
+; BELONGS BETWEEN THE TWO LABELS, and nothing else does.
 ;------------------------------------------------------------------------------
+_exFarBeg       EQU     *
 _ldFd           DS      2               ; open fd from Fs_Open
 _ldSugidWant    DS      2               ; _Ld_ExecSugid's selector
 _ldIsVnode      DS      2               ; UFS 2.4: this fd's ops are in THIS
@@ -128,6 +134,7 @@ _la_frameT      DS      2               ; #45: argv/envp frame size T (pre-walk)
 _la_byteScratch DS      2               ; per-byte transfer slot (low byte used)
 _la_argStrAddrs DS      2*LSARGV_MAX    ; bank-0 addr of argv[i]'s first byte
 _la_envStrAddrs DS      2*LSARGV_MAX    ; bank-0 addr of envp[j]'s first byte
+_exFarEnd       EQU     *
 
 ;==============================================================================
 ; Load_Binary - load and validate an FGX1 binary.
@@ -161,6 +168,32 @@ _la_envStrAddrs DS      2*LSARGV_MAX    ; bank-0 addr of envp[j]'s first byte
 LD_VNREAD_MAX   EQU     $7F00           ; 32512: the largest count vfs_read
                                         ; will look at without seeing a
                                         ; negative one.  See _Ld_VnodeRead.
+LD_CHUNK        EQU     $2000           ; 8192: the most an image's copy loop
+                                        ; asks for at once, so a yield point
+                                        ; (_Ld_YieldPt) comes round every 8 KB.
+                                        ; Not smaller: UFS reads of 8 KB and up
+                                        ; go straight to the caller's buffer
+                                        ; (UFS_DIRECTMIN).
+
+;==============================================================================
+; _Ld_YieldPt - between two reads of an image: let the rest of the system run.
+;
+; Called where a load has just finished one read and is about to start the
+; next, with nothing in a register that the next read does not reload.  See
+; _FarSh_LdYield (far_shims.s) for what happens there.
+;
+; ONLY A LOAD FROM A VNODE YIELDS.  Its file is locked for the whole load, so
+; nothing can change the image while the load is suspended.  A legacy
+; descriptor has no vnode to lock; its load runs to the end in one piece.
+;
+; MX %00 in and out.  Clobbers A, X, Y.
+;==============================================================================
+_Ld_YieldPt     MX      %00
+                LDA     _ldIsVnode
+                BEQ     @lyp_out
+_cfp1117        JSL     _FarSh_LdYield
+@lyp_out        RTS
+
 _Ld_VnodeRead   MX      %00
                 STA     _ldRdFd
                 ; vfs_read's `len' IS A SIGNED 16-BIT int, and rwcommon refuses
@@ -248,6 +281,51 @@ _cfp472         STAL    _frnDstOff
 @lvr_err        EOR     #$FFFF                  ; -errno -> errno
                 INC
                 CLC
+                RTS
+
+;==============================================================================
+; _Ld_Lock / _Ld_Unlock - lock and unlock the vnode behind a descriptor
+; (ld_lock, ld_unlock in vfs/vfs_syscalls.c; nothing happens for a descriptor
+; that is not a vnode's).  In: A = fd (16-bit).  MX %00.  Clobbers A, X, Y.
+;
+; EVERY CALLER OF _Ld_VnodeRead HOLDS THIS LOCK: ld_read reads with the vnode
+; already locked and takes no lock of its own.
+;
+; _Ld_CloseFd - unlock, then close.  In: A = fd.  Out: _FarSh_Fs_Close's.
+;==============================================================================
+_Ld_Lock        MX      %00
+                STA     _ldRdFd
+                PHD
+                LDA     #FGX_DP_KERNELC
+                TCD
+                LDA     _ldRdFd
+                PHA                             ; fd
+                PHK                             ; see _Ld_VnodeRead on the
+                PEA     @llk_ret-1              ;   frame and the JMP
+                JMP     ld_lock
+@llk_ret        PLX                             ; drop the argument copy
+                PLD
+                RTS
+
+_Ld_Unlock      MX      %00
+                STA     _ldRdFd
+                PHD
+                LDA     #FGX_DP_KERNELC
+                TCD
+                LDA     _ldRdFd
+                PHA                             ; fd
+                PHK
+                PEA     @lul_ret-1
+                JMP     ld_unlock
+@lul_ret        PLX                             ; drop the argument copy
+                PLD
+                RTS
+
+_Ld_CloseFd     MX      %00
+                PHA
+                JSR     _Ld_Unlock
+                PLA
+_cfp1130        JSL     _FarSh_Fs_Close
                 RTS
 
 ;==============================================================================
@@ -430,6 +508,12 @@ _cfp405         JSL     _FarSh_Fs_OpenCore
                 ; A = fd (low byte).  Save it.
                 AND     #$00FF
                 STA     _ldFd
+                ; THE FILE IS LOCKED FROM HERE TO ITS CLOSE (_Ld_CloseFd), as
+                ; both BSDs hold the inode across an exec.  The load yields
+                ; between reads; the lock is what keeps a second exec of this
+                ; file, or a writer, out until the image is in.
+                JSR     _Ld_Lock                ; clobbers A
+                LDA     _ldFd
                 ; WHICH READER THIS DESCRIPTOR WANTS, asked ONCE -- UFS 2.4.
                 ; A descriptor opened against the mounted root dispatches
                 ; through vnops, which is compiled into THIS bank, so its reads
@@ -621,9 +705,12 @@ _cfp409         STAL    _frnDstBank
 _cfp410         STAL    _frnDstOff
                 LDA     _ldTextBytes
                 BEQ     @lb_copyDone
-@lb_copyChunk   LDA     _ldFd
+@lb_copyChunk   LDX     _ldTextBytes
+                CPX     #LD_CHUNK+1
+                BCC     @lb_copyCnt
+                LDX     #LD_CHUNK
+@lb_copyCnt     LDA     _ldFd
                 AND     #$00FF
-                LDX     _ldTextBytes
                 LDY     _ldIsVnode
                 BEQ     @lb_copyLegacy
                 JSR     _Ld_VnodeRead                   ; advances _frnDstOff too
@@ -646,6 +733,7 @@ _cfp411         JSL     _FarSh_Fs_ReadN                 ; C=1 + Y=copied; C=0 + 
                 STA     _ldTextBytes
                 BEQ     @lb_copyDone
                 ; More to read — _frnDstOff already advanced by Fs_ReadN.
+                JSR     _Ld_YieldPt
                 BRA     @lb_copyChunk
 
 @lb_copyDone    ;--- Step 6: zero `_ldBssBytes` bytes after text. ---
@@ -705,7 +793,7 @@ _cfp403         LDAL    _frnDstOff              ; core static; bank byte patched
                 REP     #$20
                 MX      %00
                 AND     #$00FF
-_cfp412         JSL     _FarSh_Fs_Close
+                JSR     _Ld_CloseFd     
                 ; _ldEntry / _ldUserBank are populated.
                 PLP
                 SEC
@@ -714,7 +802,7 @@ _cfp412         JSL     _FarSh_Fs_Close
 @lb_enoexec     ; Magic mismatch — close + return ENOEXEC.
                 LDA     _ldFd
                 AND     #$00FF
-_cfp413         JSL     _FarSh_Fs_Close
+                JSR     _Ld_CloseFd     
                 LDA     #ENOEXEC
                 JMP     @lb_errA8
 
@@ -729,7 +817,7 @@ _cfp413         JSL     _FarSh_Fs_Close
                 PHA
                 LDA     _ldFd
                 AND     #$00FF
-_cfp414         JSL     _FarSh_Fs_Close
+                JSR     _Ld_CloseFd     
                 ; If A was 0 (EOF / short read), report EIO.
                 PLA
                 AND     #$00FF
@@ -1225,6 +1313,7 @@ _cfp423         JSL     _FarSh_Fs_ReadN
                 ; grew the block between them.  Inverting and jumping is this
                 ; tree's answer to a branch that outgrows its range.
                 BEQ     @lf2_relocDone
+                JSR     _Ld_YieldPt
                 JMP     @lf2_relocBatch
 @lf2_relocDone
 
@@ -1319,7 +1408,7 @@ _cfp1001        JSL     _FarSh_TextFill
                 ; --- Step F9: close fd + success. ---
                 LDA     _ldFd
                 AND     #$00FF
-_cfp424         JSL     _FarSh_Fs_Close
+                JSR     _Ld_CloseFd     
                 SEC
                 RTS
 
@@ -1340,7 +1429,7 @@ _cfp424         JSL     _FarSh_Fs_Close
                 PHA
                 LDA     _ldFd
                 AND     #$00FF
-_cfp425         JSL     _FarSh_Fs_Close
+                JSR     _Ld_CloseFd     
                 PLA
                 CLC
                 RTS
@@ -1351,7 +1440,7 @@ _cfp425         JSL     _FarSh_Fs_Close
                 PHA
                 LDA     _ldFd
                 AND     #$00FF
-_cfp426         JSL     _FarSh_Fs_Close
+                JSR     _Ld_CloseFd     
                 PLA
                 AND     #$00FF
                 BNE     @lf2_errCloseEIO_pass
@@ -1366,7 +1455,7 @@ _cfp426         JSL     _FarSh_Fs_Close
                 JSR     _FreeExtras
                 LDA     _ldFd
                 AND     #$00FF
-_cfp427         JSL     _FarSh_Fs_Close
+                JSR     _Ld_CloseFd     
                 PLA
                 CLC
                 RTS
@@ -1427,15 +1516,17 @@ _cfp429         STAL    _frnDstOff
                 ; Bulk-copy seg.size bytes via Fs_ReadN loop.
                 LDA     _ldTextBytes
                 BEQ     @los_textDone
-@los_copyL      LDA     _ldTplMode
+@los_copyL      LDX     _ldTextBytes             ; at most LD_CHUNK a time
+                CPX     #LD_CHUNK+1
+                BCC     @los_copyCnt
+                LDX     #LD_CHUNK
+@los_copyCnt    LDA     _ldTplMode
                 CMP     #1
                 BNE     @los_file
-                LDX     _ldTextBytes             ; a cached text's load reads
-                JSR     _Ld_TplRead              ;   its image
-                BRA     @los_join
+                JSR     _Ld_TplRead              ; a cached text's load reads
+                BRA     @los_join                ;   its image
 @los_file       LDA     _ldFd
                 AND     #$00FF
-                LDX     _ldTextBytes
                 LDY     _ldIsVnode              ; UFS 2.4: a root fd
                 BEQ     @los_legacy              ;   reads in this bank
                 JSR     _Ld_VnodeRead
@@ -1460,6 +1551,7 @@ _cfp430         JSL     _FarSh_Fs_ReadN
                 ADC     _ldTextBytes
                 STA     _ldTextBytes
                 BEQ     @los_textDone
+                JSR     _Ld_YieldPt
                 BRA     @los_copyL
 
 @los_textDone   ; Zero seg.bss bytes after text.  _frnDstOff points at

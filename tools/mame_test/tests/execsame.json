@@ -1,0 +1,16 @@
+{
+ "name": "execsame",
+ "description": "The same program file exec'd from two processes three ticks apart (flux-gs/fgx#49): the second must wait for the first's load and then run from the text cache.  Both check their own image.",
+ "command": "/testbin/ldrace /testbin/ldbig /testbin/ldbig",
+ "timeout_s": 120,
+ "expect": {
+  "screen_contains": [
+   "RACE DONE 0 0"
+  ],
+  "screen_lacks": [
+   "LDBAD",
+   "PANIC",
+   "BRK"
+  ]
+ }
+}

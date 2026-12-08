@@ -638,7 +638,14 @@ GATE_TESTS="smoke blkprobe heapcap mbig mallocmax bigfork bigforkx fkiso \
             rename sockleak sockemfile trunkfree devnode ptyflush ptyoutq \
             ptypkt ptyremote ptysrsel ptyswsel nesthome curtrack devpty \
             vccurstype trapquiet bootstk ticksprobe ufsboot \
-            statenoent kslots ssansi unixdgram"
+            statenoent kslots ssansi unixdgram execrace"
+
+# `execrace' IS THE ONLY TEST WITH TWO PROGRAM LOADS IN PROGRESS AT ONCE.  A
+# load yields between reads (flux-gs/fgx#49), and what makes that safe -- exec
+# state kept per process, the kernel stack surviving the switch -- is not
+# reached by any test that loads one program at a time.  It requires the second
+# process to get to its exec on time, so it also goes red if the yield goes.
+# 25 s declared, which was the budget's whole headroom.
 
 # `ssansi' HOLDS THE SECOND SIGHT CARD'S SLOT, AND IS THE ONLY THING THAT SEES
 # A COLOUR THE IIGS SCREEN CANNOT SHOW.  It took `sscon''s place under the

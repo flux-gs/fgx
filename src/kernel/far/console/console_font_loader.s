@@ -208,6 +208,8 @@ _cfp010         JSL     _FarSh_Fs_OpenCore
                 JMP     @lg_fail_noclose
 
 @lg_opened      STA     _conFontFd          ; save fd
+                JSR     _Ld_Lock            ; _Ld_VnodeRead reads a locked
+                                            ;   vnode; _Ld_CloseFd unlocks
                 ; Read the 48-byte header into CON_FONT_HDR_BUF in ONE call.
                 ;
                 ; `_Ld_VnodeRead' IS THE READER FOR A DESCRIPTOR ON THE MOUNTED
@@ -301,7 +303,7 @@ _cfp024         STAL    _frnDstBank
 
                 ; Close file
                 LDA     _conFontFd
-_cfp013         JSL     _FarSh_Fs_Close
+                JSR     _Ld_CloseFd     
 
                 ; Point active long ptr at the freshly loaded heap block.
                 LDA    |CON_FONT_DATA_PTR
@@ -332,7 +334,7 @@ _cfp013         JSL     _FarSh_Fs_Close
 @lg_fail_close
                 PHA                         ; save error code
                 LDA     _conFontFd
-_cfp014         JSL     _FarSh_Fs_Close
+                JSR     _Ld_CloseFd     
                 PLA
                 ; fall through
 @lg_fail_noclose

@@ -258,8 +258,10 @@ _KTty_TextFind  MX      %00
 ;==============================================================================
 ; KTTY_TEXT_CLAIM - an entry for a text about to be loaded: the key, no
 ; banks yet, x_count = 1.  KTTY_TEXT_FILL records the segments once they are
-; in; until then nothing finds it (FIND matches the key, and a load runs to
-; its end before another starts), and nothing reclaims it (its count is 1).
+; in; until then nothing finds it, and nothing reclaims it (its count is 1).
+; FIND matches the key, but a load holds its file locked from the open to the
+; close (far/loader.s, _Ld_Lock), so a second exec of the file sleeps in its
+; own open until this entry is filled or given up.
 ; In:  A = key offset, X = its bank.
 ; Out: C=1 + A = index; C=0 the table is full of running texts (the caller
 ; loads into banks of its own).  Clobbers X/Y.  A full table first gives up

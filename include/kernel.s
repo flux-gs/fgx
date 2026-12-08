@@ -413,7 +413,7 @@ FGX_STK_SWITCH_TOP EQU  CFG_STK_SWITCH+FGX_STK_SWITCH_SIZE-1
 
 ; netintr's stack, directly below the scheduler's, entered from the deferred-work
 ; drain by the network modules.  netintr never sleeps and the drain does not
-; re-enter, so one stack serves both drain sites.  The modules paint it when they
+; re-enter, so one stack serves every drain site.  The modules paint it when they
 ; load; a kernel without them never touches it.  DERIVED; genconfig.py mirrors
 ; the size.
 FGX_STK_NET_SIZE EQU    1024
@@ -654,6 +654,12 @@ TASK_BLOCKED    EQU     $0003           ; Task is waiting for something
 TASK_ZOMBIE     EQU     $0004           ; Task has exited, awaiting collection
 TASK_STOPPED    EQU     $0005           ; Job-control stop (^Z/SIGTSTP); skipped by
                                         ; swtch until SIGCONT makes it READY again
+TASK_IDL        EQU     $0006           ; being created: 2.11BSD's SIDL,
+                                        ; "intermediate state in process
+                                        ; creation" (h/proc.h).  Not runnable:
+                                        ; spawn's child, until spawn has built
+                                        ; it.  A signal sent to it is posted
+                                        ; as pending (_Kill_PostOne)
 
 ;==============================================================================
 ; TASK FLAGS
@@ -1051,12 +1057,16 @@ SEF_SELECT_CLR  EQU     $DFFF           ; ~SEF_SELECT
 SEF_EXECLOAD    EQU     $1000           ; execload(): this task's next exec loads
                                         ; its image and exits with status 0 where
                                         ; the image would have started
+SEF_FORKREL_CLR EQU     $FF7F           ; ~SEF_FORKREL
 SEF_FORKREL     EQU     %10000000       ; a snapshot child that has RELEASED its
-                                        ; parent: set by Img_Release at its first
-                                        ; interruptible sleep or quantum yield, and
-                                        ; cleared with SEF_SNAPCHILD at exec/exit.
-                                        ; Until then the child is pinned resident
-                                        ; and the parent waits on WCHAN_VFORK.
+                                        ; parent: set by Img_Release at an
+                                        ; interruptible sleep.  Cleared when the
+                                        ; child enters exec, which pins it again
+                                        ; until the commit, and with
+                                        ; SEF_SNAPCHILD at exec's commit and at
+                                        ; exit.  While it is clear the child is
+                                        ; pinned resident; before its first
+                                        ; release the parent waits on WCHAN_VFORK.
 
 ;==============================================================================
 ; TTY TABLE (job control, Phase 5.2) — per-terminal foreground process group.
@@ -1596,3 +1606,10 @@ KMEM_LOGBUF_SIZE        EQU $1000           ; kernel log ring size (4096 B); the
                                             ;   ring itself is heap, reached
                                             ;   through the _kLogBufPtr DP
                                             ;   long-pointer
+
+;------------------------------------------------------------------------------
+; The path buffer's size (_Sys_PathBuf, syscall.s, where the reason it is
+; MAXPATHLEN and nothing smaller is written out).
+;------------------------------------------------------------------------------
+SYS_PATHBUF_MAX EQU     128             ; buffer bytes = MAXPATHLEN
+SYS_PATH_MAX    EQU     127             ; chars; the buffer holds MAX+1 with NUL

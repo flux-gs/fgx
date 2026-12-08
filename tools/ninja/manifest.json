@@ -858,6 +858,37 @@
    "name": "cloexec"
   },
   {
+   "name": "execat"
+  },
+  {
+   "name": "ldbig",
+   "tu_list": "src/userland/ldbig/tu.list",
+   "flags": "-I src/userland/ldbig",
+   "seg3_tus": [
+    "lda"
+   ],
+   "seg4_tus": [
+    "ldb"
+   ]
+  },
+  {
+   "name": "ldsmall",
+   "tu_list": "src/userland/ldsmall/tu.list",
+   "flags": "-I src/userland/ldbig"
+  },
+  {
+   "name": "ldrace"
+  },
+  {
+   "name": "ldpoke"
+  },
+  {
+   "name": "execleak"
+  },
+  {
+   "name": "fdact"
+  },
+  {
    "name": "spawnenv"
   },
   {
@@ -1976,6 +2007,34 @@
   {
    "src": "bin/cloexec.bin",
    "dst": "disk_src/testbin/cloexec"
+  },
+  {
+   "src": "bin/execat.bin",
+   "dst": "disk_src/testbin/execat"
+  },
+  {
+   "src": "bin/ldbig.bin",
+   "dst": "disk_src/testbin/ldbig"
+  },
+  {
+   "src": "bin/ldsmall.bin",
+   "dst": "disk_src/testbin/ldsmall"
+  },
+  {
+   "src": "bin/ldrace.bin",
+   "dst": "disk_src/testbin/ldrace"
+  },
+  {
+   "src": "bin/ldpoke.bin",
+   "dst": "disk_src/testbin/ldpoke"
+  },
+  {
+   "src": "bin/execleak.bin",
+   "dst": "disk_src/testbin/execleak"
+  },
+  {
+   "src": "bin/fdact.bin",
+   "dst": "disk_src/testbin/fdact"
   },
   {
    "src": "bin/spawnenv.bin",

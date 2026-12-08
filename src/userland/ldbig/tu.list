@@ -1,0 +1,6 @@
+# ldbig translation units, named by tools/ninja/manifest.json's tu_list.  The
+# entry TU ldbig.c is not listed.  lda and ldb go to code segments 3 and 4.
+src/userland/ldbig/lda.c
+src/userland/ldbig/ldb.c
+src/userland/ldbig/ldc.c
+src/userland/ldbig/lddat.c

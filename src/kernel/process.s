@@ -80,7 +80,32 @@ _Sys_PosixSpawnX ENT
                 STZ     _ps_argBlkBank          ; SPAWNX's block is always a C
                                                 ; stack local, so bank 0
                 ; Fall through.
-_ps_common
+_ps_common      JSR     _Ex_Enter               ; the exec area, for the load
+                JSR     _ps_spawn
+                JMP     _Ex_Leave
+
+;------------------------------------------------------------------------------
+; _Ex_Enter / _Ex_Leave - a spawn or exec takes an exec area (far/exarea.s)
+; before it can sleep and gives it back on every way out.  The handlers'
+; bodies are called between the two, so each of their returns passes through
+; _Ex_Leave; exec's successful hand-off, which does not return, ends its own.
+;
+; _Ex_Enter: A, X, Y kept.  With no memory for the area it returns ENOMEM to
+; the handler's caller, not to the handler.
+; _Ex_Leave: A, X, Y and the carry kept.
+;------------------------------------------------------------------------------
+_Ex_Enter       MX      %00
+_kfp1105        JSL     KFAR_EX_BEGIN
+                BCS     @exn_ok
+                PLA                             ; drop the handler's return
+                LDA     #ENOMEM
+                CLC
+@exn_ok         RTS
+_Ex_Leave       MX      %00
+_kfp1106        JSL     KFAR_EX_END
+                RTS
+
+_ps_spawn       MX      %00
                 ; Stage path into _Sys_PathBuf (DBR=kernel-bank already; the
                 ; dispatcher does PHB+PHK+PLB before any handler runs).
                 JSR     _Sys_CopyPathToBuf
@@ -97,6 +122,12 @@ _ps_common
                 CLC                                 ; A already = EAGAIN
                 RTS
 @psp_haveTCB     STX     _ps_childTCB
+                ; Task_Alloc hands the slot over READY, and this child has no
+                ; kernel stack and no image yet.  The load below yields and
+                ; sleeps, and the scheduler must not pick the child meanwhile:
+                ; it stays IDL until the READY store at the end of the spawn.
+                LDA     #TASK_IDL
+                STA:    TCB_Status,X
                 ; Read pid back out of the TCB so we can use it as a save
                 ; key without recomputing.
                 LDA:     TCB_TaskID,X
@@ -397,31 +428,15 @@ _kfp943         LDAL    KFAR_LD_HEADER+FGX1_OFF_STACK    ; hint byte
                 STA     [_schedTblPtr],Y
 @psp_inhDone    PLX
 
-                ; Apply file_actions to the child's fd table (slice-4
-                ; redirection).  Runs AFTER Load_Binary so the singleton FS
-                ; write-path state (_fwDataBlk, _fwDataBlkIdx, _fsCurOwnerFcb)
-                ; is left in the redirect-target file's "fresh seedling"
-                ; state when the child first writes — matching Fs_Write's
-                ; same-block fast path.  If we ran ApplyFdActions first,
-                ; Load_Binary's Fs_Open of the binary would clobber the
-                ; singleton with sapling-state sentinels and the child's
-                ; first Fs_Write would hit the slow path's SEED case
-                ; (which the legacy code rejects with ENOSYS).
-                ;
-                ; When _ps_fdActionsPtr is 0 this is a no-op + C=1.
-                JSR     _Sys_ApplyFdActions
-                BCS     @psp_actsOK
-                STA     _ps_savedErr
-                ; Uniform child teardown: _Task_FreeBanks frees TCB_BankList
-                ; (the image's own banks, the spawn-top bank among them) and
-                ; its text reference.
-                LDX     _ps_childTCB
-                JSR     _Task_FreeBanks
-                JSR     Task_Free
-                LDA     _ps_savedErr
-                CLC
-                RTS
-@psp_actsOK
+                ; THE ARGUMENT FRAME IS STAGED BEFORE THE FILE ACTIONS, with nothing
+                ; that can sleep between the stack's allocation above and this.
+                ; _Loader_StageArgs writes the frame where Task_AllocStack said
+                ; the child's stack bytes live.  The child is not runnable yet,
+                ; so while this task sleeps another task's exec may park that
+                ; stack to make room -- and an OPEN action sleeps, on a file or a
+                ; directory that a program load has locked.  Staged after such a
+                ; sleep, the frame went to the old addresses, which were by then
+                ; the other task's stack.
                 ; Stash entry into the child's TCB.EntryPoint (low 16 bits).
                 LDX     _ps_childTCB
 _kfp944         LDAL    KFAR_LD_ENTRY
@@ -458,8 +473,35 @@ _kfp945         JSL     KFAR_LOADER_STAGEARGS
                 LDX     _ps_childTCB
                 STA:     TCB_SavedS,X
 
+                ; Apply file_actions to the child's fd table (slice-4
+                ; redirection).  Runs AFTER Load_Binary so the singleton FS
+                ; write-path state (_fwDataBlk, _fwDataBlkIdx, _fsCurOwnerFcb)
+                ; is left in the redirect-target file's "fresh seedling"
+                ; state when the child first writes — matching Fs_Write's
+                ; same-block fast path.  If we ran ApplyFdActions first,
+                ; Load_Binary's Fs_Open of the binary would clobber the
+                ; singleton with sapling-state sentinels and the child's
+                ; first Fs_Write would hit the slow path's SEED case
+                ; (which the legacy code rejects with ENOSYS).
+                ;
+                ; When _ps_fdActionsPtr is 0 this is a no-op + C=1.
+                JSR     _Sys_ApplyFdActions
+                BCS     @psp_actsOK
+                STA     _ps_savedErr
+                ; Uniform child teardown: _Task_FreeBanks frees TCB_BankList
+                ; (the image's own banks, the spawn-top bank among them) and
+                ; its text reference.
+                LDX     _ps_childTCB
+                JSR     _Task_FreeBanks
+                JSR     Task_Free
+                LDA     _ps_savedErr
+                CLC
+                RTS
+@psp_actsOK
+
                 ;--- Prime the child's kernel stack so the first swtch to it
                 ;    lands at _Task_FirstRun (which RTLs into the child's entry).
+                LDX     _ps_childTCB
                 JSR     Task_PrimeKernStack         ; X = child TCB (preserved)
 
                 ;--- ASYNC (Phase 3.2): mark the child READY and return to the
@@ -2857,10 +2899,11 @@ _Sys_Brk        ENT
 ; errno in _shTmp0 and then called Fs_Close, which uses _shTmp0 as scratch.)
 ;
 ; Claim order mirrors spawn (bank -> pre-load TCB bind -> DP -> load ->
-; stack -> stage-args -> commit).  Load_Binary's FS reads may block, but
-; every _ev_* save static is written before the first block and only
-; consumed on this task's own failure paths, and the pre-load TCB binds are
-; restored on failure -- same singleton discipline spawn itself uses.
+; stack -> stage-args -> commit).  The load yields between reads and sleeps
+; on locks inside them, and the _ev_* saves are read after it -- at the
+; commit, by the roll-downs and by Img_HandOff.  They are this task's for the
+; whole call because they are in its exec area (far/exarea.s).  The pre-load
+; TCB binds are restored on failure.
 ;
 ; In:  A = path offset (caller = the borrowed parent bank);
 ;      _ps_argBlk/_ps_argBlkBank staged by _Sys_Execve.  MX %00, DBR=kernel.
@@ -2869,6 +2912,10 @@ _Sys_Brk        ENT
 ;------------------------------------------------------------------------------
 _Sys_ExecveVfork ENT
                 MX      %00
+                JSR     _Ex_Enter               ; the exec area, for the load
+                JSR     _evf_exec
+                JMP     _Ex_Leave
+_evf_exec       MX      %00
                 JSR     _Sys_CopyPathToBuf      ; A = path -> _Sys_PathBuf
                 BCC     @evf_plok
                 LDA     #ENAMETOOLONG           ; apple/fgx#436
@@ -2891,7 +2938,19 @@ _Sys_ExecveVfork ENT
                 CLC
                 ADC     #SE_Flags
                 TAY
+                ; A SNAPSHOT CHILD THAT HAS RELEASED ITS PARENT TAKES THE
+                ; RELEASE BACK HERE.  The bind below puts the new image's bank
+                ; in this task's TCB, and the image group finds its members by
+                ; that field (_Img_Find), so from the bind to the commit this
+                ; task cannot be told from a stranger.  Parked in that window
+                ; -- the load yields and sleeps -- it leaves the group with no
+                ; holder for the member brought in over it, which is a halt.
+                ; With SEF_FORKREL clear it is pinned resident, as a child is
+                ; before its first release, and the group waits for the commit
+                ; or for this task's next release.
                 LDA     [_schedTblPtr],Y
+                AND     #SEF_FORKREL_CLR
+                STA     [_schedTblPtr],Y
                 AND     #SEF_VFORKCHILD+SEF_SNAPCHILD
                 STA     _ev_isChild             ; 0 = plain exec = we own it
                 ; Save every field the exec path overwrites.
@@ -3299,6 +3358,7 @@ _ktp122         JSL     KTTY_TEXT_SET
                 LDX     _ps_childTCB
                 LDA     #TASK_READY
                 STA:    TCB_Status,X
+_kfp1107        JSL     KFAR_EX_END             ; this exec is over
                 SEI
                 JMP     swtch_nosave            ; never returns here
 
@@ -4903,13 +4963,24 @@ _Sys_Getpgrp    ENT
 ;==============================================================================
 ; Module locals.
 ;==============================================================================
-_ps_childTCB    DS      2
 _vf_childTCB    DS      2                       ; vfork: child TCB offset
 _vf_childPid    DS      2                       ; vfork: child pid (pre-block)
 _vf_parentTCB   DS      2                       ; vfork: parent TCB offset
 _vf_childSe     DS      2                       ; vfork: child sched-entry off
-; _Sys_ExecveVfork borrowed-field saves (V2).  Written before the first
-; possible block, consumed only on this task's own failure paths.
+;------------------------------------------------------------------------------
+; THE EXEC AREA'S CORE CELLS, _exCoreBeg to _exCoreEnd: spawn's and exec's
+; state.  One copy for the system, and a load yields and sleeps while they
+; hold a task's values, so far/exarea.s saves them for a task that is switched
+; away from inside spawn or exec and brings them back when it resumes.
+; EVERY CELL SPAWN OR EXEC KEEPS ACROSS THE LOAD BELONGS BETWEEN THE TWO
+; LABELS.  Others may write them (fork uses _ps_savedErr); what they leave
+; does not survive a sleep.
+;------------------------------------------------------------------------------
+_exCoreBeg      EQU     *
+_ps_childTCB    DS      2
+; _Sys_ExecveVfork's saves of the fields it overwrites.  Read at the commit,
+; by the roll-downs and by Img_HandOff, after the load -- which yields and
+; sleeps.
 _ev_oldDP       DS      2                       ; TCB_DirectPage (the caller's,
                                                 ; or the parent's for a child)
 _ev_loadOnly    DS      2                       ; SEF_EXECLOAD was set at the commit
@@ -4935,6 +5006,29 @@ _ev_isChild     DS      2                       ; #14: SEF_VFORKCHILD/SNAPCHILD
                                                 ; sampled at ENTRY -- the commit
                                                 ; clears them before the last
                                                 ; place that needs to know.
+_ps_childPid    DS      2
+_ps_seParent    DS      2               ; spawn ctty/pgrp inheritance: parent SE
+_ps_seChild     DS      2               ;   base, child SE base, and one staged
+_ps_seCtty      DS      2               ;   field in transit (apple/fgx#51)
+_ps_childBank   DS      2
+_ps_savedErr    DS      2
+_ps_argBlk      DS      2               ; caller's arg-block offset ...
+_ps_argBlkBank  DS      2               ;   ... and its bank (low byte)
+_ps_fdActionsPtr DS     2
+
+_afa_savedFdtab DS      4               ; 3-byte parent fdtab ptr + 1 pad
+_afa_savedErr   DS      2
+_afa_listPtr    DS      4               ; 3-byte caller-bank long ptr + 1 pad
+_afa_op         DS      2
+_afa_fd         DS      2
+_afa_arg1       DS      2
+_afa_arg2       DS      2
+_afa_newFd      DS      2
+_afa_srcOff     DS      2
+_afa_dstOff     DS      2
+_afa_tmp3       DS      4               ; 3-byte slot scratch + 1 pad
+_exCoreEnd      EQU     *
+
 ; _Sys_Brk syscall-lifetime scratch (Stage S; no blocking in the handler).
 _sb_arg         DS      2                       ; A in: the new break offset
 _sb_bankArg     DS      2                       ; Y in: bank to validate
@@ -4998,14 +5092,6 @@ _fcr_dst        DS      4                       ;   ... destination, and the byt
 _fcr_len        DS      2                       ;   count.  3-byte pointers, padded
                                                 ;   to 4 so a 16-bit store to the
                                                 ;   offset cannot reach the bank.
-_ps_childPid    DS      2
-_ps_seParent    DS      2               ; spawn ctty/pgrp inheritance: parent SE
-_ps_seChild     DS      2               ;   base, child SE base, and one staged
-_ps_seCtty      DS      2               ;   field in transit (apple/fgx#51)
-_ps_childBank   DS      2
-_ps_savedErr    DS      2
-_ps_argBlk      DS      2               ; caller's arg-block offset ...
-_ps_argBlkBank  DS      2               ;   ... and its bank (low byte)
 _K_StkOflowMsg  ASC     'stack overflow',00
 _K_HeapFullMsg  ASC     'heap exhausted',00
 _K_ForkFailMsg  ASC     'fork refused: errno ',00
@@ -5013,19 +5099,6 @@ _K_StkOflowSys  ASC     ' (syscall floor)',00
 _K_StkOflowSoft ASC     ' (soft frame)',00
 _K_StkOflowSfp  ASC     ' sfp=$',00
 _K_StkOflowPid  ASC     ': killed pid $',00
-_ps_fdActionsPtr DS     2
-
-_afa_savedFdtab DS      4               ; 3-byte parent fdtab ptr + 1 pad
-_afa_savedErr   DS      2
-_afa_listPtr    DS      4               ; 3-byte caller-bank long ptr + 1 pad
-_afa_op         DS      2
-_afa_fd         DS      2
-_afa_arg1       DS      2
-_afa_arg2       DS      2
-_afa_newFd      DS      2
-_afa_srcOff     DS      2
-_afa_dstOff     DS      2
-_afa_tmp3       DS      4               ; 3-byte slot scratch + 1 pad
 
 _ex_encStatus   DS      2
 _ex_childPid    DS      2

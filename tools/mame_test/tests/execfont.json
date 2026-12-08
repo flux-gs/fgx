@@ -1,0 +1,21 @@
+{
+ "name": "execfont",
+ "description": "A console font is loaded while a program is loading (flux-gs/fgx#49).  The font loader reads through the program loader's cells; each must find its own values after the other has run.",
+ "command": "F=bold; /testbin/ldrace /testbin/ldbig /usr/fgx/bin/font $F; font",
+ "timeout_s": 120,
+ "expect": {
+  "screen_contains": [
+   "LDOK big",
+   "RACE DONE 0 0",
+   "* bold"
+  ],
+  "screen_lacks": [
+   "LDBAD",
+   "PANIC",
+   "BRK",
+   "exarea",
+   "RACE LATE",
+   "load failed"
+  ]
+ }
+}
