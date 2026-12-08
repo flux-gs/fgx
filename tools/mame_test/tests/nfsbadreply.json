@@ -1,0 +1,48 @@
+{
+ "name": "nfsbadreply",
+ "description": "A REPLY TOO LONG FOR THE CLIENT'S BUFFER FAILS THE MOUNT AND NOTHING ELSE (NOT in the gate: a card and the test server).  The fake answers FSINFO with a 6,000-byte record; the client's buffer is 1,280 bytes, so the call fails EIO, the connection is closed, the server is told UMNT and no mount is made.",
+ "command": "G=`sed -n 2p /etc/dhcp.lease`; mount -t nfs -o port=20490,mountport=20490 $G:/ /mnt; echo R=$?; echo N=`mount | grep -c nfs`",
+ "timeout_s": 240,
+ "mame_slots": [
+  "-sl1",
+  "uthernet2"
+ ],
+ "host_proc": {
+  "cmd": [
+   "python3",
+   "tools/mame_test/nfs3fake.py",
+   "--port",
+   "20490",
+   "--idle-exit",
+   "20",
+   "--max-secs",
+   "300",
+   "--oversize",
+   "FSINFO"
+  ],
+  "delay_s": 0,
+  "timeout_s": 330
+ },
+ "expect": {
+  "screen_contains": [
+   "Input/output error",
+   "R=1",
+   "N=0",
+   "fgx#"
+  ],
+  "host_proc_contains": [
+   "mount MNT",
+   "oversize FSINFO",
+   "mount UMNT",
+   "write-class calls: 0"
+  ],
+  "host_proc_rc": 0,
+  "screen_lacks": [
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK",
+   "KSTK CANARY"
+  ],
+  "check_script": "kstkhwm_check.py"
+ }
+}

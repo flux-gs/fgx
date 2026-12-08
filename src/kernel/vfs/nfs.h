@@ -15,8 +15,13 @@
 #define _NFS_H_
 
 #define NFS_NMOUNT      4       /* mounts at once */
+#define NFS_NNODE       64      /* nodes, in every mount together */
 #define NFS_BUFSZ       1280    /* the buffer a call and its reply are in */
 #define NFS_PATHMAX     96      /* an export's path, with its NUL */
+#define NFS_FHMAX       64      /* a version 3 file handle's most */
+#define NFS_RSIZE       1024    /* a READ's count: the buffer cache's block */
+
+#define VT_NFS          5       /* the vnode tag; FGX-local, as VT_ISOFS is */
 
 /* WHERE A CALL'S ARGUMENTS START in nfs_buf: after the record mark (4), the
  * call header (24), the AUTH_UNIX credential nfs_call writes (8 and a body of
@@ -30,10 +35,37 @@ struct nfsmount {
     char          nm_addr[4];   /* the server, in network order */
     unsigned      nm_port;      /* nfs's port; 0 = ask the port mapper */
     unsigned      nm_mport;     /* mountd's; 0 = ask */
+    unsigned      nm_pmport;    /* the port mapper's; 0 = 111 */
     unsigned      nm_so;        /* the connection: a socket, or 0 */
     unsigned      nm_soport;    /*   and the port it is to */
+    unsigned      nm_rsize;     /* a READ's count */
+    int           nm_fhlen;     /* the export's root: its handle */
+    char          nm_fh[NFS_FHMAX];
     char          nm_path[NFS_PATHMAX];
 };
+
+#define VFSTONFS(mp)    ((struct nfsmount *)(mp)->mnt_data)
+
+/* An NFS node, as nfsnode.h's struct nfsnode: the file's handle, which is
+ * all the server knows it by.  A version 3 handle may be 64 bytes, which
+ * with the rest does not fit the vnode's private area, so the nodes are a
+ * table in this module and the private area holds a pointer to one.
+ * n_vnode is 0 in a free node. */
+struct nfsnode {
+    struct nfsnode  *n_chain[2];    /* the hash chain: first */
+    struct vnode    *n_vnode;
+    struct nfsmount *n_mnt;
+    short            n_flag;        /* NLOCKED, NWANT */
+    short            n_lockholder;
+    int              n_fhlen;
+    char             n_fh[NFS_FHMAX];
+};
+
+#define NLOCKED         0x0001
+#define NWANT           0x0002
+
+#define VTONFS(vp)      (*(struct nfsnode **)((vp)->v_data))
+#define NFSTOV(np)      ((np)->n_vnode)
 
 /* The network stack's operations, as include/modules.s and
  * src/kernel/bsdnet/machine/bn_sys.c number them. */
@@ -63,7 +95,7 @@ struct nfs_uio {
 /* nfs_call's programs: each with its version and the port it is at. */
 #define NFS_P_NFS       0       /* NFS version 3, at nm_port or 2049 */
 #define NFS_P_MOUNT     1       /* MOUNT version 3, at nm_mport */
-#define NFS_P_PMAP      2       /* the port mapper, version 2, at 111 */
+#define NFS_P_PMAP      2       /* the port mapper, version 2, at nm_pmport or 111 */
 
 extern char             nfs_buf[];
 extern int              nfs_len, nfs_pos, nfs_err;

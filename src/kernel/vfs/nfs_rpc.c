@@ -274,7 +274,7 @@ int prog, proc, whole;
     } else {
         nfs_put32(PMAPPROG);
         nfs_put32(PMAPVERS);
-        port = PMAPPORT;
+        port = nmp->nm_pmport ? nmp->nm_pmport : PMAPPORT;
     }
     nfs_put32((long)proc);
     nfs_put32(RPCAUTH_UNIX);

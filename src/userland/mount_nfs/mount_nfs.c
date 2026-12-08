@@ -60,14 +60,15 @@ main(argc, argv)
 		case 'r':
 			break;		/* it is read-only anyway */
 		case 'o':
-			/* port= and mountport= go to the kernel; the rest are
-			 * mount(8)'s own. */
+			/* port=, mountport= and pmapport= go to the kernel;
+			 * the rest are mount(8)'s own. */
 			for (opt = strtok(optarg, ","); opt != NULL;
 			    opt = strtok((char *)NULL, ",")) {
 				register char *to;
 
 				to = (strncmp(opt, "port=", 5) == 0 ||
-				    strncmp(opt, "mountport=", 10) == 0) ?
+				    strncmp(opt, "mountport=", 10) == 0 ||
+				    strncmp(opt, "pmapport=", 9) == 0) ?
 				    ours : std;
 				if (strlen(to) + strlen(opt) + 2 >
 				    (to == ours ? sizeof(ours) : sizeof(std)))

@@ -1,18 +1,19 @@
 /* SPDX-License-Identifier: BSD-2-Clause
  * SPDX-FileCopyrightText: Copyright (c) 2026 flux and the FGX contributors
  * FGX-Provenance: 4.3BSD-Reno nfs/nfs_vfsops.c
- *   nfs_mount, nfs_unmount, nfs_root, nfs_statfs, nfs_sync and nfs_init, after
- *   nfs/nfs_vfsops.c, 4.3BSD-Reno, in FGX's VFS terms (isofs_vfsops.c's shape).
- *   FGX delta: nfs_mount's data is a string, `[options ]a.b.c.d:/path', and
- *   not a struct nfs_args: mount(2) stages data as a string here.
- *   Original work:
+ *   nfs_mount, mountnfs, nfs_unmount, nfs_root, nfs_statfs, nfs_sync and
+ *   nfs_init, after nfs/nfs_vfsops.c, 4.3BSD-Reno, in FGX's VFS terms
+ *   (isofs_vfsops.c's shape).  FGX deltas: nfs_mount's data is a string,
+ *   `[options ]a.b.c.d:/path', and not a struct nfs_args, mount(2) staging a
+ *   string here; the mount asks the port mapper and mountd itself, which
+ *   BSD's mount_nfs does before calling mount(2); and a mount is read-only
+ *   whatever it asks for.  Original work:
  *   Copyright (c) 1989 The Regents of the University of California.
  *   All rights reserved.
  *   This code is derived from software contributed to Berkeley by
  *   Rick Macklem at The University of Guelph.
  */
-/* nfs_vfsops.c -- mounting an NFS export.  The server is reached and answers
- * a call; nothing can be mounted yet.
+/* nfs_vfsops.c -- mounting an NFS export, read-only.
  */
 
 #include "fsparam.h"
@@ -23,10 +24,14 @@
 #include "nfs.h"
 #include "nfsproto.h"
 
-extern int           vfs_setvfsops();
-extern int           nfs_start(), nfs_call();
-extern void          nfs_end(), nfs_disconnect();
+extern int           vfs_setvfsops(), vflush();
+extern int           nfs_start(), nfs_call(), nfs_getport(), nfs_mnt();
+extern int           nfs_nget(), nfs_errno(), nfs_strlen();
+extern void          nfs_end(), nfs_disconnect(), nfs_umnt(), nfs_nhinit();
+extern void          nfs_putopq(), nfs_skipattr();
+extern long          nfs_get32();
 extern struct vfsops nfs_vfsops;
+int                  nfs_statfs();
 
 static struct nfsmount nfs_mpool[NFS_NMOUNT];
 
@@ -67,61 +72,102 @@ register char *p, *word;
 
 
 /* nfs_parse -- mount(2)'s data, `[options ]a.b.c.d:/path', into nmp.  The
- * options are port=N and mountport=N, with commas between.  mount_nfs(8)
- * writes this string; anything else is EINVAL. */
+ * options are port=N, mountport=N and pmapport=N, with commas between.
+ * mount_nfs(8) writes this string; anything else is EINVAL.  -> the offset
+ * of the address in data, or -1 with *errp set. */
 static int
-nfs_parse(nmp, data)
+nfs_parse(nmp, data, errp)
 struct nfsmount *nmp;
 char            *data;
+int             *errp;
 {
-    char *p;
-    long  v;
-    int   i, n;
+    char     *p;
+    long      v;
+    int       i, n;
+    unsigned *to;
 
-    nmp->nm_port = nmp->nm_mport = 0;
+    *errp = EINVAL;
+    nmp->nm_port = nmp->nm_mport = nmp->nm_pmport = 0;
     p = data;
     for (i = 0; p[i] && p[i] != ' '; i++)
         ;
     if (p[i] == ' ') {
         for (;;) {
-            if ((n = nfs_begins(p, "port=")) != 0) {
-                p = &p[n];
-                if ((v = nfs_num(&p, 65535L)) <= 0L)
-                    return (EINVAL);
-                nmp->nm_port = (unsigned)v;
-            } else if ((n = nfs_begins(p, "mountport=")) != 0) {
-                p = &p[n];
-                if ((v = nfs_num(&p, 65535L)) <= 0L)
-                    return (EINVAL);
-                nmp->nm_mport = (unsigned)v;
-            } else
-                return (EINVAL);
+            if ((n = nfs_begins(p, "port=")) != 0)
+                to = &nmp->nm_port;
+            else if ((n = nfs_begins(p, "mountport=")) != 0)
+                to = &nmp->nm_mport;
+            else if ((n = nfs_begins(p, "pmapport=")) != 0)
+                to = &nmp->nm_pmport;
+            else
+                return (-1);
+            p = &p[n];
+            if ((v = nfs_num(&p, 65535L)) <= 0L)
+                return (-1);
+            *to = (unsigned)v;
             if (*p == ' ')
                 break;
             if (*p != ',')
-                return (EINVAL);
+                return (-1);
             p = &p[1];
         }
         p = &p[1];
     }
+    n = (int)(p - data);
     for (i = 0; i < 4; i++) {
         if ((v = nfs_num(&p, 255L)) < 0L || *p != (i < 3 ? '.' : ':'))
-            return (EINVAL);
+            return (-1);
         nmp->nm_addr[i] = (char)v;
         p = &p[1];
     }
     if (*p != '/')
-        return (EINVAL);
+        return (-1);
     for (i = 0; p[i]; i++) {
-        if (i >= NFS_PATHMAX - 1)
-            return (ENAMETOOLONG);
+        if (i >= NFS_PATHMAX - 1) {
+            *errp = ENAMETOOLONG;
+            return (-1);
+        }
         nmp->nm_path[i] = p[i];
     }
     nmp->nm_path[i] = 0;
-    return (0);
+    return (n);
 }
 
 
+/* nfs_fsinfo -- FSINFO on the root: the server answers, the handle is good,
+ * and a READ may ask for nm_rsize bytes.  RFC 1813 3.3.19: rtmax is "the
+ * maximum size in bytes of a READ request supported by the server". */
+static int
+nfs_fsinfo(nmp)
+struct nfsmount *nmp;
+{
+    long st, rtmax;
+    int  error;
+
+    if ((error = nfs_start(nmp)) != 0)
+        return (error);
+    nfs_putopq(nmp->nm_fh, nmp->nm_fhlen);
+    error = nfs_call(NFS_P_NFS, (int)NFSPROC_FSINFO, 1);
+    if (error == 0) {
+        st = nfs_get32();
+        if (st != 0L)
+            error = nfs_errno(st);
+        else {
+            nfs_skipattr();
+            rtmax = nfs_get32();
+            if (nfs_err)
+                error = EIO;
+            else if (rtmax < (long)NFS_RSIZE)
+                nmp->nm_rsize = rtmax < 512L ? 512 : (unsigned)rtmax;
+        }
+    }
+    nfs_end();
+    return (error);
+}
+
+
+/* nfs_mount -- mountnfs: find the server's mountd and nfs, ask mountd for the
+ * export's root, and FSINFO it.  The connection is left open, to nfs. */
 int
 nfs_mount(mp, path, data, ndp)
 struct mount     *mp;
@@ -130,45 +176,178 @@ char             *data;
 struct nameidata *ndp;
 {
     struct nfsmount *nmp;
-    int              error;
+    int              error, i, from;
 
-    nmp = &nfs_mpool[0];
+    if (mp->mnt_flag & MNT_UPDATE)
+        return (0);
+    if (data == (char *)0)
+        return (EINVAL);
+    nmp = (struct nfsmount *)0;
+    for (i = 0; i < NFS_NMOUNT; i++)
+        if (nfs_mpool[i].nm_mountp == (struct mount *)0) {
+            nmp = &nfs_mpool[i];
+            break;
+        }
+    if (nmp == (struct nfsmount *)0)
+        return (EMFILE);
+
     nmp->nm_so = 0;
-    if ((error = nfs_parse(nmp, data)) != 0)
+    nmp->nm_rsize = NFS_RSIZE;
+    if ((from = nfs_parse(nmp, data, &error)) < 0)
         return (error);
-    if ((error = nfs_start(nmp)) != 0)
-        return (error);
-    error = nfs_call(NFS_P_NFS, (int)NFSPROC_NULL, 1);
-    nfs_end();
+    if (nmp->nm_mport == 0 &&
+        (error = nfs_getport(nmp, RPCPROG_MNT, RPCMNT_VER3, &nmp->nm_mport)) != 0)
+        goto bad;
+    if (nmp->nm_port == 0 &&
+        (error = nfs_getport(nmp, NFS_PROG, NFS_VER3, &nmp->nm_port)) != 0)
+        goto bad;
+    if ((error = nfs_mnt(nmp)) != 0)
+        goto bad;
+    if ((error = nfs_fsinfo(nmp)) != 0) {
+        nfs_umnt(nmp);
+        goto bad;
+    }
+
+    nmp->nm_mountp = mp;
+    mp->mnt_data = (char *)nmp;
+    mp->mnt_op = &nfs_vfsops;
+    mp->mnt_flag |= MNT_RDONLY;
+    for (i = 0; i < MNAMELEN; i++) {
+        mp->mnt_stat.f_mntonname[i] = 0;
+        mp->mnt_stat.f_mntfromname[i] = 0;
+    }
+    for (i = 0; i < MNAMELEN - 1 && path[i]; i++)
+        mp->mnt_stat.f_mntonname[i] = path[i];
+    for (i = 0; i < MNAMELEN - 1 && data[from + i]; i++)
+        mp->mnt_stat.f_mntfromname[i] = data[from + i];
+    error = nfs_statfs(mp, &mp->mnt_stat);
+    if (error == 0)
+        return (0);
+    nmp->nm_mountp = (struct mount *)0;
+    mp->mnt_data = (char *)0;
+    nfs_umnt(nmp);
+bad:
     nfs_disconnect(nmp);
-    return (error ? error : ENOTSUP);
+    return (error);
 }
 
 
+/* nfs_unmount -- the mount's vnodes go, then the server is told and the
+ * connection closed.  Not forcibly: isofs_unmount's answer. */
 int
 nfs_unmount(mp, forcibly)
 struct mount *mp;
 int           forcibly;
 {
-    return (EINVAL);
+    struct nfsmount *nmp;
+    int              error;
+
+    if (forcibly)
+        return (EINVAL);
+    nmp = VFSTONFS(mp);
+    if (nmp == (struct nfsmount *)0)
+        return (EINVAL);
+    error = vflush(mp, (struct vnode *)0, 0);
+    if (error)
+        return (error);
+    nfs_umnt(nmp);
+    nfs_disconnect(nmp);
+    mp->mnt_data = (char *)0;
+    mp->mnt_op = (struct vfsops *)0;
+    nmp->nm_mountp = (struct mount *)0;
+    return (0);
 }
 
 
+/* nfs_root -- the export's root, locked and referenced, by its handle. */
 int
 nfs_root(mp, vpp)
 struct mount  *mp;
 struct vnode **vpp;
 {
-    return (ENOTSUP);
+    struct nfsmount *nmp;
+    struct nfsnode  *np;
+    int              error;
+
+    *vpp = (struct vnode *)0;
+    nmp = VFSTONFS(mp);
+    error = nfs_nget(nmp, nmp->nm_fh, nmp->nm_fhlen, &np);
+    if (error)
+        return (error);
+    *vpp = NFSTOV(np);
+    return (0);
 }
 
 
+/* A size3, bytes, as kilobytes in a long: 2 TB and more is the most a long
+ * holds. */
+static long
+nfs_kb()
+{
+    long hi, lo;
+
+    hi = nfs_get32();
+    lo = nfs_get32();
+    if (hi < 0L || hi >= 0x200L)
+        return (0x7FFFFFFFL);
+    return ((hi << 22) | ((lo >> 10) & 0x3FFFFFL));
+}
+
+static long
+nfs_count()
+{
+    long hi, lo;
+
+    hi = nfs_get32();
+    lo = nfs_get32();
+    if (hi != 0L || lo < 0L)
+        return (0x7FFFFFFFL);
+    return (lo);
+}
+
+
+/* nfs_statfs -- FSSTAT, in 1 KB blocks. */
 int
 nfs_statfs(mp, sbp)
 struct mount  *mp;
 struct statfs *sbp;
 {
-    return (ENOTSUP);
+    struct nfsmount *nmp;
+    long             st;
+    int              error, i;
+
+    nmp = VFSTONFS(mp);
+    if ((error = nfs_start(nmp)) != 0)
+        return (error);
+    nfs_putopq(nmp->nm_fh, nmp->nm_fhlen);
+    error = nfs_call(NFS_P_NFS, (int)NFSPROC_FSSTAT, 1);
+    if (error == 0) {
+        st = nfs_get32();
+        if (st != 0L)
+            error = nfs_errno(st);
+        else {
+            nfs_skipattr();
+            sbp->f_type   = MOUNT_NFS;
+            sbp->f_flags  = (short)(mp->mnt_flag & MNT_VISFLAGMASK);
+            sbp->f_fsize  = 1024L;
+            sbp->f_bsize  = (long)nmp->nm_rsize;
+            sbp->f_blocks = nfs_kb();
+            sbp->f_bfree  = nfs_kb();
+            sbp->f_bavail = nfs_kb();
+            sbp->f_files  = nfs_count();
+            sbp->f_ffree  = nfs_count();
+            sbp->f_fsid   = (long)(nmp - nfs_mpool) | 0x4E460000L;
+            if (nfs_err)
+                error = EIO;
+        }
+    }
+    nfs_end();
+    if (error == 0 && sbp != &mp->mnt_stat)
+        for (i = 0; i < MNAMELEN; i++) {
+            sbp->f_mntonname[i]   = mp->mnt_stat.f_mntonname[i];
+            sbp->f_mntfromname[i] = mp->mnt_stat.f_mntfromname[i];
+        }
+    return (error);
 }
 
 
@@ -186,6 +365,11 @@ int           waitfor;
 int
 nfs_init()
 {
+    int i;
+
+    for (i = 0; i < NFS_NMOUNT; i++)
+        nfs_mpool[i].nm_mountp = (struct mount *)0;
+    nfs_nhinit();
     return (vfs_setvfsops(MOUNT_NFS, &nfs_vfsops));
 }
 

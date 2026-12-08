@@ -138,8 +138,13 @@ TABLES = {
         ('uiomove',       'VFSCORE_Uiomove',     10, 'uiomove(cp, n, uio) -> errno'),
     ]),
 
-    # What nfs.mod imports from vfs.mod: the vfssw[] handover.
+    # What nfs.mod imports from vfs.mod: the vnode pool and the vfssw[]
+    # handover.
     'nfs_from_vfs': ('_nfVImp', '_nfVfsBank', 'nfvret_', [
+        ('getnewvnode',   'VFSCORE_Getnewvnode', 14, 'getnewvnode(tag, mp, vops, vpp) -> errno'),
+        ('vget',          'VFSCORE_Vget',         4, 'vget(vp) -> errno'),
+        ('vrele',         'VFSCORE_Vrele',        4, 'vrele(vp)'),
+        ('vflush',        'VFSCORE_Vflush',      10, 'vflush(mp, skipvp, flags) -> errno'),
         ('vfs_setvfsops', 'VFSCORE_Setvfsops',    6, 'vfs_setvfsops(type, ops) -> errno'),
     ]),
 
