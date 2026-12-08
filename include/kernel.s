@@ -1067,6 +1067,14 @@ SEF_FORKREL     EQU     %10000000       ; a snapshot child that has RELEASED its
                                         ; exit.  While it is clear the child is
                                         ; pinned resident; before its first
                                         ; release the parent waits on WCHAN_VFORK.
+SEF_EXECWIN     EQU     $4000           ; this task is inside execve, from entry
+                                        ; to the commit or the roll-back.  Its
+                                        ; TCB names the new image's bank there,
+                                        ; so the image group cannot find it, and
+                                        ; Img_Release lets no parent run: 2.11BSD
+                                        ; releases a vfork parent only from
+                                        ; exec's getxfile (endvfork) or exit.
+SEF_EXECWIN_CLR EQU     $BFFF           ; ~SEF_EXECWIN
 
 ;==============================================================================
 ; TTY TABLE (job control, Phase 5.2) — per-terminal foreground process group.

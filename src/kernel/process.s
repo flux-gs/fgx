@@ -2173,7 +2173,10 @@ _Img_Leave      MX      %00
 ; Img_Release - the running task, if it is a snapshot fork child not yet
 ; released, lets its parent run: SEF_FORKREL, and a wake on WCHAN_VFORK.
 ; Nothing is allocated: the parent's home was made at fork and the child's
-; bytes take it over at the swap (Img_Swap).  Called from an interruptible
+; bytes take it over at the swap (Img_Swap).  Not inside execve
+; (SEF_EXECWIN), whose lookup and load can sleep interruptibly -- on an NFS
+; reply -- after the TCB has been bound to the new image's bank, where the
+; swap could not find this task as the holder.  Called from an interruptible
 ; _sleep, and from _sleepUnRel, the uninterruptible wait with no bound.  Not from the quantum yield: the quantum is one free-running
 ; countdown, so almost every child would reach a yield before its exec, and
 ; each released child costs two image copies more on the shell's
@@ -2190,9 +2193,9 @@ Img_Release     ENT
                 BCC     @ir_out
                 JSR     _tsl_seoff              ; Y = SE_Flags offset
                 LDA     [_schedTblPtr],Y
-                AND     #SEF_SNAPCHILD+SEF_FORKREL
+                AND     #SEF_SNAPCHILD+SEF_FORKREL+SEF_EXECWIN
                 CMP     #SEF_SNAPCHILD
-                BNE     @ir_out
+                BNE     @ir_out                 ; not one, released, or in exec
                 LDA     [_schedTblPtr],Y
                 ORA     #SEF_FORKREL
                 STA     [_schedTblPtr],Y
@@ -2950,6 +2953,7 @@ _evf_exec       MX      %00
                 ; or for this task's next release.
                 LDA     [_schedTblPtr],Y
                 AND     #SEF_FORKREL_CLR
+                ORA     #SEF_EXECWIN            ; and no release until it ends
                 STA     [_schedTblPtr],Y
                 AND     #SEF_VFORKCHILD+SEF_SNAPCHILD
                 STA     _ev_isChild             ; 0 = plain exec = we own it
@@ -2991,6 +2995,7 @@ _evf_exec       MX      %00
                 ; loader's reloc path and StageArgs read CodeBank/BankList).
                 JSR     Bank_Alloc
                 BCS     @evf_haveBank
+                JSR     _evf_winClr
                 CLC                             ; A = ENOMEM, nothing claimed
                 RTS
 @evf_haveBank   LDX     _ps_childTCB
@@ -3287,8 +3292,8 @@ _ktp122         JSL     KTTY_TEXT_SET
                 TAY
                 LDA     [_schedTblPtr],Y
                 TAX
-                AND     #$EF67                      ; the fork-child bits, FORKREL
-                STA     [_schedTblPtr],Y            ;   and SEF_EXECLOAD
+                AND     #$AF67                      ; the fork-child bits, FORKREL,
+                STA     [_schedTblPtr],Y            ;   SEF_EXECLOAD and SEF_EXECWIN
                 TXA
                 AND     #SEF_EXECLOAD
                 STA     _ev_loadOnly                ; read below, with no sleep between
@@ -3441,7 +3446,20 @@ _kfp961         LDAL    KFAR_LD_EXTRABANKS,X
                 AND     #$00FF
                 JSR     Uimg_SetResident        ; preserves X
                 LDA     _ps_savedErr
+                JSR     _evf_winClr
                 CLC
+                RTS
+
+; _evf_winClr - the exec window is over: SEF_EXECWIN off the task at
+; _ps_childTCB.  Preserves A.
+_evf_winClr     MX      %00
+                PHA
+                LDX     _ps_childTCB
+                JSR     _tsl_seoff
+                LDA     [_schedTblPtr],Y
+                AND     #SEF_EXECWIN_CLR
+                STA     [_schedTblPtr],Y
+                PLA
                 RTS
 
 ;------------------------------------------------------------------------------
