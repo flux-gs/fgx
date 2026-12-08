@@ -40,13 +40,14 @@ extern void vref(), vrele();
 extern void nfs_put32(), nfs_skipattr();
 extern unsigned nfs_ino16();
 extern int  uiomove();
+extern int  nfs_read(), nfs_strategy();
 
 
 /* nfs_attr -- the node's attributes, from the server when they are older
  * than NFS_ATTRTIMEO seconds: Reno's nfs_getattrcache, then nfs_getattr's
  * GETATTR call.  One function, not two, because it is on the deepest kernel
  * stack path there is: stat, the call, and bsdnet's send under it. */
-static int
+int
 nfs_attr(np)
 struct nfsnode *np;
 {
@@ -525,7 +526,7 @@ struct vnodeops nfs_vnodeops = {
     nfs_access,
     nfs_getattr,
     nfs_erofs,      /* setattr */
-    nfs_enotsup,    /* read */
+    nfs_read,
     nfs_erofs,      /* write */
     nfs_enotsup,    /* ioctl */
     nfs_select,
@@ -546,7 +547,7 @@ struct vnodeops nfs_vnodeops = {
     nfs_lock,
     nfs_unlock,
     nfs_enotsup,    /* bmap */
-    nfs_enotsup,    /* strategy */
+    nfs_strategy,
     nfs_nullop,     /* print */
     nfs_islocked
 };

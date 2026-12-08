@@ -165,6 +165,8 @@ _Nf_ResolveVfs  MX      %00
                 PUT     ../../kernel/vfs/nfs_node.data.s
                 PUT     ../../kernel/vfs/nfs_vnops.s
                 PUT     ../../kernel/vfs/nfs_vnops.data.s
+                PUT     ../../kernel/vfs/nfs_bio.s
+                PUT     ../../kernel/vfs/nfs_bio.data.s
                 PUT     ../../kernel/vfs/nfs_vfsops.s
                 PUT     ../../kernel/vfs/nfs_vfsops.data.s
                 ; LAST: the only output whose size depends on a scan of this

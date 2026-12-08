@@ -148,6 +148,10 @@ TABLES = {
         ('vflush',        'VFSCORE_Vflush',      10, 'vflush(mp, skipvp, flags) -> errno'),
         ('vfs_setvfsops', 'VFSCORE_Setvfsops',    6, 'vfs_setvfsops(type, ops) -> errno'),
         ('uiomove',       'VFSCORE_Uiomove',     10, 'uiomove(cp, n, uio) -> errno'),
+        ('bread',         'VFSCORE_Bread',       12, 'bread(vp, blkno, bpp) -> errno'),
+        ('brelse',        'VFSCORE_Brelse',       4, 'brelse(bp)'),
+        ('biodone',       'VFSCORE_Biodone',      4, 'biodone(bp)'),
+        ('vinvalbuf',     'VFSCORE_Vinvalbuf',    6, 'vinvalbuf(vp, save)'),
     ]),
 
     # What prodosw.mod, the ProDOS write half, imports from vfs.mod -- ProDOS FST

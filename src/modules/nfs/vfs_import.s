@@ -349,3 +349,193 @@ nfvret_uiomove  TAY                             ; park the return value; the sta
                 PLB                             ; DBR ours again, recovered from
                                                 ;   PB rather than saved
                 RTL
+
+;------------------------------------------------------------------------------
+; bread(vp, blkno, bpp) -> errno.  12 argument bytes.
+;------------------------------------------------------------------------------
+bread           MX      %00
+                LDA     14,S
+                PHA
+                LDA     14,S
+                PHA
+                LDA     14,S
+                PHA
+                LDA     14,S
+                PHA
+                LDA     14,S
+                PHA
+                LDA     14,S
+                PHA
+                LDA     |_nfVImp+VFSCORE_Bread
+                                        ; MODBANK-OK: entered from C, which left
+                                        ;   DBR on our bank -- and read HERE,
+                                        ;   before the switch below, for exactly
+                                        ;   that reason
+                TAX                             ; X = target offset in the callee
+                SEP     #$20
+                MX      %10
+                LDA     |_nfVfsBank    ; MODBANK-OK: same, still before the
+                                        ;   switch
+                PHA                             ; one byte on...
+                PLB                             ; ...and straight off: DBR = the
+                                                ;   callee.  NET ZERO, which is
+                                                ;   why it can follow the copy.
+                REP     #$30
+                MX      %00
+                PHK                             ; nfvret_bread is in OUR bank
+                PEA     nfvret_bread-1
+                PHB                             ; target bank: DBR is the callee's
+                                                ;   now, and PHB is exactly the
+                                                ;   one byte RTL wants
+                TXA
+                DEC     A
+                PHA                             ; target - 1
+                RTL                             ; PILECALL
+nfvret_bread    TAY                             ; park the return value; the stack
+                                                ;   fix needs the register
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                PHK
+                PLB                             ; DBR ours again, recovered from
+                                                ;   PB rather than saved
+                RTL
+
+;------------------------------------------------------------------------------
+; brelse(bp).  4 argument bytes.
+;------------------------------------------------------------------------------
+brelse          MX      %00
+                LDA     6,S
+                PHA
+                LDA     6,S
+                PHA
+                LDA     |_nfVImp+VFSCORE_Brelse
+                                        ; MODBANK-OK: entered from C, which left
+                                        ;   DBR on our bank -- and read HERE,
+                                        ;   before the switch below, for exactly
+                                        ;   that reason
+                TAX                             ; X = target offset in the callee
+                SEP     #$20
+                MX      %10
+                LDA     |_nfVfsBank    ; MODBANK-OK: same, still before the
+                                        ;   switch
+                PHA                             ; one byte on...
+                PLB                             ; ...and straight off: DBR = the
+                                                ;   callee.  NET ZERO, which is
+                                                ;   why it can follow the copy.
+                REP     #$30
+                MX      %00
+                PHK                             ; nfvret_brelse is in OUR bank
+                PEA     nfvret_brelse-1
+                PHB                             ; target bank: DBR is the callee's
+                                                ;   now, and PHB is exactly the
+                                                ;   one byte RTL wants
+                TXA
+                DEC     A
+                PHA                             ; target - 1
+                RTL                             ; PILECALL
+nfvret_brelse   TAY                             ; park the return value; the stack
+                                                ;   fix needs the register
+                TSC
+                CLC
+                ADC     #4
+                TCS
+                TYA
+                PHK
+                PLB                             ; DBR ours again, recovered from
+                                                ;   PB rather than saved
+                RTL
+
+;------------------------------------------------------------------------------
+; biodone(bp).  4 argument bytes.
+;------------------------------------------------------------------------------
+biodone         MX      %00
+                LDA     6,S
+                PHA
+                LDA     6,S
+                PHA
+                LDA     |_nfVImp+VFSCORE_Biodone
+                                        ; MODBANK-OK: entered from C, which left
+                                        ;   DBR on our bank -- and read HERE,
+                                        ;   before the switch below, for exactly
+                                        ;   that reason
+                TAX                             ; X = target offset in the callee
+                SEP     #$20
+                MX      %10
+                LDA     |_nfVfsBank    ; MODBANK-OK: same, still before the
+                                        ;   switch
+                PHA                             ; one byte on...
+                PLB                             ; ...and straight off: DBR = the
+                                                ;   callee.  NET ZERO, which is
+                                                ;   why it can follow the copy.
+                REP     #$30
+                MX      %00
+                PHK                             ; nfvret_biodone is in OUR bank
+                PEA     nfvret_biodone-1
+                PHB                             ; target bank: DBR is the callee's
+                                                ;   now, and PHB is exactly the
+                                                ;   one byte RTL wants
+                TXA
+                DEC     A
+                PHA                             ; target - 1
+                RTL                             ; PILECALL
+nfvret_biodone  TAY                             ; park the return value; the stack
+                                                ;   fix needs the register
+                TSC
+                CLC
+                ADC     #4
+                TCS
+                TYA
+                PHK
+                PLB                             ; DBR ours again, recovered from
+                                                ;   PB rather than saved
+                RTL
+
+;------------------------------------------------------------------------------
+; vinvalbuf(vp, save).  6 argument bytes.
+;------------------------------------------------------------------------------
+vinvalbuf       MX      %00
+                LDA     8,S
+                PHA
+                LDA     8,S
+                PHA
+                LDA     8,S
+                PHA
+                LDA     |_nfVImp+VFSCORE_Vinvalbuf
+                                        ; MODBANK-OK: entered from C, which left
+                                        ;   DBR on our bank -- and read HERE,
+                                        ;   before the switch below, for exactly
+                                        ;   that reason
+                TAX                             ; X = target offset in the callee
+                SEP     #$20
+                MX      %10
+                LDA     |_nfVfsBank    ; MODBANK-OK: same, still before the
+                                        ;   switch
+                PHA                             ; one byte on...
+                PLB                             ; ...and straight off: DBR = the
+                                                ;   callee.  NET ZERO, which is
+                                                ;   why it can follow the copy.
+                REP     #$30
+                MX      %00
+                PHK                             ; nfvret_vinval is in OUR bank
+                PEA     nfvret_vinval-1
+                PHB                             ; target bank: DBR is the callee's
+                                                ;   now, and PHB is exactly the
+                                                ;   one byte RTL wants
+                TXA
+                DEC     A
+                PHA                             ; target - 1
+                RTL                             ; PILECALL
+nfvret_vinval   TAY                             ; park the return value; the stack
+                                                ;   fix needs the register
+                TSC
+                CLC
+                ADC     #6
+                TCS
+                TYA
+                PHK
+                PLB                             ; DBR ours again, recovered from
+                                                ;   PB rather than saved
+                RTL

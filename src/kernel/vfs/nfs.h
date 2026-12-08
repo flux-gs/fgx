@@ -65,6 +65,7 @@ struct nfsnode {
     char             n_fh[NFS_FHMAX];
     long             n_fileid[2];   /* the server's number for it, high word first */
     long             n_attrstamp;   /* kc_time() when n_vattr was read; 0 = never */
+    long             n_mtime;       /* the modify time the cached blocks are of */
     struct vattr     n_vattr;
     /* A directory being read: the cookie and verifier READDIR continues
      * from, and the byte offset of the block they begin.  n_doff -1 is

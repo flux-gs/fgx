@@ -138,7 +138,7 @@ class Fake:
             self.say("WRITE-CLASS " + name)
             two = name in ("RENAME", "LINK")
             return name, struct.pack(">I", ERR_ROFS) + b"\0" * (16 if two else 8)
-        if name != "LOOKUP":
+        if name not in ("LOOKUP", "READ"):
             self.say("nfs " + name)
         if name == "NULL":
             return name, b""
@@ -165,6 +165,7 @@ class Fake:
             return name, st + self.post(n) + opq(n.data)
         if name == "READ":
             off, cnt = x.u64(), x.u32()
+            self.say("nfs READ at %d" % off)
             d = n.data[off:off + min(cnt, 8192)]
             eof = 1 if off + len(d) >= len(n.data) else 0
             return name, st + self.post(n) + struct.pack(">II", len(d), eof) + opq(d)

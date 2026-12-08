@@ -1,0 +1,45 @@
+{
+ "name": "nfschange",
+ "description": "A FILE CHANGED ON THE SERVER IS READ AGAIN (NOT in the gate: a card and tools/mame_test/nfs3fake.py --change-after 15).  The fake rewrites hello.txt on its 15th call, during the listing; once the cached attributes are older than 5 s the new modify time drops the cached block, and the next read is the new text.",
+ "command": "G=`sed -n 2p /etc/dhcp.lease`; mount -t nfs -o pmapport=20490 $G:/ /mnt; cat /mnt/hello.txt; ls /mnt/many >/dev/null; sleep 6; cat /mnt/hello.txt; umount /mnt; echo U=$?",
+ "timeout_s": 240,
+ "mame_slots": [
+  "-sl1",
+  "uthernet2"
+ ],
+ "host_proc": {
+  "cmd": [
+   "python3",
+   "tools/mame_test/nfs3fake.py",
+   "--port",
+   "20490",
+   "--idle-exit",
+   "20",
+   "--max-secs",
+   "300",
+   "--change-after",
+   "15"
+  ],
+  "delay_s": 0,
+  "timeout_s": 330
+ },
+ "expect": {
+  "screen_contains": [
+   "It works.",
+   "Changed.",
+   "U=0"
+  ],
+  "host_proc_contains": [
+   "nfs READ at 0",
+   "write-class calls: 0"
+  ],
+  "host_proc_rc": 0,
+  "screen_lacks": [
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK",
+   "KSTK CANARY"
+  ],
+  "check_script": "kstkhwm_check.py"
+ }
+}
