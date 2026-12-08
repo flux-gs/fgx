@@ -20,6 +20,8 @@
 #define NFS_PATHMAX     96      /* an export's path, with its NUL */
 #define NFS_FHMAX       64      /* a version 3 file handle's most */
 #define NFS_RSIZE       1024    /* a READ's count: the buffer cache's block */
+#define NFS_ATTRTIMEO   5       /* seconds a node's attributes are kept: Reno's */
+#define NFSX_FATTR      84      /* a fattr3's bytes on the wire */
 
 #define VT_NFS          5       /* the vnode tag; FGX-local, as VT_ISOFS is */
 
@@ -39,6 +41,7 @@ struct nfsmount {
     unsigned      nm_so;        /* the connection: a socket, or 0 */
     unsigned      nm_soport;    /*   and the port it is to */
     unsigned      nm_rsize;     /* a READ's count */
+    long          nm_fsid;      /* what stat and statfs give as the device */
     int           nm_fhlen;     /* the export's root: its handle */
     char          nm_fh[NFS_FHMAX];
     char          nm_path[NFS_PATHMAX];
@@ -59,6 +62,9 @@ struct nfsnode {
     short            n_lockholder;
     int              n_fhlen;
     char             n_fh[NFS_FHMAX];
+    long             n_fileid[2];   /* the server's number for it, high word first */
+    long             n_attrstamp;   /* kc_time() when n_vattr was read; 0 = never */
+    struct vattr     n_vattr;
 };
 
 #define NLOCKED         0x0001

@@ -193,6 +193,7 @@ struct nameidata *ndp;
 
     nmp->nm_so = 0;
     nmp->nm_rsize = NFS_RSIZE;
+    nmp->nm_fsid = (long)(nmp - nfs_mpool) | 0x4E460000L;
     if ((from = nfs_parse(nmp, data, &error)) < 0)
         return (error);
     if (nmp->nm_mport == 0 &&
@@ -336,7 +337,7 @@ struct statfs *sbp;
             sbp->f_bavail = nfs_kb();
             sbp->f_files  = nfs_count();
             sbp->f_ffree  = nfs_count();
-            sbp->f_fsid   = (long)(nmp - nfs_mpool) | 0x4E460000L;
+            sbp->f_fsid   = nmp->nm_fsid;
             if (nfs_err)
                 error = EIO;
         }

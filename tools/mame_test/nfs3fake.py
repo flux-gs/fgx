@@ -138,7 +138,8 @@ class Fake:
             self.say("WRITE-CLASS " + name)
             two = name in ("RENAME", "LINK")
             return name, struct.pack(">I", ERR_ROFS) + b"\0" * (16 if two else 8)
-        self.say("nfs " + name)
+        if name != "LOOKUP":
+            self.say("nfs " + name)
         if name == "NULL":
             return name, b""
         st = struct.pack(">I", OK)
@@ -151,6 +152,7 @@ class Fake:
             return name, st + self.fattr(n)
         if name == "LOOKUP":
             nm = x.opq().decode("utf-8", "replace")
+            self.say("nfs LOOKUP " + nm)
             if n.kind != NF_DIR:
                 return name, struct.pack(">I", ERR_NOTDIR) + self.post(n)
             c = n if nm == "." else n.parent if nm == ".." else n.kids.get(nm)

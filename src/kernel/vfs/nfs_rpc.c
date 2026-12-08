@@ -39,6 +39,7 @@
  */
 
 #include "fsparam.h"
+#include "vnode.h"
 #include "nfs.h"
 #include "nfsproto.h"
 

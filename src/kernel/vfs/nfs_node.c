@@ -3,9 +3,11 @@
  * FGX-Provenance: 4.3BSD-Reno nfs/nfs_node.c
  *   nfs_nhinit, nfs_hash, nfs_nget, nfs_inactive, nfs_reclaim, nfs_lock,
  *   nfs_unlock and nfs_islocked, after nfs/nfs_node.c, 4.3BSD-Reno, in
- *   isofs_node.c's shape.  FGX deltas: the node is in a table in this module
- *   and the vnode's private area holds a pointer to it, a version 3 handle
- *   being too big for the area; and a full table is ENFILE.
+ *   isofs_node.c's shape, and nfs_loadattrcache after nfs/nfs_subs.c.  FGX
+ *   deltas: the node is in a table in this module and the vnode's private
+ *   area holds a pointer to it, a version 3 handle being too big for the
+ *   area; a full table is ENFILE; and the server's 64-bit file number is
+ *   kept whole and folded to the 16 bits stat and readdir carry.
  *   Original work:
  *   Copyright (c) 1989 The Regents of the University of California.
  *   All rights reserved.
@@ -27,6 +29,7 @@ extern void            vrele();
 extern void            kc_sleep();
 extern void            kc_wakeup();
 extern int             kc_curpid();
+extern long            kc_time();
 extern void            kc_panic();
 extern struct vnodeops nfs_vnodeops;    /* nfs_vnops.c */
 
@@ -70,7 +73,7 @@ int   len;
 }
 
 
-static int
+int
 nfs_fhsame(np, fh, len)
 struct nfsnode *np;
 char           *fh;
@@ -178,6 +181,7 @@ loop:
     np->n_mnt = nmp;
     np->n_flag = 0;
     np->n_lockholder = 0;
+    np->n_attrstamp = 0L;
     np->n_fhlen = len;
     for (i = 0; i < len; i++)
         np->n_fh[i] = fh[i];
@@ -227,4 +231,75 @@ struct vnode *vp;
     np->n_flag = 0;
     VTONFS(vp) = (struct nfsnode *)0;
     return (0);
+}
+
+
+/* nfs_ino16 -- the server's 64-bit file number as the 16-bit ino_t stat and
+ * readdir carry, never 0.  All 64 bits go in, by a multiply: XORing the
+ * halves together collided on the first directory of a real server tried.
+ * Two files can still share a number, one pair in 65,536. */
+unsigned
+nfs_ino16(hi, lo)
+long hi, lo;
+{
+    unsigned long x;
+    unsigned      n;
+
+    x = (unsigned long)lo ^ ((unsigned long)hi * 0x85EBCA6BL);
+    x *= 0x9E3779B1L;
+    n = (unsigned)(x >> 16);
+    return (n == 0 ? 1 : n);
+}
+
+
+/* Four bytes at p, high byte first. */
+long
+nfs_be32(p)
+char *p;
+{
+    register unsigned char *q;
+
+    q = (unsigned char *)p;
+    return (((long)q[0] << 24) | ((long)q[1] << 16) |
+            ((long)q[2] << 8) | (long)q[3]);
+}
+
+
+/* nfs_loadattrcache -- the fattr3 at p (RFC 1813 2.5) into the node, which
+ * keeps it NFS_ATTRTIMEO seconds.  What does not fit a field here is made to:
+ * a size past 2 GB is 2 GB less a byte, a user or group past 65535 is 65534,
+ * nobody's.  The device is the mount's, as Reno makes it. */
+void
+nfs_loadattrcache(np, p)
+struct nfsnode *np;
+char           *p;
+{
+    register struct vattr *vap;
+    long                   t;
+
+    vap = &np->n_vattr;
+    t = nfs_be32(p);
+    vap->va_type = (t >= (long)VREG && t <= (long)VFIFO) ? (int)t : VBAD;
+    vap->va_mode = (unsigned short)(nfs_be32(&p[4]) & 07777L);
+    t = nfs_be32(&p[8]);
+    vap->va_nlink = (t < 0L || t > 32767L) ? 32767 : (short)t;
+    t = nfs_be32(&p[12]);
+    vap->va_uid = (t < 0L || t > 65535L) ? (uid_t)65534 : (uid_t)t;
+    t = nfs_be32(&p[16]);
+    vap->va_gid = (t < 0L || t > 65535L) ? (gid_t)65534 : (gid_t)t;
+    t = nfs_be32(&p[24]);
+    vap->va_size = (nfs_be32(&p[20]) != 0L || t < 0L) ? 0x7FFFFFFFL : t;
+    np->n_fileid[0] = nfs_be32(&p[52]);
+    np->n_fileid[1] = nfs_be32(&p[56]);
+    vap->va_fileid = (long)nfs_ino16(np->n_fileid[0], np->n_fileid[1]);
+    vap->va_atime = nfs_be32(&p[60]);
+    vap->va_mtime = nfs_be32(&p[68]);
+    vap->va_ctime = nfs_be32(&p[76]);
+    vap->va_fsid = np->n_mnt->nm_fsid;
+    vap->va_blocksize = (long)np->n_mnt->nm_rsize;
+    vap->va_flags = 0;
+    vap->va_rdev = (dev_t)NODEV;
+    if (vap->va_type != VBAD)
+        NFSTOV(np)->v_type = vap->va_type;
+    np->n_attrstamp = kc_time();
 }

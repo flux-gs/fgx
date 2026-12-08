@@ -21,6 +21,7 @@
  */
 
 #include "fsparam.h"
+#include "vnode.h"
 #include "nfs.h"
 
 char    nfs_buf[NFS_BUFSZ];
