@@ -6,45 +6,61 @@
  * staged at the head of the names region and OVERLAID by the kernel's
  * output — safe because the kernel copies the path to its own buffer
  * (_Sys_CopyPathToBuf) before the directory is read.  Layout:
- *   the DIR header, then [sizeof(DIR) .. +__DIRBUF_MAX) the path, then names
+ *   the DIR header, then [sizeof(DIR) .. +size) the path, then names
  *
  * sizeof(DIR) AND NOT A LITERAL.  It was a hardcoded 4 in two places, and
  * adding dd_fd for dirfd(3) moved the names to 6 while readdir went on reading
  * from 4 -- so the first two bytes of dd_size were handed back as a directory
  * entry and `ls -l /dev' reported a phantom `/dev/T not found'.
- * Snapshot ceiling __DIRBUF_MAX bytes of names; larger directories
- * truncate silently (the kernel call's own shape).  DIRs are independent
+ * The snapshot grows from __DIRBUF_MIN to __DIRBUF_MAX bytes of names while
+ * a listing may have been cut short (sys/dir.h).  DIRs are independent
  * malloc'd handles — concurrent opendirs are fine. */
 
 static struct direct __lc_dirent;       /* readdir's return cell */
 
 DIR *opendir(char *path)
 {
-    DIR *d;
+    DIR *d, *nd;
     char *blk;
     unsigned long lp;
+    unsigned size;
     int n;
 
-    d = (DIR *)malloc(sizeof(DIR) + 2048);   /* hdr + __DIRBUF_MAX */
-    if (d == 0)
-        return (DIR *)0;                /* errno from malloc */
-    blk = (char *)d + sizeof(DIR);
-    strcpy(blk, path);
-    lp = (unsigned long)blk;
-    n = (int)__syscall_db(49, (unsigned)(lp >> 16),
-                          (unsigned)lp,          /* A = path (staged) */
-                          (unsigned)lp,          /* X = names buffer  */
-                          2048);                 /* Y = buffer max    */
-    if (__syscall_c() == 0) {
-        errno = n;
-        free((char *)d);
-        return (DIR *)0;
+    /* A LISTING THAT ENDS WITHIN ONE RECORD OF ITS BUFFER'S END MAY BE SHORT:
+     * the kernel stops at the first name that does not fit (vfs_listdir), and
+     * says nothing.  So the buffer doubles and the call is made again.  A
+     * record is at most an inode, MAXNAMLEN bytes and a NUL. */
+    d = (DIR *)0;
+    for (size = __DIRBUF_MIN; ; size <<= 1) {
+        nd = (DIR *)malloc(sizeof(DIR) + size);
+        if (nd == 0) {
+            if (d == 0)
+                return (DIR *)0;        /* errno from malloc */
+            break;                      /* keep the names that fit */
+        }
+        if (d != 0)
+            free((char *)d);
+        d = nd;
+        blk = (char *)d + sizeof(DIR);
+        strcpy(blk, path);
+        lp = (unsigned long)blk;
+        n = (int)__syscall_db(49, (unsigned)(lp >> 16),
+                              (unsigned)lp,      /* A = path (staged) */
+                              (unsigned)lp,      /* X = names buffer  */
+                              size);             /* Y = buffer max    */
+        if (__syscall_c() == 0) {
+            errno = n;
+            free((char *)d);
+            return (DIR *)0;
+        }
+        d->dd_size = n;
+        if ((unsigned)n + 3 + MAXNAMLEN <= size || size >= __DIRBUF_MAX)
+            break;
     }
     /* The descriptor dirfd(3) hands out.  Opened AFTER the listing so a
      * failure here costs nothing that already worked. */
     d->dd_fd   = open(path, 0, 0);   /* O_RDONLY: no mode to give */
     d->dd_loc  = 0;
-    d->dd_size = n;
     return d;
 }
 
