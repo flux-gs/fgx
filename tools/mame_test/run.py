@@ -154,8 +154,11 @@ STATE_NAME = "shell_ready"        # save-state slot name
 
 # Emulator overrides:
 #   FGX_MAME_HDSLOT   slot-7 boot device (default retronet, the A2retroNET
-#                     SmartPort card in stock MAME and Ample; cffa2 also
-#                     boots).  "microdrive" (ReActiveMicro MicroDrive/Turbo)
+#                     SmartPort card in stock MAME and Ample; cffa2, cffa202
+#                     and scsi also boot, and so does cffa3000, which only
+#                     Ample's build has).  The card starts at its power-on
+#                     settings (_card_nvram_reset).
+#                     "microdrive" (ReActiveMicro MicroDrive/Turbo)
 #                     is EXPERIMENTAL: no published MAME has the device, and
 #                     the image -> .mdt CF-card wrap needs mdttool.  It is the
 #                     EXTENDED-SmartPort card ($CnFB=$80), the only one here
@@ -201,6 +204,20 @@ def _hdslot_for(manifest):
     if dev.split(",")[0] == "microdrive" and "," not in dev:
         dev += ",bios=iigs"
     return dev, dev.split(",")[0] == "microdrive"
+
+
+def _card_nvram_reset(nvdir, hdslot):
+    """Start the slot-7 card at its power-on settings: drop its own nvram file
+    (sl7_<card>) from the BRAM copied out of the shared Ample nvram.
+
+    A card's nvram holds whatever Ample last set it to, and that can keep FGX
+    from booting at all.  The CFFA3000's maps its drives to image files on a
+    FAT card (/PHASOR.PO), so the raw -hard1 image is never a drive and the
+    ROM's boot scan parks at $FF/A5F6.  The rest of the BRAM, the Control
+    Panel's, stays the user's.
+    """
+    (Path(nvdir) / MACHINE / ("sl7_" + hdslot.split(",")[0])).unlink(
+        missing_ok=True)
 MDTTOOL = Path(os.environ.get("MDTTOOL") or shutil.which("mdttool") or "mdttool")
 PRIMARY_INPUT  = os.environ.get("FGX_MAME_PRIMARY", "autoboot")
 A2CFG          = os.environ.get("FGX_MAME_A2CFG", "1")   # 1 = 7 MHz ZipGS
@@ -603,6 +620,29 @@ def _selftest_bram():
     if not fails:
         print("run.py bram self-test: OK (reproduces a stored checksum, and a "
               "patched BRAM carries a matching one)")
+    return 1 if fails else 0
+
+
+def _selftest_card():
+    """The card a run boots starts at its power-on settings, while the rest of
+    the copied BRAM stays."""
+    import tempfile
+    fails = []
+    with tempfile.TemporaryDirectory() as d:
+        m = Path(d) / MACHINE
+        m.mkdir()
+        for f in ("rtc", "sl7_cffa3000", "sl7_cffa2", "sl5_cffa2"):
+            (m / f).write_bytes(b"x")
+        _card_nvram_reset(d, "cffa3000")
+        left = sorted(p.name for p in m.iterdir())
+        if left != ["rtc", "sl5_cffa2", "sl7_cffa2"]:
+            fails.append("card nvram reset left %r" % left)
+        _card_nvram_reset(d, "retronet")    # a card with no nvram is fine
+    for f_ in fails:
+        print("run.py --self-test (card): FAIL -- " + f_)
+    if not fails:
+        print("run.py card self-test: OK (the slot-7 card starts at its "
+              "power-on settings)")
     return 1 if fails else 0
 
 
@@ -1469,6 +1509,7 @@ def run_mame(*, manifest, mode, debug=False, headless=True, scratch=None):
                 shutil.copytree(_sub, _dst, dirs_exist_ok=True)
             else:
                 shutil.copy2(_sub, _dst)
+    _card_nvram_reset(_nvdir, _hdslot)
     if _boot_floppy:
         _fsrc = os.environ.get("FGX_BOOT_FLOPPY") or "disk/fgx-floppy.po"
         _fpath = _fsrc if os.path.isabs(_fsrc) else str(REPO / _fsrc)
@@ -3028,7 +3069,8 @@ def main():
     # Before argparse: the self-test must run without a MAME install.
     if "--self-test" in sys.argv:
         return (_selftest_manifest_keys() or _selftest_config_requirement()
-                or _selftest_dump_summary() or _selftest_bram())
+                or _selftest_dump_summary() or _selftest_bram()
+                or _selftest_card())
     p = argparse.ArgumentParser()
     p.add_argument("names", nargs="*",
                    help="test names to run (default: all)")
