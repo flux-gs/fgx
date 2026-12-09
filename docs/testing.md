@@ -74,6 +74,32 @@ Separately, `bash toolchain/tests/run.sh` diffs fcc's ~700 fixture goldens
 (a few minutes, no emulator). `gate.sh` runs it only when `toolchain/` changed -- fcc
 unchanged means its codegen cannot have regressed.
 
+## Predicting hardware time from a MAME run
+
+MAME runs the 65816 at the speed it is set to, but charges the IIgs's 1 MHz
+side -- card registers, card ROM, banks $E0/$E1, and the super-hires writes the
+shadow copies there -- far less than a real machine: about 180 ns an access at
+16 MHz, against about 1.5 us for a register read on a TransWarp GS.  Three
+pieces estimate what a MAME figure would be on a machine:
+
+- `/testbin/busrate b` prints a machine's bus profile, the extra nanoseconds of
+  each kind of slow access and the ticks of a fast loop.  Profiles live in
+  `tools/busmodel.json`.
+- A manifest with `"bus_count": true` has the fgxdebug plugin count the run's
+  slow accesses of each kind, from the paste to the dump (`bus_counts` in
+  `dump.json`).
+- `tools/busmodel.py DUMP.json --mame mame16 --hw NAME` scales the run's time
+  by the machine's speed against MAME's and adds each kind's count times its
+  extra cost on the machine.
+
+Make the run with `FGX_MAME_PRIMARY=inject` (typing then costs one frame, not
+six a character) and MAME near the machine's speed (`FGX_MAME_A2CFG=7` is
+16 MHz).  It is an estimate.  Not in it: an accelerator's own cache and write
+costs, which slow kernel-heavy paths on a TransWarp GS by up to about 1.8x; a
+device's latency beyond its bus accesses; and a card MAME does not have, whose
+firmware makes a different number of slow accesses than the one MAME booted
+from.  Design: `history/plans/2026-12-08-bus-model-design.md`.
+
 ## What joins the gate
 
 A test proposed for `GATE_TESTS` should answer:
