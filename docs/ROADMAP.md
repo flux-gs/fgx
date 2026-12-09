@@ -138,6 +138,17 @@ PackBytes, or Toolbox-for-speed.  Profile:
 earlier dive:
 [`history/plans/2026-09-09-performance-dive-results.md`](history/plans/2026-09-09-performance-dive-results.md).
 
+**Predicting the machine from MAME.**  `tools/busmodel.py` turns a MAME
+run's counts of 1 MHz accesses and bytes written into an estimate for a real
+IIgs (`testing.md`, "Predicting hardware time from a MAME run").  On a
+TransWarp GS it comes within 15% on a bus probe and 54% under on console
+output, the rest most likely the accelerator's cache misses, which it does
+not model.  Storage depends on the disk card's firmware, 0.5 to 9 card
+accesses a byte across MAME's cards, so such a run boots MAME's CFFA3000 and
+a storage prediction is a range over three cards; `cp` of a 396 KB file fell
+inside it, `cat` below.  Results:
+[`history/plans/2026-12-08-bus-model-design.md`](history/plans/2026-12-08-bus-model-design.md).
+
 **What 2.11BSD keeps in machine code, FGX should too.**  Upstream hand-codes the
 routines that are hot on every workload, and where FGX has C in their place the
 difference can be large: net-mux S4's `bcopy`, a C byte loop, was 30% of a TCP

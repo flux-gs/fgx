@@ -74,6 +74,49 @@ Separately, `bash toolchain/tests/run.sh` diffs fcc's ~700 fixture goldens
 (a few minutes, no emulator). `gate.sh` runs it only when `toolchain/` changed -- fcc
 unchanged means its codegen cannot have regressed.
 
+## Predicting hardware time from a MAME run
+
+MAME runs the 65816 at the speed it is set to, but charges the IIgs's 1 MHz
+side -- card registers, card ROM, banks $E0/$E1, and the super-hires writes the
+shadow copies there -- far less than a real machine: about 180 ns an access at
+16 MHz, against about 1.8 us for a register read on a TransWarp GS.  It also
+charges a write no more than a read, where an accelerator that caches reads
+puts every write through to the machine's own memory (about 210 ns a byte on
+the TransWarp GS).  Three pieces estimate what a MAME figure would be on a
+machine:
+
+- `/testbin/busrate b` prints a machine's bus profile: the ticks of a loop with
+  no stores, what a byte written costs beyond a byte read, and the extra
+  nanoseconds of each kind of slow access.  Profiles live in
+  `tools/busmodel.json`.
+- A manifest with `"bus_count": true` has the fgxdebug plugin count the run's
+  bytes written and its slow accesses of each kind while the command runs,
+  from the frame its last byte is typed in to the frame the prompt comes back
+  (`bus_counts`, `bus_count_from`, `bus_count_to` in `dump.json`, with the
+  speed MAME ran at in `bus_a2cfg`).  Such a run is always typed by inject,
+  and boots MAME's `cffa3000` unless the manifest or `FGX_MAME_HDSLOT` names
+  a card.
+- `tools/busmodel.py DUMP.json --hw NAME` scales the run's time by the
+  machine's speed against MAME's and adds each kind's count times its extra
+  cost on the machine.  It takes the MAME profile for the speed the run was
+  made at, and refuses a `--mame` that does not match it.
+
+Make the run with MAME near the machine's speed (`FGX_MAME_A2CFG=7` is
+16 MHz).  It is an estimate, and reads fast: on the TransWarp GS it came within
+15% for `busrate b` and 54% under for console output.  Not in it: an
+accelerator's cache misses, and a device's latency beyond its bus accesses
+(a CF card's write time, say).
+
+The disk card's firmware runs for every block a run reads or writes, executing
+a program included, and the card sets what that costs: from 0.5 I/O-space
+accesses a byte read (`cffa3000`) to 9 (`retronet`, the harness default).
+MAME's `cffa3000` runs the real card's firmware but not FGX's path on the real
+card, which is extended SmartPort with multi-block reads, so give a run that
+reads or writes much as a range: the same run on `cffa3000`, `microdrive` and
+`scsi` (`FGX_MAME_HDSLOT=`, `microdrive` needing `MDTTOOL`).  On the TransWarp
+GS, `cp /bin/tcsh /tmp/x` took 9.6 s against 5.1-26 s, and `cat /bin/tcsh`
+1.3 s against 2.3-4.5 s.  Design: `history/plans/2026-12-08-bus-model-design.md`.
+
 ## What joins the gate
 
 A test proposed for `GATE_TESTS` should answer:

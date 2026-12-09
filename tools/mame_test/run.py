@@ -154,8 +154,12 @@ STATE_NAME = "shell_ready"        # save-state slot name
 
 # Emulator overrides:
 #   FGX_MAME_HDSLOT   slot-7 boot device (default retronet, the A2retroNET
-#                     SmartPort card in stock MAME and Ample; cffa2 also
-#                     boots).  "microdrive" (ReActiveMicro MicroDrive/Turbo)
+#                     SmartPort card in stock MAME and Ample; cffa2, cffa202
+#                     and scsi also boot, and so does cffa3000, which only
+#                     Ample's build has).  A "bus_count" run boots cffa3000
+#                     unless this or its manifest names a card.  The card
+#                     starts at its power-on settings (_card_nvram_reset).
+#                     "microdrive" (ReActiveMicro MicroDrive/Turbo)
 #                     is EXPERIMENTAL: no published MAME has the device, and
 #                     the image -> .mdt CF-card wrap needs mdttool.  It is the
 #                     EXTENDED-SmartPort card ($CnFB=$80), the only one here
@@ -169,6 +173,7 @@ STATE_NAME = "shell_ready"        # save-state slot name
 #                     (use when the build's natural typing never reaches
 #                     FGX, e.g. Ample's stock mame64 0.268).
 HDSLOT_DEVICE  = os.environ.get("FGX_MAME_HDSLOT", "retronet")
+HDSLOT_SET     = "FGX_MAME_HDSLOT" in os.environ
 # The MicroDrive is a CF-card device: it needs a bios= and an image wrapped by
 # mdttool, not a raw image.  Keyed off the device name so FGX_MAME_HDSLOT stays
 # one plain word.
@@ -193,16 +198,38 @@ def _hdslot_for(manifest):
     than depend on the runner's environment being set up beforehand.  The env
     var still works and still sets the default for every test that expresses no
     preference.
+
+    A "bus_count" run predicts time on Chris's IIgs, whose disk is a CFFA3000,
+    so it boots MAME's cffa3000 unless the manifest or FGX_MAME_HDSLOT names
+    a card.  The disk card's firmware sets how many card accesses a byte of
+    disk I/O costs, and across MAME's cards that spans 0.5 to 9 a byte.
     """
     want = manifest.get("boot_device")
+    if want is None and manifest.get("bus_count") and not HDSLOT_SET:
+        want = "cffa3000"
     if want in (None, "floppy"):
         return HDSLOT_DEVICE, IS_MICRODRIVE
     dev = want
     if dev.split(",")[0] == "microdrive" and "," not in dev:
         dev += ",bios=iigs"
     return dev, dev.split(",")[0] == "microdrive"
+
+
+def _card_nvram_reset(nvdir, hdslot):
+    """Start the slot-7 card at its power-on settings: drop its own nvram file
+    (sl7_<card>) from the BRAM copied out of the shared Ample nvram.
+
+    A card's nvram holds whatever Ample last set it to, and that can keep FGX
+    from booting at all.  The CFFA3000's maps its drives to image files on a
+    FAT card (/PHASOR.PO), so the raw -hard1 image is never a drive and the
+    ROM's boot scan parks at $FF/A5F6.  The rest of the BRAM, the Control
+    Panel's, stays the user's.
+    """
+    (Path(nvdir) / MACHINE / ("sl7_" + hdslot.split(",")[0])).unlink(
+        missing_ok=True)
 MDTTOOL = Path(os.environ.get("MDTTOOL") or shutil.which("mdttool") or "mdttool")
 PRIMARY_INPUT  = os.environ.get("FGX_MAME_PRIMARY", "autoboot")
+A2CFG          = os.environ.get("FGX_MAME_A2CFG", "1")   # 1 = 7 MHz ZipGS
 PRIMARY_INPUTS = ("autoboot", "inject")
 
 
@@ -228,9 +255,14 @@ def _primary_for(manifest):
 
     An unrecognised value is fatal rather than a quiet fall back to the
     default.  Falling back is the exact failure this key exists to stop, and it
-    would look like a clean run.
+    would look like a clean run.  A "bus_count" run is a timing whose window
+    opens when the plugin has typed the last byte, so it is "inject", and
+    asking for "autoboot" there is fatal too.
     """
-    want = manifest.get("primary_input") or PRIMARY_INPUT
+    want = (manifest.get("primary_input")
+            or ("inject" if manifest.get("bus_count") else PRIMARY_INPUT))
+    if manifest.get("bus_count") and want != "inject":
+        fatal("bus_count: the command must be typed by inject, not %r" % want)
     if want not in PRIMARY_INPUTS:
         fatal(f"primary_input: {want!r} is not one of "
               f"{', '.join(PRIMARY_INPUTS)} (manifest key or FGX_MAME_PRIMARY)")
@@ -519,6 +551,7 @@ def discover_tests():
 KNOWN_MANIFEST_KEYS = {
     "name", "description", "command", "timeout_s", "expect",
     "memory_regions", "post_commands", "post_gap_frames", "exit_on_prompt",
+    "bus_count",
     "raw_inject", "capture_writes", "stage_files", "pc_sample", "boot_device",
     "mame_slots", "mame_wire", "extra_hards", "cycle_markers", "disk_image",
     "exit_marker",
@@ -596,6 +629,47 @@ def _selftest_bram():
     if not fails:
         print("run.py bram self-test: OK (reproduces a stored checksum, and a "
               "patched BRAM carries a matching one)")
+    return 1 if fails else 0
+
+
+def _selftest_card():
+    """A bus_count run boots the CFFA3000 unless something names a card, and
+    the card a run boots starts at its power-on settings while the rest of the
+    copied BRAM stays."""
+    import tempfile
+    global HDSLOT_SET
+    fails = []
+    saved = HDSLOT_SET
+    HDSLOT_SET = False
+    try:
+        for m, want in (({"bus_count": True}, "cffa3000"),
+                        ({"bus_count": True, "boot_device": "scsi"}, "scsi"),
+                        ({}, HDSLOT_DEVICE)):
+            got = _hdslot_for(m)[0]
+            if got != want:
+                fails.append("%r boots %r, not %r" % (m, got, want))
+        HDSLOT_SET = True
+        got = _hdslot_for({"bus_count": True})[0]
+        if got != HDSLOT_DEVICE:
+            fails.append("FGX_MAME_HDSLOT does not override bus_count's card "
+                         "(got %r)" % got)
+    finally:
+        HDSLOT_SET = saved
+    with tempfile.TemporaryDirectory() as d:
+        m = Path(d) / MACHINE
+        m.mkdir()
+        for f in ("rtc", "sl7_cffa3000", "sl7_cffa2", "sl5_cffa2"):
+            (m / f).write_bytes(b"x")
+        _card_nvram_reset(d, "cffa3000")
+        left = sorted(p.name for p in m.iterdir())
+        if left != ["rtc", "sl5_cffa2", "sl7_cffa2"]:
+            fails.append("card nvram reset left %r" % left)
+        _card_nvram_reset(d, "retronet")    # a card with no nvram is fine
+    for f_ in fails:
+        print("run.py --self-test (card): FAIL -- " + f_)
+    if not fails:
+        print("run.py card self-test: OK (bus_count boots the CFFA3000, and the "
+              "slot-7 card starts at its power-on settings)")
     return 1 if fails else 0
 
 
@@ -1319,6 +1393,13 @@ def build_plugin_config(manifest, *, mode, paste_frame, primary=None):
     if manifest.get("png_snapshot") and mode == "test":
         cfg["png_snapshot"] = manifest["png_snapshot"]
 
+    # bus_count: the fgxdebug plugin counts the run's bytes written and 1 MHz
+    # bus accesses by class, while the command runs, into dump.json's
+    # bus_counts, with the speed MAME ran at (tools/busmodel.py).
+    if manifest.get("bus_count") and mode == "test":
+        cfg["bus_count"] = True
+        cfg["bus_a2cfg"] = int(A2CFG)
+
     cw = manifest.get("capture_writes")
     if cw and mode == "test":
         out = []
@@ -1455,6 +1536,7 @@ def run_mame(*, manifest, mode, debug=False, headless=True, scratch=None):
                 shutil.copytree(_sub, _dst, dirs_exist_ok=True)
             else:
                 shutil.copy2(_sub, _dst)
+    _card_nvram_reset(_nvdir, _hdslot)
     if _boot_floppy:
         _fsrc = os.environ.get("FGX_BOOT_FLOPPY") or "disk/fgx-floppy.po"
         _fpath = _fsrc if os.path.isabs(_fsrc) else str(REPO / _fsrc)
@@ -1508,7 +1590,7 @@ def run_mame(*, manifest, mode, debug=False, headless=True, scratch=None):
     # the shared Ample cfg -> tests ran at stock 2.8 MHz. Force 7 MHz ZipGS with
     # a dedicated per-run cfg dir (deterministic; matches mame-hd.sh's intent
     # and the real accelerated IIgs FGX targets). Override via FGX_MAME_A2CFG.
-    _a2cfg = os.environ.get("FGX_MAME_A2CFG", "1")   # 1 = 7 MHz ZipGS
+    _a2cfg = A2CFG
     # EVERY ETHERNET CARD GETS A WIRE.  Left to itself MAME connects the FIRST
     # network device to host interface 0 and gives every other one interface
     # -1: a card that attaches, takes an address and sends into nothing.  A
@@ -3014,7 +3096,8 @@ def main():
     # Before argparse: the self-test must run without a MAME install.
     if "--self-test" in sys.argv:
         return (_selftest_manifest_keys() or _selftest_config_requirement()
-                or _selftest_dump_summary() or _selftest_bram())
+                or _selftest_dump_summary() or _selftest_bram()
+                or _selftest_card())
     p = argparse.ArgumentParser()
     p.add_argument("names", nargs="*",
                    help="test names to run (default: all)")

@@ -1,0 +1,19 @@
+{
+ "mame7": {
+  "machine": "Ample's stock MAME (mame64), apple2gs, ZipGS at 7 MHz (run.py's default, FGX_MAME_A2CFG=1)",
+  "a2cfg": 1,
+  "measured": "2026-12-08, busprobe",
+  "line": "BUS ram=231 wr=0 io_rd=416 io_wr=451 slow_rd=407 slow_wr=416 shadow_wr=416"
+ },
+ "mame16": {
+  "machine": "Ample's stock MAME (mame64), apple2gs, ZipGS at 16 MHz (FGX_MAME_A2CFG=7)",
+  "a2cfg": 7,
+  "measured": "2026-12-08, busprobe",
+  "line": "BUS ram=100 wr=-1 io_rd=173 io_wr=190 slow_rd=182 slow_wr=190 shadow_wr=173"
+ },
+ "twgs15": {
+  "machine": "Apple IIgs ROM 03, TransWarp GS at 15.4 MHz, CFFA3000, Uthernet II (Chris's)",
+  "measured": "2026-12-08, median of six `busrate b' runs; reads of $E1 come back cached (about 0 ns)",
+  "line": "BUS ram=113 wr=212 io_rd=1818 io_wr=1779 slow_rd=-17 slow_wr=1058 shadow_wr=1050"
+ }
+}

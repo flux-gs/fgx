@@ -1,0 +1,18 @@
+{
+ "name": "busprobe",
+ "description": "BUSRATE MEASURES WHAT EACH KIND OF 1 MHZ BUS ACCESS COSTS.  `busrate b' times the same compiled loop through a pointer at fast RAM and at a card register, the Mega II's bank $E1 and the shadowed super-hires buffer, and prints the extra nanoseconds per access of each.  The check reads the line, and holds its io_rd to the BR line's extra_ns, the same cost measured by a hand-written loop: a positive control on both loops and their arithmetic.",
+ "command": "/testbin/busrate b; /testbin/busrate 64",
+ "timeout_s": 300,
+ "expect": {
+  "screen_contains": [
+   "BUS ram=",
+   "BR reps=64",
+   "fgx#"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ],
+  "check_script": "busprobe_check.py"
+ }
+}

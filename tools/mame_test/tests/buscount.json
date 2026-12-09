@@ -1,0 +1,19 @@
+{
+ "name": "buscount",
+ "description": "THE PLUGIN COUNTS A RUN'S 1 MHZ BUS ACCESSES BY CLASS.  With bus_count on, fgxdebug taps the slow side and dump.json carries bus_counts from the paste on.  `busrate b' makes a known number of each kind -- 1,920,000 bytes read of a card register and of bank $E1, 960,000 stores to a card register, to $E1 and to the shadowed SHR buffer, over 12 million bytes stored in all -- and `busrate c' reads 320,000 bytes of card ROM, which is I/O space, so each count must reach its probes', and the card-register stores, which nothing else in the run makes many of, must not be far past it.",
+ "command": "/testbin/busrate b; /testbin/busrate c E0C100 E0C101 E0C102 E0C103",
+ "timeout_s": 300,
+ "bus_count": true,
+ "expect": {
+  "screen_contains": [
+   "BUS ram=",
+   "CC E0C100",
+   "fgx#"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ],
+  "check_script": "buscount_check.py"
+ }
+}
