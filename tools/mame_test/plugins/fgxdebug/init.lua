@@ -551,13 +551,18 @@ function fgxdebug.startplugin()
     -- (e.g. the elvis kbuf code-as-data garbage).  Gated on a config key ->
     -- inert (no taps) for golden/oracle/cycle_markers runs.
     local capture_writes = {}   -- list of { name, addr, len, max_hits, hits }
-    -- bus_count: the 1 MHz side's accesses by class, from the paste on, for
-    -- tools/busmodel.py.  Every byte written (wr), the I/O space (card
+    -- bus_count: the 1 MHz side's accesses by class, for tools/busmodel.py,
+    -- from the frame the last typed byte goes in (bus_from) to the frame the
+    -- prompt comes back (bus_to; the dump, if it never does), polled every
+    -- frame while counting.  Every byte written (wr), the I/O space (card
     -- registers and card ROM, $C000-$CFFF of banks $00, $01, $E0, $E1), the
     -- Mega II's own memory (the rest of $E0 and $E1), and writes to bank $01
     -- $2000-$9FFF, which the SHR shadow copies to $E1.  A tap fires per byte,
     -- as the bus does, and read taps include instruction fetches.
     local bus_on = false
+    local bus_live = false
+    local bus_from, bus_to = nil, nil
+    local bus_a2cfg = -1
     local bus_n = { wr = 0, io_rd = 0, io_wr = 0, slow_rd = 0, slow_wr = 0,
                     shadow_wr = 0 }
     local watch_min      = {}   -- list of { name, addr, min, max, hits, hits8 }
@@ -711,14 +716,15 @@ function fgxdebug.startplugin()
         -- converts between them.
         lines[#lines + 1] = string.format('  "frame": %d,', frame_count)
         lines[#lines + 1] = string.format('  "paste_frame": %d,', paste_frame)
-        if bus_on then
+        if bus_on and bus_from then
+            lines[#lines + 1] = string.format(
+                '  "bus_count_from": %d, "bus_count_to": %d, "bus_a2cfg": %d,',
+                bus_from, bus_to or frame_count, bus_a2cfg)
             lines[#lines + 1] = string.format(
                 '  "bus_counts": {"wr": %d, "io_rd": %d, "io_wr": %d, '
                 .. '"slow_rd": %d, "slow_wr": %d, "shadow_wr": %d},',
                 bus_n.wr, bus_n.io_rd, bus_n.io_wr, bus_n.slow_rd, bus_n.slow_wr,
                 bus_n.shadow_wr)
-            lines[#lines + 1] = string.format('  "bus_count_from": %d,',
-                math.max(paste_frame, 0))
         end
         lines[#lines + 1] = string.format('  "kernel_bank": %d,', kbank)
         -- WHETHER kernel_bank IS A READING OR A GUESS.
@@ -1513,6 +1519,7 @@ function fgxdebug.startplugin()
         end
         if content:match('"bus_count"%s*:%s*true') then
             bus_on = true
+            bus_a2cfg = tonumber(content:match('"bus_a2cfg"%s*:%s*(%d+)')) or -1
             emu.print_info("fgxdebug: bus_count on")
         end
         -- watch_min: [{name, addr|addr_hex}]  Aggregate 16-bit write values
@@ -1997,11 +2004,10 @@ function fgxdebug.startplugin()
                 emu.print_info(string.format(
                     "fgxdebug: capture taps installed on %d region(s)", #capture_writes))
             end
-            -- bus_count taps.  Counting starts at the paste, so a run's boot
-            -- is not in it; with no paste it counts from reset.
+            -- bus_count taps.  They count only while bus_live.
             if bus_on and mem and mem.install_write_tap then
                 local function slow(offset, wr)
-                    if frame_count < paste_frame then return end
+                    if not bus_live then return end
                     local o = offset & 0xFFFF
                     if o >= 0xC000 and o <= 0xCFFF then
                         if wr then bus_n.io_wr = bus_n.io_wr + 1
@@ -2021,16 +2027,12 @@ function fgxdebug.startplugin()
                 capture_taps[#capture_taps + 1] = mem:install_write_tap(
                     0x012000, 0x019FFF, "bussh",
                     function(offset, data, mask)
-                        if frame_count >= paste_frame then
-                            bus_n.shadow_wr = bus_n.shadow_wr + 1
-                        end
+                        if bus_live then bus_n.shadow_wr = bus_n.shadow_wr + 1 end
                     end)
                 capture_taps[#capture_taps + 1] = mem:install_write_tap(
                     0x000000, 0xFFFFFF, "buswr",
                     function(offset, data, mask)
-                        if frame_count >= paste_frame then
-                            bus_n.wr = bus_n.wr + 1
-                        end
+                        if bus_live then bus_n.wr = bus_n.wr + 1 end
                     end)
                 emu.print_info("fgxdebug: bus_count taps installed")
             end
@@ -2324,6 +2326,14 @@ function fgxdebug.startplugin()
             end
         end
 
+        -- bus_count: the window opens once the last scripted byte is in.
+        if bus_on and not bus_from and input_script_idx > #input_script
+                and #raw_inject_queue == 0 and frame_count >= paste_frame then
+            bus_from = frame_count
+            bus_live = true
+            emu.print_info("fgxdebug: bus_count from frame " .. frame_count)
+        end
+
         -- PC-sampler: arm once the command has been DELIVERED, then histogram
         -- the program counter per frame.  Delivery means BOTH that every
         -- scripted input has fired AND that the autoboot paste frame has
@@ -2368,9 +2378,8 @@ function fgxdebug.startplugin()
             end
         end
 
-        -- Prompt-count exit: poll charbuf every 12 frames (~5 Hz)
-        -- after all pastes have fired.  Cheap enough not to bother
-        -- with deeper instrumentation.
+        -- Prompt-count exit: poll charbuf every 12 frames (~5 Hz), every
+        -- frame while a bus count is open, after all pastes have fired.
         if prompt_exit_at and frame_count >= prompt_exit_at
                 and not exit_pending then
             emu.print_info(string.format(
@@ -2379,7 +2388,7 @@ function fgxdebug.startplugin()
         end
         if prompt_sentinel and prompt_snapshot and not prompt_exit_at
                 and input_script_idx > #input_script
-                and frame_count % 12 == 0
+                and (bus_live or frame_count % 12 == 0)
                 and not exit_pending then
             local cur = count_prompts()
             -- A snapshot of 0 means the shell's FIRST prompt hadn't been
@@ -2391,6 +2400,10 @@ function fgxdebug.startplugin()
                     "fgxdebug: prompt-exit @ frame %d (count %d -> %d, delta %d)",
                     frame_count, prompt_snapshot, cur,
                     cur - prompt_snapshot))
+                if bus_live then
+                    bus_live = false
+                    bus_to = frame_count
+                end
                 if prompt_settle > 0 then
                     prompt_exit_at = frame_count + prompt_settle
                 else

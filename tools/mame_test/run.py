@@ -203,6 +203,7 @@ def _hdslot_for(manifest):
     return dev, dev.split(",")[0] == "microdrive"
 MDTTOOL = Path(os.environ.get("MDTTOOL") or shutil.which("mdttool") or "mdttool")
 PRIMARY_INPUT  = os.environ.get("FGX_MAME_PRIMARY", "autoboot")
+A2CFG          = os.environ.get("FGX_MAME_A2CFG", "1")   # 1 = 7 MHz ZipGS
 PRIMARY_INPUTS = ("autoboot", "inject")
 
 
@@ -228,9 +229,14 @@ def _primary_for(manifest):
 
     An unrecognised value is fatal rather than a quiet fall back to the
     default.  Falling back is the exact failure this key exists to stop, and it
-    would look like a clean run.
+    would look like a clean run.  A "bus_count" run is a timing whose window
+    opens when the plugin has typed the last byte, so it is "inject", and
+    asking for "autoboot" there is fatal too.
     """
-    want = manifest.get("primary_input") or PRIMARY_INPUT
+    want = (manifest.get("primary_input")
+            or ("inject" if manifest.get("bus_count") else PRIMARY_INPUT))
+    if manifest.get("bus_count") and want != "inject":
+        fatal("bus_count: the command must be typed by inject, not %r" % want)
     if want not in PRIMARY_INPUTS:
         fatal(f"primary_input: {want!r} is not one of "
               f"{', '.join(PRIMARY_INPUTS)} (manifest key or FGX_MAME_PRIMARY)")
@@ -1317,12 +1323,15 @@ def build_plugin_config(manifest, *, mode, paste_frame, primary=None):
     # "from_frame" ignores hits before that frame; "pc_max" keeps only hits
     # whose PB:PC is at most that value -- with "kind": "r" on address 0, the
     # fetch of a jump through a null pointer, not every data read of it.
-    # bus_count: the fgxdebug plugin counts the run's 1 MHz bus accesses by
-    # class from the paste on, into dump.json's bus_counts (tools/busmodel.py).
-    if manifest.get("bus_count") and mode == "test":
-        cfg["bus_count"] = True
     if manifest.get("png_snapshot") and mode == "test":
         cfg["png_snapshot"] = manifest["png_snapshot"]
+
+    # bus_count: the fgxdebug plugin counts the run's bytes written and 1 MHz
+    # bus accesses by class, while the command runs, into dump.json's
+    # bus_counts, with the speed MAME ran at (tools/busmodel.py).
+    if manifest.get("bus_count") and mode == "test":
+        cfg["bus_count"] = True
+        cfg["bus_a2cfg"] = int(A2CFG)
 
     cw = manifest.get("capture_writes")
     if cw and mode == "test":
@@ -1513,7 +1522,7 @@ def run_mame(*, manifest, mode, debug=False, headless=True, scratch=None):
     # the shared Ample cfg -> tests ran at stock 2.8 MHz. Force 7 MHz ZipGS with
     # a dedicated per-run cfg dir (deterministic; matches mame-hd.sh's intent
     # and the real accelerated IIgs FGX targets). Override via FGX_MAME_A2CFG.
-    _a2cfg = os.environ.get("FGX_MAME_A2CFG", "1")   # 1 = 7 MHz ZipGS
+    _a2cfg = A2CFG
     # EVERY ETHERNET CARD GETS A WIRE.  Left to itself MAME connects the FIRST
     # network device to host interface 0 and gives every other one interface
     # -1: a card that attaches, takes an address and sends into nothing.  A

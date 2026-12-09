@@ -90,20 +90,25 @@ machine:
   nanoseconds of each kind of slow access.  Profiles live in
   `tools/busmodel.json`.
 - A manifest with `"bus_count": true` has the fgxdebug plugin count the run's
-  bytes written and its slow accesses of each kind, from the paste to the dump
-  (`bus_counts` in `dump.json`).
-- `tools/busmodel.py DUMP.json --mame mame16 --hw NAME` scales the run's time
-  by the machine's speed against MAME's and adds each kind's count times its
-  extra cost on the machine.
+  bytes written and its slow accesses of each kind while the command runs,
+  from the frame its last byte is typed in to the frame the prompt comes back
+  (`bus_counts`, `bus_count_from`, `bus_count_to` in `dump.json`, with the
+  speed MAME ran at in `bus_a2cfg`).  Such a run is always typed by inject.
+- `tools/busmodel.py DUMP.json --hw NAME` scales the run's time by the
+  machine's speed against MAME's and adds each kind's count times its extra
+  cost on the machine.  It takes the MAME profile for the speed the run was
+  made at, and refuses a `--mame` that does not match it.
 
-Make the run with `FGX_MAME_PRIMARY=inject` (typing then costs one frame, not
-six a character) and MAME near the machine's speed (`FGX_MAME_A2CFG=7` is
+Make the run with MAME near the machine's speed (`FGX_MAME_A2CFG=7` is
 16 MHz).  It is an estimate, and reads fast: on the TransWarp GS it came within
-13% for `busrate b` and 43% under for console output.  Not in it: an
+14% for `busrate b` and 50% under for console output.  Not in it: an
 accelerator's cache misses; a device's latency beyond its bus accesses; and a
-storage card's firmware, which in MAME is a different card's -- a disk run's
-prediction says nothing about the CFFA3000.  Design:
-`history/plans/2026-12-08-bus-model-design.md`.
+storage card's firmware, which in MAME is a different card's.  That firmware
+runs for every block a run reads or writes, executing a program included, and
+makes about nine I/O-space accesses a byte, which `io_rd` charges at the
+machine's register cost -- some 15 us a byte on the TransWarp GS.  A run that
+does much I/O over-predicts, and a disk run's prediction says nothing about
+the CFFA3000.  Design: `history/plans/2026-12-08-bus-model-design.md`.
 
 ## What joins the gate
 

@@ -9,7 +9,9 @@ least 3,840,000 + 8,388,608 bytes, all of which count in wr.  busrate c then
 reads card ROM at $E0C100-$E0C103, 40,000 rounds of four, 320,000 bytes more
 of io_rd: card ROM is I/O space.  Each class's count must reach its probe's,
 and io_wr, which the rest of the run makes few of, must stay under 1.5 times
-its probe's: a class that swallowed another's accesses would not.
+its probe's: a class that swallowed another's accesses would not.  The window
+must start after the paste, once the command is typed in, and end by the
+dump, and the dump must say the speed MAME ran at.
 """
 import json
 import sys
@@ -27,15 +29,20 @@ def check(d):
         return "short: " + ", ".join("%s=%d" % (k, c.get(k, 0)) for k in short)
     if c["io_wr"] > 1.5 * NEED["io_wr"]:
         return "io_wr=%d, far past its probe's" % c["io_wr"]
-    if "bus_count_from" not in d:
-        return "no bus_count_from"
+    w = [d.get(k) for k in ("paste_frame", "bus_count_from", "bus_count_to",
+                            "frame")]
+    if None in w or not w[0] < w[1] < w[2] <= w[3]:
+        return "window paste/from/to/frame = %s" % w
+    if "bus_a2cfg" not in d:
+        return "no bus_a2cfg"
     return None
 
 
 def main(argv):
     if argv[1:] == ["--self-test"]:
         ok = {"bus_counts": dict((k, v + 10) for k, v in NEED.items()),
-              "bus_count_from": 4000}
+              "paste_frame": 3600, "bus_count_from": 3660,
+              "bus_count_to": 5000, "frame": 5010, "bus_a2cfg": 1}
         assert check(ok) is None, check(ok)
         assert check({})
         bad = json.loads(json.dumps(ok)); bad["bus_counts"]["slow_wr"] = 5
@@ -43,6 +50,12 @@ def main(argv):
         bad = json.loads(json.dumps(ok)); bad["bus_counts"]["io_wr"] = 9000000
         assert check(bad)
         bad = json.loads(json.dumps(ok)); del bad["bus_counts"]["wr"]
+        assert check(bad)
+        bad = json.loads(json.dumps(ok)); bad["bus_count_from"] = 3600
+        assert check(bad)
+        bad = json.loads(json.dumps(ok)); del bad["bus_count_to"]
+        assert check(bad)
+        bad = json.loads(json.dumps(ok)); del bad["bus_a2cfg"]
         assert check(bad)
         print("buscount_check: self-test: ok")
         return 0
