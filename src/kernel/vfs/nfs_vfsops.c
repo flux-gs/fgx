@@ -73,8 +73,10 @@ register char *p, *word;
 
 /* nfs_parse -- mount(2)'s data, `[options ]a.b.c.d:/path', into nmp.  The
  * options are port=N, mountport=N and pmapport=N, with commas between.
- * mount_nfs(8) writes this string; anything else is EINVAL.  -> the offset
- * of the address in data, or -1 with *errp set. */
+ * A newline may follow, and the name the mount was asked for by: Reno's
+ * nfs_args.hostname, what df and mount(8) show.  mount_nfs(8) writes this
+ * string; anything else is EINVAL.  -> the offset of the address in data,
+ * or -1 with *errp set. */
 static int
 nfs_parse(nmp, data, errp)
 struct nfsmount *nmp;
@@ -122,7 +124,7 @@ int             *errp;
     }
     if (*p != '/')
         return (-1);
-    for (i = 0; p[i]; i++) {
+    for (i = 0; p[i] && p[i] != '\n'; i++) {
         if (i >= NFS_PATHMAX - 1) {
             *errp = ENAMETOOLONG;
             return (-1);
@@ -212,7 +214,12 @@ struct nameidata *ndp;
     }
     for (i = 0; i < MNAMELEN - 1 && path[i]; i++)
         mp->mnt_stat.f_mntonname[i] = path[i];
-    for (i = 0; i < MNAMELEN - 1 && data[from + i]; i++)
+    for (i = from; data[i] && data[i] != '\n'; i++)
+        ;
+    if (data[i] == '\n')
+        from = i + 1;                   /* the name as asked for */
+    for (i = 0; i < MNAMELEN - 1 && data[from + i] && data[from + i] != '\n';
+         i++)
         mp->mnt_stat.f_mntfromname[i] = data[from + i];
     if (nmp->nm_mport == 0 &&
         (error = nfs_getport(nmp, RPCPROG_MNT, RPCMNT_VER3, &nmp->nm_mport)) != 0)

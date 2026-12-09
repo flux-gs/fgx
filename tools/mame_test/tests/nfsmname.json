@@ -1,7 +1,7 @@
 {
  "name": "nfsmname",
- "description": "AN NFS MOUNT KEEPS ITS NAME WHILE OTHERS RUN (NOT in the gate: a card and tools/mame_test/nfs3fake.py --slow 3).  mount(2) stages the export's name in the buffer every path system call uses, and the mount sleeps on the server's replies; another process's calls during that sleep must not become the name mount(8) and df print.",
- "command": "G=`sed -n 2p /etc/dhcp.lease`; (for i in 1 2 3 4 5 6 7 8; do ls /etc >/dev/null & ls -l /bin >/dev/null; wait; done) & mount -o ro -t nfs -o pmapport=20490 $G:/ /mnt; wait; mount; umount /mnt; echo U=$?",
+ "description": "AN NFS MOUNT IS NAMED AS IT WAS ASKED FOR, AND KEEPS THAT NAME WHILE OTHERS RUN (NOT in the gate: a card and tools/mame_test/nfs3fake.py --slow 3).  mount_nfs passes the host:/path as typed, as Reno's nfs_args.hostname, and mount(8) and df show it rather than the address.  mount(2) stages it in the buffer every system call shares and the mount sleeps on the server's replies; two execs at a time run beside it, and must not become the name.",
+ "command": "G=`sed -n 2p /etc/dhcp.lease`; echo $G nfsfake >>/etc/hosts; (for i in 1 2 3 4 5 6 7 8; do ls /etc >/dev/null & ls -l /bin >/dev/null; wait; done) & mount -o ro -t nfs -o pmapport=20490 nfsfake:/ /mnt; wait; mount; df; umount /mnt; echo U=$?",
  "timeout_s": 240,
  "mame_slots": [
   "-sl1",
@@ -25,7 +25,7 @@
  },
  "expect": {
   "screen_contains": [
-   ":/ on /mnt (nfs, read-only)",
+   "nfsfake:/ on /mnt (nfs, read-only)",
    "U=0"
   ],
   "host_proc_contains": [

@@ -108,6 +108,11 @@ main(argc, argv)
 		exit(1);
 	}
 	(void)sprintf(data, "%s%s%s:%s", ours, ours[0] ? " " : "", opt, path);
+	/* The name as typed follows a newline: what df and mount(8) show,
+	 * as Reno's nfs_args.hostname is.  Left off when it will not fit; the
+	 * kernel then shows the address. */
+	if (strlen(data) + 1 + strlen(argv[0]) + 1 + strlen(path) <= NFS_DATAMAX)
+		(void)sprintf(data + strlen(data), "\n%s:%s", argv[0], path);
 
 	mntflags |= MNT_RDONLY;
 	rv = mount(MOUNT_NFS, argv[1], mntflags, data);
