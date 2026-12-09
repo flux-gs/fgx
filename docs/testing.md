@@ -59,9 +59,16 @@ corrupts at runtime, silently, later.  Among them:
 | `check_provenance.py` | a 2.11BSD-derived file with no attribution |
 | `gen_syscall_table.py --check` | syscall table drifted from `include/loader.s` |
 | `gen_w5100_patchsites.py --check` | W5100 self-mod tables drifted from the listing |
+| `check_nfs_readonly.py` | a call that changes a file named in the NFS read module (its stamp is an input of `nfs.mod`) |
 
 Each **self-tests before it is trusted** (`--self-test`), because a checker that
 passes by finding nothing is indistinguishable from one that stopped looking.
+
+The `nfs*` manifests are not in the gate: each needs an Uthernet II and runs
+`tools/mame_test/nfs3fake.py` on the host as its server, a read-only fake
+that logs any writing call as `WRITE-CLASS` and that each test asserts never
+happens.  Options make it misbehave on purpose (`--drop-after`, `--stall`,
+`--stale`, `--oversize`, `--change-after`, `--big-ids`, `--fh64`).
 
 Separately, `bash toolchain/tests/run.sh` diffs fcc's ~700 fixture goldens
 (a few minutes, no emulator). `gate.sh` runs it only when `toolchain/` changed -- fcc

@@ -1,0 +1,42 @@
+{
+ "name": "nfstwo",
+ "description": "TWO PROCESSES READ ONE NFS FILE AT ONCE (NOT in the gate: a card and tools/mame_test/nfs3fake.py).  They share the call buffer and the file's buffers; both sums are the fixture's.",
+ "command": "G=`sed -n 2p /etc/dhcp.lease`; mount -t nfs -o pmapport=20490 $G:/ /mnt; sum /mnt/big >/tmp/s1 & sum /mnt/big >/tmp/s2; wait; echo T=`cat /tmp/s1 /tmp/s2 | grep -c 41507`; rm /tmp/s1 /tmp/s2; umount /mnt; echo U=$?",
+ "timeout_s": 240,
+ "mame_slots": [
+  "-sl1",
+  "uthernet2"
+ ],
+ "host_proc": {
+  "cmd": [
+   "python3",
+   "tools/mame_test/nfs3fake.py",
+   "--port",
+   "20490",
+   "--idle-exit",
+   "20",
+   "--max-secs",
+   "300"
+  ],
+  "delay_s": 0,
+  "timeout_s": 330
+ },
+ "expect": {
+  "screen_contains": [
+   "T=2",
+   "U=0"
+  ],
+  "host_proc_contains": [
+   "nfs READ at 0",
+   "write-class calls: 0"
+  ],
+  "host_proc_rc": 0,
+  "screen_lacks": [
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK",
+   "KSTK CANARY"
+  ],
+  "check_script": "kstkhwm_check.py"
+ }
+}

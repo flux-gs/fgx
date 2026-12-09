@@ -1,0 +1,45 @@
+{
+ "name": "nfsbusy",
+ "description": "AN NFS MOUNT IN USE DOES NOT UNMOUNT (NOT in the gate: a card and the test server).  A shell whose directory is on the mount holds its vnode, so vflush answers EBUSY; the mount still answers after, and unmounts once the shell has left it.",
+ "command": "G=`sed -n 2p /etc/dhcp.lease`; mount -t nfs -o pmapport=20490 $G:/ /mnt; cd /mnt/sub; umount /mnt; echo R=$?; ls -ld /mnt/hello.txt; cd /; umount /mnt; echo U=$?",
+ "timeout_s": 240,
+ "mame_slots": [
+  "-sl1",
+  "uthernet2"
+ ],
+ "host_proc": {
+  "cmd": [
+   "python3",
+   "tools/mame_test/nfs3fake.py",
+   "--port",
+   "20490",
+   "--idle-exit",
+   "20",
+   "--max-secs",
+   "300"
+  ],
+  "delay_s": 0,
+  "timeout_s": 330
+ },
+ "expect": {
+  "screen_contains": [
+   "Device busy",
+   "R=1",
+   "10 Nov 14  2023 /mnt/hello.txt",
+   "U=0",
+   "fgx#"
+  ],
+  "host_proc_contains": [
+   "mount UMNT",
+   "write-class calls: 0"
+  ],
+  "host_proc_rc": 0,
+  "screen_lacks": [
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK",
+   "KSTK CANARY"
+  ],
+  "check_script": "kstkhwm_check.py"
+ }
+}

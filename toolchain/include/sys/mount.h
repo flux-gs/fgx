@@ -56,6 +56,7 @@ struct statfs {
  * and mount(8)/umount(8) both index it by f_type to print a name. */
 #define MOUNT_NONE      0
 #define MOUNT_UFS       1
+#define MOUNT_NFS       2      /* Reno's number and name */
 #define MOUNT_ISOFS     5      /* netbsd-0-9's number and name */
 #define MOUNT_PRODOS    10     /* FGX-local; 2-9 are BSD's -- see below */
 #define MOUNT_MAXTYPE   10
@@ -63,9 +64,9 @@ struct statfs {
 /* 2-9 ARE NAMED AND NOT NULL because umount(8)'s fsnametotype walks this
  * table until it meets a null, so a hole before `prodos' would make it
  * unreachable by name.  The names are the BSD ones those numbers carry --
- * Reno's nfs and mfs, and netbsd-0-9's msdos (Reno's MOUNT_PC) through afs --
- * and no kernel here answers to any of them: vfssw has no row, so mount(2)
- * says ENODEV. */
+ * Reno's nfs and mfs, and netbsd-0-9's msdos (Reno's MOUNT_PC) through afs.
+ * nfs answers once nfs.mod is loaded; for the others vfssw has no row, so
+ * mount(2) says ENODEV. */
 #define INITMOUNTNAMES { \
         "none",         /* 0 MOUNT_NONE */ \
         "ufs",          /* 1 MOUNT_UFS */ \

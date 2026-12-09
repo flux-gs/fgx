@@ -138,6 +138,22 @@ TABLES = {
         ('uiomove',       'VFSCORE_Uiomove',     10, 'uiomove(cp, n, uio) -> errno'),
     ]),
 
+    # What nfs.mod imports from vfs.mod: the vnode pool and the vfssw[]
+    # handover.
+    'nfs_from_vfs': ('_nfVImp', '_nfVfsBank', 'nfvret_', [
+        ('getnewvnode',   'VFSCORE_Getnewvnode', 14, 'getnewvnode(tag, mp, vops, vpp) -> errno'),
+        ('vget',          'VFSCORE_Vget',         4, 'vget(vp) -> errno'),
+        ('vref',          'VFSCORE_Vref',         4, 'vref(vp)'),
+        ('vrele',         'VFSCORE_Vrele',        4, 'vrele(vp)'),
+        ('vflush',        'VFSCORE_Vflush',      10, 'vflush(mp, skipvp, flags) -> errno'),
+        ('vfs_setvfsops', 'VFSCORE_Setvfsops',    6, 'vfs_setvfsops(type, ops) -> errno'),
+        ('uiomove',       'VFSCORE_Uiomove',     10, 'uiomove(cp, n, uio) -> errno'),
+        ('bread',         'VFSCORE_Bread',       12, 'bread(vp, blkno, bpp) -> errno'),
+        ('brelse',        'VFSCORE_Brelse',       4, 'brelse(bp)'),
+        ('biodone',       'VFSCORE_Biodone',      4, 'biodone(bp)'),
+        ('vinvalbuf',     'VFSCORE_Vinvalbuf',    6, 'vinvalbuf(vp, save)'),
+    ]),
+
     # What prodosw.mod, the ProDOS write half, imports from vfs.mod -- ProDOS FST
     # P6: every vfs.mod entry prodos_write.c calls.  Byte counts are
     # prodos_from_vfs's rows.
@@ -816,6 +832,7 @@ PAIRS = [
     ('prodosw_from_vfs',  'src/modules/prodosw/vfs_import.s'),
     ('prodosw_from_prodos', 'src/modules/prodosw/prodos_import.s'),
     ('isofs_from_vfs',    'src/modules/isofs/vfs_import.s'),
+    ('nfs_from_vfs',      'src/modules/nfs/vfs_import.s'),
 ]
 
 

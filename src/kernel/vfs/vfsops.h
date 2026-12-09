@@ -82,8 +82,10 @@ struct vfsops {
  * carries the same three for userland. */
 #define MOUNT_NONE      0
 #define MOUNT_UFS       1
-/* 2-9 are BSD's -- Reno's NFS, MFS and PC, netbsd-0-9's ISOFS through AFS --
- * and are left empty here rather than reused, for the reason above. */
+#define MOUNT_NFS       2       /* Reno's: the NFS client, nfs.mod */
+/* 3-9 are BSD's -- Reno's MFS and PC, netbsd-0-9's ISOFS through AFS -- and
+ * those with no filesystem here are left empty rather than reused, for the
+ * reason above. */
 #define MOUNT_ISOFS     5       /* netbsd-0-9's: ISO 9660, isofs.mod */
 #define MOUNT_PRODOS    10      /* FGX-local: no BSD assigns ProDOS a number */
 #define MOUNT_MAXTYPE   10

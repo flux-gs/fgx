@@ -511,6 +511,7 @@
   "parenpair": 42,
   "nullcastq": 42,
   "chainptridx": 42,
+  "castderefstore": 42,
   "calldesig": 42,
   "ptrtoarr": 42,
   "pfvar": 42,

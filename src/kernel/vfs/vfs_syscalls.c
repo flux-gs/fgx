@@ -1199,7 +1199,12 @@ int           flags;
  * vn_getattr, by vfs_vnops.c's rule that a VOP_ is dispatched in the module
  * that owns the vnode layer.
  *
- * A NON-DEVICE IS EINVAL AND NOT A SEARCH.  2.11BSD's getmdev refuses
+ * A FILESYSTEM'S ROOT DIRECTORY IS ITS MOUNT, which is 4.3BSD-Reno's
+ * unmount(2) (kern/vfs_syscalls.c: "Must be the root of the filesystem",
+ * `if ((vp->v_flag & VROOT) == 0) ... EINVAL; mp = vp->v_mount').  An NFS
+ * mount has no device to name, and umount(8) gives it the mount point.
+ *
+ * ANY OTHER NON-DEVICE IS EINVAL AND NOT A SEARCH.  2.11BSD's getmdev refuses
  * anything but a block special the same way, and a directory reaching here
  * would otherwise match nothing and answer the misleading EINVAL of "not
  * mounted" rather than "that is not a device".
@@ -1236,6 +1241,13 @@ int   flags;
         return (error);
     vp = ndp->ni_vp;
 
+    if (vp->v_type == VDIR && (vp->v_flag & VROOT)) {
+        mp = vp->v_mount;
+        vrele(vp);
+        if (mp == rootfs)
+            return (EBUSY);
+        return (vfs_dounmount(mp, flags));
+    }
     if (vp->v_type != VBLK) {
         vrele(vp);
         return (EINVAL);

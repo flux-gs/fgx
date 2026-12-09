@@ -81,7 +81,7 @@ char *sys_errlist[] = {
     (char *)0,                               /* 67 */
     (char *)0,                               /* 68 */
     (char *)0,                               /* 69 */
-    (char *)0,                               /* 70 */
+    "Stale NFS file handle",                 /* 70 */
     (char *)0,                               /* 71 */
     (char *)0,                               /* 72 */
     (char *)0,                               /* 73 */

@@ -1,0 +1,49 @@
+{
+ "name": "nfsstat",
+ "description": "NAMES ON AN NFS MOUNT ARE LOOKED UP AND HAVE ATTRIBUTES (NOT in the gate: a card and tools/mame_test/nfs3fake.py).  ls -ld walks to each name by LOOKUP and stats it from the attributes the reply carried: sizes (10, 70000), a size past 2 GB shown as 2 GB less a byte, a uid past 65535 shown as 65534, a name three directories down, and a name that is not there.",
+ "command": "G=`sed -n 2p /etc/dhcp.lease`; mount -t nfs -o pmapport=20490 $G:/ /mnt; ls -ld /mnt /mnt/hello.txt /mnt/big /mnt/sub/deep/leaf /mnt/huge /mnt/owned /mnt/nosuch; cd /mnt/sub; echo C=$?; cd /; umount /mnt; echo U=$?",
+ "timeout_s": 240,
+ "mame_slots": [
+  "-sl1",
+  "uthernet2"
+ ],
+ "host_proc": {
+  "cmd": [
+   "python3",
+   "tools/mame_test/nfs3fake.py",
+   "--port",
+   "20490",
+   "--idle-exit",
+   "20",
+   "--max-secs",
+   "300"
+  ],
+  "delay_s": 0,
+  "timeout_s": 330
+ },
+ "expect": {
+  "screen_contains": [
+   "10 Nov 14  2023 /mnt/hello.txt",
+   "70000",
+   "5 Nov 14  2023 /mnt/sub/deep/leaf",
+   "2147483647",
+   "65534",
+   "C=0",
+   "U=0",
+   "fgx#"
+  ],
+  "host_proc_contains": [
+   "nfs LOOKUP",
+   "nfs GETATTR",
+   "write-class calls: 0"
+  ],
+  "host_proc_rc": 0,
+  "screen_lacks": [
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK",
+   "KSTK CANARY"
+  ],
+  "check_script": "kstkhwm_check.py"
+ }
+}

@@ -130,10 +130,10 @@ directories with mount(2).
 | Piece | Where |
 |-------|-------|
 | Type switch `vfssw[]`, indexed by `MOUNT_*` | `vfs_vnops.c`; each filesystem module fills its row with `vfs_setvfsops` in `mod_init` |
-| Types | `MOUNT_UFS` 1, `MOUNT_PRODOS` 10 (FGX-local) (`src/kernel/vfs/vfsops.h`, `toolchain/include/sys/mount.h`) |
-| `struct vfsops` | `vfsops.h`: mount, unmount, root, statfs, sync, init. Reno's `vfs_start`, `vfs_quotactl`, `vfs_fhtovp` and `vfs_vptofh` are not carried (no async mounts, no quotas, no NFS) |
+| Types | `MOUNT_UFS` 1, `MOUNT_NFS` 2 (Reno's), `MOUNT_ISOFS` 5 (netbsd-0-9's), `MOUNT_PRODOS` 10 (FGX-local) (`src/kernel/vfs/vfsops.h`, `toolchain/include/sys/mount.h`) |
+| `struct vfsops` | `vfsops.h`: mount, unmount, root, statfs, sync, init. Reno's `vfs_start`, `vfs_quotactl`, `vfs_fhtovp` and `vfs_vptofh` are not carried (no async mounts, no quotas, no NFS server in the kernel) |
 | mount(2) | `SYS_MOUNT` 21: 2.11BSD's number, Reno's `(type, dir, flags, data)` arguments; body `vfs_mountat` |
-| umount(2) | `SYS_UMOUNT` 22: takes the **device**, as 2.11BSD does; body `vfs_unmountdev` |
+| umount(2) | `SYS_UMOUNT` 22: takes the **device**, as 2.11BSD does, or for a mount with no device (NFS) its mount point, as Reno's unmount does; body `vfs_unmountdev` |
 | Mount table | `VFS_NMOUNT` 14 slots (`fsparam.h`) plus the root's static mount |
 | Flags | `MNT_RDONLY`, `MNT_NOEXEC`, `MNT_NOSUID`, `MNT_NODEV`, `MNT_UPDATE` (`mount.h`) |
 | getfsstat(2) / statfs(2) | `SYS_GETFSSTAT` 67, `SYS_STATFS` 114; `vfs_getfsstat` walks the mount list |
@@ -158,6 +158,24 @@ case or lower case. A GS/OS extended file appears as two names: `NAME` (data
 fork) and `._NAME` (AppleDouble resource fork and Finder info). See
 `src/kernel/vfs/prodos_vnops.c` and
 [history/plans/2026-09-13-prodos-fst-design.md](history/plans/2026-09-13-prodos-fst-design.md).
+
+### The NFS type
+
+`nfs.mod` is a read-only NFS version 3 client over TCP, after 4.3BSD-Reno's
+`nfs/` with version 3 as 4.4BSD-Lite2 has it; `mount_nfs(8)` loads it on the
+first `mount -t nfs`.  The kernel makes the port-mapper and MOUNT calls
+itself.  One call is made at a time, in a 1,280-byte buffer; a file's data is
+read in 1 KB blocks through the buffer cache, each one READ received straight
+into the buffer.  A node is a handle in a table of 64; attributes are kept for
+five seconds; a directory is read as 512-byte blocks of 2.11BSD
+`struct direct`, the node keeping the cookie and verifier the next block
+continues from.
+
+The module has no call that changes a file: every such vnode operation is
+EROFS, `nfs_call` refuses the writing procedures (`NFS_ROPROCS`), and
+`tools/check_nfs_readonly.py` fails the module's build if its sources name
+one.  The divergences from Reno and what they cost are in `mount_nfs(8)`'s
+BUGS and [history/plans/2026-12-07-nfs-client-design.md](history/plans/2026-12-07-nfs-client-design.md).
 
 ## Buffer cache and the block driver
 

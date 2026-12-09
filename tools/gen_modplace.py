@@ -64,7 +64,8 @@ import sys
 # were ahead of them and did not shift.
 ORDER = ('net', 'serial', 'bpf', 'ramdisk', 'pty',
          'vfs', 'ufs', 'ufsprobe', 'ufsdir', 'prodos', 'prodosw', 'cda',
-         'sscon', 'klog', 'fpsim', 'ld', 'isofs', 'mem')
+         'sscon', 'klog', 'fpsim', 'ld', 'isofs', 'mem', 'nfs')
+# nfs (the NFS client) appended last; it has a bank of its own.
 # mem (/dev/mem and /dev/kmem) appended last, so nothing placed moves.
 # fpsim (the soft double, apple/fgx#447) packs after klog, appended.
 # klog packs after sscon.  APPENDED, never inserted: net's and bpf's
@@ -96,7 +97,9 @@ ORDER = ('net', 'serial', 'bpf', 'ramdisk', 'pty',
 # bank would have crowded out the drivers still to migrate and then overflowed
 # anyway, which is the exact failure this comment already warned about.
 OWN_BANK = {'vfs': 1, 'ufs': 2, 'ufsprobe': 3, 'ufsdir': 4, 'prodos': 5,
-            'prodosw': 6, 'isofs': 7}
+            'prodosw': 6, 'isofs': 7, 'nfs': 13}
+# nfs is ordinal 13, for isofs's reason; 8 to 12 are the network stack's
+# (tools/build_bsdnet.py).
 # isofs is ordinal 7, for prodos's reason: a filesystem is most of a bank, and
 # appended here and to ORDER it moves nothing already placed.
 # prodos is ordinal 5 for size.  It packed last in the shared bank, where its

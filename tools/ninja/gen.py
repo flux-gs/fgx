@@ -87,6 +87,9 @@ _PRODOSW_C = ("kern_time", "prodos_write")
 # kern_epoch is its recording-date arithmetic, as it is prodos.mod's.
 _ISOFS_C = ("kern_epoch", "isofs_node", "isofs_vfsops", "isofs_vnops",
             "isofs_rrip")
+# The NFS client, in nfs.mod.  Same rule, same flags.
+_NFS_C = ("nfs_xdr", "nfs_rpc", "nfs_mount", "nfs_node", "nfs_vnops",
+          "nfs_bio", "nfs_vfsops")
 # spec_vnops JOINED ufsdir on 2026-09-05 and the move DELETED code rather than
 # adding any.  ufs_vnops.c is its only caller -- it names all ten spec_* in its
 # device-vnode ops vector -- and it lives here, so those ten were ten cross-bank
@@ -1238,6 +1241,12 @@ rule buildidcheck
   command = python3 tools/check_build_id.py --self-test > /dev/null && python3 tools/check_build_id.py && touch $out
   description = build identity agreement
 
+# The NFS read module names no call that changes a file.  Its stamp is an
+# input of nfs.mod's image edge, so the module cannot build without it.
+rule nfsro
+  command = python3 tools/check_nfs_readonly.py --self-test > /dev/null && python3 tools/check_nfs_readonly.py $in && touch $out
+  description = nfs.mod names no writing call
+
 # A module image with a deliberately WRONG build id, for the runtime test that
 # proves Mod_Load refuses one.  Built, never shipped: it exists only in build/
 # and the test stages it onto its own disk copy.
@@ -1932,7 +1941,7 @@ def emit(tools, out_path):
     _probes = any(_cfg_values().get(g, "0") != "0" for g in _UFSPROBE_GATES)
     for _vc in dict.fromkeys(_VFS_C + _UFS_C + _UFSDIR_C +
                              (_UFSPROBE_C if _probes else ()) +
-                             _PRODOS_C + _PRODOSW_C + _ISOFS_C):
+                             _PRODOS_C + _PRODOSW_C + _ISOFS_C + _NFS_C):
         lines.append(
             f"build src/kernel/vfs/{_vc}.s | src/kernel/vfs/{_vc}.data.s: "
             # `| toolchain/fcc`, a REAL input, not `|| toolchain/fcc`.
@@ -2093,7 +2102,7 @@ def emit(tools, out_path):
     MODULES = tuple(m for m in ("serial", "bpf", "net", "ramdisk", "pty",
                                 "vfs", "ufs", "ufsprobe", "ufsdir", "prodos",
                                 "prodosw", "cda", "sscon", "klog", "mem", "fpsim",
-                                "ld", "isofs")
+                                "ld", "isofs", "nfs")
                     if m != "ufsprobe" or probes)
     MODCHECK = ("bpf",)
     # Modules built from C IN PLACE: the .c compiles to <m>_c.s + <m>_c.data.s,
@@ -2117,7 +2126,7 @@ def emit(tools, out_path):
     MODULE_PUTS_KERNELC = {"vfs": _VFS_C, "ufs": _UFS_C,
                            "ufsprobe": _UFSPROBE_C, "ufsdir": _UFSDIR_C,
                            "prodos": _PRODOS_C, "prodosw": _PRODOSW_C,
-                           "isofs": _ISOFS_C}
+                           "isofs": _ISOFS_C, "nfs": _NFS_C}
     lines.append("\n# ---- kernel modules " + "-" * 49)
     # Placement chain: module N's offset in the shared bank comes from the
     # MEASURED footprints of modules 1..N-1, so its placement edge takes their
@@ -2173,6 +2182,11 @@ def emit(tools, out_path):
                        + [os.path.join(ROOT, "toolchain/lib/libdouble", _x)
                           for _x in ("softdouble.s", "softdouble.data.s")])))
         out = modimg(m)
+        if m == "nfs":
+            nfs_src = " ".join(f"src/kernel/vfs/{_v}.c" for _v in _NFS_C)
+            lines.append(f"build build/.nfs_readonly: nfsro {nfs_src}"
+                         " | tools/check_nfs_readonly.py")
+            mdeps.append("build/.nfs_readonly")
         lines.append(
             f"build {out} build/module_{m}_Output.txt: module | "
             + " ".join(mdeps) + f"\n  name = {m}\n  img = {out}")
@@ -2227,7 +2241,7 @@ def emit(tools, out_path):
     # would mean every function pointer in it dispatching to bank 0.
     for m, _ord in (("vfs", "06"), ("ufs", "07"), ("ufsprobe", "08"),
                     ("ufsdir", "09"), ("prodos", "0A"), ("prodosw", "0B"),
-                    ("isofs", "0C")):
+                    ("isofs", "0C"), ("nfs", "12")):
         if m not in MODULES:
             continue
         emptyok = " --allow-empty" if m == "ufsprobe" else ""

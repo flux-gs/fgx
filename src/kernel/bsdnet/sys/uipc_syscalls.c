@@ -48,9 +48,11 @@ MBZAP(m, len, type)
 
 /*
  * A socket call's name or rights in an mbuf of their own, as 4.3BSD-Reno's
- * sockargs (kern/uipc_syscalls.c) gets them, where 2.11BSD builds them in an
- * MSIZE buffer on the kernel stack: a process's kernel slot here is 1024 bytes
- * and TCP's sendto is deeper than 2.11BSD's supervisor stack needed.  Reno's
+ * sockargs (kern/uipc_syscalls.c) gets them for bind, connect and sendit, where
+ * 2.11BSD builds them in an MSIZE buffer on the kernel stack: a process's
+ * kernel slot here is 1024 bytes, and TCP's sendto and connect are deeper
+ * than 2.11BSD's supervisor stack needed.  A kernel caller makes these calls
+ * from inside a filesystem operation, deeper still (src/kernel/vfs/nfs_rpc.c).  Reno's
  * COMPAT_43 arm and sa_len store go: 2.11BSD's sockaddr has no sa_len.
  */
 static int
@@ -117,22 +119,18 @@ bind()
 		u_int	namelen;
 	} *uap = (struct a *)u.u_ap;
 	register struct file *fp;
-	register struct mbuf *nam;
-	char sabuf[MSIZE];
+	struct mbuf *nam;
 
 	if (netoff)
 		return(u.u_error = ENETDOWN);
 	fp = gtsockf(uap->s);
 	if (fp == 0)
 		return;
-	nam = (struct mbuf *)sabuf;
-	MBZAP(nam, uap->namelen, MT_SONAME);
-	if (uap->namelen > MLEN)
-		return (u.u_error = EINVAL);
-	u.u_error = copyin(uap->name, mtod(nam, caddr_t), uap->namelen);
+	u.u_error = sockargs(&nam, uap->name, uap->namelen, MT_SONAME);
 	if (u.u_error)
 		return;
 	u.u_error = SOBIND(fp->f_socket, nam);
+	m_freem(nam);
 }
 
 listen()
@@ -230,19 +228,13 @@ connect()
 	register struct socket *so;
 	struct mbuf *nam;
 	int s;
-	char sabuf[MSIZE];
-	struct	socket	kcopy;
 
 	if (netoff)
 		return(u.u_error = ENETDOWN);
 	fp = gtsockf(uap->s);
 	if (fp == 0)
 		return;
-	if (uap->namelen > MLEN)
-		return (u.u_error = EINVAL);
-	nam = (struct mbuf *)sabuf;
-	MBZAP(nam, uap->namelen, MT_SONAME);
-	u.u_error = copyin(uap->name, mtod(nam, caddr_t), uap->namelen);
+	u.u_error = sockargs(&nam, uap->name, uap->namelen, MT_SONAME);
 	if (u.u_error)
 		return;
 	so = fp->f_socket;
@@ -253,7 +245,7 @@ connect()
 	 */
 	u.u_error = SOCON1(so, nam);
 	if (u.u_error)
-		return;
+		goto bad;
 	/*
 	 * i don't think the setjmp stuff works too hot in supervisor mode,
 	 * so what is done instead is do the setjmp here and then go back
@@ -269,6 +261,8 @@ connect()
 	u.u_error = CONNWHILE(so);
 bad2:
 	splx(s);
+bad:
+	m_freem(nam);
 }
 
 socketpair()

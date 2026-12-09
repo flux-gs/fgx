@@ -93,7 +93,8 @@ FIXED_BANKS = {0x02: ("kernel", "fgx_S01_KernelMain_Output.txt"),
                0x7C: ("far",    "fgxfar_Output.txt"),
                0x7D: ("tty",    "fgxtty_Output.txt")}
 
-# _modBankTab's slots, in order (src/kernel/modload.s: MOD_BANK_MAX = 8).
+# _modBankTab's first slots, in order (src/kernel/modload.s); the ones after
+# isofs are not read here.
 MOD_SLOTS = ("shared", "vfs", "ufs", "ufsprobe", "ufsdir", "prodos", "prodosw",
              "isofs")
 MOD_LISTING = {"vfs": "module_vfs_Output.txt", "ufs": "module_ufs_Output.txt",

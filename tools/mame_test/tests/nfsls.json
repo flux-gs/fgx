@@ -1,0 +1,46 @@
+{
+ "name": "nfsls",
+ "description": "A DIRECTORY ON AN NFS MOUNT LISTS, AND A SYMBOLIC LINK READS (NOT in the gate: a card and tools/mame_test/nfs3fake.py).  READDIR fills 512-byte blocks of struct direct from the server's cookies: a directory of 300 names lists all 300 in order across many blocks and calls, a name over 63 bytes is left out, READLINK gives ls -l its arrow, and a path through the link reaches the file it names.",
+ "command": "G=`sed -n 2p /etc/dhcp.lease`; mount -t nfs -o pmapport=20490 $G:/ /mnt; cd /mnt; N=`ls many|wc -l`; M=`ls longname|wc -l`; echo N=$N M=$M F=`ls many|sed -n 1p` L=`ls many|sed -n 300p`; ls -l link; test -f link; echo LF=$?; cd /; umount /mnt; echo U=$?",
+ "timeout_s": 240,
+ "mame_slots": [
+  "-sl1",
+  "uthernet2"
+ ],
+ "host_proc": {
+  "cmd": [
+   "python3",
+   "tools/mame_test/nfs3fake.py",
+   "--port",
+   "20490",
+   "--idle-exit",
+   "20",
+   "--max-secs",
+   "300"
+  ],
+  "delay_s": 0,
+  "timeout_s": 330
+ },
+ "expect": {
+  "screen_contains": [
+   "N= 300 M= 0",
+   "F=f000 L=f299",
+   "link -> hello.txt",
+   "LF=0",
+   "U=0"
+  ],
+  "host_proc_contains": [
+   "nfs READDIR",
+   "nfs READLINK",
+   "write-class calls: 0"
+  ],
+  "host_proc_rc": 0,
+  "screen_lacks": [
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK",
+   "KSTK CANARY"
+  ],
+  "check_script": "kstkhwm_check.py"
+ }
+}

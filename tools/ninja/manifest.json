@@ -253,6 +253,10 @@
    "tu_list": "src/userland/mount_isofs/tu.list"
   },
   {
+   "name": "mount_nfs",
+   "tu_list": "src/userland/mount_nfs/tu.list"
+  },
+  {
    "name": "mount_prodos",
    "tu_list": "src/userland/mount_prodos/tu.list"
   },
@@ -1127,6 +1131,10 @@
   {
    "src": "bin/mount_isofs.bin",
    "dst": "disk_src/sbin/mount_isofs"
+  },
+  {
+   "src": "bin/mount_nfs.bin",
+   "dst": "disk_src/sbin/mount_nfs"
   },
   {
    "src": "bin/mount_prodos.bin",

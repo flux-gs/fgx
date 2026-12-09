@@ -1,0 +1,20 @@
+{
+ "name": "nfsload",
+ "description": "NFS IS A FILESYSTEM TYPE mount(2) FINDS (NOT in the gate with the other nfs tests; this one needs no network card).  mount -t nfs runs mount_nfs(8); the kernel answers ENODEV, mount_nfs loads nfs.mod, whose nfs_init fills vfssw[MOUNT_NFS], and the mount is tried again and reaches nfs_mount.  With no card there is no route to anywhere, so nfs_mount's connection is refused by the network stack at once: the address is TEST-NET-1's and nothing is sent.",
+ "command": "mount -t nfs 192.0.2.1:/x /mnt; echo RC=$?",
+ "timeout_s": 120,
+ "expect": {
+  "screen_contains": [
+   "mount_nfs: 192.0.2.1:/x on /mnt:",
+   "Network is unreachable",
+   "RC=1",
+   "fgx#"
+  ],
+  "screen_lacks": [
+   "No such device",
+   "not found",
+   "PANIC",
+   "BRK"
+  ]
+ }
+}

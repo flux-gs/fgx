@@ -2,7 +2,9 @@
  * SPDX-FileCopyrightText: Copyright (c) 2026 flux and the FGX contributors
  *
  * FGX-Provenance: 2.11BSD umount(8)
- *   vendor/2.11BSD/usr/sbin/umount/umount.c, VERBATIM.
+ *   vendor/2.11BSD/usr/sbin/umount/umount.c.  FGX deltas: main's error
+ *   flag (apple/fgx#333), and an NFS mount is unmounted by its mount point,
+ *   as 4.3BSD-Reno's umount unmounts every mount.
  *   Copyright (c) 1980, 1989, 1993 The Regents of the University of
  *   California.  All rights reserved.  UCB notice retained per the BSD
  *   license; the FGX header above is BSD-2-Clause (see LICENSE /
@@ -224,6 +226,13 @@ umountfs(name)
 	if (fake)
 		return (0);
 
+	/* FGX DELTA: an NFS mount has no device, and umount(2) is given its
+	 * mount point, as 4.3BSD-Reno's umount gives unmount(2) for every
+	 * mount.  The mount point is whichever name is a path. */
+	if (type == MOUNT_NFS && mntpt[0] == '/')
+		name = mntpt;
+	else if (type == MOUNT_NFS)
+		mntpt = name;
 	if (umount(name) < 0) {
 		warn("%s on %s", name, mntpt);
 		return (1);

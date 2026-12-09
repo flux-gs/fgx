@@ -410,6 +410,14 @@ ICMP/UDP/TCP, and prints a tcpdump-style line per frame.
 | `route` | 2.11BSD route(8); `-f` reads the table through `/dev/kmem` | SIOCADDRT/SIOCDELRT, nlist |
 | `syslogd`, `logger` | system log daemon (`-u` for UDP) and its client | AF_UNIX `/dev/log`, UDP |
 
+## The NFS client
+
+`mount -t nfs host:/path dir` mounts an NFS version 3 export over TCP,
+read-only (`mount_nfs(8)`; *The NFS type* in [filesystem.md](filesystem.md)).
+The kernel calls the stack the way `read(2)` and `write(2)` on a socket do,
+from `nfs.mod`, one call at a time.  A connection the server closes is made
+again; the mount is hard and interruptible.
+
 ## Limits and caveats
 
 - **Memory, not the chip, bounds the sockets.**  The mbuf pool (`NMBUFS` 280 and
@@ -438,6 +446,7 @@ ICMP/UDP/TCP, and prints a tcpdump-style line per frame.
 | `/dev/mem`, `/dev/kmem` (for `route -f`) | `mem.mod`; the stack's name list `/netnix` |
 | `/dev/bpf0` capture module | `src/modules/bpf/bpf.s` (block alloc: `src/kernel/bpf.s`) |
 | Resolver | `toolchain/lib/libc_c/netdb.c` |
+| The NFS client | `src/kernel/vfs/nfs_*.c` in `nfs.mod`; its socket calls go through `bn_sysent` (`src/modules/nfs/nfs_sock.s`) |
 | Structs / constants | `include/socket.s`, `include/errno.s` |
 | Syscall numbers | `include/loader.s` |
 | Userland | `src/userland/{nc,ping,dhclient,ifconfig,netdump,echod,telnet,telnetd,inetd,ntpd,ntpdc,ntp,host,route,syslogd,logger}/` |

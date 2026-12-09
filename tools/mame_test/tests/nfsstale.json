@@ -1,0 +1,44 @@
+{
+ "name": "nfsstale",
+ "description": "A HANDLE THE SERVER NO LONGER KNOWS IS ESTALE (NOT in the gate: a card and tools/mame_test/nfs3fake.py --stale hello.txt).  The fake answers NFS3ERR_STALE for hello.txt after its LOOKUP; the read fails Stale NFS file handle and the rest of the mount goes on working.",
+ "command": "G=`sed -n 2p /etc/dhcp.lease`; mount -t nfs -o pmapport=20490 $G:/ /mnt; cat /mnt/hello.txt; ls -l /mnt/big; umount /mnt; echo U=$?",
+ "timeout_s": 240,
+ "mame_slots": [
+  "-sl1",
+  "uthernet2"
+ ],
+ "host_proc": {
+  "cmd": [
+   "python3",
+   "tools/mame_test/nfs3fake.py",
+   "--port",
+   "20490",
+   "--idle-exit",
+   "20",
+   "--max-secs",
+   "300",
+   "--stale",
+   "hello.txt"
+  ],
+  "delay_s": 0,
+  "timeout_s": 330
+ },
+ "expect": {
+  "screen_contains": [
+   "Stale NFS file handle",
+   "70000 Nov 14  2023 /mnt/big",
+   "U=0"
+  ],
+  "host_proc_contains": [
+   "write-class calls: 0"
+  ],
+  "host_proc_rc": 0,
+  "screen_lacks": [
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK",
+   "KSTK CANARY"
+  ],
+  "check_script": "kstkhwm_check.py"
+ }
+}

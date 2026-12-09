@@ -8,9 +8,12 @@
  * block and runs the call under the block's heap bank (__syscall_db), so
  * concurrent DIRs are independent.  Consequences, by design:
  *
- *   - Directory snapshot capped at __DIRBUF_MAX bytes of names (~2048/avg
- *     7-byte name about 250 entries); larger directories are silently
- *     truncated to what fits -- same ceiling shape as the kernel call.
+ *   - The snapshot starts at __DIRBUF_MIN bytes of names and doubles, up to
+ *     __DIRBUF_MAX, while a listing ends within one record of its buffer's
+ *     end -- the kernel stops at the first name that does not fit, so such
+ *     a listing may be short.  Past __DIRBUF_MAX (about 2,300 7-byte names),
+ *     or when the heap cannot give a bigger buffer, the names that fit are
+ *     what readdir returns.
  *   - readdir returns a pointer to a single static struct direct cell
  *     (classic BSD contract: the next readdir overwrites it).
  *
@@ -35,7 +38,8 @@
  * a name that is not there (apple/fgx#317).  The cell is one static struct in
  * libc, so the whole cost is 48 bytes of the data bank. */
 #define MAXNAMLEN   63
-#define __DIRBUF_MAX 2048           /* snapshot ceiling (names + NULs) */
+#define __DIRBUF_MIN 2048           /* the first snapshot's size */
+#define __DIRBUF_MAX 16384          /* snapshot ceiling (names + NULs) */
 
 /* A directory is blocks of DIRBLKSIZ bytes, each claimed whole by its
  * entries; read(2) on a directory returns them as they are on the disk. */

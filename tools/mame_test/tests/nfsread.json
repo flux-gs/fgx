@@ -1,0 +1,46 @@
+{
+ "name": "nfsread",
+ "description": "A FILE ON AN NFS MOUNT READS THROUGH THE BUFFER CACHE (NOT in the gate: a card and tools/mame_test/nfs3fake.py).  Each 1 KB block is one READ received into the buffer: sum gives the fixture's checksums (2.11BSD sum, computed from nfs3fake.py's bytes), a copy to the local disk sums the same, and a read past the data a server sends, inside the size it reports, ends at a short block: no records.",
+ "command": "G=`sed -n 2p /etc/dhcp.lease`; mount -t nfs -o pmapport=20490 $G:/ /mnt; sum /mnt/big /mnt/hello.txt; cp /mnt/big /tmp/b; sum /tmp/b /mnt/hello.txt; dd if=/mnt/huge of=/dev/null bs=1k skip=2 count=1; rm /tmp/b; umount /mnt; echo U=$?",
+ "timeout_s": 240,
+ "mame_slots": [
+  "-sl1",
+  "uthernet2"
+ ],
+ "host_proc": {
+  "cmd": [
+   "python3",
+   "tools/mame_test/nfs3fake.py",
+   "--port",
+   "20490",
+   "--idle-exit",
+   "20",
+   "--max-secs",
+   "300"
+  ],
+  "delay_s": 0,
+  "timeout_s": 330
+ },
+ "expect": {
+  "screen_contains": [
+   "41507    69 /mnt/big",
+   "27864     1 /mnt/hello.txt",
+   "41507    69 /tmp/b",
+   "U=0",
+   "0+0 records in"
+  ],
+  "host_proc_contains": [
+   "nfs READ at 0",
+   "nfs READ at 69632",
+   "write-class calls: 0"
+  ],
+  "host_proc_rc": 0,
+  "screen_lacks": [
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK",
+   "KSTK CANARY"
+  ],
+  "check_script": "kstkhwm_check.py"
+ }
+}
