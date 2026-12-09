@@ -156,8 +156,9 @@ STATE_NAME = "shell_ready"        # save-state slot name
 #   FGX_MAME_HDSLOT   slot-7 boot device (default retronet, the A2retroNET
 #                     SmartPort card in stock MAME and Ample; cffa2, cffa202
 #                     and scsi also boot, and so does cffa3000, which only
-#                     Ample's build has).  The card starts at its power-on
-#                     settings (_card_nvram_reset).
+#                     Ample's build has).  A "bus_count" run boots cffa3000
+#                     unless this or its manifest names a card.  The card
+#                     starts at its power-on settings (_card_nvram_reset).
 #                     "microdrive" (ReActiveMicro MicroDrive/Turbo)
 #                     is EXPERIMENTAL: no published MAME has the device, and
 #                     the image -> .mdt CF-card wrap needs mdttool.  It is the
@@ -172,6 +173,7 @@ STATE_NAME = "shell_ready"        # save-state slot name
 #                     (use when the build's natural typing never reaches
 #                     FGX, e.g. Ample's stock mame64 0.268).
 HDSLOT_DEVICE  = os.environ.get("FGX_MAME_HDSLOT", "retronet")
+HDSLOT_SET     = "FGX_MAME_HDSLOT" in os.environ
 # The MicroDrive is a CF-card device: it needs a bios= and an image wrapped by
 # mdttool, not a raw image.  Keyed off the device name so FGX_MAME_HDSLOT stays
 # one plain word.
@@ -196,8 +198,15 @@ def _hdslot_for(manifest):
     than depend on the runner's environment being set up beforehand.  The env
     var still works and still sets the default for every test that expresses no
     preference.
+
+    A "bus_count" run predicts time on Chris's IIgs, whose disk is a CFFA3000,
+    so it boots MAME's cffa3000 unless the manifest or FGX_MAME_HDSLOT names
+    a card.  The disk card's firmware sets how many card accesses a byte of
+    disk I/O costs, and across MAME's cards that spans 0.5 to 9 a byte.
     """
     want = manifest.get("boot_device")
+    if want is None and manifest.get("bus_count") and not HDSLOT_SET:
+        want = "cffa3000"
     if want in (None, "floppy"):
         return HDSLOT_DEVICE, IS_MICRODRIVE
     dev = want
@@ -624,10 +633,28 @@ def _selftest_bram():
 
 
 def _selftest_card():
-    """The card a run boots starts at its power-on settings, while the rest of
-    the copied BRAM stays."""
+    """A bus_count run boots the CFFA3000 unless something names a card, and
+    the card a run boots starts at its power-on settings while the rest of the
+    copied BRAM stays."""
     import tempfile
+    global HDSLOT_SET
     fails = []
+    saved = HDSLOT_SET
+    HDSLOT_SET = False
+    try:
+        for m, want in (({"bus_count": True}, "cffa3000"),
+                        ({"bus_count": True, "boot_device": "scsi"}, "scsi"),
+                        ({}, HDSLOT_DEVICE)):
+            got = _hdslot_for(m)[0]
+            if got != want:
+                fails.append("%r boots %r, not %r" % (m, got, want))
+        HDSLOT_SET = True
+        got = _hdslot_for({"bus_count": True})[0]
+        if got != HDSLOT_DEVICE:
+            fails.append("FGX_MAME_HDSLOT does not override bus_count's card "
+                         "(got %r)" % got)
+    finally:
+        HDSLOT_SET = saved
     with tempfile.TemporaryDirectory() as d:
         m = Path(d) / MACHINE
         m.mkdir()
@@ -641,8 +668,8 @@ def _selftest_card():
     for f_ in fails:
         print("run.py --self-test (card): FAIL -- " + f_)
     if not fails:
-        print("run.py card self-test: OK (the slot-7 card starts at its "
-              "power-on settings)")
+        print("run.py card self-test: OK (bus_count boots the CFFA3000, and the "
+              "slot-7 card starts at its power-on settings)")
     return 1 if fails else 0
 
 
