@@ -64,24 +64,28 @@ screen changes.  The loops run with interrupts as they are; busrate already
 waits for a VBL edge and runs long enough that a tick is under 1%.
 
 **Counts.**  The fgxdebug plugin, when a manifest says `"bus_count": true`,
-taps those ranges and counts each class from the primary command's paste
-until the dump.  `dump.json` gains `bus_counts`.  Taps on these ranges only
-slow the emulator a little; the emulated time is unchanged.
+taps those ranges and counts each class from the frame the command's last
+byte is typed in to the frame the prompt comes back, polling for the prompt
+every frame while it counts.  `dump.json` gains `bus_counts`, the window
+(`bus_count_from`, `bus_count_to`) and the speed MAME ran at (`bus_a2cfg`).
+The window needs the plugin to know when typing ends, so run.py types a
+counted run's command by inject.  The write tap covers the whole address
+space; a `buscount` run still takes about 12 s on the host.  The
+emulated time is unchanged.
 
 **Prediction.**  `tools/busmodel.py` reads a run's `dump.json` and two
 profiles, the MAME one the run was made under and the hardware one:
 
     T_hw = T_mame * r + sum over classes of n_c * (h_c - m_c * r)
 
-where `T_mame` is the run's emulated time from paste to dump, `n_c` the
+where `T_mame` is the window's emulated time, `n_c` the
 count, `m_c` and `h_c` the extra cost per access on each, and `r` the
 hardware's store-free loop time over MAME's (the CPU speed ratio).  Profiles live in
 `tools/busmodel.json`, one per machine, each a `busrate b` line.
 
-**Use.**  Make the run with `FGX_MAME_PRIMARY=inject` (typing time then costs
-one frame, not six a character) and with MAME at the target's speed
-(`FGX_MAME_A2CFG=7`, 16 MHz, for a 15 MHz TransWarp; the ratio `r` takes up
-the difference).
+**Use.**  Make the run with MAME at the target's speed (`FGX_MAME_A2CFG=7`,
+16 MHz, for a 15 MHz TransWarp; the ratio `r` takes up the difference).
+`busmodel.py` takes the MAME profile whose `a2cfg` is the run's.
 
 ## Not modeled
 
@@ -101,25 +105,29 @@ aim is within about 20% for bus-bound work.
 ## Results
 
 Chris's IIgs (ROM 03, TransWarp GS at 15.4 MHz, CFFA3000), 2026-12-08,
-against runs at 16 MHz in MAME with `FGX_MAME_PRIMARY=inject`.  The profile
-is the median of six `busrate b` runs; one run to the next, `io_rd` ranged
-1,545-2,057 ns and `wr` 204-264 ns.
+against runs at 16 MHz in MAME, timed by `/bin/time` on the machine and by
+the count window in MAME.  The profile is the median of six `busrate b`
+runs; one run to the next, `io_rd` ranged 1,545-2,057 ns and `wr` 204-264 ns.
 
 | Workload | MAME | Predicted | Measured | Error |
 |---|---|---|---|---|
-| `busrate b` | 20.2 s | 36.2 s | 41.5 s | -13% |
-| `head -1100 tcsh.1 >/dev/console` | 9.6 s | 17.2 s | 30.1 s | -43% |
-| `cp /bin/tcsh /tmp/x` | 5.2 s | 19.7 s | 9.6 s | +105% |
-| `cat /bin/tcsh >/dev/null` | 2.6 s | 9.6 s | 1.3 s | +640% |
+| `busrate b` | 19.7 s | 35.5 s | 41.5 s | -14% |
+| `head -1100 tcsh.1 >/dev/console` | 8.2 s | 15.1 s | 30.1 s | -50% |
+| `cp /bin/tcsh /tmp/x` | 4.7 s | 19.0 s | 9.6 s | +98% |
+| `cat /bin/tcsh >/dev/null` | 2.2 s | 9.1 s | 1.3 s | +600% |
 
-The first version, with card ROM in the slow class and no write class, gave
--25% and -57% on the first two.  What the check found:
+The first version, with card ROM in the slow class, no write class and its
+window opening at the paste, gave -25% and -57% on the first two.  What the
+check found:
 
-- The TransWarp GS caches reads of bank $E1: `slow_rd` is about 0 there.
-  Card ROM, in the I/O space, is not cached, which is why it left that class.
+- The TransWarp GS caches reads of bank $E1: `slow_rd` is about 0 there,
+  and `busrate c` reads $E12000-3 as fast as bank $02.  It does not cache
+  card ROM: the same loop over $E0C100-3, slot 1's firmware, costs 1.6 us a
+  byte more, about what a card register does.  So card ROM left the slow
+  class for the I/O one.
 - `wr` is about 210 ns, as the 2026-11-24 measurement had it; on `busrate b`
   it is 7 of the 13 seconds the bus and writes add.
-- The console is still 43% under.  Its 2.7 million shadowed stores and 14.6
+- The console is still 50% under.  Its 2.4 million shadowed stores and 14
   million bytes written are counted and charged; the rest is CPU time the
   model scales by a loop that never misses the cache.
 - Storage cannot be predicted from MAME.  Its disk card's firmware makes 3.7

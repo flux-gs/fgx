@@ -153,7 +153,8 @@ char *p;
 }
 
 /* ns per bus access of a loop that took t ticks against the fast loop's f.
- * A tick is 16,667 us; BK * BN * 4 is 960,000, so the sum stays in a long. */
+ * A tick is 16,667 us; BK * BN * 4 is 960,000, so the product stays in a
+ * long. */
 static long
 extra(t, f, per)
 long t, f;

@@ -13,6 +13,7 @@
 ## Global Constraints
 
 - Classes and ranges exactly as the design's table: `io_rd`/`io_wr` = offsets $C000-$C0FF in banks $00 $01 $E0 $E1; `slow_rd`/`slow_wr` = $C100-$CFFF in banks $00 $01 plus all other offsets of $E0 $E1; `shadow_wr` = writes to $01:2000-$01:9FFF.
+  (Revised after Task 4's check on the hardware: the design's table now puts card ROM in `io_rd`/`io_wr` and adds `wr`, and the count window opens when the command is typed in.  See its Status and Results.)
 - Every probe write puts back the byte it read.  Probe addresses: io_rd $E0C019, io_wr $E0C022, slow $E12000, shadow $012000.
 - Formula: `T_hw = T_mame*r + sum n_c*(h_c - m_c*r)`, `r` = hardware fast-loop time / MAME fast-loop time.
 - FGX rules: ASCII only, comments describe current state, commit bodies informational with no trailers, gate before push, headless MAME only.

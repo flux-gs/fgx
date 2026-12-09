@@ -130,15 +130,6 @@ the changelog has it commit by commit.  **Next**, none started:
 - flux-gs/fgx#49 (an exec holds the machine) and flux-gs/fgx#54 (4 MB with a
   RAM disk).
 
-**Predicting the machine from MAME.**  `tools/busmodel.py` turns a MAME
-run's counts of 1 MHz accesses and bytes written into an estimate for a real
-IIgs (`testing.md`, "Predicting hardware time from a MAME run").  On a
-TransWarp GS it comes within 13% on a bus probe and 43% under on console
-output, the rest being the accelerator's cache misses, which it does not
-model.  Storage runs cannot be predicted: MAME's disk card is not the
-CFFA3000.  Results:
-[`history/plans/2026-12-08-bus-model-design.md`](history/plans/2026-12-08-bus-model-design.md).
-
 Still open from the
 earlier dive: 7.8 zero-init into bss, 7.9 an 80-column console,
 apple/fgx#381 (uiomove overhead).  Do not re-litigate 7.6, 7.7, raising NBUF,
@@ -146,6 +137,15 @@ PackBytes, or Toolbox-for-speed.  Profile:
 [`history/plans/2026-10-23-performance-profile.md`](history/plans/2026-10-23-performance-profile.md);
 earlier dive:
 [`history/plans/2026-09-09-performance-dive-results.md`](history/plans/2026-09-09-performance-dive-results.md).
+
+**Predicting the machine from MAME.**  `tools/busmodel.py` turns a MAME
+run's counts of 1 MHz accesses and bytes written into an estimate for a real
+IIgs (`testing.md`, "Predicting hardware time from a MAME run").  On a
+TransWarp GS it comes within 14% on a bus probe and 50% under on console
+output, the rest most likely the accelerator's cache misses, which it does
+not model.  Storage runs cannot be predicted: MAME's disk card is not the
+CFFA3000.  Results:
+[`history/plans/2026-12-08-bus-model-design.md`](history/plans/2026-12-08-bus-model-design.md).
 
 **What 2.11BSD keeps in machine code, FGX should too.**  Upstream hand-codes the
 routines that are hot on every workload, and where FGX has C in their place the
