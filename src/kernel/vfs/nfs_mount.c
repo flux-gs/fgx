@@ -123,16 +123,22 @@ struct nfsmount *nmp;
 
 
 /* nfs_umnt -- MOUNTPROC3_UMNT: the server takes this client off its mount
- * list.  Its answer is void, and an unmount does not wait on it. */
-void
+ * list, and the connection is closed, both under the call buffer.  The
+ * answer is void and not waited on.  -> 0, or EINTR if a signal came while
+ * another call had the buffer; nothing is done then. */
+int
 nfs_umnt(nmp)
 struct nfsmount *nmp;
 {
-    if (nfs_start(nmp) != 0)
-        return;
+    int error;
+
+    if ((error = nfs_start(nmp)) != 0)
+        return (error);
     nfs_putopq(nmp->nm_path, nfs_strlen(nmp->nm_path));
     (void) nfs_call(NFS_P_MOUNT, (int)RPCMNT_UMOUNT, 1);
+    nfs_disconnect(nmp);
     nfs_end();
+    return (0);
 }
 
 

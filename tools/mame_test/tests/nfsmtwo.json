@@ -1,0 +1,43 @@
+{
+ "name": "nfsmtwo",
+ "description": "TWO NFS MOUNTS MADE AT ONCE EACH GET THEIR OWN EXPORT (NOT in the gate: a card and tools/mame_test/nfs3fake.py --slow 2).  A mount sleeps on the server's replies; a second mount_nfs running meanwhile must not take the same mount record, or both mounts read one export.",
+ "command": "G=`sed -n 2p /etc/dhcp.lease`; mkdir /tmp/m2; modload nfs; mount -t nfs -o pmapport=20490 $G:/sub /tmp/m2 & mount -t nfs -o pmapport=20490 $G:/ /mnt; wait; echo Q=`ls /tmp/m2` R=`ls /mnt|head -1`; umount /mnt; umount /tmp/m2; echo U=$?",
+ "timeout_s": 240,
+ "mame_slots": [
+  "-sl1",
+  "uthernet2"
+ ],
+ "host_proc": {
+  "cmd": [
+   "python3",
+   "tools/mame_test/nfs3fake.py",
+   "--port",
+   "20490",
+   "--idle-exit",
+   "20",
+   "--max-secs",
+   "300",
+   "--slow",
+   "2"
+  ],
+  "delay_s": 0,
+  "timeout_s": 330
+ },
+ "expect": {
+  "screen_contains": [
+   "Q=deep R=big",
+   "U=0"
+  ],
+  "host_proc_contains": [
+   "write-class calls: 0"
+  ],
+  "host_proc_rc": 0,
+  "screen_lacks": [
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK",
+   "KSTK CANARY"
+  ],
+  "check_script": "kstkhwm_check.py"
+ }
+}

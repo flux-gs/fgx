@@ -8,42 +8,42 @@
 ; single-bank image already is.
 
 _modFnPtrTab    ANOP
-                DA      $915D
-                DA      $9161
-                DA      $9165
-                DA      $9169
-                DA      $916D
-                DA      $9171
-                DA      $9175
-                DA      $9179
-                DA      $917D
-                DA      $9181
-                DA      $9185
-                DA      $9189
-                DA      $918D
-                DA      $9191
-                DA      $9195
-                DA      $9199
-                DA      $919D
-                DA      $91A1
-                DA      $91A5
-                DA      $91A9
-                DA      $91AD
-                DA      $91B1
-                DA      $91B5
-                DA      $91B9
-                DA      $91BD
-                DA      $91C1
-                DA      $91C5
                 DA      $91C9
                 DA      $91CD
                 DA      $91D1
                 DA      $91D5
                 DA      $91D9
-                DA      $AFC1
-                DA      $AFC5
-                DA      $AFC9
-                DA      $AFCD
-                DA      $AFD1
-                DA      $AFD5
+                DA      $91DD
+                DA      $91E1
+                DA      $91E5
+                DA      $91E9
+                DA      $91ED
+                DA      $91F1
+                DA      $91F5
+                DA      $91F9
+                DA      $91FD
+                DA      $9201
+                DA      $9205
+                DA      $9209
+                DA      $920D
+                DA      $9211
+                DA      $9215
+                DA      $9219
+                DA      $921D
+                DA      $9221
+                DA      $9225
+                DA      $9229
+                DA      $922D
+                DA      $9231
+                DA      $9235
+                DA      $9239
+                DA      $923D
+                DA      $9241
+                DA      $9245
+                DA      $B057
+                DA      $B05B
+                DA      $B05F
+                DA      $B063
+                DA      $B067
+                DA      $B06B
 _modFnPtrBytes  EQU     76      ; 38 cell(s), 2 bytes of table each

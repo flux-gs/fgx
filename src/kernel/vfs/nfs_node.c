@@ -175,10 +175,15 @@ loop:
             break;
     if (i == NFS_NNODE)
         return (ENFILE);
-    error = getnewvnode(VT_NFS, nmp->nm_mountp, &nfs_vnodeops, &nvp);
-    if (error)
-        return (error);
+    /* TAKEN BEFORE getnewvnode, which can sleep recycling a vnode: a
+     * second nget meanwhile would otherwise find this slot free too. */
     np = &nfs_nodes[i];
+    np->n_vnode = (struct vnode *)np;
+    error = getnewvnode(VT_NFS, nmp->nm_mountp, &nfs_vnodeops, &nvp);
+    if (error) {
+        np->n_vnode = (struct vnode *)0;
+        return (error);
+    }
     np->n_vnode = nvp;
     np->n_mnt = nmp;
     np->n_flag = 0;

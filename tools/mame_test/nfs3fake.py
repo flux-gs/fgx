@@ -209,9 +209,12 @@ class Fake:
         self.say("mount " + name)
         if name == "MNT":
             path = x.opq().decode("utf-8", "replace")
-            if path == "/nosuch":
-                return struct.pack(">I", ERR_NOENT)
-            return struct.pack(">I", OK) + opq(self.fh(self.tree.root)) + struct.pack(">II", 1, 1)
+            n = self.tree.root
+            for part in [c for c in path.split("/") if c]:
+                n = n.kids.get(part) if n.kind == NF_DIR else None
+                if n is None:
+                    return struct.pack(">I", ERR_NOENT)
+            return struct.pack(">I", OK) + opq(self.fh(n)) + struct.pack(">II", 1, 1)
         return b""
 
     def portmap(self, proc, x):

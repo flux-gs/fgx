@@ -27,7 +27,8 @@
 extern int           vfs_setvfsops(), vflush();
 extern int           nfs_start(), nfs_call(), nfs_getport(), nfs_mnt();
 extern int           nfs_nget(), nfs_errno(), nfs_strlen();
-extern void          nfs_end(), nfs_disconnect(), nfs_umnt(), nfs_nhinit();
+extern void          nfs_end(), nfs_disconnect(), nfs_nhinit();
+extern int           nfs_umnt();
 extern void          nfs_putopq(), nfs_skipattr();
 extern long          nfs_get32();
 extern struct vfsops nfs_vfsops;
@@ -192,6 +193,9 @@ struct nameidata *ndp;
         }
     if (nmp == (struct nfsmount *)0)
         return (EMFILE);
+    /* TAKEN NOW: the calls below sleep, and a second mount_nfs meanwhile
+     * would otherwise find this record free too. */
+    nmp->nm_mountp = mp;
 
     nmp->nm_so = 0;
     nmp->nm_rsize = NFS_RSIZE;
@@ -201,8 +205,10 @@ struct nameidata *ndp;
      * st_dev is 16 bits, and getwd tells a mount point from the directory
      * under it by it. */
     nmp->nm_fsid = (long)(unsigned)makedev(NBLKDEV, (int)(nmp - nfs_mpool) + 1);
-    if ((from = nfs_parse(nmp, data, &error)) < 0)
+    if ((from = nfs_parse(nmp, data, &error)) < 0) {
+        nmp->nm_mountp = (struct mount *)0;
         return (error);
+    }
     /* THE NAMES ARE TAKEN NOW, BEFORE THE FIRST CALL TO THE SERVER, as
      * Reno's nfs_mount copies its strings in before mountnfs.  `path' and
      * `data' are mount(2)'s staging buffers, shared by every system call,
@@ -230,28 +236,30 @@ struct nameidata *ndp;
     if ((error = nfs_mnt(nmp)) != 0)
         goto bad;
     if ((error = nfs_fsinfo(nmp)) != 0) {
-        nfs_umnt(nmp);
+        (void) nfs_umnt(nmp);
         goto bad;
     }
 
-    nmp->nm_mountp = mp;
     mp->mnt_data = (char *)nmp;
     mp->mnt_op = &nfs_vfsops;
     mp->mnt_flag |= MNT_RDONLY;
     error = nfs_statfs(mp, &mp->mnt_stat);
     if (error == 0)
         return (0);
-    nmp->nm_mountp = (struct mount *)0;
     mp->mnt_data = (char *)0;
-    nfs_umnt(nmp);
+    (void) nfs_umnt(nmp);
 bad:
     nfs_disconnect(nmp);
+    nmp->nm_mountp = (struct mount *)0;
     return (error);
 }
 
 
 /* nfs_unmount -- the mount's vnodes go, then the server is told and the
- * connection closed.  Not forcibly: isofs_unmount's answer. */
+ * connection closed, under the call buffer: a call another process is
+ * making on this mount holds it, and its connection is not closed under it.
+ * A signal while waiting for the buffer fails the unmount with EINTR and
+ * leaves the mount.  Not forcibly: isofs_unmount's answer. */
 int
 nfs_unmount(mp, forcibly)
 struct mount *mp;
@@ -268,8 +276,8 @@ int           forcibly;
     error = vflush(mp, (struct vnode *)0, 0);
     if (error)
         return (error);
-    nfs_umnt(nmp);
-    nfs_disconnect(nmp);
+    if ((error = nfs_umnt(nmp)) != 0)
+        return (error);
     mp->mnt_data = (char *)0;
     mp->mnt_op = (struct vfsops *)0;
     nmp->nm_mountp = (struct mount *)0;
