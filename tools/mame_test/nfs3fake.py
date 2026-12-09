@@ -17,6 +17,8 @@ It can be told to misbehave, one fault a run:
   --oversize PROC   the first PROC reply is a 6,000-byte record
   --stale NAME      NAME's handle answers NFS3ERR_STALE to all but LOOKUP
   --change-after N  hello.txt becomes "Changed.\\n" at the Nth NFS call
+  --slow S          each port mapper reply waits S seconds, as a real network
+                    and server can: a mount then sleeps while others run
 
 As a test's host program (run.py `host_proc') it leaves by itself: --idle-exit S
 ends it S seconds after the last call once a client has connected, --max-secs
@@ -214,6 +216,8 @@ class Fake:
 
     def portmap(self, proc, x):
         self.say("portmap " + ("GETPORT" if proc == 3 else "PROC%d" % proc))
+        if self.a.slow:
+            time.sleep(self.a.slow)
         return struct.pack(">I", self.port if proc == 3 else 0)
 
 
@@ -310,6 +314,7 @@ def args(argv):
     p.add_argument("--oversize", default="")
     p.add_argument("--stale", default="")
     p.add_argument("--change-after", type=int, default=0)
+    p.add_argument("--slow", type=float, default=0)
     p.add_argument("--idle-exit", type=float, default=0)
     p.add_argument("--max-secs", type=float, default=600)
     p.add_argument("--self-test", action="store_true")

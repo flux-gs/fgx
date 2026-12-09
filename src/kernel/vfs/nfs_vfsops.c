@@ -201,6 +201,19 @@ struct nameidata *ndp;
     nmp->nm_fsid = (long)(unsigned)makedev(NBLKDEV, (int)(nmp - nfs_mpool) + 1);
     if ((from = nfs_parse(nmp, data, &error)) < 0)
         return (error);
+    /* THE NAMES ARE TAKEN NOW, BEFORE THE FIRST CALL TO THE SERVER, as
+     * Reno's nfs_mount copies its strings in before mountnfs.  `path' and
+     * `data' are mount(2)'s staging buffers, shared by every system call,
+     * and each call below sleeps: another process's exec restores its own
+     * path into them meanwhile (far/exarea.s), and df then printed that. */
+    for (i = 0; i < MNAMELEN; i++) {
+        mp->mnt_stat.f_mntonname[i] = 0;
+        mp->mnt_stat.f_mntfromname[i] = 0;
+    }
+    for (i = 0; i < MNAMELEN - 1 && path[i]; i++)
+        mp->mnt_stat.f_mntonname[i] = path[i];
+    for (i = 0; i < MNAMELEN - 1 && data[from + i]; i++)
+        mp->mnt_stat.f_mntfromname[i] = data[from + i];
     if (nmp->nm_mport == 0 &&
         (error = nfs_getport(nmp, RPCPROG_MNT, RPCMNT_VER3, &nmp->nm_mport)) != 0)
         goto bad;
@@ -218,14 +231,6 @@ struct nameidata *ndp;
     mp->mnt_data = (char *)nmp;
     mp->mnt_op = &nfs_vfsops;
     mp->mnt_flag |= MNT_RDONLY;
-    for (i = 0; i < MNAMELEN; i++) {
-        mp->mnt_stat.f_mntonname[i] = 0;
-        mp->mnt_stat.f_mntfromname[i] = 0;
-    }
-    for (i = 0; i < MNAMELEN - 1 && path[i]; i++)
-        mp->mnt_stat.f_mntonname[i] = path[i];
-    for (i = 0; i < MNAMELEN - 1 && data[from + i]; i++)
-        mp->mnt_stat.f_mntfromname[i] = data[from + i];
     error = nfs_statfs(mp, &mp->mnt_stat);
     if (error == 0)
         return (0);

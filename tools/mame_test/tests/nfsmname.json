@@ -1,0 +1,44 @@
+{
+ "name": "nfsmname",
+ "description": "AN NFS MOUNT KEEPS ITS NAME WHILE OTHERS RUN (NOT in the gate: a card and tools/mame_test/nfs3fake.py --slow 3).  mount(2) stages the export's name in the buffer every path system call uses, and the mount sleeps on the server's replies; another process's calls during that sleep must not become the name mount(8) and df print.",
+ "command": "G=`sed -n 2p /etc/dhcp.lease`; (for i in 1 2 3 4 5 6 7 8; do ls /etc >/dev/null & ls -l /bin >/dev/null; wait; done) & mount -o ro -t nfs -o pmapport=20490 $G:/ /mnt; wait; mount; umount /mnt; echo U=$?",
+ "timeout_s": 240,
+ "mame_slots": [
+  "-sl1",
+  "uthernet2"
+ ],
+ "host_proc": {
+  "cmd": [
+   "python3",
+   "tools/mame_test/nfs3fake.py",
+   "--port",
+   "20490",
+   "--idle-exit",
+   "20",
+   "--max-secs",
+   "300",
+   "--slow",
+   "3"
+  ],
+  "delay_s": 0,
+  "timeout_s": 330
+ },
+ "expect": {
+  "screen_contains": [
+   ":/ on /mnt (nfs, read-only)",
+   "U=0"
+  ],
+  "host_proc_contains": [
+   "portmap GETPORT",
+   "write-class calls: 0"
+  ],
+  "host_proc_rc": 0,
+  "screen_lacks": [
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK",
+   "KSTK CANARY"
+  ],
+  "check_script": "kstkhwm_check.py"
+ }
+}
