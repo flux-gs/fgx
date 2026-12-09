@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""buscount_check -- dump.json's bus_counts hold `busrate b''s own accesses.
+
+    buscount_check.py DUMP.json
+
+busrate b makes BK * BN * 4 = 960,000 pointer accesses of each kind; a read
+is two bytes (fcc loads a char 16-bit).  Each class's count must reach its
+probe's, and io_wr, which the rest of the run makes few of, must stay under
+1.5 times its probe's: a class that swallowed another's accesses would not.
+"""
+import json
+import sys
+
+NEED = {"io_rd": 1920000, "io_wr": 960000, "slow_rd": 1920000,
+        "slow_wr": 960000, "shadow_wr": 960000}
+
+
+def check(d):
+    c = d.get("bus_counts")
+    if not isinstance(c, dict):
+        return "no bus_counts in the dump"
+    short = [k for k, v in NEED.items() if c.get(k, 0) < v]
+    if short:
+        return "short: " + ", ".join("%s=%d" % (k, c.get(k, 0)) for k in short)
+    if c["io_wr"] > 1.5 * NEED["io_wr"]:
+        return "io_wr=%d, far past its probe's" % c["io_wr"]
+    if "bus_count_from" not in d:
+        return "no bus_count_from"
+    return None
+
+
+def main(argv):
+    if argv[1:] == ["--self-test"]:
+        ok = {"bus_counts": dict((k, v + 10) for k, v in NEED.items()),
+              "bus_count_from": 4000}
+        assert check(ok) is None, check(ok)
+        assert check({})
+        bad = json.loads(json.dumps(ok)); bad["bus_counts"]["slow_wr"] = 5
+        assert check(bad)
+        bad = json.loads(json.dumps(ok)); bad["bus_counts"]["io_wr"] = 9000000
+        assert check(bad)
+        print("buscount_check: self-test: ok")
+        return 0
+    d = json.load(open(argv[1]))
+    why = check(d)
+    print("buscount: %s -- %s" % ("FAIL" if why else "PASS",
+                                  why or json.dumps(d.get("bus_counts"))))
+    return 1 if why else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

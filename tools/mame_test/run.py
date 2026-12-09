@@ -519,6 +519,7 @@ def discover_tests():
 KNOWN_MANIFEST_KEYS = {
     "name", "description", "command", "timeout_s", "expect",
     "memory_regions", "post_commands", "post_gap_frames", "exit_on_prompt",
+    "bus_count",
     "raw_inject", "capture_writes", "stage_files", "pc_sample", "boot_device",
     "mame_slots", "mame_wire", "extra_hards", "cycle_markers", "disk_image",
     "exit_marker",
@@ -1316,6 +1317,10 @@ def build_plugin_config(manifest, *, mode, paste_frame, primary=None):
     # "from_frame" ignores hits before that frame; "pc_max" keeps only hits
     # whose PB:PC is at most that value -- with "kind": "r" on address 0, the
     # fetch of a jump through a null pointer, not every data read of it.
+    # bus_count: the fgxdebug plugin counts the run's 1 MHz bus accesses by
+    # class from the paste on, into dump.json's bus_counts (tools/busmodel.py).
+    if manifest.get("bus_count") and mode == "test":
+        cfg["bus_count"] = True
     if manifest.get("png_snapshot") and mode == "test":
         cfg["png_snapshot"] = manifest["png_snapshot"]
 

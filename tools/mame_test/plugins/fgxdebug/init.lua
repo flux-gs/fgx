@@ -551,6 +551,14 @@ function fgxdebug.startplugin()
     -- (e.g. the elvis kbuf code-as-data garbage).  Gated on a config key ->
     -- inert (no taps) for golden/oracle/cycle_markers runs.
     local capture_writes = {}   -- list of { name, addr, len, max_hits, hits }
+    -- bus_count: the 1 MHz side's accesses by class, from the paste on, for
+    -- tools/busmodel.py.  Card registers (offsets $C000-$C0FF of banks $00,
+    -- $01, $E0, $E1), the rest of the slow side (card ROM at $C100-$CFFF of
+    -- banks $00 and $01, all else of $E0 and $E1), and writes to bank $01
+    -- $2000-$9FFF, which the SHR shadow copies to $E1.  A tap fires per byte,
+    -- as the bus does, and read taps include instruction fetches.
+    local bus_on = false
+    local bus_n = { io_rd = 0, io_wr = 0, slow_rd = 0, slow_wr = 0, shadow_wr = 0 }
     local watch_min      = {}   -- list of { name, addr, min, max, hits, hits8 }
                                 -- 16-bit write-value aggregator (P3-1 _fcc_ssp
                                 -- high-water): no per-hit log, just min/max.
@@ -702,6 +710,15 @@ function fgxdebug.startplugin()
         -- converts between them.
         lines[#lines + 1] = string.format('  "frame": %d,', frame_count)
         lines[#lines + 1] = string.format('  "paste_frame": %d,', paste_frame)
+        if bus_on then
+            lines[#lines + 1] = string.format(
+                '  "bus_counts": {"io_rd": %d, "io_wr": %d, "slow_rd": %d, '
+                .. '"slow_wr": %d, "shadow_wr": %d},',
+                bus_n.io_rd, bus_n.io_wr, bus_n.slow_rd, bus_n.slow_wr,
+                bus_n.shadow_wr)
+            lines[#lines + 1] = string.format('  "bus_count_from": %d,',
+                math.max(paste_frame, 0))
+        end
         lines[#lines + 1] = string.format('  "kernel_bank": %d,', kbank)
         -- WHETHER kernel_bank IS A READING OR A GUESS.
         --
@@ -1493,6 +1510,10 @@ function fgxdebug.startplugin()
             emu.print_info(string.format(
                 "fgxdebug: capture_writes on %d region(s)", #capture_writes))
         end
+        if content:match('"bus_count"%s*:%s*true') then
+            bus_on = true
+            emu.print_info("fgxdebug: bus_count on")
+        end
         -- watch_min: [{name, addr|addr_hex}]  Aggregate 16-bit write values
         -- into {min,max,hits} per cell — for high-water measurements where a
         -- per-hit capture log would be huge (e.g. _fcc_ssp on every prologue).
@@ -1974,6 +1995,36 @@ function fgxdebug.startplugin()
                 end
                 emu.print_info(string.format(
                     "fgxdebug: capture taps installed on %d region(s)", #capture_writes))
+            end
+            -- bus_count taps.  Counting starts at the paste, so a run's boot
+            -- is not in it; with no paste it counts from reset.
+            if bus_on and mem and mem.install_write_tap then
+                local function slow(offset, wr)
+                    if frame_count < paste_frame then return end
+                    local o = offset & 0xFFFF
+                    if o >= 0xC000 and o <= 0xC0FF then
+                        if wr then bus_n.io_wr = bus_n.io_wr + 1
+                        else bus_n.io_rd = bus_n.io_rd + 1 end
+                    elseif wr then bus_n.slow_wr = bus_n.slow_wr + 1
+                    else bus_n.slow_rd = bus_n.slow_rd + 1 end
+                end
+                for _, r in ipairs({ {0x00C000, 0x00CFFF}, {0x01C000, 0x01CFFF},
+                                     {0xE00000, 0xE1FFFF} }) do
+                    capture_taps[#capture_taps + 1] = mem:install_read_tap(
+                        r[1], r[2], "busr",
+                        function(offset, data, mask) slow(offset, false) end)
+                    capture_taps[#capture_taps + 1] = mem:install_write_tap(
+                        r[1], r[2], "busw",
+                        function(offset, data, mask) slow(offset, true) end)
+                end
+                capture_taps[#capture_taps + 1] = mem:install_write_tap(
+                    0x012000, 0x019FFF, "bussh",
+                    function(offset, data, mask)
+                        if frame_count >= paste_frame then
+                            bus_n.shadow_wr = bus_n.shadow_wr + 1
+                        end
+                    end)
+                emu.print_info("fgxdebug: bus_count taps installed")
             end
             -- watch_min taps: aggregate 16-bit write values, no logging.
             if #watch_min > 0 and mem and mem.install_write_tap then
