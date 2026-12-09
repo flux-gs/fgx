@@ -93,7 +93,9 @@ machine:
   bytes written and its slow accesses of each kind while the command runs,
   from the frame its last byte is typed in to the frame the prompt comes back
   (`bus_counts`, `bus_count_from`, `bus_count_to` in `dump.json`, with the
-  speed MAME ran at in `bus_a2cfg`).  Such a run is always typed by inject.
+  speed MAME ran at in `bus_a2cfg`).  Such a run is always typed by inject,
+  and boots MAME's `cffa3000` unless the manifest or `FGX_MAME_HDSLOT` names
+  a card.
 - `tools/busmodel.py DUMP.json --hw NAME` scales the run's time by the
   machine's speed against MAME's and adds each kind's count times its extra
   cost on the machine.  It takes the MAME profile for the speed the run was
@@ -101,14 +103,19 @@ machine:
 
 Make the run with MAME near the machine's speed (`FGX_MAME_A2CFG=7` is
 16 MHz).  It is an estimate, and reads fast: on the TransWarp GS it came within
-14% for `busrate b` and 50% under for console output.  Not in it: an
-accelerator's cache misses; a device's latency beyond its bus accesses; and a
-storage card's firmware, which in MAME is a different card's.  That firmware
-runs for every block a run reads or writes, executing a program included, and
-makes about nine I/O-space accesses a byte, which `io_rd` charges at the
-machine's register cost -- some 15 us a byte on the TransWarp GS.  A run that
-does much I/O over-predicts, and a disk run's prediction says nothing about
-the CFFA3000.  Design: `history/plans/2026-12-08-bus-model-design.md`.
+15% for `busrate b` and 54% under for console output.  Not in it: an
+accelerator's cache misses, and a device's latency beyond its bus accesses
+(a CF card's write time, say).
+
+The disk card's firmware runs for every block a run reads or writes, executing
+a program included, and the card sets what that costs: from 0.5 I/O-space
+accesses a byte read (`cffa3000`) to 9 (`retronet`, the harness default).
+MAME's `cffa3000` runs the real card's firmware but not FGX's path on the real
+card, which is extended SmartPort with multi-block reads, so give a run that
+reads or writes much as a range: the same run on `cffa3000`, `microdrive` and
+`scsi` (`FGX_MAME_HDSLOT=`, `microdrive` needing `MDTTOOL`).  On the TransWarp
+GS, `cp /bin/tcsh /tmp/x` took 9.6 s against 5.1-26 s, and `cat /bin/tcsh`
+1.3 s against 2.3-4.5 s.  Design: `history/plans/2026-12-08-bus-model-design.md`.
 
 ## What joins the gate
 

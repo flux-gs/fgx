@@ -93,8 +93,11 @@ The TransWarp GS's 32 KB read cache: the store-free loop always hits it,
 kernel code does not (misses cost 24-35% of a kernel path's time in the
 2026-11-24 cache simulation), so a prediction for a CPU-bound path reads fast.
 Disk and network devices' own latency beyond their bus accesses is not
-modeled either, and MAME's disk card is not the machine's: its firmware's
-accesses are what a storage run counts.
+modeled either.  A bus_count run boots MAME's `cffa3000`, which runs the real
+card's firmware, but FGX takes a different path there (standard SmartPort,
+single-block reads) than on the real card (extended SmartPort, multi-block
+reads), so a storage run is given as a range over `cffa3000`, `microdrive`
+and `scsi`.
 
 ## Check
 
@@ -104,21 +107,40 @@ aim is within about 20% for bus-bound work.
 
 ## Results
 
-Chris's IIgs (ROM 03, TransWarp GS at 15.4 MHz, CFFA3000), 2026-12-08,
-against runs at 16 MHz in MAME, timed by `/bin/time` on the machine and by
-the count window in MAME.  The profile is the median of six `busrate b`
-runs; one run to the next, `io_rd` ranged 1,545-2,057 ns and `wr` 204-264 ns.
+Chris's IIgs (ROM 03, TransWarp GS at 15.4 MHz, CFFA3000), 2026-12-08 and
+-09, against runs at 16 MHz in MAME on its `cffa3000`, timed by `/bin/time`
+on the machine and by the count window in MAME.  The profile is the median
+of six `busrate b` runs; one run to the next, `io_rd` ranged 1,545-2,057 ns
+and `wr` 204-264 ns.  `cat` took 1.3 s three times running; FGX's buffer
+cache is 60 KB, so each read the file from the card.
 
 | Workload | MAME | Predicted | Measured | Error |
 |---|---|---|---|---|
-| `busrate b` | 19.7 s | 35.5 s | 41.5 s | -14% |
-| `head -1100 tcsh.1 >/dev/console` | 8.2 s | 15.1 s | 30.1 s | -50% |
-| `cp /bin/tcsh /tmp/x` | 4.7 s | 19.0 s | 9.6 s | +98% |
-| `cat /bin/tcsh >/dev/null` | 2.2 s | 9.1 s | 1.3 s | +600% |
+| `busrate b` | 19.7 s | 35.3 s | 41.5 s | -15% |
+| `head -1100 tcsh.1 >/dev/console` | 8.0 s | 14.0 s | 30.1 s | -54% |
+| `cp /bin/tcsh /tmp/x` | 2.7 s | 5.1 s | 9.6 s | -47% |
+| `cat /bin/tcsh >/dev/null` | 1.2 s | 2.3 s | 1.3 s | +80% |
+
+The same two storage runs on each card in Ample's MAME 0.289 that boots FGX
+from a raw image (I/O reads are per byte read from the card):
+
+| Card | I/O reads a byte | `cat` predicted | `cp` predicted |
+|---|---|---|---|
+| `retronet` | 9.3 | 9.1 s | 19.0 s |
+| `cffa2`, `cffa202` | 9.0 | 8.9 s | 20.8 s |
+| `scsi` | 2.7 | 4.5 s | 26.1 s |
+| `microdrive` | 2.0 | 3.9 s | 8.1 s |
+| `cffa3000` | 0.5 | 2.3 s | 5.1 s |
+| measured | | 1.3 s | 9.6 s |
+
+`cmsscsi`, `focusdrive`, `vulcan`, `vulcangold`, `zipdrive`, `corvus`,
+`sider1`, `sider2` and `hsscsi` stop in the ROM or their own firmware before
+FGX's loader runs, most likely for want of their own partition formats.
 
 The first version, with card ROM in the slow class, no write class and its
-window opening at the paste, gave -25% and -57% on the first two.  What the
-check found:
+window opening at the paste, gave -25% and -57% on the first two.  The
+second, run on `retronet`, the harness default card, gave +98% on `cp` and
++600% on `cat`.  What the check found:
 
 - The TransWarp GS caches reads of bank $E1: `slow_rd` is about 0 there,
   and `busrate c` reads $E12000-3 as fast as bank $02.  It does not cache
@@ -127,9 +149,17 @@ check found:
   class for the I/O one.
 - `wr` is about 210 ns, as the 2026-11-24 measurement had it; on `busrate b`
   it is 7 of the 13 seconds the bus and writes add.
-- The console is still 50% under.  Its 2.4 million shadowed stores and 14
+- The console is still 54% under.  Its 2.4 million shadowed stores and 14
   million bytes written are counted and charged; the rest is CPU time the
   model scales by a loop that never misses the cache.
-- Storage cannot be predicted from MAME.  Its disk card's firmware makes 3.7
+- The disk card sets what storage costs.  `retronet`'s firmware makes 3.7
   million I/O-space accesses to `cat` a 396 KB file, which on the machine
-  would cost 6 s; the CFFA3000 did it in 1.3 s.
+  would cost 6 s; the CFFA3000 did it in 1.3 s.  So bus_count runs boot
+  `cffa3000`, and a storage run is given as the range over `cffa3000`,
+  `microdrive` and `scsi`: the measured `cp` falls inside it, and `cat`
+  below it.
+- On `cat`, the CPU part of the `cffa3000` prediction alone is 1.36 s, the
+  measured time.  The rest is `wr` (+0.6 s) and `io_rd` (+0.3 s), so either
+  the TransWarp GS hides part of a write's cost in ordinary code, where
+  `busrate`'s loop stores back to back, or the real card's multi-block path
+  reads with fewer accesses than MAME's.  Neither is measured yet.
