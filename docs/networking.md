@@ -345,7 +345,8 @@ What there is not:
   `/etc/dhcp.lease`, one `/etc/resolv.conf` and one default route, so one
   interface holds a lease and the others take static addresses.
 - **Capture on any card but the first.**  `/dev/bpf0` is `wz0`'s wire.
-- **A filter, or address translation.**  Forwarding is routing and nothing else.
+- **A filter.**  What is forwarded is whatever has a route; the next section's
+  translation is the one thing done to it.
 
 `255.255.255.255` leaves by one card: the driver gives each card a host route
 for it through the card's own address, and the newest route is found first, so
@@ -357,6 +358,69 @@ before it sends, for that reason.
 Every card shares the one mbuf pool and the one drain, and the interrupt
 handler reads each card's interrupt register on every non-SCC interrupt, so
 cards cost a little each even when idle.
+
+## Address translation
+
+Forwarding needs the network on each side to know the way back.  When the
+outside one will not learn it -- a router that hands out one address and takes
+no routes -- `nat` on the outside interface hides the inside network behind
+that address:
+
+    dhclient                                    # wz0, the outside
+    ifconfig wz0 nat
+    ifconfig wz1 inet 192.168.9.1 netmask 255.255.255.0
+
+Hosts on `wz1`'s network name 192.168.9.1 as their default route, as they
+would for plain forwarding.  What they send beyond it leaves by `wz0` as from
+`wz0`'s own address, and the answers are given back to them.  Where the outside
+router can be given a route to the inside network instead, give it one:
+forwarding alone costs less and hides nothing.
+
+`nat` is an interface flag, `IFF_NAT`, which `ifconfig wz0` shows and `-nat`
+clears; it survives a lease renewal.  The translator is
+`src/kernel/bsdnet/netinet/ip_nat.c`, written for FGX, and it is called from
+two places in `ip_input.c`:
+
+- **Going out.**  `ip_forward`, about to send a datagram by an interface with
+  the flag set that it did not come in by, has its source address made the
+  interface's and its source port one of the translator's, 49152 and up.  Each
+  flow -- one inside address and port talking to one far address and port --
+  has an entry in a table of 32 and a port of its own.
+- **Coming back.**  The answer is addressed to this machine, so `ipintr` takes
+  it as its own and, if it was in pieces, puts it together.  Before the
+  protocol sees it, a datagram that arrived by an interface with the flag set
+  and matches a table entry -- protocol, port, far address and far port -- is
+  given the inside host's address and port and handed to `ip_forward`.
+  Anything else is this machine's own traffic, untouched.
+
+TCP, UDP and ICMP echo are translated; an echo's identifier stands in for the
+port.  The transport checksum is adjusted for the words that changed (RFC
+1624), not summed again, and `ip_output` makes the header's as it does for
+everything it sends.  The entry's place in the table is in the low bits of its
+port, so an answer finds its flow without a search; a datagram going out
+searches the table.
+
+A flow is kept for a time after its last datagram: ten seconds for echoes, a
+minute for UDP, and for TCP a minute until the first answer and after a FIN or
+RST, two hours and four minutes between.  When all 32 entries are in use a new
+flow takes the one with the least time left.
+
+What it does not do:
+
+- **Let the outside in.**  A datagram for this machine that matches no entry
+  is this machine's.  There is no port forwarding.  And a host beyond the
+  outside interface that does have a route to the inside network can no longer
+  use it: the answers would be translated too.
+- **Pass on ICMP errors.**  An error about a translated datagram reaches this
+  machine and no further, so `traceroute` from inside shows nothing past it,
+  and a host inside is not told when its datagrams need fragmenting.  An error
+  this machine raises itself, about an answer it could not deliver inside,
+  quotes the datagram as translated, inside address and all.
+- **Translate what it cannot see into.**  A fragment going out is dropped, as
+  is any protocol but the three, and any ICMP message but an echo request.  An
+  address a protocol carries in its data stays as it was: `ftp` works in
+  passive mode only.
+- **Show its table.**  Nothing lists the flows.
 
 ## DHCP (userland)
 
@@ -442,6 +506,7 @@ again; the mount is hard and interruptible.
 | The network stack | `src/kernel/bsdnet/{sys,net,netinet}/`; the machine seam `src/kernel/bsdnet/machine/` (`bn_sys.c` takes the calls) |
 | W5100 driver (`wz0`, `wz1`, ...) | `src/kernel/bsdnet/net/if_w5.c`, `src/kernel/bsdnet/machine/w5_asm.s` |
 | CS8900A driver (`cs0`, ...) | `src/kernel/bsdnet/net/if_cs.c`, `src/kernel/bsdnet/machine/cs_asm.s`; the table of cards the two drivers share is `net/if_w5.h` |
+| Address translation (`ifconfig nat`) | `src/kernel/bsdnet/netinet/ip_nat.c`; its two calls are in `netinet/ip_input.c` |
 | W5100 card scan, bring-up, ISR | `src/kernel/uthernet.s` |
 | `/dev/mem`, `/dev/kmem` (for `route -f`) | `mem.mod`; the stack's name list `/netnix` |
 | `/dev/bpf0` capture module | `src/modules/bpf/bpf.s` (block alloc: `src/kernel/bpf.s`) |

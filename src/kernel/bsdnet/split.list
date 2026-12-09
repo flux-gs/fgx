@@ -33,6 +33,7 @@ netinet/in_pcb	1
 netinet/in_proto	2
 netinet/ip_icmp	1
 netinet/ip_input	1
+netinet/ip_nat	1
 netinet/ip_output	1
 netinet/raw_ip	1
 netinet/tcp_debug	3

@@ -166,6 +166,10 @@ the same three with an Uthernet in two of them: the router has one card of each
 kind and the near host only an Uthernet, and it passes when echoes and a 24 KB
 page cross (`csrouter`, `csnear`, `csfar`).  `cscard` is one machine with one
 Uthernet on the host's real network, as `boot_netstart` is with an Uthernet II.
+`tools/mame_test/nat.sh` is `forward.sh`'s three with `nat` on the router's
+outside card and no route back on the outside host, which must then be
+answering the router: echoes, two HTTP fetches and an NTP query cross it
+(`natrouter`, `natnear`, `natfar`).
 
 Two traps worth keeping in mind, both of which produced long-lived false results
 here:

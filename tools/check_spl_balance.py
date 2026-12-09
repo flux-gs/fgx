@@ -81,7 +81,8 @@ FILES += [_NET + f + ".c" for f in (
     "sys/uipc_mbuf", "sys/uipc_socket", "sys/uipc_socket2", "sys/uipc_domain",
     "net/if", "net/route", "net/if_loop", "net/raw_cb", "net/raw_usrreq",
     "netinet/if_ether", "netinet/in", "netinet/in_pcb", "netinet/ip_icmp",
-    "netinet/ip_input", "netinet/ip_output", "netinet/raw_ip",
+    "netinet/ip_input", "netinet/ip_nat", "netinet/ip_output",
+    "netinet/raw_ip",
     "netinet/udp_usrreq", "netinet/tcp_input", "netinet/tcp_output",
     "netinet/tcp_subr", "netinet/tcp_timer", "netinet/tcp_usrreq")]
 

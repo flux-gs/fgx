@@ -42,6 +42,8 @@
 #include "tcp.h"
 
 extern	int	ipforwarding, ipsendredirects, ipforward_srcrt, ip_defttl;
+extern	struct mbuf *ip_natin();		/* FGX: ip_nat.c */
+extern	struct ip *ip_natout();
 u_char	ip_protox[IPPROTO_MAX];
 int	ipqmaxlen = IFQ_MAXLEN;
 int	ipprintfs = 0;
@@ -288,11 +290,24 @@ found:
 			if (ip == 0)
 				goto next;
 			m = dtom(ip);
+			/* FGX: ipf_mff lay over it, and ip_natin may forward */
+			ip->ip_tos = 0;
 		} else
 			if (fp)
 				ip_freef(fp);
 	} else
 		ip->ip_len -= hlen;
+
+	/*
+	 * FGX: by an interface that translates (ip_nat.c), what is for
+	 * us may be the answer to a datagram a host behind us sent out
+	 * by it.  ip_natin forwards that and returns 0.
+	 */
+	if (ifp->if_flags & IFF_NAT) {
+		if ((m = ip_natin(m, ifp)) == 0)
+			goto next;
+		ip = mtod(m, struct ip *);
+	}
 
 	/*
 	 * Switch out to protocol's input routine.
@@ -492,6 +507,7 @@ ip_slowtimo()
 	register struct ipq *fp;
 	int s = splnet();
 
+	ip_nattimo();				/* FGX: ip_nat.c */
 	fp = ipq.next;
 	if (fp == 0) {
 		splx(s);
@@ -951,6 +967,20 @@ ip_forward(ip, ifp, srcrt)
 		    if (ipprintfs)
 		        printf("redirect (%d) to %x\n", code, dest);
 		}
+	}
+
+	/*
+	 * FGX: out by an interface that translates, having come in by
+	 * another, it goes as from us (ip_nat.c).  mcopy keeps the source
+	 * it came with, for an error about it to reach.
+	 */
+	if (ipforward_rt.ro_rt->rt_ifp != ifp &&
+	    (ipforward_rt.ro_rt->rt_ifp->if_flags & IFF_NAT) &&
+	    (ip = ip_natout(ip, ipforward_rt.ro_rt->rt_ifp)) == 0) {
+		ipstat.ips_cantforward++;
+		if (mcopy)
+			m_freem(mcopy);
+		return;
 	}
 
 	error = ip_output(dtom(ip), (struct mbuf *)0, &ipforward_rt,

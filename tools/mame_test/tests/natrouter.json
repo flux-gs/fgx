@@ -1,0 +1,43 @@
+{
+ "name": "natrouter",
+ "description": "The ROUTER of tools/mame_test/nat.sh's three machines (NOT in the gate; run that script, not this test): cards in slots 1 and 2, wz0 at 10.77.0.1 for the inside network and wz1 at 10.77.1.1 for the outside one, and `nat' on wz1, all from a staged /etc/netstart.  It waits while natnear's echoes, fetches and query go out by wz1 as its own and their answers come back, then shows wz1.  The translation itself is natnear's assertion and natfar's; this one's are that both cards came up as configured, that the flag ifconfig set is the flag it reports, and that the machine was at its prompt afterwards.",
+ "command": "sleep 110; ifconfig wz0; ifconfig wz1",
+ "timeout_s": 300,
+ "mame_slots": [
+  "-sl1",
+  "uthernet2",
+  "-sl2",
+  "uthernet2"
+ ],
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/netstart.natrouter",
+   "prodos_dir": "/FGX/etc",
+   "name": "netstart",
+   "replace": true
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "wz0: attached, 00:08:dc:f6:00:01",
+   "wz1: attached, 00:08:dc:f6:00:02",
+   "inet 10.77.0.1 netmask FFFFFF00",
+   "inet 10.77.1.1 netmask FFFFFF00",
+   "RUNNING,NAT>",
+   "fgx#"
+  ],
+  "screen_lacks": [
+   "bsdnet: BROKEN",
+   "PANIC",
+   "BRK"
+  ],
+  "check_script": "kstkhwm_check.py"
+ },
+ "requires": {
+  "env": [
+   "FGX_NAT_RIG"
+  ],
+  "reason": "one of three machines that tools/mame_test/nat.sh boots together; alone it tests nothing"
+ },
+ "boot_s": 90
+}

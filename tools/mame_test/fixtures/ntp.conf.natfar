@@ -1,0 +1,3 @@
+# /etc/ntp.conf for nat.sh's outside host: one numeric peer, which needs no
+# lookup, so the ntpd /etc/rc starts has a peer table to send ntpdc.
+server	127.0.0.2
