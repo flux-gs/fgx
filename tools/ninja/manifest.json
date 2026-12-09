@@ -829,6 +829,9 @@
    "name": "trapme"
   },
   {
+   "name": "busrate"
+  },
+  {
    "name": "rtcread"
   },
   {
@@ -1975,6 +1978,10 @@
   {
    "src": "bin/trapme.bin",
    "dst": "disk_src/testbin/trapme"
+  },
+  {
+   "src": "bin/busrate.bin",
+   "dst": "disk_src/testbin/busrate"
   },
   {
    "src": "bin/rtcread.bin",
