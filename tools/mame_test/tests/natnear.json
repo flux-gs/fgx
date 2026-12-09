@@ -34,7 +34,8 @@
    "bsdnet: BROKEN",
    "PANIC",
    "BRK"
-  ]
+  ],
+  "check_script": "kstkhwm_check.py"
  },
  "requires": {
   "env": [

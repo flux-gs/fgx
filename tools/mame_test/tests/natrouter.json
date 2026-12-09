@@ -30,12 +30,14 @@
    "bsdnet: BROKEN",
    "PANIC",
    "BRK"
-  ]
+  ],
+  "check_script": "kstkhwm_check.py"
  },
  "requires": {
   "env": [
    "FGX_NAT_RIG"
   ],
   "reason": "one of three machines that tools/mame_test/nat.sh boots together; alone it tests nothing"
- }
+ },
+ "boot_s": 90
 }
