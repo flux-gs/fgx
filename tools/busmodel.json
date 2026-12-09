@@ -1,0 +1,12 @@
+{
+ "mame7": {
+  "machine": "MAME apple2gs, ZipGS at 7 MHz (run.py's default, FGX_MAME_A2CFG=1)",
+  "measured": "2026-12-08, busprobe",
+  "line": "BUS ram=347 io_rd=407 io_wr=416 slow_rd=416 slow_wr=451 shadow_wr=416"
+ },
+ "mame16": {
+  "machine": "MAME apple2gs, ZipGS at 16 MHz (FGX_MAME_A2CFG=7)",
+  "measured": "2026-12-08, busprobe",
+  "line": "BUS ram=148 io_rd=173 io_wr=190 slow_rd=182 slow_wr=190 shadow_wr=190"
+ }
+}
