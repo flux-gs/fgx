@@ -26,10 +26,11 @@
  * /dev/rsd0.  Set against ram= they say whether kernel code runs as fast as
  * a tight loop on the same machine.
  *
- * `busrate b' is a machine's bus profile, what each kind of 1 MHz access
- * costs beyond a fast one, in ns, with its fast loop's ticks:
+ * `busrate b' is a machine's bus profile: the ticks of a loop with no stores
+ * (the machine's speed), what a byte written costs beyond a byte read, and
+ * what each kind of 1 MHz access costs beyond a fast one, in ns:
  *
- *     BUS ram=360 io_rd=416 io_wr=400 slow_rd=410 slow_wr=405 shadow_wr=400
+ *     BUS ram=231 wr=0 io_rd=416 io_wr=451 slow_rd=407 slow_wr=416 shadow_wr=416
  *
  * tools/busmodel.py turns two of them, a MAME run's and a machine's, and the
  * run's counts of each kind into the run's time on the machine.
@@ -89,7 +90,8 @@ cross4()
 }
 
 /* Reads against writes of one stack word: an accelerator that caches reads
- * still has to put every write through to the machine's own memory. */
+ * still has to put every write through to the machine's own memory.  Under
+ * timeit each makes 16 * 65,536 * 4 16-bit accesses, 8,388,608 bytes. */
 static void
 rd4()
 {
@@ -208,17 +210,19 @@ char **argv;
         return x & 0;
     }
     if (argc > 1 && argv[1][0] == 'b') {
-        /* busrate b: what each kind of slow-side access costs beyond a fast
-         * one -- a card register ($E0C019 read, $E0C022 written back), the
-         * Mega II's own memory ($E12000), and a write to the super-hires
-         * buffer the shadow copies to $E1 ($012000) -- with the fast read
-         * loop's own ticks, the machine's speed. */
+        /* busrate b: rd4's ticks, the machine's speed with no store in the
+         * loop; wr4 against rd4, ns a byte written costs beyond a byte read;
+         * then what each kind of slow-side access costs beyond a fast one --
+         * a card register ($E0C019 read, $E0C022 written back), the Mega
+         * II's own memory ($E12000), and a write to the super-hires buffer
+         * the shadow copies to $E1 ($012000). */
         static char fast[2];
-        long fr, fw;
+        long fr, fw, r4;
 
+        r4 = timeit(rd4);
+        printf("BUS ram=%ld wr=%ld", r4, (timeit(wr4) - r4) * 16667L / 8389L);
         fr = rdloop(fast);
         fw = wrloop(fast);
-        printf("BUS ram=%ld", fr);
         printf(" io_rd=%ld", extra(rdloop((char *)0xE0C019L), fr, 2));
         printf(" io_wr=%ld", extra(wrloop((char *)0xE0C022L), fw, 1));
         printf(" slow_rd=%ld", extra(rdloop((char *)0xE12000L), fr, 2));

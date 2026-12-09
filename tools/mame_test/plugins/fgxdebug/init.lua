@@ -552,13 +552,14 @@ function fgxdebug.startplugin()
     -- inert (no taps) for golden/oracle/cycle_markers runs.
     local capture_writes = {}   -- list of { name, addr, len, max_hits, hits }
     -- bus_count: the 1 MHz side's accesses by class, from the paste on, for
-    -- tools/busmodel.py.  Card registers (offsets $C000-$C0FF of banks $00,
-    -- $01, $E0, $E1), the rest of the slow side (card ROM at $C100-$CFFF of
-    -- banks $00 and $01, all else of $E0 and $E1), and writes to bank $01
+    -- tools/busmodel.py.  Every byte written (wr), the I/O space (card
+    -- registers and card ROM, $C000-$CFFF of banks $00, $01, $E0, $E1), the
+    -- Mega II's own memory (the rest of $E0 and $E1), and writes to bank $01
     -- $2000-$9FFF, which the SHR shadow copies to $E1.  A tap fires per byte,
     -- as the bus does, and read taps include instruction fetches.
     local bus_on = false
-    local bus_n = { io_rd = 0, io_wr = 0, slow_rd = 0, slow_wr = 0, shadow_wr = 0 }
+    local bus_n = { wr = 0, io_rd = 0, io_wr = 0, slow_rd = 0, slow_wr = 0,
+                    shadow_wr = 0 }
     local watch_min      = {}   -- list of { name, addr, min, max, hits, hits8 }
                                 -- 16-bit write-value aggregator (P3-1 _fcc_ssp
                                 -- high-water): no per-hit log, just min/max.
@@ -712,9 +713,9 @@ function fgxdebug.startplugin()
         lines[#lines + 1] = string.format('  "paste_frame": %d,', paste_frame)
         if bus_on then
             lines[#lines + 1] = string.format(
-                '  "bus_counts": {"io_rd": %d, "io_wr": %d, "slow_rd": %d, '
-                .. '"slow_wr": %d, "shadow_wr": %d},',
-                bus_n.io_rd, bus_n.io_wr, bus_n.slow_rd, bus_n.slow_wr,
+                '  "bus_counts": {"wr": %d, "io_rd": %d, "io_wr": %d, '
+                .. '"slow_rd": %d, "slow_wr": %d, "shadow_wr": %d},',
+                bus_n.wr, bus_n.io_rd, bus_n.io_wr, bus_n.slow_rd, bus_n.slow_wr,
                 bus_n.shadow_wr)
             lines[#lines + 1] = string.format('  "bus_count_from": %d,',
                 math.max(paste_frame, 0))
@@ -2002,7 +2003,7 @@ function fgxdebug.startplugin()
                 local function slow(offset, wr)
                     if frame_count < paste_frame then return end
                     local o = offset & 0xFFFF
-                    if o >= 0xC000 and o <= 0xC0FF then
+                    if o >= 0xC000 and o <= 0xCFFF then
                         if wr then bus_n.io_wr = bus_n.io_wr + 1
                         else bus_n.io_rd = bus_n.io_rd + 1 end
                     elseif wr then bus_n.slow_wr = bus_n.slow_wr + 1
@@ -2022,6 +2023,13 @@ function fgxdebug.startplugin()
                     function(offset, data, mask)
                         if frame_count >= paste_frame then
                             bus_n.shadow_wr = bus_n.shadow_wr + 1
+                        end
+                    end)
+                capture_taps[#capture_taps + 1] = mem:install_write_tap(
+                    0x000000, 0xFFFFFF, "buswr",
+                    function(offset, data, mask)
+                        if frame_count >= paste_frame then
+                            bus_n.wr = bus_n.wr + 1
                         end
                     end)
                 emu.print_info("fgxdebug: bus_count taps installed")

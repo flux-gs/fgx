@@ -6,17 +6,21 @@
 
 MAME runs the 65816 at the speed it is told but charges the slow side -- card
 registers, card ROM, banks $E0/$E1, writes the SHR shadow copies there -- far
-less than a real machine does.  A run made with "bus_count": true carries how
-many of each kind of access it made (dump.json bus_counts), and `busrate b'
-gives each machine's profile: what each kind costs beyond a fast access, and
-the ticks of a fast loop.  Then
+less than a real machine does, and charges a write no more than a read, where
+an accelerator that caches reads puts every write through to the machine's
+own memory.  A run made with "bus_count": true carries how many of each kind
+of access it made (dump.json bus_counts), and `busrate b' gives each
+machine's profile: what each kind costs beyond a fast access, and the ticks
+of a loop with no stores.  Then
 
     T_hw = T_mame * r + sum over classes of n * (h - m * r)
 
 with T_mame the run's emulated time from paste to dump, r the machine's fast
 loop over MAME's (its speed against MAME's), and m and h each kind's cost on
-MAME and on the machine.  It is an estimate: an accelerator's own cache and
-write costs, and a device's latency beyond its bus accesses, are not in it.
+MAME and on the machine.  wr counts every byte written, so a slow write's
+cost is wr's plus its own class's.  It is an estimate: an accelerator's cache
+misses, and a device's latency beyond its bus accesses, are not in it, and a
+storage run counts the firmware of MAME's disk card, not the machine's.
 Profiles are tools/busmodel.json, each a `busrate b' line.
 """
 import argparse
@@ -25,7 +29,7 @@ import os
 import re
 import sys
 
-CLASSES = ("io_rd", "io_wr", "slow_rd", "slow_wr", "shadow_wr")
+CLASSES = ("wr", "io_rd", "io_wr", "slow_rd", "slow_wr", "shadow_wr")
 PROFILES = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                         "busmodel.json")
 
@@ -50,15 +54,18 @@ def predict(dump, m, h):
 
 def self_test():
     dump = {"frame": 600, "bus_count_from": 0,
-            "bus_counts": {"io_rd": 1000, "io_wr": 0, "slow_rd": 0,
-                           "slow_wr": 0, "shadow_wr": 0}}
-    m = parse("BUS ram=100 io_rd=400 io_wr=0 slow_rd=0 slow_wr=0 shadow_wr=0")
-    h = parse("BUS ram=200 io_rd=1500 io_wr=0 slow_rd=0 slow_wr=0 shadow_wr=0")
+            "bus_counts": {"wr": 10000, "io_rd": 1000, "io_wr": 0,
+                           "slow_rd": 0, "slow_wr": 0, "shadow_wr": 0}}
+    m = parse("BUS ram=100 wr=0 io_rd=400 io_wr=0 slow_rd=0 slow_wr=0 "
+              "shadow_wr=0")
+    h = parse("BUS ram=200 wr=200 io_rd=1500 io_wr=0 slow_rd=0 slow_wr=0 "
+              "shadow_wr=0")
     t_mame, t_hw, r, _ = predict(dump, m, h)
     assert (t_mame, r) == (10.0, 2.0), (t_mame, r)
-    assert abs(t_hw - 20.0007) < 1e-9, t_hw
+    # 20 s of CPU, 1000 * (1500 - 800) ns and 10000 * 200 ns.
+    assert abs(t_hw - 20.0027) < 1e-9, t_hw
     try:
-        parse("BUS ram=1 io_rd=2")
+        parse("BUS ram=1 io_rd=2 io_wr=3 slow_rd=4 slow_wr=5 shadow_wr=6")
     except ValueError:
         pass
     else:

@@ -4,15 +4,18 @@
     buscount_check.py DUMP.json
 
 busrate b makes BK * BN * 4 = 960,000 pointer accesses of each kind; a read
-is two bytes (fcc loads a char 16-bit).  Each class's count must reach its
-probe's, and io_wr, which the rest of the run makes few of, must stay under
-1.5 times its probe's: a class that swallowed another's accesses would not.
+is two bytes (fcc loads a char 16-bit).  Its write loops and wr4 store at
+least 3,840,000 + 8,388,608 bytes, all of which count in wr.  busrate c then
+reads card ROM at $E0C100-$E0C103, 40,000 rounds of four, 320,000 bytes more
+of io_rd: card ROM is I/O space.  Each class's count must reach its probe's,
+and io_wr, which the rest of the run makes few of, must stay under 1.5 times
+its probe's: a class that swallowed another's accesses would not.
 """
 import json
 import sys
 
-NEED = {"io_rd": 1920000, "io_wr": 960000, "slow_rd": 1920000,
-        "slow_wr": 960000, "shadow_wr": 960000}
+NEED = {"io_rd": 2240000, "io_wr": 960000, "slow_rd": 1920000,
+        "slow_wr": 960000, "shadow_wr": 960000, "wr": 12228608}
 
 
 def check(d):
@@ -38,6 +41,8 @@ def main(argv):
         bad = json.loads(json.dumps(ok)); bad["bus_counts"]["slow_wr"] = 5
         assert check(bad)
         bad = json.loads(json.dumps(ok)); bad["bus_counts"]["io_wr"] = 9000000
+        assert check(bad)
+        bad = json.loads(json.dumps(ok)); del bad["bus_counts"]["wr"]
         assert check(bad)
         print("buscount_check: self-test: ok")
         return 0
