@@ -54,7 +54,8 @@ assembles the kernel, links OMF version 2 itself from a link file with `TYP
 $B9` (Merlin32 `a65816_Link.c`, `a65816_OMF.c`).  fgxmon is ONE load segment:
 within a segment Merlin32 emits cRELOC and SUPER RELOC2/RELOC3, which
 `loadcda` relocates; between segments it emits SUPER INTERSEG, which
-`loadcda` refuses by name.  The build checks the output is a single segment.
+`loadcda` refuses by name.  The link file names one segment, so the output has
+one, and `loadcda` would refuse a second by name.
 
 **3.2 The debug map is assembled into the accessory, not exported by the
 kernel.**  The parent put a generated map at a fixed bank-0 address.  Bank 0
