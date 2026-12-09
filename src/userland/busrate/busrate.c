@@ -34,6 +34,14 @@
  *
  * tools/busmodel.py turns two of them, a MAME run's and a machine's, and the
  * run's counts of each kind into the run's time on the machine.
+ *
+ * `busrate m' is what a byte written costs beyond a byte read, in ns, with
+ * the stores back to back (b's wr) and with 0, 3 and 7 reads after each:
+ *
+ *     WS b2b=210 k0=87 k3=7 k7=-23
+ *
+ * An accelerator that buffers its writes to the machine's memory charges a
+ * store only when the one before it has not finished.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -105,6 +113,54 @@ wr4()
     __asm("LDY #0", "PHA", "STA 1,S", "STA 1,S", "STA 1,S", "STA 1,S", "INY",
         "BNE *-9", "PLA");
 }
+
+/* One store a pass with k reads after it, against the same pass with the
+ * store a read: whether a write costs less when it is not back to back with
+ * the next one, as an accelerator with a write buffer would make it.  Under
+ * timeit each stores 16 * 65,536 16-bit words, 2,097,152 bytes. */
+static void
+k0r()
+{
+    __asm("LDY #0", "PHA", "LDA 1,S", "INY", "BNE *-3", "PLA");
+}
+
+static void
+k0w()
+{
+    __asm("LDY #0", "PHA", "STA 1,S", "INY", "BNE *-3", "PLA");
+}
+
+static void
+k3r()
+{
+    __asm("LDY #0", "PHA", "LDA 1,S", "LDA 1,S", "LDA 1,S", "LDA 1,S", "INY",
+        "BNE *-9", "PLA");
+}
+
+static void
+k3w()
+{
+    __asm("LDY #0", "PHA", "STA 1,S", "LDA 1,S", "LDA 1,S", "LDA 1,S", "INY",
+        "BNE *-9", "PLA");
+}
+
+static void
+k7r()
+{
+    __asm("LDY #0", "PHA", "LDA 1,S", "LDA 1,S", "LDA 1,S", "LDA 1,S",
+        "LDA 1,S", "LDA 1,S", "LDA 1,S", "LDA 1,S", "INY", "BNE *-17", "PLA");
+}
+
+static void
+k7w()
+{
+    __asm("LDY #0", "PHA", "STA 1,S", "LDA 1,S", "LDA 1,S", "LDA 1,S",
+        "LDA 1,S", "LDA 1,S", "LDA 1,S", "LDA 1,S", "INY", "BNE *-17", "PLA");
+}
+
+/* ns a byte written costs beyond a byte read, from a store loop's ticks and
+ * its read loop's over 2,097,152 bytes stored. */
+#define WSNS(w, r)	((timeit(w) - timeit(r)) * 16667L / 2097L)
 
 /* The bus probe, `busrate b'.  One compiled loop runs through a pointer at a
  * static byte of this program's, which is fast RAM, and at each slow address,
@@ -232,7 +288,13 @@ char **argv;
         return 0;
     }
     if (argc > 1 && argv[1][0] == 'm') {
-        printf("WR rd=%ld wr=%ld\n", timeit(rd4), timeit(wr4));
+        /* busrate m: what a byte written costs beyond a byte read, in ns, with
+         * the stores back to back (b's wr) and with 0, 3 and 7 reads after
+         * each one. */
+        printf("WS b2b=%ld", (timeit(wr4) - timeit(rd4)) * 16667L / 8389L);
+        printf(" k0=%ld", WSNS(k0w, k0r));
+        printf(" k3=%ld", WSNS(k3w, k3r));
+        printf(" k7=%ld\n", WSNS(k7w, k7r));
         return 0;
     }
     if (argc > 5 && argv[1][0] == 'c') {

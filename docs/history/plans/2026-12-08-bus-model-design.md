@@ -159,7 +159,12 @@ second, run on `retronet`, the harness default card, gave +98% on `cp` and
   `microdrive` and `scsi`: the measured `cp` falls inside it, and `cat`
   below it.
 - On `cat`, the CPU part of the `cffa3000` prediction alone is 1.36 s, the
-  measured time.  The rest is `wr` (+0.6 s) and `io_rd` (+0.3 s), so either
-  the TransWarp GS hides part of a write's cost in ordinary code, where
-  `busrate`'s loop stores back to back, or the real card's multi-block path
-  reads with fewer accesses than MAME's.  Neither is measured yet.
+  measured time.  The rest is `wr` (+0.6 s) and `io_rd` (+0.3 s).
+- The TransWarp GS buffers its writes.  `busrate m` on the machine, three
+  runs, ns a byte written beyond a byte read: back to back 210-272, one
+  store every 10 cycles 79-95, with 3 or 7 reads after each store -31 to
+  +39, which is nothing.  MAME is 0 in all four.  A store costs extra only
+  when the one before it has not reached memory, about 0.75 us for a
+  16-bit store, which is the IIgs's 2.8 MHz RAM.  So `wr` is right for
+  stores back to back and charges ordinary code, whose stores are spaced,
+  for time it does not spend.
