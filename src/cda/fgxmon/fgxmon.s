@@ -32,6 +32,7 @@
 
                 MX      %00
                 PUT     kernel_exports.s        ; generated: KERN_BUILD_ID, statics
+                PUT     kernel_exports_far.s    ; generated: far-bank offsets
 
 ; The direct page, DPSZ bytes carved from the caller's stack.
 DPSZ            EQU     16
@@ -144,8 +145,8 @@ Main            MX      %00
                 MX      %00
                 LDA     #$FFFF
                 STA     Cur
-                JSR     BodyReset
-                JSR     EntryRow
+                LDX     #0                      ; the first panel in PanelTab
+                JSR     PanelOpen
                 JSR     Draw
 @m_loop         JSR     KeyWait
                 CMP     #K_ESC
@@ -426,7 +427,8 @@ PanelOpen       MX      %00
 ; (0 for none; it returns C=1 for a key it used).
 PT_SIZE         EQU     8
 PF_END          EQU     $0001                   ; open at the last row
-PanelTab        DA      'm',MemFill,0,MemKeys
+PanelTab        DA      'v',VecFill,0,0
+                DA      'm',MemFill,0,MemKeys
                 DA      0
 
 ;------------------------------------------------------------------------------
@@ -450,12 +452,13 @@ sEntD           ASC     ' D=$',$00
 sEntB           ASC     ' DBR=$',$00
 sEntS           ASC     ' S=$',$00
 sNoFind         ASC     'no findings',$00
-sKeys           ASC     '[m]emory  [g]o to  [r]esample  arrows/space scroll  [Esc] leave',$00
+sKeys           ASC     '[v]ectors  [m]emory  [g]o to  [r]esample  arrows/space scroll  [Esc] leave',$00
 
                 PUT     screen.s
                 PUT     keys.s
                 PUT     fmt.s
                 PUT     pmem.s
+                PUT     pvec.s
 
 ;------------------------------------------------------------------------------
 ; State.  Zero in the file; Setup and the panels write it on every visit.
@@ -485,6 +488,8 @@ Top             DS      2                       ; the first body row shown
 FindSet         DS      2
 MAddr           DS      4                       ; the memory panel's first row
 RowBytes        DS      16
+VecN            DS      2                       ; the vectors panel's row
+VBytes          DS      4                       ;   and its four bytes
 PromptOn        DS      2                       ; the go-to prompt is open
 PromptN         DS      2                       ;   digits typed
 PromptVal       DS      4                       ;   their value
