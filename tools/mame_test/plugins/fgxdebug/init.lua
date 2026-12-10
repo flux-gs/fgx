@@ -1406,6 +1406,8 @@ function fgxdebug.startplugin()
     -- pokes: {frame, addr, bank, hex, restore, saved}; bank k/f/t is the live
     -- kernel/far/tty bank, a is an absolute address.
     local poke_script      = {}
+    -- png_snaps: {frame, path} -- the screen saved as a PNG at a frame.
+    local png_snaps        = {}
 
     -- Exit-marker polling: when memory at addr matches expected byte,
     -- request a clean MAME exit (and optionally trigger a save state
@@ -1753,6 +1755,12 @@ function fgxdebug.startplugin()
             end
             table.sort(adb_script, function(a, b) return a.frame < b.frame end)
         end
+        local pblock = content:match('"png_snaps"%s*:%s*(%b[])')
+        if pblock then
+            for frame, path in pblock:gmatch('%[%s*(%d+)%s*,%s*"([^"]*)"%s*%]') do
+                table.insert(png_snaps, { frame = tonumber(frame), path = path })
+            end
+        end
         for fr, addr, bank, hex, rest in content:gmatch(
                 '"pk_frame"%s*:%s*(%d+)%s*,%s*"pk_addr"%s*:%s*(%d+)%s*,%s*'
                 .. '"pk_bank"%s*:%s*"(%a)"%s*,%s*"pk_hex"%s*:%s*"(%x*)"%s*,%s*'
@@ -1969,6 +1977,17 @@ function fgxdebug.startplugin()
               and frame_count >= adb_script[adb_script_idx].frame do
             adb_press(adb_script[adb_script_idx])
             adb_script_idx = adb_script_idx + 1
+        end
+        for _, ps in ipairs(png_snaps) do
+            if not ps.done and frame_count >= ps.frame then
+                ps.done = true
+                for _, scr in pairs(manager.machine.screens) do
+                    local ok, err = pcall(function() scr:snapshot(ps.path) end)
+                    emu.print_info("fgxdebug: png snap -> " .. ps.path
+                                   .. (ok and "" or (" FAILED: " .. tostring(err))))
+                    break
+                end
+            end
         end
         for _, p in ipairs(poke_script) do
             if not p.done and frame_count >= p.frame then

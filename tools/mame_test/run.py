@@ -562,7 +562,7 @@ KNOWN_MANIFEST_KEYS = {
     "warm_reset_frame", "warm_settle_frames", "poison", "host_proc",
     "ram_poison_seed", "ram_poison_top_bank",
     "ram_poison_win_lo", "ram_poison_win_hi", "dirty_root",
-    "adb_keys", "pokes", "text_snaps",
+    "adb_keys", "pokes", "text_snaps", "png_snaps",
     # Injected by run.py itself, not written by manifest authors.
     "_exit_reason", "_no_state", "_hostproc",
 }
@@ -1435,6 +1435,11 @@ def build_plugin_config(manifest, *, mode, paste_frame, primary=None):
     # fetch of a jump through a null pointer, not every data read of it.
     if manifest.get("png_snapshot") and mode == "test":
         cfg["png_snapshot"] = manifest["png_snapshot"]
+    # png_snaps: {name: rel_frame} -- the screen as MAME draws it, saved as
+    # <scratch>/<name>.png at that frame (run_mame supplies the directory).
+    if manifest.get("png_snaps") and mode == "test":
+        cfg["png_snaps"] = [[paste_frame + int(rf), str(name)]
+                            for name, rf in manifest["png_snaps"].items()]
 
     # bus_count: the fgxdebug plugin counts the run's bytes written and 1 MHz
     # bus accesses by class, while the command runs, into dump.json's
@@ -1808,6 +1813,8 @@ def run_mame(*, manifest, mode, debug=False, headless=True, scratch=None):
     cfg = build_plugin_config(manifest, mode=mode, paste_frame=paste_frame,
                               primary=primary_input)
     cfg["output_path"] = str(dump_path)
+    for snap in cfg.get("png_snaps", []):
+        snap[1] = str(scratch / (snap[1] + ".png"))
     # PC-sampler output goes to per-test scratch (Phase-0 profiler).
     if "pc_sample" in cfg:
         cfg["pc_sample"]["out"] = str(scratch / "pc_samples.json")

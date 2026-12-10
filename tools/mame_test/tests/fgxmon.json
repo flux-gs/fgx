@@ -226,5 +226,13 @@
    {"name": "newvideo_after", "hex_starts_with": "81"}
   ],
   "screen_contains": ["FGXMONDONE"]
+ },
+ "png_snaps": {
+  "menu": 540,
+  "tasks": 3960,
+  "wait": 4005,
+  "vectors": 2860,
+  "memory": 2050,
+  "refused": 1400
  }
 }
