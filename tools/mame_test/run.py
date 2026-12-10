@@ -1173,6 +1173,12 @@ def build_plugin_config(manifest, *, mode, paste_frame, primary=None):
                 if addr is None:
                     fatal(f"poke: symbol {p['symbol']} not found in "
                           f"{lst.name} -- rebuild, or fix the name")
+            elif "addr_equ" in p:
+                # An EQU from include/, in the kernel bank (or far/tty): the
+                # TCB table is FGX_TASK_TBL_OFF, an EQU and not a label.
+                bank = "t" if p.get("ttybank") else ("f" if p.get("farbank")
+                                                     else "k")
+                addr = _src_equ(p["addr_equ"]) & 0xFFFF
             else:
                 addr = _addr(p["addr_hex"])
             pk.append({"pk_frame": paste_frame + int(p["frame"]),
@@ -3009,6 +3015,13 @@ def _selftest_text_page():
         fails.append("text_page_formats missed '$12  kernel'")
     if run({"text_page_formats": [fmt]}, bad):
         fails.append("text_page_formats passed '$13  kernel' for region $12")
+    cfg = build_plugin_config({"name": "x", "command": "true", "pokes": [
+        {"frame": 5, "addr_equ": "FGX_TASK_TBL_OFF+2", "hex": "0400",
+         "restore_frame": 9}]}, mode="test", paste_frame=100)
+    pk = (cfg.get("pokes") or [{}])[0]
+    if (pk.get("pk_addr"), pk.get("pk_bank"), pk.get("pk_frame"),
+            pk.get("pk_restore")) != (0x0802, "k", 105, 109):
+        fails.append("a poke at FGX_TASK_TBL_OFF+2 resolved to %r" % pk)
     if fails:
         for f in fails:
             print("  " + f, file=sys.stderr)

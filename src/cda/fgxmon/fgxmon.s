@@ -33,6 +33,9 @@
                 MX      %00
                 PUT     kernel_exports.s        ; generated: KERN_BUILD_ID, statics
                 PUT     kernel_exports_far.s    ; generated: far-bank offsets
+                PUT     ../../../include/config.s       ; NPROC, CFG_DP_KKERN
+                PUT     ../../../include/kernel.s       ; TCB_*, SE_*, TASK_*, WCHAN_*
+                PUT     ../../../include/dpmap.s        ; _schedTblPtr
 
 ; The direct page, DPSZ bytes carved from the caller's stack.
 DPSZ            EQU     16
@@ -145,8 +148,11 @@ Main            MX      %00
                 MX      %00
                 LDA     #$FFFF
                 STA     Cur
-                LDX     #0                      ; the first panel in PanelTab
-                JSR     PanelOpen
+                LDX     #0                      ; tasks, or vectors when the
+                LDA     KernOk                  ;   kernel does not match
+                BNE     @m_first
+                LDX     #PT_SIZE
+@m_first        JSR     PanelOpen
                 JSR     Draw
 @m_loop         JSR     KeyWait
                 CMP     #K_ESC
@@ -427,7 +433,8 @@ PanelOpen       MX      %00
 ; (0 for none; it returns C=1 for a key it used).
 PT_SIZE         EQU     8
 PF_END          EQU     $0001                   ; open at the last row
-PanelTab        DA      'v',VecFill,0,0
+PanelTab        DA      't',TaskFill,0,0
+                DA      'v',VecFill,0,0
                 DA      'm',MemFill,0,MemKeys
                 DA      0
 
@@ -452,13 +459,14 @@ sEntD           ASC     ' D=$',$00
 sEntB           ASC     ' DBR=$',$00
 sEntS           ASC     ' S=$',$00
 sNoFind         ASC     'no findings',$00
-sKeys           ASC     '[v]ectors  [m]emory  [g]o to  [r]esample  arrows/space scroll  [Esc] leave',$00
+sKeys           ASC     '[t]asks  [v]ectors  [m]emory  [g]o to  [r]esample  arrows/space  [Esc] leave',$00
 
                 PUT     screen.s
                 PUT     keys.s
                 PUT     fmt.s
                 PUT     pmem.s
                 PUT     pvec.s
+                PUT     ptask.s
 
 ;------------------------------------------------------------------------------
 ; State.  Zero in the file; Setup and the panels write it on every visit.
@@ -490,6 +498,19 @@ MAddr           DS      4                       ; the memory panel's first row
 RowBytes        DS      16
 VecN            DS      2                       ; the vectors panel's row
 VBytes          DS      4                       ;   and its four bytes
+SchedPtr        DS      4                       ; the tasks panel: tables,
+NamePtr         DS      4
+CurPid          DS      2                       ;   the running pid,
+TPid            DS      2                       ;   the row's task
+TStat           DS      2
+TPpid           DS      2
+TBank           DS      2
+TChan           DS      2
+TW              DS      2                       ;   and its wait channel
+TWPid           DS      2
+PendFind        DS      2                       ;   a finding to report
+PendPid         DS      2
+PendWhy         DS      2
 PromptOn        DS      2                       ; the go-to prompt is open
 PromptN         DS      2                       ;   digits typed
 PromptVal       DS      4                       ;   their value

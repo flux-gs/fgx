@@ -74,6 +74,13 @@ PadTo           MX      %00
                 JMP     PutSpaces
 @pt_done        RTS
 
+; PadPutS -- spaces up to column A, then the string at X.
+PadPutS         MX      %00
+                PHX
+                JSR     PadTo
+                PLX
+                JMP     PutS
+
 ; LineCopyX -- Line's 80 columns to the buffer at X (this bank).
 LineCopyX       MX      %00
                 STX     T0

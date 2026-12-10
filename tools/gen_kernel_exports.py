@@ -309,6 +309,9 @@ MANIFESTS = {
         ('_kSystemTicks', '_kSystemTicks', 0, 'lo16'),
         # The handler FGX installs at $E1/0010 (src/kernel/sim.s).
         ('_KernIrq_Dispatch', '_KernIrq_Dispatch', 0, 'lo16'),
+        # The tasks panel: the process names and the running pid.
+        ('_procNameTblPtr', '_procNameTblPtr', 0, 'lo16'),
+        ('_kCurPid', '_kCurPid', 0, 'lo16'),
     ],
     'bpf': [
         ('_Sys_RdMax', '_Sys_RdMax', 0, 'lo16'),
