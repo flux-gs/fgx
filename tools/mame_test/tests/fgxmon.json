@@ -200,7 +200,7 @@
   "text_page": {
    "title": {
     "contains": [
-     "FGXmon  kernel $",
+     "FGXmon kernel $",
      "  ticks ",
      "  heartbeat ",
      " PID PPID  PGRP  STATE"
