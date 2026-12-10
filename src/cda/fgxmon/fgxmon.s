@@ -36,6 +36,7 @@
                 PUT     ../../../include/config.s       ; NPROC, CFG_DP_KKERN
                 PUT     ../../../include/kernel.s       ; TCB_*, SE_*, TASK_*, WCHAN_*
                 PUT     ../../../include/dpmap.s        ; _schedTblPtr
+                PUT     ../../../include/console.s      ; VT_RENDER_STATE
 
 ; The direct page, DPSZ bytes carved from the caller's stack.
 DPSZ            EQU     16
@@ -436,6 +437,7 @@ PF_END          EQU     $0001                   ; open at the last row
 PanelTab        DA      't',TaskFill,0,0
                 DA      'w',WaitFill,0,0
                 DA      'l',LogFill,PF_END,0
+                DA      'c',ConFill,0,0
                 DA      'v',VecFill,0,0
                 DA      'm',MemFill,0,MemKeys
                 DA      0
@@ -461,7 +463,7 @@ sEntD           ASC     ' D=$',$00
 sEntB           ASC     ' DBR=$',$00
 sEntS           ASC     ' S=$',$00
 sNoFind         ASC     'no findings',$00
-sKeys           ASC     '[t]asks [w]ait [l]og [v]ectors [m]emory [g]o [r]e-read  arrows/space  Esc',$00
+sKeys           ASC     '[t]asks [w]ait [l]og [c]onsole [v]ectors [m]emory [g]o [r]e-read  Esc',$00
 
                 PUT     screen.s
                 PUT     keys.s
@@ -471,6 +473,7 @@ sKeys           ASC     '[t]asks [w]ait [l]og [v]ectors [m]emory [g]o [r]e-read 
                 PUT     ptask.s
                 PUT     pwait.s
                 PUT     plog.s
+                PUT     pcon.s
 
 ;------------------------------------------------------------------------------
 ; State.  Zero in the file; Setup and the panels write it on every visit.

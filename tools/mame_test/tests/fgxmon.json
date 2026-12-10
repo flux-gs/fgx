@@ -1,6 +1,6 @@
 {
  "name": "fgxmon",
- "description": "fgxmon, the monitor desk accessory, driven headless through the ROM's Ctrl-OA-Esc menu by ADB key presses. loadcda installs it; the first visit must show its title with the running kernel's build id, and Esc must return to the menu, whose Quit gives FGX's Super Hi-Res console back ($C029 $81). The second visit is made with the jump table's build id poked to $0000: the title must refuse in words, and a panel key must answer that it needs a matching kernel. A third visit opens the memory panel, goes to $00:032D, where the anchor magic $4B must be the first byte, and to $E0:C000, which must be refused as I/O, and cancels a go-to prompt with Esc, which must leave the panel up; the next Esc returns to the menu. A fourth visit opens the vectors panel, where $E1/0010 must name FGX's interrupt dispatcher, $E1/0014 its COP stub, and some vector the firmware; then, with interrupts masked by fgxmon, $E1/0010's target is poked away and put back before leaving, and a re-sample must report it in the findings. The first visit opens on the tasks panel, which must have no sleep row; after `sleep 600 &' a fifth visit must show it sleeping on WCHAN_TIMER, and a sixth, with the process-name pointer poked to zero while fgxmon is open and put back before leaving, must print `not allocated' for the names. A seventh poke makes pid 1's TCB a zombie (TASK_ZOMBIE at TCB_Status, the TCB's second word, +2) while init sleeps on that TCB, so the tasks panel must report that nothing will wake it. The wait panel must count one WCHAN_TIMER sleeper (cron) before the sleep starts and two after, with _nTimerSleepers agreeing, and report the counter when it is poked to 5. The log panel's newest line must be the one `dmesg | tail -1' printed just before, and the last visit pokes the log head past the ring while fgxmon is open, puts it back before leaving, and must see the finding and then the tasks panel answer a key. The shell must answer afterwards (the needle is split by quotes on the typed line, so only the echo's output carries it).",
+ "description": "fgxmon, the monitor desk accessory, driven headless through the ROM's Ctrl-OA-Esc menu by ADB key presses. loadcda installs it; the first visit must show its title with the running kernel's build id, and Esc must return to the menu, whose Quit gives FGX's Super Hi-Res console back ($C029 $81). The second visit is made with the jump table's build id poked to $0000: the title must refuse in words, and a panel key must answer that it needs a matching kernel. A third visit opens the memory panel, goes to $00:032D, where the anchor magic $4B must be the first byte, and to $E0:C000, which must be refused as I/O, and cancels a go-to prompt with Esc, which must leave the panel up; the next Esc returns to the menu. A fourth visit opens the vectors panel, where $E1/0010 must name FGX's interrupt dispatcher, $E1/0014 its COP stub, and some vector the firmware; then, with interrupts masked by fgxmon, $E1/0010's target is poked away and put back before leaving, and a re-sample must report it in the findings. The first visit opens on the tasks panel, which must have no sleep row; after `sleep 600 &' a fifth visit must show it sleeping on WCHAN_TIMER, and a sixth, with the process-name pointer poked to zero while fgxmon is open and put back before leaving, must print `not allocated' for the names. A seventh poke makes pid 1's TCB a zombie (TASK_ZOMBIE at TCB_Status, the TCB's second word, +2) while init sleeps on that TCB, so the tasks panel must report that nothing will wake it. The wait panel must count one WCHAN_TIMER sleeper (cron) before the sleep starts and two after, with _nTimerSleepers agreeing, and report the counter when it is poked to 5. The log panel's newest line must be the one `dmesg | tail -1' printed just before, and the last visit pokes the log head past the ring while fgxmon is open, puts it back before leaving, and must see the finding and then the tasks panel answer a key. The console panel must put VC 0 on screen until Option-2 is injected, and VC 1 after, with the keyboard; Option-1 brings VC 0 back. The shell must answer afterwards (the needle is split by quotes on the typed line, so only the echo's output carries it).",
  "command": "loadcda /usr/fgx/cda/fgxmon.cda",
  "boot_s": 45,
  "timeout_s": 420,
@@ -106,9 +106,18 @@
   [6930, "Down Arrow"],
   [6940, "Return"],
   [7000, "l"],
+  [7080, "c"],
   [7220, "Esc"],
   [7300, "Down Arrow"],
   [7310, "Return"],
+  [7400, "Control+Command+Esc"],
+  [7520, "Down Arrow"],
+  [7530, "Down Arrow"],
+  [7540, "Return"],
+  [7600, "c"],
+  [7820, "Esc"],
+  [7900, "Down Arrow"],
+  [7910, "Return"],
   [8600, "Control+Command+Esc"],
   [8720, "Down Arrow"],
   [8730, "Down Arrow"],
@@ -167,7 +176,9 @@
   "waitbad": 6160,
   "log": 7060,
   "logbad": 8960,
-  "afterbad": 8990
+  "afterbad": 8990,
+  "con0": 7110,
+  "con": 7660
  },
  "memory_regions": [
   {"name": "newvideo_after", "addr_hex": "E0C029", "len": 1, "frame": 9850}
@@ -255,6 +266,17 @@
    },
    "afterbad": {
     "contains": [" PID PPID  PGRP  STATE"]
+   },
+   "con0": {
+    "contains": [
+     "active (on screen)  VC 0",
+     "render state",
+     "screen owner        none",
+     "SCB 0 ($01:9D00)    $80 (640 mode)"
+    ]
+   },
+   "con": {
+    "contains": ["active (on screen)  VC 1", "focus (keyboard)    VC 1"]
    }
   },
   "memory": [
@@ -269,6 +291,8 @@
   "vectors": 2860,
   "memory": 2050,
   "refused": 1400,
-  "log": 7060
- }
+  "log": 7060,
+  "console": 7660
+ },
+ "raw_inject": [[7300, 50, 2], [7960, 49, 2]]
 }

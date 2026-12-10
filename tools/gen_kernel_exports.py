@@ -328,6 +328,11 @@ MANIFESTS = {
         # The log panel: the ring's next write and its wrap flag.
         ('_kernLogHead', '_kernLogHead', 0, 'lo16'),
         ('_kernLogWrap', '_kernLogWrap', 0, 'lo16'),
+        # The console panel.
+        ('_kVcActive', '_kVcActive', 0, 'lo16'),
+        ('_kVcFocus', '_kVcFocus', 0, 'lo16'),
+        ('_kConsoleBank', '_kConsoleBank', 0, 'lo16'),
+        ('_screenOwner', '_screenOwner', 0, 'lo16'),
     ],
     'bpf': [
         ('_Sys_RdMax', '_Sys_RdMax', 0, 'lo16'),
@@ -495,6 +500,8 @@ FAR_MANIFESTS = {
     'fgxmon': [
         # The handler FGX installs at $E1/0014 (src/kernel/far/far.s).
         ('_Trap_CopStub', '_Trap_CopStub', 0, 'lo16'),
+        # The console engine's state, the far bank's first static.
+        ('CON_VT_STATE', 'CON_VT_STATE', 0, 'lo16'),
     ],
 }
 
