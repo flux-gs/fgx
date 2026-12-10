@@ -64,6 +64,13 @@ PANELS
      b    Banks: the kernel's banks, each loaded module group's
           bank, fgxmon's own, and the user pool's free space.
 
+     d    Devices: one row per character device, with its
+          number and /dev name, the bank and module holding its
+          operations, its minor, its live opens, and whether it
+          is a tty or a record device.  Operations in a bank
+          that is neither the kernel's nor a module's, or where
+          no loaded module is, are a finding.
+
      v    Vectors: the state the menu called fgxmon in, the
           values the menu owns, and the vectors at
           $E1/0000-$E1/0068, each named as FGX's handler, the

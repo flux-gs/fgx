@@ -2179,7 +2179,8 @@ def emit(tools, out_path):
         "build/fgxfar_Output.txt | tools/gen_kernel_exports.py\n"
         "  listing = build/fgxfar_Output.txt\n  module = fgxmon")
     lines.append("build src/cda/fgxmon/modnames.s: modnames "
-                 "src/kernel/modload.s | tools/gen_modplace.py tools/build_bsdnet.py")
+                 "src/kernel/modload.s | tools/gen_modplace.py tools/build_bsdnet.py "
+                 + " ".join(f"src/modules/{m}/modplace.s" for m in placed))
     cda_deps = sorted(rel(d) for d in putdeps.scan(
         [os.path.join(ROOT, "src/cda/fgxmon/fgxmon.link.s")],
         generated=[os.path.join(ROOT, "src/cda/fgxmon/kernel_exports.s"),

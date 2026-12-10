@@ -37,6 +37,7 @@
                 PUT     ../../../include/kernel.s       ; TCB_*, SE_*, TASK_*, WCHAN_*
                 PUT     ../../../include/dpmap.s        ; _schedTblPtr
                 PUT     ../../../include/console.s      ; VT_RENDER_STATE
+                PUT     ../../../include/chardev.s      ; CD_*, CHARDEV_MAX
 
 ; The direct page, DPSZ bytes carved from the caller's stack.
 DPSZ            EQU     16
@@ -446,6 +447,7 @@ PanelTab        DA      't',TaskFill,0,0,sPnTasks
                 DA      'l',LogFill,PF_END,0,sPnLog
                 DA      'c',ConFill,0,0,sPnCon
                 DA      'b',BankFill,0,0,sPnBanks
+                DA      'd',DevFill,0,0,sPnDev
 PtVec           DA      'v',VecFill,0,0,sPnVec
                 DA      'm',MemFill,0,MemKeys,sPnMem
                 DA      0
@@ -454,6 +456,7 @@ sPnWait         ASC     'wait',$00
 sPnLog          ASC     'log',$00
 sPnCon          ASC     'console',$00
 sPnBanks        ASC     'banks',$00
+sPnDev          ASC     'devices',$00
 sPnVec          ASC     'vectors',$00
 sPnMem          ASC     'memory',$00
 
@@ -489,6 +492,7 @@ sNoFind         ASC     'no findings',$00
                 PUT     plog.s
                 PUT     pcon.s
                 PUT     pbank.s
+                PUT     pdev.s
                 PUT     modnames.s             ; generated: names by ordinal
 
 ;------------------------------------------------------------------------------
@@ -563,6 +567,15 @@ ByTenth         DS      2                       ;   and the tenths of a KB
 PromptOn        DS      2                       ; the go-to prompt is open
 PromptN         DS      2                       ;   digits typed
 PromptVal       DS      4                       ;   their value
+DevPtr          DS      4                       ; the devices panel: the table,
+DevI            DS      2                       ;   the row's device,
+DevOps          DS      2                       ;   its operations' offset
+DevBank         DS      2                       ;   and bank,
+DevWhy          DS      2                       ;   whether its owner was named,
+DevOrd          DS      2                       ;   and the search for it
+DevExtN         DS      2
+DevJ            DS      2
+DevLo           DS      2
 Line            DS      COLS
 Title           DS      COLS
 Find            DS      COLS

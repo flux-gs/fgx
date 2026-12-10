@@ -338,6 +338,12 @@ MANIFESTS = {
         ('_coremap', '_coremap', 0, 'lo16'),
         ('_rmPool', '_rmPool', 0, 'lo16'),
         ('_kUserFirstBank', '_kUserFirstBank', 0, 'lo16'),
+        # The devices panel: which loaded module's range holds a device's
+        # operations (src/kernel/modload.s's extent table).
+        ('_modExtCount', '_modExtCount', 0, 'lo16'),
+        ('_modExtLo', '_modExtLo', 0, 'lo16'),
+        ('_modExtHi', '_modExtHi', 0, 'lo16'),
+        ('_modExtBank', '_modExtBank', 0, 'lo16'),
     ],
     'bpf': [
         ('_Sys_RdMax', '_Sys_RdMax', 0, 'lo16'),
