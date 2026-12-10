@@ -208,7 +208,7 @@
     "lacks": ["  sleep "]
    },
    "menu2": {
-    "contains": ["fgxmon", "Quit"]
+    "contains": ["FGXmon", "Quit"]
    },
    "refuse": {
     "contains": [

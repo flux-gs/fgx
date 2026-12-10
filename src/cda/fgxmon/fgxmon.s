@@ -81,7 +81,7 @@ HB_UNSAMPLED    EQU     2
 ;------------------------------------------------------------------------------
 ; The CDA header, which the Desk Manager reads at the start of the segment.
 ;------------------------------------------------------------------------------
-fgxmon          STR     'fgxmon'
+fgxmon          STR     'FGXmon'
                 ADRL    Open
                 ADRL    Close
 
