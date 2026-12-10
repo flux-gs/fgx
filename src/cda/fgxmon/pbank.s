@@ -215,7 +215,7 @@ sBFar           ASC     'kernel (far)',$00
 sBTty           ASC     'kernel (tty)',$00
 sBMods          ASC     'modules: ',$00
 sBOrd           ASC     'ordinal ',$00
-sBMe            ASC     'fgxmon (desk accessory)',$00
+sBMe            ASC     'FGXmon (desk accessory)',$00
 sBPool          ASC     'user pool: ',$00
 sBBanksFrom     ASC     ' banks from $',$00
 sBFree          ASC     'free: ',$00

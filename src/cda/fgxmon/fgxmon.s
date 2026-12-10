@@ -460,11 +460,11 @@ sPnMem          ASC     'memory',$00
 ;------------------------------------------------------------------------------
 ; Strings (NUL-terminated).
 ;------------------------------------------------------------------------------
-sTitle          ASC     'fgxmon 1  kernel $',$00
+sTitle          ASC     'FGXmon  kernel $',$00
 sNoAnchor       ASC     ' -- no kernel anchor: $00:032D is $',$00
 sNot4B          ASC     ', not $4B',$00
 sMismatch       ASC     ' does not match the $',$00
-sBuiltFor       ASC     ' fgxmon was built for',$00
+sBuiltFor       ASC     ' FGXmon was built for',$00
 sTicks          ASC     '  ticks ',$00
 sHb             ASC     '  heartbeat ',$00
 sRunning        ASC     'running',$00

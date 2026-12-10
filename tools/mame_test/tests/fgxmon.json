@@ -200,7 +200,7 @@
   "text_page": {
    "title": {
     "contains": [
-     "fgxmon 1  kernel $",
+     "FGXmon  kernel $",
      "  ticks ",
      "  heartbeat ",
      " PID PPID  PGRP  STATE"
@@ -213,7 +213,7 @@
    "refuse": {
     "contains": [
      "kernel $0000 does not match the $",
-     " fgxmon was built for",
+     " FGXmon was built for",
      "VECTOR    NAME"
     ],
     "lacks": ["DEFERRED WORK", " PID PPID"]
@@ -297,7 +297,7 @@
     "contains": ["active (on screen)  VC 1", "focus (keyboard)    VC 1"]
    },
    "banks": {
-    "contains": ["fgxmon (desk accessory)", "user pool"]
+    "contains": ["FGXmon (desk accessory)", "user pool"]
    },
    "refuse_r": {
     "contains": ["VECTOR    NAME", "no findings"],
