@@ -149,9 +149,15 @@ Main            MX      %00
                 JSR     Draw
 @m_loop         JSR     KeyWait
                 CMP     #K_ESC
+                BNE     @m_key
+                LDA     PromptOn                ; Esc closes a prompt first
                 BEQ     @m_done
-                JSR     Dispatch
-                JSR     Draw
+                STZ     PromptOn
+                LDX     Cur
+                JSR     PanelOpen
+                BRA     @m_draw
+@m_key          JSR     Dispatch
+@m_draw         JSR     Draw
                 BRA     @m_loop
 @m_done         RTS
 
@@ -175,6 +181,10 @@ Setup           MX      %00
                 STA     KernId
                 LDA     #HB_UNSAMPLED
                 STA     HbState
+                STZ     PromptOn
+                LDA     #$0320                  ; the memory panel's first row
+                STA     MAddr
+                STZ     MAddr+2
                 LDA     AnchorMag
                 CMP     #ANCHOR_MAGIC
                 BNE     @s_rows
@@ -339,6 +349,16 @@ TitleMake       MX      %00
 ;------------------------------------------------------------------------------
 Dispatch        MX      %00
                 STA     T1
+                LDX     Cur                     ; a panel with keys of its own
+                CPX     #$FFFF                  ;   sees them first
+                BEQ     @d_gen
+                LDA     PanelTab+6,X
+                BEQ     @d_gen
+                LDA     T1
+                JSR     (PanelTab+6,X)
+                BCC     @d_gen
+                RTS
+@d_gen          LDA     T1
                 CMP     #K_UP
                 BNE     @d_1
                 JMP     ScrollUp
@@ -402,10 +422,12 @@ PanelOpen       MX      %00
                 STA     Top
 @o_done         RTS
 
-; The panels: key, fill routine, flags.
-PT_SIZE         EQU     6
+; The panels: key, fill routine, flags, and a routine for keys of its own
+; (0 for none; it returns C=1 for a key it used).
+PT_SIZE         EQU     8
 PF_END          EQU     $0001                   ; open at the last row
-PanelTab        DA      0
+PanelTab        DA      'm',MemFill,0,MemKeys
+                DA      0
 
 ;------------------------------------------------------------------------------
 ; Strings (NUL-terminated).
@@ -428,11 +450,12 @@ sEntD           ASC     ' D=$',$00
 sEntB           ASC     ' DBR=$',$00
 sEntS           ASC     ' S=$',$00
 sNoFind         ASC     'no findings',$00
-sKeys           ASC     '[r]esample  [Esc] leave',$00
+sKeys           ASC     '[m]emory  [g]o to  [r]esample  arrows/space scroll  [Esc] leave',$00
 
                 PUT     screen.s
                 PUT     keys.s
                 PUT     fmt.s
+                PUT     pmem.s
 
 ;------------------------------------------------------------------------------
 ; State.  Zero in the file; Setup and the panels write it on every visit.
@@ -460,6 +483,11 @@ LCol            DS      2                       ; Line's cursor
 NRows           DS      2                       ; body rows filled
 Top             DS      2                       ; the first body row shown
 FindSet         DS      2
+MAddr           DS      4                       ; the memory panel's first row
+RowBytes        DS      16
+PromptOn        DS      2                       ; the go-to prompt is open
+PromptN         DS      2                       ;   digits typed
+PromptVal       DS      4                       ;   their value
 Line            DS      COLS
 Title           DS      COLS
 Find            DS      COLS

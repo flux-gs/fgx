@@ -1,36 +1,112 @@
 {
  "name": "fgxmon",
- "description": "fgxmon, the monitor desk accessory, driven headless through the ROM's Ctrl-OA-Esc menu by ADB key presses. loadcda installs it; the first visit must show its title with the running kernel's build id, and Esc must return to the menu, whose Quit gives FGX's Super Hi-Res console back ($C029 $81). The second visit is made with the jump table's build id poked to $0000: the title must refuse in words, and a panel key must answer that it needs a matching kernel. The shell must answer afterwards (the needle is split by quotes on the typed line, so only the echo's output carries it).",
+ "description": "fgxmon, the monitor desk accessory, driven headless through the ROM's Ctrl-OA-Esc menu by ADB key presses. loadcda installs it; the first visit must show its title with the running kernel's build id, and Esc must return to the menu, whose Quit gives FGX's Super Hi-Res console back ($C029 $81). The second visit is made with the jump table's build id poked to $0000: the title must refuse in words, and a panel key must answer that it needs a matching kernel. A third visit opens the memory panel, goes to $00:032D, where the anchor magic $4B must be the first byte, and to $E0:C000, which must be refused as I/O, and cancels a go-to prompt with Esc, which must leave the panel up; the next Esc returns to the menu. The shell must answer afterwards (the needle is split by quotes on the typed line, so only the echo's output carries it).",
  "command": "loadcda /usr/fgx/cda/fgxmon.cda",
  "boot_s": 45,
- "timeout_s": 180,
+ "timeout_s": 240,
  "post_commands": ["echo FGX''MONDONE"],
- "post_gap_frames": 1700,
- "exit_on_prompt": {"sentinel": "fgx#", "count_delta": 2},
- "adb_keys": [[500, "Control+Command+Esc"],
-              [620, "Down Arrow"], [630, "Down Arrow"], [640, "Return"],
-              [760, "t"], [800, "Esc"],
-              [880, "Down Arrow"], [890, "Return"],
-              [1100, "Control+Command+Esc"],
-              [1220, "Down Arrow"], [1230, "Down Arrow"], [1240, "Return"],
-              [1360, "t"], [1420, "Esc"],
-              [1480, "Down Arrow"], [1490, "Return"]],
- "pokes": [{"frame": 1000, "addr_hex": "000330", "hex": "0000",
-            "restore_frame": 1500}],
- "text_snaps": {"title": 740, "menu2": 860, "refuse": 1340, "refuse_t": 1400},
+ "post_gap_frames": 2600,
+ "exit_on_prompt": {
+  "sentinel": "fgx#",
+  "count_delta": 2
+ },
+ "adb_keys": [
+  [500, "Control+Command+Esc"],
+  [620, "Down Arrow"],
+  [630, "Down Arrow"],
+  [640, "Return"],
+  [760, "t"],
+  [800, "Esc"],
+  [880, "Down Arrow"],
+  [890, "Return"],
+  [1100, "Control+Command+Esc"],
+  [1220, "Down Arrow"],
+  [1230, "Down Arrow"],
+  [1240, "Return"],
+  [1360, "t"],
+  [1420, "Esc"],
+  [1480, "Down Arrow"],
+  [1490, "Return"],
+  [1700, "Control+Command+Esc"],
+  [1820, "Down Arrow"],
+  [1830, "Down Arrow"],
+  [1840, "Return"],
+  [1900, "m"],
+  [1920, "g"],
+  [1930, "0"],
+  [1940, "0"],
+  [1950, "0"],
+  [1960, "3"],
+  [1970, "2"],
+  [1980, "D"],
+  [1990, "Return"],
+  [2070, "g"],
+  [2080, "E"],
+  [2090, "0"],
+  [2100, "C"],
+  [2110, "0"],
+  [2120, "0"],
+  [2130, "0"],
+  [2140, "Return"],
+  [2220, "g"],
+  [2230, "1"],
+  [2240, "2"],
+  [2250, "Esc"],
+  [2310, "Esc"],
+  [2390, "Down Arrow"],
+  [2400, "Return"]
+ ],
+ "pokes": [
+  {"frame": 1000, "addr_hex": "000330", "hex": "0000", "restore_frame": 1500}
+ ],
+ "text_snaps": {
+  "title": 740,
+  "menu2": 860,
+  "refuse": 1340,
+  "refuse_t": 1400,
+  "mem": 2050,
+  "memio": 2200,
+  "memprompt": 2245,
+  "memcancel": 2290,
+  "memesc": 2370
+ },
  "memory_regions": [
-  {"name": "newvideo_after", "addr_hex": "E0C029", "len": 1, "frame": 1650}
+  {"name": "newvideo_after", "addr_hex": "E0C029", "len": 1, "frame": 2550}
  ],
  "expect": {
   "text_page": {
-   "title": {"contains": ["fgxmon 1  kernel $", "  ticks ", "  heartbeat ",
-                          "entered with P=$"]},
-   "menu2": {"contains": ["fgxmon", "Quit"]},
-   "refuse": {"contains": ["kernel $0000 does not match the $",
-                           " fgxmon was built for"]},
-   "refuse_t": {"contains": ["needs a matching kernel"]}
+   "title": {
+    "contains": ["fgxmon 1  kernel $", "  ticks ", "  heartbeat ", "entered with P=$"]
+   },
+   "menu2": {
+    "contains": ["fgxmon", "Quit"]
+   },
+   "refuse": {
+    "contains": ["kernel $0000 does not match the $", " fgxmon was built for"]
+   },
+   "refuse_t": {
+    "contains": ["needs a matching kernel"]
+   },
+   "mem": {
+    "contains": ["$00:032D  4B "]
+   },
+   "memio": {
+    "contains": ["$E0:C000  I/O, not read"]
+   },
+   "memprompt": {
+    "contains": ["go to $12"]
+   },
+   "memcancel": {
+    "contains": ["$E0:C000  I/O, not read"],
+    "lacks": ["go to $"]
+   },
+   "memesc": {
+    "contains": ["Desk Accessories"]
+   }
   },
-  "memory": [{"name": "newvideo_after", "hex_starts_with": "81"}],
+  "memory": [
+   {"name": "newvideo_after", "hex_starts_with": "81"}
+  ],
   "screen_contains": ["FGXMONDONE"]
  }
 }
