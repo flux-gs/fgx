@@ -43,8 +43,9 @@ coremap's view of the banks FGX owns.
 
 **No kernel change.**  Nothing in this round adds a byte to bank 0, the core
 bank, the far bank or the tty bank, and nothing changes `cda.mod` or
-`loadcda`.  `/etc/rc` already runs `loadcda` on every file in `/usr/fgx/cda`,
-so shipping the file there is the whole installation.
+`loadcda`.  fgxmon ships in `/usr/fgx/cda` beside DocVue and is installed the
+way DocVue is: `cda` loaded from `/etc/rc.local`, then `loadcda
+/usr/fgx/cda/fgxmon.cda` (docs/CONFIGURING.md, "Desk accessories").
 
 ## 3. Where this departs from the parent
 

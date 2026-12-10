@@ -1,0 +1,25 @@
+{
+ "name": "fgxmon",
+ "description": "The desk accessory menu, opened headless by pressing Ctrl-OA-Esc on the ADB keyboard. The menu snap must show the ROM's own entries and the video mode must be the menu's text screen ($C029 $01); choosing Quit must give FGX's Super Hi-Res console back ($81) and a shell that answers (the needle is split by quotes on the typed line, so only the echo's output carries it).",
+ "command": "echo MENUTEST",
+ "boot_s": 45,
+ "timeout_s": 120,
+ "post_commands": ["echo FGX''MONDONE"],
+ "post_gap_frames": 500,
+ "exit_on_prompt": {"sentinel": "fgx#", "count_delta": 2},
+ "adb_keys": [[200, "Control+Command+Esc"],
+              [320, "Down Arrow"], [330, "Down Arrow"], [340, "Return"]],
+ "text_snaps": {"menu": 300},
+ "memory_regions": [
+  {"name": "newvideo_menu", "addr_hex": "E0C029", "len": 1, "frame": 300},
+  {"name": "newvideo_after", "addr_hex": "E0C029", "len": 1, "frame": 450}
+ ],
+ "expect": {
+  "text_page": {"menu": {"contains": ["Control Panel", "Quit"]}},
+  "memory": [
+   {"name": "newvideo_menu", "hex_starts_with": "01"},
+   {"name": "newvideo_after", "hex_starts_with": "81"}
+  ],
+  "screen_contains": ["FGXMONDONE"]
+ }
+}

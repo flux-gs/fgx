@@ -29,6 +29,11 @@ function fgxdebug.startplugin()
     local subscriptions = exports._subscriptions
     local cpu = nil
     local mem = nil
+    -- A scripted action this plugin could not carry out (an ADB key with no
+    -- field, a poke into an unresolved bank).  Reported in the dump, where
+    -- run.py fails the test on it: a key that was never pressed must not read
+    -- as a machine that ignored it.
+    local harness_errors = {}
     local frame_count = 0
     -- The autoboot paste's frame, echoed from the config.  EVERY frame this
     -- plugin reports -- capture_log, watch_log, sampled_at_frame, and the
@@ -743,6 +748,11 @@ function fgxdebug.startplugin()
         -- when the dump matters most, and exactly when it was least readable.
         lines[#lines + 1] = string.format('  "kernel_bank_anchor": %s,',
                                          anchor_ok() and "true" or "false")
+        if #harness_errors > 0 then
+            local q = {}
+            for _, e in ipairs(harness_errors) do q[#q + 1] = json_str(e) end
+            lines[#lines + 1] = '  "harness_errors": [' .. table.concat(q, ", ") .. '],'
+        end
 
 
         -- CPU registers: prefer the latest IN-KERNEL snapshot (see kregs
@@ -1383,6 +1393,19 @@ function fgxdebug.startplugin()
     local raw_script_idx   = 1
     local KBD_INJECT_RAW   = 0xE748        -- _kKbdInjectRaw (2 B)
 
+    -- adb_keys: keys pressed on the emulated ADB keyboard itself, for what
+    -- only the real keyboard reaches -- the firmware's Ctrl-OA-Esc chord, and a
+    -- desk accessory reading $C000 while FGX's heartbeat is not running.  Each
+    -- entry presses its fields together for ADB_HOLD frames.
+    local ADB_HOLD         = 4
+    local adb_script       = {}            -- {frame, keys = "Field+Field"}
+    local adb_script_idx   = 1
+    local adb_held         = {}            -- {field, until_frame}
+    local adb_fields       = nil           -- built on first use
+    -- pokes: {frame, addr, bank, hex, restore, saved}; bank k/f/t is the live
+    -- kernel/far/tty bank, a is an absolute address.
+    local poke_script      = {}
+
     -- Exit-marker polling: when memory at addr matches expected byte,
     -- request a clean MAME exit (and optionally trigger a save state
     -- first).  Lets a test runner cut MAME off the instant the test
@@ -1722,6 +1745,98 @@ function fgxdebug.startplugin()
                     tonumber(frame), tonumber(key), tonumber(ctrl)))
             end
         end
+        local ablock = content:match('"adb_keys"%s*:%s*(%b[])')
+        if ablock then
+            for frame, keys in ablock:gmatch('%[%s*(%d+)%s*,%s*"([^"]*)"%s*%]') do
+                table.insert(adb_script, { frame = tonumber(frame), keys = keys })
+            end
+            table.sort(adb_script, function(a, b) return a.frame < b.frame end)
+        end
+        for fr, addr, bank, hex, rest in content:gmatch(
+                '"pk_frame"%s*:%s*(%d+)%s*,%s*"pk_addr"%s*:%s*(%d+)%s*,%s*'
+                .. '"pk_bank"%s*:%s*"(%a)"%s*,%s*"pk_hex"%s*:%s*"(%x*)"%s*,%s*'
+                .. '"pk_restore"%s*:%s*(%d+)') do
+            table.insert(poke_script, { frame = tonumber(fr), addr = tonumber(addr),
+                                        bank = bank, hex = hex,
+                                        restore = tonumber(rest) })
+        end
+    end
+
+    -- Every ADB key field, by name and by the characters it types.  Printed
+    -- once, so a manifest author can see the names a field answers to.
+    local function adb_field_map()
+        if adb_fields then return adb_fields end
+        local fm = { byname = {}, bychar = {}, names = {} }
+        for tag, port in pairs(manager.machine.ioport.ports) do
+            if tag:find("macadb", 1, true) then
+                for name, field in pairs(port.fields) do
+                    fm.byname[name] = field
+                    table.insert(fm.names, name)
+                    local ok, codes = pcall(function() return field:keyboard_codes(0) end)
+                    if ok and type(codes) == "table" then
+                        for _, c in ipairs(codes) do
+                            c = tonumber(c)
+                            if c and c > 31 and c < 127
+                                    and not fm.bychar[string.char(c)] then
+                                fm.bychar[string.char(c)] = field
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        table.sort(fm.names)
+        emu.print_info("fgxdebug: adb fields: " .. table.concat(fm.names, " | "))
+        adb_fields = fm
+        return adb_fields
+    end
+
+    -- Press one adb_keys entry, or record why it could not be.
+    local function adb_press(entry)
+        local fm = adb_field_map()
+        local fields = {}
+        for tok in (entry.keys .. "+"):gmatch("(.-)%+") do
+            local f = (#tok == 1) and fm.bychar[tok] or fm.byname[tok]
+            if not f then
+                local msg = string.format("adb_keys @ frame %d: no ADB field for %q "
+                    .. "(fields: %s)", entry.frame, tok, table.concat(fm.names, " | "))
+                emu.print_error("fgxdebug: " .. msg)
+                table.insert(harness_errors, msg)
+                return
+            end
+            table.insert(fields, f)
+        end
+        -- A CHORD IS PRESSED IN ORDER, one field a frame, and released
+        -- together -- the way a person holds Control and Open-Apple before Esc.
+        local release = frame_count + #fields - 1 + ADB_HOLD
+        for i, f in ipairs(fields) do
+            table.insert(adb_held, { field = f, at_frame = frame_count + i - 1,
+                                     until_frame = release })
+        end
+        emu.print_info(string.format("fgxdebug: adb press %q @ frame %d",
+                                     entry.keys, frame_count))
+    end
+
+    -- Write a poke's bytes, or put back the ones it overwrote.
+    local function poke_write(p, hex)
+        local base = p.addr
+        if p.bank == "k" then base = kern_base() + (p.addr % 65536)
+        elseif p.bank == "f" then base = kern_base() + 0x010000 + (p.addr % 65536)
+        elseif p.bank == "t" then base = kern_base() + 0x020000 + (p.addr % 65536) end
+        if not mem then
+            table.insert(harness_errors, "poke: no memory space")
+            return
+        end
+        if not p.saved then
+            p.saved = {}
+            for i = 0, #hex / 2 - 1 do p.saved[#p.saved + 1] = string.format("%02x", mem:read_u8(base + i)) end
+            p.saved = table.concat(p.saved)
+        end
+        for i = 0, #hex / 2 - 1 do
+            mem:write_u8(base + i, tonumber(hex:sub(i * 2 + 1, i * 2 + 2), 16))
+        end
+        emu.print_info(string.format("fgxdebug: poke $%06X = %s @ frame %d",
+                                     base, hex, frame_count))
     end
 
     local function request_exit()
@@ -1826,6 +1941,35 @@ function fgxdebug.startplugin()
                     "fgxdebug: poisoned $%06X..$%06X (%d B, %s) at frame %d (%s)",
                     p.addr, p.addr + n - 1, n, p.hex and "blob" or "fill",
                     frame_count, ok and "ok" or "FAILED"))
+            end
+        end
+        -- ADB keys: press what is due, release what is done.
+        for i = #adb_held, 1, -1 do
+            local h = adb_held[i]
+            if not h.down and frame_count >= h.at_frame then
+                h.down = true
+                h.field:set_value(1)
+            end
+            if h.down and frame_count >= h.until_frame then
+                h.field:set_value(0)
+                pcall(function() h.field:clear_value() end)
+                table.remove(adb_held, i)
+            end
+        end
+        while adb_script_idx <= #adb_script
+              and frame_count >= adb_script[adb_script_idx].frame do
+            adb_press(adb_script[adb_script_idx])
+            adb_script_idx = adb_script_idx + 1
+        end
+        for _, p in ipairs(poke_script) do
+            if not p.done and frame_count >= p.frame then
+                p.done = true
+                poke_write(p, p.hex)
+            end
+            if p.done and not p.restored and p.restore > 0
+                    and frame_count >= p.restore then
+                p.restored = true
+                poke_write(p, p.saved)
             end
         end
         if warm_reset_frame and not warm_reset_done
