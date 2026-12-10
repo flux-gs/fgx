@@ -1,19 +1,20 @@
 {
  "name": "fgxmon",
- "description": "fgxmon, the monitor desk accessory, driven headless through the ROM's Ctrl-OA-Esc menu by ADB key presses. loadcda installs it; the first visit must show its title with the running kernel's build id, and Esc must return to the menu, whose Quit gives FGX's Super Hi-Res console back ($C029 $81). The second visit is made with the jump table's build id poked to $0000: the title must refuse in words, and it must open on the vectors panel and not on one that decodes the kernel, a panel key must answer that it needs a matching kernel, and r must re-read the panel it is on. A third visit opens the memory panel, goes to $00:032D, where the anchor magic $4B must be the first byte, and to $E0:C000, which must be refused as I/O, and cancels a go-to prompt with Esc, which must leave the panel up; the next Esc returns to the menu. A fourth visit opens the vectors panel, where $E1/0010 must name FGX's interrupt dispatcher, $E1/0014 its COP stub, and some vector the firmware; then, with interrupts masked by fgxmon, $E1/0010's target is poked away and put back before leaving, and a re-sample must report it in the findings. The first visit opens on the tasks panel, which must have no sleep row; after `sleep 600 &' a fifth visit must show it sleeping on WCHAN_TIMER, and a sixth, with the process-name pointer poked to zero while fgxmon is open and put back before leaving, must print `not allocated' for the names. A seventh poke makes pid 1's TCB a zombie (TASK_ZOMBIE at TCB_Status, the TCB's second word, +2) while init sleeps on that TCB, so the tasks panel must report that nothing will wake it. The wait panel must count one WCHAN_TIMER sleeper (cron) before the sleep starts and two after, with _nTimerSleepers agreeing, and report the counter when it is poked to 5. The log panel's newest line must be the one `dmesg | tail -1' printed just before, and the last visit pokes the log head past the ring while fgxmon is open, puts it back before leaving, and must see the finding and then the tasks panel answer a key. The console panel must put VC 0 on screen until Option-2 is injected, and VC 1 after, with the keyboard; Option-1 brings VC 0 back. The banks panel's kernel row must name the bank $00:032C holds, and its ufs row the bank _modBankTab[2] holds, both read by the harness itself. The shell must answer afterwards (the needle is split by quotes on the typed line, so only the echo's output carries it). The devices panel (d, from the banks visit) must list /dev/null owned by the kernel's core bank and /dev/cda by cda in the shared module bank, both banks read by the harness; with _modExtCount poked to 0 it must report that device 1's operations (pty's, in the shared bank) are in no loaded module, and with _modBankTab[0] poked to $55, that they are in a bank which holds no module. After the pokes are put back, s saves the report, and the findings row must say so. fgxmon(8), the command, run before any save must say none has been saved; run after the visit, its report must open with the report line and the kernel, carry every panel's section in order and end in `# end', and its /dev/cda row must be the devices panel's row exactly.",
+ "description": "fgxmon, the monitor desk accessory, driven headless through the ROM's Ctrl-OA-Esc menu by ADB key presses. loadcda installs it; the first visit must show its title with the running kernel's build id, and Esc must return to the menu, whose Quit gives FGX's Super Hi-Res console back ($C029 $81). The second visit is made with the jump table's build id poked to $0000: the title must refuse in words, and it must open on the vectors panel and not on one that decodes the kernel, a panel key must answer that it needs a matching kernel, and r must re-read the panel it is on. A third visit opens the memory panel, goes to $00:032D, where the anchor magic $4B must be the first byte, and to $E0:C000, which must be refused as I/O, and cancels a go-to prompt with Esc, which must leave the panel up; the next Esc returns to the menu. A fourth visit opens the vectors panel, where $E1/0010 must name FGX's interrupt dispatcher, $E1/0014 its COP stub, and some vector the firmware; then, with interrupts masked by fgxmon, $E1/0010's target is poked away and put back before leaving, and a re-sample must report it in the findings. The first visit opens on the tasks panel, which must have no sleep row; after `sleep 600 &' a fifth visit must show it sleeping on WCHAN_TIMER, and a sixth, with the process-name pointer poked to zero while fgxmon is open and put back before leaving, must print `not allocated' for the names. A seventh poke makes pid 1's TCB a zombie (TASK_ZOMBIE at TCB_Status, the TCB's second word, +2) while init sleeps on that TCB, so the tasks panel must report that nothing will wake it. The wait panel must count one WCHAN_TIMER sleeper (cron) before the sleep starts and two after, with _nTimerSleepers agreeing, and report the counter when it is poked to 5. The log panel's newest line must be the one `dmesg | tail -1' printed just before, and the last visit pokes the log head past the ring while fgxmon is open, puts it back before leaving, and must see the finding and then the tasks panel answer a key. The console panel must put VC 0 on screen until Option-2 is injected, and VC 1 after, with the keyboard; Option-1 brings VC 0 back. The banks panel's kernel row must name the bank $00:032C holds, and its ufs row the bank _modBankTab[2] holds, both read by the harness itself. The shell must answer afterwards (the needle is split by quotes on the typed line, so only the echo's output carries it). The devices panel (d, from the banks visit) must list /dev/null owned by the kernel's core bank and /dev/cda by cda in the shared module bank, both banks read by the harness; with _modExtCount poked to 0 it must report that device 1's operations (pty's, in the shared bank) are in no loaded module, and with _modBankTab[0] poked to $55, that they are in a bank which holds no module. After the pokes are put back, s saves the report, and the findings row must say so. fgxmon(8), the command, run before any save must say none has been saved; run after the visit, its report must open with the report line and the kernel, carry every panel's section in order and end in `# end', and its /dev/cda row must be the devices panel's row exactly. The review's minors: Return on an empty go-to prompt must cancel it and keep the view; with $E1/0010's first byte poked to $EA the vectors panel must report it, and the memory panel opened in that later visit must start again at $00:0320; with pid 1's TCB status poked to 9 the tasks panel must report a status no task state is; with the log poked wrapped at byte 64 the panel's last page must hold the newest line and then the first boot line; with the coremap's 32 slots poked nonzero the banks panel must report that it has no zero-size end; the vectors panel must show $C01F with no 40-column finding; and the report's own-bank row must name the bank fgxmon -v says cda.mod put FGXmon in.",
  "command": "loadcda /usr/fgx/cda/fgxmon.cda",
  "boot_s": 45,
- "timeout_s": 480,
+ "timeout_s": 540,
  "post_commands": [
   "sleep 600 & ps",
   "dmesg | tail -1; fgxmon",
   "fgxmon >/tmp/r; head -1 /tmp/r; sed -n 's/^# section //p' /tmp/r | tr '\\012' ' '; echo; grep /dev/cda /tmp/r; tail -1 /tmp/r",
+  "b=`fgxmon -v 2>&1 >/dev/null | sed -n 's/.*block is .\\(..\\):.*/\\1/p'`; grep \"^.$b  FGXmon (desk\" /tmp/r && echo OWN''BANK",
   "echo FGX''MONDONE"
  ],
  "post_gap_frames": 3300,
  "exit_on_prompt": {
   "sentinel": "fgx#",
-  "count_delta": 5
+  "count_delta": 6
  },
  "adb_keys": [
   [500, "Control+Command+Esc"],
@@ -59,18 +60,22 @@
   [2230, "1"],
   [2240, "2"],
   [2250, "Esc"],
-  [2310, "Esc"],
-  [2390, "Down Arrow"],
-  [2400, "Return"],
+  [2295, "g"],
+  [2305, "Return"],
+  [2340, "Esc"],
+  [2420, "Down Arrow"],
+  [2430, "Return"],
   [2600, "Control+Command+Esc"],
   [2720, "Down Arrow"],
   [2730, "Down Arrow"],
   [2740, "Return"],
   [2800, "v"],
   [2900, "r"],
-  [3020, "Esc"],
-  [3100, "Down Arrow"],
-  [3110, "Return"],
+  [3010, "r"],
+  [3050, "m"],
+  [3095, "Esc"],
+  [3130, "Down Arrow"],
+  [3140, "Return"],
   [3700, "Control+Command+Esc"],
   [3820, "Down Arrow"],
   [3830, "Down Arrow"],
@@ -95,7 +100,8 @@
   [5240, "Return"],
   [5300, "t"],
   [5400, "r"],
-  [5520, "Esc"],
+  [5510, "r"],
+  [5560, "Esc"],
   [5600, "Down Arrow"],
   [5610, "Return"],
   [5800, "Control+Command+Esc"],
@@ -113,6 +119,7 @@
   [6940, "Return"],
   [7000, "l"],
   [7080, "c"],
+  [7130, "l"],
   [7220, "Esc"],
   [7300, "Down Arrow"],
   [7310, "Return"],
@@ -143,7 +150,8 @@
   [8840, "Return"],
   [9000, "l"],
   [9070, "t"],
-  [9120, "Esc"],
+  [9100, "b"],
+  [9160, "Esc"],
   [9200, "Down Arrow"],
   [9210, "Return"]
  ],
@@ -185,6 +193,31 @@
    "symbol": "_modBankTab",
    "hex": "55",
    "restore_frame": 8465
+  },
+  {"frame": 3005, "addr_hex": "E10010", "hex": "EA", "restore_frame": 3080},
+  {
+   "frame": 5505,
+   "addr_equ": "FGX_TASK_TBL_OFF+2",
+   "hex": "0900",
+   "restore_frame": 5550
+  },
+  {
+   "frame": 7120,
+   "symbol": "_kernLogWrap",
+   "hex": "01",
+   "restore_frame": 7200
+  },
+  {
+   "frame": 7120,
+   "symbol": "_kernLogHead",
+   "hex": "4000",
+   "restore_frame": 7200
+  },
+  {
+   "frame": 9095,
+   "symbol": "_coremap",
+   "hex": "0100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100",
+   "restore_frame": 9150
   }
  ],
  "text_snaps": {
@@ -196,7 +229,7 @@
   "memio": 2200,
   "memprompt": 2245,
   "memcancel": 2290,
-  "memesc": 2370,
+  "memesc": 2400,
   "vec": 2860,
   "vecbad": 2960,
   "tasks": 3960,
@@ -216,7 +249,13 @@
   "devnoext": 8405,
   "devnobank": 8455,
   "devpage2": 8365,
-  "saved": 8560
+  "saved": 8560,
+  "memempty": 2330,
+  "vecjml": 3045,
+  "memreset": 3085,
+  "taskodd": 5540,
+  "logwrap": 7180,
+  "banksnoend": 9135
  },
  "memory_regions": [
   {"name": "newvideo_after", "addr_hex": "E0C029", "len": 1, "frame": 9850},
@@ -267,8 +306,10 @@
      "FGX _Trap_CopStub",
      "firmware",
      "(menu)",
-     "entered with P=$"
-    ]
+     "entered with P=$",
+     "RD80VID      $C01F     $"
+    ],
+    "lacks": ["40-column"]
    },
    "vecbad": {
     "contains": ["vector $E1/0010 interrupt manager is not FGX's _KernIrq_Dispatch"]
@@ -342,6 +383,29 @@
    },
    "saved": {
     "contains": ["report saved: ", " lines, ", " bytes; fgxmon prints it after Quit"]
+   },
+   "memempty": {
+    "contains": ["$E0:C000  I/O, not read"],
+    "lacks": ["go to $", "$00:0000"]
+   },
+   "vecjml": {
+    "contains": [
+     "$E1/0010  interrupt manager             EA ",
+     "vector $E1/0010 interrupt manager is not FGX's _KernIrq_Dispatch"
+    ]
+   },
+   "memreset": {
+    "contains": ["$00:0320  "],
+    "lacks": ["$E0:C000"]
+   },
+   "taskodd": {
+    "contains": ["? $0009 unknown", "pid 1 has TCB status $0009, which is no task state"]
+   },
+   "logwrap": {
+    "contains": ["cda: /dev/cda is device 20", "fgx on Apple IIgs: "]
+   },
+   "banksnoend": {
+    "contains": ["the coremap has no zero-size end in its 32 slots"]
    }
   },
   "memory": [
@@ -353,7 +417,8 @@
    "fgxmon: no report saved since FGXmon was loaded",
    "# FGXmon report 1 kernel $",
    "tasks wait log console banks devices vectors memory",
-   "# end"
+   "# end",
+   "OWNBANK"
   ],
   "text_page_formats": [
    {

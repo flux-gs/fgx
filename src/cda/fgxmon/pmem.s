@@ -180,12 +180,15 @@ MemKeys         MX      %00
                 INC     PromptN
                 JSR     PromptShow
                 BRL     @mk_used
-@mk_go          LDA     PromptVal
+@mk_go          STZ     PromptOn
+                LDA     PromptN                 ; nothing typed: cancelled, as
+                BNE     @mk_val                 ;   Esc cancels it
+                BRL     @mk_fill
+@mk_val         LDA     PromptVal
                 STA     MAddr
                 LDA     PromptVal+2
                 AND     #$00FF
                 STA     MAddr+2
-                STZ     PromptOn
                 BRA     @mk_fill
 @mk_nav         LDA     T3
                 CMP     #'g'

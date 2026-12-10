@@ -100,7 +100,8 @@ RptSaves        DA      0                       ; saves since loadcda
 ; Open -- the menu chose fgxmon.  Any mode in, the same mode out.
 ;------------------------------------------------------------------------------
 Open            PHP                             ; P as the Desk Manager left it
-                CLC
+                CLD                             ; binary arithmetic; the PLP below
+                CLC                             ;   gives D back
                 XCE                             ; native; C = its emulation flag
                 PHP                             ; that flag, in C
                 REP     #$30
@@ -486,7 +487,7 @@ sTicks          ASC     '  ticks ',$00
 sHb             ASC     '  heartbeat ',$00
 sRunning        ASC     'running',$00
 sStopped        ASC     'stopped',$00
-sUnsampled      ASC     'not sampled',$00
+sUnsampled      ASC     'not measured',$00
 HbWords         DA      sRunning,sStopped,sUnsampled
 sNeedKern       ASC     'needs a matching kernel',$00
 sEntP           ASC     'entered with P=$',$00
@@ -555,6 +556,7 @@ TWPid           DS      2
 PendFind        DS      2                       ;   a finding to report
 PendPid         DS      2
 PendWhy         DS      2
+TOdd            DS      2                       ;   a status no task state is
 WCount          DS      2                       ; the wait panel: channels,
 WTimer          DS      2                       ;   WCHAN_TIMER sleepers,
 WKbdPid         DS      2                       ;   a WCHAN_KBD sleeper,
@@ -575,7 +577,8 @@ LRows           DS      2
 LSkip           DS      2                       ;   and the rows it skips
 OwnBank         DS      2                       ; this block's bank
 PoolPages       DS      4                       ; the banks panel's free pages
-PoolPieces      DS      2                       ;   and pieces
+PoolPieces      DS      2                       ;   and pieces,
+PoolNoEnd       DS      2                       ;   and no zero-size end
 BySave          DS      4                       ; FmtBytes's operand,
 ByTmp           DS      4                       ;   a product,
 ByTenth         DS      2                       ;   and the tenths of a KB

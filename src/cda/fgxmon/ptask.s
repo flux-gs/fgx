@@ -108,6 +108,7 @@ TaskRow         MX      %00
                 AND     #$00FF
                 STA     TBank
                 STZ     PendFind
+                STZ     TOdd
                 JSR     LineNew
                 LDA     #' '                    ; `*' marks the running task
                 LDX     TPid
@@ -148,7 +149,9 @@ TaskRow         MX      %00
                 TAX
                 JSR     PutS
                 BRA     @tr_wchan
-@tr_odd         LDA     #'?'
+@tr_odd         LDA     #1
+                STA     TOdd
+                LDA     #'?'
                 JSR     PutC
                 LDA     #' '
                 JSR     PutC
@@ -183,7 +186,21 @@ TaskRow         MX      %00
                 LDA     TPid
                 JSR     PutName
                 JSR     BodyAdd
-                LDA     PendFind
+                LDA     TOdd
+                BEQ     @tr_pend
+                JSR     LineNew                 ; a status no task state is
+                LDX     #sPidWord
+                JSR     PutS
+                LDA     TPid
+                JSR     PutDec16
+                LDX     #sOddStat
+                JSR     PutS
+                LDA     TStat
+                JSR     FmtHex4
+                LDX     #sNoState
+                JSR     PutS
+                JSR     FindLine
+@tr_pend        LDA     PendFind
                 BEQ     @tr_done
                 JSR     LineNew                 ; a sleeper nothing will wake
                 LDX     #sPidWord
@@ -395,6 +412,8 @@ sStSleeping     ASC     'S sleeping',$00
 sStZombie       ASC     'Z zombie',$00
 sStStopped      ASC     'T stopped',$00
 sStCreating     ASC     'I creating',$00
+sOddStat        ASC     ' has TCB status $',$00
+sNoState        ASC     ', which is no task state',$00
 sHPid           ASC     ' PID',$00
 sHPpid          ASC     'PPID',$00
 sHPgrp          ASC     'PGRP',$00

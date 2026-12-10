@@ -10,7 +10,7 @@ SYNOPSIS
      loadcda /usr/fgx/cda/fgxmon.cda
      then Control-Open-Apple-Esc, and FGXmon from the menu
 
-     fgxmon
+     fgxmon [-v]
 
 DESCRIPTION
      Fgxmon is a classic desk accessory that shows the state of
@@ -35,7 +35,9 @@ DESCRIPTION
 
      The top line shows the kernel's build id, its clock in
      ticks and as time since boot, and whether the heartbeat
-     advanced over ten frames before fgxmon masked interrupts.
+     advanced over ten frames before fgxmon masked interrupts,
+     or `not measured' when the menu called it with interrupts
+     already masked.
      The line above the keys is the panel's finding: the first
      thing it saw that looks wrong, or `no findings'. A value
      fgxmon cannot decode is printed raw, with `unknown'. A
@@ -51,14 +53,16 @@ DESCRIPTION
      finding on a `# finding' line, between a first line naming
      the kernel and `# end'; one too large for its 24 KB ends in
      `# truncated'.  The command is for the super-user, who alone
-     can open /dev/cda.
+     can open /dev/cda.  With -v it first says, on the standard
+     error, where the block is and how many saves it has had.
 
 PANELS
      t    Tasks: one row per task, with its parent, process
           group, state as ps(1) writes it, wait channel, data
           bank and command; `*' marks the task the menu
           interrupted.  A task asleep on the TCB of a task that
-          is gone or a zombie is a finding.
+          is gone or a zombie, and a TCB status that is no task
+          state, are findings.
 
      w    Wait and deferred work: what interrupts have left for
           the kernel to do, and every channel a task sleeps on,
@@ -76,7 +80,9 @@ PANELS
           FGX left them in bank $01.
 
      b    Banks: the kernel's banks, each loaded module group's
-          bank, fgxmon's own, and the user pool's free space.
+          bank, fgxmon's own, and the user pool's free space.  A
+          coremap with no zero-size end in its slots is a
+          finding.
 
      d    Devices: one row per character device, with its
           number and /dev name, the bank and module holding its
@@ -89,7 +95,9 @@ PANELS
           values the menu owns, and the vectors at
           $E1/0000-$E1/0068, each named as FGX's handler, the
           firmware's, or unknown.  A vector FGX installs that
-          points elsewhere is a finding.
+          points elsewhere or is not a JML, and 40-column text
+          ($C01F), since this screen is drawn for 80, are
+          findings.
 
      m    Memory: sixteen bytes a row in hex and ASCII, from
           $00:0320. `g' takes up to six hex digits for a new

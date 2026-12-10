@@ -5,7 +5,7 @@
  */
 /* fgxmon(8) -- print the report FGXmon, the monitor desk accessory, saved.
  *
- *     fgxmon
+ *     fgxmon [-v]
  *
  * FGXmon's `s' writes a report of every panel into its own block, from inside
  * the Ctrl-OA-Esc menu, where nothing can reach a disk.  This finds the block
@@ -16,7 +16,8 @@
  * The block starts with the CDA header -- a length byte, the name, and two
  * long addresses -- and the report's descriptor follows it: `FGXR', the
  * report's offset in the block, its length (0 until the first save), the
- * number of saves, and its room (src/cda/fgxmon/fgxmon.s).
+ * number of saves, and its room (src/cda/fgxmon/fgxmon.s).  -v first says, on
+ * the standard error, where the block is and how many saves it has had.
  *
  * THE ARGUMENT STRUCTURE LIVES IN THE DATA BANK, as loadcda's do: the kernel
  * takes an ioctl argument's bank from the caller's data bank.
@@ -62,12 +63,19 @@ fail(why)
     return (1);
 }
 
-main()
+main(argc, argv)
+int    argc;
+char **argv;
 {
-    int dev, mem, n;
+    int dev, mem, n, verbose;
     unsigned char *d;
     unsigned off, len, done;
 
+    verbose = argc == 2 && strcmp(argv[1], "-v") == 0;
+    if (argc > 2 || (argc == 2 && !verbose)) {
+        fprintf(stderr, "usage: %s [-v]\n", prog);
+        exit(2);
+    }
     dev = open("/dev/cda", O_RDONLY);
     if (dev < 0) {
         fprintf(stderr, "%s: /dev/cda: %s\n", prog, strerror(errno));
@@ -96,6 +104,10 @@ main()
         exit(fail("FGXmon's block has no report descriptor"));
     off = le16(d + 4);
     len = le16(d + 6);
+    if (verbose)
+        fprintf(stderr, "%s: FGXmon's block is $%02X:%04X, %u bytes; %u saves\n",
+                prog, (unsigned)(st.addr >> 16) & 0xFF, (unsigned)st.addr,
+                st.size, le16(d + 8));
     if (len == 0)
         exit(fail("no report saved since FGXmon was loaded"));
     if ((unsigned long)off + len > st.size)
