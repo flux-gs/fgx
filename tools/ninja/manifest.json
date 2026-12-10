@@ -502,6 +502,9 @@
    "name": "fgxfetch"
   },
   {
+   "name": "fgxmon"
+  },
+  {
    "name": "ftp",
    "tu_list": "src/userland/ftp/tu.list",
    "flags": "-I src/userland/ftp",
@@ -1930,6 +1933,10 @@
   {
    "src": "bin/fractal.bin",
    "dst": "disk_src/usr/fgx/bin/fractal"
+  },
+  {
+   "src": "bin/fgxmon.bin",
+   "dst": "disk_src/usr/fgx/bin/fgxmon"
   },
   {
    "src": "bin/frotz.bin",

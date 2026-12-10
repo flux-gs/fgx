@@ -121,7 +121,17 @@ BankFill        MX      %00
                 JSR     PieceRow
                 INC     WI
                 BRA     @bf_piece
-@bf_done        RTS
+@bf_done        LDA     PoolNoEnd               ; NMAP slots, the end's included
+                BEQ     @bf_ret
+                JSR     LineNew
+                LDX     #sBNoEnd
+                JSR     PutS
+                LDA     #NPROC
+                JSR     PutDec16
+                LDX     #sBSlots
+                JSR     PutS
+                JMP     FindLine
+@bf_ret         RTS
 
 ; BankRow -- `$BB  <X's text>' for bank A.
 BankRow         MX      %00
@@ -154,15 +164,20 @@ CoreMapEnt      MX      %00
                 LDA     [P0]
                 RTS
 
-; PoolSum -- PoolPages (pages) and PoolPieces, over at most NPROC entries.
+; PoolSum -- PoolPages (pages) and PoolPieces, over at most NPROC entries;
+; PoolNoEnd when none of them has a zero size.
 PoolSum         MX      %00
                 STZ     PoolPages
                 STZ     PoolPages+2
                 STZ     PoolPieces
+                STZ     PoolNoEnd
                 STZ     WJ
 @ps_l           LDA     WJ
                 CMP     #NPROC                  ; NMAP (src/kernel/bank.s)
-                BCS     @ps_done
+                BCC     @ps_more
+                INC     PoolNoEnd
+                RTS
+@ps_more
                 JSR     CoreMapEnt
                 BEQ     @ps_done
                 CLC
@@ -224,3 +239,5 @@ sBPieces        ASC     ' pieces',$00
 sBPfx           ASC     '  $',$00
 sBPages         ASC     ' pages',$00
 sBPage          ASC     ' page',$00
+sBNoEnd         ASC     'the coremap has no zero-size end in its ',$00
+sBSlots         ASC     ' slots',$00

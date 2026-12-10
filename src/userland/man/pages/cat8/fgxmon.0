@@ -3,11 +3,14 @@ FGXMON(8)            UNIX Programmer's Manual            FGXMON(8)
 
 
 NAME
-     fgxmon - a kernel monitor in the desk accessory menu
+     fgxmon - a kernel monitor in the desk accessory menu, and
+     the report it saves
 
 SYNOPSIS
      loadcda /usr/fgx/cda/fgxmon.cda
      then Control-Open-Apple-Esc, and FGXmon from the menu
+
+     fgxmon [-v]
 
 DESCRIPTION
      Fgxmon is a classic desk accessory that shows the state of
@@ -32,19 +35,35 @@ DESCRIPTION
 
      The top line shows the kernel's build id, its clock in
      ticks and as time since boot, and whether the heartbeat
-     advanced over ten frames before fgxmon masked interrupts.
+     advanced over ten frames before fgxmon masked interrupts,
+     or `not measured' when the menu called it with interrupts
+     already masked.
      The line above the keys is the panel's finding: the first
      thing it saw that looks wrong, or `no findings'. A value
      fgxmon cannot decode is printed raw, with `unknown'. A
      value marked `(menu)' belongs to the menu while it is open,
      not to FGX.
 
+     The s key saves a report of every panel in fgxmon's own
+     block, since nothing can reach a disk while the menu is
+     open.  Fgxmon, the command, prints the last report once
+     there is a shell again: it asks /dev/cda where the block
+     is and reads it through /dev/mem.  A report is the screen's
+     text, each panel's rows under a `# section' line and its
+     finding on a `# finding' line, between a first line naming
+     the kernel and `# end'; one too large for its 24 KB ends in
+     `# truncated'.  The command is for the super-user, who alone
+     can open /dev/cda.  With -v it first says, on the standard
+     error, which CDA slot fgxmon is in, where its block is and
+     how many saves it has had.
+
 PANELS
      t    Tasks: one row per task, with its parent, process
           group, state as ps(1) writes it, wait channel, data
           bank and command; `*' marks the task the menu
           interrupted.  A task asleep on the TCB of a task that
-          is gone or a zombie is a finding.
+          is gone or a zombie, and a TCB status that is no task
+          state, are findings.
 
      w    Wait and deferred work: what interrupts have left for
           the kernel to do, and every channel a task sleeps on,
@@ -62,13 +81,24 @@ PANELS
           FGX left them in bank $01.
 
      b    Banks: the kernel's banks, each loaded module group's
-          bank, fgxmon's own, and the user pool's free space.
+          bank, fgxmon's own, and the user pool's free space.  A
+          coremap with no zero-size end in its slots is a
+          finding.
+
+     d    Devices: one row per character device, with its
+          number and /dev name, the bank and module holding its
+          operations, its minor, its live opens, and whether it
+          is a tty or a record device.  Operations in a bank
+          that is neither the kernel's nor a module's, or where
+          no loaded module is, are a finding.
 
      v    Vectors: the state the menu called fgxmon in, the
           values the menu owns, and the vectors at
           $E1/0000-$E1/0068, each named as FGX's handler, the
           firmware's, or unknown.  A vector FGX installs that
-          points elsewhere is a finding.
+          points elsewhere or is not a JML, and 40-column text
+          ($C01F), since this screen is drawn for 80, are
+          findings.
 
      m    Memory: sixteen bytes a row in hex and ASCII, from
           $00:0320. `g' takes up to six hex digits for a new
@@ -77,11 +107,13 @@ PANELS
 
 KEYS
      The up and down arrows move a row and space a page; r reads
-     the panel again, since each is a snapshot; Esc closes the
-     go-to prompt, and otherwise leaves fgxmon for the menu.
+     the panel again, since each is a snapshot; s saves the
+     report; Esc closes the go-to prompt, and otherwise leaves
+     fgxmon for the menu.
 
 FILES
-     /usr/fgx/cda/fgxmon.cda
+     /usr/fgx/cda/fgxmon.cda      the desk accessory
+     /usr/fgx/bin/fgxmon          the command
 
 SEE ALSO
      dmesg(1), loadcda(8), ps(1)
@@ -94,7 +126,10 @@ BUGS
      The Memory Manager's own free space and other desk
      accessories' blocks are recorded only in the Memory
      Manager's structures, and are not shown.  Nothing can be
-     written, and a report cannot yet be saved.
+     written.
+
+     The report lives in fgxmon's block, which /etc/rc.local
+     loads again at boot, so a restart loses it.
 
 
 

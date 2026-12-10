@@ -10,7 +10,8 @@
 *   rows 2-20   the panel's body rows Top..Top+18; its headers are inverse bars
 *   row 21      blank
 *   row 22      the finding, an inverse bar, or `no findings'
-*   row 23      the keys: each key letter inverse, the open panel all inverse
+*   row 23      the keys: each panel's name, its first letter (its key)
+*               inverse, and the open panel's whole name inverse
 *
 * INVERSE is bit 7 of a character in Line and Scr (InvOn/InvOff, LineInv).
 * ScrBlit turns it into the text page's inverse codes, which with the
@@ -280,8 +281,9 @@ Draw            MX      %00
                 JSR     RowFrom
                 JMP     ScrBlit
 
-; KeyMake -- the key row: a panel's key letter inverse and its name, the open
-; panel's both inverse; a refused kernel shows only the panels it offers.
+; KeyMake -- the key row: each panel's name with its first letter, its key,
+; inverse, the open panel's whole name inverse; a refused kernel shows only
+; the panels it offers.
 KeyMake         MX      %00
                 JSR     LineNew
                 STZ     KmOff
@@ -306,11 +308,10 @@ KeyMake         MX      %00
                 CMP     Cur
                 BEQ     @km_cur
                 JSR     InvOff
-@km_cur         LDA     #' '
-                JSR     PutC
-                LDX     KmOff
+@km_cur         LDX     KmOff                   ; the rest of the name
                 LDA     PanelTab+8,X
                 TAX
+                INX
                 JSR     PutS
                 JSR     InvOff
 @km_next        LDA     KmOff
@@ -320,6 +321,12 @@ KeyMake         MX      %00
                 BRA     @km_l
 @km_tail        LDA     #' '
                 JSR     PutC
+                JSR     InvOn
+                LDA     #'S'
+                JSR     PutC
+                JSR     InvOff
+                LDX     #sKSave
+                JSR     PutS
                 JSR     InvOn
                 LDA     #'R'
                 JSR     PutC
@@ -335,7 +342,8 @@ KeyMake         MX      %00
                 LDX     #KeyLine
                 JMP     LineCopyX
 
-sKReread        ASC     ' reread ',$00
+sKSave          ASC     'ave ',$00
+sKReread        ASC     'eread  ',$00
 sKEsc           ASC     'Esc',$00
 sKLeave         ASC     ' leave',$00
 

@@ -14,10 +14,12 @@
 * ($E1/0010, src/kernel/sim.s; $E1/0014, src/kernel/far/far.s), and otherwise
 * by where it points: the ROM (banks $FC-$FF, a ROM 03 machine's 256 KB; a
 * ROM 01 machine's 128 KB is $FE-$FF), a kernel bank, or `unknown'.  A vector
-* FGX installs that points elsewhere is a finding.
+* FGX installs that points elsewhere, or is not a JML, is a finding, and so is
+* 40-column text ($C01F, read once), since this screen is drawn for 80.
 *==============================================================================
 
 VEC_COUNT       EQU     27
+RD80VID         EQU     $E0C01F                 ; bit 7: 80-column text
 VEC_NAME_COL    EQU     10
 VEC_TGT_COL     EQU     40
 VEC_WHO_COL     EQU     50
@@ -49,6 +51,9 @@ VecFill         MX      %00
                 LDX     #sNewVid
                 LDA     #$C029
                 JSR     MenuSwitch
+                LDX     #sRd80
+                LDA     #$C01F
+                JSR     MenuSwitch
                 JSR     LineNew
                 LDX     #sVecHead
                 JSR     PutS
@@ -60,7 +65,18 @@ VecFill         MX      %00
                 LDA     VecN
                 CMP     #VEC_COUNT
                 BNE     @vf_l
-                RTS
+                SEP     #$20                    ; this screen is 80 columns
+                MX      %10
+                LDAL    RD80VID
+                REP     #$20
+                MX      %00
+                BIT     #$0080
+                BNE     @vf_done
+                JSR     LineNew
+                LDX     #s40Col
+                JSR     PutS
+                JMP     FindLine
+@vf_done        RTS
 
 ; MenuByte -- a row `<X's label>  $E1/00xx  $vv  (menu)' for the byte at $E1:A.
 MenuByte        MX      %00
@@ -151,7 +167,17 @@ VecRow          MX      %00
                 JSR     Put4
                 LDX     #sUnknown
                 JSR     PutS
-                JMP     BodyAdd
+                JSR     BodyAdd
+                LDA     KernOk                  ; one FGX installs is a JML
+                BEQ     @vr_nf
+                LDA     VecN
+                LDY     #sIrqName
+                CMP     #4
+                BEQ     @vr_find
+                LDY     #sCopName
+                CMP     #5
+                BEQ     @vr_find
+@vr_nf          RTS
 @vr_jml         LDA     VBytes+1                ; the target
                 STA     P1
                 LDA     VBytes+3
@@ -188,6 +214,8 @@ VecRow          MX      %00
 @vr_bad         LDX     #sNotFgx                ; the row, and the finding
                 JSR     PutS
                 JSR     BodyAdd
+                LDY     T3
+@vr_find        STY     T3
                 JSR     LineNew
                 LDX     #sVecWord
                 JSR     PutS
@@ -266,6 +294,8 @@ sGsosEnt        ASC     'GS/OS entry  $E1/00A8  ',$00
 sStateReg       ASC     'STATEREG     $C068     $',$00
 sShadow         ASC     'SHADOW       $C035     $',$00
 sNewVid         ASC     'NEWVIDEO     $C029     $',$00
+sRd80           ASC     'RD80VID      $C01F     $',$00
+s40Col          ASC     'the menu has 40-column text on ($C01F), and FGXmon draws 80',$00
 sMenu           ASC     '  (menu)',$00
 sVecHead        ASC     'VECTOR    NAME                          TARGET    WHOSE',$00
 sE1Pfx          ASC     '$E1/00',$00

@@ -41,6 +41,9 @@ DESCRIPTION
      a segment that is neither code nor data or has an absolute
      origin, desk accessories whose segments together need more
      than one bank, and the SUPER INTERSEG relocation records.
+     A desk accessory whose header gives a name already installed
+     is refused as `already installed', the way BSD's loadable
+     kernel modules refuse a module loaded twice.
 
      Loadcda is silent when it succeeds.
 

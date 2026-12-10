@@ -37,6 +37,7 @@
                 PUT     ../../../include/kernel.s       ; TCB_*, SE_*, TASK_*, WCHAN_*
                 PUT     ../../../include/dpmap.s        ; _schedTblPtr
                 PUT     ../../../include/console.s      ; VT_RENDER_STATE
+                PUT     ../../../include/chardev.s      ; CD_*, CHARDEV_MAX
 
 ; The direct page, DPSZ bytes carved from the caller's stack.
 DPSZ            EQU     16
@@ -86,10 +87,21 @@ fgxmon          STR     'FGXmon'
                 ADRL    Close
 
 ;------------------------------------------------------------------------------
+; The saved report's descriptor, where fgxmon(8), the command, finds it: right
+; after the header, at the start of the block CDAIOCSTAT names (prpt.s).
+;------------------------------------------------------------------------------
+RptMagic        ASC     'FGXR'
+                DA      Rpt-fgxmon              ; the report's offset in the block
+RptLen          DA      0                       ; its bytes; 0 until a save
+RptSaves        DA      0                       ; saves since loadcda
+                DA      RPT_MAX                 ; its room
+
+;------------------------------------------------------------------------------
 ; Open -- the menu chose fgxmon.  Any mode in, the same mode out.
 ;------------------------------------------------------------------------------
 Open            PHP                             ; P as the Desk Manager left it
-                CLC
+                CLD                             ; binary arithmetic; the PLP below
+                CLC                             ;   gives D back
                 XCE                             ; native; C = its emulation flag
                 PHP                             ; that flag, in C
                 REP     #$30
@@ -389,8 +401,12 @@ Dispatch        MX      %00
                 BCS     @d_lc
                 ORA     #$0020
                 STA     T1
-@d_lc           LDA     T1                      ; r re-reads the panel it is on,
-                CMP     #'r'                    ;   which a refused kernel only
+@d_lc           LDA     T1                      ; s saves the report
+                CMP     #'s'
+                BNE     @d_r
+                JMP     Save
+@d_r            CMP     #'r'                    ; r re-reads the panel it is on,
+                                                ;   which a refused kernel only
                 BNE     @d_gate                 ;   reaches through m and v
                 LDX     Cur
                 CPX     #$FFFF
@@ -446,6 +462,7 @@ PanelTab        DA      't',TaskFill,0,0,sPnTasks
                 DA      'l',LogFill,PF_END,0,sPnLog
                 DA      'c',ConFill,0,0,sPnCon
                 DA      'b',BankFill,0,0,sPnBanks
+                DA      'd',DevFill,0,0,sPnDev
 PtVec           DA      'v',VecFill,0,0,sPnVec
                 DA      'm',MemFill,0,MemKeys,sPnMem
                 DA      0
@@ -454,6 +471,7 @@ sPnWait         ASC     'wait',$00
 sPnLog          ASC     'log',$00
 sPnCon          ASC     'console',$00
 sPnBanks        ASC     'banks',$00
+sPnDev          ASC     'devices',$00
 sPnVec          ASC     'vectors',$00
 sPnMem          ASC     'memory',$00
 
@@ -469,7 +487,7 @@ sTicks          ASC     '  ticks ',$00
 sHb             ASC     '  heartbeat ',$00
 sRunning        ASC     'running',$00
 sStopped        ASC     'stopped',$00
-sUnsampled      ASC     'not sampled',$00
+sUnsampled      ASC     'not measured',$00
 HbWords         DA      sRunning,sStopped,sUnsampled
 sNeedKern       ASC     'needs a matching kernel',$00
 sEntP           ASC     'entered with P=$',$00
@@ -489,6 +507,8 @@ sNoFind         ASC     'no findings',$00
                 PUT     plog.s
                 PUT     pcon.s
                 PUT     pbank.s
+                PUT     pdev.s
+                PUT     prpt.s
                 PUT     modnames.s             ; generated: names by ordinal
 
 ;------------------------------------------------------------------------------
@@ -536,6 +556,7 @@ TWPid           DS      2
 PendFind        DS      2                       ;   a finding to report
 PendPid         DS      2
 PendWhy         DS      2
+TOdd            DS      2                       ;   a status no task state is
 WCount          DS      2                       ; the wait panel: channels,
 WTimer          DS      2                       ;   WCHAN_TIMER sleepers,
 WKbdPid         DS      2                       ;   a WCHAN_KBD sleeper,
@@ -556,13 +577,30 @@ LRows           DS      2
 LSkip           DS      2                       ;   and the rows it skips
 OwnBank         DS      2                       ; this block's bank
 PoolPages       DS      4                       ; the banks panel's free pages
-PoolPieces      DS      2                       ;   and pieces
+PoolPieces      DS      2                       ;   and pieces,
+PoolNoEnd       DS      2                       ;   and no zero-size end
 BySave          DS      4                       ; FmtBytes's operand,
 ByTmp           DS      4                       ;   a product,
 ByTenth         DS      2                       ;   and the tenths of a KB
 PromptOn        DS      2                       ; the go-to prompt is open
 PromptN         DS      2                       ;   digits typed
 PromptVal       DS      4                       ;   their value
+DevPtr          DS      4                       ; the devices panel: the table,
+DevI            DS      2                       ;   the row's device,
+DevOps          DS      2                       ;   its operations' offset
+DevBank         DS      2                       ;   and bank,
+DevWhy          DS      2                       ;   whether its owner was named,
+DevOrd          DS      2                       ;   and the search for it
+DevExtN         DS      2
+DevJ            DS      2
+DevLo           DS      2
+RpCur           DS      2                       ; the report: the panel it was on
+RpTop           DS      2                       ;   and its scroll,
+RpTab           DS      2                       ;   the panel being saved,
+RpI             DS      2                       ;   its row,
+RpPos           DS      2                       ;   the bytes so far,
+RpLines         DS      2                       ;   and lines,
+RpFull          DS      2                       ;   and whether it ran out of room
 Line            DS      COLS
 Title           DS      COLS
 Find            DS      COLS
@@ -570,3 +608,4 @@ KeyLine         DS      COLS
 Blank           DS      COLS
 Scr             DS      ROWS*COLS
 Body            DS      BODY_MAX*COLS
+Rpt             DS      RPT_MAX                 ; the saved report
