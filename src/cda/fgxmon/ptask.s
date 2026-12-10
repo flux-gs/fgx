@@ -80,6 +80,7 @@ TaskBody        MX      %00
                 LDA     #TASK_COL_CMD
                 LDX     #sHCmd
                 JSR     PadPutS
+                JSR     LineInv
                 JSR     BodyAdd
                 LDA     #1
                 STA     TPid

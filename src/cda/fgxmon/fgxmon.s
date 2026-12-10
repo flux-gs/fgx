@@ -63,7 +63,8 @@ TEXT_MAIN       EQU     $E00400
 TEXT_AUX        EQU     $E10400
 ROWS            EQU     24
 COLS            EQU     80
-BODY_ROWS       EQU     21
+BODY_TOP        EQU     2                       ; the body's first screen row
+BODY_ROWS       EQU     19
 BODY_MAX        EQU     128
 
 ; Keys.
@@ -213,11 +214,6 @@ Setup           MX      %00
 @s_rows         JSR     LineNew
                 LDX     #Blank
                 JSR     LineCopyX
-                JSR     LineNew
-                LDX     #sKeys
-                JSR     PutS
-                LDX     #KeyLine
-                JSR     LineCopyX
                 JMP     TitleMake
 
 ;------------------------------------------------------------------------------
@@ -323,6 +319,8 @@ EntryRow        MX      %00
 ;------------------------------------------------------------------------------
 TitleMake       MX      %00
                 JSR     LineNew
+                LDA     #' '
+                JSR     PutC
                 LDX     #sTitle
                 JSR     PutS
                 LDA     KernId
@@ -357,7 +355,8 @@ TitleMake       MX      %00
                 LDA     HbWords,X
                 TAX
                 JSR     PutS
-@t_done         LDX     #Title
+@t_done         JSR     LineInv                 ; a bar across the top
+                LDX     #Title
                 JMP     LineCopyX
 
 ;------------------------------------------------------------------------------
@@ -438,18 +437,25 @@ PanelOpen       MX      %00
                 STA     Top
 @o_done         RTS
 
-; The panels: key, fill routine, flags, and a routine for keys of its own
-; (0 for none; it returns C=1 for a key it used).
-PT_SIZE         EQU     8
+; The panels: key, fill routine, flags, a routine for keys of its own (0 for
+; none; it returns C=1 for a key it used), and the name the key row gives it.
+PT_SIZE         EQU     10
 PF_END          EQU     $0001                   ; open at the last row
-PanelTab        DA      't',TaskFill,0,0
-                DA      'w',WaitFill,0,0
-                DA      'l',LogFill,PF_END,0
-                DA      'c',ConFill,0,0
-                DA      'b',BankFill,0,0
-PtVec           DA      'v',VecFill,0,0
-                DA      'm',MemFill,0,MemKeys
+PanelTab        DA      't',TaskFill,0,0,sPnTasks
+                DA      'w',WaitFill,0,0,sPnWait
+                DA      'l',LogFill,PF_END,0,sPnLog
+                DA      'c',ConFill,0,0,sPnCon
+                DA      'b',BankFill,0,0,sPnBanks
+PtVec           DA      'v',VecFill,0,0,sPnVec
+                DA      'm',MemFill,0,MemKeys,sPnMem
                 DA      0
+sPnTasks        ASC     'tasks',$00
+sPnWait         ASC     'wait',$00
+sPnLog          ASC     'log',$00
+sPnCon          ASC     'console',$00
+sPnBanks        ASC     'banks',$00
+sPnVec          ASC     'vectors',$00
+sPnMem          ASC     'memory',$00
 
 ;------------------------------------------------------------------------------
 ; Strings (NUL-terminated).
@@ -472,7 +478,6 @@ sEntD           ASC     ' D=$',$00
 sEntB           ASC     ' DBR=$',$00
 sEntS           ASC     ' S=$',$00
 sNoFind         ASC     'no findings',$00
-sKeys           ASC     '[t]asks [w]ait [l]og [c]onsole [b]anks [v]ectors [m]emory [g]o [r]e-read Esc',$00
 
                 PUT     screen.s
                 PUT     keys.s
@@ -509,6 +514,8 @@ TkS             DS      2
 TkM             DS      2
 DigBuf          DS      12
 LCol            DS      2                       ; Line's cursor
+InvMask         DS      2                       ; $80 while PutC writes inverse
+KmOff           DS      2                       ; KeyMake's PanelTab offset
 NRows           DS      2                       ; body rows filled
 Top             DS      2                       ; the first body row shown
 FindSet         DS      2

@@ -7,11 +7,35 @@
 * and `g' takes up to six hex digits for a new address; Esc closes the prompt.
 *==============================================================================
 
-MEM_ROWS        EQU     BODY_ROWS
+MEM_ROWS        EQU     BODY_ROWS-1             ; under the header
 MEM_PAGE        EQU     16*MEM_ROWS
 
 ; MemFill -- the panel's rows from MAddr.
 MemFill         MX      %00
+                JSR     LineNew                 ; the header: offsets in a row
+                LDX     #sMHAddr
+                JSR     PutS
+                LDA     #10
+                JSR     PadTo
+                LDY     #0
+@mh_l           LDA     #'+'
+                JSR     PutC
+                TYX
+                LDA     HexDigits,X
+                JSR     PutC
+                LDA     #' '
+                JSR     PutC
+                INY
+                CPY     #16
+                BNE     @mh_l
+                LDA     #60
+                LDX     #sMHAscii
+                JSR     PadPutS
+                LDA     #70
+                LDX     #sMHGo
+                JSR     PadPutS
+                JSR     LineInv
+                JSR     BodyAdd
                 LDA     MAddr
                 STA     P1
                 LDA     MAddr+2
@@ -292,6 +316,9 @@ FmtAddr         MX      %00
 
 STATEREG        EQU     $E0C068
 sIoNot          ASC     'I/O, not read',$00
+sMHAddr         ASC     'ADDRESS',$00
+sMHAscii        ASC     'ASCII',$00
+sMHGo           ASC     'G go to',$00
 sGoTo           ASC     'go to $',$00
 sLcNote         ASC     'bank $00/$01 from $D000 is the language card: ',$00
 sLcRom          ASC     'ROM (STATEREG $',$00

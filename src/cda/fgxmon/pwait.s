@@ -58,6 +58,7 @@ WaitFill        MX      %00
                 LDA     #FLAG_COL_WHAT
                 LDX     #sFHWhat
                 JSR     PadPutS
+                JSR     LineInv
                 JSR     BodyAdd
                 STZ     WI
 @wf_fl          JSR     FlagRow
@@ -65,8 +66,6 @@ WaitFill        MX      %00
                 INC     WI
                 BRA     @wf_fl
 @wf_chans       JSR     LineNew
-                JSR     BodyAdd
-                JSR     LineNew
                 LDX     #sWHChan
                 JSR     PutS
                 LDA     #WAIT_COL_N
@@ -75,6 +74,7 @@ WaitFill        MX      %00
                 LDA     #WAIT_COL_PIDS
                 LDX     #sWHPids
                 JSR     PadPutS
+                JSR     LineInv
                 JSR     BodyAdd
                 STZ     WI
 @wf_rows        LDA     WI

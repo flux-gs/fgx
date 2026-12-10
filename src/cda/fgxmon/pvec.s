@@ -52,6 +52,7 @@ VecFill         MX      %00
                 JSR     LineNew
                 LDX     #sVecHead
                 JSR     PutS
+                JSR     LineInv
                 JSR     BodyAdd
                 STZ     VecN
 @vf_l           JSR     VecRow

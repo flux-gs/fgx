@@ -3,8 +3,20 @@
 *
 * Text is built in Line (80 columns, LCol the cursor) and then copied where it
 * goes: a body row (BodyAdd), the findings row (FindLine) or a fixed buffer
-* (LineCopyX).  Draw assembles Scr from the title, the body rows Top..Top+20,
-* the findings and the keys, and ScrBlit copies Scr to the text page.
+* (LineCopyX).  Draw assembles Scr and ScrBlit copies it to the text page:
+*
+*   row 0       the title, an inverse bar
+*   row 1       blank
+*   rows 2-20   the panel's body rows Top..Top+18; its headers are inverse bars
+*   row 21      blank
+*   row 22      the finding, an inverse bar, or `no findings'
+*   row 23      the keys: each key letter inverse, the open panel all inverse
+*
+* INVERSE is bit 7 of a character in Line and Scr (InvOn/InvOff, LineInv).
+* ScrBlit turns it into the text page's inverse codes, which with the
+* alternate character set the menu leaves on are $00-$1F for capitals and
+* @[\]^_, $20-$3F for the rest of $20-$3F, and $60-$7F for lower case;
+* every other character is written as normal, with bit 7 set.
 *
 * A PANEL is a fill routine that appends rows with BodyAdd and may set a
 * finding with FindLine; PanelOpen runs it after BodyReset.  The first finding
@@ -21,6 +33,31 @@ LineNew         MX      %00
                 CPX     #COLS
                 BNE     @n_l
                 STZ     LCol
+                STZ     InvMask
+                RTS
+
+; InvOn, InvOff -- what PutC writes next is inverse, or normal.
+InvOn           MX      %00
+                LDA     #$0080
+                STA     InvMask
+                RTS
+InvOff          MX      %00
+                STZ     InvMask
+                RTS
+
+; LineInv -- all 80 columns of Line inverse: a bar.
+LineInv         MX      %00
+                LDX     #0
+                SEP     #$20
+                MX      %10
+@li_l           LDA     Line,X
+                ORA     #$80
+                STA     Line,X
+                INX
+                CPX     #COLS
+                BNE     @li_l
+                REP     #$20
+                MX      %00
                 RTS
 
 ; PutC -- the low byte of A at the cursor, if there is room.  Keeps X and Y.
@@ -31,6 +68,8 @@ PutC            MX      %00
                 BCS     @p_full
                 SEP     #$20
                 MX      %10
+                AND     #$7F
+                ORA     InvMask
                 STA     Line,X
                 REP     #$20
                 MX      %00
@@ -160,11 +199,13 @@ BodyAdd         MX      %00
                 INC     NRows
 @a_full         RTS
 
-; FindLine -- Line as the finding, unless the fill already set one.
+; FindLine -- Line, as an inverse bar, as the finding, unless the fill already
+; set one.
 FindLine        MX      %00
                 LDA     FindSet
                 BNE     @f_done
                 INC     FindSet
+                JSR     LineInv
                 LDX     #Find
                 JMP     LineCopyX
 @f_done         RTS
@@ -207,6 +248,9 @@ Draw            MX      %00
                 LDX     #Title
                 LDA     #0
                 JSR     RowFrom
+                LDX     #Blank
+                LDA     #1
+                JSR     RowFrom
                 STZ     T1
 @b_l            LDA     T1
                 CLC
@@ -217,19 +261,83 @@ Draw            MX      %00
                 BRA     @b_put
 @b_blank        LDX     #Blank
 @b_put          LDA     T1
-                INC     A
+                CLC
+                ADC     #BODY_TOP
                 JSR     RowFrom
                 INC     T1
                 LDA     T1
                 CMP     #BODY_ROWS
                 BNE     @b_l
-                LDX     #Find
-                LDA     #BODY_ROWS+1
+                LDX     #Blank
+                LDA     #BODY_TOP+BODY_ROWS
                 JSR     RowFrom
+                LDX     #Find
+                LDA     #ROWS-2
+                JSR     RowFrom
+                JSR     KeyMake
                 LDX     #KeyLine
-                LDA     #BODY_ROWS+2
+                LDA     #ROWS-1
                 JSR     RowFrom
                 JMP     ScrBlit
+
+; KeyMake -- the key row: a panel's key letter inverse and its name, the open
+; panel's both inverse; a refused kernel shows only the panels it offers.
+KeyMake         MX      %00
+                JSR     LineNew
+                STZ     KmOff
+@km_l           LDX     KmOff
+                LDA     PanelTab,X
+                BEQ     @km_tail
+                STA     T3
+                LDA     KernOk
+                BNE     @km_show
+                LDA     T3
+                CMP     #'v'
+                BEQ     @km_show
+                CMP     #'m'
+                BNE     @km_next
+@km_show        LDA     #' '
+                JSR     PutC
+                JSR     InvOn
+                LDA     T3
+                AND     #$00DF                  ; the letter, in capitals
+                JSR     PutC
+                LDA     KmOff
+                CMP     Cur
+                BEQ     @km_cur
+                JSR     InvOff
+@km_cur         LDA     #' '
+                JSR     PutC
+                LDX     KmOff
+                LDA     PanelTab+8,X
+                TAX
+                JSR     PutS
+                JSR     InvOff
+@km_next        LDA     KmOff
+                CLC
+                ADC     #PT_SIZE
+                STA     KmOff
+                BRA     @km_l
+@km_tail        LDA     #' '
+                JSR     PutC
+                JSR     InvOn
+                LDA     #'R'
+                JSR     PutC
+                JSR     InvOff
+                LDX     #sKReread
+                JSR     PutS
+                JSR     InvOn
+                LDX     #sKEsc
+                JSR     PutS
+                JSR     InvOff
+                LDX     #sKLeave
+                JSR     PutS
+                LDX     #KeyLine
+                JMP     LineCopyX
+
+sKReread        ASC     ' reread ',$00
+sKEsc           ASC     'Esc',$00
+sKLeave         ASC     ' leave',$00
 
 ; ScrBlit -- Scr to the text page, as normal (high-bit) characters.
 ScrBlit         MX      %00
@@ -243,11 +351,11 @@ ScrBlit         MX      %00
                 SEP     #$20
                 MX      %10
 @l_col          LDA     Scr,Y
-                ORA     #$80
+                JSR     CellCode
                 STAL    TEXT_AUX,X
                 INY
                 LDA     Scr,Y
-                ORA     #$80
+                JSR     CellCode
                 STAL    TEXT_MAIN,X
                 INY
                 INX
@@ -261,6 +369,21 @@ ScrBlit         MX      %00
                 CMP     #ROWS*2
                 BNE     @l_row
                 RTS
+
+; CellCode -- A (8-bit) = a cell of Scr -> its text-page code.
+CellCode        MX      %10
+                BMI     @cc_inv
+                ORA     #$80                    ; normal
+                RTS
+@cc_inv         AND     #$7F
+                CMP     #$40
+                BCC     @cc_done                ; $20-$3F: their own codes
+                CMP     #$60
+                BCS     @cc_done                ; lower case: $60-$7F
+                SEC
+                SBC     #$40                    ; capitals and @[\]^_: $00-$1F
+@cc_done        RTS
+                MX      %00
 
 ; Each text row's offset in the $0400 page.
 RowBase         DA      $0000,$0080,$0100,$0180,$0200,$0280,$0300,$0380

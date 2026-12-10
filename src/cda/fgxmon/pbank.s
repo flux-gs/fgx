@@ -24,6 +24,7 @@ BankFill        MX      %00
                 LDA     #BANK_COL_WHAT
                 LDX     #sBHWhat
                 JSR     PadPutS
+                JSR     LineInv
                 JSR     BodyAdd
                 LDA     KBank                   ; the kernel
                 LDX     #sBCore
