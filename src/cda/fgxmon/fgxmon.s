@@ -1,0 +1,469 @@
+*==============================================================================
+* fgxmon.s -- a read-only kernel monitor that runs as a classic desk accessory.
+*
+* The Ctrl-OA-Esc menu is run from the firmware's interrupt path, and FGX never
+* sets the firmware busy flag, so the menu -- and this -- opens from anywhere:
+* mid-syscall, with every task stopped, with the shell wedged.  So fgxmon makes
+* no system call and calls no FGX code.  It reads memory, writes only its own
+* block, the 80-column text page and the keyboard strobe, and reads the I/O
+* page only at the switches it names (docs/history/plans/
+* 2026-12-09-fgxmon-d1-d3-design.md, and the parent design it follows).
+*
+* KERNEL ADDRESSES come from kernel_exports.s, generated from the kernel's
+* listing by tools/gen_kernel_exports.py as every module's are, and are read
+* through the live kernel bank at $00:032C.  The file is built with its kernel
+* and checks that it is looking at that kernel: the anchor magic at $00:032D
+* and the build id the jump table publishes at $00:0330 must both match.  When
+* they do not, it says so and offers only what is true of the machine rather
+* than of the build.
+*
+* THE SCREEN is an 80x24 buffer in this block, copied whole to the text page
+* in $E0/$E1 (an even column is in aux, an odd one in main; FGX inhibits text
+* shadowing, so bank 0's page would never show).  Row 0 is the title, rows
+* 1-21 the panel's body, row 22 its findings and row 23 the keys.
+*
+* ENTRY AND EXIT.  The Desk Manager calls Open with JSL and expects RTL.  Open
+* saves every register, the direct page, the data bank and P, enters native
+* mode, carves its direct page from the stack it was given, and masks
+* interrupts while it runs: FGX's heartbeat empties the keyboard latch every
+* frame and would otherwise take the keys.  Everything is put back on exit,
+* the interrupt mask included.
+*==============================================================================
+
+                MX      %00
+                PUT     kernel_exports.s        ; generated: KERN_BUILD_ID, statics
+
+; The direct page, DPSZ bytes carved from the caller's stack.
+DPSZ            EQU     16
+P0              EQU     $00                     ; long pointer ($03 spare)
+P1              EQU     $04                     ; long pointer ($07 spare)
+T0              EQU     $08
+T1              EQU     $0A
+T2              EQU     $0C
+T3              EQU     $0E
+
+; Bank 0 anchors (include/memmap.s, include/modules.s).
+ANCHOR          EQU     $00032C                 ; live kernel bank byte
+ANCHOR_MAG      EQU     $00032D                 ; $4B when the anchor is valid
+JT_CORE_BUILD   EQU     $000330                 ; MOD_JT_CORE_BUILD
+ANCHOR_MAGIC    EQU     $4B
+
+; The switches it reads.
+KBD             EQU     $E0C000                 ; bit 7 = a key is waiting
+KBDSTRB         EQU     $E0C010                 ; any access clears it
+RDVBL           EQU     $E0C019                 ; bit 7 follows vertical blank
+
+; The screen.
+TEXT_MAIN       EQU     $E00400
+TEXT_AUX        EQU     $E10400
+ROWS            EQU     24
+COLS            EQU     80
+BODY_ROWS       EQU     21
+BODY_MAX        EQU     128
+
+; Keys.
+K_ESC           EQU     $1B
+K_UP            EQU     $0B
+K_DOWN          EQU     $0A
+K_SPACE         EQU     $20
+
+; HbState.
+HB_RUNNING      EQU     0
+HB_STOPPED      EQU     1
+HB_UNSAMPLED    EQU     2
+
+;------------------------------------------------------------------------------
+; The CDA header, which the Desk Manager reads at the start of the segment.
+;------------------------------------------------------------------------------
+fgxmon          STR     'fgxmon'
+                ADRL    Open
+                ADRL    Close
+
+;------------------------------------------------------------------------------
+; Open -- the menu chose fgxmon.  Any mode in, the same mode out.
+;------------------------------------------------------------------------------
+Open            PHP                             ; P as the Desk Manager left it
+                CLC
+                XCE                             ; native; C = its emulation flag
+                PHP                             ; that flag, in C
+                REP     #$30
+                MX      %00
+                PHB
+                PHD
+                PHA
+                PHX
+                PHY
+                PHK
+                PLB                             ; DBR = this block's bank
+                TSC                             ; the entry record, from the
+                CLC                             ;   eleven bytes just pushed
+                ADC     #11
+                STA     EntS
+                LDA     7,S
+                STA     EntD
+                LDA     9,S
+                AND     #$00FF
+                STA     EntB
+                LDA     10,S
+                AND     #$0001
+                STA     EntE
+                LDA     11,S
+                AND     #$00FF
+                STA     EntP
+                TSC                             ; the direct page
+                SEC
+                SBC     #DPSZ
+                TCS
+                INC     A
+                TCD
+                JSR     Main
+                TSC
+                CLC
+                ADC     #DPSZ
+                TCS
+                PLY
+                PLX
+                PLA
+                PLD
+                PLB
+                PLP                             ; C = the emulation flag it had
+                XCE
+                PLP                             ; its P, interrupt mask included
+Close           RTL
+
+;------------------------------------------------------------------------------
+; Main -- sample, then serve keys until Esc.
+;------------------------------------------------------------------------------
+Main            MX      %00
+                JSR     Setup
+                SEI
+                SEP     #$20
+                MX      %10
+                STAL    KBDSTRB                 ; the menu's Return
+                REP     #$20
+                MX      %00
+                LDA     #$FFFF
+                STA     Cur
+                JSR     BodyReset
+                JSR     EntryRow
+                JSR     Draw
+@m_loop         JSR     KeyWait
+                CMP     #K_ESC
+                BEQ     @m_done
+                JSR     Dispatch
+                JSR     Draw
+                BRA     @m_loop
+@m_done         RTS
+
+;------------------------------------------------------------------------------
+; Setup -- which kernel this is, the heartbeat, and the fixed rows.
+;------------------------------------------------------------------------------
+Setup           MX      %00
+                STZ     KernOk
+                STZ     AnchorOk
+                STZ     AnchorMag
+                STZ     KBank
+                SEP     #$20
+                MX      %10
+                LDAL    ANCHOR_MAG
+                STA     AnchorMag
+                LDAL    ANCHOR
+                STA     KBank
+                REP     #$20
+                MX      %00
+                LDAL    JT_CORE_BUILD
+                STA     KernId
+                LDA     #HB_UNSAMPLED
+                STA     HbState
+                LDA     AnchorMag
+                CMP     #ANCHOR_MAGIC
+                BNE     @s_rows
+                INC     AnchorOk
+                LDA     KernId
+                CMP     #KERN_BUILD_ID
+                BNE     @s_rows
+                INC     KernOk
+                JSR     HbSample
+@s_rows         JSR     LineNew
+                LDX     #Blank
+                JSR     LineCopyX
+                JSR     LineNew
+                LDX     #sKeys
+                JSR     PutS
+                LDX     #KeyLine
+                JSR     LineCopyX
+                JMP     TitleMake
+
+;------------------------------------------------------------------------------
+; HbSample -- whether the heartbeat runs: _kSystemTicks before and after ten
+; frames, sampled only when interrupts were open when the menu called.
+;------------------------------------------------------------------------------
+HbSample        MX      %00
+                LDA     EntP
+                AND     #$0004                  ; I
+                BNE     @h_done
+                JSR     TicksRead
+                LDA     Num
+                STA     Tk0
+                LDA     Num+2
+                STA     Tk0+2
+                LDX     #10
+                JSR     WaitFrames
+                BCS     @h_done
+                JSR     TicksRead
+                LDA     #HB_RUNNING
+                STA     HbState
+                LDA     Num
+                CMP     Tk0
+                BNE     @h_done
+                LDA     Num+2
+                CMP     Tk0+2
+                BNE     @h_done
+                LDA     #HB_STOPPED
+                STA     HbState
+@h_done         RTS
+
+; TicksRead -- _kSystemTicks into Num.
+TicksRead       MX      %00
+                LDA     #_kSystemTicks
+                STA     P0
+                LDA     KBank
+                STA     P0+2
+                LDA     [P0]
+                STA     Num
+                LDY     #2
+                LDA     [P0],Y
+                STA     Num+2
+                RTS
+
+; WaitFrames -- X whole frames of RDVBL.  C=1 if it stopped toggling (each half
+; is given 65536 reads, more than a frame at any clock this machine runs).
+WaitFrames      MX      %00
+                SEP     #$20
+                MX      %10
+@w_frame        LDY     #0
+@w_hi           LDAL    RDVBL
+                BPL     @w_lo0
+                DEY
+                BNE     @w_hi
+                BRA     @w_fail
+@w_lo0          LDY     #0
+@w_lo           LDAL    RDVBL
+                BMI     @w_next
+                DEY
+                BNE     @w_lo
+                BRA     @w_fail
+@w_next         DEX
+                BNE     @w_frame
+                REP     #$21                    ; 16-bit, C=0
+                MX      %00
+                RTS
+                MX      %10
+@w_fail         REP     #$20
+                MX      %00
+                SEC
+                RTS
+
+; EntryRow -- a body row: the state the Desk Manager called with.
+EntryRow        MX      %00
+                JSR     LineNew
+                LDX     #sEntP
+                JSR     PutS
+                LDA     EntP
+                JSR     FmtHex2
+                LDX     #sEntE
+                JSR     PutS
+                LDA     EntE
+                CLC
+                ADC     #'0'
+                JSR     PutC
+                LDX     #sEntD
+                JSR     PutS
+                LDA     EntD
+                JSR     FmtHex4
+                LDX     #sEntB
+                JSR     PutS
+                LDA     EntB
+                JSR     FmtHex2
+                LDX     #sEntS
+                JSR     PutS
+                LDA     EntS
+                JSR     FmtHex4
+                JMP     BodyAdd
+
+;------------------------------------------------------------------------------
+; TitleMake -- row 0: the kernel it found, and either its clock or why it will
+; not decode it.
+;------------------------------------------------------------------------------
+TitleMake       MX      %00
+                JSR     LineNew
+                LDX     #sTitle
+                JSR     PutS
+                LDA     KernId
+                JSR     FmtHex4
+                LDA     AnchorOk
+                BNE     @t_anch
+                LDX     #sNoAnchor
+                JSR     PutS
+                LDA     AnchorMag
+                JSR     FmtHex2
+                LDX     #sNot4B
+                JSR     PutS
+                BRA     @t_done
+@t_anch         LDA     KernOk
+                BNE     @t_ok
+                LDX     #sMismatch
+                JSR     PutS
+                LDA     #KERN_BUILD_ID
+                JSR     FmtHex4
+                LDX     #sBuiltFor
+                JSR     PutS
+                BRA     @t_done
+@t_ok           LDX     #sTicks
+                JSR     PutS
+                JSR     TicksRead
+                JSR     FmtTicks
+                LDX     #sHb
+                JSR     PutS
+                LDA     HbState
+                ASL     A
+                TAX
+                LDA     HbWords,X
+                TAX
+                JSR     PutS
+@t_done         LDX     #Title
+                JMP     LineCopyX
+
+;------------------------------------------------------------------------------
+; Dispatch -- one key.  A = the key, high bit clear.
+;------------------------------------------------------------------------------
+Dispatch        MX      %00
+                STA     T1
+                CMP     #K_UP
+                BNE     @d_1
+                JMP     ScrollUp
+@d_1            CMP     #K_DOWN
+                BNE     @d_2
+                JMP     ScrollDown
+@d_2            CMP     #K_SPACE
+                BNE     @d_3
+                JMP     ScrollPage
+@d_3            CMP     #'A'
+                BCC     @d_lc
+                CMP     #'['
+                BCS     @d_lc
+                ORA     #$0020
+                STA     T1
+@d_lc           LDA     KernOk
+                BNE     @d_ok
+                LDA     T1
+                CMP     #'m'
+                BEQ     @d_ok
+                CMP     #'v'
+                BEQ     @d_ok
+                JSR     LineNew                 ; everything else needs it
+                LDX     #sNeedKern
+                JSR     PutS
+                STZ     FindSet
+                JMP     FindLine
+@d_ok           LDA     T1
+                CMP     #'r'
+                BNE     @d_look
+                LDX     Cur
+                CPX     #$FFFF
+                BNE     PanelOpen
+                RTS
+@d_look         LDX     #0
+@d_t            LDA     PanelTab,X
+                BEQ     @d_none
+                CMP     T1
+                BEQ     PanelOpen
+                TXA
+                CLC
+                ADC     #PT_SIZE
+                TAX
+                BRA     @d_t
+@d_none         RTS
+
+; PanelOpen -- X = the panel's PanelTab offset: run its fill.
+PanelOpen       MX      %00
+                STX     Cur
+                JSR     BodyReset
+                LDX     Cur
+                JSR     (PanelTab+2,X)
+                LDX     Cur
+                LDA     PanelTab+4,X
+                AND     #PF_END
+                BEQ     @o_done
+                LDA     NRows
+                SEC
+                SBC     #BODY_ROWS
+                BCC     @o_done
+                STA     Top
+@o_done         RTS
+
+; The panels: key, fill routine, flags.
+PT_SIZE         EQU     6
+PF_END          EQU     $0001                   ; open at the last row
+PanelTab        DA      0
+
+;------------------------------------------------------------------------------
+; Strings (NUL-terminated).
+;------------------------------------------------------------------------------
+sTitle          ASC     'fgxmon 1  kernel $',$00
+sNoAnchor       ASC     ' -- no kernel anchor: $00:032D is $',$00
+sNot4B          ASC     ', not $4B',$00
+sMismatch       ASC     ' does not match the $',$00
+sBuiltFor       ASC     ' fgxmon was built for',$00
+sTicks          ASC     '  ticks ',$00
+sHb             ASC     '  heartbeat ',$00
+sRunning        ASC     'running',$00
+sStopped        ASC     'stopped',$00
+sUnsampled      ASC     'not sampled',$00
+HbWords         DA      sRunning,sStopped,sUnsampled
+sNeedKern       ASC     'needs a matching kernel',$00
+sEntP           ASC     'entered with P=$',$00
+sEntE           ASC     ' e=',$00
+sEntD           ASC     ' D=$',$00
+sEntB           ASC     ' DBR=$',$00
+sEntS           ASC     ' S=$',$00
+sNoFind         ASC     'no findings',$00
+sKeys           ASC     '[r]esample  [Esc] leave',$00
+
+                PUT     screen.s
+                PUT     keys.s
+                PUT     fmt.s
+
+;------------------------------------------------------------------------------
+; State.  Zero in the file; Setup and the panels write it on every visit.
+;------------------------------------------------------------------------------
+KBank           DS      2                       ; the live kernel bank
+KernId          DS      2                       ; the build id at $00:0330
+KernOk          DS      2                       ; anchor and build id match
+AnchorOk        DS      2
+AnchorMag       DS      2
+HbState         DS      2
+EntP            DS      2                       ; the entry record: P,
+EntE            DS      2                       ;   emulation flag,
+EntB            DS      2                       ;   data bank,
+EntD            DS      2                       ;   direct page,
+EntS            DS      2                       ;   stack pointer
+Tk0             DS      4
+Cur             DS      2                       ; PanelTab offset, $FFFF none
+Num             DS      4                       ; fmt.s's operand
+Rem             DS      2
+TkSave          DS      4
+TkS             DS      2
+TkM             DS      2
+DigBuf          DS      12
+LCol            DS      2                       ; Line's cursor
+NRows           DS      2                       ; body rows filled
+Top             DS      2                       ; the first body row shown
+FindSet         DS      2
+Line            DS      COLS
+Title           DS      COLS
+Find            DS      COLS
+KeyLine         DS      COLS
+Blank           DS      COLS
+Scr             DS      ROWS*COLS
+Body            DS      BODY_MAX*COLS

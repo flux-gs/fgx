@@ -1397,7 +1397,8 @@ function fgxdebug.startplugin()
     -- only the real keyboard reaches -- the firmware's Ctrl-OA-Esc chord, and a
     -- desk accessory reading $C000 while FGX's heartbeat is not running.  Each
     -- entry presses its fields together for ADB_HOLD frames.
-    local ADB_HOLD         = 4
+    local ADB_HOLD         = 6
+    local ADB_STAGGER      = 3
     local adb_script       = {}            -- {frame, keys = "Field+Field"}
     local adb_script_idx   = 1
     local adb_held         = {}            -- {field, until_frame}
@@ -1772,6 +1773,13 @@ function fgxdebug.startplugin()
                 for name, field in pairs(port.fields) do
                     fm.byname[name] = field
                     table.insert(fm.names, name)
+                    -- A character key is named for what it types, unshifted
+                    -- then shifted: `t  T', `1  !'.
+                    local lo, hi = name:match("^(.)  (.)$")
+                    if lo then
+                        fm.bychar[lo] = fm.bychar[lo] or field
+                        fm.bychar[hi] = fm.bychar[hi] or field
+                    end
                     local ok, codes = pcall(function() return field:keyboard_codes(0) end)
                     if ok and type(codes) == "table" then
                         for _, c in ipairs(codes) do
@@ -1806,11 +1814,12 @@ function fgxdebug.startplugin()
             end
             table.insert(fields, f)
         end
-        -- A CHORD IS PRESSED IN ORDER, one field a frame, and released
+        -- A CHORD IS PRESSED IN ORDER, ADB_STAGGER frames apart, and released
         -- together -- the way a person holds Control and Open-Apple before Esc.
-        local release = frame_count + #fields - 1 + ADB_HOLD
+        local release = frame_count + (#fields - 1) * ADB_STAGGER + ADB_HOLD
         for i, f in ipairs(fields) do
-            table.insert(adb_held, { field = f, at_frame = frame_count + i - 1,
+            table.insert(adb_held, { field = f,
+                                     at_frame = frame_count + (i - 1) * ADB_STAGGER,
                                      until_frame = release })
         end
         emu.print_info(string.format("fgxdebug: adb press %q @ frame %d",
