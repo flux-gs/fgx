@@ -2432,6 +2432,10 @@ KNOWN_EXPECT_KEYS = {
     # 80-column text page captured by `text_snaps'; text_page_formats: needles
     # built from a region's value, for a value the run decides.
     "text_page", "text_page_formats",
+    # text_page_rows_on_screen: [{"snap", "row_with"}] -- the one row of a
+    # text_snaps capture holding row_with, trailing spaces trimmed, must be a
+    # whole row of the console: the same bytes, printed by the guest.
+    "text_page_rows_on_screen",
 }
 
 
@@ -2717,6 +2721,20 @@ def check_expectations(manifest, exit_status, dump, extracted, *, update=False):
             passmsg(f"text page '{snap}' contains '{needle}' (from {rname})")
         else:
             fail(f"text page '{snap}' missing '{needle}' (from {rname})")
+    for chk in expect.get("text_page_rows_on_screen") or []:
+        snap, key = chk["snap"], chk["row_with"]
+        rows = text_page_rows(dump, snap)
+        if rows is None:
+            fail(f"text page '{snap}' was not captured -- name it in text_snaps")
+            continue
+        hits = [r.rstrip() for r in rows if key in r]
+        if len(hits) != 1:
+            fail(f"text page '{snap}' has {len(hits)} rows with '{key}', not one")
+            continue
+        if hits[0] in ((dump or {}).get("screen_text") or []):
+            passmsg(f"console shows text page '{snap}' row '{hits[0].strip()}'")
+        else:
+            fail(f"console lacks text page '{snap}' row '{hits[0].strip()}'")
 
     # Memory regions.
     if "memory" in expect and dump:
@@ -3022,6 +3040,18 @@ def _selftest_text_page():
         fails.append("text_page_formats missed '$12  kernel'")
     if run({"text_page_formats": [fmt]}, bad):
         fails.append("text_page_formats passed '$13  kernel' for region $12")
+    onscr = {"text_page_rows_on_screen": [{"snap": "s", "row_with": "/dev/cda"}]}
+    row = "  20  /dev/cda            $4B cda"
+
+    def runs(expect, mem, screen):
+        return check_expectations({"expect": expect}, "clean",
+                                  {"memory": mem, "screen_text": screen}, None)[0]
+    if not runs(onscr, page(row), ["fgx# grep", row, "fgx#"]):
+        fails.append("text_page_rows_on_screen missed a row the console shows")
+    if runs(onscr, page(row), ["fgx# grep", row.replace("$4B", "$4C"), "fgx#"]):
+        fails.append("text_page_rows_on_screen passed a row that differs")
+    if runs(onscr, page("  21  /dev/klog"), [row]):
+        fails.append("text_page_rows_on_screen passed with no such row on the page")
     cfg = build_plugin_config({"name": "x", "command": "true", "pokes": [
         {"frame": 5, "addr_equ": "FGX_TASK_TBL_OFF+2", "hex": "0400",
          "restore_frame": 9}]}, mode="test", paste_frame=100)

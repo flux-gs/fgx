@@ -87,6 +87,16 @@ fgxmon          STR     'FGXmon'
                 ADRL    Close
 
 ;------------------------------------------------------------------------------
+; The saved report's descriptor, where fgxmon(8), the command, finds it: right
+; after the header, at the start of the block CDAIOCSTAT names (prpt.s).
+;------------------------------------------------------------------------------
+RptMagic        ASC     'FGXR'
+                DA      Rpt-fgxmon              ; the report's offset in the block
+RptLen          DA      0                       ; its bytes; 0 until a save
+RptSaves        DA      0                       ; saves since loadcda
+                DA      RPT_MAX                 ; its room
+
+;------------------------------------------------------------------------------
 ; Open -- the menu chose fgxmon.  Any mode in, the same mode out.
 ;------------------------------------------------------------------------------
 Open            PHP                             ; P as the Desk Manager left it
@@ -390,8 +400,12 @@ Dispatch        MX      %00
                 BCS     @d_lc
                 ORA     #$0020
                 STA     T1
-@d_lc           LDA     T1                      ; r re-reads the panel it is on,
-                CMP     #'r'                    ;   which a refused kernel only
+@d_lc           LDA     T1                      ; s saves the report
+                CMP     #'s'
+                BNE     @d_r
+                JMP     Save
+@d_r            CMP     #'r'                    ; r re-reads the panel it is on,
+                                                ;   which a refused kernel only
                 BNE     @d_gate                 ;   reaches through m and v
                 LDX     Cur
                 CPX     #$FFFF
@@ -493,6 +507,7 @@ sNoFind         ASC     'no findings',$00
                 PUT     pcon.s
                 PUT     pbank.s
                 PUT     pdev.s
+                PUT     prpt.s
                 PUT     modnames.s             ; generated: names by ordinal
 
 ;------------------------------------------------------------------------------
@@ -576,6 +591,13 @@ DevOrd          DS      2                       ;   and the search for it
 DevExtN         DS      2
 DevJ            DS      2
 DevLo           DS      2
+RpCur           DS      2                       ; the report: the panel it was on
+RpTop           DS      2                       ;   and its scroll,
+RpTab           DS      2                       ;   the panel being saved,
+RpI             DS      2                       ;   its row,
+RpPos           DS      2                       ;   the bytes so far,
+RpLines         DS      2                       ;   and lines,
+RpFull          DS      2                       ;   and whether it ran out of room
 Line            DS      COLS
 Title           DS      COLS
 Find            DS      COLS
@@ -583,3 +605,4 @@ KeyLine         DS      COLS
 Blank           DS      COLS
 Scr             DS      ROWS*COLS
 Body            DS      BODY_MAX*COLS
+Rpt             DS      RPT_MAX                 ; the saved report

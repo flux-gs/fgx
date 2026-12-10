@@ -3,11 +3,14 @@ FGXMON(8)            UNIX Programmer's Manual            FGXMON(8)
 
 
 NAME
-     fgxmon - a kernel monitor in the desk accessory menu
+     fgxmon - a kernel monitor in the desk accessory menu, and
+     the report it saves
 
 SYNOPSIS
      loadcda /usr/fgx/cda/fgxmon.cda
      then Control-Open-Apple-Esc, and FGXmon from the menu
+
+     fgxmon
 
 DESCRIPTION
      Fgxmon is a classic desk accessory that shows the state of
@@ -38,6 +41,17 @@ DESCRIPTION
      fgxmon cannot decode is printed raw, with `unknown'. A
      value marked `(menu)' belongs to the menu while it is open,
      not to FGX.
+
+     The s key saves a report of every panel in fgxmon's own
+     block, since nothing can reach a disk while the menu is
+     open.  Fgxmon, the command, prints the last report once
+     there is a shell again: it asks /dev/cda where the block
+     is and reads it through /dev/mem.  A report is the screen's
+     text, each panel's rows under a `# section' line and its
+     finding on a `# finding' line, between a first line naming
+     the kernel and `# end'; one too large for its 24 KB ends in
+     `# truncated'.  The command is for the super-user, who alone
+     can open /dev/cda.
 
 PANELS
      t    Tasks: one row per task, with its parent, process
@@ -84,11 +98,13 @@ PANELS
 
 KEYS
      The up and down arrows move a row and space a page; r reads
-     the panel again, since each is a snapshot; Esc closes the
-     go-to prompt, and otherwise leaves fgxmon for the menu.
+     the panel again, since each is a snapshot; s saves the
+     report; Esc closes the go-to prompt, and otherwise leaves
+     fgxmon for the menu.
 
 FILES
-     /usr/fgx/cda/fgxmon.cda
+     /usr/fgx/cda/fgxmon.cda      the desk accessory
+     /usr/fgx/bin/fgxmon          the command
 
 SEE ALSO
      dmesg(1), loadcda(8), ps(1)
@@ -101,7 +117,10 @@ BUGS
      The Memory Manager's own free space and other desk
      accessories' blocks are recorded only in the Memory
      Manager's structures, and are not shown.  Nothing can be
-     written, and a report cannot yet be saved.
+     written.
+
+     The report lives in fgxmon's block, which /etc/rc.local
+     loads again at boot, so a restart loses it.
 
 
 

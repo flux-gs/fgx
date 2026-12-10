@@ -322,6 +322,12 @@ KeyMake         MX      %00
 @km_tail        LDA     #' '
                 JSR     PutC
                 JSR     InvOn
+                LDA     #'S'
+                JSR     PutC
+                JSR     InvOff
+                LDX     #sKSave
+                JSR     PutS
+                JSR     InvOn
                 LDA     #'R'
                 JSR     PutC
                 JSR     InvOff
@@ -336,6 +342,7 @@ KeyMake         MX      %00
                 LDX     #KeyLine
                 JMP     LineCopyX
 
+sKSave          ASC     'ave ',$00
 sKReread        ASC     'eread  ',$00
 sKEsc           ASC     'Esc',$00
 sKLeave         ASC     ' leave',$00

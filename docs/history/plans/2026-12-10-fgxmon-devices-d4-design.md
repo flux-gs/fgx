@@ -51,7 +51,14 @@ devices panel is the parent's panel 7, the one panel the first round left out.
   an empty slot or an unknown name, EINVAL past the last slot, as LMSTAT
   returns.  `cda.mod` already keeps a registry entry per installed CDA (its
   user ID and resource-fork block); the entry gains the code block's address
-  and size, recorded at `CDAIOCINSTALL`.  `loadcda` does not change.
+  and size, recorded at `CDAIOCINSTALL`.
+- **`loadcda` builds a segment a window at a time.**  Found while building:
+  it held a segment's record body and its relocated image whole, twice the
+  segment in one data bank, so the 49 KB FGXmon failed with `out of memory`
+  (and anything much over 30 KB would have).  It now reads the records again
+  for each 8 KB window of the image, with four bytes of margin either side
+  for a relocation that straddles an edge, and hands each window to
+  `cda.mod`.
 - **`fgxmon(8)` the command**, `/usr/fgx/bin/fgxmon`, in C: opens
   `/dev/cda`, asks `CDAIOCSTAT` for `FGXmon`, and reads the report through
   `/dev/mem` (whose file offset is the 24-bit address).  FGXmon's block starts
