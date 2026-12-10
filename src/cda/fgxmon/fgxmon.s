@@ -152,7 +152,7 @@ Main            MX      %00
                 LDX     #0                      ; tasks, or vectors when the
                 LDA     KernOk                  ;   kernel does not match
                 BNE     @m_first
-                LDX     #PT_SIZE
+                LDX     #PtVec-PanelTab
 @m_first        JSR     PanelOpen
                 JSR     Draw
 @m_loop         JSR     KeyWait
@@ -390,25 +390,25 @@ Dispatch        MX      %00
                 BCS     @d_lc
                 ORA     #$0020
                 STA     T1
-@d_lc           LDA     KernOk
-                BNE     @d_ok
+@d_lc           LDA     T1                      ; r re-reads the panel it is on,
+                CMP     #'r'                    ;   which a refused kernel only
+                BNE     @d_gate                 ;   reaches through m and v
+                LDX     Cur
+                CPX     #$FFFF
+                BNE     PanelOpen
+                RTS
+@d_gate         LDA     KernOk
+                BNE     @d_look
                 LDA     T1
                 CMP     #'m'
-                BEQ     @d_ok
+                BEQ     @d_look
                 CMP     #'v'
-                BEQ     @d_ok
+                BEQ     @d_look
                 JSR     LineNew                 ; everything else needs it
                 LDX     #sNeedKern
                 JSR     PutS
                 STZ     FindSet
                 JMP     FindLine
-@d_ok           LDA     T1
-                CMP     #'r'
-                BNE     @d_look
-                LDX     Cur
-                CPX     #$FFFF
-                BNE     PanelOpen
-                RTS
 @d_look         LDX     #0
 @d_t            LDA     PanelTab,X
                 BEQ     @d_none
@@ -447,7 +447,7 @@ PanelTab        DA      't',TaskFill,0,0
                 DA      'l',LogFill,PF_END,0
                 DA      'c',ConFill,0,0
                 DA      'b',BankFill,0,0
-                DA      'v',VecFill,0,0
+PtVec           DA      'v',VecFill,0,0
                 DA      'm',MemFill,0,MemKeys
                 DA      0
 
