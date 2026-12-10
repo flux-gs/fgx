@@ -333,6 +333,11 @@ MANIFESTS = {
         ('_kVcFocus', '_kVcFocus', 0, 'lo16'),
         ('_kConsoleBank', '_kConsoleBank', 0, 'lo16'),
         ('_screenOwner', '_screenOwner', 0, 'lo16'),
+        # The banks panel.
+        ('_modBankTab', '_modBankTab', 0, 'lo16'),
+        ('_coremap', '_coremap', 0, 'lo16'),
+        ('_rmPool', '_rmPool', 0, 'lo16'),
+        ('_kUserFirstBank', '_kUserFirstBank', 0, 'lo16'),
     ],
     'bpf': [
         ('_Sys_RdMax', '_Sys_RdMax', 0, 'lo16'),

@@ -189,6 +189,14 @@ Setup           MX      %00
                 STA     KernId
                 LDA     #HB_UNSAMPLED
                 STA     HbState
+                SEP     #$20                    ; this block's bank
+                MX      %10
+                PHK
+                PLA
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                STA     OwnBank
                 STZ     PromptOn
                 LDA     #$0320                  ; the memory panel's first row
                 STA     MAddr
@@ -438,6 +446,7 @@ PanelTab        DA      't',TaskFill,0,0
                 DA      'w',WaitFill,0,0
                 DA      'l',LogFill,PF_END,0
                 DA      'c',ConFill,0,0
+                DA      'b',BankFill,0,0
                 DA      'v',VecFill,0,0
                 DA      'm',MemFill,0,MemKeys
                 DA      0
@@ -463,7 +472,7 @@ sEntD           ASC     ' D=$',$00
 sEntB           ASC     ' DBR=$',$00
 sEntS           ASC     ' S=$',$00
 sNoFind         ASC     'no findings',$00
-sKeys           ASC     '[t]asks [w]ait [l]og [c]onsole [v]ectors [m]emory [g]o [r]e-read  Esc',$00
+sKeys           ASC     '[t]asks [w]ait [l]og [c]onsole [b]anks [v]ectors [m]emory [g]o [r]e-read Esc',$00
 
                 PUT     screen.s
                 PUT     keys.s
@@ -474,6 +483,8 @@ sKeys           ASC     '[t]asks [w]ait [l]og [c]onsole [v]ectors [m]emory [g]o 
                 PUT     pwait.s
                 PUT     plog.s
                 PUT     pcon.s
+                PUT     pbank.s
+                PUT     modnames.s             ; generated: names by ordinal
 
 ;------------------------------------------------------------------------------
 ; State.  Zero in the file; Setup and the panels write it on every visit.
@@ -536,6 +547,12 @@ LI              DS      2
 LCount          DS      2                       ;   a counting pass,
 LRows           DS      2
 LSkip           DS      2                       ;   and the rows it skips
+OwnBank         DS      2                       ; this block's bank
+PoolPages       DS      4                       ; the banks panel's free pages
+PoolPieces      DS      2                       ;   and pieces
+BySave          DS      4                       ; FmtBytes's operand,
+ByTmp           DS      4                       ;   a product,
+ByTenth         DS      2                       ;   and the tenths of a KB
 PromptOn        DS      2                       ; the go-to prompt is open
 PromptN         DS      2                       ;   digits typed
 PromptVal       DS      4                       ;   their value

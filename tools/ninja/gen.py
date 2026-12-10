@@ -1237,6 +1237,11 @@ rule kexportsfar
   restat = 1
   description = far-bank exports $module
 
+rule modnames
+  command = python3 tools/gen_modplace.py --names $out
+  restat = 1
+  description = module names by ordinal
+
 rule kbuildid
   command = python3 tools/gen_kernel_exports.py --kernel-id $out
   restat = 1
@@ -2173,10 +2178,13 @@ def emit(tools, out_path):
         "build src/cda/fgxmon/kernel_exports_far.s: kexportsfar "
         "build/fgxfar_Output.txt | tools/gen_kernel_exports.py\n"
         "  listing = build/fgxfar_Output.txt\n  module = fgxmon")
+    lines.append("build src/cda/fgxmon/modnames.s: modnames "
+                 "src/kernel/modload.s | tools/gen_modplace.py tools/build_bsdnet.py")
     cda_deps = sorted(rel(d) for d in putdeps.scan(
         [os.path.join(ROOT, "src/cda/fgxmon/fgxmon.link.s")],
         generated=[os.path.join(ROOT, "src/cda/fgxmon/kernel_exports.s"),
-                   os.path.join(ROOT, "src/cda/fgxmon/kernel_exports_far.s")]))
+                   os.path.join(ROOT, "src/cda/fgxmon/kernel_exports_far.s"),
+                   os.path.join(ROOT, "src/cda/fgxmon/modnames.s")]))
     lines.append("build build/fgxmon.cda build/cda_fgxmon_Output.txt: cda | "
                  + " ".join(cda_deps) + " tools/check_mx.py\n  name = fgxmon")
     mod_outs = []
