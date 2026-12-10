@@ -138,7 +138,11 @@ The device is read-only.
 
 **Desk accessories.**  `cda` only makes the menu work; `loadcda(8)` installs an
 accessory, from `/usr/fgx/cda` or anywhere, and it stays in memory until the
-machine restarts.
+machine restarts.  `/usr/fgx/cda/fgxmon.cda` is FGX's own, a read-only kernel
+monitor (`fgxmon(8)`): tasks, wait channels and deferred work, the kernel log,
+the consoles, banks, vectors and memory, readable when the machine is wedged.
+Install it at boot -- its `loadcda` line in `/etc/rc.local` ships commented,
+after `cda`'s -- since a wedged machine cannot run `loadcda`.
 
 ## Network services
 

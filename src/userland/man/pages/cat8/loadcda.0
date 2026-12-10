@@ -28,11 +28,13 @@ DESCRIPTION
      1.  A file with no ._file gets the pathname alone.
 
      Only the super-user can open /dev/cda.  The cda module must
-     be loaded; /etc/rc loads it.  No desk accessory is installed
-     at boot: each holds its segments and resource fork in memory
-     from its loadcda until the machine restarts, because none of
-     it can be read from disk while the Ctrl-OA-Esc menu runs, so
-     one is installed when it is wanted, with loadcda.
+     be loaded; its line in /etc/rc.local ships commented.  No
+     desk accessory is installed at boot as shipped: each holds
+     its segments and resource fork in memory from its loadcda
+     until the machine restarts, because none of it can be read
+     from disk while the Ctrl-OA-Esc menu runs, so one is
+     installed when it is wanted, with loadcda, or from
+     /etc/rc.local.
 
      A desk accessory's first load segment must begin with its
      header.  The ~ExpressLoad segment is skipped.  Loadcda
@@ -49,7 +51,7 @@ FILES
      /usr/fgx/cda   the desk accessories shipped with the system
 
 SEE ALSO
-     mount_prodos(8), modload(8)
+     fgxmon(8), mount_prodos(8), modload(8)
 
 BUGS
      A desk accessory stays installed until the machine restarts;

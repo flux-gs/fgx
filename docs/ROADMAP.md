@@ -324,9 +324,13 @@ archived tracker; new work is tracked in GitHub Issues.
   memory.  **Open:** set the firmware busy flag ($E1/00FF) around kernel
   sections the Desk Manager must not interrupt, and RemoveCDA.  Design:
   `docs/history/plans/2026-09-15-classic-desk-accessories.md`.
-- **`fgxmon`, a read-only monitor CDA** -- not started; D1 (memory and vector
-  panels) needs no kernel change.  Design:
-  `docs/history/plans/2026-09-15-fgxmon-monitor-cda.md`.
+- **`fgxmon`, a read-only monitor CDA -- D1-D3 in.**  `/usr/fgx/cda/fgxmon.cda`
+  (`fgxmon(8)`, `src/cda/fgxmon/`) opens from Ctrl-OA-Esc on a running or
+  wedged machine and shows tasks, wait channels and deferred work, the kernel
+  log, the consoles, banks, vectors and memory, with no kernel change.  Next:
+  the devices panel, and D4, a report saved from the accessory and printed by a
+  userland reader.  Designs: `docs/history/plans/2026-09-15-fgxmon-monitor-cda.md`,
+  `docs/history/plans/2026-12-09-fgxmon-d1-d3-design.md`.
 - **Sleep-safety callgraph through function pointers** (apple/fgx#459):
   resolve the dispatch tables (`linesw`, the vnodeops/cacheops vectors, module
   import tables) rather than treating every indirect call as able to sleep.

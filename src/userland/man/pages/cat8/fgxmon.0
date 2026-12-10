@@ -1,0 +1,101 @@
+FGXMON(8)            UNIX Programmer's Manual            FGXMON(8)
+
+
+
+NAME
+     fgxmon - a kernel monitor in the desk accessory menu
+
+SYNOPSIS
+     loadcda /usr/fgx/cda/fgxmon.cda
+     then Control-Open-Apple-Esc, and fgxmon from the menu
+
+DESCRIPTION
+     Fgxmon is a classic desk accessory that shows the state of
+     the running kernel.  The firmware runs the Ctrl-OA-Esc menu
+     from its interrupt path, so it opens whatever FGX is doing:
+     in a system call, with every task stopped, or with the
+     shell wedged.  Fgxmon makes no system call and calls no FGX
+     code.  It reads memory and writes only its own block, the
+     text screen and the keyboard strobe, and it masks
+     interrupts while it is open.
+
+     It must be installed before it is wanted: a wedged machine
+     cannot run loadcda(8). To have it there from boot, load the
+     cda module and fgxmon from /etc/rc.local, whose lines for
+     both ship commented.
+
+     Fgxmon is built with its kernel.  When the anchor at
+     $00:032D or the build id the kernel publishes at $00:0330
+     is not the one it was built for, its title says what it
+     found and what it expected, and only the vectors and memory
+     panels, which do not depend on the build, are offered.
+
+     The top line shows the kernel's build id, its clock in
+     ticks and as time since boot, and whether the heartbeat
+     advanced over ten frames before fgxmon masked interrupts.
+     The line above the keys is the panel's finding: the first
+     thing it saw that looks wrong, or `no findings'. A value
+     fgxmon cannot decode is printed raw, with `unknown'. A
+     value marked `(menu)' belongs to the menu while it is open,
+     not to FGX.
+
+PANELS
+     t    Tasks: one row per task, with its parent, process
+          group, state as ps(1) writes it, wait channel, data
+          bank and command; `*' marks the task the menu
+          interrupted.  A task asleep on the TCB of a task that
+          is gone or a zombie is a finding.
+
+     w    Wait and deferred work: what interrupts have left for
+          the kernel to do, and every channel a task sleeps on,
+          with its sleepers.  _nTimerSleepers disagreeing with
+          the tasks asleep on WCHAN_TIMER, and keys waiting
+          while a task sleeps on WCHAN_KBD, are findings.
+
+     l    Log: the kernel log ring, opened at the newest line,
+          as dmesg would print it.  A write position past the
+          ring is a finding.
+
+     c    Console: the virtual consoles on the screen and at the
+          keyboard, the console's render state, the task holding
+          the screen, and Super Hi-Res's SCB 0 and palette 0 as
+          FGX left them in bank $01.
+
+     b    Banks: the kernel's banks, each loaded module group's
+          bank, fgxmon's own, and the user pool's free space.
+
+     v    Vectors: the state the menu called fgxmon in, the
+          values the menu owns, and the vectors at
+          $E1/0000-$E1/0068, each named as FGX's handler, the
+          firmware's, or unknown.  A vector FGX installs that
+          points elsewhere is a finding.
+
+     m    Memory: sixteen bytes a row in hex and ASCII, from
+          $00:0320. `g' takes up to six hex digits for a new
+          address.  The I/O page, $C000-$CFFF of banks $00, $01,
+          $E0 and $E1, is never read.
+
+KEYS
+     The up and down arrows move a row and space a page; r reads
+     the panel again, since each is a snapshot; Esc closes the
+     go-to prompt, and otherwise leaves fgxmon for the menu.
+
+FILES
+     /usr/fgx/cda/fgxmon.cda
+
+SEE ALSO
+     dmesg(1), loadcda(8), ps(1)
+
+BUGS
+     Sound, the network and the clock stop while fgxmon is open,
+     because it masks interrupts: FGX's heartbeat reads the same
+     keyboard latch it does.
+
+     The Memory Manager's own free space and other desk
+     accessories' blocks are recorded only in the Memory
+     Manager's structures, and are not shown.  Nothing can be
+     written, and a report cannot yet be saved.
+
+
+
+Printed 12/9/26                                                8
