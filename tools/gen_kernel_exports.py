@@ -325,6 +325,9 @@ MANIFESTS = {
         ('_kConRestoreReq', '_kConRestoreReq', 0, 'lo16'),
         ('_nTimerSleepers', '_nTimerSleepers', 0, 'lo16'),
         ('_kCpState', '_kCpState', 0, 'lo16'),
+        # The log panel: the ring's next write and its wrap flag.
+        ('_kernLogHead', '_kernLogHead', 0, 'lo16'),
+        ('_kernLogWrap', '_kernLogWrap', 0, 'lo16'),
     ],
     'bpf': [
         ('_Sys_RdMax', '_Sys_RdMax', 0, 'lo16'),

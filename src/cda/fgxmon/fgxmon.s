@@ -435,6 +435,7 @@ PT_SIZE         EQU     8
 PF_END          EQU     $0001                   ; open at the last row
 PanelTab        DA      't',TaskFill,0,0
                 DA      'w',WaitFill,0,0
+                DA      'l',LogFill,PF_END,0
                 DA      'v',VecFill,0,0
                 DA      'm',MemFill,0,MemKeys
                 DA      0
@@ -460,7 +461,7 @@ sEntD           ASC     ' D=$',$00
 sEntB           ASC     ' DBR=$',$00
 sEntS           ASC     ' S=$',$00
 sNoFind         ASC     'no findings',$00
-sKeys           ASC     '[t]asks [w]ait [v]ectors [m]emory [g]o to [r]esample  arrows/space  [Esc] leave',$00
+sKeys           ASC     '[t]asks [w]ait [l]og [v]ectors [m]emory [g]o [r]e-read  arrows/space  Esc',$00
 
                 PUT     screen.s
                 PUT     keys.s
@@ -469,6 +470,7 @@ sKeys           ASC     '[t]asks [w]ait [v]ectors [m]emory [g]o to [r]esample  a
                 PUT     pvec.s
                 PUT     ptask.s
                 PUT     pwait.s
+                PUT     plog.s
 
 ;------------------------------------------------------------------------------
 ; State.  Zero in the file; Setup and the panels write it on every visit.
@@ -523,6 +525,14 @@ WV              DS      2
 WChan           DS      NPROC*2
 WCnt            DS      NPROC*2
 WPids           DS      NPROC*8
+LHead           DS      2                       ; the log panel: the ring's
+LWrap           DS      2                       ;   head and wrap,
+LStart          DS      2                       ;   the walk,
+LLen            DS      2
+LI              DS      2
+LCount          DS      2                       ;   a counting pass,
+LRows           DS      2
+LSkip           DS      2                       ;   and the rows it skips
 PromptOn        DS      2                       ; the go-to prompt is open
 PromptN         DS      2                       ;   digits typed
 PromptVal       DS      4                       ;   their value
