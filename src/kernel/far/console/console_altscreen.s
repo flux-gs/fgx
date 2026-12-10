@@ -2,11 +2,11 @@
 ; console_altscreen.s - Alt-screen save/restore for full-screen apps.
 ;
 ; Public:
-;   Con_EnterAltScreen   Save state + visible 25 CharBuf rows, Con_Clear,
+;   Con_EnterAltScreen   Save state + the first screenful of ring rows, Con_Clear,
 ;                        cursor to (0,0), follow off. Caller drives the
 ;                        screen freely.
 ;
-;   Con_ExitAltScreen    Restore visible 25 CharBuf rows + saved state,
+;   Con_ExitAltScreen    Restore those ring rows + saved state,
 ;                        rebuild font tables (alt session may have changed
 ;                        fg/bg), Con_RenderAll.
 ;
@@ -15,17 +15,18 @@
 ;
 ; Backup memory layout (all owned by include/memmap.s):
 ;   CON_ALT_SAVE              saved state words (16 B, bank $02)
-;   CON_ALT_CBUF              saved CharBuf[ring rows 0..24] (2 KB, bank $03)
-;   CON_ALT_ABUF              saved AttrBuf (25 rows × 80, bank $03)
+;   CON_ALT_CBUF/ABUF/FGBUF/BGBUF  saved CharBuf/AttrBuf/FgBuf/BgBuf ring rows
+;                             0..visible rows-1, _Con_ScreenBytesM1 + 1 bytes
+;                             each, in CON_ALT_SLOT-sized slots (console bank)
 ;
-; Limitation: only ring rows 0..24 are preserved. If the alt session
-; writes beyond 25 rows (scrolls into the ring), scrollback history in
-; rows 25..99 is clobbered and NOT restored. Full CharBuf isolation is
+; Limitation: only the first screenful of ring rows is preserved. If the alt
+; session scrolls into the ring, the scrollback history beyond it is clobbered
+; and NOT restored. Full CharBuf isolation is
 ; a Phase 7 concern (needs bank $03 for backup storage).
 ;==============================================================================
 
 ;------------------------------------------------------------------------------
-; Con_EnterAltScreen - save state + visible 25 CharBuf rows, clear screen,
+; Con_EnterAltScreen - save state + the first screenful of ring rows, clear,
 ; cursor (0,0), follow off.
 ;------------------------------------------------------------------------------
 Con_EnterAltScreen
@@ -53,41 +54,41 @@ Con_EnterAltScreen
                 STA    |CON_ALT_SAVE+13
                 REP     #$20
 
-                ; Snapshot CharBuf[0..1999] -> CON_ALT_CBUF at $038000.
+                ; Snapshot CharBuf's first screenful -> CON_ALT_CBUF.
                 REP     #$30
                 LDX     #$0000              ; src = $030000 CON_CHARBUF
-                LDY     #$8000              ; dst = $038000 CON_ALT_CBUF
-                LDA     #1999               ; count - 1
+                LDY     #{CON_ALT_CBUF-$030000} ; dst = CON_ALT_CBUF
+                LDA    |_Con_ScreenBytesM1  ; count - 1
 _kcm001         MVN     $03,$03
                 SEP     #$20
                 _DBRK
                 REP     #$20
 
-                ; Snapshot AttrBuf: $032000 -> $038800 CON_ALT_ABUF.
+                ; Snapshot AttrBuf: $032000 -> CON_ALT_ABUF.
                 REP     #$30
                 LDX     #$2000
-                LDY     #$8800
-                LDA     #1999
+                LDY     #{CON_ALT_ABUF-$030000}
+                LDA    |_Con_ScreenBytesM1
 _kcm002         MVN     $03,$03
                 SEP     #$20
                 _DBRK
                 REP     #$20
 
-                ; Snapshot FgBuf: $034000 -> $039000 CON_ALT_FGBUF.
+                ; Snapshot FgBuf: $034000 -> CON_ALT_FGBUF.
                 REP     #$30
                 LDX     #$4000
-                LDY     #$9000
-                LDA     #1999
+                LDY     #{CON_ALT_FGBUF-$030000}
+                LDA    |_Con_ScreenBytesM1
 _kcm003         MVN     $03,$03
                 SEP     #$20
                 _DBRK
                 REP     #$20
 
-                ; Snapshot BgBuf: $036000 -> $039800 CON_ALT_BGBUF.
+                ; Snapshot BgBuf: $036000 -> CON_ALT_BGBUF.
                 REP     #$30
                 LDX     #$6000
-                LDY     #$9800
-                LDA     #1999
+                LDY     #{CON_ALT_BGBUF-$030000}
+                LDA    |_Con_ScreenBytesM1
 _kcm004         MVN     $03,$03
                 SEP     #$20
                 _DBRK
@@ -111,41 +112,41 @@ _kcm004         MVN     $03,$03
 ; Con_ExitAltScreen - restore CharBuf snapshot + state, rebuild font, repaint.
 ;------------------------------------------------------------------------------
 Con_ExitAltScreen
-                ; Restore CharBuf[0..1999] from CON_ALT_CBUF at $038000.
+                ; Restore CharBuf's first screenful from CON_ALT_CBUF.
                 REP     #$30
-                LDX     #$8000
+                LDX     #{CON_ALT_CBUF-$030000}
                 LDY     #$0000
-                LDA     #1999
+                LDA    |_Con_ScreenBytesM1
 _kcm005         MVN     $03,$03
                 SEP     #$20
                 _DBRK
                 REP     #$20
 
-                ; Restore AttrBuf: $038800 -> $032000.
+                ; Restore AttrBuf: CON_ALT_ABUF -> $032000.
                 REP     #$30
-                LDX     #$8800
+                LDX     #{CON_ALT_ABUF-$030000}
                 LDY     #$2000
-                LDA     #1999
+                LDA    |_Con_ScreenBytesM1
 _kcm006         MVN     $03,$03
                 SEP     #$20
                 _DBRK
                 REP     #$20
 
-                ; Restore FgBuf: $039000 -> $034000.
+                ; Restore FgBuf: CON_ALT_FGBUF -> $034000.
                 REP     #$30
-                LDX     #$9000
+                LDX     #{CON_ALT_FGBUF-$030000}
                 LDY     #$4000
-                LDA     #1999
+                LDA    |_Con_ScreenBytesM1
 _kcm007         MVN     $03,$03
                 SEP     #$20
                 _DBRK
                 REP     #$20
 
-                ; Restore BgBuf: $039800 -> $036000.
+                ; Restore BgBuf: CON_ALT_BGBUF -> $036000.
                 REP     #$30
-                LDX     #$9800
+                LDX     #{CON_ALT_BGBUF-$030000}
                 LDY     #$6000
-                LDA     #1999
+                LDA    |_Con_ScreenBytesM1
 _kcm008         MVN     $03,$03
                 SEP     #$20
                 _DBRK

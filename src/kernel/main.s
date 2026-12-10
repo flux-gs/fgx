@@ -244,6 +244,10 @@ FGX_Entry
                 STZ     _kVcFocus               ; ...and has the keyboard
                 STZ     _kVcCard                ; no card console yet
                 STZ     _kVcSwitchReq           ; no pending switch
+                LDA     #CON_VIS_ROWS           ; the SHR console's size until
+                STA     _kConRows               ;   a primary display registers
+                LDA     #CON_VIS_COLS
+                STA     _kConCols
 
                 JSR     Kern_LogInit            ; run before any subsystem logs
                 JSR     _BootCon_Init           ; patch CoutTramp JSL from
@@ -830,8 +834,8 @@ _ktp101         JSL     KTTY_TOD_INIT           ; slot 43: inittodr
                 LDY     #L_CRTBS+L_CRTERA+L_CRTKIL
                 JSR     _Tty_SetFlagsAt
                 LDA     #0                      ; tty[0] -- an INDEX now, not an
-                LDX     #CON_VIS_ROWS           ;   offset
-                LDY     #CON_VIS_COLS
+                LDX     _kConRows               ;   offset
+                LDY     _kConCols
                 JSR     _Tty_SetWinSz
 _ktp076         JSL     KTTY_KC_TTYCHARS        ; slot 13, on _KTty_Chars
 

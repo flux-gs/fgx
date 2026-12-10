@@ -150,7 +150,11 @@ Con_ScrollRegionUp
                 CMP     _Con_VisRowsM1
                 BEQ     @sru_pixels
 @sru_shift      JSR     _Con_ShiftRegionUp
-@sru_pixels     ; src = bank $01 address of row top+1
+@sru_pixels     ; A module's renderer moves its own cells; the SHR row table
+                ; below has the SHR's rows only, so it is not read for one.
+                BIT    |_conBackendOn           ; (console_backend.s)
+                BMI     @sru_be
+                ; src = bank $01 address of row top+1
                 LDA     _conTmp0
                 AND     #$00FF
                 INC
@@ -190,8 +194,6 @@ Con_ScrollRegionUp
                 SBC     _conTmp2                ; count = end - src
                 DEC                             ; count_m1
                 STA     _conTmp4
-                BIT    |_conBackendOn           ; a module's renderer? (console_backend.s)
-                BMI     @sru_be
                 ; Execute MVN: X=src, Y=dst, A=count_m1, bank $01 -> $01
                 LDX     _conTmp2
                 LDY     _conTmp3
@@ -274,6 +276,10 @@ Con_ScrollRegionDown
                 ; it would hand the top row the newest scrollback line and then
                 ; clear it), so every region copies its cells down a row.
                 JSR     _Con_ShiftRegionDown
+                ; A module's renderer moves its own cells; the SHR row table
+                ; below has the SHR's rows only, so it is not read for one.
+                BIT    |_conBackendOn           ; (console_backend.s)
+                BMI     @srd_be
                 ; src_end = $2000 + RowOffsets[bot] - 1  (last byte of row bot-1)
                 LDA     _conTmp1
                 AND     #$00FF
@@ -320,8 +326,6 @@ Con_ScrollRegionDown
                 AND     #$FF00                  ; rows * 1280
                 DEC                             ; count_m1
                 STA     _conTmp5
-                BIT    |_conBackendOn           ; a module's renderer? (console_backend.s)
-                BMI     @srd_be
                 ; Execute MVP: X=src_end, Y=dst_end, A=count_m1
                 LDX     _conTmp2
                 LDY     _conTmp3

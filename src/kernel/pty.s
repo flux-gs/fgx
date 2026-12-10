@@ -246,8 +246,8 @@ _Tty_CookedDefaults ENT
                 LDY     #L_CRTBS+L_CRTERA+L_CRTKIL
                 JSR     _Tty_SetFlagsAt         ;   back -- it preserves A
                 JSR     _Se_TtyOffToIdx         ; ...and the other two take the
-                LDX     #CON_VIS_ROWS
-                LDY     #CON_VIS_COLS
+                LDX     _kConRows
+                LDY     _kConCols
                 JSR     _Tty_SetWinSz
 _ktp077         JSL     KTTY_KC_TTYCHARS        ; slot 13, on _KTty_Chars
                 ; NO FLUSH AT OPEN.  2.11BSD's ttyopen() flushes a line that is

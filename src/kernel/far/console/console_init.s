@@ -177,14 +177,10 @@ _cfp019         JSL     _FarSh_Halt
                 JSR     _Con_InstallPalettes
 
                 ; Visible-row count from _conMode.CM_Rows (25 / 33).
-                REP     #$20
-                SEP     #$20
+                REP     #$30
                 LDA     _conMode+CM_Rows
-                STA     _Con_VisRows
-                SEC
-                SBC     #1
-                STA     _Con_VisRowsM1
-                REP     #$20
+                AND     #$00FF
+                JSR     _Con_SetVisRows
 
                 ; Init driver state (fg/bg must be set BEFORE _Con_BuildV16)
                 LDA     #CON_BUF_ROWS
@@ -898,6 +894,31 @@ _Con_RowBytesM1   DW    79                ; row bytes - 1 (for MVN count)
 _Con_RowBytesM2   DW    78                ; row bytes - 2 (for ClearRingRow MVN)
 _Con_VisRows      DW    25                ; visible viewport rows
 _Con_VisRowsM1    DW    24                ; visible rows - 1 (= bottom row idx)
+_Con_ScreenBytesM1 DW   1999              ; visible rows x 80 - 1: one screen's
+                                          ;   bytes, for the alt-screen MVNs
+
+;------------------------------------------------------------------------------
+; _Con_SetVisRows - A = visible rows.  Sets _Con_VisRows, _Con_VisRowsM1 and
+; _Con_ScreenBytesM1.  MX %00, DBR = this bank.  Clobbers A, X.
+;------------------------------------------------------------------------------
+_Con_SetVisRows MX      %00
+                STA     _Con_VisRows
+                DEC
+                STA     _Con_VisRowsM1
+                INC
+                ASL
+                ASL
+                ASL
+                ASL                             ; rows x 16
+                PHA
+                ASL
+                ASL                             ; rows x 64
+                CLC
+                ADC     1,S                     ; rows x 80
+                PLX
+                DEC
+                STA     _Con_ScreenBytesM1
+                RTS
 
 ;==============================================================================
 ; END console_init.s

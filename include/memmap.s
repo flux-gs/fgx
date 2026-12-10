@@ -427,6 +427,9 @@ _kVcCard        DS      2       ; VC_CARD + 1 once sscon.mod has registered a
                                 ;   card for that console; 0 = no card, and
                                 ;   then VC_CARD switches onto the SHR like
                                 ;   the others
+_kConRows       DS      2       ; the consoles' window size: what a console
+_kConCols       DS      2       ;   tty is given when it opens.  80 x 25 on
+                                ;   the SHR; a primary display sets its own
 
 _fdDupSrc       DS      2       ; _Fd_Dup's SOURCE fd, UFS 1.7d I2c.
                                 ;   _Fd_Dup has always taken the source as a
@@ -1744,13 +1747,14 @@ CON_FGBUF       DS      $1F40                   ; 8000 B: 100 rows × 80 fg pale
                 DS      $00C0                   ; pad to $036000
 CON_BGBUF       DS      $1F40                   ; 8000 B: 100 rows × 80 bg palette idx
                 DS      $00C0                   ; pad to $038000
-CON_ALT_CBUF    DS      $07D0                   ; 2000 B: alt-screen char snapshot
-                DS      $0030                   ; pad to $038800
-CON_ALT_ABUF    DS      $07D0                   ; 2000 B: alt-screen flags snapshot
-                DS      $0030                   ; pad to $039000
-CON_ALT_FGBUF   DS      $07D0                   ; 2000 B: alt-screen fg snapshot
-                DS      $0030                   ; pad to $039800
-CON_ALT_BGBUF   DS      $07D0                   ; 2000 B: alt-screen bg snapshot
+; Each alt-screen snapshot holds one screen at the largest size a display
+; can register: 160 x 45 = 7,200 bytes.  The SHR's 80 x 25 uses the first
+; 2,000; a snapshot copies _Con_ScreenBytesM1 + 1 bytes (console_altscreen.s).
+CON_ALT_SLOT    EQU     $1C20
+CON_ALT_CBUF    DS      CON_ALT_SLOT            ; $038000: alt-screen char snapshot
+CON_ALT_ABUF    DS      CON_ALT_SLOT            ; $039C20: alt-screen flags snapshot
+CON_ALT_FGBUF   DS      CON_ALT_SLOT            ; $03B840: alt-screen fg snapshot
+CON_ALT_BGBUF   DS      CON_ALT_SLOT            ; $03D460: alt-screen bg snapshot
 KMem_Bank3_end  EQU     *
 
                 DEND

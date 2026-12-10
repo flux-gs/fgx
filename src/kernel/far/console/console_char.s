@@ -515,7 +515,7 @@ _kcb014         STAL    CON_ATTRBUF,X
                 ; is already correct, and the visible screen holds no part of
                 ; that row, so there is nothing to repaint -- rendering anyway
                 ; would paint scrollback content over a live screen row.
-                CMP     #CON_VIS_ROWS
+                CMP     _Con_VisRows
                 BCS     @hc_done
                 PHA
                 LDA    |CON_VT_STATE+VT_CURS_SAVED_COL
