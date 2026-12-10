@@ -167,6 +167,7 @@ EPERM           EQU     1               ; include/errno.s
 ENOENT          EQU     2
 ENOMEM          EQU     12
 EBUSY           EQU     16
+EEXIST          EQU     17
 EINVAL          EQU     22
 ENOTTY          EQU     25
 ENOSPC          EQU     28
@@ -239,8 +240,9 @@ cda_terr        DS      2               ; cda_tlret's error, input bytes,
 cda_tn          DS      2               ;   return addresses and data bank
 cda_tr          DS      6
 cda_tb          DS      1
-cda_sy          DS      2               ; CDAIOCSTAT: the entry,
-cda_nb          DS      1               ;   and a byte of the name it is given
+cda_sy          DS      2               ; CDAIOCSTAT and cda_dup: the entry,
+cda_sn          DS      2               ;   a name's length,
+cda_nb          DS      1               ;   and a byte of the other name
 
 ;------------------------------------------------------------------------------
 ; CharDev_Ops for /dev/cda, in include/chardev.s's COPS_* order.  The third byte
@@ -830,13 +832,18 @@ cda_load        MX      %00
 ; cda_install -- CDAIOCINSTALL: the block, whose first segment starts with the
 ; CDA header, becomes the Desk Manager's, and the pathname-and-fork block, if
 ; there is one, is registered under the CDA's user ID for the stubs to serve,
-; with the CDA's own block for CDAIOCSTAT.
+; with the CDA's own block for CDAIOCSTAT.  A name already installed is EEXIST,
+; as BSD's LKM refuses a module loaded twice (lkmexists, sys/kern/kern_lkm.c).
 cda_install     MX      %00
                 LDA:    cda_state
                 BNE     @in_ok
                 LDA     #EINVAL
                 RTS
-@in_ok          LDA:    cda_fsize
+@in_ok          JSR     cda_dup
+                BCC     @in_new
+                LDA     #EEXIST
+                RTS
+@in_new         LDA:    cda_fsize
                 BEQ     @in_cda
                 LDY:    cda_regend
                 CPY     #CDA_NREG*CDA_REG_SZ
@@ -904,23 +911,29 @@ cda_stat        MX      %00
                 BRA     @st_nl
 @st_found       LDA:    cda_sy
 @st_hit         STA:    cda_sy
+                LSR     A                       ; the slot, back, as LMSTAT
+                LSR     A                       ;   writes the id it found
+                LSR     A
+                LSR     A
+                LDY     #0
+                STA     [_libcTmp2],Y
                 JSR     cda_atblk
                 LDX     #0                      ; the name, at most 15 bytes
-                JSR     cda_rb
+                JSR     cda_sb
                 AND     #$00FF
                 CMP     #16
                 BCC     @st_len
                 LDA     #15
-@st_len         STA:    cda_n
+@st_len         STA:    cda_sn
                 LDX     #0
                 LDY     #2
                 SEP     #$20
                 MX      %10
-@st_cp          CPX:    cda_n
+@st_cp          CPX:    cda_sn
                 BCS     @st_nul
                 PHX
                 INX
-                JSR     cda_rb
+                JSR     cda_sb
                 PLX
                 STA     [_libcTmp2],Y
                 INX
@@ -946,40 +959,93 @@ cda_stat        MX      %00
                 LDA     #0
                 RTS
 
-; cda_atblk -- cda_rb reads the CDA block of registry entry cda_sy.
+; cda_atblk -- cda_sb reads the CDA block of registry entry cda_sy.  cda_sb
+; and cda_wb are this file's own long reads, apart from cda_rb, which the
+; menu's GS/OS calls move: the menu can open in the middle of an ioctl.
 cda_atblk       MX      %00
                 LDX:    cda_sy
                 LDA:    cda_reg+8,X
-                STA:    cda_rb+1
+                STA:    cda_sb+1
                 SEP     #$20
                 MX      %10
                 LDA:    cda_reg+10,X
-                STA:    cda_rb+3
+                STA:    cda_sb+3
                 REP     #$20
                 MX      %00
+                RTS
+cda_sb          LDAL    $000000,X               ; a registered CDA's block
+                RTS
+cda_wb          LDAL    $000000,X               ; the reserved block
+                RTS
+
+; cda_dup -- C=1 when a registered CDA's header gives the name the reserved
+; block's header gives (a length byte, then the name).
+cda_dup         MX      %00
+                LDA:    cda_addr
+                STA:    cda_wb+1
+                SEP     #$20
+                MX      %10
+                LDA:    cda_addr+2
+                STA:    cda_wb+3
+                REP     #$20
+                MX      %00
+                LDA     #0
+@du_l           CMP:    cda_regend
+                BCS     @du_no
+                STA:    cda_sy
+                JSR     cda_atblk
+                LDX     #0
+                JSR     cda_sb
+                AND     #$00FF
+                INC     A                       ; the length byte and the name
+                STA:    cda_sn
+                LDX     #0
+                SEP     #$20
+                MX      %10
+@du_c           CPX:    cda_sn
+                BCS     @du_yes
+                JSR     cda_sb
+                STA:    cda_nb
+                JSR     cda_wb
+                CMP:    cda_nb
+                BNE     @du_next
+                INX
+                BRA     @du_c
+@du_next        REP     #$20
+                MX      %00
+                LDA:    cda_sy
+                CLC
+                ADC     #CDA_REG_SZ
+                BRA     @du_l
+@du_no          CLC
+                RTS
+                MX      %10
+@du_yes         REP     #$20
+                MX      %00
+                SEC
                 RTS
 
 ; cda_nameeq -- C=1 when the header's name (a length byte, then the name) is
 ; the NUL-terminated name at +2 of the argument.
 cda_nameeq      MX      %00
                 LDX     #0
-                JSR     cda_rb
+                JSR     cda_sb
                 AND     #$00FF
-                STA:    cda_n
+                STA:    cda_sn
                 CMP     #16
                 BCS     @ne_no                  ; longer than the argument holds
                 LDX     #0
                 LDY     #2
                 SEP     #$20
                 MX      %10
-@ne_l           CPX:    cda_n
+@ne_l           CPX:    cda_sn
                 BCS     @ne_end
                 LDA     [_libcTmp2],Y
                 BEQ     @ne_no8                 ; the argument ends first
                 STA:    cda_nb
                 PHX
                 INX
-                JSR     cda_rb
+                JSR     cda_sb
                 PLX
                 CMP:    cda_nb
                 BNE     @ne_no8

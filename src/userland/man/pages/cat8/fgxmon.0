@@ -54,7 +54,8 @@ DESCRIPTION
      the kernel and `# end'; one too large for its 24 KB ends in
      `# truncated'.  The command is for the super-user, who alone
      can open /dev/cda.  With -v it first says, on the standard
-     error, where the block is and how many saves it has had.
+     error, which CDA slot fgxmon is in, where its block is and
+     how many saves it has had.
 
 PANELS
      t    Tasks: one row per task, with its parent, process

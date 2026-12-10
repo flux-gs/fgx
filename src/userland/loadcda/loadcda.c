@@ -572,7 +572,7 @@ char **argv;
         close(rfd);
 
     if (ioctl(dev, CDAIOCINSTALL, (char *)0) < 0)
-        return (fail(strerror(errno)));
+        return (fail(errno == EEXIST ? "already installed" : strerror(errno)));
     close(dev);
     return (0);
 }

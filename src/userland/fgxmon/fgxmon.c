@@ -105,9 +105,10 @@ char **argv;
     off = le16(d + 4);
     len = le16(d + 6);
     if (verbose)
-        fprintf(stderr, "%s: FGXmon's block is $%02X:%04X, %u bytes; %u saves\n",
-                prog, (unsigned)(st.addr >> 16) & 0xFF, (unsigned)st.addr,
-                st.size, le16(d + 8));
+        fprintf(stderr,
+                "%s: FGXmon is CDA slot %d; its block is $%02X:%04X, %u bytes; %u saves\n",
+                prog, st.id, (unsigned)(st.addr >> 16) & 0xFF,
+                (unsigned)st.addr, st.size, le16(d + 8));
     if (len == 0)
         exit(fail("no report saved since FGXmon was loaded"));
     if ((unsigned long)off + len > st.size)

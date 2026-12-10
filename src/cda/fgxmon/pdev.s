@@ -304,8 +304,11 @@ DevOwner        MX      %00
                 ADC     #6
                 TAX
                 BRA     @do_p
-@do_ordname     LDA     DevOrd                  ; a chain ModPlace does not place
-                ASL     A
+@do_ordname     LDA     DevOrd                  ; a chain ModPlace does not place,
+                BNE     @do_own                 ;   which has one name; in the
+                LDX     #sDUnknown              ;   shared bank, a module it
+                JMP     PutS                    ;   does not know
+@do_own         ASL     A
                 TAX
                 LDA     ModNames,X
                 TAX
