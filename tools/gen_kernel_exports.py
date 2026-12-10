@@ -302,6 +302,43 @@ MANIFESTS = {
     # mem: /dev/mem and /dev/kmem (src/modules/mem).  It keeps no state and
     # finds vfs.mod's uiomove on each call, so the build id is all it needs.
     'mem': [],
+    # fgxmon: the monitor desk accessory (src/cda/fgxmon), not a module, built
+    # with its kernel in the same way.  It reads these through the live kernel
+    # bank at $00:032C and checks KERN_BUILD_ID against the jump table's.
+    'fgxmon': [
+        ('_kSystemTicks', '_kSystemTicks', 0, 'lo16'),
+        # The handler FGX installs at $E1/0010 (src/kernel/sim.s).
+        ('_KernIrq_Dispatch', '_KernIrq_Dispatch', 0, 'lo16'),
+        # The tasks panel: the process names and the running pid.
+        ('_procNameTblPtr', '_procNameTblPtr', 0, 'lo16'),
+        ('_kCurPid', '_kCurPid', 0, 'lo16'),
+        # The wait panel's deferred-work cells.
+        ('_kKbdRingCount', '_kKbdRingCount', 0, 'lo16'),
+        ('_kTtyOutAny', '_kTtyOutAny', 0, 'lo16'),
+        ('_kYieldReq', '_kYieldReq', 0, 'lo16'),
+        ('_kLboltDue', '_kLboltDue', 0, 'lo16'),
+        ('_kAlarmFiredAny', '_kAlarmFiredAny', 0, 'lo16'),
+        ('_kAlarmArmed', '_kAlarmArmed', 0, 'lo16'),
+        ('_kAlarmLag', '_kAlarmLag', 0, 'lo16'),
+        ('_kAlarmDue', '_kAlarmDue', 0, 'lo16'),
+        ('_kVcSwitchReq', '_kVcSwitchReq', 0, 'lo16'),
+        ('_kConRestoreReq', '_kConRestoreReq', 0, 'lo16'),
+        ('_nTimerSleepers', '_nTimerSleepers', 0, 'lo16'),
+        ('_kCpState', '_kCpState', 0, 'lo16'),
+        # The log panel: the ring's next write and its wrap flag.
+        ('_kernLogHead', '_kernLogHead', 0, 'lo16'),
+        ('_kernLogWrap', '_kernLogWrap', 0, 'lo16'),
+        # The console panel.
+        ('_kVcActive', '_kVcActive', 0, 'lo16'),
+        ('_kVcFocus', '_kVcFocus', 0, 'lo16'),
+        ('_kConsoleBank', '_kConsoleBank', 0, 'lo16'),
+        ('_screenOwner', '_screenOwner', 0, 'lo16'),
+        # The banks panel.
+        ('_modBankTab', '_modBankTab', 0, 'lo16'),
+        ('_coremap', '_coremap', 0, 'lo16'),
+        ('_rmPool', '_rmPool', 0, 'lo16'),
+        ('_kUserFirstBank', '_kUserFirstBank', 0, 'lo16'),
+    ],
     'bpf': [
         ('_Sys_RdMax', '_Sys_RdMax', 0, 'lo16'),
         # The W5100 socket bitmap: open claims socket 0 for MACRAW through it.
@@ -459,6 +496,20 @@ MANIFESTS = {
     ],
 }
 
+# Symbols resolved from the FAR bank's listing (build/fgxfar_Output.txt,
+# assembled at bank $08), as offsets in the far bank, which is the live kernel
+# bank + 1.  `--far LISTING MODULE OUT' writes them.  They stay OUT of the build
+# id, whose terms must all resolve in the core listing; the core file that
+# carries the id is the module's check that it has the right kernel.
+FAR_MANIFESTS = {
+    'fgxmon': [
+        # The handler FGX installs at $E1/0014 (src/kernel/far/far.s).
+        ('_Trap_CopStub', '_Trap_CopStub', 0, 'lo16'),
+        # The console engine's state, the far bank's first static.
+        ('CON_VT_STATE', 'CON_VT_STATE', 0, 'lo16'),
+    ],
+}
+
 # Merlin32 listing column with the emitted address.  Two shapes:
 #   "02/F993 : 00 00 ..."   - a byte-emitting Code/Data line
 #   "02/46AC            |"   - a Directive line (e.g. a routine label sitting on
@@ -470,8 +521,11 @@ MANIFESTS = {
 ADDR_RE = re.compile(r'\b02/([0-9A-Fa-f]{4})\s*(?::|\|)')
 
 
-def parse_listing(path):
+def parse_listing(path, bank='02'):
     """Return {label: 'XXXX'} for every label-definition line in the listing.
+
+    `bank' is the bank the listing is assembled at: $02 for the core kernel,
+    $08 for the far bank.
 
     A definition line is "...| 02/XXXX : <bytes> | <label> <directive> ...";
     the label is the first token of the column AFTER THE ADDRESS -- not of
@@ -480,9 +534,11 @@ def parse_listing(path):
     definition of _Sys_IoctlCmd at the LDA's address.
     """
     addrs = {}
+    addr_re = ADDR_RE if bank == '02' else re.compile(
+        ADDR_RE.pattern.replace('02/', bank + '/'))
     with open(path, errors='replace') as f:
         for line in f:
-            m = ADDR_RE.search(line)
+            m = addr_re.search(line)
             if not m:
                 continue
             rest = line[m.end() - 1:].split('|', 1)
@@ -494,7 +550,7 @@ def parse_listing(path):
             label = src.split()[0]
             if label in addrs:
                 continue                      # first (definition) wins
-            addrs[label] = 0x020000 | int(m.group(1), 16)   # bank-$02 addr
+            addrs[label] = (int(bank, 16) << 16) | int(m.group(1), 16)
     return addrs
 
 
@@ -514,6 +570,19 @@ def self_test():
     assert a['_Sys_IoctlCmd'] == 0x02673A, hex(a['_Sys_IoctlCmd'])
     assert a['_kbid000'] == 0x02DDB9, hex(a['_kbid000'])
     assert 'LDA' not in a, 'an opcode is not a label'
+    # The far bank's listing is assembled at bank $08: its labels resolve with
+    # bank='08', and the core's parse does not see them.
+    far = (' 1 | far.s 690 | Code | 00 | | 4 | 08/1D40 : 5C 00 00 00 |'
+           ' _Trap_CopStub  JML  $000000\n')
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, 'far.txt')
+        open(p, 'w').write(far)
+        assert parse_listing(p, bank='08')['_Trap_CopStub'] == 0x081D40
+        assert '_Trap_CopStub' not in parse_listing(p)
+    # A far manifest is outside the build id: its symbols are not in the core
+    # listing every module's id is resolved from.
+    assert all(s not in {k for k, _ in id_terms()}
+               for m in FAR_MANIFESTS.values() for _e, s, _o, _f in m)
     print('gen_kernel_exports: self-test OK')
 
 
@@ -652,12 +721,39 @@ def emit_kernel_id(outpath):
     print(f'gen_kernel_exports: wrote {outpath} ({len(syms)} sampled symbols)')
 
 
+def emit_far(listing, module, outpath):
+    """The far-bank half of a module's exports: lo16 offsets in the far bank."""
+    if module not in FAR_MANIFESTS:
+        sys.exit(f'gen_kernel_exports: no far manifest for {module!r}')
+    addrs = parse_listing(listing, bank='08')
+    out = []
+    for export, sym, offset, _form in FAR_MANIFESTS[module]:
+        if sym not in addrs:
+            sys.exit(f'gen_kernel_exports: far symbol {sym!r} (needed by '
+                     f'{module}) not found in {listing} -- renamed or removed?')
+        out.append(f'{export:23s} EQU     ${(addrs[sym] + offset) & 0xFFFF:04X}')
+    text = ('* AUTO-GENERATED by tools/gen_kernel_exports.py --far -- DO NOT EDIT.\n'
+            f'* Far-bank offsets for {module}, from the far bank\'s build listing;\n'
+            '* the far bank is the live kernel bank + 1.\n'
+            + '\n'.join(out) + '\n')
+    try:
+        if open(outpath).read() == text:
+            return
+    except FileNotFoundError:
+        pass
+    with open(outpath, 'w') as f:
+        f.write(text)
+    print(f'gen_kernel_exports: wrote {outpath} ({len(out)} far symbols)')
+
+
 def main():
     if sys.argv[1:] == ['--self-test']:
         return self_test()
     if len(sys.argv) == 3 and sys.argv[1] == '--kernel-id':
         emit_kernel_id(sys.argv[2])
         return
+    if len(sys.argv) == 5 and sys.argv[1] == '--far':
+        return emit_far(*sys.argv[2:])
     if len(sys.argv) != 4:
         sys.exit('\n'.join(__doc__.strip().splitlines()[-2:]))
     listing, module, outpath = sys.argv[1], sys.argv[2], sys.argv[3]

@@ -2094,6 +2094,10 @@
   {
    "src": "vendor/docvu2/._DOCVu.CDA",
    "dst": "disk_src/usr/fgx/cda/DOT._DOCVU.CDA"
+  },
+  {
+   "src": "build/fgxmon.cda",
+   "dst": "disk_src/usr/fgx/cda/fgxmon.cda"
   }
  ],
  "derived": []

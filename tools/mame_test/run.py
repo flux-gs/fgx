@@ -562,6 +562,7 @@ KNOWN_MANIFEST_KEYS = {
     "warm_reset_frame", "warm_settle_frames", "poison", "host_proc",
     "ram_poison_seed", "ram_poison_top_bank",
     "ram_poison_win_lo", "ram_poison_win_hi", "dirty_root",
+    "adb_keys", "pokes", "text_snaps", "png_snaps",
     # Injected by run.py itself, not written by manifest authors.
     "_exit_reason", "_no_state", "_hostproc",
 }
@@ -1150,6 +1151,42 @@ def build_plugin_config(manifest, *, mode, paste_frame, primary=None):
     if "raw_inject" in manifest and mode == "test":
         cfg["raw_inject"] = [[paste_frame + int(rf), int(k), int(c)]
                              for rf, k, c in manifest["raw_inject"]]
+    # adb_keys: [[rel_frame, "Field+Field"], ...] -- keys pressed on the ADB
+    # keyboard itself, which is what the firmware sees: the Ctrl-OA-Esc chord
+    # that opens the desk accessory menu, and the keys a desk accessory reads
+    # from $C000 while FGX's heartbeat is not running.  Same frame axis as
+    # raw_inject.
+    if "adb_keys" in manifest and mode == "test":
+        cfg["adb_keys"] = [[paste_frame + int(rf), str(keys)]
+                           for rf, keys in manifest["adb_keys"]]
+    # pokes: bytes written at a frame, optionally put back at restore_frame.
+    # A symbol resolves as a memory_region's does, against the live bank.
+    if "pokes" in manifest and mode == "test":
+        pk = []
+        for p in manifest["pokes"]:
+            bank = ""
+            if "symbol" in p:
+                bank = "t" if p.get("ttybank") else ("f" if p.get("farbank")
+                                                     else "k")
+                lst = {"t": TTY_LST, "f": FAR_LST, "k": KERNEL_LST}[bank]
+                addr = _kernel_symbol(p["symbol"], lst)
+                if addr is None:
+                    fatal(f"poke: symbol {p['symbol']} not found in "
+                          f"{lst.name} -- rebuild, or fix the name")
+            elif "addr_equ" in p:
+                # An EQU from include/, in the kernel bank (or far/tty): the
+                # TCB table is FGX_TASK_TBL_OFF, an EQU and not a label.
+                bank = "t" if p.get("ttybank") else ("f" if p.get("farbank")
+                                                     else "k")
+                addr = _src_equ(p["addr_equ"]) & 0xFFFF
+            else:
+                addr = _addr(p["addr_hex"])
+            pk.append({"pk_frame": paste_frame + int(p["frame"]),
+                       "pk_addr": addr, "pk_bank": bank or "a",
+                       "pk_hex": p["hex"],
+                       "pk_restore": (paste_frame + int(p["restore_frame"])
+                                      if "restore_frame" in p else 0)})
+        cfg["pokes"] = pk
     if "command" in manifest and mode == "test":
         # The prompt-count baseline used to be snapshotted when the primary
         # command fired from input_script; the primary now rides only on
@@ -1355,6 +1392,12 @@ def build_plugin_config(manifest, *, mode, paste_frame, primary=None):
                      f"its \"%d+\" cannot match, and the region would be read "
                      f"at dump time without a word.")
             regions[-1]["frame"] = abs_frame
+    # text_snaps: {name: rel_frame} -- both halves of the 80-column text page
+    # at that frame, for expect.text_page.
+    for snap, rf in (manifest.get("text_snaps") or {}).items():
+        for half, addr in (("main", 0xE00400), ("aux", 0xE10400)):
+            regions.append({"name": f"{snap}_{half}", "addr": addr,
+                            "len": 1024, "frame": paste_frame + int(rf)})
     if regions:
         cfg["memory_regions"] = regions
 
@@ -1392,6 +1435,11 @@ def build_plugin_config(manifest, *, mode, paste_frame, primary=None):
     # fetch of a jump through a null pointer, not every data read of it.
     if manifest.get("png_snapshot") and mode == "test":
         cfg["png_snapshot"] = manifest["png_snapshot"]
+    # png_snaps: {name: rel_frame} -- the screen as MAME draws it, saved as
+    # <scratch>/<name>.png at that frame (run_mame supplies the directory).
+    if manifest.get("png_snaps") and mode == "test":
+        cfg["png_snaps"] = [[paste_frame + int(rf), str(name)]
+                            for name, rf in manifest["png_snaps"].items()]
 
     # bus_count: the fgxdebug plugin counts the run's bytes written and 1 MHz
     # bus accesses by class, while the command runs, into dump.json's
@@ -1765,6 +1813,8 @@ def run_mame(*, manifest, mode, debug=False, headless=True, scratch=None):
     cfg = build_plugin_config(manifest, mode=mode, paste_frame=paste_frame,
                               primary=primary_input)
     cfg["output_path"] = str(dump_path)
+    for snap in cfg.get("png_snaps", []):
+        snap[1] = str(scratch / (snap[1] + ".png"))
     # PC-sampler output goes to per-test scratch (Phase-0 profiler).
     if "pc_sample" in cfg:
         cfg["pc_sample"]["out"] = str(scratch / "pc_samples.json")
@@ -2226,6 +2276,36 @@ def read_faslog(extracted):
     return raw.replace(b"\r", b"\n").decode("latin-1")
 
 
+def decode_text_page(main, aux):
+    """The 80-column text page as 24 rows of 80 characters.
+
+    `main' is $E0:0400-07FF and `aux' $E1:0400-07FF.  Row r starts at
+    (r % 8) * $80 + (r / 8) * $28 in both; an even column is in aux and an odd
+    one in main, at base + column / 2.  A byte shows as its low seven bits,
+    and the inverse range below $20 as the capitals and symbols it draws."""
+    rows = []
+    for r in range(24):
+        base = (r % 8) * 0x80 + (r // 8) * 0x28
+        out = []
+        for c in range(80):
+            src = aux if c % 2 == 0 else main
+            i = base + c // 2
+            b = (src[i] if i < len(src) else 0x20) & 0x7F
+            out.append(chr(b + 0x40 if b < 0x20 else b))
+        rows.append("".join(out))
+    return rows
+
+
+def text_page_rows(dump, snap):
+    """The decoded rows of one `text_snaps' capture, or None if it was not
+    captured (no region, or an empty body)."""
+    mem = (dump or {}).get("memory") or {}
+    m, a = mem.get(snap + "_main"), mem.get(snap + "_aux")
+    if not m or not a or not m.get("hex") or not a.get("hex"):
+        return None
+    return decode_text_page(bytes.fromhex(m["hex"]), bytes.fromhex(a["hex"]))
+
+
 # ---------------------------------------------------------------------------
 def load_dump(scratch):
     p = Path(scratch) / "dump.json"
@@ -2348,6 +2428,10 @@ KNOWN_EXPECT_KEYS = {
     # statement that the author checked the assertion still discriminates, and
     # the manifest's description must say how.
     "echo_ok",
+    # text_page: {snap: {"contains": [...], "lacks": [...]}} against the
+    # 80-column text page captured by `text_snaps'; text_page_formats: needles
+    # built from a region's value, for a value the run decides.
+    "text_page", "text_page_formats",
 }
 
 
@@ -2584,6 +2668,55 @@ def check_expectations(manifest, exit_status, dump, extracted, *, update=False):
                     fail(f"kernel state diff: {', '.join(changed)} changed")
                 else:
                     passmsg(f"kernel state stable vs {base_path.name}")
+
+    for e in (dump or {}).get("harness_errors") or []:
+        fail(f"harness: {e}")
+
+    # The 80-column text page, as `text_snaps' captured it.  A snap that was
+    # not captured fails every assertion on it, and absence needs a page with
+    # something on it, for screen_lacks's reason.
+    for snap, chk in (expect.get("text_page") or {}).items():
+        rows = text_page_rows(dump, snap)
+        if rows is None:
+            fail(f"text page '{snap}' was not captured -- name it in text_snaps")
+            continue
+        page = "\n".join(rows)
+        for needle in chk.get("contains", []):
+            if needle in page:
+                passmsg(f"text page '{snap}' contains '{needle}'")
+            else:
+                fail(f"text page '{snap}' missing '{needle}'")
+        if chk.get("lacks") and not page.strip():
+            fail(f"text page '{snap}' is EMPTY -- its 'lacks' assertions cannot "
+                 f"be evaluated")
+            continue
+        for needle in chk.get("lacks", []):
+            if needle in page:
+                fail(f"text page '{snap}' unexpectedly contains '{needle}'")
+            else:
+                passmsg(f"text page '{snap}' lacks '{needle}'")
+        if not all(n in page for n in chk.get("contains", [])):
+            for i, r in enumerate(rows):
+                if r.strip():
+                    msgs.append(f"      {snap}[{i:2d}] {r.rstrip()}")
+    for chk in expect.get("text_page_formats") or []:
+        snap, rname = chk["snap"], chk["region"]
+        rows = text_page_rows(dump, snap)
+        reg = ((dump or {}).get("memory") or {}).get(rname) or {}
+        raw = bytes.fromhex(reg.get("hex") or "")
+        off, width = int(chk.get("offset", 0)), int(chk.get("width", 1))
+        if rows is None:
+            fail(f"text page '{snap}' was not captured -- name it in text_snaps")
+            continue
+        if len(raw) < off + width:
+            fail(f"region '{rname}' has no bytes at {off}..{off + width - 1}")
+            continue
+        needle = chk["format"].format(int.from_bytes(raw[off:off + width],
+                                                     "little"))
+        if needle in "\n".join(rows):
+            passmsg(f"text page '{snap}' contains '{needle}' (from {rname})")
+        else:
+            fail(f"text page '{snap}' missing '{needle}' (from {rname})")
 
     # Memory regions.
     if "memory" in expect and dump:
@@ -2838,6 +2971,72 @@ def read_config_value(key, path=None):
         if name.strip() == key:
             return val.strip()
     return None
+
+
+def _selftest_text_page():
+    """The text-page decoder, the new manifest keys, and both text-page
+    assertions, each driven to a pass AND a fail."""
+    fails = []
+    main, aux = bytearray(b"\xa0" * 1024), bytearray(b"\xa0" * 1024)
+    aux[0], main[0] = 0xC1, 0xC2                    # row 0: "AB"
+    main[0x80 + 0x28 + 1] = 0xDA                    # row 9, column 3: "Z"
+    rows = decode_text_page(bytes(main), bytes(aux))
+    if len(rows) != 24 or any(len(r) != 80 for r in rows):
+        fails.append("decode_text_page did not return 24 rows of 80")
+    else:
+        if rows[0][:2] != "AB":
+            fails.append("row 0 decoded as %r, not 'AB'" % rows[0][:2])
+        if rows[9][3] != "Z":
+            fails.append("row 9 column 3 decoded as %r, not 'Z'" % rows[9][3])
+    if check_manifest_keys({"name": "x", "adb_keys": [], "pokes": [],
+                            "text_snaps": {}}, "t"):
+        fails.append("adb_keys/pokes/text_snaps were rejected")
+    if not check_manifest_keys({"name": "x", "adb_key": []}, "t"):
+        fails.append("a misspelled adb_key was accepted")
+
+    def page(text, row=0):
+        m, a = bytearray(b"\xa0" * 1024), bytearray(b"\xa0" * 1024)
+        base = (row % 8) * 0x80 + (row // 8) * 0x28
+        for c, ch in enumerate(text):
+            (a if c % 2 == 0 else m)[base + c // 2] = ord(ch) | 0x80
+        return {"s_main": {"hex": bytes(m).hex()}, "s_aux": {"hex": bytes(a).hex()}}
+
+    def run(expect, mem):
+        return check_expectations({"expect": expect}, "clean",
+                                  {"memory": mem}, None)[0]
+
+    shown = page("fgxmon 1  kernel $8CA5")
+    if not run({"text_page": {"s": {"contains": ["kernel $8CA5"]}}}, shown):
+        fails.append("text_page missed a needle that is on the page")
+    if run({"text_page": {"s": {"contains": ["Quit"]}}}, shown):
+        fails.append("text_page passed a needle that is not on the page")
+    if run({"text_page": {"s": {"lacks": ["Quit"]}}}, page("")):
+        fails.append("text_page 'lacks' passed on a blank page")
+    if run({"text_page": {"t": {"contains": ["x"]}}}, shown):
+        fails.append("text_page passed on a snap that was never captured")
+    fmt = {"snap": "s", "region": "kb", "offset": 0, "width": 1,
+           "format": "${:02X}  kernel"}
+    good = dict(page("$12  kernel"), kb={"hex": "12"})
+    bad = dict(page("$13  kernel"), kb={"hex": "12"})
+    if not run({"text_page_formats": [fmt]}, good):
+        fails.append("text_page_formats missed '$12  kernel'")
+    if run({"text_page_formats": [fmt]}, bad):
+        fails.append("text_page_formats passed '$13  kernel' for region $12")
+    cfg = build_plugin_config({"name": "x", "command": "true", "pokes": [
+        {"frame": 5, "addr_equ": "FGX_TASK_TBL_OFF+2", "hex": "0400",
+         "restore_frame": 9}]}, mode="test", paste_frame=100)
+    pk = (cfg.get("pokes") or [{}])[0]
+    if (pk.get("pk_addr"), pk.get("pk_bank"), pk.get("pk_frame"),
+            pk.get("pk_restore")) != (0x0802, "k", 105, 109):
+        fails.append("a poke at FGX_TASK_TBL_OFF+2 resolved to %r" % pk)
+    if fails:
+        for f in fails:
+            print("  " + f, file=sys.stderr)
+        print("run.py text-page self-test: %d FAILURE(S)" % len(fails))
+        return 1
+    print("run.py text-page self-test: OK (decodes the 80-column interleave, "
+          "accepts the new keys, and both assertions go red as well as green)")
+    return 0
 
 
 def _selftest_config_requirement():
@@ -3097,7 +3296,7 @@ def main():
     if "--self-test" in sys.argv:
         return (_selftest_manifest_keys() or _selftest_config_requirement()
                 or _selftest_dump_summary() or _selftest_bram()
-                or _selftest_card())
+                or _selftest_card() or _selftest_text_page())
     p = argparse.ArgumentParser()
     p.add_argument("names", nargs="*",
                    help="test names to run (default: all)")

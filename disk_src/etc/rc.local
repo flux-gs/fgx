@@ -10,8 +10,10 @@
 #/sbin/modload bpf >/dev/console 2>&1
 # Second Sight console, ttyv3
 #/sbin/modload sscon >/dev/console 2>&1
-# desk accessories, /dev/cda
-#/sbin/modload cda >/dev/console 2>&1
+# desk accessories, /dev/cda; then fgxmon(8), so the kernel monitor is in the
+# Ctrl-OA-Esc menu before a hang, when nothing could load it
+/sbin/modload cda >/dev/console 2>&1
+/sbin/loadcda /usr/fgx/cda/fgxmon.cda >/dev/console 2>&1
 
 # programs loaded into memory at boot, so that their first start does not
 # wait for the disk; see preload(8).  The prompt waits for them.  Each name
