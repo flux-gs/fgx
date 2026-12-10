@@ -7,7 +7,7 @@ NAME
 
 SYNOPSIS
      loadcda /usr/fgx/cda/fgxmon.cda
-     then Control-Open-Apple-Esc, and fgxmon from the menu
+     then Control-Open-Apple-Esc, and FGXmon from the menu
 
 DESCRIPTION
      Fgxmon is a classic desk accessory that shows the state of
@@ -20,9 +20,9 @@ DESCRIPTION
      interrupts while it is open.
 
      It must be installed before it is wanted: a wedged machine
-     cannot run loadcda(8). To have it there from boot, load the
-     cda module and fgxmon from /etc/rc.local, whose lines for
-     both ship commented.
+     cannot run loadcda(8), so /etc/rc.local loads the cda
+     module and installs fgxmon at boot.  Comment both lines out
+     to give back the memory it holds.
 
      Fgxmon is built with its kernel.  When the anchor at
      $00:032D or the build id the kernel publishes at $00:0330

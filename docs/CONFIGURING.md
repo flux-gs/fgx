@@ -119,7 +119,8 @@ to reach a shell: a machine with no network card can take `bsdnet` off the
 | Second Sight card | `sscon` | a fourth console, `ttyv3` (Option-4), on the card's Host Text mode |
 | Desk accessories | `cda` | the Ctrl-OA-Esc desk accessory menu with FGX's colours restored, and `/dev/cda` for `loadcda(8)` |
 
-Each has its own line in `/etc/rc.local`; remove the `#` to load it:
+Each has its own line in `/etc/rc.local`; remove the `#` to load it (`cda`
+ships turned on, for `fgxmon`):
 
     #/sbin/modload serial >/dev/console 2>&1
 
@@ -141,8 +142,9 @@ accessory, from `/usr/fgx/cda` or anywhere, and it stays in memory until the
 machine restarts.  `/usr/fgx/cda/fgxmon.cda` is FGX's own, a read-only kernel
 monitor (`fgxmon(8)`): tasks, wait channels and deferred work, the kernel log,
 the consoles, banks, vectors and memory, readable when the machine is wedged.
-Install it at boot -- its `loadcda` line in `/etc/rc.local` ships commented,
-after `cda`'s -- since a wedged machine cannot run `loadcda`.
+A wedged machine cannot run `loadcda`, so `/etc/rc.local` loads `cda` and
+installs `fgxmon` at boot; put a `#` before both lines to give back the memory
+they hold.
 
 ## Network services
 
