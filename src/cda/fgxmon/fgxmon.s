@@ -434,6 +434,7 @@ PanelOpen       MX      %00
 PT_SIZE         EQU     8
 PF_END          EQU     $0001                   ; open at the last row
 PanelTab        DA      't',TaskFill,0,0
+                DA      'w',WaitFill,0,0
                 DA      'v',VecFill,0,0
                 DA      'm',MemFill,0,MemKeys
                 DA      0
@@ -459,7 +460,7 @@ sEntD           ASC     ' D=$',$00
 sEntB           ASC     ' DBR=$',$00
 sEntS           ASC     ' S=$',$00
 sNoFind         ASC     'no findings',$00
-sKeys           ASC     '[t]asks  [v]ectors  [m]emory  [g]o to  [r]esample  arrows/space  [Esc] leave',$00
+sKeys           ASC     '[t]asks [w]ait [v]ectors [m]emory [g]o to [r]esample  arrows/space  [Esc] leave',$00
 
                 PUT     screen.s
                 PUT     keys.s
@@ -467,6 +468,7 @@ sKeys           ASC     '[t]asks  [v]ectors  [m]emory  [g]o to  [r]esample  arro
                 PUT     pmem.s
                 PUT     pvec.s
                 PUT     ptask.s
+                PUT     pwait.s
 
 ;------------------------------------------------------------------------------
 ; State.  Zero in the file; Setup and the panels write it on every visit.
@@ -511,6 +513,16 @@ TWPid           DS      2
 PendFind        DS      2                       ;   a finding to report
 PendPid         DS      2
 PendWhy         DS      2
+WCount          DS      2                       ; the wait panel: channels,
+WTimer          DS      2                       ;   WCHAN_TIMER sleepers,
+WKbdPid         DS      2                       ;   a WCHAN_KBD sleeper,
+WI              DS      2                       ;   and its loops
+WJ              DS      2
+WN              DS      2
+WV              DS      2
+WChan           DS      NPROC*2
+WCnt            DS      NPROC*2
+WPids           DS      NPROC*8
 PromptOn        DS      2                       ; the go-to prompt is open
 PromptN         DS      2                       ;   digits typed
 PromptVal       DS      4                       ;   their value

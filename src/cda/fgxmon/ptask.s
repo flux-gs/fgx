@@ -27,6 +27,11 @@ TASK_COL_CMD    EQU     67
 
 ; TaskFill -- the panel.
 TaskFill        MX      %00
+                JSR     TaskTables
+                JMP     TaskBody
+
+; TaskTables -- SchedPtr, NamePtr and CurPid, read fresh.
+TaskTables      MX      %00
                 STZ     P0+2                    ; the scheduler table
                 LDA     #KDP_SCHED
                 STA     P0
@@ -50,6 +55,10 @@ TaskFill        MX      %00
                 STA     P0
                 LDA     [P0]
                 STA     CurPid
+                RTS
+
+; TaskBody -- the header and a row per task.
+TaskBody        MX      %00
                 JSR     LineNew                 ; the header, on the columns
                 LDX     #sHPid
                 JSR     PutS

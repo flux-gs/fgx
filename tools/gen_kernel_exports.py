@@ -312,6 +312,19 @@ MANIFESTS = {
         # The tasks panel: the process names and the running pid.
         ('_procNameTblPtr', '_procNameTblPtr', 0, 'lo16'),
         ('_kCurPid', '_kCurPid', 0, 'lo16'),
+        # The wait panel's deferred-work cells.
+        ('_kKbdRingCount', '_kKbdRingCount', 0, 'lo16'),
+        ('_kTtyOutAny', '_kTtyOutAny', 0, 'lo16'),
+        ('_kYieldReq', '_kYieldReq', 0, 'lo16'),
+        ('_kLboltDue', '_kLboltDue', 0, 'lo16'),
+        ('_kAlarmFiredAny', '_kAlarmFiredAny', 0, 'lo16'),
+        ('_kAlarmArmed', '_kAlarmArmed', 0, 'lo16'),
+        ('_kAlarmLag', '_kAlarmLag', 0, 'lo16'),
+        ('_kAlarmDue', '_kAlarmDue', 0, 'lo16'),
+        ('_kVcSwitchReq', '_kVcSwitchReq', 0, 'lo16'),
+        ('_kConRestoreReq', '_kConRestoreReq', 0, 'lo16'),
+        ('_nTimerSleepers', '_nTimerSleepers', 0, 'lo16'),
+        ('_kCpState', '_kCpState', 0, 'lo16'),
     ],
     'bpf': [
         ('_Sys_RdMax', '_Sys_RdMax', 0, 'lo16'),
