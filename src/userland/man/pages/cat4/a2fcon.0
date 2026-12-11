@@ -1,0 +1,68 @@
+A2FCON(4)             UNIX Programmer's Manual              A2FCON(4)
+
+
+
+NAME
+     a2fcon - the console on an A2FPGA card
+
+SYNOPSIS
+     /sbin/modload a2fcon
+
+DESCRIPTION
+     a2fcon makes an A2FPGA card in slot 3, running the a2n20v2-GS
+     gateware, the console's display.  Its HDMI output shows the
+     virtual consoles in place of the SHR screen, the one on
+     screen at a time, as text the card draws itself: 80 columns
+     by 45 rows of 8x8 characters, every pixel doubled to fill the
+     1280x720 picture.
+
+     /etc/rc.local loads it at boot.  It finds the card by the
+     signature the card answers while its registers are locked,
+     and only reads to do so, so on a machine without the card it
+     loads and says nothing.  With the card it logs
+     "a2fcon: 80x45 in slot 3", and then:
+
+     The window size of /dev/console and /dev/ttyv1-3 is 45 rows
+     by 80 columns (stty size), and a program on one of them gets
+     SIGWINCH when the module changes it, as TIOCSWINSZ sends it.
+
+     There are 256 colors.  SGR 38;5;n and 48;5;n choose any of
+     xterm's 256, and 38;2;r;g;b and 48;2;r;g;b the nearest
+     entry of its 6x6x6 cube.  Bold, underline, inverse and blink
+     are the card's own; bold also takes the bright half of the
+     first eight colors.  Text is light gray on black.
+
+     The cursor is the card's, a steady block; CSI ?25l hides it.
+
+     The font is the console's, the one font(1) loads, with the
+     VT100 line-drawing characters.
+
+     A program that takes the SHR screen, such as fractal(1),
+     gets the IIgs's own video on HDMI until it lets the screen
+     go or exits, and so does the Ctrl-OA-Esc desk accessory menu
+     while it is open.
+
+SEE ALSO
+     font(1), fractal(1), stty(1), modload.conf(5), fgxmon(8)
+
+BUGS
+     FGX: the card must be in slot 3; its registers are slot 3's
+     I/O space.  sscon, the Second Sight card's console, also
+     probes slot 3 and writes there, which would turn this card's
+     picture off once it is the display, so it loads first in
+     /etc/rc.local and a2fcon leaves the slot alone when sscon
+     has a console.  Only one card is the console at a time.
+
+     FGX: the gateware must have the register-file font port
+     (a2fpga-ccc 4eb271e or later); without it the module logs
+     that the card has no usable text mode or font port and the
+     SHR stays the console.
+
+     FGX: 80 columns only, the width the console core draws; the
+     card's 160x45 mode with an 8x16 font is the next step.  A
+     scroll region smaller than the screen is redrawn from the
+     console's copy, as the card cannot move its cells.
+
+     FGX: a program still in the alternate screen when the module
+     loads may leave rows below the old 25th on screen after it
+     exits, until they scroll.
