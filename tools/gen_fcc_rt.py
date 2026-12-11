@@ -17,7 +17,15 @@ Copying the arithmetic by hand instead would put two divergent implementations
 of signed division in one system, which is the kind of difference that shows up
 as a filesystem returning the wrong block number.
 
-Usage:  gen_fcc_rt.py <fcc_runtime.s> <out.s>
+A BANK TAKES ONLY WHAT IT CALLS.  With --used-by, the output keeps the
+routines those files name (in code, not comments), then every routine those
+call, branch to or jump into, and drops the rest: the far bank's C reaches ten
+of the runtime's helpers, and the floating-point and long-division routines it
+never calls were 3.3 KB of a bank with tens of bytes free.  A routine reached
+some way no file names -- there is none -- would fail the link loudly as an
+undefined symbol.
+
+Usage:  gen_fcc_rt.py <fcc_runtime.s> <out.s> [--used-by FILE...]
         gen_fcc_rt.py --self-test
 """
 import os
@@ -77,6 +85,62 @@ def extract(text, first=FIRST):
     return "\n".join(lines[idx:])
 
 
+ROUTINE = re.compile(r"^(_fcc_[A-Za-z0-9_]+)\s+MX\b")
+LABEL = re.compile(r"^(_fcc_[A-Za-z0-9_]+)\b")
+TOKEN = re.compile(r"\b(_fcc_[A-Za-z0-9_]+)\b")
+
+
+def _code(line):
+    """A line's code, without its comment."""
+    if line.lstrip().startswith((";", "*")):
+        return ""
+    return line.split(";", 1)[0]
+
+
+def chunks(body):
+    """[(name, text)] -- each routine with the banner comment above it."""
+    lines = body.split("\n")
+    starts = []
+    for i, ln in enumerate(lines):
+        m = ROUTINE.match(ln)
+        if m:
+            j = i
+            while j > 0 and lines[j - 1].startswith(";") and (
+                    not starts or j - 1 >= starts[-1][0]):
+                j -= 1
+            starts.append((j, m.group(1)))
+    out = []
+    for k, (j, name) in enumerate(starts):
+        end = starts[k + 1][0] if k + 1 < len(starts) else len(lines)
+        out.append((name, "\n".join(lines[j:end])))
+    return out
+
+
+def select(body, used):
+    """The routines of `body` reachable from the code in `used`."""
+    parts = chunks(body)
+    owner = {}
+    for name, text in parts:
+        for ln in text.split("\n"):
+            m = LABEL.match(_code(ln))
+            if m:
+                owner[m.group(1)] = name
+    def refs(text):
+        return {owner[t] for ln in text.split("\n")
+                for t in TOKEN.findall(_code(ln)) if t in owner}
+    keep, todo = set(), list(refs(used))
+    while todo:
+        name = todo.pop()
+        if name not in keep:
+            keep.add(name)
+            todo.extend(refs(dict(parts)[name]))
+    return "\n".join(text for name, text in parts if name in keep)
+
+
+def names(text):
+    return [m.group(1) for ln in text.split("\n") if (m := ROUTINE.match(ln))]
+
+
 def impurities(body):
     """Every reason the extracted region is not safe to link into a kernel."""
     bad = []
@@ -95,6 +159,10 @@ def impurities(body):
 def main(argv):
     if "--self-test" in argv:
         return _selftest()
+    used_by = None
+    if "--used-by" in argv:
+        k = argv.index("--used-by")
+        argv, used_by = argv[:k], argv[k + 1:]
     if len(argv) != 2:
         print(__doc__.rstrip(), file=sys.stderr)
         return 2
@@ -120,6 +188,11 @@ def main(argv):
             + "\nA kernel cannot follow these. Move the routine above the "
               "boundary or give it a kernel replacement.")
 
+    if used_by is not None:
+        here = os.path.realpath(out)
+        used = "\n".join(open(f, errors="replace").read() for f in used_by
+                         if os.path.realpath(f) != here)
+        body = select(body, used)
     text = HEADER.format(first=FIRST) + body
     if not text.endswith("\n"):
         text += "\n"
@@ -163,6 +236,31 @@ def _selftest():
         fails.append("a runtime with no boundary routine extracted anyway")
     except SystemExit:
         pass
+    # --used-by keeps exactly what a bank can reach: the routines its sources
+    # name, then every routine those call or branch into, and nothing else.
+    rt = ("; banner A\n"
+          "_fcc_a          MX      %00\n"
+          "                JSR     _fcc_b\n"
+          "                RTS\n"
+          "; banner B\n"
+          "_fcc_b          MX      %00\n"
+          "_fcc_b_tail     RTS\n"
+          "_fcc_c          MX      %00\n"
+          "                BRL     _fcc_b_tail\n"
+          "_fcc_d          MX      %00\n"
+          "                RTS\n")
+    kept = select(rt, "                JSR     _fcc_a\n")
+    if names(kept) != ["_fcc_a", "_fcc_b"]:
+        fails.append(f"a root and its callee should be kept, got {names(kept)}")
+    if "; banner B" not in kept:
+        fails.append("a kept routine lost its banner comment")
+    kept = select(rt, "                JSR     _fcc_c\n")
+    if names(kept) != ["_fcc_b", "_fcc_c"]:
+        fails.append("a branch into another routine's label did not keep that "
+                     f"routine, got {names(kept)}")
+    kept = select(rt, "; once called _fcc_d here\n                RTS\n")
+    if names(kept):
+        fails.append(f"a comment naming a helper kept it, got {names(kept)}")
     if fails:
         for f in fails:
             print(f"  {f}", file=sys.stderr)

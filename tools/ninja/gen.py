@@ -1065,6 +1065,12 @@ rule fccrt
   restat = 1
   description = fcc runtime -> kernel
 
+# The far bank's copy keeps only the helpers its own sources reach.
+rule fccrtfar
+  command = python3 tools/gen_fcc_rt.py $in $out --used-by $usedby
+  restat = 1
+  description = fcc runtime -> far bank (the helpers it calls)
+
 # THE COMPILER IS AN INPUT TO 44 EDGES AND NOTHING BUILT IT until 2026-09-10.
 # `toolchain/fcc` was named `| toolchain/fcc` on every compile, so a NEWER fcc
 # correctly rebuilt everything -- but no edge PRODUCED it, so editing
@@ -1824,11 +1830,20 @@ def emit(tools, out_path):
     # PUTs would quietly re-grant the amnesty the day someone PUT it back.
     fdeps = " ".join(rel(d) for d in putdeps.scan(
         [os.path.join(ROOT, "src/kernel/link/far/fgxfar.link.s")],
-        generated=([os.path.join(ROOT, "src/kernel/far/kernel_exports.s")]
+        generated=([os.path.join(ROOT, "src/kernel/far/kernel_exports.s"),
+                    os.path.join(ROOT, "src/kernel/far/fcc_rt_far.s")]
                    + [os.path.join(ROOT, "src/kernel/far", _c + _x)
                       for _c in _FAR_C for _x in (".s", ".data.s")]
                    + [os.path.join(ROOT, "src/kernel/vfs", _c + _x)
                       for _c in _FAR_VFS_C for _x in (".s", ".data.s")])))
+    # The far bank's fcc runtime is the helpers its sources reach -- every
+    # file it PUTs but this one -- which is why those files are its inputs.
+    _rtfar = "src/kernel/far/fcc_rt_far.s"
+    _rtuse = " ".join(d for d in fdeps.split() if d != _rtfar)
+    lines.append(
+        f"build {_rtfar}: fccrtfar toolchain/lib/fcc_runtime.s "
+        f"| tools/gen_fcc_rt.py {_rtuse}\n"
+        f"  usedby = {_rtuse}")
     # fcc's DP slot map, extracted from the compiler's own runtime.  Merlin
     # resolves PUT against the LINK file's directory, so a shared file cannot
     # be PUT from both toolchain/lib and here -- it is generated instead, the

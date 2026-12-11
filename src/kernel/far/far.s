@@ -1226,17 +1226,19 @@ KMem_BootFont_end EQU   *
 ; ALL FOUR EMIT BYTES, so all four MUST stay below the ORG -- see the export
 ; table's own note above and check_kernel_ceiling.py's KFAR_MAGIC assertion.
 ;
-; fcc_rt.s is GENERATED from toolchain/lib/fcc_runtime.s (tools/gen_fcc_rt.py),
-; taking everything from _fcc_mul16 onward -- the region measured to be free of
-; syscalls, libc and every other outside call.  The three routines above that
-; point exit or yield through SYS_TRAMP, which a kernel cannot do to itself, so
-; fcc_ktrap.s supplies kernel versions that stop the machine instead.
+; fcc_rt_far.s is GENERATED from toolchain/lib/fcc_runtime.s (tools/gen_fcc_rt.py
+; --used-by), taking from the region from _fcc_mul16 onward -- measured to be
+; free of syscalls, libc and every other outside call -- only the helpers this
+; bank's sources reach.  The tty bank and bsdnet PUT the whole region,
+; fcc_rt.s.  The three routines above _fcc_mul16 exit or yield through
+; SYS_TRAMP, which a kernel cannot do to itself, so fcc_ktrap.s supplies kernel
+; versions that stop the machine instead.
 ;
 ; fcc_runtime_data.s is PUT verbatim from the toolchain: it is pure storage, and
 ; reaching it needs only DBR = this bank, which KC_ENTER establishes.
 ;------------------------------------------------------------------------------
                 DO      KCPROBE=1
-                PUT     fcc_rt.s
+                PUT     fcc_rt_far.s
                 PUT     fcc_ktrap.s
                 PUT     ../../../toolchain/lib/fcc_runtime_data.s
                 PUT     kc_probe.s
