@@ -1,0 +1,26 @@
+{
+ "name": "fontcell",
+ "description": "A FONT WHOSE CELLS THE DISPLAY CANNOT SHOW IS REFUSED, AND font(1) SAYS WHY.  No A2FPGA card: the console is on the IIgs's own screen, in 8x8 cells.  `font spleen' names an FGXF font of 8x16 cells; the kernel refuses it (FGXF_ERR_WRONG_MODE) and font(1) says the font's cell size does not fit this display, exiting 1, where it used to print only a load failure and an errno.  The console's font is unchanged: `font' still marks default.",
+ "timeout_s": 75,
+ "command": "sh",
+ "post_commands": [
+  "font spleen; echo RC=$?",
+  "font",
+  "echo CELL''DONE"
+ ],
+ "post_gap_frames": 300,
+ "exit_on_prompt": false,
+ "expect": {
+  "screen_contains": [
+   "does not fit this display",
+   "RC=1",
+   "* default",
+   "CELLDONE"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "* spleen"
+  ]
+ }
+}

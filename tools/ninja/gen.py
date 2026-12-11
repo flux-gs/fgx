@@ -1071,6 +1071,10 @@ rule fccrtfar
   restat = 1
   description = fcc runtime -> far bank (the helpers it calls)
 
+rule fntbdf
+  command = python3 tools/gen_fnt.py --from-bdf $bdf --fallback-bdf $fallback --name $fname --author $author --license $license --cell-width 8 -o $fnt --emit-s $emits --s-label $label > /dev/null
+  description = 8x16 font $fname -> $fnt
+
 # THE COMPILER IS AN INPUT TO 44 EDGES AND NOTHING BUILT IT until 2026-09-10.
 # `toolchain/fcc` was named `| toolchain/fcc` on every compile, so a NEWER fcc
 # correctly rebuilt everything -- but no edge PRODUCED it, so editing
@@ -1836,6 +1840,18 @@ def emit(tools, out_path):
                       for _c in _FAR_C for _x in (".s", ".data.s")]
                    + [os.path.join(ROOT, "src/kernel/vfs", _c + _x)
                       for _c in _FAR_VFS_C for _x in (".s", ".data.s")])))
+    # Spleen in 8x16 cells: the FGXF file /lib/fonts/spleen.fnt, and the copy
+    # a2fcon embeds as the card's default.  The glyphs Spleen lacks come from
+    # Terminus, so the font is distributed under the OFL (docs/PROVENANCE.md).
+    lines.append(
+        "build build/fonts/spleen.fnt src/modules/a2fcon/spleen16.s: fntbdf "
+        "vendor/spleen/spleen-8x16.bdf vendor/terminus/ter-u16n.bdf "
+        "| tools/gen_fnt.py\n"
+        "  bdf = vendor/spleen/spleen-8x16.bdf\n"
+        "  fallback = vendor/terminus/ter-u16n.bdf\n"
+        "  fname = Spleen\n  author = 'Cambus, Zhekov'\n  license = OFL-1.1\n"
+        "  fnt = build/fonts/spleen.fnt\n"
+        "  emits = src/modules/a2fcon/spleen16.s\n  label = _a2Spleen")
     # The far bank's fcc runtime is the helpers its sources reach -- every
     # file it PUTs but this one -- which is why those files are its inputs.
     _rtfar = "src/kernel/far/fcc_rt_far.s"
@@ -2230,6 +2246,8 @@ def emit(tools, out_path):
                        + [os.path.join(ROOT, "src/kernel/vfs", _v + _x)
                           for _v in MODULE_PUTS_KERNELC.get(m, ())
                           for _x in (".s", ".data.s")]
+                       + ([os.path.join(ROOT, "src/modules/a2fcon/spleen16.s")]
+                          if m == "a2fcon" else [])
                        # fpsim PUTs the soft double the libs edge writes.
                        + [os.path.join(ROOT, "toolchain/lib/libdouble", _x)
                           for _x in ("softdouble.s", "softdouble.data.s")])))
@@ -2563,6 +2581,7 @@ def emit(tools, out_path):
     # refusing to start -- while ninja reported success.
     produced |= {p for p in list(_libs_out) + _so_out if p.endswith(".so.1.0")}
     produced.add("build/fgxmon.cda")            # the cda edge, with the modules
+    produced.add("build/fonts/spleen.fnt")      # the fntbdf edge
     seen, staged = {}, []
     for src_, dst_ in staging_map():
         if src_ not in produced and not os.path.exists(os.path.join(ROOT, src_)):

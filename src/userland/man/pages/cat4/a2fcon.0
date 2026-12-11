@@ -12,19 +12,22 @@ DESCRIPTION
      a2fcon makes an A2FPGA card in slot 3, running the a2n20v2-GS
      gateware, the console's display.  Its HDMI output shows the
      virtual consoles in place of the SHR screen, the one on
-     screen at a time, as text the card draws itself: 80 columns
-     by 45 rows of 8x8 characters, every pixel doubled to fill the
-     1280x720 picture.
+     screen at a time, as text the card draws itself: 160 columns
+     by 45 rows of 8x16 characters, filling the 1280x720 picture.
+     On gateware without that mode it is 80 columns by 45 rows of
+     8x8 characters, every pixel doubled.
 
      /etc/rc.local loads it at boot.  It finds the card by the
      signature the card answers while its registers are locked,
      and only reads to do so, so on a machine without the card it
      loads and says nothing.  With the card it logs
-     "a2fcon: 80x45 in slot 3", and then:
+     "a2fcon: 160x45 in slot 3" (or 80x45), and then:
 
      The window size of /dev/console and /dev/ttyv1-3 is 45 rows
-     by 80 columns (stty size), and a program on one of them gets
-     SIGWINCH when the module changes it, as TIOCSWINSZ sends it.
+     by 160 columns (stty size), and a program on one of them
+     gets SIGWINCH when the module changes it, as TIOCSWINSZ
+     sends it.  Each console keeps the screen it had; the rows
+     below it are blank.
 
      There are 256 colors.  SGR 38;5;n and 48;5;n choose any of
      xterm's 256, and 38;2;r;g;b and 48;2;r;g;b the nearest
@@ -34,8 +37,11 @@ DESCRIPTION
 
      The cursor is the card's, a steady block; CSI ?25l hides it.
 
-     The font is the console's, the one font(1) loads, with the
-     VT100 line-drawing characters.
+     In 8x16 cells the font is Spleen, the module's own, until
+     font(1) loads another: an 8x16 font such as spleen as it
+     is, an 8x8 one with each row doubled; font default brings
+     Spleen back.  In 8x8 cells it is the console's font.  Both
+     have the VT100 line-drawing characters.
 
      A program that takes the SHR screen, such as fractal(1),
      gets the IIgs's own video on HDMI until it lets the screen
@@ -56,13 +62,16 @@ BUGS
      FGX: the gateware must have the register-file font port
      (a2fpga-ccc 4eb271e or later); without it the module logs
      that the card has no usable text mode or font port and the
-     SHR stays the console.
+     SHR stays the console.  The 160x45 mode needs a2fpga-ccc
+     7f2626d or later.
 
-     FGX: 80 columns only, the width the console core draws; the
-     card's 160x45 mode with an 8x16 font is the next step.  A
-     scroll region smaller than the screen is redrawn from the
-     console's copy, as the card cannot move its cells.
+     FGX: at 160 columns a console's scrollback is 50 rows, not
+     100: its cell arrays hold 8,000 characters.  The scrollback
+     a console had when the module loaded is gone.  A scroll
+     region smaller than the screen is redrawn from the console's
+     copy, as the card cannot move its cells.
 
      FGX: a program still in the alternate screen when the module
-     loads may leave rows below the old 25th on screen after it
-     exits, until they scroll.
+     loads finds a blank screen when it leaves it at 160 columns,
+     the one it saved being in rows of 80; at 80 columns rows
+     below the old 25th may stay on screen until they scroll.

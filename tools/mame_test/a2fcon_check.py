@@ -20,16 +20,19 @@ manifest names none) by 45.
   (d) The card's cursor: the cell after the prompt `fgx# ', column 5 of the
       prompt's row, is at least 70% lit -- a steady block swaps a blank cell's
       colors.  Without it the cell is background.
-  (e) The prompt's four cells, `fgx#', are FGX's console font, the one the
-      test leaves active (default.fnt; bold.fnt for a test whose name ends in
-      "hand", which loads it): each glyph pixel, sampled at its center and
-      lit when brighter than half the foreground, matches the font's bitmap
-      (bit 7 leftmost, tools/gen_fnt.py) in all but 6 of its 64; a cell
-      16 pixels high shows each row twice, so the samples fall on the same
+  (e) The prompt's four cells, `fgx#', are the font the test leaves active
+      (FACES; otherwise the card's default, default.fnt in 8x8 cells and
+      spleen.fnt in 8x16): each glyph pixel, sampled at its center and lit
+      when brighter than half the foreground, matches the font's bitmap (bit
+      7 leftmost, tools/gen_fnt.py) in all but 6 of every 64.  An 8-row font
+      in 16-row cells shows each row twice, so its samples fall on the same
       proportions.  The card's own IIgs character set fails it.
-  (g) The row above the prompt reads the test's last echo, A2FDONE or
-      HANDDONE, glyph by glyph as in (e): the rows a write scrolled are drawn,
+  (g) The row above the prompt reads the test's last echo (FACES; otherwise
+      A2FDONE), glyph by glyph as in (e): the rows a write scrolled are drawn,
       and on the rows the card's scroll origin shows.
+  (h) A test in DEC_ROW prints `lqkxj' in the line-drawing set (ESC ( 0) as
+      its last output before the echo, so three rows above the prompt: in a
+      16-row font those are the font's own glyphs, after its 95 ASCII ones.
 
 Exit 0 = pass, 1 = fail, 2 = inconclusive.
 """
@@ -46,13 +49,34 @@ RED196 = (255, 0, 0)
 BLUE21 = (0, 0, 255)
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FNT_GLYPHS = 48                           # the .FNT header's length
-MISMATCH_LIMIT = 6
+MISMATCH_LIMIT = 6                        # of every 64 samples
+DEC_ROW = ("a2fconfont", "a2fconfontdef")
+# A test that loads a font: the face it leaves active and its last echo.
+FACES = {
+    "a2fconhand": ("bold.fnt", "HANDDONE"),
+    "a2fconfont": ("spleen.fnt", "FONTDONE"),
+    "a2fconfontdef": ("spleen.fnt", "FONTDONE"),
+}
+
+
+def test_name(path):
+    """The scratch directory is fgx_test_<name>."""
+    return pathlib.Path(path).parent.name.removeprefix("fgx_test_")
+
+
+def face_of(path, cols):
+    """The font file the card shows and the test's last echo."""
+    default = "spleen.fnt" if cols == 160 else "default.fnt"
+    return FACES.get(test_name(path), (default, "A2FDONE"))
+
+
+def load_font(face):
+    return (ROOT / "disk_src/lib/fonts" / face).read_bytes()
 
 
 def console_cols(path):
-    """The test's console_cols: the scratch directory is fgx_test_<name>."""
-    name = pathlib.Path(path).parent.name.removeprefix("fgx_test_")
-    m = ROOT / "tools/mame_test/tests" / f"{name}.json"
+    """The test's console_cols."""
+    m = ROOT / "tools/mame_test/tests" / f"{test_name(path)}.json"
     try:
         return int(json.loads(m.read_text()).get("console_cols", 80))
     except (OSError, ValueError):
@@ -60,22 +84,29 @@ def console_cols(path):
 
 
 def glyph(fnt, ch):
-    off = FNT_GLYPHS + (ord(ch) - 0x20) * 8
-    return fnt[off:off + 8]
+    """A glyph's rows: the header's cell height (byte 6) of them."""
+    n = fnt[6]
+    off = FNT_GLYPHS + (ord(ch) - 0x20) * n
+    return fnt[off:off + n]
 
 
-def glyph_errors(im, col, row, rows8):
+def limit(rows):
+    return MISMATCH_LIMIT * len(rows) // 8
+
+
+def glyph_errors(im, col, row, rows):
     w, h = im.size
     x0, y0 = w * col / COLS, h * row / ROWS
     cw, ch = w / COLS, h / ROWS
+    n = len(rows)
     px = im.load()
     bad = 0
-    for r in range(8):
+    for r in range(n):
         for c in range(8):
             x = int(x0 + (c + 0.5) * cw / 8)
-            y = int(y0 + (r + 0.5) * ch / 8)
+            y = int(y0 + (r + 0.5) * ch / n)
             lit = sum(px[x, y]) / 3 > 110
-            want = bool(rows8[r] & (0x80 >> c))
+            want = bool(rows[r] & (0x80 >> c))
             bad += lit != want
     return bad
 
@@ -124,20 +155,27 @@ def main(path):
     if lit * 10 < len(curs) * 7:
         fails.append(f"(d) {lit} of {len(curs)} pixels of the cell after the "
                      f"prompt are lit: no block cursor")
-    name = pathlib.Path(path).parent.name
-    face = "bold.fnt" if name.endswith("hand") else "default.fnt"
-    fnt = (ROOT / "disk_src/lib/fonts" / face).read_bytes()
+    face, done = face_of(path, COLS)
+    fnt = load_font(face)
+    n = fnt[6] * 8
     errs = [glyph_errors(im, i, prompt, glyph(fnt, ch))
             for i, ch in enumerate("fgx#")]
-    if max(errs) > MISMATCH_LIMIT:
+    if max(errs) > limit(glyph(fnt, "f")):
         fails.append(f"(e) the prompt's glyphs differ from {face} in "
-                     f"{errs} of 64 pixels each")
-    done = "HANDDONE" if name.endswith("hand") else "A2FDONE"
+                     f"{errs} of {n} pixels each")
     derrs = [glyph_errors(im, i, prompt - 1, glyph(fnt, ch))
              for i, ch in enumerate(done)]
-    if max(derrs) > MISMATCH_LIMIT:
+    if max(derrs) > limit(glyph(fnt, "f")):
         fails.append(f"(g) the row above the prompt is not {done}: its "
-                     f"glyphs differ in {derrs} of 64 pixels each")
+                     f"glyphs differ in {derrs} of {n} pixels each")
+    if test_name(path) in DEC_ROW:
+        n16 = fnt[6]
+        dec = [fnt[FNT_GLYPHS + (95 + ord(ch) - 0x60) * n16:][:n16]
+               for ch in "lqkxj"]
+        herrs = [glyph_errors(im, i, prompt - 3, g) for i, g in enumerate(dec)]
+        if max(herrs) > limit(dec[0]):
+            fails.append(f"(h) the line-drawing row differs from {face}'s in "
+                         f"{herrs} of {n} pixels each")
     if fails:
         print("a2fcon: FAIL " + "; ".join(fails))
         return 1

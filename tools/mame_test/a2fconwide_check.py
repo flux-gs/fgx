@@ -12,8 +12,9 @@ prints tagged lines on the first console:
 and writes V2END at column 149 of the third console, /dev/ttyv2, after the
 load.  It reads both consoles' CharBufs at 160 bytes a row, and VT_BUF_ROWS
 (50: the 8,000-byte arrays in rows of 160) and VT_TOP_ROW from the far bank.
-On the card's picture, W1's TAB130 is the console font's glyphs at column 130
-of its screen row, as a2fcon_check reads the prompt's.
+On the card's picture, W1's TAB130 is the card's default font's glyphs
+(Spleen, 8x16) at column 130 of its screen row, as a2fcon_check reads the
+prompt's.
 
 Exit 0 = pass, 1 = fail, 2 = inconclusive.
 """
@@ -89,14 +90,15 @@ def main(path):
     elif "W1:" in at:
         im = Image.open(png).convert("RGB")
         a2fcon_check.COLS = COLS
-        fnt = (a2fcon_check.ROOT / "disk_src/lib/fonts/default.fnt").read_bytes()
+        fnt = a2fcon_check.load_font(a2fcon_check.face_of(path, COLS)[0])
         srow = (at["W1:"] - top) % bufrows
         errs = [a2fcon_check.glyph_errors(im, 130 + i, srow,
                                           a2fcon_check.glyph(fnt, ch))
                 for i, ch in enumerate("TAB130")]
-        if max(errs) > a2fcon_check.MISMATCH_LIMIT:
+        if max(errs) > a2fcon_check.limit(a2fcon_check.glyph(fnt, "T")):
             fails.append(f"the card's row {srow} at column 130 is not "
-                         f"TAB130: its glyphs differ in {errs} of 64 pixels "
+                         f"TAB130: its glyphs differ in {errs} of "
+                         f"{fnt[6] * 8} pixels "
                          f"(picture {im.size[0]}x{im.size[1]})")
     if fails:
         print("a2fconwide: FAIL " + "; ".join(fails))

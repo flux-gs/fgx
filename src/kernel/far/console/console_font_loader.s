@@ -18,8 +18,14 @@
 ; FGXF v1 file layout:
 ;   48 B header: "FGXF" + version + cell_w + cell_h + flags + name(16)
 ;                + author(16) + license(8).
-;   glyph block: CM_GlyphBytes bytes (760 for 640 mode, 756 for 320).
+;   glyph block, by cell_h: the mode's (8), CM_GlyphBytes bytes (760 for 640
+;   mode, 756 for 320); or 16, FONT16_BYTES: 126 glyphs of 16 rows, $20-$7E
+;   and then the line-drawing set's 31, for a primary display with 8x16 cells.
+;   The second goes to a block of its own (CON_FONT16_PTR) and to that display
+;   alone; the console's 8-row font, which the SHR draws with, stays as it is.
 ;==============================================================================
+
+FONT16_BYTES    EQU     126*16
 
 FGXF_MAGIC_0    EQU     $46                 ; 'F'
 FGXF_MAGIC_1    EQU     $47                 ; 'G'
@@ -48,6 +54,7 @@ Con_RevertToDefault
                 ; no longer needs to.
                 JSR     _Con_GlyphsFromBoot
                 BCS     @rv_fail
+                STZ    |_conFont16On
                 ; Clear CurrentFontName so listings see default as current.
                 SEP     #$20
                 LDA     #0
@@ -148,8 +155,10 @@ Con_LoadFontFromFile
                 REP     #$30
                 JSR     _Con_LoadGlyphsFromPath   ; X = path ptr
                 BCS     @lf_fail
+                BIT    |_conFont16On            ; a 16-row font is the primary
+                BMI     @lf_shown               ;   display's alone
                 JSR     Con_RebuildFontCache
-                JSR     _Con_FontToPrimary
+@lf_shown       JSR     _Con_FontToPrimary
                 JSR     Con_RenderAll
                 PLP
                 CLC
@@ -265,13 +274,17 @@ _cfp022         STAL    _frnDstOff
 
 @lg_chkCell     ; Validate cell height (640 fonts pack varying widths into
                 ; the 8-pixel byte, so cell_w is advisory; cell_h is what
-                ; determines glyph-block size and mode compatibility).
+                ; determines glyph-block size and mode compatibility): the
+                ; mode's, or 16 for a primary display whose cells are 16 rows.
                 LDA    |CON_FONT_HDR_BUF+6
-                STA     _conScratch3
-                LDA     _conMode+CM_CellHpx
-                CMP     _conScratch3
+                CMP     _conMode+CM_CellHpx
                 BEQ     @lg_cellOK
-                BRL     @lg_badcell
+                CMP     #16
+                BNE     @lg_cellNo
+                CMP    |_conPrimCellH
+                BEQ     @lg_tall
+@lg_cellNo      BRL     @lg_badcell
+@lg_tall        BRL     @lg_tall16
 
 @lg_cellOK      ; Glyph-block byte count comes from the mode descriptor
                 ; (CM_GlyphBytes) -- dynamic per resolution, not hardcoded.
@@ -314,10 +327,12 @@ _cfp024         STAL    _frnDstBank
                 LDA    |CON_FONT_DATA_PTR+2
                 STA    |CON_FONT_LONG_PTR+2
                 REP     #$20
+                STZ    |_conFont16On            ; the display shows this one
 
                 PLP
                 CLC
                 RTS
+
 
 @lg_badmagic    REP     #$20
                 LDA     #FGXF_ERR_BAD_MAGIC
@@ -343,6 +358,47 @@ _cfp024         STAL    _frnDstBank
                 PLP
                 SEC
                 RTS
+
+                ; A 16-row font: its own heap block, allocated the first time
+                ; and kept, as the 8-row one is.
+@lg_tall16      REP     #$30
+                LDA     CON_FONT16_PTR+2
+                AND     #$00FF
+                BNE     @lg_tallBuf
+                LDA     #FONT16_BYTES
+                LDX     #M_FONT
+_cfp1136        JSL     _FarSh_Kmalloc
+                BCS     @lg_tallGot
+                LDA     #ENOMEM
+                JMP     @lg_fail_close
+@lg_tallGot     LDA     _kmallocResult
+                STA    |CON_FONT16_PTR
+                SEP     #$20
+                LDA     _kmallocResult+2
+                STA    |CON_FONT16_PTR+2
+                REP     #$20
+@lg_tallBuf     LDA    |CON_FONT16_PTR
+_cfp1137        STAL    _frnDstOff
+                SEP     #$20
+                MX      %10
+                LDA    |CON_FONT16_PTR+2
+_cfp1138        STAL    _frnDstBank
+                REP     #$30
+                MX      %00
+                LDA     _conFontFd
+                LDX     #FONT16_BYTES
+                JSR     _Ld_VnodeRead
+                BCC     @lg_tallErr
+                CPY     #FONT16_BYTES
+                BCC     @lg_short
+                LDA     _conFontFd
+                JSR     _Ld_CloseFd
+                LDA     #$8080
+                STA    |_conFont16On
+                PLP
+                CLC
+                RTS
+@lg_tallErr     JMP     @lg_fail_close
 
 ;------------------------------------------------------------------------------
 ; _Con_FontToPrimary - a primary display draws its own glyphs, so it is handed

@@ -1,0 +1,49 @@
+{
+ "name": "a2fconfontdef",
+ "description": "`font default' ON THE CARD IS THE CARD'S DEFAULT, SPLEEN.  The card is the primary display at 160x45 in 8x16 cells (a2fcon at boot).  `font bold' loads an 8-row font, which the card shows with each row doubled; `font default' reverts, and a display with 8x16 cells shows its own default for the console's -- a2fcon's embedded Spleen -- rather than the 8-row default doubled.  `font' lists default as the active one.  a2fcon_check.py compares the prompt's glyphs, the row above it and a row of line-drawing glyphs (ESC ( 0, `lqkxj', the font's own after its 95 ASCII) against spleen.fnt: had the revert not reached the card, it would still show bold.  RUN IT WITH THE ccc-ample MAME (MAME=~/apple/ccc-ample/build/mame/mame-arm64).  Not a gate test.",
+ "timeout_s": 150,
+ "command": "sh",
+ "console_cols": 160,
+ "post_commands": [
+  "font bold",
+  "font default",
+  "font",
+  "printf '\\033[38;5;196mREDRED\\033[0m \\033[48;5;21mBLUEBG\\033[0m\\n'",
+  "printf '\\033(0lqkxj\\033(B\\n'",
+  "echo FONT''DONE"
+ ],
+ "post_gap_frames": 300,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "memory_regions": [
+  {
+   "name": "klog",
+   "ptr_addr_hex": "CFG_DP_KKERN+B0",
+   "len": 4096
+  }
+ ],
+ "expect": {
+  "klog_contains": [
+   "a2fcon: 160x45 in slot 3"
+  ],
+  "screen_contains": [
+   "* default",
+   "FONTDONE"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "load failed",
+   "does not fit"
+  ],
+  "card_screen_min": 0,
+  "check_script": "a2fcon_check.py"
+ }
+}

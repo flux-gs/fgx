@@ -100,6 +100,15 @@ source is unproblematic (see the licence notes below), so it is simply shipped.
                                               (tools/ninja/tz.sh)
     docvu2/                                   DOCVu 2.0, a desk accessory BINARY
                                               staged to /usr/fgx/cda (its README)
+    spleen/                                   Spleen 8x16 2.3.0, a BDF font, and
+                                              its LICENSE (BSD-2-Clause), from
+                                              fcambus/spleen commit 64aa9c9;
+                                              tools/gen_fnt.py builds
+                                              /lib/fonts/spleen.fnt from it
+    terminus/                                 Terminus Font 4.49.1's ter-u16n.bdf
+                                              and OFL.TXT (SIL Open Font License
+                                              1.1): the line-drawing glyphs
+                                              Spleen lacks
 
 `2.11BSD/usr/bin/{sh,tcsh}` and `netbsd-0-9/usr.bin/elvis` are BUILD INPUTS —
 `tools/sh-fgx2/`, `tools/tcsh-fgx2/` and `tools/elvis-fgx2/` compile them. The
@@ -151,7 +160,9 @@ porting without them, the oracle mount test) is in
 2.11BSD and NetBSD-0.9 are BSD-licensed; the sources carry their original UCB
 copyright and SCCS headers, which are preserved verbatim. Nothing here has been
 relicensed.  The RFCs are as the RFC Editor publishes them: "Distribution of
-this memo is unlimited."
+this memo is unlimited."  Spleen is BSD-2-Clause and Terminus Font is under the
+SIL Open Font License 1.1; the font built from both ships under the OFL with
+both notices (`docs/PROVENANCE.md`, "Fonts").
 
 FGX code *derived* from these sources carries an `FGX-Provenance:` header and a
 row in `docs/PROVENANCE.md`; `tools/check_provenance.py` gates that on every

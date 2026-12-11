@@ -739,6 +739,30 @@ and `tzdir.h` its Makefile would generate); no tzcode is compiled into FGX.
 The zone files `zic` compiles from `vendor/tzdata-2026d/` ship on the root
 under `/usr/share/zoneinfo`: data, not source, so they carry no header.
 
+## Fonts (`vendor/spleen/`, `vendor/terminus/`)
+
+**Spleen** 8x16 2.3.0, Frederic Cambus: `vendor/spleen/spleen-8x16.bdf` and its
+`LICENSE` (BSD-2-Clause), verbatim from github.com/fcambus/spleen at commit
+`64aa9c9` (the BDF's sha256
+`f74bbf03d508791629f3b0ba37926851a7c5cd78f4fc069e7a270447d82c48dd`).
+**Terminus Font** 4.49.1, Dimitar Toshkov Zhekov: `vendor/terminus/ter-u16n.bdf`
+and `OFL.TXT` (SIL Open Font License 1.1, Reserved Font Name "Terminus Font"),
+verbatim from the 4.49.1 release tarball, `terminus-font-4.49.1.tar.gz`, sha256
+`d961c1b781627bf417f9b340693d64fc219e0113ad3a3af1a3424c7aa373ef79`.
+
+`tools/gen_fnt.py --from-bdf` (the `fntbdf` edge) builds `/lib/fonts/spleen.fnt`
+and the copy a2fcon embeds as the card's default font (`src/modules/a2fcon/
+spleen16.s`, generated): Spleen's ASCII and DEC line-drawing glyphs, and the
+eleven line-drawing glyphs Spleen does not have -- U+2409, U+240A, U+240B,
+U+240C, U+240D, U+2424, U+23BA, U+23BB, U+23BC, U+23BD and U+2260 -- from
+Terminus.  With Terminus's glyphs in it the font is distributed under the OFL,
+whose clause 5 reads "The Font Software, modified or unmodified, in part or in
+whole, must be distributed entirely under this license"; clause 2's "each copy
+contains the above copyright notice and this license" is met by
+`/lib/fonts/spleen.license`, which carries both notices, Spleen's BSD terms
+and the OFL; and clause 3 is why the font is named Spleen, not Terminus.
+These are data, not source, so they carry no header.
+
 ## Adding a new port
 
 When you port a BSD (or any third-party) utility:

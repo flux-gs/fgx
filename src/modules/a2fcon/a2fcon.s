@@ -717,13 +717,18 @@ _A2_Cursor      MX      %00
                 RTL
 
 ;------------------------------------------------------------------------------
-; _A2_Font - A = the glyph block's offset, Y = its bank (95 glyphs of 8 bytes,
-; $20-$7E); X = the line-drawing glyphs' offset in DBR's bank (31, for $60-$7E
-; of that set).  Every glyph to the card's font port for the mode's cells:
+; _A2_Font - A = the glyph block's offset, Y = its bank in the low byte.  Y
+; bit 15 clear: 95 glyphs of 8 bytes, $20-$7E, and X = the line-drawing
+; glyphs' offset in DBR's bank (31, for $60-$7E of that set); bit 14 set when
+; that is the console's default, which 8x16 cells show as the card's own,
+; the embedded Spleen (_a2Spleen).  Y bit 15 set: 126 glyphs of 16 bytes,
+; the line-drawing set's after the ASCII.  Every glyph to the card's font port
+; for the mode's cells:
 ; the ASCII glyphs at $20-$7E, the line-drawing set at $E0-$FE (where
 ; _A2_Cells puts it), $7F and $FF blank.  The port takes a row as the console
 ; font keeps it, the leftmost pixel in bit 7.  8x8 cells: register file
-; $1000 + glyph*8.  8x16 cells: $2000 + glyph*16, each row twice.
+; $1000 + glyph*8.  8x16 cells: $2000 + glyph*16, an 8-row font's rows each
+; twice.
 ;------------------------------------------------------------------------------
 _A2_Font        MX      %00
                 STA     _conFontPtr                     ; [_conFontPtr]: ASCII
@@ -740,7 +745,43 @@ _A2_Font        MX      %00
                 PLB                                     ; DBR = this bank
                 REP     #$20
                 MX      %00
-                LDX     #$20
+                LDA     #8                              ; an 8-row font
+                STA     _a2SrcRows
+                TYA
+                BMI     @fn_16                          ; a 16-row font
+                AND     #$4000                          ; the console's default,
+                BEQ     @fn_go                          ;   which 8x16 cells show
+                LDA     _a2CellH                        ;   as the card's own:
+                CMP     #16                             ;   Spleen
+                BCC     @fn_go
+                LDA     #_a2Spleen
+                STA     _conFontPtr
+                SEP     #$20
+                MX      %10
+                PHK
+                PLA
+                STA     _conFontPtr+2
+                REP     #$20
+                MX      %00
+@fn_16          LDA     #16                             ; its line drawing after
+                STA     _a2SrcRows                      ;   its 95 ASCII glyphs
+                LDA     _conFontPtr
+                CLC
+                ADC     #95*16
+                STA     _conScratch4
+                SEP     #$20
+                MX      %10
+                LDA     _conFontPtr+2
+                STA     _conScratch4+2
+                REP     #$20
+                MX      %00
+@fn_go          STZ     _a2Twice                        ; 8 rows in 16-row
+                LDA     _a2CellH                        ;   cells: each twice
+                CMP     _a2SrcRows
+                BEQ     @fn_once
+                BCC     @fn_once
+                INC     _a2Twice
+@fn_once        LDX     #$20
                 LDY     #0
 @fn_asc         LDA     #0                              ; the glyph block
                 JSR     _A2_Glyph
@@ -763,9 +804,10 @@ _A2_Font        MX      %00
 
 ;------------------------------------------------------------------------------
 ; _A2_Glyph - X = glyph, Y = its offset in the source, A = 0 the glyph block,
-; 1 the line-drawing glyphs, 2 blank.  Its index, then eight rows to the port,
-; each twice for 8x16 cells, with interrupts off for the run.  Advances Y by 8
-; for a source glyph.  MX %00 in and out; X preserved.
+; 1 the line-drawing glyphs, 2 blank.  Its index, then the font's rows
+; (_a2SrcRows) to the port, each twice when _a2Twice, with interrupts off for
+; the run.  Advances Y by _a2SrcRows for a source glyph.  MX %00 in and out;
+; X preserved.
 ;------------------------------------------------------------------------------
 _A2_Glyph       MX      %00
                 PHP
@@ -819,7 +861,7 @@ _A2_Glyph       MX      %00
                 SEP     #$20
                 MX      %10
                 PHX
-                LDX     #8
+                LDX     _a2SrcRows
                 CMP     #1
                 BEQ     @gl_dec
                 BCS     @gl_blank
@@ -842,10 +884,10 @@ _A2_Glyph       MX      %00
 @gl_done        PLX
                 PLP
                 RTS
-@gl_row         STAL    A2F_DATA                        ; a row; twice for
-                PHA                                     ;   8x16 cells.  M=1
-                LDA     _a2CellH
-                CMP     #16
+@gl_row         STAL    A2F_DATA                        ; a row; twice when
+                PHA                                     ;   _a2Twice.  M=1;
+                LDA     _a2Twice                        ;   C carries it past
+                CMP     #1                              ;   the PLA
                 PLA
                 BCC     @gl_one
                 STAL    A2F_DATA
@@ -1087,6 +1129,15 @@ _a2Ctl          DS      2                               ; MODBANK-OK: the mode's
 _a2Origin       DS      2                               ; MODBANK-OK: the card's SCROLL_ORIGIN; the scroll hooks
 _a2CellH        DS      2                               ; MODBANK-OK: the mode's cell height, 8 or 16; _A2_Identify, the Font hook
 _a2Ring         DS      2                               ; MODBANK-OK: the console's ring rows, 100 or 50; _A2_Rows under its hook's bracket
+_a2SrcRows      DS      2                               ; MODBANK-OK: the font's rows a glyph, 8 or 16; the Font hook
+_a2Twice        DS      2                               ; MODBANK-OK: nonzero: each row twice (8 rows, 16-row cells); the Font hook
+
+; Spleen 8x16, the card's default font in 8x16 cells: 126 glyphs of 16 rows,
+; $20-$7E and then the line-drawing set's $60-$7E.  GENERATED from
+; vendor/spleen and vendor/terminus by tools/gen_fnt.py; distributed under
+; the SIL Open Font License 1.1 with both copyright notices
+; (/lib/fonts/spleen.license, docs/PROVENANCE.md).
+                PUT     spleen16.s
 _a2R            DS      2                               ; MODBANK-OK: palette loop; _A2_Setup
 _a2G            DS      2                               ; MODBANK-OK: palette loop; _A2_Setup
 _a2B            DS      2                               ; MODBANK-OK: palette loop; _A2_Setup

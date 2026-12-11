@@ -2105,6 +2105,10 @@
   {
    "src": "build/fgxmon.cda",
    "dst": "disk_src/usr/fgx/cda/fgxmon.cda"
+  },
+  {
+   "src": "build/fonts/spleen.fnt",
+   "dst": "disk_src/lib/fonts/spleen.fnt"
   }
  ],
  "derived": []

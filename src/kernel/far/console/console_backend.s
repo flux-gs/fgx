@@ -67,10 +67,15 @@ Con_SetBackend  MX      %00
 ; place of the SHR.  Its table is the five routines above, then
 ;
 ;   +15  Cursor  A = column, X = viewport row, Y = 1 show / 0 hide
-;   +18  Font    A = glyph block offset, Y = its bank (95 glyphs of 8 bytes,
-;                from $20); X = Font_DEC_Graphics's offset in DBR's bank
-;                (31 glyphs, $60-$7E in the line-drawing set)
-;   +21  columns (byte)   +22  rows (byte)
+;   +18  Font    A = glyph block offset, Y = its bank in the low byte.
+;                Y bit 15 clear: 95 glyphs of 8 bytes from $20, and X =
+;                Font_DEC_Graphics's offset in DBR's bank (31 glyphs, $60-$7E
+;                in the line-drawing set); Y bit 14 set when that is the
+;                console's default, which a display may show as its own.
+;                Y bit 15 set: a 16-row font, 126 glyphs of 16 bytes -- $20-$7E,
+;                then the line-drawing set's 31 -- and X unused.
+;   +21  columns (byte)   +22  rows (byte)   +23  cell height (byte): 16
+;                for a display that takes 16-row fonts
 ;
 ; Refused while any module already displays a console, and for a size the
 ; console core cannot draw: 80 or 160 columns, 25 to 45 rows.  On success every
@@ -106,6 +111,10 @@ Con_SetPrimary  MX      %00
                 CMP     #46                     ; the alt-screen slots hold
                 BCS     @sp_no                  ;   one screen of 160 x 45
                 PHA                             ; rows
+                INY
+                LDA     [_libcTmp2],Y           ; cell height
+                AND     #$00FF
+                STA    |_conPrimCellH
                 PHX                             ; columns
                 LDA     _libcTmp2+2
                 AND     #$00FF
@@ -334,16 +343,36 @@ _Con_HkCursor   JSL     $000000                 ; operand written by Con_SetPrim
 @pc_done        RTS
 
 ;------------------------------------------------------------------------------
-; _Con_CallFont - hand the primary display the console font: the active
-; glyph block and the line-drawing glyphs.  MX %00, DBR = this bank.
+; _Con_CallFont - hand the primary display the font it shows: a 16-row font
+; loaded for it, or the console's 8-row glyph block and the line-drawing
+; glyphs, flagged as Con_SetPrimary's table says.  MX %00, DBR = this bank.
 ; Clobbers A, X, Y.
 ;------------------------------------------------------------------------------
 _Con_CallFont   MX      %00
-                LDA     CON_FONT_LONG_PTR+2
+                LDX     #Font_DEC_Graphics
+                BIT    |_conFont16On            ; a 16-row font: its own block,
+                BPL     @cf_8                   ;   line drawing included
+                LDA     CON_FONT16_PTR+2
+                AND     #$00FF
+                ORA     #$8000
+                TAY
+                LDA     CON_FONT16_PTR
+                BRA     @cf_call
+@cf_8           LDA     CON_FONT_LONG_PTR+2
                 AND     #$00FF
                 TAY
-                LDX     #Font_DEC_Graphics
-                LDA     CON_FONT_LONG_PTR
+                LDA     CON_FONT_LONG_PTR       ; not the heap block that `font
+                CMP     CON_FONT_DATA_PTR       ;   <name>' loads into: the
+                BNE     @cf_dflt                ;   default
+                LDA     CON_FONT_LONG_PTR+2
+                EOR     CON_FONT_DATA_PTR+2
+                AND     #$00FF
+                BEQ     @cf_named
+@cf_dflt        TYA
+                ORA     #$4000
+                TAY
+@cf_named       LDA     CON_FONT_LONG_PTR
+@cf_call
 _Con_HkFont     JSL     $000000                 ; operand written by Con_SetPrimary
                 RTS
 

@@ -953,6 +953,8 @@ CON_FONT_DATA_PTR       DS  3               ; heap font data block
                         DS  1               ; pad to word alignment
 CON_FONT_LONG_PTR       DS  3               ; active font (default or heap)
                         DS  1               ; pad to word alignment
+CON_FONT16_PTR          DS  3               ; a 16-row font's heap block, bank 0
+                        DS  1               ;   until the first such load
 _conMode                DS  20                  ; CM_SIZE from include/console.s
 KMem_ConMode_end        EQU *
 KMem_ConMode_canary     DS  1
@@ -971,12 +973,17 @@ _conVcDisplay           DS  NVC
 ; _conColors256 is $8080 while that display shows 256 colors, so the cells
 ; keep 0-255 rather than the SHR's sixteen.  _conOwnDisplay is the loaded VC's
 ; _conVcDisplay byte.  _conOldRows and _conOldCols are the size the consoles
-; had before the primary display's; _conHkEnd is _Con_PatchSites's limit.
+; had before the primary display's; _conPrimCellH is its cell height (table
+; +23), and _conFont16On is $8080 while the font it shows is a 16-row one
+; (CON_FONT16_PTR) rather than the console's 8-row font.  _conHkEnd is
+; _Con_PatchSites's limit.
 _conPrimary             DS  2
 _conColors256           DS  2
 _conOwnDisplay          DS  2
 _conOldRows             DS  2
 _conOldCols             DS  2
+_conPrimCellH           DS  2               ; the primary display's cell height
+_conFont16On            DS  2               ; $8080 while it shows a 16-row font
 _conHkEnd               DS  2
 
 
