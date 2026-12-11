@@ -76,11 +76,11 @@ VT_PRIVATE          EQU     $03             ; CSI private marker or 0
 VT_NPARAMS          EQU     $04             ; params collected so far (0..16)
 VT_PARAM_CUR        EQU     $05             ; index currently accumulating
 VT_PARAMS           EQU     $08             ; 16 × 2 bytes, param[i] at +$08+i*2
-VT_SGR_FG           EQU     $28             ; current SGR fg (0..15, 0..255 with 256 colours; $FF default)
-VT_SGR_BG           EQU     $29             ; current SGR bg (0..15, 0..255 with 256 colours; $FF default)
+VT_SGR_FG           EQU     $28             ; current SGR fg (0..15, 0..255 with 256 colors; $FF default)
+VT_SGR_BG           EQU     $29             ; current SGR bg (0..15, 0..255 with 256 colors; $FF default)
 VT_SGR_FLAGS        EQU     $2A             ; bit 0=bold, 1=reverse, 2=underline, 3=blink;
-                                            ;   4/5: VT_SGR_FG/BG's $FF is colour
-                                            ;   255, not the default (256 colours)
+                                            ;   4/5: VT_SGR_FG/BG's $FF is color
+                                            ;   255, not the default (256 colors)
 VT_DEF_COLOR        EQU     $2B             ; default colour pair, bg<<4 | fg (CSI 8 ])
 VT_SAVED_ROW        EQU     $2C             ; DECSC-saved cursor row
 VT_SAVED_COL        EQU     $2D             ; DECSC-saved cursor col

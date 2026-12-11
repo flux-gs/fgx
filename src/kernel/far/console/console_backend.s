@@ -74,7 +74,7 @@ Con_SetBackend  MX      %00
 ;
 ; Refused while any module already displays a console, and for a size the
 ; console core cannot draw: 80 columns, 25 to 45 rows.  On success every
-; console draws through the module (_conPrimary), the cells keep 256 colours
+; console draws through the module (_conPrimary), the cells keep 256 colors
 ; (_conColors256), the visible row count is the display's, and the module is
 ; handed the console font.  The caller re-lays out each console
 ; (Con_ApplyGeometry) and repaints.  Clobbers A, X, Y, _libcTmp2.

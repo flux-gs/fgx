@@ -355,9 +355,9 @@ _A2_LogLine     MX      %00
 ; and its page cleared.  The window stays open for the uptime, as the card's
 ; guide allows.  MX %00, DBR = this bank.
 ;
-; THE PALETTE is xterm's 256 colours reduced to RGB444: the sixteen system
-; colours, the 6x6x6 cube on xterm's levels 0, 95, 135, 175, 215, 255 (4-bit
-; 0, 6, 8, 10, 13, 15), and the 24 greys 8 + 10n.  An entry is two writes,
+; THE PALETTE is xterm's 256 colors reduced to RGB444: the sixteen system
+; colors, the 6x6x6 cube on xterm's levels 0, 95, 135, 175, 215, 255 (4-bit
+; 0, 6, 8, 10, 13, 15), and the 24 grays 8 + 10n.  An entry is two writes,
 ; GB and then R, which commits it.
 ;------------------------------------------------------------------------------
 _A2_Setup       MX      %00
@@ -418,18 +418,18 @@ _A2_Setup       MX      %00
                 CMP     #6
                 BCC     @su_r
                 LDX     #0
-@su_grey        LDA     _a2Grey,X
+@su_gray        LDA     _a2Gray,X
                 ASL
                 ASL
                 ASL
                 ASL
-                ORA     _a2Grey,X               ; GB
+                ORA     _a2Gray,X               ; GB
                 STAL    A2F_DATA
-                LDA     _a2Grey,X               ; R
+                LDA     _a2Gray,X               ; R
                 STAL    A2F_DATA
                 INX
                 CPX     #24
-                BCC     @su_grey
+                BCC     @su_gray
                 LDA     _a2Mode                 ; enable, auto-increment, the
                 ORA     #$88                    ;   format, page 0 shown and
                 STA     _a2Ctl                  ;   drawn ($8B for 80x45)
@@ -439,7 +439,7 @@ _A2_Setup       MX      %00
                 JMP     _A2_ClearPage
 
 ;------------------------------------------------------------------------------
-; _A2_ClearPage - every cell of the page a space, colour 7 on 0, through the
+; _A2_ClearPage - every cell of the page a space, color 7 on 0, through the
 ; streaming port, then wait for the card's queue to drain.  Single writes, so
 ; interrupts stay on.  MX %00, DBR = this bank.
 ;------------------------------------------------------------------------------
@@ -953,12 +953,12 @@ _a2Table        DA      _A2_RenderRow                   ; MODBANK-OK: written by
                 DFB     0                               ; +21 columns
                 DFB     0                               ; +22 rows
 
-; xterm's sixteen system colours as RGB444 ($0RGB): GB is the low byte, R the
+; xterm's sixteen system colors as RGB444 ($0RGB): GB is the low byte, R the
 ; high.
 _a2Sys16        DA      $0000,$0C00,$00C0,$0CC0,$000E,$0C0C,$00CC,$0DDD ; MODBANK-OK: _A2_Setup under mod_init's bracket
                 DA      $0777,$0F00,$00F0,$0FF0,$055F,$0F0F,$00FF,$0FFF
 _a2Lvl          DFB     0,6,8,10,13,15                  ; MODBANK-OK: the cube's levels; _A2_Setup
-_a2Grey         DFB     0,1,2,2,3,3,4,5,5,6,6,7         ; MODBANK-OK: the greys 232-255; _A2_Setup
+_a2Gray         DFB     0,1,2,2,3,3,4,5,5,6,6,7         ; MODBANK-OK: the grays 232-255; _A2_Setup
                 DFB     8,8,9,9,10,10,11,12,12,13,13,14
 
 _a2Id           DS      A2_IDBYTES                      ; MODBANK-OK: the identity block; _A2_Identify under mod_init's bracket

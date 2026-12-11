@@ -49,7 +49,7 @@ _Vt_ApplyFlags
                 LDA     _conScratch1
                 ORA     #$40                ; U bit
                 STA     _conScratch1
-@af_skipU       BIT    |_conColors256       ; a display with 256 colours
+@af_skipU       BIT    |_conColors256       ; a display with 256 colors
                 BPL     @af_noK             ;   blinks: blink -> bit 0 (K)
                 LDA     _conScratch0
                 AND     #$08
@@ -65,12 +65,12 @@ _Vt_ApplyFlags
 ;------------------------------------------------------------------------------
 ; _Vt_ApplySgr - VT_SGR_FG / VT_SGR_BG / VT_SGR_FLAGS -> VT_FG, VT_BG, VT_ATTR.
 ;
-; $FF in either colour is "default", the matching nibble of VT_DEF_COLOR --
-; unless VT_SGR_FLAGS marks it colour 255 (bit 4 the foreground's, bit 5 the
-; background's), which only a display with 256 colours sets.  Blink (flag bit
-; 3, $08) is the bright background -- iCE colour, sixteen backgrounds --
+; $FF in either color is "default", the matching nibble of VT_DEF_COLOR --
+; unless VT_SGR_FLAGS marks it color 255 (bit 4 the foreground's, bit 5 the
+; background's), which only a display with 256 colors sets.  Blink (flag bit
+; 3, $08) is the bright background -- iCE color, sixteen backgrounds --
 ; which is why the flag bit and the bright bit are the same value: the
-; background is OR'd with the flags' bit 3.  A display with 256 colours
+; background is OR'd with the flags' bit 3.  A display with 256 colors
 ; blinks instead (_Vt_ApplyFlags), and its backgrounds are left alone.
 ;------------------------------------------------------------------------------
 _Vt_ApplySgr
@@ -79,7 +79,7 @@ _Vt_ApplySgr
                 CMP     #$FF
                 BNE     @as_fg
                 LDA    |CON_VT_STATE+VT_SGR_FLAGS
-                AND     #$10                    ; colour 255
+                AND     #$10                    ; color 255
                 BEQ     @as_fgDef
                 LDA     #$FF
                 BRA     @as_fg
@@ -92,7 +92,7 @@ _Vt_ApplySgr
                 CMP     #$FF
                 BNE     @as_bg
                 LDA    |CON_VT_STATE+VT_SGR_FLAGS
-                AND     #$20                    ; colour 255
+                AND     #$20                    ; color 255
                 BEQ     @as_bgDef
                 LDA     #$FF
                 BRA     @as_bgSet

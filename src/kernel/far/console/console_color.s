@@ -31,7 +31,7 @@ Con_SetFg
                 ; the low 2 bits; 320 mode uses the full nibble.  Stored in
                 ; _conFg; the actual per-cell write happens in Con_PutChar,
                 ; which stamps _conFg into CON_FGBUF.  Eight bits: a display
-                ; with 256 colours keeps them; the sixteen otherwise.
+                ; with 256 colors keeps them; the sixteen otherwise.
                 AND     #$00FF
                 SEP     #$20
                 STA    |CON_VT_STATE+VT_FG

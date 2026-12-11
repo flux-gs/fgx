@@ -773,7 +773,7 @@ _Vt_ApplyOneSgr MX      %10
 @aos_fgDefault
                 LDA     #$FF
                 STA    |CON_VT_STATE+VT_SGR_FG
-                LDA     #$10                    ; the default, not colour 255
+                LDA     #$10                    ; the default, not color 255
                 TRB    |CON_VT_STATE+VT_SGR_FLAGS
                 RTS
 @aos_bgStd
@@ -819,7 +819,7 @@ _Vt_Handle_RSB  MX      %00
                 CMP     #8
                 BEQ     @rsb_8
                 RTS
-@rsb_8          ; The default pair is two of the sixteen colours: a colour
+@rsb_8          ; The default pair is two of the sixteen colors: a color
                 ; past 15 (a display with 256) is folded as SGR 38/48 fold.
                 LDA    |CON_VT_STATE+VT_BG
                 SEC
@@ -927,7 +927,7 @@ _Vt_SgrExt      MX      %10
                 JSR     _Vt_ReadParam
                 AND     #$00FF
                 STA     _conScratch3            ; b
-                BIT    |_conColors256           ; a display with 256 colours:
+                BIT    |_conColors256           ; a display with 256 colors:
                 BPL     @x_fold                 ;   the cube's nearest entry
                 JMP     @x_cube
 @x_256          LDA     _conScratch0
@@ -937,7 +937,7 @@ _Vt_SgrExt      MX      %10
                 STA     _conScratch0            ; consumed through the index
                 JSR     _Vt_ReadParam
                 AND     #$00FF
-                BIT    |_conColors256           ; a display with 256 colours
+                BIT    |_conColors256           ; a display with 256 colors
                 BMI     @x_store256             ;   takes the index as it is
                 CMP     #16
                 BCC     @x_store                ; 0..15: the index itself
@@ -994,7 +994,7 @@ _Vt_SgrExt      MX      %10
                 BRA     @x_mark
 @x_256bg        STA    |CON_VT_STATE+VT_SGR_BG
                 LDX     #$20                    ; the background's
-@x_mark         CMP     #$FF                    ; 255 is a colour here; $FF
+@x_mark         CMP     #$FF                    ; 255 is a color here; $FF
                 BNE     @x_unmark               ;   alone is the default
                 TXA
                 TSB    |CON_VT_STATE+VT_SGR_FLAGS
@@ -1020,8 +1020,8 @@ _Vt_Q6          MX      %00
                 RTS
 
 ;------------------------------------------------------------------------------
-; _Vt_Fold16 - A = a colour 0..255 -> A = 0..15, as SGR 38/48 fold one for
-; sixteen colours.  C on entry: 0 foreground, 1 background.  M=0; clobbers
+; _Vt_Fold16 - A = a color 0..255 -> A = 0..15, as SGR 38/48 fold one for
+; sixteen colors.  C on entry: 0 foreground, 1 background.  M=0; clobbers
 ; X, Y, _conScratch1-4, _conTmp1-2.
 ;------------------------------------------------------------------------------
 _Vt_Fold16      MX      %00
