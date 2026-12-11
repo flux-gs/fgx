@@ -379,7 +379,8 @@ _kcb011         STAL    CON_BGBUF,X
 
 ;------------------------------------------------------------------------------
 ; Con_ShowCursor - render an inverse block cursor at (_conCurRow, _conCurCol).
-; Idempotent: no-op if cursor is already on screen. Preserves all registers.
+; Idempotent: no-op if cursor is already on screen, or while DECTCEM has it
+; hidden (VT_CURSOR_VISIBLE bit 0 clear).  Preserves all registers.
 ;
 ; Works by OR'ing the I (inverse) bit into the current AttrBuf cell and
 ; re-rendering. The original attr byte is stashed in CON_VT_STATE so
@@ -395,6 +396,9 @@ Con_ShowCursor  MX      %00
                 SEP     #$20
                 LDA    |CON_VT_STATE+VT_CURS_RENDERED
                 BNE     @sc_doneSep
+                LDA    |CON_VT_STATE+VT_CURSOR_VISIBLE
+                AND     #$01
+                BEQ     @sc_doneSep             ; DECTCEM: the cursor is hidden
                 REP     #$20
                 ; Compute cbOffset = ((topRow + curRow) mod bufRows) * 80 + curCol
                 LDA    |CON_VT_STATE+VT_TOP_ROW

@@ -1251,7 +1251,7 @@ _Vt_ResetPrivateMode
                 LDA     #0
                 STA    |CON_VT_STATE+VT_CURSOR_VISIBLE
                 REP     #$20
-                RTS
+                JMP     Con_HideCursor          ; one already drawn goes now
 @rpm_alt
                 JMP     Con_ExitAltScreen
 
