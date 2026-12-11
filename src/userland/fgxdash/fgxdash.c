@@ -289,6 +289,7 @@ char host[64], release[32];
 int speed;
 struct timeval boot;
 long cp_old[CPUSTATES];
+int primed;			/* cp_old holds a sample */
 int cpu[CPUSTATES];		/* per mille of the last interval */
 unsigned char hist[NHIST];	/* busy per mille / 4, oldest first */
 int nhist;
@@ -321,7 +322,14 @@ void sample()
 	struct pig *g, tmp;
 	int i, j, fd;
 
-	if (getval(CTL_VM, VM_CPTIME, (char *)t, sizeof(t))) {
+	if (!getval(CTL_VM, VM_CPTIME, (char *)t, sizeof(t)))
+		sum = 1;
+	else if (!primed) {		/* the baseline: since boot */
+		for (i = 0; i < CPUSTATES; i++)	/*   is no interval's share */
+			cp_old[i] = t[i];
+		primed = 1;
+		sum = 1;
+	} else {
 		sum = 0;
 		for (i = 0; i < CPUSTATES; i++) {
 			d[i] = t[i] - cp_old[i];
@@ -338,8 +346,7 @@ void sample()
 		hist[nhist++] = (1000 - cpu[CP_IDLE]) / 4;
 		if (sum <= 0)
 			sum = 1;
-	} else
-		sum = 1;
+	}
 	haveload = getval(CTL_VM, VM_LOADAVG, (char *)&lavg, sizeof(lavg))
 	    && lavg.fscale > 0;
 	if (!getval(CTL_HW, HW_PHYSMEM, (char *)&physmem, sizeof(physmem)))
@@ -577,7 +584,12 @@ int x, y, w, h;
 		total = f->f_fsize >= 1024 ? f->f_blocks * k
 		    : f->f_blocks / (1024L / (f->f_fsize > 0 ? f->f_fsize : 1024L));
 		used = f->f_blocks - f->f_bfree;
-		pm = f->f_blocks > 0 ? (int)(used * 1000L / f->f_blocks) : 0;
+		if (f->f_blocks >= 1000L)	/* per mille, inside 32 bits */
+			pm = (int)(used / (f->f_blocks / 1000L));
+		else
+			pm = f->f_blocks > 0 ? (int)(used * 1000L / f->f_blocks) : 0;
+		if (pm > 1000)
+			pm = 1000;
 		sprintf(line, "%-16.16s %-7.7s %7ld KB", f->f_mntonname,
 		    f->f_type >= 0 && f->f_type <= MOUNT_MAXTYPE && types[f->f_type]
 		    ? types[f->f_type] : "?", total);
@@ -677,6 +689,7 @@ char **argv;
 	struct winsize ws;
 	struct sgttyb tty;
 	FILE *fp;
+	long next, left;
 	int k, i;
 
 	if (argc > 2 || (argc == 2 && (interval = atoi(argv[1])) <= 0)) {
@@ -720,19 +733,29 @@ char **argv;
 	put("\033[?1049h\033[?25l\033[0m\033[2J");
 	flush();
 	sample();			/* the baseline for the first interval */
+	next = time((long *)0) + interval;
 	for (;;) {
 		draw();
 		paint();
-		k = key(interval);
+		left = next - time((long *)0);	/* a key does not restart it */
+		k = key(left > 0 ? (int)left : 0);
+		if (k == -1) {			/* the interval is up */
+			sample();
+			next = time((long *)0) + interval;
+			continue;
+		}
 		while (k != -1) {
 			if (k == 'q' || k == 'Q') {
 				restore();
 				return 0;
 			}
-			if (k == '+' && interval < 60)
+			if (k == '+' && interval < 60) {
 				interval++;
-			else if (k == '-' && interval > 1)
+				next++;
+			} else if (k == '-' && interval > 1) {
 				interval--;
+				next--;
+			}
 			else if (k == 12)	/* ^L */
 				for (i = 0; i < MAXR; i++)
 					rvalid[i] = 0;
@@ -740,6 +763,5 @@ char **argv;
 			paint();
 			k = key(0);
 		}
-		sample();
 	}
 }
