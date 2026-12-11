@@ -3,7 +3,9 @@
   "-sl3",
   "a2fpga",
   "-snapview",
-  "native"
+  "native",
+  "-snapsize",
+  "1280x720"
  ],
  "memory_regions": [
   {
@@ -15,6 +17,7 @@
  "name": "a2fconcda",
  "description": "THE DESK MANAGER'S MENU IS ON HDMI.  /etc/rc.local loads a2fcon (the A2FPGA card in slot 3) and cda; Ctrl-OA-Esc opens the classic desk accessory menu, which the ROM draws on the IIgs's text page, and the run ends with it open.  cda.mod's SaveAll patch switches the card to the IIgs's video as the menu opens (its RestAll patch puts the console back), so the card's picture is the IIgs's: a2fconvideo_check.py finds the left 15% of it one color. RUN IT WITH THE ccc-ample MAME (MAME=~/apple/ccc-ample/build/mame/mame-arm64).  Not a gate test.",
  "command": "sh",
+ "console_cols": 160,
  "post_commands": [
   "sleep 30"
  ],
@@ -29,7 +32,7 @@
  "timeout_s": 120,
  "expect": {
   "klog_contains": [
-   "a2fcon: 80x45 in slot 3"
+   "a2fcon: 160x45 in slot 3"
   ],
   "screen_lacks": [
    "PANIC",

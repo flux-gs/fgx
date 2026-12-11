@@ -5,8 +5,9 @@
 ; register window is locked, so finding it writes nothing.  With the window
 ; open, its register file gives the identity block and a table of text modes;
 ; this module takes the 8-pixel-wide mode with the most columns whose field
-; fills the 1280x720 picture at a whole-number scale, and only modes 80
-; columns wide, the width the console core draws.
+; fills the 1280x720 picture at a whole-number scale, and only modes 80 or 160
+; columns wide, the widths the console core draws: 160x45 in 8x16 cells where
+; the card has it, 80x45 in 8x8 cells doubled where it does not.
 ;
 ; The card's driver guide is the authority for every sequence here:
 ; a2fpga-ccc, boards/a2n20v2-GS/docs/GS_EXTENSIONS.md, "Operating-system
@@ -50,7 +51,8 @@ _conScratch6    EQU     $DC                 ; cells left in the run
 _conTmp2        EQU     $E6                 ; the card's (screen) row
 _conFontPtr     EQU     $E8                 ; +0 the cell's flags, +1 its attr
 
-A2_RING         EQU     100                 ; the console's ring rows (CON_BUF_ROWS)
+A2_CHUNK        EQU     16                  ; cells a run writes with interrupts
+                                            ;   off, at most
 
                 PUT     ../../../include/a2fpga.s
 
@@ -123,7 +125,7 @@ mod_init        MX      %00
                 LDA     #_a2MsgTaken
                 JSR     _A2_LogLine
                 BRA     @mi_out
-@mi_up          ; "a2fcon: 80x45 in slot 3"
+@mi_up          ; "a2fcon: 160x45 in slot 3"
                 LDA     #_a2MsgUp
                 LDX     #KSVC_LOGSTRNE
                 JSL     SYS_KCALL
@@ -190,13 +192,17 @@ _A2_Unlock      MX      %10
 ; DBR = this bank.
 ;
 ; The features: cell attributes, the hardware cursor, hardware scroll and
-; single-cell writes (bits 0-3), and the register-file font port (bit 11).
+; single-cell writes (bits 0-3), and the register-file font port (bit 11);
+; a mode in 8x16 cells needs the 16-row font port too (bit 12).
 ;
 ; The identity block (register file $0000): A2FG, the format version at
 ; $04, the mode table's offset at $05, the feature bitmap at $0D-$0E, the
 ; entry count at $0F and the entry size at $10.  An entry: mode number,
 ; columns, rows, cell width, cell height, flags.  The offsets and sizes are
 ; the card's, not constants, so later formats can append fields.
+;
+; The console's ring follows the width: its arrays are 8,000 bytes, so 100
+; rows of 80 or 50 of 160 (_a2Ring).
 ;------------------------------------------------------------------------------
 _A2_Identify    MX      %00
                 PHP
@@ -263,18 +269,31 @@ _A2_Identify    MX      %00
                 CMP     #A2_IDBYTES+1
                 BCC     @id_inRead
                 BRL     @id_done                        ; past what was read
+@id_nx          BRL     @id_next                        ; (in branch range)
 @id_inRead      LDA     _a2Id+3,X                       ; cell width 8
                 AND     #$00FF
                 CMP     #8
-                BNE     @id_next
+                BNE     @id_nx
                 LDA     _a2Id+5,X                       ; attributes, cursor,
                 AND     #$0007                          ;   hardware scroll
                 CMP     #$0007
+                BNE     @id_nx
+                LDA     _a2Id+4,X                       ; 8x8 cells, or 8x16
+                AND     #$00FF                          ;   with the 16-row
+                CMP     #8                              ;   font port
+                BEQ     @id_cols
+                CMP     #16
+                BNE     @id_nx
+                LDA     _a2Id+$0E
+                AND     #A2F_FEAT_FONT16
+                BEQ     @id_nx
+@id_cols        LDA     _a2Id+1,X                       ; 80 or 160 columns:
+                AND     #$00FF                          ;   the console core's
+                CMP     #80                             ;   widths
+                BEQ     @id_width
+                CMP     #160
                 BNE     @id_next
-                LDA     _a2Id+1,X                       ; 80 columns: the
-                AND     #$00FF                          ;   console core's width
-                CMP     #80
-                BNE     @id_next
+@id_width
                 ; Whole-number scale: a 640x360 field doubled, or 1280x720.
                 ASL
                 ASL
@@ -304,6 +323,9 @@ _A2_Identify    MX      %00
                 LDA     _a2Id,X
                 AND     #$00FF
                 STA     _a2Mode
+                LDA     _a2Id+4,X
+                AND     #$00FF
+                STA     _a2CellH
 @id_next        LDA     _a2Id+$10                       ; the entry size
                 AND     #$00FF
                 STA     _a2T
@@ -314,6 +336,11 @@ _A2_Identify    MX      %00
                 BRL     @id_ent
 @id_done        LDA     _a2Cols
                 BEQ     @id_no
+                LDX     #100                            ; the ring's rows
+                CMP     #160
+                BCC     @id_ring
+                LDX     #50
+@id_ring        STX     _a2Ring
                 SEC
                 RTS
 @id_no          CLC
@@ -430,10 +457,19 @@ _A2_Setup       MX      %00
                 INX
                 CPX     #24
                 BCC     @su_gray
-                LDA     _a2Mode                 ; enable, auto-increment, the
-                ORA     #$88                    ;   format, page 0 shown and
-                STA     _a2Ctl                  ;   drawn ($8B for 80x45)
-                STAL    A2F_CTL
+                LDA     _a2Mode                 ; a mode from 8 up is extended:
+                CMP     #8                      ;   armed at $010A, then format
+                BCC     @su_ctl                 ;   111
+                LDA     #<A2F_R_ARM
+                STAL    A2F_IDXLO
+                LDA     #>A2F_R_ARM
+                STAL    A2F_IDXHI
+                LDA     _a2Mode
+                STAL    A2F_DATA
+                LDA     #$07
+@su_ctl         ORA     #$88                    ; enable, auto-increment, the
+                STA     _a2Ctl                  ;   format, page 0 shown and
+                STAL    A2F_CTL                 ;   drawn ($8B 80x45, $8F 160x45)
                 PLP                             ; interrupts back, MX %00
                 MX      %00
                 JMP     _A2_ClearPage
@@ -491,6 +527,8 @@ _A2_Register    MX      %00
                 STA     _a2Table+21
                 LDA     _a2Rows
                 STA     _a2Table+22
+                LDA     _a2CellH
+                STA     _a2Table+23
                 REP     #$20
                 MX      %00
                 LDA     _a2Ctl
@@ -562,7 +600,7 @@ _A2_RenderRow   MX      %00
                 PLB
                 STA     _conTmp2                        ; screen row
                 TXA
-                JSR     _A2_Mul80
+                JSR     _A2_MulCols
                 STA     _conScratch4
                 STZ     _conScratch5                    ; column 0
                 LDA     _a2Cols
@@ -581,7 +619,7 @@ _A2_RenderCell  MX      %00
                 STA     _conTmp2                        ; screen row
                 STX     _conScratch5                    ; column
                 TYA
-                JSR     _A2_Mul80
+                JSR     _A2_MulCols
                 CLC
                 ADC     _conScratch5
                 STA     _conScratch4
@@ -681,10 +719,11 @@ _A2_Cursor      MX      %00
 ;------------------------------------------------------------------------------
 ; _A2_Font - A = the glyph block's offset, Y = its bank (95 glyphs of 8 bytes,
 ; $20-$7E); X = the line-drawing glyphs' offset in DBR's bank (31, for $60-$7E
-; of that set).  Every glyph to the card's font port, register file
-; $1000 + glyph*8: the ASCII glyphs at $20-$7E, the line-drawing set at
-; $E0-$FE (where _A2_Cells puts it), $7F and $FF blank.  The port takes a row
-; as the console font keeps it, the leftmost pixel in bit 7.
+; of that set).  Every glyph to the card's font port for the mode's cells:
+; the ASCII glyphs at $20-$7E, the line-drawing set at $E0-$FE (where
+; _A2_Cells puts it), $7F and $FF blank.  The port takes a row as the console
+; font keeps it, the leftmost pixel in bit 7.  8x8 cells: register file
+; $1000 + glyph*8.  8x16 cells: $2000 + glyph*16, each row twice.
 ;------------------------------------------------------------------------------
 _A2_Font        MX      %00
                 STA     _conFontPtr                     ; [_conFontPtr]: ASCII
@@ -696,6 +735,9 @@ _A2_Font        MX      %00
                 PHB
                 PLA
                 STA     _conScratch4+2                  ; the far bank
+                PHB
+                PHK
+                PLB                                     ; DBR = this bank
                 REP     #$20
                 MX      %00
                 LDX     #$20
@@ -716,19 +758,23 @@ _A2_Font        MX      %00
                 BCC     @fn_dec
                 LDA     #2                              ; $FF blank
                 JSR     _A2_Glyph
+                PLB
                 RTL
 
 ;------------------------------------------------------------------------------
 ; _A2_Glyph - X = glyph, Y = its offset in the source, A = 0 the glyph block,
 ; 1 the line-drawing glyphs, 2 blank.  Its index, then eight rows to the port,
-; with interrupts off for the run.  Advances Y by 8 for a source glyph.
-; MX %00 in and out; X preserved.
+; each twice for 8x16 cells, with interrupts off for the run.  Advances Y by 8
+; for a source glyph.  MX %00 in and out; X preserved.
 ;------------------------------------------------------------------------------
 _A2_Glyph       MX      %00
                 PHP
                 SEI
                 PHA                                     ; the source
+                LDA     _a2CellH
+                CMP     #16
                 TXA
+                BCS     @gl_tall
                 AND     #$001F
                 ASL
                 ASL
@@ -745,10 +791,28 @@ _A2_Glyph       MX      %00
                 LSR
                 LSR
                 CLC
-                ADC     #>A2F_R_FONT
+                ADC     #>A2F_R_FONT                    ; $10 + glyph/32
+                BRA     @gl_hi
+@gl_tall        AND     #$000F
+                ASL
+                ASL
+                ASL
+                ASL
                 SEP     #$20
                 MX      %10
-                STAL    A2F_IDXHI                       ; $10 + glyph/32
+                STAL    A2F_IDXLO                       ; (glyph*16) bits 7:0
+                REP     #$20
+                MX      %00
+                TXA
+                LSR
+                LSR
+                LSR
+                LSR
+                CLC
+                ADC     #>A2F_R_FONT16                  ; $20 + glyph/16
+@gl_hi          SEP     #$20
+                MX      %10
+                STAL    A2F_IDXHI
                 REP     #$20
                 MX      %00
                 PLA                                     ; the source, as pushed
@@ -760,28 +824,36 @@ _A2_Glyph       MX      %00
                 BEQ     @gl_dec
                 BCS     @gl_blank
 @gl_asc         LDA     [_conFontPtr],Y
-                STAL    A2F_DATA
+                JSR     @gl_row
                 INY
                 DEX
                 BNE     @gl_asc
                 BRA     @gl_done
 @gl_dec         LDA     [_conScratch4],Y
-                STAL    A2F_DATA
+                JSR     @gl_row
                 INY
                 DEX
                 BNE     @gl_dec
                 BRA     @gl_done
 @gl_blank       LDA     #0
-@gl_bl          STAL    A2F_DATA
+@gl_bl          JSR     @gl_row
                 DEX
                 BNE     @gl_bl
 @gl_done        PLX
                 PLP
                 RTS
+@gl_row         STAL    A2F_DATA                        ; a row; twice for
+                PHA                                     ;   8x16 cells.  M=1
+                LDA     _a2CellH
+                CMP     #16
+                PLA
+                BCC     @gl_one
+                STAL    A2F_DATA
+@gl_one         RTS
 
 ;------------------------------------------------------------------------------
 ; _A2_Rows - A = top, X = bottom, Y = VT_TOP_ROW: viewport rows top..bottom
-; drawn from ring rows (Y + row) mod A2_RING.  DBR = this bank.
+; drawn from ring rows (Y + row) mod _a2Ring.  DBR = this bank.
 ;------------------------------------------------------------------------------
 _A2_Rows        MX      %00
                 PHY                                     ; 5,S the top ring row
@@ -790,10 +862,10 @@ _A2_Rows        MX      %00
 @rw_row         LDA     1,S
                 CLC
                 ADC     5,S
-                CMP     #A2_RING
+                CMP     _a2Ring
                 BCC     @rw_ring
-                SBC     #A2_RING
-@rw_ring        JSR     _A2_Mul80
+                SBC     _a2Ring
+@rw_ring        JSR     _A2_MulCols
                 STA     _conScratch4
                 LDA     1,S
                 STA     _conTmp2
@@ -831,9 +903,10 @@ _A2_SetOrigin   MX      %00
                 RTS
 
 ;------------------------------------------------------------------------------
-; _A2_Mul80 - A = A x 80, on the stack.
+; _A2_MulCols - A = A x the columns (80 or 160): a ring row's offset in the
+; console's arrays.  DBR = this bank.
 ;------------------------------------------------------------------------------
-_A2_Mul80       MX      %00
+_A2_MulCols     MX      %00
                 PHA
                 ASL
                 ASL
@@ -843,15 +916,22 @@ _A2_Mul80       MX      %00
                 ASL
                 ASL
                 ASL                                     ; x80
-                STA     1,S
+                LDX     _a2Cols
+                CPX     #160
+                BCC     @mc_done
+                ASL                                     ; x160
+@mc_done        STA     1,S
                 PLA
                 RTS
 
 ;------------------------------------------------------------------------------
 ; _A2_Cells - _conScratch6 cells from ring offset _conScratch4 to the card's
 ; screen row _conTmp2 from column _conScratch5, by single-cell writes: the
-; column and row once, then four bytes a cell.  Interrupts off for the run.
-; The ring is read with the live console bank in DBR; this bank again on exit.
+; column and row, then four bytes a cell.  Interrupts are off for at most
+; A2_CHUNK cells: at each column that is a multiple of it they are let in
+; between two cells, and the index, column and row are sent again, so nothing
+; run there can leave the card's index elsewhere.  The ring is read with the
+; live console bank in DBR; this bank again on exit.
 ;
 ; A cell: byte 0 the glyph -- the character, or $80 above it for the
 ; line-drawing set's $60-$7E, a control code blank; byte 1 the foreground, the
@@ -864,14 +944,7 @@ _A2_Cells       MX      %00
                 SEI
                 SEP     #$20
                 MX      %10
-                LDA     #<A2F_R_CELL
-                STAL    A2F_IDXLO
-                LDA     #>A2F_R_CELL
-                STAL    A2F_IDXHI
-                LDA     _conScratch5
-                STAL    A2F_DATA                        ; CELL_COL
-                LDA     _conTmp2
-                STAL    A2F_DATA                        ; CELL_ROW
+                JSR     @c_at
                 LDAL    KFGX_ANCHOR
                 PHA
                 PLB                                     ; DBR = kernel bank
@@ -937,10 +1010,28 @@ _A2_Cells       MX      %00
                 INX
                 DEC     _conScratch6
                 BEQ     @c_done
-                JMP     @c_cell
+                INC     _conScratch5                    ; the next cell's column
+                LDA     _conScratch5
+                AND     #A2_CHUNK-1
+                BNE     @c_more
+                PLP                                     ; the caller's I: let
+                PHP                                     ;   interrupts in
+                SEI
+                SEP     #$20
+                JSR     @c_at
+@c_more         JMP     @c_cell
 @c_done         PHK
                 PLB                                     ; DBR = this bank
                 PLP
+                RTS
+@c_at           LDA     #<A2F_R_CELL                    ; M=1, any DBR
+                STAL    A2F_IDXLO
+                LDA     #>A2F_R_CELL
+                STAL    A2F_IDXHI
+                LDA     _conScratch5
+                STAL    A2F_DATA                        ; CELL_COL
+                LDA     _conTmp2
+                STAL    A2F_DATA                        ; CELL_ROW
                 RTS
 
 ;------------------------------------------------------------------------------
@@ -956,7 +1047,7 @@ _a2MsgTaken     ASC     'a2fcon: the console is already on another display',00
 
 ; The registration table (console_backend.s, Con_SetPrimary): seven routines,
 ; their bank bytes the assembled $05 until _A2_Register relocates them, then
-; the columns and rows.
+; the columns, the rows and the cell height.
 _a2Table        DA      _A2_RenderRow                   ; MODBANK-OK: written by _A2_Register under mod_init's bracket
                 DFB     ^_A2_RenderRow
                 DA      _A2_RenderCell
@@ -973,6 +1064,7 @@ _a2Table        DA      _A2_RenderRow                   ; MODBANK-OK: written by
                 DFB     ^_A2_Font
                 DFB     0                               ; +21 columns
                 DFB     0                               ; +22 rows
+                DFB     0                               ; +23 cell height
 
 ; xterm's sixteen system colors as RGB444 ($0RGB): GB is the low byte, R the
 ; high.
@@ -993,6 +1085,8 @@ _a2RowsM1       DS      2                               ; MODBANK-OK: the bottom
 _a2Cells        DS      2                               ; MODBANK-OK: one screen's cells; _A2_ClearPage under a bracket
 _a2Ctl          DS      2                               ; MODBANK-OK: the mode's $C0B0 value; mod_init's bracket
 _a2Origin       DS      2                               ; MODBANK-OK: the card's SCROLL_ORIGIN; the scroll hooks
+_a2CellH        DS      2                               ; MODBANK-OK: the mode's cell height, 8 or 16; _A2_Identify, the Font hook
+_a2Ring         DS      2                               ; MODBANK-OK: the console's ring rows, 100 or 50; _A2_Rows under its hook's bracket
 _a2R            DS      2                               ; MODBANK-OK: palette loop; _A2_Setup
 _a2G            DS      2                               ; MODBANK-OK: palette loop; _A2_Setup
 _a2B            DS      2                               ; MODBANK-OK: palette loop; _A2_Setup

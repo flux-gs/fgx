@@ -1,0 +1,54 @@
+{
+ "name": "a2fcon80",
+ "description": "A CARD WITHOUT THE 160x45 MODE GETS THE CONSOLE AT 80x45.  The same run as `a2fcon' on the phase-1 A2FPGA device, whose mode table has no 160-column entry: a2fcon takes 80x45 in 8x8 cells doubled, `stty size' prints 45 80, and a2fcon_check.py reads the card's picture at 80 columns.  RUN IT WITH THE PHASE-1 MAME (MAME= a build of the device before the 160x45 mode); with the current device it fails at `45 80', which is the point: the module chose the wider mode there.  Not a gate test.",
+ "timeout_s": 150,
+ "command": "sh",
+ "post_commands": [
+  "(trap 'echo GOT''WINCH' 28; /sbin/modload a2fcon; sleep 1)",
+  "stty size",
+  "printf '\\033[41m\\033[2J\\033[?1049h' > /dev/ttyv1",
+  "ls /bin | head -50",
+  "printf '\\033[38;5;196mREDRED\\033[0m \\033[48;5;21mBLUEBG\\033[0m\\n'",
+  "echo A2F''DONE"
+ ],
+ "post_gap_frames": 300,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "memory_regions": [
+  {
+   "name": "klog",
+   "ptr_addr_hex": "CFG_DP_KKERN+B0",
+   "len": 4096
+  }
+ ],
+ "expect": {
+  "klog_contains": [
+   "a2fcon: 80x45 in slot 3"
+  ],
+  "screen_contains": [
+   "GOTWINCH",
+   "45 80",
+   "A2FDONE"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ],
+  "card_screen_min": 1,
+  "check_script": "a2fcon_check.py"
+ },
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/a2fcon.rc.local",
+   "prodos_dir": "/FGX/ETC",
+   "name": "rc.local"
+  }
+ ]
+}

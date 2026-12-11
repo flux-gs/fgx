@@ -28,6 +28,12 @@ A2F_R_CURSOR    EQU     $0100           ; CURSOR_COL, CURSOR_ROW, CURSOR_CTL
 A2F_R_ORIGIN    EQU     $0103           ; SCROLL_ORIGIN
 A2F_R_CELL      EQU     $0104           ; CELL_COL, CELL_ROW, CELL_B0-B3
 A2F_R_PALETTE   EQU     $0200           ; entry n at +2n: GB, then R (commits)
+A2F_R_ARM       EQU     $010A           ; extended mode: a mode numbered 8 or
+                                        ;   above here, then format 111 ($8F)
 A2F_R_FONT      EQU     $1000           ; 8-row font, glyph*8 + row, write-only:
                                         ;   a row, the leftmost pixel in bit 7
                                         ;   (feature bit 11)
+A2F_R_FONT16    EQU     $2000           ; 16-row font, glyph*16 + row, the same
+                                        ;   form, for 8x16 cells (feature bit 12)
+A2F_FEAT_FONT16 EQU     $10             ; feature bit 12, in the bitmap's high
+                                        ;   byte

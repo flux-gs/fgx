@@ -1,0 +1,81 @@
+{
+ "name": "a2fconwide",
+ "description": "THE CONSOLE IS 160 COLUMNS WIDE ON THE A2FPGA CARD.  The machine carries the card in slot 3 (mame_slots); the staged rc.local leaves a2fcon out and the console shell loads it, and a2fcon takes the card's 160x45 mode in 8x16 cells.  Con_SetPrimary sets the CharBuf stride to 160 and the ring to 50 rows (the arrays stay 8,000 bytes) and each console is laid out again at the new stride.  Tagged lines on the first console: W1, TBC 3 and HTS at column 130, then a tab from column 3 -- TAB130 at 130, so the tab-stop map covers 160 columns; W2, CSI 300 G -- Z at 159, the last column, so a column past 255 is not taken modulo 256; W3, ABCDEF from column 154 -- auto-wrap at 160 puts GHIJ at column 0 of the next row; W4, E from column 99 through 138, then an erase-in-line from 120 -- E at 99-119 only.  After the load /dev/ttyv2 gets V2END at column 149: a console not on screen writes at the new stride.  a2fconwide_check.py reads both consoles' CharBufs at 160 bytes a row, VT_BUF_ROWS (50) and VT_TOP_ROW, and the card's picture (-snapsize 1280x720, so a cell is 8 pixels wide): TAB130's glyphs at column 130 are the console font's.  RUN IT WITH THE ccc-ample MAME (MAME=~/apple/ccc-ample/build/mame/mame-arm64), whose device has the 160x45 mode.  Not a gate test.",
+ "timeout_s": 150,
+ "command": "sh",
+ "console_cols": 160,
+ "post_commands": [
+  "(trap 'echo GOT''WINCH' 28; /sbin/modload a2fcon; sleep 1)",
+  "stty size",
+  "printf '\\033[3g\\033[131G\\033H\\rW1:\\tTAB130\\n'",
+  "printf 'W2:\\033[300GZ\\n'",
+  "printf 'W3:\\033[155GABCDEFGHIJ\\n'",
+  "printf 'W4:\\033[100GEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE\\033[121G\\033[K\\n'",
+  "printf 'V2:\\033[150GV2END\\n' > /dev/ttyv2",
+  "echo WIDE''DONE"
+ ],
+ "post_gap_frames": 300,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "memory_regions": [
+  {
+   "name": "klog",
+   "ptr_addr_hex": "CFG_DP_KKERN+B0",
+   "len": 4096
+  },
+  {
+   "name": "vc0char",
+   "addr_hex": "030000",
+   "len": 8000,
+   "conbank": true
+  },
+  {
+   "name": "vc2char",
+   "addr_hex": "030000",
+   "len": 8000,
+   "vcbank": 2
+  },
+  {
+   "name": "bufrows",
+   "addr_equ": "KFAR_VT_STATE+VT_BUF_ROWS",
+   "len": 2,
+   "farbank": true
+  },
+  {
+   "name": "toprow",
+   "addr_equ": "KFAR_VT_STATE+VT_TOP_ROW",
+   "len": 2,
+   "farbank": true
+  }
+ ],
+ "expect": {
+  "klog_contains": [
+   "a2fcon: 160x45 in slot 3"
+  ],
+  "screen_contains": [
+   "GOTWINCH",
+   "45 160",
+   "WIDEDONE"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ],
+  "card_screen_min": 1,
+  "check_script": "a2fconwide_check.py"
+ },
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/a2fcon.rc.local",
+   "prodos_dir": "/FGX/ETC",
+   "name": "rc.local"
+  }
+ ]
+}

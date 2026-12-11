@@ -3,10 +3,11 @@
 
 Reads the card's picture, card.png, which the plugin saves beside dump.json
 when the manifest asks for card_screen_min.  -snapview native makes it the
-card's own screen; MAME scales it to its snapshot size, so everything here is
-in proportions of the picture, not 1280x720 pixels.
+card's own screen and -snapsize 1280x720 its size; everything here is in
+proportions of the picture.  The grid is the test's console_cols (80 when the
+manifest names none) by 45.
 
-  (a) The prompt's row -- the lowest whose first cell (1/80 of the width by
+  (a) The prompt's row -- the lowest whose first cell (1/cols of the width by
       1/45 of the height) holds a glyph on a background, at least two colors
       with the lesser over 10% of the cell -- exists.  With the card showing
       the IIgs's own video, column 0 is border, one color, on every row.
@@ -23,8 +24,9 @@ in proportions of the picture, not 1280x720 pixels.
       test leaves active (default.fnt; bold.fnt for a test whose name ends in
       "hand", which loads it): each glyph pixel, sampled at its center and
       lit when brighter than half the foreground, matches the font's bitmap
-      (bit 7 leftmost, tools/gen_fnt.py) in all but 6 of its 64.  The card's
-      own IIgs character set fails it.
+      (bit 7 leftmost, tools/gen_fnt.py) in all but 6 of its 64; a cell
+      16 pixels high shows each row twice, so the samples fall on the same
+      proportions.  The card's own IIgs character set fails it.
   (g) The row above the prompt reads the test's last echo, A2FDONE or
       HANDDONE, glyph by glyph as in (e): the rows a write scrolled are drawn,
       and on the rows the card's scroll origin shows.
@@ -32,6 +34,7 @@ in proportions of the picture, not 1280x720 pixels.
 Exit 0 = pass, 1 = fail, 2 = inconclusive.
 """
 import collections
+import json
 import pathlib
 import sys
 
@@ -44,6 +47,16 @@ BLUE21 = (0, 0, 255)
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FNT_GLYPHS = 48                           # the .FNT header's length
 MISMATCH_LIMIT = 6
+
+
+def console_cols(path):
+    """The test's console_cols: the scratch directory is fgx_test_<name>."""
+    name = pathlib.Path(path).parent.name.removeprefix("fgx_test_")
+    m = ROOT / "tools/mame_test/tests" / f"{name}.json"
+    try:
+        return int(json.loads(m.read_text()).get("console_cols", 80))
+    except (OSError, ValueError):
+        return 80
 
 
 def glyph(fnt, ch):
@@ -76,6 +89,8 @@ def cell(im, col, row):
 
 
 def main(path):
+    global COLS
+    COLS = console_cols(path)
     png = pathlib.Path(path).with_name("card.png")
     if not png.exists():
         print("a2fcon: INCONCLUSIVE: no card.png beside the dump")
@@ -126,9 +141,9 @@ def main(path):
     if fails:
         print("a2fcon: FAIL " + "; ".join(fails))
         return 1
-    print(f"a2fcon: PASS (the prompt on row {prompt}, {lesser} of {npix} "
-          f"pixels of its first cell glyph, {red:.1%} red, {face} off by "
-          f"{errs}; picture {w}x{h})")
+    print(f"a2fcon: PASS ({COLS} columns, the prompt on row {prompt}, "
+          f"{lesser} of {npix} pixels of its first cell glyph, {red:.1%} red, "
+          f"{face} off by {errs}; picture {w}x{h})")
     return 0
 
 
