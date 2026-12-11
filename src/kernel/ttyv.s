@@ -1739,7 +1739,8 @@ _kfp1019        LDAL    KFAR_VT_STATE+VT_RENDER_STATE
                 LDA     _kSystemTicks
                 SEC
                 SBC     _kConPendTick
-                CMP     #CON_SCROLL_TICKS
+                BMI     @cds_done               ; the stamp's ORA #1 can put it
+                CMP     #CON_SCROLL_TICKS       ;   a tick ahead: not yet due
                 BCC     @cds_done
 _kfp1020        JSL     KFAR_CON_DRAINPEND
 @cds_stop       STZ     _kConPendTick
