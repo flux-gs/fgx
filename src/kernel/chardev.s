@@ -385,43 +385,26 @@ _Chardev_LookupSuffix ENT
 ;------------------------------------------------------------------------------
 _Chardev_Dispatch ENT
                 MX      %00
-                PHX                             ; preserve COPS_* offset across math
+                PHX                             ; the COPS_* offset, 1,S
 
-                ; --- entry_off = idx * 24 ---
+                ; --- the record: idx * 24 ---
                 AND     #$00FF
-                ASL     A                       ; *2
-                ASL     A                       ; *4
+                ASL     A
+                ASL     A
                 ASL     A                       ; *8
-                STA     _cdDispEntryOff
+                PHA
                 ASL     A                       ; *16
                 CLC
-                ADC     _cdDispEntryOff         ; *24
-                STA     _cdDispEntryOff
-
-                ; --- Cache CD_OpsLo / CD_OpsBank / CD_Minor for this idx ---
-                LDA     _cdDispEntryOff
+                ADC     1,S                     ; *24
+                PLY                             ; drop the *8
                 CLC
                 ADC     #CD_OpsLo
-                TAY                                     ; Y = entry_off + CD_OpsLo
-                LDA     [_cdTablePtr],Y                 ; module COPS base lo16
-                STA     _cdDispOpsLo
-                INY
-                INY                                     ; Y = entry_off + CD_OpsBank
-                SEP     #$20
-                MX      %10
-                LDA     [_cdTablePtr],Y                 ; module bank
-                STA     _cdDispOpsBank
-                INY                                     ; Y = entry_off + CD_Minor
-                LDA     [_cdTablePtr],Y                 ; minor
-                STA     _cdDispMinor
-                REP     #$30
-                MX      %00
+                TAY                             ; Y = the record's CD_OpsLo
 
-                ; --- Patch _cdTrampReadOp to read module's COPS_*+X bytes ---
-                ; operand_lo16 = _cdDispOpsLo + COPS_* offset (on stack)
-                LDA     _cdDispOpsLo
+                ; --- point _cdTrampReadOp at the op's slot ---
+                LDA     [_cdTablePtr],Y         ; the ops vector's lo16
                 CLC
-                ADC     1,S                     ; + COPS_* offset (PHX'd)
+                ADC     1,S                     ; + the COPS_* offset
                 STA     |_cdTrampReadOp+1       ; STA | (DBR-rel), NOT STAL: under
                                                 ; reloc _cdTrampReadOp is a $20
                                                 ; kernel-bank cell but STAL bakes
@@ -430,36 +413,31 @@ _Chardev_Dispatch ENT
                                                 ; addr read as $00:0000 -> JSL
                                                 ; $00:0000 -> wild jump (every
                                                 ; chardev open).  DBR=$20 here.
+                INY
+                INY                             ; CD_OpsBank, CD_Minor above it
+                LDA     [_cdTablePtr],Y         ; .lo the bank, .hi the minor
                 SEP     #$20
                 MX      %10
-                LDA     _cdDispOpsBank
                 STA     |_cdTrampReadOp+3
-                REP     #$30
-                MX      %00
-
-                ; Read target lo16 (16-bit LDAL).
-                JSR     _cdTrampReadOp
-                STAL    _cdTrampJSL+1           ; (bank-0 gateway cell — STAL is OK)
-
-                ; JSL TARGET BANK = _cdDispOpsBank (the live bank where the ops
+                ; JSL TARGET BANK = CD_OpsBank (the live bank where the ops
                 ; vtable AND its handlers live, captured at registration via
                 ; _BANKK).  Do NOT read the vtable's stored ^ bank byte: it is the
                 ; build-time bank ($02 for built-ins) and is WRONG under relocation
-                ; — JSLing through it lands in the empty $02 -> BRK instead of the
-                ; handler (regression: chardev_dispatch_reloc).  The lo16 above is
-                ; bank-relative within the ops bank, so it is already correct.
-                SEP     #$20
-                MX      %10
-                LDA     _cdDispOpsBank
+                ; -- JSLing through it lands in the empty $02 -> BRK instead of the
+                ; handler (regression: chardev_dispatch_reloc).  The lo16 read
+                ; below is bank-relative within the ops bank, so it is correct.
                 STAL    _cdTrampJSL+3
+                XBA                             ; the minor
                 REP     #$30
                 MX      %00
-
-                PLX                             ; restore (caller doesn't need X back,
-                                                ; but we balance the PHX)
+                AND     #$00FF
+                TAY                             ; Y = the minor, for the op;
+                JSR     _cdTrampReadOp          ;   the read cell keeps Y
+                STAL    _cdTrampJSL+1           ; (bank-0 gateway cell -- STAL is OK)
+                PLX                             ; drop the COPS_* offset
 
                 ; The module's op gets:
-                ;   Y = minor byte (zero-extended)
+                ;   Y = minor byte (zero-extended), set above
                 ;   A = arg byte (zero-extended) — meaningful for
                 ;       COPS_Write (the byte to send); ignored by the
                 ;       other ops.  Sourced from _cdArgByte which the
@@ -481,9 +459,6 @@ _Chardev_Dispatch ENT
                 ; points -- is five more places to forget.
                 LDX     _cdArgFlag
                 STZ     _cdArgFlag
-                LDA     _cdDispMinor
-                AND     #$00FF
-                TAY
                 LDA     _cdArgByte
                 AND     #$00FF
 
