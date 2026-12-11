@@ -32,6 +32,17 @@ def main(path):
         print(f"a2fconvideo: FAIL: {off} of {len(strip)} pixels of the left "
               f"strip are not border: the card still shows the console")
         return 1
+    # A run that closes the Desk Manager's menu under a claim (a2fconcdaclaim)
+    # must not end on the menu: its panel, the ROM's text page on a green
+    # background, fills the middle of the frame while it is open.
+    if pathlib.Path(path).parent.name.endswith("cdaclaim"):
+        mid = [px[x, y] for y in range(h * 3 // 10, h * 7 // 10)
+               for x in range(w * 3 // 10, w * 7 // 10)]
+        (r, g, b), n = collections.Counter(mid).most_common(1)[0]
+        if g > r + 40 and g > b + 40 and n * 2 > len(mid):
+            print(f"a2fconvideo: FAIL: the middle of the picture is the "
+                  f"menu's green ({r},{g},{b}): the menu is still open")
+            return 1
     print(f"a2fconvideo: PASS (the left strip is border; picture {w}x{h})")
     return 0
 

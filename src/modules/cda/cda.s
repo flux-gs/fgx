@@ -542,6 +542,13 @@ cda_restall     MX      %00
                 STAL    OS_KIND
 @ra_con         LDAL    KFGX_ANCHOR             ; the card's console again, if a
                 STA:    @ra_card+3              ;   card is the primary display
+                STA:    @ra_own+3               ;   and no task holds the SHR,
+                REP     #$20                    ;   whose picture the card keeps
+                MX      %00                     ;   (the kernel repaints no
+@ra_own         LDAL    _screenOwner            ;   console then); bank byte:
+                SEP     #$20                    ;   the live kernel's
+                MX      %10
+                BNE     @ra_noCard
 @ra_card        LDAL    _kCardC0B0              ; bank byte: the live kernel's
                 BEQ     @ra_noCard
                 STAL    A2F_CTL
