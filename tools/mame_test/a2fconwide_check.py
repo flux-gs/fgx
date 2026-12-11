@@ -10,7 +10,9 @@ prints tagged lines on the first console:
   W4  E from column 99 through 138, then an erase-in-line from column 120:
       E at 99-119 and nothing from 120;
 and writes V2END at column 149 of the third console, /dev/ttyv2, after the
-load.  It reads both consoles' CharBufs at 160 bytes a row, and VT_BUF_ROWS
+load.  The second console, /dev/ttyv1, enters the alternate screen before
+the load and leaves it after: its saved screen is in rows of 80, so it comes
+back blank, with no `login' left in its ring.  It reads both consoles' CharBufs at 160 bytes a row, and VT_BUF_ROWS
 (50: the 8,000-byte arrays in rows of 160) and VT_TOP_ROW from the far bank.
 On the card's picture, W1's TAB130 is the card's default font's glyphs
 (Spleen, 8x16) at column 130 of its screen row, as a2fcon_check reads the
@@ -50,8 +52,9 @@ def main(path):
     mem = json.loads(pathlib.Path(path).read_text()).get("memory", {})
     c0 = mem.get("vc0char", {}).get("hex")
     c2 = mem.get("vc2char", {}).get("hex")
+    c1 = mem.get("vc1char", {}).get("hex")
     bufrows, top = word(mem, "bufrows"), word(mem, "toprow")
-    if not c0 or not c2 or bufrows is None or top is None:
+    if not c0 or not c1 or not c2 or bufrows is None or top is None:
         print("a2fconwide: INCONCLUSIVE: a memory region is missing")
         return 2
     rows = rows_of(c0)
@@ -80,6 +83,9 @@ def main(path):
     elif r4[99:120] != "E" * 21 or r4[120:].strip():
         fails.append(f"W4: E at {r4.find('E')}-{r4.rfind('E')}, want 99-119 "
                      f"and blank from 120")
+    if any("login" in s for s in rows_of(c1)):
+        fails.append("ttyv1 shows `login' after leaving the alternate screen: "
+                     "its 80-column save was restored into rows of 160")
     v2 = next((s for s in rows_of(c2) if "V2END" in s), None)
     if v2 is None or v2.find("V2END") != 149:
         fails.append(f"ttyv2: V2END at {v2.find('V2END') if v2 else None}, "
@@ -104,7 +110,8 @@ def main(path):
         print("a2fconwide: FAIL " + "; ".join(fails))
         return 1
     print("a2fconwide: PASS (160 columns: HTS 130, CSI 300 G, wrap at 160, "
-          "EL from 120, ttyv2 at 149; VT_BUF_ROWS 50; TAB130 on the card)")
+          "EL from 120, ttyv2 at 149, ttyv1's alternate screen blank; "
+          "VT_BUF_ROWS 50; TAB130 on the card)")
     return 0
 
 
