@@ -505,6 +505,9 @@
    "name": "fgxfetch"
   },
   {
+   "name": "fgxdash"
+  },
+  {
    "name": "fgxmon"
   },
   {
@@ -1108,6 +1111,10 @@
   {
    "src": "bin/fgxfetch.bin",
    "dst": "disk_src/bin/fgxfetch"
+  },
+  {
+   "src": "bin/fgxdash.bin",
+   "dst": "disk_src/bin/fgxdash"
   },
   {
    "src": "bin/ksh.bin",

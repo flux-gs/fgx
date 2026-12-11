@@ -1,0 +1,55 @@
+{
+ "name": "fgxdash",
+ "description": "fgxdash(1), THE SYSTEM IN PANELS, ON THE A2FPGA CARD AT 160x45.  `fgxdash 2' runs in the alternate screen and is still running when the dump is taken: two columns of panels framed in the line-drawing set -- SYSTEM, CPU with its history, MEMORY and FILESYSTEMS, then PROCESSES (systat's pigs) and USERS -- in 256 colors.  fgxdash_check.py reads the cells: every title, the corner a line-drawing glyph, fgxdash and sh among the processes, a filesystem on /, in use and free adding to physical memory, and at least eight colors.  RUN IT WITH THE ccc-ample MAME.  Not a gate test.",
+ "timeout_s": 120,
+ "command": "sh",
+ "console_cols": 160,
+ "post_commands": [
+  "fgxdash 2"
+ ],
+ "post_gap_frames": 900,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "memory_regions": [
+  {
+   "name": "char",
+   "addr_hex": "030000",
+   "len": 8000,
+   "conbank": true
+  },
+  {
+   "name": "attr",
+   "addr_hex": "032000",
+   "len": 8000,
+   "conbank": true
+  },
+  {
+   "name": "fg",
+   "addr_hex": "034000",
+   "len": 8000,
+   "conbank": true
+  },
+  {
+   "name": "bg",
+   "addr_hex": "036000",
+   "len": 8000,
+   "conbank": true
+  }
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "too small"
+  ],
+  "card_screen_min": 1,
+  "check_script": "fgxdash_check.py"
+ }
+}

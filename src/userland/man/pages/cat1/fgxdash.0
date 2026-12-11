@@ -1,0 +1,63 @@
+FGXDASH(1)	    UNIX Programmer's Manual	       FGXDASH(1)
+
+
+
+NAME
+     fgxdash - the system in panels, refreshed
+
+SYNOPSIS
+     fgxdash [ _r_e_f_r_e_s_h_-_i_n_t_e_r_v_a_l ]
+
+DESCRIPTION
+     _f_g_x_d_a_s_h shows the system in panels framed with the line-
+     drawing set, in color, and redraws what has changed every
+     _r_e_f_r_e_s_h_-_i_n_t_e_r_v_a_l seconds (5 if none is given), as
+     _s_y_s_t_a_t(1) does.  On a terminal of 160 columns and 40 rows
+     or more, such as the A2FPGA card's console (a2fcon(4)),
+     there are two columns of panels:
+
+     SYSTEM	  the host, FGX's release, the CPU's speed, the
+		  time up, the load average, the time, the users
+		  and the processes
+
+     CPU	  the share of the last interval spent in user
+		  code, in the kernel and idle, as bars, and a
+		  graph of the time busy, one column a sample
+
+     MEMORY	  physical memory, and what is in use, resident
+		  and free, as bars
+
+     FILESYSTEMS  each mounted filesystem, its type, its size
+		  and how full it is
+
+     PROCESSES	  every process, the busiest first, with its
+		  share of the last interval as a bar (_s_y_s_t_a_t's
+		  pigs display)
+
+     USERS	  who is logged in, where and since when
+
+     A smaller terminal gets one column of SYSTEM, CPU, MEMORY
+     and PROCESSES.  The bars run from green to red as they
+     fill.
+
+     The keys:
+
+     q		  quit
+     + -	  lengthen or shorten the interval by a second
+     ^L		  redraw the screen
+
+     _f_g_x_d_a_s_h runs in the alternate screen and gives the terminal
+     back as it found it on q, an interrupt or a hangup.
+
+FILES
+     /etc/utmp	  who is logged in
+     /etc/version  FGX's release
+
+SEE ALSO
+     top(1), fgxfetch(1), vmstat(1), w(1), df(1)
+
+BUGS
+     FGX: the numbers are those FGX publishes to programs --
+     procs(2), the kern, vm and hw sysctls, getmntinfo(3) and
+     utmp -- so systat's disk, swap, network and mbuf displays
+     have no counterpart.
