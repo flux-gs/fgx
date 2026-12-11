@@ -764,6 +764,21 @@ contains the above copyright notice and this license" is met by
 and the OFL; and clause 3 is why the font is named Spleen, not Terminus.
 These are data, not source, so they carry no header.
 
+## A2FPGA card firmware (`a2fpga/`)
+
+The source of the A2N20v2 card firmware FGX publishes, vendored as one
+snapshot without history: `hdl/`, `boards/a2n20v2-GS/` (less its build
+output, `impl/pnr/`), `tools/`, `docs/setup-gowin-cli.md`, `LICENSE` and
+`LICENSES/`.  Its base is [a2fpga_core](https://github.com/a2fpga/a2fpga_core)
+at commit `5a35b0e`, whose `a2n20v2-GS` board (Ed Anuff's) carries Siris's
+GS graphics and audio extensions and FGX's console extensions on top.  Each file's
+header governs that file and `a2fpga/LICENSE` explains how they fit: most are
+MIT, and `hdl/support/via6522.vhd` (GPL-3.0) and `hdl/support/iir_filter.v`
+(GPL-2.0-or-later) are in its build project.  `a2fpga/CREDITS.md` says
+which files are a2fpga_core's, Siris's and FGX's.  None of it is
+under FGX's BSD license, none of it is built into FGX, and the release's
+firmware file is built from exactly this tree (`a2fpga/README.md`).
+
 ## Adding a new port
 
 When you port a BSD (or any third-party) utility:

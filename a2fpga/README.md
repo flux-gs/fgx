@@ -1,0 +1,107 @@
+# FGX firmware for the A2FPGA A2N20v2 card
+
+FGX's primary display is the A2FPGA card: a 160 x 45 console in 8 x 16 cells,
+256 colors, over HDMI.  The console needs firmware with FGX's extensions
+(the text mode, the cell fill and the row map the a2fcon driver uses), so
+FGX publishes that firmware and its source here.
+
+It runs on the **A2N20v2** card only: the Tang Nano 20K version of the
+A2FPGA Apple II card.  It is the experimental `a2n20v2-GS` build of
+[a2fpga_core](https://github.com/a2fpga/a2fpga_core), Ed Anuff's
+IIgs-oriented board, with Siris's GS graphics and audio extensions (see
+`boards/a2n20v2-GS/README.md`) and FGX's console extensions on top.
+[CREDITS.md](CREDITS.md) says who wrote which part.
+
+## READ THIS FIRST
+
+**THIS FIRMWARE IS PROVIDED AS IS, WITHOUT WARRANTY OF ANY KIND.  YOU FLASH
+IT ENTIRELY AT YOUR OWN RISK.  THE AUTHORS AND CONTRIBUTORS OF FGX ACCEPT NO
+LIABILITY FOR ANY DAMAGE TO YOUR CARD, YOUR COMPUTER OR ANYTHING ELSE, OR
+FOR ANY LOSS OF DATA, HOWEVER CAUSED.**
+
+- It is experimental, and it is not an official A2FPGA release.  The A2FPGA
+  project does not support it; please do not take problems with it to them.
+- It replaces the firmware on your card.  Features of other A2FPGA builds
+  that the GS build does not have will be gone until you restore.
+- **Save a copy of your card's existing firmware before you flash** (step 2),
+  and keep it somewhere safe.  It is the only exact way back.
+
+## What you need
+
+- An A2N20v2 card, and a USB-C cable from your computer to the Tang Nano 20K
+  on it.  The IIgs may be on or off while you flash.
+- [openFPGALoader](https://github.com/trabucayre/openFPGALoader) (macOS:
+  `brew install openfpgaloader`; most Linux distributions package it).
+- The firmware file, `a2n20v2-fgx-*.fs`, from the
+  [FGX releases](https://github.com/flux-gs/fgx/releases) page.
+
+## Flashing
+
+1. **Find the card.**
+
+       openFPGALoader -b tangnano20k --detect
+
+   It should report `manufacturer Gowin`, `model GW2A(R)-18(C)`.  If it does
+   not, stop.
+
+2. **Back up the firmware your card has now.**
+
+       openFPGALoader -b tangnano20k --dump-flash --file-size 8388608 a2n20v2-backup.bin
+
+   This reads the card's whole 8 MiB flash into `a2n20v2-backup.bin`, in
+   about a minute.  It only reads, but it loads a helper design into the
+   card, so the card stops working until the next power cycle.  Keep the
+   file.
+
+3. **Check the download.**  The SHA-256 of the firmware file must match the
+   one listed on the release page:
+
+       shasum -a 256 a2n20v2-fgx-*.fs
+
+4. **Flash it.**
+
+       openFPGALoader -b tangnano20k -f a2n20v2-fgx-*.fs
+
+   Do not unplug the cable or remove power until it reports `Done`.
+
+5. **Power-cycle the IIgs.**  The card loads the new firmware from flash at
+   power-on.
+
+## Going back
+
+To restore the backup from step 2:
+
+    openFPGALoader -b tangnano20k -f a2n20v2-backup.bin
+
+It writes the whole 8 MiB back, in about two minutes; then power-cycle.
+
+If you have no backup, the stock A2N20v2 firmware is published on the
+[a2fpga_core releases](https://github.com/a2fpga/a2fpga_core/releases) page.
+
+## Source and building
+
+This directory is the complete source of the firmware: `hdl/` (shared
+cores), `boards/a2n20v2-GS/` (the board's project), and `tools/`.  To build
+it you need the Gowin EDA toolchain (`gw_sh`; see `tools/README.md`):
+
+    tools/build.sh a2n20v2-GS
+
+`boards/a2n20v2-GS/prebuild.tcl` stamps each build with the time it ran,
+so a rebuild's bits differ from the release's.  The release file's
+`BUILD_DATETIME` is in `boards/a2n20v2-GS/hdl/datetime.svh`; set `now` in
+`prebuild.tcl` to it and the build reproduces the release bit for bit.
+
+The bitstream lands at `boards/a2n20v2-GS/impl/pnr/a2n20v2_gs.fs`, and
+`tools/flash.sh a2n20v2-GS` flashes it.  The registers FGX drives are
+documented in `boards/a2n20v2-GS/docs/GS_EXTENSIONS.md`.
+
+## License
+
+This directory is not under FGX's BSD license.  Each file's header governs
+that file; `LICENSE` explains how the pieces fit, and the GPL texts are in
+`LICENSES/`.  Most of it is MIT; `hdl/support/via6522.vhd` (GPL-3.0) and
+`hdl/support/iir_filter.v` (GPL-2.0-or-later) are in the build project.
+
+The board's own `README.md` links to a2fpga_core documents that are not
+copied here; they are in the
+[a2fpga_core repository](https://github.com/a2fpga/a2fpga_core).
