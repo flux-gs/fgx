@@ -1,0 +1,31 @@
+;==============================================================================
+; a2fpga.s - the A2FPGA card's registers, in slot 3 (its I/O space is slot
+; 3's).  The card's driver guide is the authority: a2fpga-ccc,
+; boards/a2n20v2-GS/docs/GS_EXTENSIONS.md, "Operating-system driver guide".
+;
+; Every multi-access sequence (the unlock key, an index then its data, the
+; four bytes of a cell, the font aperture) runs with interrupts off, with
+; 8-bit accesses only, and A2F_DATA is never the operand of a
+; read-modify-write instruction: those read it too, advancing the index.
+;==============================================================================
+
+A2F_CTL         EQU     $E0C0B0         ; format, test pattern and page control
+A2F_STREAM      EQU     $E0C0B2         ; streaming write port
+A2F_SPLO        EQU     $E0C0B3         ; streaming pointer bits 7:0
+A2F_SPHI        EQU     $E0C0B4         ; streaming pointer bits 15:8
+A2F_SPX         EQU     $E0C0B6         ; pointer bits 17:16, commands
+A2F_IDXLO       EQU     $E0C0B7         ; register-file index bits 7:0
+A2F_IDXHI       EQU     $E0C0BC         ; register-file index bits 15:8
+A2F_DATA        EQU     $E0C0BD         ; register-file data; auto-increments
+A2F_GUARD       EQU     $E0C0BE         ; unlock key, status, font aperture
+
+A2F_PASSTHRU    EQU     $48             ; A2F_CTL: the IIgs's own video on HDMI
+A2F_FONTARM     EQU     $E0             ; A2F_GUARD: E1 $2000-$27FF to the font
+A2F_BUSY        EQU     $41             ; A2F_GUARD: queue or SDRAM busy
+
+; Register-file indexes.
+A2F_R_FORMAT    EQU     $0004           ; interface format version, $01
+A2F_R_CURSOR    EQU     $0100           ; CURSOR_COL, CURSOR_ROW, CURSOR_CTL
+A2F_R_ORIGIN    EQU     $0103           ; SCROLL_ORIGIN
+A2F_R_CELL      EQU     $0104           ; CELL_COL, CELL_ROW, CELL_B0-B3
+A2F_R_PALETTE   EQU     $0200           ; entry n at +2n: GB, then R (commits)

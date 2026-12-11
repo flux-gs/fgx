@@ -460,6 +460,11 @@ MANIFESTS = {
         ('_kConsoleBank', '_kConsoleBank', 0, 'lo16'),
         ('_kFgxUserID', '_kFgxUserID', 0, 'lo16'),
     ],
+    # a2fcon: the A2FPGA card's console.  _kVcCard tells it Second Sight
+    # already has slot 3.
+    'a2fcon': [
+        ('_kVcCard', '_kVcCard', 0, 'lo16'),
+    ],
     'cda': [
         ('_kConRestoreReq', '_kConRestoreReq', 0, 'lo16'),
         ('_Sys_IoctlArgBank', '_Sys_IoctlArgBank', 0, 'lo16'),

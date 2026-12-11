@@ -2100,7 +2100,7 @@ def emit(tools, out_path):
     # halves were outside the graph entirely, while disk_src/etc/modload.conf
     # (tracked) loads the results at boot.
     KEXPORTS = ("serial", "bpf", "net", "ramdisk", "pty", "cda", "sscon",
-                "klog", "mem")
+                "klog", "mem", "a2fcon")
     cfg = _cfg_values()
     probes = any(cfg.get(g, "0") != "0" for g in _UFSPROBE_GATES)
     # A module too big for one bank is built as several images.  They are
@@ -2119,7 +2119,7 @@ def emit(tools, out_path):
     MODULES = tuple(m for m in ("serial", "bpf", "net", "ramdisk", "pty",
                                 "vfs", "ufs", "ufsprobe", "ufsdir", "prodos",
                                 "prodosw", "cda", "sscon", "klog", "mem", "fpsim",
-                                "ld", "isofs", "nfs")
+                                "ld", "isofs", "nfs", "a2fcon")
                     if m != "ufsprobe" or probes)
     MODCHECK = ("bpf",)
     # Modules built from C IN PLACE: the .c compiles to <m>_c.s + <m>_c.data.s,

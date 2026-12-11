@@ -65,7 +65,8 @@ import sys
 # were ahead of them and did not shift.
 ORDER = ('net', 'serial', 'bpf', 'ramdisk', 'pty',
          'vfs', 'ufs', 'ufsprobe', 'ufsdir', 'prodos', 'prodosw', 'cda',
-         'sscon', 'klog', 'fpsim', 'ld', 'isofs', 'mem', 'nfs')
+         'sscon', 'klog', 'fpsim', 'ld', 'isofs', 'mem', 'nfs', 'a2fcon')
+# a2fcon (the A2FPGA card's console) appended last, so nothing placed moves.
 # nfs (the NFS client) appended last; it has a bank of its own.
 # mem (/dev/mem and /dev/kmem) appended last, so nothing placed moves.
 # fpsim (the soft double, apple/fgx#447) packs after klog, appended.

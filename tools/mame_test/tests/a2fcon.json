@@ -1,0 +1,34 @@
+{
+ "name": "a2fcon",
+ "description": "THE A2FPGA CARD'S CONSOLE MODULE FINDS THE CARD AND CHOOSES ITS TEXT MODE.  The machine carries the A2FPGA card in slot 3 (mame_slots), and /etc/rc.local loads a2fcon after sscon.  a2fcon reads the card's read-only signature (A2FG at $C0B0-$C0B3, twice), opens the register window with interrupts off, reads the identity block and the mode table through the offsets the card gives, and takes the 8-pixel-wide mode with the most columns whose field fills 1280x720 at a whole-number scale -- 80x45 (8x8 cells doubled) on the current card, not 120x67 or 240x135, which scale unevenly.  RUN IT WITH THE ccc-ample MAME (MAME=~/apple/ccc-ample/build/mame/mame-arm64): Ample's MAME carries an older a2fpga device without the signature, on which a2fcon stays silent and this test fails.  Not a gate test.",
+ "timeout_s": 120,
+ "command": "sh",
+ "post_commands": [
+  "echo A2F''DONE"
+ ],
+ "post_gap_frames": 300,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga"
+ ],
+ "memory_regions": [
+  {
+   "name": "klog",
+   "ptr_addr_hex": "CFG_DP_KKERN+B0",
+   "len": 4096
+  }
+ ],
+ "expect": {
+  "klog_contains": [
+   "a2fcon: 80x45 in slot 3"
+  ],
+  "screen_contains": [
+   "A2FDONE"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ]
+ }
+}

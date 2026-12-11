@@ -337,6 +337,7 @@ src/cda/fgxmon/kernel_exports.s
 src/cda/fgxmon/kernel_exports_far.s
 src/cda/fgxmon/modnames.s
 src/modules/sscon/kernel_exports.s
+src/modules/a2fcon/kernel_exports.s
 src/modules/klog/kernel_exports.s
 src/modules/mem/kernel_exports.s
 src/kernel/far/kernel_exports.s
