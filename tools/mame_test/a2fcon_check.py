@@ -8,17 +8,20 @@ in proportions of the picture, not 1280x720 pixels.
 
   (a) The prompt's first cell -- the bottom row's first 1/80 of the width by
       1/45 of the height -- holds a glyph on a background: at least two
-      colours, the lesser over 10% of the cell.  With the card showing the
-      IIgs's own video, that corner is border, one colour.
+      colors, the lesser over 10% of the cell.  With the card showing the
+      IIgs's own video, that corner is border, one color.
   (f) Under 5% of the pixels are palette entry 1's red, (204,0,0): a red
       clear written to a console that is not on screen stayed off the card.
-  (c) 256 colours: the test prints `38;5;196' text and a `48;5;21'
+  (c) 256 colors: the test prints `38;5;196' text and a `48;5;21'
       background; the picture holds at least 40 pixels of (255,0,0) and 150
-      of (0,0,255).  Folded to sixteen colours, 21 would be background 4,
+      of (0,0,255).  Folded to sixteen colors, 21 would be background 4,
       (0,0,238).
+  (d) The card's cursor: the cell after the prompt `fgx# ', column 5 of the
+      bottom row, is at least 70% lit -- a steady block swaps a blank cell's
+      colors.  Without it the cell is background.
   (e) The prompt's four cells, `fgx#', are FGX's console font, the one the
       test leaves active (default.fnt; bold.fnt for a test whose name ends in
-      "hand", which loads it): each glyph pixel, sampled at its centre and
+      "hand", which loads it): each glyph pixel, sampled at its center and
       lit when brighter than half the foreground, matches the font's bitmap
       (bit 7 leftmost, tools/gen_fnt.py) in all but 6 of its 64.  The card's
       own IIgs character set fails it.
@@ -84,14 +87,19 @@ def main(path):
     red = hist[RED1] / (w * h)
     fails = []
     if len(counts) < 2 or lesser * 10 < len(pix):
-        fails.append(f"(a) the prompt's cell is {len(counts)} colour(s), "
+        fails.append(f"(a) the prompt's cell is {len(counts)} color(s), "
                      f"{lesser} of {len(pix)} pixels off the main one: no glyph")
     if red >= 0.05:
         fails.append(f"(f) {red:.0%} of the picture is the background "
                      f"console's red")
     if hist[RED196] < 40 or hist[BLUE21] < 150:
-        fails.append(f"(c) {hist[RED196]} pixels of colour 196 and "
-                     f"{hist[BLUE21]} of colour 21: not 256 colours")
+        fails.append(f"(c) {hist[RED196]} pixels of color 196 and "
+                     f"{hist[BLUE21]} of color 21: not 256 colors")
+    curs = cell(im, 5, ROWS - 1)
+    lit = sum(1 for p in curs if sum(p) / 3 > 110)
+    if lit * 10 < len(curs) * 7:
+        fails.append(f"(d) {lit} of {len(curs)} pixels of the cell after the "
+                     f"prompt are lit: no block cursor")
     name = pathlib.Path(path).parent.name
     face = "bold.fnt" if name.endswith("hand") else "default.fnt"
     fnt = (ROOT / "disk_src/lib/fonts" / face).read_bytes()

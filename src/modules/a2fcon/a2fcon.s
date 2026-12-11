@@ -652,9 +652,30 @@ _A2_ScrollDown  MX      %00
                 RTL
 
 ;------------------------------------------------------------------------------
-; _A2_Cursor, _A2_Font - the cursor and the font (not yet).
+; _A2_Cursor - A = column, X = viewport row, Y = 1 show / 0 hide: the card's
+; hardware cursor, a steady block, moved by CURSOR_COL, CURSOR_ROW and
+; CURSOR_CTL in one interrupt-off run.  The card applies it at its next
+; vertical blank.  B holds the column while A sets the index.
 ;------------------------------------------------------------------------------
 _A2_Cursor      MX      %00
+                PHP
+                SEI
+                SEP     #$20
+                MX      %10
+                XBA                                     ; the column into B
+                LDA     #<A2F_R_CURSOR
+                STAL    A2F_IDXLO
+                LDA     #>A2F_R_CURSOR
+                STAL    A2F_IDXHI
+                XBA
+                STAL    A2F_DATA                        ; CURSOR_COL
+                TXA
+                STAL    A2F_DATA                        ; CURSOR_ROW
+                TYA
+                BEQ     @cu_ctl                         ; 0: off
+                LDA     #$01                            ; on, steady, block
+@cu_ctl         STAL    A2F_DATA                        ; CURSOR_CTL
+                PLP
                 RTL
 
 ;------------------------------------------------------------------------------
