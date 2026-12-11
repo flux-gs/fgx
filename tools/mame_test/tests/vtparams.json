@@ -1,0 +1,53 @@
+{
+ "name": "vtparams",
+ "description": "A CSI PARAMETER ABOVE 255 IS THE NUMBER IT SAYS, NOT THAT NUMBER MODULO 256.  The parser keeps parameters in 16 bits, and seven handlers masked them to 8: CSI 300 G went to column 44, CSI 259 g cleared every tab stop as TBC 3, CSI 300 m set a blue background as SGR 44, 38;5;300 and 38;2;300;0;0 chose entry or red 44, and CSI 256 S and T scrolled nothing.  Tagged lines on the first console, P0 a reference in the default attributes: P1 CHA 300 puts Z in the last column; P2 TBC 259 leaves the default stops; P3 SGR 300 and P4 38;5;300 leave P0's attributes; P5 a red component of 300 is 255; P6 SU 256 and SD 256 in a two-row scroll region clear it.  vtparams_check.py reads the first console's CharBuf, AttrBuf, FgBuf and BgBuf.",
+ "timeout_s": 75,
+ "command": "sh",
+ "post_commands": [
+  "printf 'P0:REF\\n'",
+  "printf 'P1:\\033[300GZ\\n'",
+  "printf '\\033[259gP2:\\tX\\n'",
+  "printf '\\033[300mP3:\\033[0m\\n'",
+  "printf '\\033[38;5;300mP4:\\033[0m\\n'",
+  "printf 'P5:\\033[38;2;255;0;0mA\\033[38;2;300;0;0mB\\033[0m\\n'",
+  "printf '\\033[2;3r\\033[2;1HS\\125A\\033[3;1HS\\125B\\033[256S\\033[2;11HS\\104A\\033[3;11HS\\104B\\033[256T\\033[r\\033[25;1H'; echo VTP''DONE"
+ ],
+ "post_gap_frames": 300,
+ "exit_on_prompt": false,
+ "memory_regions": [
+  {
+   "name": "char",
+   "addr_hex": "030000",
+   "len": 8000,
+   "conbank": true
+  },
+  {
+   "name": "attr",
+   "addr_hex": "032000",
+   "len": 8000,
+   "conbank": true
+  },
+  {
+   "name": "fg",
+   "addr_hex": "034000",
+   "len": 8000,
+   "conbank": true
+  },
+  {
+   "name": "bg",
+   "addr_hex": "036000",
+   "len": 8000,
+   "conbank": true
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "VTPDONE"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ],
+  "check_script": "vtparams_check.py"
+ }
+}

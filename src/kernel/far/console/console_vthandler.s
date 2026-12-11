@@ -118,6 +118,28 @@ _Vt_ReadParamDefault
 @rpd_done       RTS
 
 ;------------------------------------------------------------------------------
+; _Vt_ReadParam255 - _Vt_ReadParam, a value past 255 read as 255: an 8-bit
+; quantity (a color component, an SGR number) at its limit rather than modulo
+; 256.  M=0.
+;------------------------------------------------------------------------------
+_Vt_ReadParam255
+                JSR     _Vt_ReadParam
+                CMP     #256
+                BCC     @rp8_done
+                LDA     #255
+@rp8_done       RTS
+
+;------------------------------------------------------------------------------
+; _Vt_ClampRows - A = a count of rows to scroll; more than the screen's rows is
+; the screen's rows, which clears any region.  M=0; Z from the result.
+;------------------------------------------------------------------------------
+_Vt_ClampRows   CMP     _Con_VisRows
+                BCC     @cr_done
+                LDA     _Con_VisRows
+@cr_done        CMP     #0
+                RTS
+
+;------------------------------------------------------------------------------
 ; _Vt_Handle_CUP - CSI r;c H → cursor at (row-1, col-1), clamped.
 ;------------------------------------------------------------------------------
 _Vt_Handle_CUP
@@ -276,7 +298,7 @@ _Vt_Handle_CHA
                 LDA     #0
                 LDX     #1
                 JSR     _Vt_ReadParamDefault    ; A = column (1-based, or 1 if missing/zero)
-                AND     #$00FF
+                CMP     #0
                 BNE     @cha_nonZero
                 LDA     #1                      ; 0 → treat as 1
 @cha_nonZero    SEC
@@ -646,8 +668,7 @@ _Vt_Handle_SGR
                 REP     #$20
                 LDA     _conScratch0
                 AND     #$00FF
-                JSR     _Vt_ReadParam           ; M=0 entry/exit, returns A = value
-                AND     #$00FF
+                JSR     _Vt_ReadParam255        ; past 255, 255: no SGR
                 SEP     #$20
                 JSR     _Vt_ApplyOneSgr
                 INC     _conScratch0
@@ -911,21 +932,18 @@ _Vt_SgrExt      MX      %10
                 BCS     @x_out                  ; 2 without r;g;b
                 LDA     _conScratch0
                 INC
-                JSR     _Vt_ReadParam
-                AND     #$00FF
+                JSR     _Vt_ReadParam255
                 STA     _conScratch1            ; r
                 LDA     _conScratch0
                 INC
                 INC
-                JSR     _Vt_ReadParam
-                AND     #$00FF
+                JSR     _Vt_ReadParam255
                 STA     _conScratch2            ; g
                 LDA     _conScratch0
                 CLC
                 ADC     #3
                 STA     _conScratch0            ; consumed through b
-                JSR     _Vt_ReadParam
-                AND     #$00FF
+                JSR     _Vt_ReadParam255
                 STA     _conScratch3            ; b
                 BIT    |_conColors256           ; a display with 256 colors:
                 BPL     @x_fold                 ;   the cube's nearest entry
@@ -936,7 +954,8 @@ _Vt_SgrExt      MX      %10
                 BCS     @x_out                  ; 5 without its index
                 STA     _conScratch0            ; consumed through the index
                 JSR     _Vt_ReadParam
-                AND     #$00FF
+                CMP     #256                    ; no palette entry: consumed
+                BCS     @x_out
                 BIT    |_conColors256           ; a display with 256 colors
                 BMI     @x_store256             ;   takes the index as it is
                 CMP     #16
@@ -1239,7 +1258,7 @@ _Vt_Handle_SU
                 LDA     #0
                 LDX     #1
                 JSR     _Vt_ReadParamDefault
-                AND     #$00FF
+                JSR     _Vt_ClampRows
                 BEQ     @su_done                ; n=0: nothing to do
                 TAX                             ; X = count
 @su_L           PHX
@@ -1257,7 +1276,7 @@ _Vt_Handle_SD
                 LDA     #0
                 LDX     #1
                 JSR     _Vt_ReadParamDefault
-                AND     #$00FF
+                JSR     _Vt_ClampRows
                 BEQ     @sd_done
                 TAX
 @sd_L           PHX
@@ -1402,7 +1421,6 @@ _Vt_Handle_TBC
                 LDA     #0
                 LDX     #0
                 JSR     _Vt_ReadParamDefault    ; A = 16-bit param (0 if missing/zero)
-                AND     #$00FF
                 CMP     #3
                 BEQ     @tbc_all
                 ; n=0: clear stop at current col.
