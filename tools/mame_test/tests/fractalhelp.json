@@ -1,7 +1,7 @@
 {
  "name": "fractalhelp",
- "description": "fractal -t's HELP BOX IS DRAWN WITH THE LINE-DRAWING SET.  The console runs `fractal -t' on the A2FPGA card at 160x45 and a bare `h' (raw_inject, 25 s after the command) opens the help box over the picture.  The dump is taken with the box up: fractalhelp_check.py finds its title row and, above-left of it, the box's corner -- `l' marked as a DEC line-drawing glyph in the AttrBuf.  RUN IT WITH THE ccc-ample MAME.  Not a gate test.",
- "timeout_s": 90,
+ "description": "fractal -t's HELP BOX IS DRAWN WITH THE LINE-DRAWING SET.  The console runs `fractal -t' on the A2FPGA card at 160x45 and a bare `h' (raw_inject, 25 s after the command) opens the help box over the picture.  The dump is taken with the box up, more than 100 s after it opened -- it waits for a key however long that takes: fractalhelp_check.py finds its title row and, above-left of it, the box's corner -- `l' marked as a DEC line-drawing glyph in the AttrBuf.  RUN IT WITH THE ccc-ample MAME.  Not a gate test.",
+ "timeout_s": 160,
  "command": "fractal -t",
  "console_cols": 160,
  "raw_inject": [

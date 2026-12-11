@@ -1524,15 +1524,16 @@ void t_home()
 int t_poll(usec)
 long usec;
 {
-	struct timeval tv;
+	struct timeval tv, *tp;
 	fd_set fds;
 	char c;
 
+	tp = usec < 0 ? (struct timeval *)0 : &tv;	/* < 0: wait */
 	tv.tv_sec = usec / 1000000L;
 	tv.tv_usec = usec % 1000000L;
 	FD_ZERO(&fds);
 	FD_SET(0, &fds);
-	if (select(1, &fds, NULL, NULL, &tv) <= 0)
+	if (select(1, &fds, NULL, NULL, tp) <= 0)
 		return -1;
 	if (read(0, &c, 1) != 1)
 		return 'q';
@@ -1546,7 +1547,7 @@ long usec;
 {
 	int k;
 
-	k = t_poll(usec < 0 ? 100000000L : usec);
+	k = t_poll(usec);
 	if (k != K_ESC)
 		return k == '\n' ? K_ENTER : k;
 	k = t_poll(60000L);
@@ -1566,7 +1567,7 @@ void t_restore()
 {
 	if (!t_live)
 		return;
-	t_puts("\033[0m\033[?25h");
+	t_puts("\033(B\033[0m\033[?25h");
 	if (!t_once)
 		t_puts("\033[?1049l");
 	t_flush();
@@ -1686,8 +1687,22 @@ int k;
 	return 1;
 }
 
+/* 1 if key k does something to the view; a key that does not is ignored. */
+int t_acts(k)
+int k;
+{
+	if (k == 'q' || k == K_ESC || k == 'f' || k == 'p' || k == 'h' || k == '?')
+		return 1;
+	if (k == 'j')
+		return g_fmode == 0;
+	if (k == K_ENTER)
+		return t_step > 1L;	/* at the finest step Enter does nothing */
+	return 0;
+}
+
 /* Compute and draw the picture a row at a time.  A movement key moves the
- * cursor and the render goes on; any other key stops it: returned. */
+ * cursor and the render goes on, as it does past a key that does nothing; a
+ * key that acts stops it and is returned. */
 int t_render()
 {
 	int y, k;
@@ -1701,7 +1716,7 @@ int t_render()
 		if (t_once)
 			continue;
 		while ((k = t_key(0L)) != -1)
-			if (k != -2 && !t_move(k))
+			if (!t_move(k) && t_acts(k))
 				return k;
 	}
 	t_status();
@@ -1768,7 +1783,6 @@ void t_help()
 	t_puts("j\033(B\033[0m");
 	t_flush();
 	t_key(-1L);
-	t_repaint();
 }
 
 int do_text(once)
@@ -1777,7 +1791,7 @@ int once;
 	struct winsize ws;
 	struct sgttyb tty;
 	long s_ccr, s_cci, s_step;
-	int k, s_maxit, done, cols, rows;
+	int k, s_maxit, whole, cols, rows;
 
 	t_once = once;
 	cols = 80;
@@ -1819,30 +1833,39 @@ int once;
 	s_cci = t_cci;
 	s_step = t_step;
 	s_maxit = v_maxit;
-	done = 0;
-	while (!done) {
-		k = t_render();
-		if (once)
-			break;
-		while (k == 0) {
+	k = t_render();
+	whole = k == 0;		/* the picture is complete */
+	while (!once) {
+		if (k == 0)
 			k = t_key(-1L);
-			if (k == -2 || t_move(k)) {
-				t_status();
-				t_cursor();
-				k = 0;
-			} else if (k == 'p') {
+		if (k == 'p' || k == 'h' || k == '?') {
+			if (k == 'p') {
 				g_palidx = g_palidx == 5 ? 0 : g_palidx + 1;
-				if (g_palidx == 5 && g_upal[1] == 0)
+				if (g_palidx == 5 && !g_haveupal)
 					g_palidx = 0;	/* no /etc/fractal.pal */
 				t_colors();
+			} else
+				t_help();
+			if (whole) {
 				t_repaint();
 				k = 0;
-			} else if (k == 'h' || k == '?') {
-				t_help();
-				k = 0;
+			} else {
+				k = t_render();
+				whole = k == 0;
 			}
+			continue;
 		}
-		if (k == K_ESC && g_fmode == 1) {
+		if (!t_acts(k)) {
+			if (t_move(k)) {
+				t_status();
+				t_cursor();
+			}
+			k = 0;
+			continue;
+		}
+		if (k == 'q' || (k == K_ESC && g_fmode != 1))
+			break;
+		if (k == K_ESC) {		/* from the Julia set, back */
 			g_fmode = 0;
 			t_ccr = s_ccr;
 			t_cci = s_cci;
@@ -1851,15 +1874,13 @@ int once;
 			t_cx = t_cols / 2;
 			t_cy = t_rows / 2;
 			t_place();
-		} else if (k == 'q' || k == K_ESC) {
-			done = 1;
 		} else if (k == 'f') {
 			if (g_fmode == 0)      g_fmode = 2;
 			else if (g_fmode == 2) g_fmode = 3;
 			else if (g_fmode == 3) g_fmode = 4;
 			else                   g_fmode = 0;
 			t_home();
-		} else if (k == 'j' && g_fmode == 0) {
+		} else if (k == 'j') {
 			s_ccr = t_ccr;
 			s_cci = t_cci;
 			s_step = t_step;
@@ -1868,7 +1889,7 @@ int once;
 			g_jci = t_ci0 + (long)t_cy * (t_step << 1);
 			g_fmode = 1;
 			t_home();
-		} else if ((k == K_ENTER || k == '\r') && t_step > 1L) {
+		} else {			/* Enter: zoom 2x at the cursor */
 			t_ccr = t_cr0 + (long)t_cx * t_step;
 			t_cci = t_ci0 + (long)t_cy * (t_step << 1);
 			t_step = t_step >> 1;
@@ -1877,6 +1898,8 @@ int once;
 			t_cy = t_rows / 2;
 			t_place();
 		}
+		k = t_render();
+		whole = k == 0;
 	}
 	if (once) {
 		t_goto(t_rows + 1, 0);

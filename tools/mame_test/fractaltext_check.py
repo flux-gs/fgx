@@ -10,7 +10,11 @@ twice the real one, so the cell over a value c is
 with values in Q9 (512 = 1.0) and rows the picture's rows.
 
 Checked, on the screen rows the console's VT_TOP_ROW gives:
-  - the status line reads `mandel' and `step N' and fits the width;
+  - the status line reads `mandel' and `step N' and fits the width, and
+    when --once is the last thing the test ran (no `fractal:' line below
+    it) it is the screen's second-last row: nothing scrolled;
+  - when the test's explorer runs zoomed once (`fractal: mandel ... step M'
+    on the screen), M is half the home step N;
   - the cell over c = -0.2+0i, inside the main cardioid, is the interior
     color, and the cells over c = 0.6+0i and -2.2+0i, outside, are not it;
   - the picture holds more than sixteen distinct backgrounds on a 256-color
@@ -62,6 +66,17 @@ def main(path):
     m = re.search(r"step (\d+)", text(srow))
     step = int(m.group(1)) if m else 0
     rows = srow                         # picture rows 0 .. srow-1
+    if len(text(srow).rstrip()) >= cols:
+        fails.append("the status line fills the width")
+    last = not any("fractal:" in text(y) for y in range(srow + 1, vis))
+    if last and srow != vis - 2:
+        fails.append(f"the status line is on row {srow}, want {vis - 2}: "
+                     f"the picture scrolled")
+    for y in range(vis):
+        z = re.search(r"fractal: mandel at .*, step (\d+)", text(y))
+        if z and step and int(z.group(1)) * 2 != step:
+            fails.append(f"zoomed once, the step is {z.group(1)}, want "
+                         f"{step // 2}")
     if step <= 0:
         fails.append(f"status line has no step: {text(srow).strip()!r}")
     else:
