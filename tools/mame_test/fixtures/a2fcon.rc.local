@@ -1,0 +1,14 @@
+# /etc/rc.local for test a2fcon: the suite's own (tools/mame_test/rc.local)
+# without a2fcon, which the test loads from its shell, so the resize and its
+# SIGWINCH land on a process that can report them.
+# /etc/rc.local for every test boot -- run.py stages it over the image's own,
+# which ships the modules and ntpd turned off.  The suite tests the devices and
+# daemons a machine can turn on, so this turns all of them on, as the boot did
+# before they became optional: the modules in one modload, inetd for telnetd's
+# tests, and ntpd when there is a network.
+/sbin/modload serial bpf sscon cda >/dev/console 2>&1
+/sbin/inetd
+if [ "$INET" = YES ]
+then
+	/sbin/ntpd
+fi

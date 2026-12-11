@@ -464,6 +464,8 @@ MANIFESTS = {
     # already has slot 3.
     'a2fcon': [
         ('_kVcCard', '_kVcCard', 0, 'lo16'),
+        ('_kConsoleBank', '_kConsoleBank', 0, 'lo16'),
+        ('_kCardC0B0', '_kCardC0B0', 0, 'lo16'),
     ],
     'cda': [
         ('_kConRestoreReq', '_kConRestoreReq', 0, 'lo16'),

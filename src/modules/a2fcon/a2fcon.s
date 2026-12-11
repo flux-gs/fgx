@@ -36,6 +36,21 @@ SYS_KCALL       EQU     MOD_JT_BASE+$12     ; X = service number
 KSVC_LOGSTRNE   EQU     2                   ; A = bank-rel string ptr, no EOL
 KSVC_LOGDEC16   EQU     3                   ; A = value, decimal
 KSVC_LOGEOL     EQU     5                   ; end the line
+KSVC_CONPRIMARY EQU     65                  ; A = table offset, Y = table bank
+
+;------------------------------------------------------------------------------
+; KERNEL DIRECT-PAGE CELLS (include/dpmap.s).  A hook may clobber only what the
+; SHR routine at its site clobbers: _conScratch4-6, _conTmp2 and _conFontPtr
+; are what every one of the five takes, and no hook here touches _conTmp0 or
+; _conTmp1, which the scroll sites read back afterwards.
+;------------------------------------------------------------------------------
+_conScratch4    EQU     $D8                 ; cell offset in the ring buffers
+_conScratch5    EQU     $DA                 ; the card's column
+_conScratch6    EQU     $DC                 ; cells left in the run
+_conTmp2        EQU     $E6                 ; the card's (screen) row
+_conFontPtr     EQU     $E8                 ; +0 the cell's flags, +1 its attr
+
+A2_RING         EQU     100                 ; the console's ring rows (CON_BUF_ROWS)
 
                 PUT     ../../../include/a2fpga.s
 
@@ -99,12 +114,16 @@ mod_init        MX      %00
                 JSR     _A2_Identify
                 BCS     @mi_mode
                 LDA     #_a2MsgNoMode
-                LDX     #KSVC_LOGSTRNE
-                JSL     SYS_KCALL
-                LDX     #KSVC_LOGEOL
-                JSL     SYS_KCALL
+                JSR     _A2_LogLine
                 BRA     @mi_out
-@mi_mode        ; "a2fcon: 80x45 in slot 3"
+@mi_mode        JSR     _A2_Setup               ; palette, mode, a clear page
+                JSR     _A2_Register
+                BCS     @mi_up
+                JSR     _A2_Release
+                LDA     #_a2MsgTaken
+                JSR     _A2_LogLine
+                BRA     @mi_out
+@mi_up          ; "a2fcon: 80x45 in slot 3"
                 LDA     #_a2MsgUp
                 LDX     #KSVC_LOGSTRNE
                 JSL     SYS_KCALL
@@ -118,10 +137,7 @@ mod_init        MX      %00
                 LDX     #KSVC_LOGDEC16
                 JSL     SYS_KCALL
                 LDA     #_a2MsgSlot
-                LDX     #KSVC_LOGSTRNE
-                JSL     SYS_KCALL
-                LDX     #KSVC_LOGEOL
-                JSL     SYS_KCALL
+                JSR     _A2_LogLine
 @mi_out         PLB
                 SEC
                 RTL
@@ -319,6 +335,490 @@ _A2_FieldH      MX      %00
 @fh_done        RTS
 
 ;------------------------------------------------------------------------------
+; _A2_LogLine - A = string: the string, then the end of the line.  DBR = this
+; bank.
+;------------------------------------------------------------------------------
+_A2_LogLine     MX      %00
+                LDX     #KSVC_LOGSTRNE
+                JSL     SYS_KCALL
+                LDX     #KSVC_LOGEOL
+                JSL     SYS_KCALL
+                RTS
+
+;------------------------------------------------------------------------------
+; _A2_Setup - with the window open: the palette, the chosen mode selected,
+; and its page cleared.  The window stays open for the uptime, as the card's
+; guide allows.  MX %00, DBR = this bank.
+;
+; THE PALETTE is xterm's 256 colours reduced to RGB444: the sixteen system
+; colours, the 6x6x6 cube on xterm's levels 0, 95, 135, 175, 215, 255 (4-bit
+; 0, 6, 8, 10, 13, 15), and the 24 greys 8 + 10n.  An entry is two writes,
+; GB and then R, which commits it.
+;------------------------------------------------------------------------------
+_A2_Setup       MX      %00
+                ; one screen's cells, and the bottom row's index
+                LDA     _a2Rows
+                DEC
+                STA     _a2RowsM1
+                LDY     _a2Rows
+                LDA     #0
+@su_cells       CLC
+                ADC     _a2Cols
+                DEY
+                BNE     @su_cells
+                STA     _a2Cells
+                PHP
+                SEI
+                SEP     #$20
+                MX      %10
+                JSR     _A2_Unlock
+                LDA     #<A2F_R_PALETTE
+                STAL    A2F_IDXLO
+                LDA     #>A2F_R_PALETTE
+                STAL    A2F_IDXHI
+                LDX     #0
+@su_sys         LDA     _a2Sys16,X              ; GB
+                STAL    A2F_DATA
+                LDA     _a2Sys16+1,X            ; R
+                STAL    A2F_DATA
+                INX
+                INX
+                CPX     #32
+                BCC     @su_sys
+                STZ     _a2R
+@su_r           STZ     _a2G
+@su_g           STZ     _a2B
+@su_b           LDX     _a2G
+                LDA     _a2Lvl,X
+                ASL
+                ASL
+                ASL
+                ASL
+                LDX     _a2B
+                ORA     _a2Lvl,X                ; GB
+                STAL    A2F_DATA
+                LDX     _a2R
+                LDA     _a2Lvl,X                ; R
+                STAL    A2F_DATA
+                INC     _a2B
+                LDA     _a2B
+                CMP     #6
+                BCC     @su_b
+                INC     _a2G
+                LDA     _a2G
+                CMP     #6
+                BCC     @su_g
+                INC     _a2R
+                LDA     _a2R
+                CMP     #6
+                BCC     @su_r
+                LDX     #0
+@su_grey        LDA     _a2Grey,X
+                ASL
+                ASL
+                ASL
+                ASL
+                ORA     _a2Grey,X               ; GB
+                STAL    A2F_DATA
+                LDA     _a2Grey,X               ; R
+                STAL    A2F_DATA
+                INX
+                CPX     #24
+                BCC     @su_grey
+                LDA     _a2Mode                 ; enable, auto-increment, the
+                ORA     #$88                    ;   format, page 0 shown and
+                STA     _a2Ctl                  ;   drawn ($8B for 80x45)
+                STAL    A2F_CTL
+                PLP                             ; interrupts back, MX %00
+                MX      %00
+                JMP     _A2_ClearPage
+
+;------------------------------------------------------------------------------
+; _A2_ClearPage - every cell of the page a space, colour 7 on 0, through the
+; streaming port, then wait for the card's queue to drain.  Single writes, so
+; interrupts stay on.  MX %00, DBR = this bank.
+;------------------------------------------------------------------------------
+_A2_ClearPage   MX      %00
+                SEP     #$20
+                MX      %10
+                LDA     #0
+                STAL    A2F_SPLO
+                STAL    A2F_SPHI
+                STAL    A2F_SPX
+                LDY     _a2Cells
+@cp_cell        LDA     #$20                    ; a space, a raw glyph
+                STAL    A2F_STREAM
+                LDA     #7
+                STAL    A2F_STREAM
+                LDA     #0
+                STAL    A2F_STREAM
+                LDA     #$05                    ; raw glyph, eighth column
+                STAL    A2F_STREAM
+                DEY
+                BNE     @cp_cell
+                LDY     #0                      ; a bound: a card that never
+@cp_wait        LDAL    A2F_GUARD               ;   drains does not hang the
+                AND     #A2F_BUSY               ;   boot
+                BEQ     @cp_done
+                DEY
+                BNE     @cp_wait
+@cp_done        REP     #$20
+                MX      %00
+                RTS
+
+;------------------------------------------------------------------------------
+; _A2_Register - the table's bank bytes and size, _kCardC0B0, then
+; KSVC_CONPRIMARY.  C=1 registered.  MX %00, DBR = this bank.
+;------------------------------------------------------------------------------
+_A2_Register    MX      %00
+                SEP     #$20
+                MX      %10
+                PHK
+                PLA
+                STA     _a2Table+2
+                STA     _a2Table+5
+                STA     _a2Table+8
+                STA     _a2Table+11
+                STA     _a2Table+14
+                STA     _a2Table+17
+                STA     _a2Table+20
+                LDA     _a2Cols
+                STA     _a2Table+21
+                LDA     _a2Rows
+                STA     _a2Table+22
+                REP     #$20
+                MX      %00
+                LDA     _a2Ctl
+                AND     #$00FF
+                JSR     _A2_SetCardC0B0
+                SEP     #$20
+                MX      %10
+                PHK
+                PLA
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                TAY
+                LDA     #_a2Table
+                LDX     #KSVC_CONPRIMARY
+                JSL     SYS_KCALL
+                RTS
+
+;------------------------------------------------------------------------------
+; _A2_Release - registration refused: the IIgs's own video back on HDMI, the
+; window locked, _kCardC0B0 0.  MX %00, DBR = this bank.
+;------------------------------------------------------------------------------
+_A2_Release     MX      %00
+                PHP
+                SEI
+                SEP     #$20
+                MX      %10
+                LDA     #A2F_PASSTHRU
+                STAL    A2F_CTL
+                LDA     #0
+                STAL    A2F_GUARD
+                PLP
+                MX      %00
+                LDA     #0
+                JMP     _A2_SetCardC0B0
+
+;------------------------------------------------------------------------------
+; _A2_SetCardC0B0 - A -> _kCardC0B0, in the kernel bank.  MX %00, DBR = this
+; bank in and out.
+;------------------------------------------------------------------------------
+_A2_SetCardC0B0 MX      %00
+                PHA
+                SEP     #$20
+                MX      %10
+                LDAL    KFGX_ANCHOR
+                PHA
+                PLB                                     ; DBR = kernel bank
+                REP     #$20
+                MX      %00
+                PLA
+                STA    |_kCardC0B0
+                PHK
+                PLB
+                RTS
+
+;==============================================================================
+; THE HOOKS.  Entered from the far bank's sites with DBR = the far bank, MX
+; %00; each brackets PHB/PHK/PLB ... PLB and returns RTL.  The table and the
+; register conventions: src/kernel/far/console/console_backend.s.
+;==============================================================================
+
+;------------------------------------------------------------------------------
+; _A2_RenderRow - A = viewport row, X = ring row, Y = VT_TOP_ROW.  The row's
+; cells to the card's screen row, which the card maps through its origin.
+;------------------------------------------------------------------------------
+_A2_RenderRow   MX      %00
+                PHB
+                PHK
+                PLB
+                STA     _conTmp2                        ; screen row
+                TXA
+                JSR     _A2_Mul80
+                STA     _conScratch4
+                STZ     _conScratch5                    ; column 0
+                LDA     _a2Cols
+                STA     _conScratch6
+                JSR     _A2_Cells
+                PLB
+                RTL
+
+;------------------------------------------------------------------------------
+; _A2_RenderCell - A = viewport row, X = column, Y = ring row.
+;------------------------------------------------------------------------------
+_A2_RenderCell  MX      %00
+                PHB
+                PHK
+                PLB
+                STA     _conTmp2                        ; screen row
+                STX     _conScratch5                    ; column
+                TYA
+                JSR     _A2_Mul80
+                CLC
+                ADC     _conScratch5
+                STA     _conScratch4
+                LDA     #1
+                STA     _conScratch6
+                JSR     _A2_Cells
+                PLB
+                RTL
+
+;------------------------------------------------------------------------------
+; _A2_Clear - Y = VT_TOP_ROW.  The whole page blank; the rows the console keeps
+; are drawn again by their next render.
+;------------------------------------------------------------------------------
+_A2_Clear       MX      %00
+                PHB
+                PHK
+                PLB
+                JSR     _A2_ClearPage
+                PLB
+                RTL
+
+;------------------------------------------------------------------------------
+; _A2_ScrollUp - A = top, X = bottom, Y = VT_TOP_ROW after the ring advance.
+; The full screen: the ring moved, so the card's origin moves a row with it,
+; and the caller draws the row revealed.  A region: its rows are drawn again
+; from the ring, as the card's cells cannot be moved.
+; _A2_ScrollDown - the same, the origin moving back a row.
+;------------------------------------------------------------------------------
+_A2_ScrollUp    MX      %00
+                PHB
+                PHK
+                PLB
+                CMP     #0
+                BNE     @su_region
+                CPX     _a2RowsM1
+                BNE     @su_region
+                LDA     _a2Origin
+                INC
+                CMP     _a2Rows
+                BCC     @su_org
+                LDA     #0
+@su_org         STA     _a2Origin
+                JSR     _A2_SetOrigin
+                PLB
+                RTL
+@su_region      JSR     _A2_Rows
+                PLB
+                RTL
+
+_A2_ScrollDown  MX      %00
+                PHB
+                PHK
+                PLB
+                CMP     #0
+                BNE     @sd_region
+                CPX     _a2RowsM1
+                BNE     @sd_region
+                LDA     _a2Origin
+                BNE     @sd_dec
+                LDA     _a2Rows
+@sd_dec         DEC
+                STA     _a2Origin
+                JSR     _A2_SetOrigin
+                PLB
+                RTL
+@sd_region      JSR     _A2_Rows
+                PLB
+                RTL
+
+;------------------------------------------------------------------------------
+; _A2_Cursor, _A2_Font - the cursor and the font (not yet).
+;------------------------------------------------------------------------------
+_A2_Cursor      MX      %00
+                RTL
+_A2_Font        MX      %00
+                RTL
+
+;------------------------------------------------------------------------------
+; _A2_Rows - A = top, X = bottom, Y = VT_TOP_ROW: viewport rows top..bottom
+; drawn from ring rows (Y + row) mod A2_RING.  DBR = this bank.
+;------------------------------------------------------------------------------
+_A2_Rows        MX      %00
+                PHY                                     ; 5,S the top ring row
+                PHX                                     ; 3,S the bottom
+                PHA                                     ; 1,S the row
+@rw_row         LDA     1,S
+                CLC
+                ADC     5,S
+                CMP     #A2_RING
+                BCC     @rw_ring
+                SBC     #A2_RING
+@rw_ring        JSR     _A2_Mul80
+                STA     _conScratch4
+                LDA     1,S
+                STA     _conTmp2
+                STZ     _conScratch5
+                LDA     _a2Cols
+                STA     _conScratch6
+                JSR     _A2_Cells
+                LDA     1,S
+                INC
+                STA     1,S
+                CMP     3,S
+                BCC     @rw_row
+                BEQ     @rw_row
+                PLA
+                PLA
+                PLA
+                RTS
+
+;------------------------------------------------------------------------------
+; _A2_SetOrigin - _a2Origin to the card's SCROLL_ORIGIN.  DBR = this bank.
+;------------------------------------------------------------------------------
+_A2_SetOrigin   MX      %00
+                PHP
+                SEI
+                SEP     #$20
+                MX      %10
+                LDA     #<A2F_R_ORIGIN
+                STAL    A2F_IDXLO
+                LDA     #>A2F_R_ORIGIN
+                STAL    A2F_IDXHI
+                LDA     _a2Origin
+                STAL    A2F_DATA
+                PLP
+                MX      %00
+                RTS
+
+;------------------------------------------------------------------------------
+; _A2_Mul80 - A = A x 80, on the stack.
+;------------------------------------------------------------------------------
+_A2_Mul80       MX      %00
+                PHA
+                ASL
+                ASL
+                CLC
+                ADC     1,S                             ; x5
+                ASL
+                ASL
+                ASL
+                ASL                                     ; x80
+                STA     1,S
+                PLA
+                RTS
+
+;------------------------------------------------------------------------------
+; _A2_Cells - _conScratch6 cells from ring offset _conScratch4 to the card's
+; screen row _conTmp2 from column _conScratch5, by single-cell writes: the
+; column and row once, then four bytes a cell.  Interrupts off for the run.
+; The ring is read with the live console bank in DBR; this bank again on exit.
+;
+; A cell: byte 0 the glyph -- the character, or $80 above it for the
+; line-drawing set's $60-$7E, a control code blank; byte 1 the foreground, the
+; bright half for bold; byte 2 the background; byte 3 the card's flags: raw
+; glyph and eighth column always, bold, underline, inverse and blink from the
+; attribute byte.
+;------------------------------------------------------------------------------
+_A2_Cells       MX      %00
+                PHP
+                SEI
+                SEP     #$20
+                MX      %10
+                LDA     #<A2F_R_CELL
+                STAL    A2F_IDXLO
+                LDA     #>A2F_R_CELL
+                STAL    A2F_IDXHI
+                LDA     _conScratch5
+                STAL    A2F_DATA                        ; CELL_COL
+                LDA     _conTmp2
+                STAL    A2F_DATA                        ; CELL_ROW
+                LDAL    KFGX_ANCHOR
+                PHA
+                PLB                                     ; DBR = kernel bank
+                LDA    |_kConsoleBank
+                PHA
+                PLB                                     ; DBR = console bank
+                LDX     _conScratch4
+@c_cell         LDA    |$2000,X                         ; CON_ATTRBUF
+                STA     _conFontPtr+1
+                LDA    |$0000,X                         ; CON_CHARBUF
+                BIT     _conFontPtr+1                   ; G: the line-drawing set
+                BPL     @c_plain
+                CMP     #$60
+                BCC     @c_plain
+                CMP     #$7F
+                BCS     @c_plain
+                ORA     #$80
+                BRA     @c_b0
+@c_plain        CMP     #$20
+                BCC     @c_blank
+                CMP     #$7F
+                BCC     @c_b0
+@c_blank        LDA     #$20
+@c_b0           STAL    A2F_DATA                        ; CELL_B0
+                LDA    |$4000,X                         ; CON_FGBUF
+                PHA
+                LDA     _conFontPtr+1
+                AND     #$10                            ; bold: the bright half
+                BEQ     @c_fg
+                PLA
+                CMP     #8
+                BCS     @c_fgB
+                ORA     #8
+@c_fgB          PHA
+@c_fg           PLA
+                STAL    A2F_DATA                        ; CELL_B1
+                LDA    |$6000,X                         ; CON_BGBUF
+                STAL    A2F_DATA                        ; CELL_B2
+                LDA     #$05                            ; raw glyph, column 7
+                STA     _conFontPtr
+                LDA     _conFontPtr+1
+                BIT     #$10
+                BEQ     @c_nb
+                LDA     #$08                            ; bold
+                TSB     _conFontPtr
+                LDA     _conFontPtr+1
+@c_nb           BIT     #$20
+                BEQ     @c_ni
+                LDA     #$20                            ; inverse
+                TSB     _conFontPtr
+                LDA     _conFontPtr+1
+@c_ni           BIT     #$40
+                BEQ     @c_nu
+                LDA     #$10                            ; underline
+                TSB     _conFontPtr
+                LDA     _conFontPtr+1
+@c_nu           BIT     #$01
+                BEQ     @c_nk
+                LDA     #$40                            ; blink
+                TSB     _conFontPtr
+@c_nk           LDA     _conFontPtr
+                STAL    A2F_DATA                        ; CELL_B3: stores it
+                INX
+                DEC     _conScratch6
+                BEQ     @c_done
+                JMP     @c_cell
+@c_done         PHK
+                PLB                                     ; DBR = this bank
+                PLP
+                RTS
+
+;------------------------------------------------------------------------------
 ; Strings and statics.  Every routine reaches them under mod_init's
 ; PHB/PHK/PLB.
 ;------------------------------------------------------------------------------
@@ -327,6 +827,35 @@ _a2MsgUp        ASC     'a2fcon: ',00
 _a2MsgX         ASC     'x',00
 _a2MsgSlot      ASC     ' in slot 3',00
 _a2MsgNoMode    ASC     'a2fcon: the card in slot 3 has no usable text mode',00
+_a2MsgTaken     ASC     'a2fcon: the console is already on another display',00
+
+; The registration table (console_backend.s, Con_SetPrimary): seven routines,
+; their bank bytes the assembled $05 until _A2_Register relocates them, then
+; the columns and rows.
+_a2Table        DA      _A2_RenderRow                   ; MODBANK-OK: written by _A2_Register under mod_init's bracket
+                DFB     ^_A2_RenderRow
+                DA      _A2_RenderCell
+                DFB     ^_A2_RenderCell
+                DA      _A2_Clear
+                DFB     ^_A2_Clear
+                DA      _A2_ScrollUp
+                DFB     ^_A2_ScrollUp
+                DA      _A2_ScrollDown
+                DFB     ^_A2_ScrollDown
+                DA      _A2_Cursor
+                DFB     ^_A2_Cursor
+                DA      _A2_Font
+                DFB     ^_A2_Font
+                DFB     0                               ; +21 columns
+                DFB     0                               ; +22 rows
+
+; xterm's sixteen system colours as RGB444 ($0RGB): GB is the low byte, R the
+; high.
+_a2Sys16        DA      $0000,$0C00,$00C0,$0CC0,$000E,$0C0C,$00CC,$0DDD ; MODBANK-OK: _A2_Setup under mod_init's bracket
+                DA      $0777,$0F00,$00F0,$0FF0,$055F,$0F0F,$00FF,$0FFF
+_a2Lvl          DFB     0,6,8,10,13,15                  ; MODBANK-OK: the cube's levels; _A2_Setup
+_a2Grey         DFB     0,1,2,2,3,3,4,5,5,6,6,7         ; MODBANK-OK: the greys 232-255; _A2_Setup
+                DFB     8,8,9,9,10,10,11,12,12,13,13,14
 
 _a2Id           DS      A2_IDBYTES                      ; MODBANK-OK: the identity block; _A2_Identify under mod_init's bracket
 _a2Mode         DS      2                               ; MODBANK-OK: the chosen mode number; under mod_init's bracket
@@ -335,6 +864,13 @@ _a2Rows         DS      2                               ; MODBANK-OK: its rows; 
 _a2N            DS      2                               ; MODBANK-OK: table entries left; _A2_Identify
 _a2W            DS      2                               ; MODBANK-OK: a field's width; _A2_Identify
 _a2T            DS      2                               ; MODBANK-OK: scratch; _A2_Identify and _A2_FieldH
+_a2RowsM1       DS      2                               ; MODBANK-OK: the bottom row; the hooks, under their brackets
+_a2Cells        DS      2                               ; MODBANK-OK: one screen's cells; _A2_ClearPage under a bracket
+_a2Ctl          DS      2                               ; MODBANK-OK: the mode's $C0B0 value; mod_init's bracket
+_a2Origin       DS      2                               ; MODBANK-OK: the card's SCROLL_ORIGIN; the scroll hooks
+_a2R            DS      2                               ; MODBANK-OK: palette loop; _A2_Setup
+_a2G            DS      2                               ; MODBANK-OK: palette loop; _A2_Setup
+_a2B            DS      2                               ; MODBANK-OK: palette loop; _A2_Setup
 
 a2fcon_end      EQU     *
 
