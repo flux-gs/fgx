@@ -235,6 +235,14 @@ _cfp019         JSL     _FarSh_Halt
 ;------------------------------------------------------------------------------
 Con_Clear
                 JSR     _Con_FlushPending   ; the clear writes real pixels
+                ; A SUSPENDED CONSOLE DRAWS NOTHING (render state 3): it is a
+                ; console not on screen, or a task owns the screen.  Its cells
+                ; are untouched by a clear anyway, and the switch or release
+                ; that shows it again repaints.
+                LDA    |CON_VT_STATE+VT_RENDER_STATE
+                AND     #$00FF
+                CMP     #3
+                BEQ     @cc_home
                 BIT    |_conBackendOn       ; a module's renderer? (console_backend.s)
                 BMI     @cc_be
                 JSR     _Con_ClearShr

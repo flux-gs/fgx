@@ -1,0 +1,50 @@
+{
+ "name": "conquiet",
+ "description": "A CONSOLE THAT IS NOT ON SCREEN DRAWS NOTHING, AND ?1049 IS THE ALTERNATE SCREEN.  First the console itself enters the alternate screen, writes INALT there (spelled by expansion, so the typed line cannot match) and leaves it: INALT must be gone and KEEPME back, which fails while CSI parameters wrap at 256 and ?1049 reads as ?25.  The console shell lists / so the screen holds text, then writes to /dev/ttyv1, a virtual console that is not on screen: a red background, the alternate screen (whose entry clears the screen through Con_Clear) and a three-line scroll inside a region (whose pixels Con_ScrollRegionUp moves).  ttyv1's console runs suspended (render state 3) while it is written, so none of that may reach the SHR, which still shows the first console.  conquiet_check.py runs conpaint_check.py's cell-by-cell comparison of the SHR against the first console's CharBuf, and asserts that fewer than 10% of SHR bytes are $AA, the red background's fill under palette 0.  DISCRIMINATES: with Con_Clear drawing in state 3 the SHR is red and no cell of the first console has ink; with the region scroll drawing in state 3 the pixels of rows 3-8 move and the cells no longer match.",
+ "timeout_s": 75,
+ "command": "sh",
+ "post_commands": [
+  "ls /",
+  "A=IN; printf 'KEEP''ME\\n\\033[?1049h'\"$A\"'ALT\\033[?1049l\\n'",
+  "printf '\\033[41m\\033[?1049h\\033[3;8r\\033[8;1H\\n\\n\\n' > /dev/ttyv1; sleep 1; echo QUIET''DONE"
+ ],
+ "post_gap_frames": 300,
+ "exit_on_prompt": false,
+ "memory_regions": [
+  {
+   "name": "shr",
+   "addr_hex": "012000",
+   "len": 32000
+  },
+  {
+   "name": "vc0char",
+   "addr_hex": "030000",
+   "len": 8000,
+   "conbank": true
+  },
+  {
+   "name": "toprow",
+   "addr_equ": "KFAR_VT_STATE+VT_TOP_ROW",
+   "len": 2,
+   "farbank": true
+  },
+  {
+   "name": "rstate",
+   "addr_equ": "KFAR_VT_STATE+VT_RENDER_STATE",
+   "len": 1,
+   "farbank": true
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "KEEPME",
+   "QUIETDONE"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "INALT"
+  ],
+  "check_script": "conquiet_check.py"
+ }
+}

@@ -150,7 +150,15 @@ Con_ScrollRegionUp
                 CMP     _Con_VisRowsM1
                 BEQ     @sru_pixels
 @sru_shift      JSR     _Con_ShiftRegionUp
-@sru_pixels     ; A module's renderer moves its own cells; the SHR row table
+@sru_pixels     ; A suspended console (render state 3) moved its cells above
+                ; and draws nothing; the switch or release that shows it again
+                ; repaints.
+                LDA    |CON_VT_STATE+VT_RENDER_STATE
+                AND     #$00FF
+                CMP     #3
+                BNE     @sru_draws
+                JMP     @sru_clearTail
+@sru_draws      ; A module's renderer moves its own cells; the SHR row table
                 ; below has the SHR's rows only, so it is not read for one.
                 BIT    |_conBackendOn           ; (console_backend.s)
                 BMI     @sru_be
@@ -276,7 +284,15 @@ Con_ScrollRegionDown
                 ; it would hand the top row the newest scrollback line and then
                 ; clear it), so every region copies its cells down a row.
                 JSR     _Con_ShiftRegionDown
-                ; A module's renderer moves its own cells; the SHR row table
+                ; A suspended console (render state 3) moved its cells above
+                ; and draws nothing; the switch or release that shows it again
+                ; repaints.
+                LDA    |CON_VT_STATE+VT_RENDER_STATE
+                AND     #$00FF
+                CMP     #3
+                BNE     @srd_draws
+                JMP     @srd_tail
+@srd_draws      ; A module's renderer moves its own cells; the SHR row table
                 ; below has the SHR's rows only, so it is not read for one.
                 BIT    |_conBackendOn           ; (console_backend.s)
                 BMI     @srd_be
