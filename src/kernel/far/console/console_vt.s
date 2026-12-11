@@ -234,6 +234,11 @@ Con_Write       MX      %10
 @vw_csiE_priv   MX      %10
                 LDA     _conScratch0
                 STA    |CON_VT_STATE+VT_PRIVATE
+                ; Parameter 0 exists from here, empty (0, which reads as its
+                ; default) until a digit arrives: the digit arm accumulates
+                ; into it and _Vt_ReadParam answers only below VT_NPARAMS.
+                LDA     #1
+                STA    |CON_VT_STATE+VT_NPARAMS
                 LDA     #VT_S_CSI_PARAM
                 STA    |CON_VT_STATE+VT_STATE
                 JMP     @vw_done
@@ -308,8 +313,9 @@ Con_Write       MX      %10
                 STA    |CON_VT_STATE+VT_PARAMS,X
                 JMP     @vw_done
 @vw_csiP_digit  MX      %10
-                ; params[cur] = min(255, params[cur] * 10 + digit)
-                ; All ops in M=1 (8-bit); values > 255 saturate — fine for Plan 2.
+                ; params[cur] = params[cur] * 10 + digit, sixteen bits,
+                ; saturating at $FFFF.  ECMA-48 parameters are decimal numbers
+                ; of any length, and the private modes go past 255 (?1049).
                 LDA     _conScratch0
                 SEC
                 SBC     #$30
@@ -323,23 +329,25 @@ Con_Write       MX      %10
                 AND     #$00FF
                 ASL
                 TAX
+                LDA    |CON_VT_STATE+VT_PARAMS,X
+                CMP     #6553               ; x10 + 9 would pass $FFFF
+                BCS     @vw_csiP_sat
+                ASL
+                STA     _conScratch3        ; x2
+                ASL
+                ASL                         ; x8
+                CLC
+                ADC     _conScratch3        ; x10
+                STA     _conScratch3
+                LDA     _conScratch1
+                AND     #$00FF
+                CLC
+                ADC     _conScratch3        ; + digit
+                BCC     @vw_csiP_store
+@vw_csiP_sat    LDA     #$FFFF
+@vw_csiP_store  STA    |CON_VT_STATE+VT_PARAMS,X
                 SEP     #$20
                 MX      %10
-                ; A = params[cur] low byte * 10 + digit (saturating).
-                LDA    |CON_VT_STATE+VT_PARAMS,X
-                STA     _conScratch2        ; current param low byte
-                ASL
-                STA     _conScratch3        ; *2
-                ASL
-                ASL                         ; *8
-                CLC
-                ADC     _conScratch3        ; *8 + *2 = *10
-                CLC
-                ADC     _conScratch1        ; + digit
-                STA    |CON_VT_STATE+VT_PARAMS,X
-                INX
-                LDA     #0                  ; clear high byte of 16-bit param
-                STA    |CON_VT_STATE+VT_PARAMS,X
                 JMP     @vw_done
 
 ;------------------------------------------------------------------------------

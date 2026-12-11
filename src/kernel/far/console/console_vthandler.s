@@ -1202,16 +1202,10 @@ _Vt_SetPrivateMode
                 LDA     #0
                 LDX     #0
                 JSR     _Vt_ReadParamDefault    ; A = 16-bit param (or default)
-                AND     #$00FF                  ; params 7/25 fit in 8 bits
                 CMP     #7
                 BEQ     @spm_awm
                 CMP     #25
                 BEQ     @spm_tcem
-                ; Full 16-bit compare for 1049 ($0419).
-                ; (Re-read as 16-bit; we just truncated.)
-                LDA     #0
-                LDX     #0
-                JSR     _Vt_ReadParamDefault
                 CMP     #1049
                 BEQ     @spm_alt
                 RTS
@@ -1238,15 +1232,11 @@ _Vt_SetPrivateMode
 _Vt_ResetPrivateMode
                 LDA     #0
                 LDX     #0
-                JSR     _Vt_ReadParamDefault
-                AND     #$00FF
+                JSR     _Vt_ReadParamDefault    ; A = 16-bit param (or default)
                 CMP     #7
                 BEQ     @rpm_awm
                 CMP     #25
                 BEQ     @rpm_tcem
-                LDA     #0
-                LDX     #0
-                JSR     _Vt_ReadParamDefault
                 CMP     #1049
                 BEQ     @rpm_alt
                 RTS
