@@ -5,8 +5,18 @@ Hi-Res (SHR) screen in 640-pixel mode. It has a 100-row cell ring per
 console, ANSI colour folded onto the four colours a 640-mode row can show,
 loadable bitmap fonts, and four virtual consoles (Option-1 to Option-4). The
 fourth can be shown on a Second Sight card instead of the SHR screen, and an
-A2FPGA card can replace the SHR screen for all four: an 80x45 console on its
-HDMI output, with 256 colors.
+A2FPGA card can replace the SHR screen for all four: a 160x45 console in 8x16
+cells on its HDMI output (80x45 on gateware without that mode), with 256
+colors.
+
+**The columns are a run-time value.** A primary display registers 80 or 160
+(`Con_SetPrimary`); `_Con_SetCols` sets the stride (`_Con_RowBytes`), and the
+cell arrays stay 8,000 bytes, so the ring is 100 rows of 80 or 50 of 160
+(`_Con_BufRows`, each console's `VT_BUF_ROWS`).  A registration that widens
+the rows lays each console out again (`_Con_Restride`): its screen becomes
+rows 0.. of the new ring through a 3,600-byte relay at `CON_RELAY` (`$F080`
+in the console bank), the rest blank, the scrollback dropped.  The tab-stop
+map (`VT_TAB_STOPS`) is 20 bytes, a bit for each of 160 columns.
 
 Where the addresses live: [memory-map.md](../memory-map.md) (rest-of-OS
 banks, bank `$01`) and [kernel-banks.md](../kernel-banks.md) (the far bank,
@@ -65,10 +75,11 @@ The core kernel reaches the engine through far jump-table slots
 
 | What | Where | Source of truth |
 |---|---|---|
-| Cell buffers: `CON_CHARBUF`, `CON_ATTRBUF`, `CON_FGBUF`, `CON_BGBUF` (100 rows x 80 each) and alt-screen snapshots `CON_ALT_CBUF/ABUF/FGBUF/BGBUF` (25 rows each) | one bank per console; VC 0's is rest-of-OS +0 | `include/memmap.s`, `REST_CONSOLE_BANK_OFF` (`include/kernel.s`) |
+| Cell buffers: `CON_CHARBUF`, `CON_ATTRBUF`, `CON_FGBUF`, `CON_BGBUF` (8,000 B each: 100 rows x 80, or 50 x 160), alt-screen snapshots `CON_ALT_CBUF/ABUF/FGBUF/BGBUF` (one screen, up to 160 x 45, each) and the re-layout relay `CON_RELAY` | one bank per console; VC 0's is rest-of-OS +0 | `include/memmap.s`, `REST_CONSOLE_BANK_OFF` (`include/kernel.s`) |
 | Pre-expanded fonts: 16 regular variants at `CON_PREEXP_REG_BASE`, 16 bold at `CON_PREEXP_BOLD_BASE`, `CON_PREEXP_NEW_STRIDE` = 2016 B each | rest-of-OS +1, shared by all consoles | `include/memmap.s`, `REST_FONTS_BANK_OFF`, `_kFontsBank` |
 | VT state, mode descriptor, alt-screen save words, per-VC blocks | far-bank statics | `include/console.s` (`VT_*` offsets), `src/kernel/far/far.s` |
 | Runtime font glyph block (760 B) | kernel heap, `Kmalloc(M_FONT)` at `Con_Init` | `include/memmap.s` (console font comment) |
+| 16-row font block (2,016 B), for a primary display with 8x16 cells | kernel heap, `Kmalloc(M_FONT)` at the first such load | `CON_FONT16_PTR` (`src/kernel/far/far.s`) |
 | Boot font (whole `.FNT` file) | far bank `$F900` | `KFAR_BOOT_FONT` (`include/kfar.s`) |
 | SHR pixels, SCBs, palettes | bank `$01` `$2000-$9FFF`, shadowed to `$E1` | `CON_SHR_BASE` = `$012000` (`include/console.s`) |
 
@@ -241,16 +252,18 @@ read-modify-write.
 | 0 | 4 | magic `FGXF` |
 | 4 | 1 | version (1) |
 | 5 | 1 | cell width (advisory in 640 mode) |
-| 6 | 1 | cell height, which must equal the mode's `CM_CellHpx` (8), else `FGXF_ERR_WRONG_MODE` |
+| 6 | 1 | cell height: the mode's `CM_CellHpx` (8), or 16 while the primary display's cells are 16 rows high (its table's +23); else `FGXF_ERR_WRONG_MODE` |
 | 7 | 1 | flags (0) |
 | 8 | 16 | name |
 | 24 | 16 | author |
 | 40 | 8 | licence |
-| 48 | 760 | glyphs: 95 printable ASCII characters (`$20-$7E`) x 8 scanlines, one byte per scanline |
+| 48 | 760 | cell height 8: 95 printable ASCII characters (`$20-$7E`) x 8 scanlines, one byte per scanline |
+| 48 | 2,016 | cell height 16: the 95 ASCII characters and then the 31 DEC Special Graphics glyphs, x 16 scanlines |
 
-A file is 808 bytes. The 31 DEC Special Graphics glyphs are not in the file.
-They come from the compiled-in `Font_DEC_Graphics` and are shared by every
-font. Glyph index = 95 + (char - `$60`).
+An 8-row file is 808 bytes, and its 31 DEC Special Graphics glyphs are not in
+it: they come from the compiled-in `Font_DEC_Graphics` and are shared by every
+8-row font. Glyph index = 95 + (char - `$60`).  A 16-row file is 2,064 bytes
+and carries its own.
 
 **Loading.**
 - At boot, stage 2 reads `/lib/fonts/default.fnt` from the boot volume and
@@ -263,7 +276,12 @@ font. Glyph index = 95 + (char - `$60`).
   by OR-ing each glyph byte with itself shifted right one pixel
   (`_Con_BuildBoldPreExpFontForVariant`).
 - `SYS_FONTLOAD` (57) -> `Con_LoadFontFromFile` reads a `.FNT` into the heap
-  glyph block, rebuilds the cache and repaints. `_Sys_FontStoreBasename`
+  glyph block, rebuilds the cache and repaints.  A 16-row font goes to its
+  own block (`CON_FONT16_PTR`) and to the primary display alone
+  (`_conFont16On`); the SHR's 8-row font and cache are unchanged.  The
+  display's Font hook is told which it gets: Y bit 15 a 16-row block, Y bit
+  14 the console's default, which a display may show as its own -- a2fcon
+  shows Spleen in 8x16 cells and doubles any other 8-row font's rows. `_Sys_FontStoreBasename`
   (`syscall.s`) records the basename (lowercased, extension stripped) in
   `CurrentFontName`. `SYS_FONTREVERT` (58) -> `Con_RevertToDefault` goes back
   to the staged boot block and clears the name. `SYS_FONTNAME` (59) copies the
@@ -272,12 +290,16 @@ font. Glyph index = 95 + (char - `$60`).
   (`toolchain/include/fgx.h`, `toolchain/lib/libfgx_c/libfgx.c`).
 - `font(1)` (`src/userland/font/font.c`): `font` lists `/lib/fonts` and
   marks the active face, `font NAME` loads `NAME.fnt`, and `font default`
-  reverts. Names are case-sensitive because the root is UFS.
+  reverts. Names are case-sensitive because the root is UFS.  A font whose
+  cells the display cannot show is refused, and `font` says so.
 
 **Shipped faces** (`disk_src/lib/fonts/`): `default.fnt` (a committed binary
 with no remaining source), `bold.fnt` (from
 `src/drivers/console/fonts/font_bold.s`).  `tools/gen_all_fonts.sh`
-regenerates `bold.fnt`.
+regenerates `bold.fnt`.  `spleen.fnt`, 8x16, is built by `tools/gen_fnt.py
+--from-bdf` (the `fntbdf` edge) from `vendor/spleen` and, for eleven
+line-drawing glyphs, `vendor/terminus`; it ships under the SIL OFL 1.1 with
+`spleen.license` (docs/PROVENANCE.md, "Fonts").
 
 ---
 

@@ -30,7 +30,7 @@ Every directory under `src/modules/`:
 | `ramdisk` | 0 | the Control Panel RAM disk (`RAM5`) as `/dev/ram0`, device row 8: adopts the ROM's, has the ROM make it on an 8 MB ROM 03 (GS/OS `CreateRAM5`), or registers nothing when battery RAM sets no size; `/etc/rc` mounts it writable on `/ram5` | `/etc/rc` |
 | `pty` | 0 | the pseudo-terminal pairs (`/dev/ptyp*`, `/dev/ttyp*`) | `/etc/rc` |
 | `sscon` | 0 | the console on a Second Sight card's Host Text mode; registers as a console backend via `KSVC_CONBACKEND`, and does nothing if the card is absent | `/etc/rc.local`, off by default |
-| `a2fcon` | 0 | the console on an A2FPGA card in slot 3 (a2fcon(4)); registers as the primary display via `KSVC_CONPRIMARY`, and does nothing if the card is absent | `/etc/rc.local`, on |
+| `a2fcon` | 0 | the console on an A2FPGA card in slot 3 (a2fcon(4)): 160x45 in 8x16 cells, or 80x45 on gateware without that mode; registers as the primary display via `KSVC_CONPRIMARY`, and does nothing if the card is absent | `/etc/rc.local`, on |
 | `cda` | 0 | classic desk accessory support: patches the Desk Manager's SaveAll/RestAll so the Ctrl-OA-Esc menu restores FGX's border and text colours; `/dev/cda` | `/etc/rc.local`, off by default |
 | `klog` | 0 | `/dev/klog`, the kernel log ring for syslogd; port of 2.11BSD `usr/sys/sys/subr_log.c` | `/etc/rc` |
 | `fpsim` | 0 | the floating point simulator: one shared copy of fcc's soft double, reached through `FPSIM_TRAMP` (`$000324`); until it loads a double operation raises SIGILL (FGX's counterpart of 2.11BSD `usr/sys/pdp/mch_fpsim.s`) | `/etc/rc` |
