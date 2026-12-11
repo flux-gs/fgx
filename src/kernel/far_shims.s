@@ -822,10 +822,22 @@ _FarSh_CdWrite  PHB
                 ; no longer trusts a remembered viewport row.
 _kfp402         JSL     KFAR_CON_HIDECURSOR
                 ; +1 for the PHB above.
+                ; A CONSOLE LINE TAKES THE RUN STRAIGHT INTO THE CONSOLE.  The
+                ; four indices _Vc_FromCdIdx answers for are registered at boot
+                ; with _ConChardev_Ops and _TtyvChardev_Ops, whose d_putc is
+                ; _Ttyv_Write: that asks _Vc_FromCdIdx the same question and
+                ; then only does a far call to Con_Write with the byte.  So the
+                ; per-byte dispatch below -- the ops lookup, the trampoline
+                ; patch, the line lookup -- buys nothing for them, and the
+                ; question is asked once per run here instead.
+                LDA     5,S             ; dev index (+1 for the PHB above)
+                AND     #$00FF
+                JSR     _Vc_FromCdIdx   ; C=1: a console line
                 ; TYA/CMP AND NOT CPY: the 65816 has stack-relative CMP and
                 ; NOT stack-relative CPY, so the count cannot be compared
                 ; against Y directly.
                 LDY     #0
+                BCS     @cdw_C
 @cdw_L          TYA
                 CMP     11,S            ; count
                 BCS     @cdw_done
@@ -859,6 +871,27 @@ _kfp402         JSL     KFAR_CON_HIDECURSOR
                 PLY
                 INY
                 BRA     @cdw_L
+                ; The console line's loop.  The run pointer is rebuilt every
+                ; byte from the frame for the reason above: Con_Write calls the
+                ; primary display's module hooks.
+@cdw_C          TYA
+                CMP     11,S            ; count
+                BCS     @cdw_done
+                LDA     7,S             ; run lo16
+                STA     _ttyRunPtr
+                SEP     #$20
+                MX      %10
+                LDA     9,S             ; run bank
+                STA     _ttyRunPtr+2
+                LDA     [_ttyRunPtr],Y
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                PHY
+_kfp100         JSL     KFAR_CON_WRITE
+                PLY
+                INY
+                BRA     @cdw_C
 @cdw_done       ; AND PUT THE CURSOR BACK, closing the pair the hide above opens.
                 ; apple/fgx#255.
                 ;
