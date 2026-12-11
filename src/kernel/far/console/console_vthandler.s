@@ -78,7 +78,13 @@ _Vt_DispatchCsiByFinal
 @vdc_18         CMP     #'c'
                 BNE     @vdc_19
                 JMP     _Vt_Handle_DA
-@vdc_19         CMP     #$5D                    ; ']'
+@vdc_19         CMP     #'L'
+                BNE     @vdc_20
+                JMP     _Vt_Handle_IL
+@vdc_20         CMP     #'M'
+                BNE     @vdc_21
+                JMP     _Vt_Handle_DL
+@vdc_21         CMP     #$5D                    ; ']'
                 BNE     @vdc_unknown
                 JMP     _Vt_Handle_RSB
 @vdc_unknown    RTS
@@ -1285,6 +1291,70 @@ _Vt_Handle_SD
                 DEX
                 BNE     @sd_L
 @sd_done        RTS
+
+;------------------------------------------------------------------------------
+; _Vt_Handle_IL - CSI n L (VT102 IL): n blank lines at the cursor's row, the
+; lines from it to the scroll region's bottom moving down and the bottom n
+; going.  _Vt_Handle_DL - CSI n M (DL): the cursor's row and the n-1 below it
+; go, the rest of the region moving up and blank lines filling its bottom.
+; Both do nothing with the cursor outside the region, and leave it in column
+; 0.  They scroll the region from the cursor's row down to its bottom, so the
+; card moves the rows with its row map instead of drawing them again.
+; Entry/exit: M=0.
+;------------------------------------------------------------------------------
+_Vt_Handle_IL   LDY     #0
+                BRA     _Vt_InsDelLines
+_Vt_Handle_DL   LDY     #1
+_Vt_InsDelLines PHY                             ; 0 insert, 1 delete
+                LDA     #0
+                LDX     #1
+                JSR     _Vt_ReadParamDefault
+                STA     _conScratch0            ; n
+                PLY
+                SEP     #$20
+                LDA    |CON_VT_STATE+VT_CUR_ROW
+                CMP    |CON_VT_STATE+VT_SR_TOP
+                BCC     @idl_out                ; above the region
+                CMP    |CON_VT_STATE+VT_SR_BOT
+                BEQ     @idl_in
+                BCS     @idl_out                ; below the region
+@idl_in         LDA    |CON_VT_STATE+VT_SR_BOT  ; rows from the cursor to the
+                SEC                             ;   bottom: n is at most that
+                SBC    |CON_VT_STATE+VT_CUR_ROW
+                INC
+                REP     #$20
+                AND     #$00FF
+                CMP     _conScratch0
+                BCS     @idl_n
+                STA     _conScratch0
+@idl_n          LDA     _conScratch0
+                BEQ     @idl_home
+                SEP     #$20
+                LDA    |CON_VT_STATE+VT_SR_TOP
+                PHA                             ; the region's top
+                LDA    |CON_VT_STATE+VT_CUR_ROW
+                STA    |CON_VT_STATE+VT_SR_TOP
+                REP     #$20
+                LDX     _conScratch0
+@idl_L          PHX
+                PHY
+                CPY     #0
+                BNE     @idl_up
+                JSR     Con_ScrollRegionDown
+                BRA     @idl_next
+@idl_up         JSR     Con_ScrollRegionUp
+@idl_next       PLY
+                PLX
+                DEX
+                BNE     @idl_L
+                SEP     #$20
+                PLA
+                STA    |CON_VT_STATE+VT_SR_TOP
+                REP     #$20
+@idl_home       STZ    |CON_VT_STATE+VT_CUR_COL
+                JMP     _Con_ClearPendingWrap
+@idl_out        REP     #$20
+                RTS
 
 ;------------------------------------------------------------------------------
 ; _Vt_Handle_SetMode - CSI Pn h or CSI ? Pn h.

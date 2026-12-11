@@ -55,6 +55,10 @@ tc_str_table    ASC     'cm'
                 DA      tc_cs
                 ASC     'sr'                     ; scroll reverse 1 line (RI)
                 DA      tc_sr
+                ASC     'al'                     ; insert a line (IL)
+                DA      tc_al
+                ASC     'dl'                     ; delete a line (DL)
+                DA      tc_dl
                 ASC     'ti'                     ; enter ca mode (alt-screen)
                 DA      tc_ti
                 ASC     'te'                     ; exit ca mode (alt-screen)
@@ -162,6 +166,8 @@ tc_op           ASC     $1B,'[39;49m',$00        ; original pair: default fg + d
 tc_cd           ASC     $1B,'[J',$00             ; clear to end of display: ED default = cursor->end (_Vt_Erase_CursorToEnd)
 tc_cs           ASC     $1B,'[%i%d;%dr',$00      ; set scroll region top;bot, 1-based like cm (DECSTBM, _Vt_Handle_DECSTBM)
 tc_sr           ASC     $1B,'M',$00              ; scroll reverse 1 line (RI, Con_ReverseIndex)
+tc_al           ASC     $1B,'[1L',$00            ; insert a line at the cursor (IL, _Vt_Handle_IL); 2.11BSD termcap vt102
+tc_dl           ASC     $1B,'[1M',$00            ; delete the cursor's line (DL, _Vt_Handle_DL); 2.11BSD termcap vt102
 tc_ti           ASC     $1B,'[?1049h',$00        ; enter ca mode = alt-screen enter (Con_EnterAltScreen; VT ?1049 wired in console_vthandler.s)
 tc_te           ASC     $1B,'[?1049l',$00        ; exit  ca mode = alt-screen exit  (Con_ExitAltScreen)
 ; Cursor-key caps (ku/kd/kl/kr): the kernel heartbeat (src/kernel/toolbox.s)
