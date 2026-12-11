@@ -189,6 +189,9 @@ _A2_Unlock      MX      %10
 ; this module can use.  The window is closed again on return.  MX %00,
 ; DBR = this bank.
 ;
+; The features: cell attributes, the hardware cursor, hardware scroll and
+; single-cell writes (bits 0-3), and the register-file font port (bit 11).
+;
 ; The identity block (register file $0000): A2FG, the format version at
 ; $04, the mode table's offset at $05, the feature bitmap at $0D-$0E, the
 ; entry count at $0F and the entry size at $10.  An entry: mode number,
@@ -215,8 +218,7 @@ _A2_Identify    MX      %00
                 PLP                                     ; interrupts, MX %00
                 MX      %00
                 ; The block is the card's: the signature, format 1, and the
-                ; features the console needs -- cell attributes, the hardware
-                ; cursor, hardware scroll and single-cell writes (bits 0-3).
+                ; features the console needs (above).
                 SEP     #$20
                 MX      %10
                 LDX     #0
@@ -232,7 +234,10 @@ _A2_Identify    MX      %00
                 LDA     _a2Id+$0D
                 AND     #$0F
                 CMP     #$0F
-                BEQ     @id_known
+                BNE     @id_noSep
+                LDA     _a2Id+$0E                       ; the font port, bit 11
+                AND     #$08
+                BNE     @id_known
 @id_noSep       REP     #$20
                 MX      %00
                 CLC
@@ -651,8 +656,107 @@ _A2_ScrollDown  MX      %00
 ;------------------------------------------------------------------------------
 _A2_Cursor      MX      %00
                 RTL
+
+;------------------------------------------------------------------------------
+; _A2_Font - A = the glyph block's offset, Y = its bank (95 glyphs of 8 bytes,
+; $20-$7E); X = the line-drawing glyphs' offset in DBR's bank (31, for $60-$7E
+; of that set).  Every glyph to the card's font port, register file
+; $1000 + glyph*8: the ASCII glyphs at $20-$7E, the line-drawing set at
+; $E0-$FE (where _A2_Cells puts it), $7F and $FF blank.  The port takes a row
+; as the console font keeps it, the leftmost pixel in bit 7.
+;------------------------------------------------------------------------------
 _A2_Font        MX      %00
+                STA     _conFontPtr                     ; [_conFontPtr]: ASCII
+                STX     _conScratch4                    ; [_conScratch4]: DEC
+                SEP     #$20
+                MX      %10
+                TYA
+                STA     _conFontPtr+2
+                PHB
+                PLA
+                STA     _conScratch4+2                  ; the far bank
+                REP     #$20
+                MX      %00
+                LDX     #$20
+                LDY     #0
+@fn_asc         LDA     #0                              ; the glyph block
+                JSR     _A2_Glyph
+                INX
+                CPX     #$7F
+                BCC     @fn_asc
+                LDA     #2                              ; $7F blank
+                JSR     _A2_Glyph
+                LDX     #$E0
+                LDY     #0
+@fn_dec         LDA     #1                              ; the line drawing
+                JSR     _A2_Glyph
+                INX
+                CPX     #$FF
+                BCC     @fn_dec
+                LDA     #2                              ; $FF blank
+                JSR     _A2_Glyph
                 RTL
+
+;------------------------------------------------------------------------------
+; _A2_Glyph - X = glyph, Y = its offset in the source, A = 0 the glyph block,
+; 1 the line-drawing glyphs, 2 blank.  Its index, then eight rows to the port,
+; with interrupts off for the run.  Advances Y by 8 for a source glyph.
+; MX %00 in and out; X preserved.
+;------------------------------------------------------------------------------
+_A2_Glyph       MX      %00
+                PHP
+                SEI
+                PHA                                     ; the source
+                TXA
+                AND     #$001F
+                ASL
+                ASL
+                ASL
+                SEP     #$20
+                MX      %10
+                STAL    A2F_IDXLO                       ; (glyph*8) bits 7:0
+                REP     #$20
+                MX      %00
+                TXA
+                LSR
+                LSR
+                LSR
+                LSR
+                LSR
+                CLC
+                ADC     #>A2F_R_FONT
+                SEP     #$20
+                MX      %10
+                STAL    A2F_IDXHI                       ; $10 + glyph/32
+                REP     #$20
+                MX      %00
+                PLA                                     ; the source, as pushed
+                SEP     #$20
+                MX      %10
+                PHX
+                LDX     #8
+                CMP     #1
+                BEQ     @gl_dec
+                BCS     @gl_blank
+@gl_asc         LDA     [_conFontPtr],Y
+                STAL    A2F_DATA
+                INY
+                DEX
+                BNE     @gl_asc
+                BRA     @gl_done
+@gl_dec         LDA     [_conScratch4],Y
+                STAL    A2F_DATA
+                INY
+                DEX
+                BNE     @gl_dec
+                BRA     @gl_done
+@gl_blank       LDA     #0
+@gl_bl          STAL    A2F_DATA
+                DEX
+                BNE     @gl_bl
+@gl_done        PLX
+                PLP
+                RTS
 
 ;------------------------------------------------------------------------------
 ; _A2_Rows - A = top, X = bottom, Y = VT_TOP_ROW: viewport rows top..bottom
@@ -826,7 +930,7 @@ _a2Sig          ASC     'A2FG'                          ; MODBANK-OK: _A2_Probe 
 _a2MsgUp        ASC     'a2fcon: ',00
 _a2MsgX         ASC     'x',00
 _a2MsgSlot      ASC     ' in slot 3',00
-_a2MsgNoMode    ASC     'a2fcon: the card in slot 3 has no usable text mode',00
+_a2MsgNoMode    ASC     'a2fcon: the card in slot 3 has no usable text mode or font port',00
 _a2MsgTaken     ASC     'a2fcon: the console is already on another display',00
 
 ; The registration table (console_backend.s, Con_SetPrimary): seven routines,

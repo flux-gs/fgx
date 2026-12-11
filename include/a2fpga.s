@@ -29,3 +29,6 @@ A2F_R_CURSOR    EQU     $0100           ; CURSOR_COL, CURSOR_ROW, CURSOR_CTL
 A2F_R_ORIGIN    EQU     $0103           ; SCROLL_ORIGIN
 A2F_R_CELL      EQU     $0104           ; CELL_COL, CELL_ROW, CELL_B0-B3
 A2F_R_PALETTE   EQU     $0200           ; entry n at +2n: GB, then R (commits)
+A2F_R_FONT      EQU     $1000           ; 8-row font, glyph*8 + row, write-only:
+                                        ;   a row, the leftmost pixel in bit 7
+                                        ;   (feature bit 11)

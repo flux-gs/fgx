@@ -12,6 +12,12 @@ in proportions of the picture, not 1280x720 pixels.
       IIgs's own video, that corner is border, one colour.
   (f) Under 5% of the pixels are palette entry 1's red, (204,0,0): a red
       clear written to a console that is not on screen stayed off the card.
+  (e) The prompt's four cells, `fgx#', are FGX's console font, the one the
+      test leaves active (default.fnt; bold.fnt for a test whose name ends in
+      "hand", which loads it): each glyph pixel, sampled at its centre and
+      lit when brighter than half the foreground, matches the font's bitmap
+      (bit 7 leftmost, tools/gen_fnt.py) in all but 6 of its 64.  The card's
+      own IIgs character set fails it.
 
 Exit 0 = pass, 1 = fail, 2 = inconclusive.
 """
@@ -23,6 +29,30 @@ from PIL import Image
 
 COLS, ROWS = 80, 45
 RED1 = (204, 0, 0)
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+FNT_GLYPHS = 48                           # the .FNT header's length
+MISMATCH_LIMIT = 6
+
+
+def glyph(fnt, ch):
+    off = FNT_GLYPHS + (ord(ch) - 0x20) * 8
+    return fnt[off:off + 8]
+
+
+def glyph_errors(im, col, row, rows8):
+    w, h = im.size
+    x0, y0 = w * col / COLS, h * row / ROWS
+    cw, ch = w / COLS, h / ROWS
+    px = im.load()
+    bad = 0
+    for r in range(8):
+        for c in range(8):
+            x = int(x0 + (c + 0.5) * cw / 8)
+            y = int(y0 + (r + 0.5) * ch / 8)
+            lit = sum(px[x, y]) / 3 > 110
+            want = bool(rows8[r] & (0x80 >> c))
+            bad += lit != want
+    return bad
 
 
 def cell(im, col, row):
@@ -52,11 +82,19 @@ def main(path):
     if red >= 0.05:
         fails.append(f"(f) {red:.0%} of the picture is the background "
                      f"console's red")
+    name = pathlib.Path(path).parent.name
+    face = "bold.fnt" if name.endswith("hand") else "default.fnt"
+    fnt = (ROOT / "disk_src/lib/fonts" / face).read_bytes()
+    errs = [glyph_errors(im, i, ROWS - 1, glyph(fnt, ch))
+            for i, ch in enumerate("fgx#")]
+    if max(errs) > MISMATCH_LIMIT:
+        fails.append(f"(e) the prompt's glyphs differ from {face} in "
+                     f"{errs} of 64 pixels each")
     if fails:
         print("a2fcon: FAIL " + "; ".join(fails))
         return 1
     print(f"a2fcon: PASS ({lesser} of {len(pix)} pixels of the prompt's cell "
-          f"are glyph, {red:.1%} red; picture {w}x{h})")
+          f"are glyph, {red:.1%} red, {face} off by {errs}; picture {w}x{h})")
     return 0
 
 
