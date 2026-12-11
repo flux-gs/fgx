@@ -577,14 +577,35 @@ _Ss_MoveRow     MX      %00
                 RTS
 
 ;------------------------------------------------------------------------------
-; _Ss_RowOffsets - A = ring row -> _conScratch4 = A*80 (the cell buffers'
-; row offset), _conScratch5 = A*160 + the block's offset (the mirror row,
-; in bank $E0).  DBR = this bank.  Clobbers A.
+; _Ss_RowOffsets - A = ring row -> _conScratch4 = the cell buffers' offset
+; of the storage row the console's row map (CON_ROWMAP, $1F40 in the console
+; bank) keeps it in, times 80; _conScratch5 = the ring row times 160 plus the
+; block's offset (the mirror row, in bank $E0, in ring order for the card's
+; start line).  DBR = this bank.  Clobbers A, X.
 ; _Ss_Mul80 - A = A*80, on the stack, so it touches no cell.
 ;------------------------------------------------------------------------------
 _Ss_RowOffsets  MX      %00
+                PHA                                     ; the ring row
+                PHB
+                PHA
+                SEP     #$20
+                MX      %10
+                LDAL    KFGX_ANCHOR
+                PHA
+                PLB                                     ; DBR = kernel bank
+                LDA    |_kConsoleBank
+                PHA
+                PLB                                     ; DBR = console bank
+                REP     #$20
+                MX      %00
+                PLX
+                LDA    |$1F40,X                         ; CON_ROWMAP
+                AND     #$00FF
+                PLB                                     ; DBR = this bank
                 JSR     _Ss_Mul80
                 STA     _conScratch4
+                PLA                                     ; the ring row
+                JSR     _Ss_Mul80
                 ASL
                 CLC
                 ADC     _ssBase

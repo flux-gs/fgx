@@ -1305,10 +1305,27 @@ _A2_SetOrigin   MX      %00
                 RTS
 
 ;------------------------------------------------------------------------------
-; _A2_MulCols - A = A x the columns (80 or 160): a ring row's offset in the
-; console's arrays.  DBR = this bank.
+; _A2_MulCols - A = ring row -> its offset in the console's arrays: the
+; storage row the console's row map (CON_ROWMAP, $1F40 in the console bank)
+; keeps it in, times the columns (80 or 160).  DBR = this bank.
 ;------------------------------------------------------------------------------
 _A2_MulCols     MX      %00
+                PHB
+                PHA                                     ; the ring row
+                SEP     #$20
+                MX      %10
+                LDAL    KFGX_ANCHOR
+                PHA
+                PLB                                     ; DBR = kernel bank
+                LDA    |_kConsoleBank
+                PHA
+                PLB                                     ; DBR = console bank
+                REP     #$20
+                MX      %00
+                PLX
+                LDA    |$1F40,X                         ; CON_ROWMAP
+                AND     #$00FF
+                PLB                                     ; DBR = this bank
                 PHA
                 ASL
                 ASL

@@ -1744,7 +1744,10 @@ MAX_PRESTAGED       EQU 16                      ; sizeof(_PreStaged_Banks);
                 DUM     $030000
 
 CON_CHARBUF     DS      $1F40                   ; 8000 B: 100 rows × 80 codepoints
-                DS      $00C0                   ; pad to $032000
+CON_ROWMAP      DS      100                     ; $031F40: the storage row of
+                                                ;   each ring row (console_buffer.s
+                                                ;   _Con_StoreRow)
+                DS      $00C0-100               ; pad to $032000
 CON_ATTRBUF     DS      $1F40                   ; 8000 B: 100 rows × 80 flags
                 DS      $00C0                   ; pad to $034000
 CON_FGBUF       DS      $1F40                   ; 8000 B: 100 rows × 80 fg palette idx

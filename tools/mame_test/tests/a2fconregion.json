@@ -31,6 +31,12 @@
    "conbank": true
   },
   {
+   "name": "rowmap",
+   "addr_hex": "031F40",
+   "len": 100,
+   "conbank": true
+  },
+  {
    "name": "bufrows",
    "addr_equ": "KFAR_VT_STATE+VT_BUF_ROWS",
    "len": 2,

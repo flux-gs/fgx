@@ -144,60 +144,55 @@ Con_ExitAltScreen
                 JMP     Con_RenderAll
 
 ;------------------------------------------------------------------------------
-; _Con_AltSpan - A = the screen's top ring row, X = its bytes less one.  Sets
-; the span in each array: _conAltOff its first byte, _conAltLen1 the bytes
-; from there to the ring's end or all of them, _conAltLen2 the rest, from the
-; ring's start (0 when it does not wrap).  The ring is 8,000 bytes at either
-; stride (100 rows of 80, 50 of 160).  MX %00, DBR = this bank.
+; _Con_AltSpan - A = the screen's top ring row, X = its bytes less one: kept
+; for _Con_AltCopy, _conAltOff the row and _conAltLen1 the bytes.  MX %00.
 ;------------------------------------------------------------------------------
-_Con_AltSpan    INX
+_Con_AltSpan    STA     _conAltOff
                 STX     _conAltLen1
-                STZ     _conAltLen2
-                JSR     _Con_RingOffset         ; preserves X
-                STA     _conAltOff
-                LDA     #8000
-                SEC
-                SBC     _conAltOff              ; bytes before the ring's end
-                CMP     _conAltLen1
-                BCS     @as_done
-                STA     _conAltLen1
-                TXA
-                SEC
-                SBC     _conAltLen1
-                STA     _conAltLen2
-@as_done        RTS
+                RTS
 
 ;------------------------------------------------------------------------------
-; _Con_AltCopy - the span between the ring and the alternate-screen slots, in
-; all four arrays: _conAltDir 0 saves (ring -> slot), else restores.  MX %00,
-; DBR = this bank.  Clobbers A, X, Y.
+; _Con_AltCopy - the screen's rows between the ring and the alternate-screen
+; slots, in all four arrays, a row at a time from _conAltOff on (wrapping at
+; VT_BUF_ROWS) until _conAltLen1 + 1 bytes of each slot are done: _conAltDir
+; 0 saves (ring -> slot), else restores.  Each ring row is read or written
+; where CON_ROWMAP puts it (_Con_RingOffset), so a screen that scroll regions
+; have turned comes back as it was shown.  MX %00, DBR = this bank.  Clobbers
+; A, X, Y.
 ;------------------------------------------------------------------------------
-_Con_AltCopy    LDX     #6
+_Con_AltCopy    STZ     _conAltLen2                     ; the slot's offset
+@ac_row         LDA     _conAltOff
+                JSR     _Con_RingOffset
+                STA     _conAltBase                     ; the row in the arrays
+                LDX     #6
 @ac_arr         PHX
-                LDA     _Con_AltBases,X
-                STA     _conAltBase
                 LDA     _Con_AltSlots,X
-                STA     _conAltSlot
-                TAY                             ; from the screen's first row
-                LDA     _conAltBase             ;   to the ring's end
                 CLC
-                ADC     _conAltOff
-                TAX
-                LDA     _conAltLen1
-                JSR     @ac_move
-                LDA     _conAltLen2             ; the rest, from the ring's
-                BEQ     @ac_next                ;   first row
-                LDX     _conAltBase
-                LDA     _conAltSlot
+                ADC     _conAltLen2
+                TAY                                     ; the slot side
+                LDA     _Con_AltBases,X
                 CLC
-                ADC     _conAltLen1
-                TAY
-                LDA     _conAltLen2
+                ADC     _conAltBase
+                TAX                                     ; the ring side
+                LDA     _Con_RowBytes
                 JSR     @ac_move
-@ac_next        PLX
+                PLX
                 DEX
                 DEX
                 BPL     @ac_arr
+                LDA     _conAltOff                      ; the next ring row
+                INC
+                CMP    |CON_VT_STATE+VT_BUF_ROWS
+                BCC     @ac_nwrap
+                LDA     #0
+@ac_nwrap       STA     _conAltOff
+                LDA     _conAltLen2
+                CLC
+                ADC     _Con_RowBytes
+                STA     _conAltLen2
+                CMP     _conAltLen1
+                BCC     @ac_row
+                BEQ     @ac_row
                 RTS
                 ; X = the ring side, Y = the slot side, A = bytes: one MVN,
                 ; the other way round when restoring.  MVN leaves DBR = the
@@ -217,12 +212,11 @@ _kcm001         MVN     $03,$03
 _Con_AltBases   DA      $0000,$2000,$4000,$6000 ; CHARBUF, ATTRBUF, FGBUF, BGBUF
 _Con_AltSlots   DA      CON_ALT_CBUF-$030000,CON_ALT_ABUF-$030000
                 DA      CON_ALT_FGBUF-$030000,CON_ALT_BGBUF-$030000
-_conAltOff      DS      2                       ; the span; _Con_AltSpan
-_conAltLen1     DS      2
-_conAltLen2     DS      2
+_conAltOff      DS      2                       ; the ring row; _Con_AltSpan
+_conAltLen1     DS      2                       ;   the bytes less one
+_conAltLen2     DS      2                       ;   the slot offset done
 _conAltDir      DS      2                       ; 0 save, else restore
-_conAltBase     DS      2                       ; _Con_AltCopy's array
-_conAltSlot     DS      2                       ;   and slot
+_conAltBase     DS      2                       ; _Con_AltCopy's row
 
 ;==============================================================================
 ; END console_altscreen.s

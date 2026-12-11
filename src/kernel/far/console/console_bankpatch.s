@@ -17,8 +17,8 @@
 ; screen or blank glyphs.  The check that a change here is right is the BOOT:
 ; smoke reads `ls /' off the rendered console.
 ;
-; Last hand-edit: 2026-12-11, removing _kcm002-_kcm008: the alternate
-; screen's eight MVNs are one, _kcm001 in _Con_AltCopy.
+; Last hand-edit: 2026-12-11, the row map: _kcb054-_kcb056 added for
+; CON_ROWMAP, _kcm023 removed with _Con_CopyRingRow.
 ;
 ; Self-mod patch table for the console $03 -> _kConsoleBank relocation.  Each DA
 ; entry is the in-kernel-bank offset of a baked-$03 operand BANK byte that Con_Init
@@ -26,6 +26,9 @@
 ; M-sites (MVN $03,$03): operand+1 (dst bank) and +2 (src bank).
 ;==============================================================================
 _ConBankPatchTbl
+                DA      _kcb054+3
+                DA      _kcb055+3
+                DA      _kcb056+3
                 DA      _kcb001+3
                 DA      _kcb005+3
                 DA      _kcb006+3
@@ -92,7 +95,5 @@ _ConBankPatchTbl
                 DA      _kcm021+2
                 DA      _kcm022+1
                 DA      _kcm022+2
-                DA      _kcm023+1
-                DA      _kcm023+2
-_ConBankPatchEntries EQU 68
-_ConBankPatchBytes   EQU 136
+_ConBankPatchEntries EQU 69
+_ConBankPatchBytes   EQU 138

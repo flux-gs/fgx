@@ -64,6 +64,7 @@ _Con_RenderRow_640
                 BCC     @rr_noWrap
                 SBC    |CON_VT_STATE+VT_BUF_ROWS
 @rr_noWrap      ; A = logical row
+                JSR     _Con_StoreRow       ; the storage row that holds it
                 STA     _conTmp0
                 ASL
                 ASL
@@ -353,7 +354,8 @@ _Con_HkRenderCell JSL   $000000             ; operand written by Con_SetBackend
                 CMP    |CON_VT_STATE+VT_BUF_ROWS
                 BCC     @rc_noWrap
                 SBC    |CON_VT_STATE+VT_BUF_ROWS
-@rc_noWrap      STA     _conTmp6            ; logical row
+@rc_noWrap      JSR     _Con_StoreRow       ; the storage row of the logical row
+                STA     _conTmp6
                 ; cbOffset = logical_row * 80 + col
                 ASL
                 ASL

@@ -23,11 +23,13 @@ _Con_LogicalRowFromVp
 
 ;------------------------------------------------------------------------------
 ; _Con_RingOffset - A = logical row (0..VT_BUF_ROWS-1).
-; Returns A = byte offset from CharBuf (= row * _Con_RowBytes).
+; Returns A = byte offset from CharBuf of the storage row that holds it
+; (_Con_StoreRow's, times _Con_RowBytes).
 ; Caller responsible for bounds-checking / modulo.
 ; Preserves X, all DP scratches. Clobbers Y.
 ;------------------------------------------------------------------------------
 _Con_RingOffset
+                JSR     _Con_StoreRow
                 JSR     _Con_Mul80
                 BIT     _Con_Wide               ; rows of 160: twice that
                 BPL     @ro_done
@@ -54,41 +56,43 @@ _Con_Mul80
                 RTS
 
 ;------------------------------------------------------------------------------
-; _Con_CopyRingRow - A = source logical row, X = destination logical row.
-; Copies the row's four per-cell arrays (CHARBUF, ATTRBUF, FGBUF, BGBUF, at
-; $0000/$2000/$4000/$6000 in the console bank), so a scroll moves the cells
-; with the pixels.  The rows are distinct, so the copy never overlaps.
-; _DBRK after the MVN for the reason _Con_ClearRingRow gives.  Clobbers A, X,
-; Y; preserves the DP scratches.
+; _Con_StoreRow - A = ring row -> A = the row of the four arrays that holds it,
+; CON_ROWMAP's entry.  A scroll region moves by turning its rows' entries
+; (_Con_ShiftRegionUp, console_scroll.s), not by copying their cells; a full
+; ring fill puts the map back to identity (_Con_MapIdentity).  MX %00;
+; preserves X and Y.
 ;------------------------------------------------------------------------------
-_Con_CopyRingRow
-                PHX
-                JSR     _Con_RingOffset     ; A = source offset (preserves X)
+_Con_StoreRow   PHX
+                TAX
+                SEP     #$20
+_kcb054         LDAL    CON_ROWMAP,X
+                REP     #$20
+                AND     #$00FF
                 PLX
-                PHA                         ; source offset
-                TXA
-                JSR     _Con_RingOffset
-                PHA                         ; destination offset
-                LDA     #0                  ; array base
-@ccr_loop       PHA                         ; 1,S base, 3,S dst, 5,S src
-                CLC
-                ADC     5,S
-                TAX                         ; X = source cell
-                LDA     1,S
-                CLC
-                ADC     3,S
-                TAY                         ; Y = destination cell
-                LDA     _Con_RowBytesM2
-                INC                         ; count - 1 for the whole row
-_kcm023         MVN     $03,$03
-                _DBRK                       ; MVN left DBR = console bank
-                PLA
-                CLC
-                ADC     #$2000              ; the next array
-                CMP     #$8000
-                BCC     @ccr_loop
-                PLA                         ; drop the two offsets
-                PLA
+                RTS
+
+;------------------------------------------------------------------------------
+; _Con_MapPut - A = ring row, Y = the storage row it is to show.  MX %00;
+; clobbers A, X.
+; _Con_MapIdentity - every ring row its own storage row.  MX %00; clobbers A,
+; X.
+;------------------------------------------------------------------------------
+_Con_MapPut     TAX
+                TYA
+                SEP     #$20
+_kcb055         STAL    CON_ROWMAP,X
+                REP     #$20
+                RTS
+
+_Con_MapIdentity
+                LDX     #0
+                SEP     #$20
+@mi_L           TXA
+_kcb056         STAL    CON_ROWMAP,X
+                INX
+                CPX     #100
+                BCC     @mi_L
+                REP     #$20
                 RTS
 
 ;------------------------------------------------------------------------------

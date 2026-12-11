@@ -30,7 +30,10 @@ account for (the cursor).
 
 Regions required, all sampled at the SAME moment: `shr' (012000, 32000),
 `vc0char' (030000, 8000, conbank) and `toprow'
-(KFAR_VT_STATE+VT_TOP_ROW).  `rstate' is reported when present.
+(KFAR_VT_STATE+VT_TOP_ROW).  `rstate' is reported when present.  `rowmap'
+(CON_ROWMAP, 031F40, 100 bytes, conbank) is applied when present: a ring row's
+characters live at the storage row the map names, which differs from the ring
+row once a scroll region has turned.
 """
 import json
 import sys
@@ -70,6 +73,7 @@ def main(path):
     cb = _raw(mem, "vc0char") or _raw(mem, "charbuf")
     toprow = _raw(mem, "toprow")
     rstate = _raw(mem, "rstate")
+    rowmap = _raw(mem, "rowmap")
 
     problems = []
     if not shr or len(shr) < SHR_PITCH * VIS_ROWS * CELL_H:
@@ -102,6 +106,8 @@ def main(path):
     fails = []
     for vr in range(VIS_ROWS):
         ring = (top + vr) % BUF_ROWS
+        if rowmap:
+            ring = rowmap[ring]
         text = bytes(b & 0x7F for b in cb[ring * COLS:(ring + 1) * COLS])
         text = text.decode("ascii", "replace")
         chars = {c for c in range(COLS) if text[c] not in " \x00"}

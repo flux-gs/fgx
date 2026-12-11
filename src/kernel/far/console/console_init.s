@@ -291,6 +291,7 @@ _Con_ClearShr
 ;------------------------------------------------------------------------------
 ; _Con_FillCharBuf - fill all CharBuf rows with space ($20). Ensures render
 ; of any ring row shows blanks, not RAM garbage, before apps write content.
+; Every ring row is blank afterwards, so the row map goes back to identity.
 ;------------------------------------------------------------------------------
 _Con_FillCharBuf
                 SEP     #$20
@@ -305,7 +306,7 @@ _kcm016         MVN     $03,$03
                 SEP     #$20
                 _DBRK
                 REP     #$20
-                RTS
+                JMP     _Con_MapIdentity
 
 ;------------------------------------------------------------------------------
 ; _Con_InitSCBs - fill 200 SHR scanline-control bytes with the mode's

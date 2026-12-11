@@ -225,8 +225,7 @@ Con_ApplyGeometry MX    %00
 ;------------------------------------------------------------------------------
 _Con_Restride   MX      %00
                 LDA    |CON_VT_STATE+VT_TOP_ROW
-                JSR     _Con_Mul80
-                STA     _conScratch4            ; the old screen in each array
+                STA     _conScratch4            ; the old screen's top ring row
                 LDA    |_conOldRows
                 STA     _conScratch5            ; its rows
                 LDA     _Con_RowBytes
@@ -248,7 +247,7 @@ _Con_Restride   MX      %00
                 STZ    |CON_VT_STATE+VT_TOP_ROW
                 LDA     _Con_BufRows
                 STA    |CON_VT_STATE+VT_BUF_ROWS
-                RTS
+                JMP     _Con_MapIdentity        ; rows 0.. hold the screen
                 ; One array, at X, through CON_RELAY: its screen rows out, every
                 ; cell blanked with the byte in A, the rows back in at the new
                 ; stride.  Runs with DBR = the console bank, so everything it
@@ -269,14 +268,25 @@ _cfp1135        LDAL    _kConsoleBank           ; core-bank static (low byte)
                 PHA
                 PLB
                 REP     #$20
-                LDA     _conScratch4
-                CLC
-                ADC     _conScratch7
-                TAX                             ; the old screen's first row
                 LDY     #{CON_RELAY-$030000}
                 LDA     _conScratch5
                 STA     _conScratch0
-@rs_out         LDA     #40
+@rs_out         LDA     _conScratch5            ; the old screen's row r, in
+                SEC                             ;   the ring of 100 rows of
+                SBC     _conScratch0            ;   80 it was laid out in,
+                CLC                             ;   where the row map keeps it
+                ADC     _conScratch4
+                CMP     #100
+                BCC     @rs_ring
+                SBC     #100
+@rs_ring        PHY
+                JSR     _Con_StoreRow
+                JSR     _Con_Mul80
+                PLY
+                CLC
+                ADC     _conScratch7
+                TAX
+                LDA     #40
                 STA     _conScratch1
 @rs_outw        LDA    |$0000,X
                 STA    |$0000,Y
@@ -286,10 +296,7 @@ _cfp1135        LDAL    _kConsoleBank           ; core-bank static (low byte)
                 INY
                 DEC     _conScratch1
                 BNE     @rs_outw
-                CPX     _conScratch2            ; past the ring's last row:
-                BCC     @rs_outn                ;   its first is next
-                LDX     _conScratch7
-@rs_outn        DEC     _conScratch0
+                DEC     _conScratch0
                 BNE     @rs_out
                 LDA     _conScratch3
                 LDX     _conScratch7

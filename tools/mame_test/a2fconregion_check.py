@@ -41,12 +41,14 @@ def main(path):
     attr = bytes.fromhex(mem["attr"]["hex"])
     word = lambda k: int.from_bytes(bytes.fromhex(mem[k]["hex"])[:2], "little")
     top, nbuf = word("toprow"), word("bufrows")
+    rowmap = bytes.fromhex(mem.get("rowmap", {}).get("hex", ""))
     a2fcon_check.COLS, a2fcon_check.ROWS = COLS, ROWS
     fnt = a2fcon_check.load_font("spleen.fnt")
     im = Image.open(png).convert("RGB")
     bad, lit_rows, checked = [], 0, 0
     for r in range(ROWS - 1):
-        o = ((top + r) % nbuf) * COLS
+        ring = (top + r) % nbuf
+        o = (rowmap[ring] if rowmap else ring) * COLS
         text = "".join(chr(b & 0x7F) if 32 <= (b & 0x7F) < 127 else " "
                        for b in char[o:o + COLS])
         lit_rows += bool(text.strip())

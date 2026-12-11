@@ -395,61 +395,77 @@ _Con_HkScrollDown JSL   $000000                 ; operand written by Con_SetBack
 ;------------------------------------------------------------------------------
 ; _Con_ShiftRegionUp / _Con_ShiftRegionDown - move the cells of rows
 ; _conTmp0 (top) .. _conTmp1 (bot) one row up or down, as the pixel MVN/MVP
-; moves the pixels: up copies each row from the one below it, top first; down
-; copies each row from the one above it, bot first.  The row left behind (bot
-; going up, top going down) is the scroll's own to clear, and its tail does.
-; apple/fgx#535: before these, a later Con_RenderAll painted a region's stale
-; cells over the moved pixels.
+; moves the pixels, by turning the rows' CON_ROWMAP entries one place: up,
+; each row shows the storage row the one below it showed, and bot the one
+; top showed; down, the other way.  The row left behind (bot going up, top
+; going down) holds the stale cells and is the scroll's own to clear, and its
+; tail does.  apple/fgx#535: a later Con_RenderAll must not paint a region's
+; stale cells over the moved pixels, and through the map it cannot.
 ;
 ; _conTmp0 and _conTmp1 are BYTES, written under SEP #$20, so the bounds are
-; masked copies on the stack: a 16-bit compare against the scratch word
-; carries whatever its high byte last held.  M=0, X=0; clobbers A, X, Y.
+; masked copies on the stack.  M=0, X=0; clobbers A, X, Y.
 ;------------------------------------------------------------------------------
 _Con_ShiftRegionUp
                 LDA     _conTmp1
                 AND     #$00FF
-                PHA                             ; bot, masked
+                PHA                             ; bot
                 LDA     _conTmp0
                 AND     #$00FF
-@sau_loop       CMP     1,S
-                BCS     @sau_done               ; row == bot: nothing below it
-                PHA                             ; vp row r
+                PHA                             ; top
+                JSR     _Con_LogicalRowFromVp
+                JSR     _Con_StoreRow
+                PHA                             ; 1,S top's storage row
+                LDA     3,S
+@sau_loop       CMP     5,S
+                BCS     @sau_end                ; r == bot
+                PHA                             ; r
                 INC
                 JSR     _Con_LogicalRowFromVp
-                PHA                             ; source: logical of r + 1
-                LDA     3,S
+                JSR     _Con_StoreRow
+                TAY                             ; what r + 1 shows
+                LDA     1,S
                 JSR     _Con_LogicalRowFromVp
-                TAX                             ; destination: logical of r
-                PLA
-                JSR     _Con_CopyRingRow
+                JSR     _Con_MapPut             ; r shows it
                 PLA
                 INC
                 BRA     @sau_loop
-@sau_done       PLX                             ; drop the bound
+@sau_end        JSR     _Con_LogicalRowFromVp   ; bot shows top's
+                PLY
+                JSR     _Con_MapPut
+                PLA                             ; drop top and bot
+                PLA
                 RTS
 
 _Con_ShiftRegionDown
                 LDA     _conTmp0
                 AND     #$00FF
-                PHA                             ; top, masked
+                PHA                             ; top
                 LDA     _conTmp1
                 AND     #$00FF
-@sad_loop       CMP     1,S
-                BEQ     @sad_done               ; row == top: nothing above it
-                BCC     @sad_done
-                PHA                             ; vp row r
+                PHA                             ; bot
+                JSR     _Con_LogicalRowFromVp
+                JSR     _Con_StoreRow
+                PHA                             ; 1,S bot's storage row
+                LDA     3,S
+@sad_loop       CMP     5,S
+                BEQ     @sad_end                ; r == top
+                BCC     @sad_end
+                PHA                             ; r
                 DEC
                 JSR     _Con_LogicalRowFromVp
-                PHA                             ; source: logical of r - 1
-                LDA     3,S
+                JSR     _Con_StoreRow
+                TAY                             ; what r - 1 shows
+                LDA     1,S
                 JSR     _Con_LogicalRowFromVp
-                TAX                             ; destination: logical of r
-                PLA
-                JSR     _Con_CopyRingRow
+                JSR     _Con_MapPut             ; r shows it
                 PLA
                 DEC
                 BRA     @sad_loop
-@sad_done       PLX                             ; drop the bound
+@sad_end        JSR     _Con_LogicalRowFromVp   ; top shows bot's
+                PLY
+                JSR     _Con_MapPut
+                PLA                             ; drop bot and top
+                PLA
                 RTS
 
 ;------------------------------------------------------------------------------
