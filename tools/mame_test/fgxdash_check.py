@@ -13,7 +13,10 @@ when the dump is taken.  On the screen:
   - MEMORY's physical figure equal to fgxfetch's, which the test ran just
     before: its `used / total KiB used' line is on the main screen the
     alternate screen saved (CON_ALT_CBUF, the console bank's $8000);
-  - at least eight colors, the text's and the bars' together.
+  - at least eight colors, the text's and the bars' together;
+  - CPU idle above 0.0%: the dashboard waits its interval after each
+    display, as systat's alarm does, so it does not keep the processor
+    busy itself.
 
 Exit 0 = pass, 1 = fail, 2 = inconclusive.
 """
@@ -68,6 +71,11 @@ def main(path):
     elif int(ff.group(2)) != phys:
         fails.append(f"MEMORY: physical {phys} KB, fgxfetch says "
                      f"{ff.group(2)} KiB")
+    idle = re.search(r"idle\D*?(\d+\.\d)%", screen)
+    if not idle:
+        fails.append("no CPU idle figure")
+    elif float(idle.group(1)) <= 0.0:
+        fails.append(f"CPU idle {idle.group(1)}%: the dashboard never waits")
     bg = bytes.fromhex(mem["bg"]["hex"])
     colors = ({fg[r * cols + c] for r in range(nrows) for c in range(cols)
                if chr(char[r * cols + c] & 0x7F) != " "}
@@ -78,7 +86,8 @@ def main(path):
         print("fgxdash: FAIL " + "; ".join(fails))
         return 1
     print(f"fgxdash: PASS ({cols} columns: {', '.join(titles)}; physical "
-          f"{phys} KB as fgxfetch says; {len(colors)} colors)")
+          f"{phys} KB as fgxfetch says; idle {idle.group(1)}%; "
+          f"{len(colors)} colors)")
     return 0
 
 

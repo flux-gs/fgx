@@ -336,15 +336,16 @@ void sample()
 			cp_old[i] = t[i];
 			sum += d[i];
 		}
-		for (i = 0; i < CPUSTATES; i++)
-			cpu[i] = sum > 0 ? (int)((d[i] * 1000L) / sum) : 0;
-		if (nhist == NHIST) {
-			for (i = 1; i < NHIST; i++)
-				hist[i - 1] = hist[i];
-			nhist--;
-		}
-		hist[nhist++] = (1000 - cpu[CP_IDLE]) / 4;
-		if (sum <= 0)
+		if (sum > 0) {		/* no tick: the last ratios stand, */
+			for (i = 0; i < CPUSTATES; i++)	/*   as top's do */
+				cpu[i] = (int)((d[i] * 1000L) / sum);
+			if (nhist == NHIST) {
+				for (i = 1; i < NHIST; i++)
+					hist[i - 1] = hist[i];
+				nhist--;
+			}
+			hist[nhist++] = (1000 - cpu[CP_IDLE]) / 4;
+		} else
 			sum = 1;
 	}
 	haveload = getval(CTL_VM, VM_LOADAVG, (char *)&lavg, sizeof(lavg))
@@ -664,15 +665,15 @@ void draw()
 	text(0, rows - 1, cols, st, C_VAL, 24);
 }
 
-int key(sec)
-int sec;
+int key(usec)
+long usec;
 {
 	struct timeval tv;
 	fd_set fds;
 	char c;
 
-	tv.tv_sec = sec;
-	tv.tv_usec = 0;
+	tv.tv_sec = usec / 1000000L;
+	tv.tv_usec = usec % 1000000L;
 	FD_ZERO(&fds);
 	FD_SET(0, &fds);
 	if (select(1, &fds, NULL, NULL, &tv) <= 0)
@@ -689,7 +690,8 @@ char **argv;
 	struct winsize ws;
 	struct sgttyb tty;
 	FILE *fp;
-	long next, left;
+	struct timeval due, now;
+	long left;
 	int k, i;
 
 	if (argc > 2 || (argc == 2 && (interval = atoi(argv[1])) <= 0)) {
@@ -732,36 +734,33 @@ char **argv;
 	getval(CTL_KERN, KERN_BOOTTIME, (char *)&boot, sizeof(boot));
 	put("\033[?1049h\033[?25l\033[0m\033[2J");
 	flush();
-	sample();			/* the baseline for the first interval */
-	next = time((long *)0) + interval;
 	for (;;) {
+		sample();		/* the first is only the baseline */
 		draw();
 		paint();
-		left = next - time((long *)0);	/* a key does not restart it */
-		k = key(left > 0 ? (int)left : 0);
-		if (k == -1) {			/* the interval is up */
-			sample();
-			next = time((long *)0) + interval;
-			continue;
-		}
-		while (k != -1) {
+		/* systat's alarm: the interval runs from the end of the display,
+		 * and a key does not move it. */
+		gettimeofday(&due, (struct timezone *)0);
+		due.tv_sec += interval;
+		for (;;) {
+			gettimeofday(&now, (struct timezone *)0);
+			left = (due.tv_sec - now.tv_sec) * 1000000L
+			    + (due.tv_usec - now.tv_usec);
+			if ((k = key(left > 0 ? left : 0L)) == -1)
+				break;
 			if (k == 'q' || k == 'Q') {
 				restore();
 				return 0;
 			}
-			if (k == '+' && interval < 60) {
-				interval++;
-				next++;
-			} else if (k == '-' && interval > 1) {
-				interval--;
-				next--;
+			if ((k == '+' && interval < 60) || (k == '-' && interval > 1)) {
+				interval += k == '+' ? 1 : -1;
+				break;		/* systat: a new interval, at once */
 			}
-			else if (k == 12)	/* ^L */
+			if (k == 12)		/* ^L */
 				for (i = 0; i < MAXR; i++)
 					rvalid[i] = 0;
 			draw();
 			paint();
-			k = key(0);
 		}
 	}
 }
