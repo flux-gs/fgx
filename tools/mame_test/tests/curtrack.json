@@ -66,7 +66,7 @@
   },
   {
    "name": "curst",
-   "len": 32,
+   "len": 48,
    "farbank": true,
    "addr_equ": "KFAR_VT_STATE+VT_CURS_RENDERED"
   },

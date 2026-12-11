@@ -1371,7 +1371,7 @@ _Vt_Handle_HTS
                 AND     #$00FF
                 LSR
                 LSR
-                LSR                             ; col >> 3 = byte index (0..9)
+                LSR                             ; col >> 3 = byte index (0..19)
                 TAX                             ; X = 16-bit byte index
                 SEP     #$20
                 LDA     _conTmp0
@@ -1434,13 +1434,13 @@ _Vt_Handle_TBC
                 REP     #$20
                 RTS
 @tbc_all
-                ; Clear all 10 tab-stop bytes.
+                ; Clear all 20 tab-stop bytes.
                 SEP     #$20
                 LDA     #0
                 LDX     #0
 @tbc_clr_L      STA    |CON_VT_STATE+VT_TAB_STOPS,X
                 INX
-                CPX     #10
+                CPX     #20
                 BCC     @tbc_clr_L
                 REP     #$20
                 RTS

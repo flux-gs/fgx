@@ -1054,7 +1054,7 @@ KMem_ConAltSave_canary  DS  1
 ; switch is two block copies in each direction and nothing to get stale.
 ;------------------------------------------------------------------------------
 VCS_VT_OFF              EQU 0
-VCS_VT_LEN              EQU $5A             ; CON_VT_STATE thru VT_ATTR
+VCS_VT_LEN              EQU $64             ; CON_VT_STATE thru VT_ATTR
                 ; THE COPIED RANGE MUST REACH THE SCALARS.  VCS_VT_LEN is hand
                 ; written here; VT_ATTR is the last scalar and is laid out in
                 ; include/console.s.  Two independently authored constants, so
@@ -1074,13 +1074,13 @@ VCS_ALT_LEN             EQU $10             ; CON_ALT_SAVE
 VCS_ALT_FLAG            EQU VCS_ALT_OFF+VCS_ALT_LEN     ; 1 = in alt screen
 VCS_INIT_FLAG           EQU VCS_ALT_FLAG+2              ; 1 = this block holds a
                                                         ;   real console state
-VCS_USED                EQU VCS_INIT_FLAG+2             ; = 110 B actually used
+VCS_USED                EQU VCS_INIT_FLAG+2             ; = 120 B actually used
 VCS_SIZE                EQU $80             ; PADDED TO A POWER OF TWO on
-                                            ;   purpose.  108 would fit, but
-                                            ;   idx*108 is a shift-and-add the
+                                            ;   purpose.  120 would fit, but
+                                            ;   idx*120 is a shift-and-add the
                                             ;   reader has to verify, while
-                                            ;   idx<<7 is not.  The waste is 20
-                                            ;   B per VC, 60 B total, in a bank
+                                            ;   idx<<7 is not.  The waste is 8
+                                            ;   B per VC, 32 B total, in a bank
                                             ;   with ~49 KB free -- a bad trade
                                             ;   only if the bank were tight,
                                             ;   and it is the CORE bank that is

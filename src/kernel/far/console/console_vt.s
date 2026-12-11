@@ -463,21 +463,17 @@ Con_VtReset     MX      %10
                 STA    |CON_VT_STATE+VT_AUTOWRAP
                 LDA     #0
                 STA    |CON_VT_STATE+VT_CURS_RENDERED
-                ; Initialize default tab stops (every 8 cols: 8, 16, 24, ... 72).
-                ; Byte N (N=1..9) of the 10-byte bitmap covers cols N*8..N*8+7.
-                ; We want bit 0 of bytes 1..9 set (representing cols 8, 16, ...).
+                ; Default tab stops, every 8 columns: byte N of the 20-byte
+                ; map covers columns N*8..N*8+7, so bit 0 of bytes 1..19 is a
+                ; stop at 8, 16, ... 152.  A stop past the display's last
+                ; column is never reached (_Vt_Execute_HT stops at it).
                 LDA     #0
                 STA    |CON_VT_STATE+VT_TAB_STOPS+0
                 LDA     #1                  ; bit 0 = col at byte's lowest col
-                STA    |CON_VT_STATE+VT_TAB_STOPS+1
-                STA    |CON_VT_STATE+VT_TAB_STOPS+2
-                STA    |CON_VT_STATE+VT_TAB_STOPS+3
-                STA    |CON_VT_STATE+VT_TAB_STOPS+4
-                STA    |CON_VT_STATE+VT_TAB_STOPS+5
-                STA    |CON_VT_STATE+VT_TAB_STOPS+6
-                STA    |CON_VT_STATE+VT_TAB_STOPS+7
-                STA    |CON_VT_STATE+VT_TAB_STOPS+8
-                STA    |CON_VT_STATE+VT_TAB_STOPS+9
+                LDX     #19
+@vr_tab         STA    |CON_VT_STATE+VT_TAB_STOPS,X
+                DEX
+                BNE     @vr_tab
                 REP     #$20
                 RTS
 
@@ -499,7 +495,7 @@ _Vt_Execute_HT  MX      %10
                 AND     #$00FF
                 LSR
                 LSR
-                LSR                             ; col >> 3 = byte index (0..9)
+                LSR                             ; col >> 3 = byte index (0..19)
                 TAX                             ; X = 16-bit byte index (clean)
                 SEP     #$20
                 LDA     _conTmp1
