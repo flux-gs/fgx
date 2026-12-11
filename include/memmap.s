@@ -1759,6 +1759,10 @@ CON_ALT_CBUF    DS      CON_ALT_SLOT            ; $038000: alt-screen char snaps
 CON_ALT_ABUF    DS      CON_ALT_SLOT            ; $039C20: alt-screen flags snapshot
 CON_ALT_FGBUF   DS      CON_ALT_SLOT            ; $03B840: alt-screen fg snapshot
 CON_ALT_BGBUF   DS      CON_ALT_SLOT            ; $03D460: alt-screen bg snapshot
+CON_RELAY       DS      3600                    ; $03F080: one array's visible
+                                                ;   rows (up to 45 of 80) while
+                                                ;   _Con_Restride re-lays a
+                                                ;   console out for 160 columns
 KMem_Bank3_end  EQU     *
 
                 DEND

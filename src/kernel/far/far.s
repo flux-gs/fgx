@@ -970,12 +970,13 @@ _conVcDisplay           DS  NVC
 ; every console draws through it, and only the one on screen draws.
 ; _conColors256 is $8080 while that display shows 256 colors, so the cells
 ; keep 0-255 rather than the SHR's sixteen.  _conOwnDisplay is the loaded VC's
-; _conVcDisplay byte.  _conOldRows is the row count the consoles had before the
-; primary display's; _conHkEnd is _Con_PatchSites's limit.
+; _conVcDisplay byte.  _conOldRows and _conOldCols are the size the consoles
+; had before the primary display's; _conHkEnd is _Con_PatchSites's limit.
 _conPrimary             DS  2
 _conColors256           DS  2
 _conOwnDisplay          DS  2
 _conOldRows             DS  2
+_conOldCols             DS  2
 _conHkEnd               DS  2
 
 

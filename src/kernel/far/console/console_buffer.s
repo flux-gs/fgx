@@ -22,13 +22,23 @@ _Con_LogicalRowFromVp
 @lrv_done       RTS
 
 ;------------------------------------------------------------------------------
-; _Con_RingOffset - A = logical row (0..CON_BUF_ROWS-1).
-; Returns A = byte offset from CharBuf (= row * 80).
+; _Con_RingOffset - A = logical row (0..VT_BUF_ROWS-1).
+; Returns A = byte offset from CharBuf (= row * _Con_RowBytes).
 ; Caller responsible for bounds-checking / modulo.
 ; Preserves X, all DP scratches. Clobbers Y.
-; Uses stack-relative addressing to avoid aliasing _conTmp0 with scroll callers.
 ;------------------------------------------------------------------------------
 _Con_RingOffset
+                JSR     _Con_Mul80
+                BIT     _Con_Wide               ; rows of 160: twice that
+                BPL     @ro_done
+                ASL
+@ro_done        RTS
+
+;------------------------------------------------------------------------------
+; _Con_Mul80 - A = A x 80.  Preserves X, all DP scratches.  Clobbers Y.
+; Uses stack-relative addressing to avoid aliasing _conTmp0 with scroll callers.
+;------------------------------------------------------------------------------
+_Con_Mul80
                 PHA                         ; save row on stack (row*80 = row*5 << 4)
                 ASL                         ; A = row * 2
                 ASL                         ; A = row * 4

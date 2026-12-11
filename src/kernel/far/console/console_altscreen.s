@@ -8,13 +8,15 @@
 ;
 ;   Con_ExitAltScreen    Restore those ring rows + saved state,
 ;                        rebuild font tables (alt session may have changed
-;                        fg/bg), Con_RenderAll.
+;                        fg/bg), Con_RenderAll.  Rows that are wider than when
+;                        the entry saved them come back blank.
 ;
 ; State model: one level of save/restore (not stackable). A second
 ; Con_EnterAltScreen before Exit will overwrite the prior save.
 ;
 ; Backup memory layout (all owned by include/memmap.s):
-;   CON_ALT_SAVE              saved state words (16 B, bank $02); +14 is the
+;   CON_ALT_SAVE              saved state words (16 B, bank $02); +0 is the
+;                             row stride the snapshot was taken at, +14 the
 ;                             count, less one, of the bytes each buffer saved
 ;   CON_ALT_CBUF/ABUF/FGBUF/BGBUF  saved CharBuf/AttrBuf/FgBuf/BgBuf ring rows
 ;                             0..visible rows-1, _Con_ScreenBytesM1 + 1 bytes
@@ -32,7 +34,7 @@
 ;------------------------------------------------------------------------------
 Con_EnterAltScreen
                 ; Save state words
-                LDA    |CON_VT_STATE+VT_WRITE_PTR
+                LDA     _Con_RowBytes
                 STA    |CON_ALT_SAVE+0
                 LDA    |CON_VT_STATE+VT_TOP_ROW
                 STA    |CON_ALT_SAVE+2
@@ -118,8 +120,11 @@ _kcm004         MVN     $03,$03
 ; Con_ExitAltScreen - restore CharBuf snapshot + state, rebuild font, repaint.
 ;------------------------------------------------------------------------------
 Con_ExitAltScreen
-                ; Restore CharBuf's first screenful from CON_ALT_CBUF.
                 REP     #$30
+                LDA    |CON_ALT_SAVE+0          ; rows wider than the snapshot's:
+                CMP     _Con_RowBytes           ;   see @xa_wider
+                BNE     @xa_state
+                ; Restore CharBuf's first screenful from CON_ALT_CBUF.
                 LDX     #{CON_ALT_CBUF-$030000}
                 LDY     #$0000
                 LDA    |CON_ALT_SAVE+14
@@ -158,9 +163,7 @@ _kcm008         MVN     $03,$03
                 _DBRK
                 REP     #$20
 
-                ; Restore state
-                LDA    |CON_ALT_SAVE+0
-                STA    |CON_VT_STATE+VT_WRITE_PTR
+@xa_state       ; Restore state
                 LDA    |CON_ALT_SAVE+2
                 STA    |CON_VT_STATE+VT_TOP_ROW
                 LDA    |CON_ALT_SAVE+4
@@ -184,7 +187,16 @@ _kcm008         MVN     $03,$03
                 ; (Bank-$04 PreExp variants for all 16 fg/bg combos are
                 ;  pre-built at boot; no rebuild needed across alt-screen
                 ;  switches — the renderer just selects a different variant.)
-                JMP     Con_RenderAll
+                LDA    |CON_ALT_SAVE+0
+                CMP     _Con_RowBytes
+                BEQ     @xa_render
+                ; @xa_wider: a primary display with more columns arrived during
+                ; the alt session, and the snapshot is in rows of the old
+                ; width.  The screen it saved cannot come back; it is blank.
+                STZ    |CON_VT_STATE+VT_TOP_ROW
+                JSR     _Con_FillCharBuf
+                JSR     _Con_FillAttrBuf
+@xa_render      JMP     Con_RenderAll
 
 ;==============================================================================
 ; END console_altscreen.s

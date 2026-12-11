@@ -73,7 +73,7 @@ Con_SetBackend  MX      %00
 ;   +21  columns (byte)   +22  rows (byte)
 ;
 ; Refused while any module already displays a console, and for a size the
-; console core cannot draw: 80 columns, 25 to 45 rows.  On success every
+; console core cannot draw: 80 or 160 columns, 25 to 45 rows.  On success every
 ; console draws through the module (_conPrimary; _conBackendOn for the
 ; console loaded now, as Con_LoadVCState sets it for the others), the cells
 ; keep 256 colors (_conColors256), the visible row count is the display's, and
@@ -91,18 +91,22 @@ Con_SetPrimary  MX      %00
                 ORA    |_conVcDisplay+2
                 BNE     @sp_no
                 LDY     #21
-                LDA     [_libcTmp2],Y           ; columns
-                AND     #$00FF
-                CMP     #80
+                LDA     [_libcTmp2],Y           ; columns: 80, or 160 (the
+                AND     #$00FF                  ;   arrays hold 50 rows of 160)
+                TAX
+                CPX     #80
+                BEQ     @sp_cols
+                CPX     #160
                 BNE     @sp_no
-                INY
+@sp_cols        INY
                 LDA     [_libcTmp2],Y           ; rows
                 AND     #$00FF
                 CMP     #25
                 BCC     @sp_no
                 CMP     #46                     ; the alt-screen slots hold
                 BCS     @sp_no                  ;   one screen of 160 x 45
-                PHA
+                PHA                             ; rows
+                PHX                             ; columns
                 LDA     _libcTmp2+2
                 AND     #$00FF
                 TAY
@@ -111,6 +115,10 @@ Con_SetPrimary  MX      %00
                 JSR     _Con_PatchSites
                 LDA     _Con_VisRows
                 STA    |_conOldRows
+                LDA     _Con_RowBytes
+                STA    |_conOldCols
+                PLA
+                JSR     _Con_SetCols
                 PLA
                 JSR     _Con_SetVisRows
                 LDA     #$8080
@@ -166,12 +174,18 @@ _Con_PatchSites MX      %00
 
 ;------------------------------------------------------------------------------
 ; Con_ApplyGeometry - the loaded console takes the primary display's size.
-; The rows newly on screen, _conOldRows .. _Con_VisRows-1, are cleared in its
-; ring (they held the oldest scrollback), and its scroll region is the whole
-; screen again.  The cursor stays where it is.  MX %00, DBR = this bank.
+; Wider rows lay its ring out again (_Con_Restride).  Otherwise the rows newly
+; on screen, _conOldRows .. _Con_VisRows-1, are cleared in its ring (they held
+; the oldest scrollback).  Either way its scroll region is the whole screen
+; again and the cursor stays where it is.  MX %00, DBR = this bank.
 ;------------------------------------------------------------------------------
 Con_ApplyGeometry MX    %00
-                LDA    |_conOldRows
+                LDA     _Con_RowBytes           ; a wider row: the ring is laid
+                CMP    |_conOldCols             ;   out again, every cell but
+                BEQ     @ag_same                ;   the old screen's blank
+                JSR     _Con_Restride
+                BRA     @ag_region
+@ag_same        LDA    |_conOldRows
 @ag_row         CMP     _Con_VisRows
                 BCS     @ag_region
                 PHA
@@ -190,6 +204,112 @@ Con_ApplyGeometry MX    %00
                 STA    |CON_VT_STATE+VT_SR_BOT
                 REP     #$20
                 MX      %00
+                RTS
+
+;------------------------------------------------------------------------------
+; _Con_Restride - the loaded console takes the stride _Con_SetCols has just set.
+; The screen it had, _conOldRows rows of 80 from VT_TOP_ROW, becomes rows 0.. of
+; the new ring, in columns 0-79; every other cell is blank in the current
+; attributes, as an erase leaves it, and the scrollback is gone.  VT_TOP_ROW = 0,
+; VT_BUF_ROWS = _Con_BufRows.  MX %00, DBR = this bank.  Clobbers A, X, Y,
+; _conScratch0-7.
+;------------------------------------------------------------------------------
+_Con_Restride   MX      %00
+                LDA    |CON_VT_STATE+VT_TOP_ROW
+                JSR     _Con_Mul80
+                STA     _conScratch4            ; the old screen in each array
+                LDA    |_conOldRows
+                STA     _conScratch5            ; its rows
+                LDA     _Con_RowBytes
+                SEC
+                SBC     #80
+                STA     _conScratch6            ; a new row past column 79
+                LDA     #$20
+                LDX     #$0000
+                JSR     @rs_array               ; CharBuf: spaces
+                LDA    |CON_VT_STATE+VT_ATTR
+                LDX     #$2000
+                JSR     @rs_array
+                LDA    |CON_VT_STATE+VT_FG
+                LDX     #$4000
+                JSR     @rs_array
+                LDA    |CON_VT_STATE+VT_BG
+                LDX     #$6000
+                JSR     @rs_array
+                STZ    |CON_VT_STATE+VT_TOP_ROW
+                LDA     _Con_BufRows
+                STA    |CON_VT_STATE+VT_BUF_ROWS
+                RTS
+                ; One array, at X, through CON_RELAY: its screen rows out, every
+                ; cell blanked with the byte in A, the rows back in at the new
+                ; stride.  Runs with DBR = the console bank, so everything it
+                ; reads outside that bank is in _conScratch.
+@rs_array       AND     #$00FF
+                STA     _conScratch3
+                XBA
+                ORA     _conScratch3
+                STA     _conScratch3            ; the blank, twice
+                STX     _conScratch7            ; the array
+                TXA
+                CLC
+                ADC     #8000
+                STA     _conScratch2            ; its end
+                PHB
+                SEP     #$20
+_cfp1135        LDAL    _kConsoleBank           ; core-bank static (low byte)
+                PHA
+                PLB
+                REP     #$20
+                LDA     _conScratch4
+                CLC
+                ADC     _conScratch7
+                TAX                             ; the old screen's first row
+                LDY     #{CON_RELAY-$030000}
+                LDA     _conScratch5
+                STA     _conScratch0
+@rs_out         LDA     #40
+                STA     _conScratch1
+@rs_outw        LDA    |$0000,X
+                STA    |$0000,Y
+                INX
+                INX
+                INY
+                INY
+                DEC     _conScratch1
+                BNE     @rs_outw
+                CPX     _conScratch2            ; past the ring's last row:
+                BCC     @rs_outn                ;   its first is next
+                LDX     _conScratch7
+@rs_outn        DEC     _conScratch0
+                BNE     @rs_out
+                LDA     _conScratch3
+                LDX     _conScratch7
+@rs_fill        STA    |$0000,X
+                INX
+                INX
+                CPX     _conScratch2
+                BCC     @rs_fill
+                LDX     #{CON_RELAY-$030000}
+                LDY     _conScratch7
+                LDA     _conScratch5
+                STA     _conScratch0
+@rs_in          LDA     #40
+                STA     _conScratch1
+@rs_inw         LDA    |$0000,X
+                STA    |$0000,Y
+                INX
+                INX
+                INY
+                INY
+                DEC     _conScratch1
+                BNE     @rs_inw
+                TYA
+                CLC
+                ADC     _conScratch6
+                TAY
+                DEC     _conScratch0
+                BNE     @rs_in
+                PLB
                 RTS
 
 ;------------------------------------------------------------------------------

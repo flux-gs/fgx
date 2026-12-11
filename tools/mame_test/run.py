@@ -555,7 +555,7 @@ KNOWN_MANIFEST_KEYS = {
     "raw_inject", "capture_writes", "stage_files", "pc_sample", "boot_device",
     "mame_slots", "mame_wire", "extra_hards", "cycle_markers", "disk_image",
     "exit_marker",
-    "boot_s", "primary_input",
+    "boot_s", "primary_input", "console_cols",
     "fresh_nvram", "serial", "bram",
     "out_path", "paste_mode", "png_snapshot", "requires", "stack_excursion",
     "use_state", "watch_addrs", "watch_min",
@@ -2307,7 +2307,7 @@ def text_page_rows(dump, snap):
 
 
 # ---------------------------------------------------------------------------
-def load_dump(scratch):
+def load_dump(scratch, cols=80):
     p = Path(scratch) / "dump.json"
     if not p.exists():
         return None
@@ -2317,8 +2317,9 @@ def load_dump(scratch):
     except json.JSONDecodeError:
         return None
     # Decode the kernel charbuf into readable rows for assertions /
-    # post-mortem inspection.  Each cell is 7-bit ASCII; rows are 80 chars
-    # wide (kernel CON_ROW_BYTES; CharBuf = CON_BUF_ROWS 100 x 80 = 8000 B).
+    # post-mortem inspection.  Each cell is 7-bit ASCII; rows are `cols`
+    # chars wide (the kernel's _Con_RowBytes: 80, or 160 on a primary display
+    # that wide -- the manifest's console_cols; CharBuf is 8000 B either way).
     # NOTE: must match the kernel stride exactly — a wrong width misaligns
     # every row and splits on-screen substrings across the row join (which
     # is what silently broke df_test's '1K-blocks' match under the old 106).
@@ -2327,8 +2328,8 @@ def load_dump(scratch):
         raw = bytes(b & 0x7F for b in bytes.fromhex(cb["hex"]))
         text = raw.decode("ascii", "replace")
         rows = []
-        for i in range(0, len(text), 80):
-            rows.append(text[i:i+80].rstrip())
+        for i in range(0, len(text), cols):
+            rows.append(text[i:i+cols].rstrip())
         d["screen_text"] = rows
         d["screen_text_concat"] = "\n".join(r for r in rows if r)
     return d
@@ -3227,7 +3228,7 @@ def run_one(manifest_path, *, debug=False, headless=True, update=False,
         manifest=m, mode="test", debug=debug, headless=headless)
 
     extracted = extract_disk_to(scratch, scratch / "extracted")
-    dump      = load_dump(scratch)
+    dump      = load_dump(scratch, m.get("console_cols", 80))
 
     # Derive how MAME actually left from the plugin log: a returned shell prompt
     # ("prompt-exit") vs running out the hard frame cap ("exit_after_frame").
