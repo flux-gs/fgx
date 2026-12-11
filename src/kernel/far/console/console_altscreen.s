@@ -6,13 +6,13 @@
 ;                        cursor to (0,0), follow off. Caller drives the
 ;                        screen freely.
 ;
-;   Con_ExitAltScreen    Restore those rows + saved state,
-;                        rebuild font tables (alt session may have changed
-;                        fg/bg), Con_RenderAll.  Rows that are wider than when
+;   Con_ExitAltScreen    Blank the ring, restore those rows + the saved
+;                        state, Con_RenderAll.  Rows that are wider than when
 ;                        the entry saved them come back blank.
 ;
-; State model: one level of save/restore (not stackable). A second
-; Con_EnterAltScreen before Exit will overwrite the prior save.
+; State model: one level.  A Con_EnterAltScreen in the alternate screen
+; clears it and homes the cursor, and keeps the save the first one made, as
+; xterm keeps the main screen; one exit returns to it.
 ;
 ; Backup memory layout (all owned by include/memmap.s):
 ;   CON_ALT_SAVE              saved state words (16 B, bank $02); +0 is the
@@ -35,10 +35,13 @@
 ;==============================================================================
 
 ;------------------------------------------------------------------------------
-; Con_EnterAltScreen - save state + the first screenful of ring rows, clear,
-; cursor (0,0), follow off.
+; Con_EnterAltScreen - save state + the rows on screen, clear, cursor (0,0),
+; follow off.  In the alternate screen already, only clear and home.
 ;------------------------------------------------------------------------------
 Con_EnterAltScreen
+                REP     #$30
+                LDA    |CON_ALT_SAVE+0          ; nonzero: in the alternate
+                BNE     @ea_posture             ;   screen, the save is kept
                 ; Save state words
                 LDA     _Con_RowBytes
                 STA    |CON_ALT_SAVE+0
@@ -75,7 +78,7 @@ Con_EnterAltScreen
                 STZ     _conAltDir
                 JSR     _Con_AltCopy
 
-                ; Default alt posture
+@ea_posture     ; Default alt posture
                 LDA     #0
                 STA    |CON_VT_STATE+VT_CUR_ROW
                 STA    |CON_VT_STATE+VT_CUR_COL
@@ -90,7 +93,7 @@ Con_EnterAltScreen
                 JMP     Con_Clear
 
 ;------------------------------------------------------------------------------
-; Con_ExitAltScreen - restore CharBuf snapshot + state, rebuild font, repaint.
+; Con_ExitAltScreen - blank the ring, restore the saved rows + state, repaint.
 ;------------------------------------------------------------------------------
 Con_ExitAltScreen
                 REP     #$30
