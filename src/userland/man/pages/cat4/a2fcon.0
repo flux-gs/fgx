@@ -65,9 +65,10 @@ BUGS
      SHR stays the console.  The 160x45 mode needs a2fpga-ccc
      7f2626d or later.
 
-     FGX: at 160 columns a console's scrollback is 50 rows, not
-     100: its cell arrays hold 8,000 characters.  The scrollback
-     a console had when the module loaded is gone.  A scroll
+     FGX: at 160 columns a console's cell arrays, 8,000
+     characters, hold 50 rows, 45 of them on screen, so it keeps
+     5 rows of scrollback where the SHR's console keeps 75.  The
+     scrollback a console had when the module loaded is gone.  A scroll
      region smaller than the screen is redrawn from the console's
      copy, as the card cannot move its cells.
 
