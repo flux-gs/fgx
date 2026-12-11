@@ -194,7 +194,8 @@ _A2_Unlock      MX      %10
 ;
 ; The features: cell attributes, the hardware cursor, hardware scroll and
 ; single-cell writes (bits 0-3), and the register-file font port (bit 11);
-; a mode in 8x16 cells needs the 16-row font port too (bit 12).
+; a mode in 8x16 cells needs the 16-row font port too (bit 12).  The cell
+; fill (bit 13) is used when it is there (_a2Fill).
 ;
 ; The identity block (register file $0000): A2FG, the format version at
 ; $04, the mode table's offset at $05, the feature bitmap at $0D-$0E, the
@@ -252,6 +253,9 @@ _A2_Identify    MX      %00
 @id_known       MX      %10
                 REP     #$20
                 MX      %00
+                LDA     _a2Id+$0E                       ; the cell fill, bit 13
+                AND     #A2F_FEAT_FILL
+                STA     _a2Fill
                 STZ     _a2Cols
                 STZ     _a2Rows
                 LDA     _a2Id+$0F
@@ -476,12 +480,39 @@ _A2_Setup       MX      %00
                 JMP     _A2_ClearPage
 
 ;------------------------------------------------------------------------------
-; _A2_ClearPage - every cell of the page a space, color 7 on 0, through the
-; streaming port, then wait for the card's queue to drain.  Single writes, so
-; interrupts stay on.  MX %00, DBR = this bank.
+; _A2_ClearPage - every cell of the page a space, color 7 on 0: one cell and
+; the card's fill where it has one, the streaming port where it does not;
+; then wait for the card's queue to drain.  MX %00, DBR = this bank.
 ;------------------------------------------------------------------------------
 _A2_ClearPage   MX      %00
-                SEP     #$20
+                LDA     _a2Fill
+                BEQ     @cp_stream
+                PHP                                     ; the card's fill: a
+                SEI                                     ;   blank at (0,0), then
+                SEP     #$20                            ;   the rest of the page
+                MX      %10
+                LDA     #<A2F_R_CELL
+                STAL    A2F_IDXLO
+                LDA     #>A2F_R_CELL
+                STAL    A2F_IDXHI
+                LDA     #0
+                STAL    A2F_DATA                        ; CELL_COL
+                STAL    A2F_DATA                        ; CELL_ROW
+                LDA     #$20
+                STAL    A2F_DATA
+                LDA     #7
+                STAL    A2F_DATA
+                LDA     #0
+                STAL    A2F_DATA
+                LDA     #$05
+                STAL    A2F_DATA                        ; stored and latched
+                PLP
+                MX      %00
+                LDA     _a2Cells
+                DEC
+                JSR     _A2_Fill
+                JMP     _A2_Wait
+@cp_stream      SEP     #$20
                 MX      %10
                 LDA     #0
                 STAL    A2F_SPLO
@@ -603,10 +634,7 @@ _A2_RenderRow   MX      %00
                 TXA
                 JSR     _A2_MulCols
                 STA     _conScratch4
-                STZ     _conScratch5                    ; column 0
-                LDA     _a2Cols
-                STA     _conScratch6
-                JSR     _A2_Cells
+                JSR     _A2_Row
                 PLB
                 RTL
 
@@ -912,10 +940,7 @@ _A2_Rows        MX      %00
                 STA     _conScratch4
                 LDA     1,S
                 STA     _conTmp2
-                STZ     _conScratch5
-                LDA     _a2Cols
-                STA     _conScratch6
-                JSR     _A2_Cells
+                JSR     _A2_Row
                 LDA     1,S
                 INC
                 STA     1,S
@@ -928,9 +953,185 @@ _A2_Rows        MX      %00
                 RTS
 
 ;------------------------------------------------------------------------------
+; _A2_Row - the ring row at offset _conScratch4 to the card's screen row
+; _conTmp2.  With the card's fill, the cells up to the row's trailing run of
+; identical cells are written and the fill repeats the last of them to the
+; row's end; without it, every cell is written.  DBR = this bank.
+;------------------------------------------------------------------------------
+_A2_Row         MX      %00
+                STZ     _conScratch5                    ; column 0
+                LDA     _a2Cols
+                LDX     _a2Fill
+                BEQ     @ro_all
+                JSR     _A2_RunLen                      ; A = the cells to write
+                PHA
+                STA     _conScratch6
+                JSR     _A2_Cells
+                LDA     _a2Cols
+                SEC
+                SBC     1,S
+                PLX
+                BEQ     @ro_done                        ; no run left over
+                JMP     _A2_Fill
+@ro_all         STA     _conScratch6
+                JMP     _A2_Cells
+@ro_done        RTS
+
+;------------------------------------------------------------------------------
+; _A2_RunLen - A = how many of the ring row's cells at _conScratch4 must be
+; written so the last one written begins its trailing run of cells equal in
+; all four bytes: the index of the run's first cell, plus one.  The ring is
+; read with the console bank in DBR; DBR is restored.  MX %00; clobbers X, Y.
+;------------------------------------------------------------------------------
+_A2_RunLen      MX      %00
+                LDA     _conScratch4
+                CLC
+                ADC     _a2Cols
+                DEC
+                TAX                                     ; X = the last cell
+                TAY                                     ; Y walks back from it
+                PHB
+                SEP     #$20
+                MX      %10
+                LDAL    KFGX_ANCHOR
+                PHA
+                PLB                                     ; DBR = kernel bank
+                LDA    |_kConsoleBank
+                PHA
+                PLB                                     ; DBR = console bank
+                ; Each array's last byte twice, a word on the stack, so the
+                ; walk compares two cells at a time: 7,S CHARBUF, 5,S
+                ; ATTRBUF, 3,S FGBUF, 1,S BGBUF.
+                LDA    |$0000,X
+                XBA
+                LDA    |$0000,X
+                REP     #$20
+                MX      %00
+                PHA
+                SEP     #$20
+                MX      %10
+                LDA    |$2000,X
+                XBA
+                LDA    |$2000,X
+                REP     #$20
+                MX      %00
+                PHA
+                SEP     #$20
+                MX      %10
+                LDA    |$4000,X
+                XBA
+                LDA    |$4000,X
+                REP     #$20
+                MX      %00
+                PHA
+                SEP     #$20
+                MX      %10
+                LDA    |$6000,X
+                XBA
+                LDA    |$6000,X
+                REP     #$20
+                MX      %00
+                PHA
+@rw_L           TYA
+                SEC
+                SBC     _conScratch4
+                CMP     #2
+                BCC     @rw_bytes                       ; under two cells left
+                DEY
+                DEY                                     ; the pair before Y
+                LDA    |$0000,Y
+                CMP     7,S
+                BNE     @rw_back
+                LDA    |$2000,Y
+                CMP     5,S
+                BNE     @rw_back
+                LDA    |$4000,Y
+                CMP     3,S
+                BNE     @rw_back
+                LDA    |$6000,Y
+                CMP     1,S
+                BEQ     @rw_L
+@rw_back        INY                                     ; not both in the run:
+                INY                                     ;   find which, a cell
+@rw_bytes       SEP     #$20                            ;   at a time
+                MX      %10
+@rl_L           CPY     _conScratch4
+                BEQ     @rl_done                        ; the whole row is a run
+                DEY
+                LDA    |$0000,Y                         ; CON_CHARBUF
+                CMP    |$0000,X
+                BNE     @rl_diff
+                LDA    |$2000,Y                         ; CON_ATTRBUF
+                CMP    |$2000,X
+                BNE     @rl_diff
+                LDA    |$4000,Y                         ; CON_FGBUF
+                CMP    |$4000,X
+                BNE     @rl_diff
+                LDA    |$6000,Y                         ; CON_BGBUF
+                CMP    |$6000,X
+                BEQ     @rl_L
+@rl_diff        INY                                     ; the run's first cell
+@rl_done        REP     #$20
+                MX      %00
+                PLX                                     ; drop the four words
+                PLX
+                PLX
+                PLX
+                TYA
+                SEC
+                SBC     _conScratch4
+                INC
+                PLB
+                RTS
+
+;------------------------------------------------------------------------------
+; _A2_Fill - A = cells: the card's fill repeats the last stored cell that many
+; cells on from CELL_COL.  MX %00, any DBR; clobbers A.
+;------------------------------------------------------------------------------
+_A2_Fill        MX      %00
+                PHP
+                SEI
+                PHA
+                SEP     #$20
+                MX      %10
+                LDA     #<A2F_R_FILL
+                STAL    A2F_IDXLO
+                LDA     #>A2F_R_FILL
+                STAL    A2F_IDXHI
+                PLA
+                STAL    A2F_DATA                        ; the count's low byte
+                PLA
+                STAL    A2F_DATA                        ; the high byte: starts
+                PLP
+                MX      %00
+                RTS
+
+;------------------------------------------------------------------------------
+; _A2_Wait - with the card's fill, wait until status bit 0 shows no write
+; queued and no fill running, so a cell write or an origin change after a
+; fill never overtakes it.  Bounded, so a card that stops answering does not
+; hang the console.  MX %00, DBR = this bank; clobbers A, X.
+;------------------------------------------------------------------------------
+_A2_Wait        MX      %00
+                LDA     _a2Fill
+                BEQ     @wt_done
+                LDX     #0
+                SEP     #$20
+                MX      %10
+@wt_L           LDAL    A2F_GUARD
+                AND     #A2F_PENDING
+                BEQ     @wt_out
+                DEX
+                BNE     @wt_L
+@wt_out         REP     #$20
+                MX      %00
+@wt_done        RTS
+
+;------------------------------------------------------------------------------
 ; _A2_SetOrigin - _a2Origin to the card's SCROLL_ORIGIN.  DBR = this bank.
 ;------------------------------------------------------------------------------
 _A2_SetOrigin   MX      %00
+                JSR     _A2_Wait                        ; a fill maps rows by it
                 PHP
                 SEI
                 SEP     #$20
@@ -988,6 +1189,7 @@ _A2_MulCols     MX      %00
 ; chunk's first column.
 ;------------------------------------------------------------------------------
 _A2_Cells       MX      %00
+                JSR     _A2_Wait                        ; never ahead of a fill
                 PHP
                 SEI
                 LDY     _conScratch4                    ; Y = the ring offset
@@ -1188,6 +1390,7 @@ _a2GlA          DS      256                             ; MODBANK-OK: _A2_Tables
 _a2GlD          DS      256                             ; MODBANK-OK: as _a2GlA
 _a2Brt          DS      256                             ; MODBANK-OK: as _a2GlA
 _a2Flg          DS      256                             ; MODBANK-OK: as _a2GlA
+_a2Fill         DS      2                               ; MODBANK-OK: nonzero: the card fills (feature bit 13); _A2_Identify under mod_init's bracket, read under the hooks' PHK/PLB
 _a2Origin       DS      2                               ; MODBANK-OK: the card's SCROLL_ORIGIN; the scroll hooks
 _a2CellH        DS      2                               ; MODBANK-OK: the mode's cell height, 8 or 16; _A2_Identify, the Font hook
 _a2Ring         DS      2                               ; MODBANK-OK: the console's ring rows, 100 or 50; _A2_Rows under its hook's bracket

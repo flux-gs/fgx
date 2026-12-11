@@ -37,3 +37,9 @@ A2F_R_FONT16    EQU     $2000           ; 16-row font, glyph*16 + row, the same
                                         ;   form, for 8x16 cells (feature bit 12)
 A2F_FEAT_FONT16 EQU     $10             ; feature bit 12, in the bitmap's high
                                         ;   byte
+A2F_R_FILL      EQU     $010B           ; CELL_FILL low, then high: the high
+                                        ;   byte repeats the last stored cell
+                                        ;   that many cells on (feature bit 13)
+A2F_FEAT_FILL   EQU     $20             ; feature bit 13, in the high byte
+A2F_PENDING     EQU     $01             ; A2F_GUARD: writes queued or a fill
+                                        ;   still running
