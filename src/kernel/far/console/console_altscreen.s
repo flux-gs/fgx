@@ -14,7 +14,8 @@
 ; Con_EnterAltScreen before Exit will overwrite the prior save.
 ;
 ; Backup memory layout (all owned by include/memmap.s):
-;   CON_ALT_SAVE              saved state words (16 B, bank $02)
+;   CON_ALT_SAVE              saved state words (16 B, bank $02); +14 is the
+;                             count, less one, of the bytes each buffer saved
 ;   CON_ALT_CBUF/ABUF/FGBUF/BGBUF  saved CharBuf/AttrBuf/FgBuf/BgBuf ring rows
 ;                             0..visible rows-1, _Con_ScreenBytesM1 + 1 bytes
 ;                             each, in CON_ALT_SLOT-sized slots (console bank)
@@ -53,6 +54,11 @@ Con_EnterAltScreen
                 LDA    |CON_VT_STATE+VT_GL
                 STA    |CON_ALT_SAVE+13
                 REP     #$20
+                ; The bytes saved, less one: the exit restores this many, so a
+                ; display that grew in between never copies back slot bytes
+                ; this entry did not save.
+                LDA     _Con_ScreenBytesM1
+                STA    |CON_ALT_SAVE+14
 
                 ; Snapshot CharBuf's first screenful -> CON_ALT_CBUF.
                 REP     #$30
@@ -116,7 +122,7 @@ Con_ExitAltScreen
                 REP     #$30
                 LDX     #{CON_ALT_CBUF-$030000}
                 LDY     #$0000
-                LDA    |_Con_ScreenBytesM1
+                LDA    |CON_ALT_SAVE+14
 _kcm005         MVN     $03,$03
                 SEP     #$20
                 _DBRK
@@ -126,7 +132,7 @@ _kcm005         MVN     $03,$03
                 REP     #$30
                 LDX     #{CON_ALT_ABUF-$030000}
                 LDY     #$2000
-                LDA    |_Con_ScreenBytesM1
+                LDA    |CON_ALT_SAVE+14
 _kcm006         MVN     $03,$03
                 SEP     #$20
                 _DBRK
@@ -136,7 +142,7 @@ _kcm006         MVN     $03,$03
                 REP     #$30
                 LDX     #{CON_ALT_FGBUF-$030000}
                 LDY     #$4000
-                LDA    |_Con_ScreenBytesM1
+                LDA    |CON_ALT_SAVE+14
 _kcm007         MVN     $03,$03
                 SEP     #$20
                 _DBRK
@@ -146,7 +152,7 @@ _kcm007         MVN     $03,$03
                 REP     #$30
                 LDX     #{CON_ALT_BGBUF-$030000}
                 LDY     #$6000
-                LDA    |_Con_ScreenBytesM1
+                LDA    |CON_ALT_SAVE+14
 _kcm008         MVN     $03,$03
                 SEP     #$20
                 _DBRK

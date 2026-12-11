@@ -644,9 +644,11 @@ _ttyvIdx1       ENT
                 DS  2
 _ttyvIdx2       ENT
                 DS  2
-; Same discipline for the console node.
+; Same discipline for the console node.  It FOLLOWS _ttyvIdx2, one word on:
+; _Vc_CdIdxOf indexes the four as a table.
 _conIdx         ENT
                 DS  2
+                ERR     _conIdx-_ttyvIdx0-6
 
 ;------------------------------------------------------------------------------
 ; _Se_TtyOffToIdx - A = tty BYTE offset -> A = tty index.  MX %00.
@@ -846,6 +848,42 @@ _ktp024         JSL     KTTY_WINSZ_SET
                 PLX
                 PLY
                 PLA
+                RTS
+
+;------------------------------------------------------------------------------
+; _Tty_SetWinSzSig - a line's window size as TIOCSWINSZ sets it: when the size
+; changes, the line's foreground process group gets SIGWINCH
+; (vendor/4.3BSD-Reno/kern/tty.c, ttioctl).  A = tty INDEX, X = ws_row,
+; Y = ws_col.  MX %00, DBR = kernel bank.  Clobbers A, X, Y.
+;------------------------------------------------------------------------------
+_Tty_SetWinSzSig ENT
+                MX      %00
+                PHA                             ; the index
+_ktp132         JSL     KTTY_WINSZ_CHG
+                TAX                             ; 1 = it changed
+                PLA
+                CPX     #0
+                BEQ     @tws_same
+_ktp133         JSL     KTTY_PGRP_GET           ; A = t_pgrp
+                CMP     #0
+                BEQ     @tws_same               ; no foreground group
+                TAX
+                LDY     #0                      ; a group, not a broadcast
+                LDA     #SIGWINCH
+                JSR     _Kill_GroupFanout
+@tws_same       RTS
+
+;------------------------------------------------------------------------------
+; _Vc_CdIdxOf - A = VC index -> A = its line's chardev index (_Vc_FromCdIdx's
+; inverse).  MX %00, DBR = kernel bank.
+;------------------------------------------------------------------------------
+_Vc_CdIdxOf     ENT
+                MX      %00
+                DEC                             ; _ttyvIdx0..2 then _conIdx,
+                AND     #3                      ;   one word apart: VC1-3 at
+                ASL                             ;   0-4, the console's at 6
+                TAX
+                LDA     _ttyvIdx0,X
                 RTS
 
 ;------------------------------------------------------------------------------

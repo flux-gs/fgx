@@ -411,11 +411,15 @@
                 JMP     _KTty_Pipe              ; 69
                 DFB     0
 
-                ; --- slots 70.. unassigned, stride 4 (3-byte JMP + 1 pad).
+                ; --- slot 70: Tty_WinSzChg, assembly.  See include/ktty.s. ---
+                JMP     Tty_WinSzChg            ; 70
+                DFB     0
+
+                ; --- slots 71.. unassigned, stride 4 (3-byte JMP + 1 pad).
                 ; Growing KTTY_SLOT_COUNT is on the terms include/ktty.s states:
                 ; it moves where the bank's code starts and renumbers nothing --
                 ; slot n is KTTY_SLOT0 + 4n and KTTY_SLOT0 is fixed. ---
-                LUP     KTTY_SLOT_COUNT-70
+                LUP     KTTY_SLOT_COUNT-71
                 JMP     _Ktty_StubHalt
                 DFB     0
                 --^
@@ -1110,6 +1114,44 @@ Tty_WinSzSet    MX      %00
                 SEC
                 RTL
 @tws_bad        CLC
+                RTL
+
+; A = idx, X = ws_row, Y = ws_col -> ttys[idx].t_winsize; A = 1 when that
+; changed the size, 0 when it was already so.  C=1.  TIOCSWINSZ's compare and
+; store, field by field (vendor/4.3BSD-Reno/kern/tty.c ttioctl: "if
+; (bcmp(&tp->t_winsize, data, sizeof (struct winsize))) { tp->t_winsize =
+; *data; pgsignal(tp->t_pgrp, SIGWINCH, 1); }"); the caller sends the signal,
+; as signals are the core's.  The pixel fields are left alone, as
+; Tty_WinSzSet leaves them.
+Tty_WinSzChg    MX      %00
+                CMP     #NTTY
+                BCS     @twc_bad
+                PHB
+                PHK
+                PLB
+                PHY                             ; ws_col
+                PHX                             ; ws_row
+                ASL
+                TAX
+                LDA     |_ttyRowOff,X
+                TAX
+                LDY     #0                      ; unchanged so far
+                PLA                             ; ws_row
+                CMP     |ttys+TTYC_WINSIZE,X
+                BEQ     @twc_row
+                STA     |ttys+TTYC_WINSIZE,X
+                LDY     #1
+@twc_row        PLA                             ; ws_col
+                CMP     |ttys+TTYC_WINSIZE+2,X
+                BEQ     @twc_col
+                STA     |ttys+TTYC_WINSIZE+2,X
+                LDY     #1
+@twc_col        TYA
+                PLB
+                SEC
+                RTL
+@twc_bad        LDA     #0
+                CLC
                 RTL
 
 ;==============================================================================

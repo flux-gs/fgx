@@ -323,6 +323,14 @@ KSVC_SEAMS = {
     "KFAR_CON_RENDERALL": (False,
         "_fw_Con_RenderAll (src/kernel/far/far.s): redraws from the VC state "
         "block.  Far-bank assembly, no pile call into C."),
+    "KFAR_CON_SETPRIMARY": (False,
+        "_Far_ConSetPrimary -> Con_SetPrimary (console_backend.s): writes the "
+        "display's routine addresses and far-bank statics, then calls its Font "
+        "routine (a2fcon: an upload to the card in short interrupt-off runs, "
+        "no wait).  Far-bank assembly, no pile call into C."),
+    "KFAR_CON_APPLYGEOM": (False,
+        "_Far_ConApplyGeom -> Con_ApplyGeometry (console_backend.s): clears "
+        "ring rows and resets the scroll region.  Far-bank assembly, no C."),
     "KTTY_TOD_NOW": (False,
         "tod_now (src/kernel/tty/kern_time.c) -> tod_read -> kc_todsnap: copies "
         "the kernel clock's core words under SEI, then arithmetic."),
@@ -356,6 +364,8 @@ SEAM_TARGET = {
     "KFAR_VFS_UNPNAME":    "unp_nameop",
     "KFAR_CON_SETBACKEND": "_Far_ConSetBackend",
     "KFAR_CON_RENDERALL":  "_fw_Con_RenderAll",
+    "KFAR_CON_SETPRIMARY": "_Far_ConSetPrimary",
+    "KFAR_CON_APPLYGEOM":  "_Far_ConApplyGeom",
     "KTTY_TOD_NOW":        "tod_now",
     "KTTY_KC_TTOPEN":      "kc_ttopen",
     "KTTY_KC_TTCLOSE":     "kc_ttclose",

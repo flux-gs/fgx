@@ -405,8 +405,14 @@
                 JMP     _Ex_EndFar              ; slot 91
                 DFB     0
 
-                ; --- slots 92.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
-                LUP     KFAR_SLOT_COUNT-92
+                ; --- slots 92-93: the console's primary display ---
+                JMP     _Far_ConSetPrimary      ; slot 92
+                DFB     0
+                JMP     _Far_ConApplyGeom       ; slot 93
+                DFB     0
+
+                ; --- slots 94.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
+                LUP     KFAR_SLOT_COUNT-94
                 JMP     _Far_StubHalt
                 DFB     0
                 --^
@@ -955,6 +961,17 @@ KMem_ConMode_canary     DS  1
 ;------------------------------------------------------------------------------
 _conBackendOn           DS  2
 _conVcDisplay           DS  NVC
+; _conPrimary is $8080 once a module is the PRIMARY display (Con_SetPrimary):
+; every console draws through it, and only the one on screen draws.
+; _conColors256 is $8080 while that display shows 256 colours, so the cells
+; keep 0-255 rather than the SHR's sixteen.  _conOwnDisplay is the loaded VC's
+; _conVcDisplay byte.  _conOldRows is the row count the consoles had before the
+; primary display's; _conHkEnd is _Con_PatchSites's limit.
+_conPrimary             DS  2
+_conColors256           DS  2
+_conOwnDisplay          DS  2
+_conOldRows             DS  2
+_conHkEnd               DS  2
 
 
 ;------------------------------------------------------------------------------
@@ -1344,6 +1361,26 @@ _Far_ConSetBackend MX   %00
                 PHK
                 PLB
                 JSR     Con_SetBackend
+                PLB
+                RTL
+
+;------------------------------------------------------------------------------
+; _Far_ConSetPrimary - slot 92.  A = table offset, Y = table bank -> C=1
+; registered, C=0 refused.  _Far_ConApplyGeom - slot 93: the loaded console
+; takes the primary display's size.  The console's own DBR convention inside.
+;------------------------------------------------------------------------------
+_Far_ConSetPrimary MX   %00
+                PHB
+                PHK
+                PLB
+                JSR     Con_SetPrimary
+                PLB
+                RTL
+_Far_ConApplyGeom MX    %00
+                PHB
+                PHK
+                PLB
+                JSR     Con_ApplyGeometry
                 PLB
                 RTL
 

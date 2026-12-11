@@ -393,7 +393,11 @@ Con_ShowCursor  MX      %00
                 PHX
                 PHY
                 REP     #$30
-                SEP     #$20
+                BIT    |_conPrimary             ; a primary display draws its
+                BPL     @sc_shr                 ;   own cursor
+                JSR     _Con_PlaceCursor
+                BRA     @sc_done
+@sc_shr         SEP     #$20
                 LDA    |CON_VT_STATE+VT_CURS_RENDERED
                 BNE     @sc_doneSep
                 LDA    |CON_VT_STATE+VT_CURSOR_VISIBLE
@@ -465,7 +469,14 @@ Con_HideCursor  MX      %00
                 PHX
                 PHY
                 REP     #$30
-                SEP     #$20
+                BIT    |_conPrimary             ; a primary display's cursor
+                BPL     @hc_shr                 ;   moves at the next show; it
+                LDA    |CON_VT_STATE+VT_CURSOR_VISIBLE  ; comes down here only
+                AND     #$0001                  ;   when DECTCEM hides it
+                BNE     @hc_done
+                JSR     _Con_PlaceCursor
+                BRA     @hc_done
+@hc_shr         SEP     #$20
                 LDA    |CON_VT_STATE+VT_CURS_RENDERED
                 BEQ     @hc_doneSep
                 REP     #$20

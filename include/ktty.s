@@ -121,6 +121,10 @@ KTTY_RU_REAP        EQU     KTTY_SLOT0+4*67
 KTTY_RU_GET         EQU     KTTY_SLOT0+4*68
 ; pipe(2), tty/pipe.s.  Y = PIPEOP_*; A, X and the carry are the entry's own.
 KTTY_PIPE           EQU     KTTY_SLOT0+4*69
+; slot 70: A=idx X=ws_row Y=ws_col -> t_winsize; A = 1 when that changed it,
+; 0 when it was already so.  TIOCSWINSZ's compare and store; the core sends the
+; SIGWINCH (ttyv.s _Tty_SetWinSzSig).
+KTTY_WINSZ_CHG      EQU     KTTY_SLOT0+4*70
 PIPEOP_SYS          EQU     0               ; _Sys_Pipe
 PIPEOP_READ         EQU     2               ; _Pipe_Read, fd in _pipeThunkFd
 PIPEOP_WRITE        EQU     4               ; _Pipe_Write, fd in _pipeThunkFd

@@ -91,7 +91,7 @@ Con_SwitchVC    ENT
                 PLA                             ; incoming VC
                 JSR     Con_LoadVCState         ; 3: now meaningful
                 JSR     Con_RenderAll           ; 4: visible screen last
-                RTS
+                JMP     _Con_PlaceCursor        ; 5: a primary display's cursor
 
 ;------------------------------------------------------------------------------
 ; Con_EnterVC / Con_LeaveVC - bracket a write to a NON-ACTIVE virtual console.
@@ -179,12 +179,14 @@ Con_EnterVC     ENT
                 ; work -- for a buffer nobody can see.
                 ;
                 ; UNLESS THE TARGET HAS A DISPLAY OF ITS OWN.  Con_LoadVCState
-                ; has just set _conBackendOn for the card's console, whose
-                ; every write should reach the card whether or not it has the
-                ; keyboard; rendering stays live for it, and the render sites
-                ; send the pixels to the card rather than the SHR.
-                BIT    |_conBackendOn
-                BMI     @cev_ownDisplay
+                ; has just noted that for the card's console (_conOwnDisplay),
+                ; whose every write should reach the card whether or not it
+                ; has the keyboard; rendering stays live for it, and the render
+                ; sites send the pixels to the card rather than the SHR.  A
+                ; PRIMARY display is not one of its own: it shows the console
+                ; on screen, so a background console is suspended there too.
+                LDA    |_conOwnDisplay
+                BNE     @cev_ownDisplay
                 SEP     #$20
                 MX      %10
                 LDA     #3                      ; ... and we opt straight back
@@ -468,6 +470,8 @@ Con_LoadVCState ENT
                 TAX
                 LDA     _conVcDisplay,X
                 AND     #$00FF
+                STA    |_conOwnDisplay          ; a display of its own (VC_CARD)
+                ORA    |_conPrimary             ; ... or the primary display's
                 BEQ     @ldv_shr
                 LDA     #$8080
 @ldv_shr        STA     _conBackendOn

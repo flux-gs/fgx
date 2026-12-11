@@ -665,7 +665,14 @@ KSVC_CACHEGRANT         EQU     64  ; -> C=1 + A = a whole bank from the
                                     ;   No reclaim is run for it.  The buffer
                                     ;   cache's growth (vfs_bio.c bufgrow);
                                     ;   KSVC_BANKFREE takes it back.
-KSVC_COUNT              EQU     65
+KSVC_CONPRIMARY         EQU     65  ; A = table offset, Y = table bank: the
+                                    ;   module becomes the consoles' PRIMARY
+                                    ;   display (console_backend.s,
+                                    ;   Con_SetPrimary).  -> C=1, or C=0 when
+                                    ;   refused: a display is registered
+                                    ;   already, or the size is not one the
+                                    ;   console can draw.
+KSVC_COUNT              EQU     66
 SYS_BLKREAD             EQU     MOD_JT_BASE+$16
 SYS_BLKWRITE            EQU     MOD_JT_BASE+$1A
 SYS_BLKSTATUS           EQU     MOD_JT_BASE+$1E

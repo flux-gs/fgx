@@ -54,6 +54,7 @@ Con_RevertToDefault
 _cfp106         STAL    CurrentFontName         ; core-bank static
                 REP     #$20
                 JSR     Con_RebuildFontCache
+                JSR     _Con_FontToPrimary
                 JSR     Con_RenderAll
                 PLP
                 CLC
@@ -148,6 +149,7 @@ Con_LoadFontFromFile
                 JSR     _Con_LoadGlyphsFromPath   ; X = path ptr
                 BCS     @lf_fail
                 JSR     Con_RebuildFontCache
+                JSR     _Con_FontToPrimary
                 JSR     Con_RenderAll
                 PLP
                 CLC
@@ -341,3 +343,13 @@ _cfp024         STAL    _frnDstBank
                 PLP
                 SEC
                 RTS
+
+;------------------------------------------------------------------------------
+; _Con_FontToPrimary - a primary display draws its own glyphs, so it is handed
+; the font a load or a revert made active.  Nothing without one.  MX %00.
+;------------------------------------------------------------------------------
+_Con_FontToPrimary MX   %00
+                BIT    |_conPrimary
+                BPL     @ftp_done
+                JSR     _Con_CallFont
+@ftp_done       RTS

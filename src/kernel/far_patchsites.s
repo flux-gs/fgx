@@ -39,6 +39,9 @@ _FarPatchTbl
                 DA      _kfp361+3
                 DA      _kfp999+3
                 DA      _kfp993+3
+                DA      _kfp1108+3
+                DA      _kfp1109+3
+                DA      _kfp1110+3
                 DA      _kfp1021+3
                 DA      _kfp904+3
                 DA      _kfp106+3
@@ -156,5 +159,5 @@ _FarPatchTbl
                 DA      _kfp402+3
                 DA      _kfp401+3
                 DA      _kfp1102+3
-_FarPatchEntries EQU 142
-_FarPatchBytes   EQU 284
+_FarPatchEntries EQU 145
+_FarPatchBytes   EQU 290

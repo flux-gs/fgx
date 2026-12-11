@@ -430,6 +430,10 @@ _kVcCard        DS      2       ; VC_CARD + 1 once sscon.mod has registered a
 _kConRows       DS      2       ; the consoles' window size: what a console
 _kConCols       DS      2       ;   tty is given when it opens.  80 x 25 on
                                 ;   the SHR; a primary display sets its own
+_kCardC0B0      DS      2       ; the A2FPGA card's \$C0B0 value while it is
+                                ;   the primary display (a2fcon), 0 otherwise:
+                                ;   what SYS_SCREEN_CTL and cda.mod put back
+                                ;   after showing the IIgs's own video
 
 _fdDupSrc       DS      2       ; _Fd_Dup's SOURCE fd, UFS 1.7d I2c.
                                 ;   _Fd_Dup has always taken the source as a
