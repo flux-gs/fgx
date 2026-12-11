@@ -1,0 +1,52 @@
+{
+ "name": "altkeep80",
+ "description": "THE SCREEN AN ALTERNATE-SCREEN PROGRAM LEAVES COMES BACK, ON THE SHR CONSOLE.  The console prints L1 .. L130 (a staged file), so its 25 rows sit past the start of its 100-row ring; a session in the alternate screen clears it and scrolls 120 lines and leaves.  altkeep_check.py reads the rows on screen: the L lines as they were, ending at L130, and no A line.",
+ "timeout_s": 200,
+ "command": "sh",
+ "post_commands": [
+  "head -130 /tmp/altkeep.txt",
+  "printf '\\033[?1049h\\033[2J'; sed 's/^L/A/' /tmp/altkeep.txt | head -120; printf '\\033[?1049l'"
+ ],
+ "post_gap_frames": 600,
+ "exit_on_prompt": false,
+ "memory_regions": [
+  {
+   "name": "char",
+   "addr_hex": "030000",
+   "len": 8000,
+   "conbank": true
+  },
+  {
+   "name": "toprow",
+   "addr_equ": "KFAR_VT_STATE+VT_TOP_ROW",
+   "len": 2,
+   "farbank": true
+  },
+  {
+   "name": "bufrows",
+   "addr_equ": "KFAR_VT_STATE+VT_BUF_ROWS",
+   "len": 2,
+   "farbank": true
+  },
+  {
+   "name": "visrows",
+   "symbol": "_Con_VisRows",
+   "len": 2,
+   "farbank": true
+  }
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ],
+  "check_script": "altkeep_check.py"
+ },
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/altkeep.txt",
+   "prodos_dir": "/FGX/tmp",
+   "name": "altkeep.txt"
+  }
+ ]
+}
