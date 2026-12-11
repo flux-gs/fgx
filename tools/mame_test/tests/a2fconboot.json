@@ -1,0 +1,46 @@
+{
+ "name": "a2fconboot",
+ "description": "AT BOOT THE CONSOLE ON SCREEN IS ON THE CARD.  The harness's /etc/rc.local loads a2fcon before init starts any getty, and the staged /etc/ttys turns ttyv1-3 off, so no other console is written: nothing but the registration itself can turn the card's drawing on.  Everything the console prints after that must reach the card: a2fcon_check.py reads the prompt, its glyphs and the row above it (A2FDONE), the block cursor, and the 256-color line.  With the drawing off the card shows its cleared page and a cursor.  RUN IT WITH THE ccc-ample MAME (MAME=~/apple/ccc-ample/build/mame/mame-arm64).  Not a gate test.",
+ "timeout_s": 150,
+ "command": "sh",
+ "post_commands": [
+  "printf '\\033[38;5;196mREDRED\\033[0m \\033[48;5;21mBLUEBG\\033[0m\\n'",
+  "echo A2F''DONE"
+ ],
+ "post_gap_frames": 300,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native"
+ ],
+ "memory_regions": [
+  {
+   "name": "klog",
+   "ptr_addr_hex": "CFG_DP_KKERN+B0",
+   "len": 4096
+  }
+ ],
+ "expect": {
+  "klog_contains": [
+   "a2fcon: 80x45 in slot 3"
+  ],
+  "screen_contains": [
+   "A2FDONE"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ],
+  "card_screen_min": 1,
+  "check_script": "a2fcon_check.py"
+ },
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/a2fconboot.ttys",
+   "prodos_dir": "/FGX/ETC",
+   "name": "ttys"
+  }
+ ]
+}
