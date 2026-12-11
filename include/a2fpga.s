@@ -41,5 +41,8 @@ A2F_R_FILL      EQU     $010B           ; CELL_FILL low, then high: the high
                                         ;   byte repeats the last stored cell
                                         ;   that many cells on (feature bit 13)
 A2F_FEAT_FILL   EQU     $20             ; feature bit 13, in the high byte
+A2F_R_ROWMAP    EQU     $0400           ; row map: entry n the memory row ring
+                                        ;   row n shows, $0400-$043F
+A2F_FEAT_ROWMAP EQU     $40             ; feature bit 14, in the high byte
 A2F_PENDING     EQU     $01             ; A2F_GUARD: writes queued or a fill
                                         ;   still running

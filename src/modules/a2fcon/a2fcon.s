@@ -120,6 +120,7 @@ mod_init        MX      %00
                 BRA     @mi_out
 @mi_mode        JSR     _A2_Tables              ; _A2_Cells's lookups
                 JSR     _A2_Setup               ; palette, mode, a clear page
+                JSR     _A2_MapInit             ; the row map, identity
                 JSR     _A2_Register
                 BCS     @mi_up
                 JSR     _A2_Release
@@ -195,7 +196,8 @@ _A2_Unlock      MX      %10
 ; The features: cell attributes, the hardware cursor, hardware scroll and
 ; single-cell writes (bits 0-3), and the register-file font port (bit 11);
 ; a mode in 8x16 cells needs the 16-row font port too (bit 12).  The cell
-; fill (bit 13) is used when it is there (_a2Fill).
+; fill (bit 13) and the row map (bit 14) are used when they are there
+; (_a2Fill, _a2RowMap).
 ;
 ; The identity block (register file $0000): A2FG, the format version at
 ; $04, the mode table's offset at $05, the feature bitmap at $0D-$0E, the
@@ -256,6 +258,9 @@ _A2_Identify    MX      %00
                 LDA     _a2Id+$0E                       ; the cell fill, bit 13
                 AND     #A2F_FEAT_FILL
                 STA     _a2Fill
+                LDA     _a2Id+$0E                       ; the row map, bit 14
+                AND     #A2F_FEAT_ROWMAP
+                STA     _a2RowMap
                 STZ     _a2Cols
                 STZ     _a2Rows
                 LDA     _a2Id+$0F
@@ -694,7 +699,13 @@ _A2_ScrollUp    MX      %00
                 JSR     _A2_SetOrigin
                 PLB
                 RTL
-@su_region      JSR     _A2_Rows
+@su_region      LDY     _a2RowMap
+                BEQ     @su_rows
+                LDY     #0                              ; up
+                JSR     _A2_MapRot
+                PLB
+                RTL
+@su_rows        JSR     _A2_Rows
                 PLB
                 RTL
 
@@ -714,7 +725,13 @@ _A2_ScrollDown  MX      %00
                 JSR     _A2_SetOrigin
                 PLB
                 RTL
-@sd_region      JSR     _A2_Rows
+@sd_region      LDY     _a2RowMap
+                BEQ     @sd_rows
+                LDY     #1                              ; down
+                JSR     _A2_MapRot
+                PLB
+                RTL
+@sd_rows        JSR     _A2_Rows
                 PLB
                 RTL
 
@@ -951,6 +968,147 @@ _A2_Rows        MX      %00
                 PLA
                 PLA
                 RTS
+
+;------------------------------------------------------------------------------
+; _A2_MapInit - with the card's row map, _a2Map and the card's map to
+; identity: ring row n shows memory row n.  MX %00, DBR = this bank.
+;------------------------------------------------------------------------------
+_A2_MapInit     MX      %00
+                LDA     _a2RowMap
+                BEQ     @mi_none
+                PHP
+                SEI
+                SEP     #$20
+                MX      %10
+                LDA     #<A2F_R_ROWMAP
+                STAL    A2F_IDXLO
+                LDA     #>A2F_R_ROWMAP
+                STAL    A2F_IDXHI
+                LDX     #0
+@mi_L           TXA
+                STA     _a2Map,X
+                STAL    A2F_DATA                        ; auto-increments
+                INX
+                CPX     #64
+                BCC     @mi_L
+                PLP
+                MX      %00
+@mi_none        RTS
+
+;------------------------------------------------------------------------------
+; _A2_MapRot - A = top, X = bottom (screen rows), Y = 0 up, 1 down: a scroll
+; region moves by turning its rows' row-map entries one place, the row that
+; leaves at one end becoming the row revealed at the other, which the caller
+; draws.  _a2Map is turned first, then each entry is written to the card.
+; The card's fill finishes first, as it maps rows as it goes.  MX %00,
+; DBR = this bank; clobbers A, X, Y.
+;------------------------------------------------------------------------------
+_A2_MapRot      MX      %00
+                PHX                                     ; 5,S bottom
+                PHA                                     ; 3,S top
+                PHY                                     ; 1,S direction
+                JSR     _A2_Wait
+                LDA     1,S
+                BNE     @mr_down
+                LDA     3,S                             ; up: the top row's
+                JSR     _A2_Ring                        ;   memory row goes to
+                TAX                                     ;   the bottom
+                LDA     _a2Map,X
+                PHA                                     ; 1,S it; frame +2
+                LDA     5,S                             ; i = top
+@mr_uL          CMP     7,S
+                BCS     @mr_uEnd
+                PHA                                     ; i
+                INC
+                JSR     _A2_Ring
+                TAX                                     ; X = R(i+1)
+                LDA     1,S
+                JSR     _A2_Ring
+                TAY                                     ; Y = R(i)
+                SEP     #$20
+                MX      %10
+                LDA     _a2Map,X
+                STA     _a2Map,Y
+                REP     #$20
+                MX      %00
+                PLA
+                INC
+                BRA     @mr_uL
+@mr_uEnd        JSR     _A2_Ring                        ; R(bottom)
+                BRA     @mr_put
+@mr_down        LDA     5,S                             ; down: the bottom
+                JSR     _A2_Ring                        ;   row's memory row
+                TAX                                     ;   goes to the top
+                LDA     _a2Map,X
+                PHA                                     ; 1,S it; frame +2
+                LDA     7,S                             ; i = bottom
+@mr_dL          CMP     5,S
+                BEQ     @mr_dEnd
+                BCC     @mr_dEnd
+                PHA                                     ; i
+                DEC
+                JSR     _A2_Ring
+                TAX                                     ; X = R(i-1)
+                LDA     1,S
+                JSR     _A2_Ring
+                TAY                                     ; Y = R(i)
+                SEP     #$20
+                MX      %10
+                LDA     _a2Map,X
+                STA     _a2Map,Y
+                REP     #$20
+                MX      %00
+                PLA
+                DEC
+                BRA     @mr_dL
+@mr_dEnd        JSR     _A2_Ring                        ; R(top)
+@mr_put         TAY
+                PLA                                     ; the saved entry
+                SEP     #$20
+                MX      %10
+                STA     _a2Map,Y
+                REP     #$20
+                MX      %00
+                PLY                                     ; drop the direction
+                PLA                                     ; top
+                PLX                                     ; bottom
+                ; Each entry of top..bottom to the card, its index each time:
+                ; the region may cross the ring's end.
+                PHX                                     ; 3,S bottom
+@mr_wL          PHA                                     ; 1,S i
+                JSR     _A2_Ring
+                TAX
+                PHP
+                SEI
+                SEP     #$20
+                MX      %10
+                TXA
+                STAL    A2F_IDXLO
+                LDA     #>A2F_R_ROWMAP
+                STAL    A2F_IDXHI
+                LDA     _a2Map,X
+                STAL    A2F_DATA
+                PLP
+                MX      %00
+                PLA                                     ; i
+                CMP     1,S
+                BCS     @mr_wDone                       ; the bottom is written
+                INC
+                BRA     @mr_wL
+@mr_wDone       PLX
+                RTS
+
+;------------------------------------------------------------------------------
+; _A2_Ring - A = screen row -> A = the card's ring row under _a2Origin.
+; MX %00, DBR = this bank.
+;------------------------------------------------------------------------------
+_A2_Ring        MX      %00
+                CLC
+                ADC     _a2Origin
+                CMP     _a2Rows
+                BCC     @rg_ok
+                SBC     _a2Rows
+@rg_ok          RTS
 
 ;------------------------------------------------------------------------------
 ; _A2_Row - the ring row at offset _conScratch4 to the card's screen row
@@ -1390,6 +1548,8 @@ _a2GlA          DS      256                             ; MODBANK-OK: _A2_Tables
 _a2GlD          DS      256                             ; MODBANK-OK: as _a2GlA
 _a2Brt          DS      256                             ; MODBANK-OK: as _a2GlA
 _a2Flg          DS      256                             ; MODBANK-OK: as _a2GlA
+_a2RowMap       DS      2                               ; MODBANK-OK: nonzero: the card has the row map (feature bit 14); _A2_Identify, read under the hooks' PHK/PLB
+_a2Map          DS      64                              ; MODBANK-OK: the card's row map as last written; _A2_MapInit and _A2_MapRot under PHK/PLB
 _a2Fill         DS      2                               ; MODBANK-OK: nonzero: the card fills (feature bit 13); _A2_Identify under mod_init's bracket, read under the hooks' PHK/PLB
 _a2Origin       DS      2                               ; MODBANK-OK: the card's SCROLL_ORIGIN; the scroll hooks
 _a2CellH        DS      2                               ; MODBANK-OK: the mode's cell height, 8 or 16; _A2_Identify, the Font hook
