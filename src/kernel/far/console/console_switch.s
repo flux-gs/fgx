@@ -292,6 +292,9 @@ _Con_VCFirstUse MX      %00
                 CMP     #VCS_USED
                 BCC     @cfu_copy
                 PLX                             ; target base
+                STZ     CON_VC_STATE+VCS_ALT_OFF,X  ; not in the alternate
+                                                    ;   screen, whatever the
+                                                    ;   active console is in
                 LDA     #1
                 STA     CON_VC_STATE+VCS_INIT_FLAG,X
                 PLA                             ; target VC

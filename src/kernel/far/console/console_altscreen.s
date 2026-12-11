@@ -16,8 +16,10 @@
 ;
 ; Backup memory layout (all owned by include/memmap.s):
 ;   CON_ALT_SAVE              saved state words (16 B, bank $02); +0 is the
-;                             row stride the snapshot was taken at, +14 the
-;                             count, less one, of the bytes each buffer saved
+;                             row stride the snapshot was taken at, and zero
+;                             while the console is not in the alternate screen;
+;                             +14 the count, less one, of the bytes each buffer
+;                             saved
 ;   CON_ALT_CBUF/ABUF/FGBUF/BGBUF  saved CharBuf/AttrBuf/FgBuf/BgBuf ring rows
 ;                             0..visible rows-1, _Con_ScreenBytesM1 + 1 bytes
 ;                             each, in CON_ALT_SLOT-sized slots (console bank)
@@ -121,9 +123,11 @@ _kcm004         MVN     $03,$03
 ;------------------------------------------------------------------------------
 Con_ExitAltScreen
                 REP     #$30
-                LDA    |CON_ALT_SAVE+0          ; rows wider than the snapshot's:
-                CMP     _Con_RowBytes           ;   see @xa_wider
-                BNE     @xa_state
+                LDA    |CON_ALT_SAVE+0          ; zero: not in the alternate
+                BNE     @xa_in                  ;   screen, so nothing was saved
+                RTS                             ;   and nothing is restored
+@xa_in          CMP     _Con_RowBytes           ; rows wider than the snapshot's:
+                BNE     @xa_state               ;   see @xa_wider
                 ; Restore CharBuf's first screenful from CON_ALT_CBUF.
                 LDX     #{CON_ALT_CBUF-$030000}
                 LDY     #$0000
@@ -196,7 +200,8 @@ _kcm008         MVN     $03,$03
                 STZ    |CON_VT_STATE+VT_TOP_ROW
                 JSR     _Con_FillCharBuf
                 JSR     _Con_FillAttrBuf
-@xa_render      JMP     Con_RenderAll
+@xa_render      STZ    |CON_ALT_SAVE+0          ; out of the alternate screen
+                JMP     Con_RenderAll
 
 ;==============================================================================
 ; END console_altscreen.s
