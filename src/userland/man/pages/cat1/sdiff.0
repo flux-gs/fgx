@@ -82,4 +82,8 @@ BUGS
      green and | yellow.  Output to a file or a pipe is SunOS's,
      byte for byte.
 
+     Line numbers are ints, as in SunOS, but an int is 16 bits
+     under FGX: files of more than 32,767 lines are compared
+     wrongly.
+
      Ported from SunOS 4.1.3, which has it from System V.
