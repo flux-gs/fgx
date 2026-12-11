@@ -56,6 +56,9 @@ source is unproblematic (see the licence notes below), so it is simply shipped.
                                               format src/kernel/vfs/nfs_* speaks
     SunOS-4.1.3/bin/ldd.c                     ldd(1), ported to src/userland/ldd
     SunOS-4.1.3/usr.bin/eject.c, man1/eject.1 eject(1), ported to src/userland/eject
+    SunOS-4.1.3/usr.bin/sdiff.c, man/man1/sdiff.1v
+                                              sdiff(1), System V's, ported to
+                                              src/userland/sdiff
     frotz-2.44/                               Frotz, ported to src/userland/frotz
                                               (its README)
     pdpsrc/bsd/novi                           novi(1), Dave Plummer's editor at

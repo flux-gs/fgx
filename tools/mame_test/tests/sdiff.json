@@ -1,0 +1,53 @@
+{
+ "name": "sdiff",
+ "description": "sdiff(1), PORTED FROM SunOS 4.1.3, WRITES WHAT UPSTREAM WRITES.  On the SHR console, sdiff runs over the fixtures in tools/mame_test/fixtures/sdiff -- a change, an insertion, a deletion, a tab and a line longer than half the width -- with -w 80, -s and -l, over an empty left file and over two identical files, each to a file, and with -o and the typed answers l, r and l, which build the merged file.  sum(1) of each output is on the screen; sdiff_check.py holds each against 2.11BSD sum of the upstream program's output for the same command (sdiff_oracle.sh compiles the vendored source for the host).  Output to a file is upstream's, byte for byte: FGX's two deltas apply to a terminal only.",
+ "timeout_s": 150,
+ "command": "sh",
+ "post_commands": [
+  "sdiff -w 80 /tmp/a.txt /tmp/b.txt > /tmp/o1; sdiff -s -w 80 /tmp/a.txt /tmp/b.txt > /tmp/o2; sdiff -l -w 80 /tmp/a.txt /tmp/b.txt > /tmp/o3",
+  "sdiff -w 80 /tmp/e.txt /tmp/b.txt > /tmp/o4; sdiff -w 80 /tmp/a.txt /tmp/a.txt > /tmp/o5",
+  "sdiff -o /tmp/m -w 80 /tmp/a.txt /tmp/b.txt > /dev/null",
+  "l",
+  "r",
+  "l",
+  "sum /tmp/o1 /tmp/o2 /tmp/o3 /tmp/o4 /tmp/o5 /tmp/m; echo SDIFF''DONE"
+ ],
+ "post_gap_frames": 400,
+ "exit_on_prompt": false,
+ "memory_regions": [
+  {
+   "name": "char",
+   "addr_hex": "030000",
+   "len": 8000,
+   "conbank": true
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "SDIFFDONE"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "not found"
+  ],
+  "check_script": "sdiff_check.py"
+ },
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/sdiff/a.txt",
+   "prodos_dir": "/FGX/tmp",
+   "name": "a.txt"
+  },
+  {
+   "host": "tools/mame_test/fixtures/sdiff/b.txt",
+   "prodos_dir": "/FGX/tmp",
+   "name": "b.txt"
+  },
+  {
+   "host": "tools/mame_test/fixtures/sdiff/e.txt",
+   "prodos_dir": "/FGX/tmp",
+   "name": "e.txt"
+  }
+ ]
+}

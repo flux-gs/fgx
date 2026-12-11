@@ -485,6 +485,9 @@
    "flags": "-I src/userland/diff -Dpdp11 -DDIFF='\"/bin/diff\"' -DDIFFH='\"/usr/libexec/diffh\"' -DPR='\"/bin/pr\"'"
   },
   {
+   "name": "sdiff"
+  },
+  {
    "name": "diffh"
   },
   {
@@ -1361,6 +1364,10 @@
   {
    "src": "bin/diff.bin",
    "dst": "disk_src/bin/diff"
+  },
+  {
+   "src": "bin/sdiff.bin",
+   "dst": "disk_src/bin/sdiff"
   },
   {
    "src": "bin/diffh.bin",
