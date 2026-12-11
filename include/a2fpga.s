@@ -4,7 +4,7 @@
 ; boards/a2n20v2-GS/docs/GS_EXTENSIONS.md, "Operating-system driver guide".
 ;
 ; Every multi-access sequence (the unlock key, an index then its data, the
-; four bytes of a cell, the font aperture) runs with interrupts off, with
+; four bytes of a cell, a glyph's eight rows) runs with interrupts off, with
 ; 8-bit accesses only, and A2F_DATA is never the operand of a
 ; read-modify-write instruction: those read it too, advancing the index.
 ;==============================================================================
@@ -20,7 +20,6 @@ A2F_DATA        EQU     $E0C0BD         ; register-file data; auto-increments
 A2F_GUARD       EQU     $E0C0BE         ; unlock key, status, font aperture
 
 A2F_PASSTHRU    EQU     $48             ; A2F_CTL: the IIgs's own video on HDMI
-A2F_FONTARM     EQU     $E0             ; A2F_GUARD: E1 $2000-$27FF to the font
 A2F_BUSY        EQU     $41             ; A2F_GUARD: queue or SDRAM busy
 
 ; Register-file indexes.
