@@ -1,0 +1,39 @@
+{
+ "name": "fgxdashint",
+ "description": "AN INTERRUPTED FGXDASH GIVES THE TERMINAL BACK.  The console runs `fgxdash 1 < /dev/tty' in the background (sh gives a background command /dev/null otherwise) and twelve seconds later SIGINT -- what ^C sends -- interrupts fgxdash; then the shell runs `echo B''ACK'.  ctrlc_check.py finds the typed line echoed -- with its quotes, which a terminal left with echo off would not show -- and the console out of the alternate screen.",
+ "timeout_s": 120,
+ "command": "sh",
+ "post_commands": [
+  "fgxdash 1 < /dev/tty & p=$!; sleep 12; kill -2 $p; wait; echo GO''NE",
+  "echo B''ACK"
+ ],
+ "post_gap_frames": 1200,
+ "exit_on_prompt": false,
+ "memory_regions": [
+  {
+   "name": "char",
+   "addr_hex": "030000",
+   "len": 8000,
+   "conbank": true
+  },
+  {
+   "name": "alt",
+   "symbol": "CON_ALT_SAVE",
+   "len": 2,
+   "farbank": true
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "GONE",
+   "BACK"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "needs a terminal",
+   "too small"
+  ],
+  "check_script": "ctrlc_check.py"
+ }
+}
