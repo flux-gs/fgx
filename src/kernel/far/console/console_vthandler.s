@@ -773,6 +773,8 @@ _Vt_ApplyOneSgr MX      %10
 @aos_fgDefault
                 LDA     #$FF
                 STA    |CON_VT_STATE+VT_SGR_FG
+                LDA     #$10                    ; the default, not colour 255
+                TRB    |CON_VT_STATE+VT_SGR_FLAGS
                 RTS
 @aos_bgStd
                 SEC
@@ -782,6 +784,8 @@ _Vt_ApplyOneSgr MX      %10
 @aos_bgDefault
                 LDA     #$FF
                 STA    |CON_VT_STATE+VT_SGR_BG
+                LDA     #$20
+                TRB    |CON_VT_STATE+VT_SGR_FLAGS
                 RTS
 @aos_fgBright
                 SEC
@@ -815,23 +819,37 @@ _Vt_Handle_RSB  MX      %00
                 CMP     #8
                 BEQ     @rsb_8
                 RTS
-@rsb_8          SEP     #$20
+@rsb_8          ; The default pair is two of the sixteen colours: a colour
+                ; past 15 (a display with 256) is folded as SGR 38/48 fold.
+                LDA    |CON_VT_STATE+VT_BG
+                SEC
+                JSR     _Vt_Fold16
+                PHA                             ; 3,S: the background
+                LDA    |CON_VT_STATE+VT_FG
+                CLC
+                JSR     _Vt_Fold16
+                PHA                             ; 1,S: the foreground
+                SEP     #$20
                 LDA    |CON_VT_STATE+VT_SGR_FLAGS
                 AND     #$02                    ; reverse: the pair shows swapped
                 BEQ     @rsb_plain
-                LDA    |CON_VT_STATE+VT_FG
+                LDA     1,S                     ; fg
                 ASL
                 ASL
                 ASL
                 ASL
-                ORA    |CON_VT_STATE+VT_BG
-                BRA     @rsb_bold
-@rsb_plain      LDA    |CON_VT_STATE+VT_BG
+                ORA     3,S                     ; bg
+                BRA     @rsb_pair
+@rsb_plain      LDA     3,S                     ; bg
                 ASL
                 ASL
                 ASL
                 ASL
-                ORA    |CON_VT_STATE+VT_FG
+                ORA     1,S                     ; fg
+@rsb_pair       REP     #$20
+                PLX
+                PLX
+                SEP     #$20
 @rsb_bold       STA     _conScratch1            ; bg<<4 | fg as displayed
                 LDA    |CON_VT_STATE+VT_SGR_FLAGS
                 AND     #$01                    ; bold: the bright foreground
@@ -894,19 +912,24 @@ _Vt_SgrExt      MX      %10
                 LDA     _conScratch0
                 INC
                 JSR     _Vt_ReadParam
+                AND     #$00FF
                 STA     _conScratch1            ; r
                 LDA     _conScratch0
                 INC
                 INC
                 JSR     _Vt_ReadParam
+                AND     #$00FF
                 STA     _conScratch2            ; g
                 LDA     _conScratch0
                 CLC
                 ADC     #3
                 STA     _conScratch0            ; consumed through b
                 JSR     _Vt_ReadParam
+                AND     #$00FF
                 STA     _conScratch3            ; b
-                BRA     @x_fold
+                BIT    |_conColors256           ; a display with 256 colours:
+                BPL     @x_fold                 ;   the cube's nearest entry
+                JMP     @x_cube
 @x_256          LDA     _conScratch0
                 INC
                 CMP     _conTmp0
@@ -914,6 +937,8 @@ _Vt_SgrExt      MX      %10
                 STA     _conScratch0            ; consumed through the index
                 JSR     _Vt_ReadParam
                 AND     #$00FF
+                BIT    |_conColors256           ; a display with 256 colours
+                BMI     @x_store256             ;   takes the index as it is
                 CMP     #16
                 BCC     @x_store                ; 0..15: the index itself
                 JSR     _Vt_Rgb256
@@ -932,6 +957,84 @@ _Vt_SgrExt      MX      %10
                 RTS
 @x_out          PLP
                 MX      %10
+                RTS
+@x_cube         MX      %00                     ; 16 + 36r + 6g + b, each of
+                LDA     _conScratch1            ;   r, g, b quantized to 0..5
+                JSR     _Vt_Q6
+                STA     _conTmp1
+                ASL
+                ASL
+                ASL
+                CLC
+                ADC     _conTmp1                ; x9
+                ASL
+                ASL                             ; x36
+                STA     _conTmp1
+                LDA     _conScratch2
+                JSR     _Vt_Q6
+                STA     _conTmp2
+                ASL
+                CLC
+                ADC     _conTmp2                ; x3
+                ASL                             ; x6
+                CLC
+                ADC     _conTmp1
+                STA     _conTmp1
+                LDA     _conScratch3
+                JSR     _Vt_Q6
+                CLC
+                ADC     _conTmp1
+                CLC
+                ADC     #16
+@x_store256     PLP                             ; M=1, and the carry
+                MX      %10
+                BCS     @x_256bg
+                STA    |CON_VT_STATE+VT_SGR_FG
+                LDX     #$10                    ; the foreground's mark
+                BRA     @x_mark
+@x_256bg        STA    |CON_VT_STATE+VT_SGR_BG
+                LDX     #$20                    ; the background's
+@x_mark         CMP     #$FF                    ; 255 is a colour here; $FF
+                BNE     @x_unmark               ;   alone is the default
+                TXA
+                TSB    |CON_VT_STATE+VT_SGR_FLAGS
+                RTS
+@x_unmark       TXA
+                TRB    |CON_VT_STATE+VT_SGR_FLAGS
+                RTS
+
+;------------------------------------------------------------------------------
+; _Vt_Q6 - A = 0..255 -> A = A*6/256, 0..5: a channel's step in xterm's
+; 6x6x6 cube.  M=0; clobbers X.
+;------------------------------------------------------------------------------
+_Vt_Q6          MX      %00
+                AND     #$00FF
+                PHA
+                ASL
+                CLC
+                ADC     1,S                     ; x3
+                ASL                             ; x6
+                XBA
+                AND     #$00FF                  ; /256
+                PLX
+                RTS
+
+;------------------------------------------------------------------------------
+; _Vt_Fold16 - A = a colour 0..255 -> A = 0..15, as SGR 38/48 fold one for
+; sixteen colours.  C on entry: 0 foreground, 1 background.  M=0; clobbers
+; X, Y, _conScratch1-4, _conTmp1-2.
+;------------------------------------------------------------------------------
+_Vt_Fold16      MX      %00
+                PHP
+                AND     #$00FF
+                CMP     #16
+                BCC     @f16_keep
+                JSR     _Vt_Rgb256
+                PLP
+                BCS     @f16_bg
+                JMP     _Vt_RgbFg
+@f16_bg         JMP     _Vt_RgbBg
+@f16_keep       PLP
                 RTS
 
 ;------------------------------------------------------------------------------

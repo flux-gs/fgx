@@ -12,6 +12,10 @@ in proportions of the picture, not 1280x720 pixels.
       IIgs's own video, that corner is border, one colour.
   (f) Under 5% of the pixels are palette entry 1's red, (204,0,0): a red
       clear written to a console that is not on screen stayed off the card.
+  (c) 256 colours: the test prints `38;5;196' text and a `48;5;21'
+      background; the picture holds at least 40 pixels of (255,0,0) and 150
+      of (0,0,255).  Folded to sixteen colours, 21 would be background 4,
+      (0,0,238).
   (e) The prompt's four cells, `fgx#', are FGX's console font, the one the
       test leaves active (default.fnt; bold.fnt for a test whose name ends in
       "hand", which loads it): each glyph pixel, sampled at its centre and
@@ -29,6 +33,8 @@ from PIL import Image
 
 COLS, ROWS = 80, 45
 RED1 = (204, 0, 0)
+RED196 = (255, 0, 0)
+BLUE21 = (0, 0, 255)
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FNT_GLYPHS = 48                           # the .FNT header's length
 MISMATCH_LIMIT = 6
@@ -74,7 +80,8 @@ def main(path):
     lesser = len(pix) - counts[0][1]
     w, h = im.size
     flat = getattr(im, "get_flattened_data", im.getdata)()
-    red = sum(1 for p in flat if p == RED1) / (w * h)
+    hist = collections.Counter(flat)
+    red = hist[RED1] / (w * h)
     fails = []
     if len(counts) < 2 or lesser * 10 < len(pix):
         fails.append(f"(a) the prompt's cell is {len(counts)} colour(s), "
@@ -82,6 +89,9 @@ def main(path):
     if red >= 0.05:
         fails.append(f"(f) {red:.0%} of the picture is the background "
                      f"console's red")
+    if hist[RED196] < 40 or hist[BLUE21] < 150:
+        fails.append(f"(c) {hist[RED196]} pixels of colour 196 and "
+                     f"{hist[BLUE21]} of colour 21: not 256 colours")
     name = pathlib.Path(path).parent.name
     face = "bold.fnt" if name.endswith("hand") else "default.fnt"
     fnt = (ROOT / "disk_src/lib/fonts" / face).read_bytes()
