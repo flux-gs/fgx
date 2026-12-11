@@ -222,7 +222,7 @@ Con_ScrollRegionUp
                 LDY    |CON_VT_STATE+VT_TOP_ROW
                 LDA     _conTmp0
                 AND     #$00FF
-_Con_HkScrollUp JSL     $000000                 ; operand written by Con_SetBackend
+                JSR     _Con_BeScrollUp
 @sru_clearTail
                 ; Clear CharBuf + AttrBuf for row bot; re-render (Con_RenderRow
                 ; skips its pixel work while a task owns the screen).
@@ -249,6 +249,14 @@ _Con_HkScrollUp JSL     $000000                 ; operand written by Con_SetBack
                 LDA     _conTmp1
                 AND     #$00FF
                 JMP     Con_RenderRow
+
+;------------------------------------------------------------------------------
+; _Con_BeScrollUp - the module's ScrollUp: A = top, X = bottom, Y = VT_TOP_ROW.
+; Called by the scroll above and by _Con_FlushPending.  Clobbers A, X, Y.
+;------------------------------------------------------------------------------
+_Con_BeScrollUp
+_Con_HkScrollUp JSL     $000000                 ; operand written by Con_SetBackend
+                RTS
 
 ;------------------------------------------------------------------------------
 ; Con_ScrollRegionDown - scroll SHR region (top..bot) down by 1 row.
@@ -504,7 +512,9 @@ _Con_MarkDirty
 
 ;------------------------------------------------------------------------------
 ; _Con_FlushPending - draw a pending full-screen scroll (render state 2): one
-; MVN moves the rows still on screen up by VT_PEND_ROWS, then every row from
+; MVN moves the rows still on screen up by VT_PEND_ROWS -- a module's renderer
+; moves its own, by its ScrollUp once for each row owed, Y the top row after
+; all of them -- then every row from
 ; the newly exposed ones, or the topmost row drawn while pending if that is
 ; higher, to the bottom is rendered from the cells.  A screenful or more
 ; leaves nothing to move, so that renders the whole viewport.  Leaves state 1;
@@ -533,6 +543,8 @@ _Con_FlushPending
                 BCC     @fp_move
                 JMP     Con_RenderAll
 @fp_move        PHA                             ; n, the rows owed
+                BIT    |_conBackendOn           ; a module's renderer
+                BMI     @fp_be
                 ASL
                 TAX
                 LDA     _Con_RowOffsets,X
@@ -555,7 +567,7 @@ _Con_FlushPending
                 SEP     #$20
                 _DBRK                           ; MVN left DBR = $01
                 REP     #$20
-                PLA                             ; n
+@fp_rows        PLA                             ; n
                 EOR     #$FFFF
                 SEC
                 ADC     _Con_VisRows            ; first exposed row = vis - n
@@ -573,14 +585,24 @@ _Con_FlushPending
                 CMP     _Con_VisRows
                 BCC     @fp_L
                 RTS
+@fp_be          PHA                             ; scrolls still owed
+                LDX     _Con_VisRowsM1
+                LDY    |CON_VT_STATE+VT_TOP_ROW
+                LDA     #0
+                JSR     _Con_BeScrollUp
+                PLA
+                DEC
+                BNE     @fp_be
+                BRA     @fp_rows
 
 ;------------------------------------------------------------------------------
 ; Con_WriteArm / Con_WriteDone / Con_DrainPending - the console write that lets
 ; a full-screen scroll be counted rather than moved.
 ;
 ; Con_WriteArm and Con_WriteDone open and close one write(2) (_Vc_WriteEnter,
-; _Vc_WriteLeave).  Arming takes only an immediate console with no module
-; renderer, so a task's claim (3) is never touched.  Done returns an armed
+; _Vc_WriteLeave).  Arming takes only an immediate console drawn by the SHR or
+; by the primary display, so a task's claim (3) and a module's console of its
+; own (sscon) are never touched.  Done returns an armed
 ; console with nothing pending to immediate, and LEAVES A PENDING SCROLL
 ; PENDING: the next write's scrolls add to it, so a program writing a line at
 ; a time moves the pixels once for many lines.  Con_DrainPending draws it and
@@ -590,8 +612,10 @@ _Con_FlushPending
 ;------------------------------------------------------------------------------
 Con_WriteArm
                 BIT    |_conBackendOn           ; a module's renderer
-                BMI     @wa_done
-                SEP     #$20
+                BPL     @wa_arm
+                BIT    |_conPrimary             ;   that is not the primary
+                BPL     @wa_done                ;   display
+@wa_arm         SEP     #$20
                 LDA    |CON_VT_STATE+VT_RENDER_STATE
                 BNE     @wa_sep                 ; armed already, or claimed
                 INC     A

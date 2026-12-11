@@ -25,6 +25,9 @@ in proportions of the picture, not 1280x720 pixels.
       lit when brighter than half the foreground, matches the font's bitmap
       (bit 7 leftmost, tools/gen_fnt.py) in all but 6 of its 64.  The card's
       own IIgs character set fails it.
+  (g) The row above the prompt reads the test's last echo, A2FDONE or
+      HANDDONE, glyph by glyph as in (e): the rows a write scrolled are drawn,
+      and on the rows the card's scroll origin shows.
 
 Exit 0 = pass, 1 = fail, 2 = inconclusive.
 """
@@ -114,6 +117,12 @@ def main(path):
     if max(errs) > MISMATCH_LIMIT:
         fails.append(f"(e) the prompt's glyphs differ from {face} in "
                      f"{errs} of 64 pixels each")
+    done = "HANDDONE" if name.endswith("hand") else "A2FDONE"
+    derrs = [glyph_errors(im, i, prompt - 1, glyph(fnt, ch))
+             for i, ch in enumerate(done)]
+    if max(derrs) > MISMATCH_LIMIT:
+        fails.append(f"(g) the row above the prompt is not {done}: its "
+                     f"glyphs differ in {derrs} of 64 pixels each")
     if fails:
         print("a2fcon: FAIL " + "; ".join(fails))
         return 1
