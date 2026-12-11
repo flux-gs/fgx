@@ -1,6 +1,6 @@
 {
  "name": "altkeep",
- "description": "THE SCREEN AN ALTERNATE-SCREEN PROGRAM LEAVES COMES BACK, AT 160 COLUMNS.  On the A2FPGA card (a2fcon at boot) the console prints L1 .. L60 (head of a staged file), so its 45 rows sit across the end of its 50-row ring; a session in the alternate screen then clears it (CSI 2 J) and scrolls 50 lines, A1 .. A50, and leaves (?1049l).  altkeep_check.py reads the rows on screen through VT_TOP_ROW: the L lines as they were, consecutive and ending at L60, and no A line.  The save used to be ring rows 0 .. 44 rather than the rows on screen, which the clear and the scrolling then overwrote.  RUN IT WITH THE ccc-ample MAME.  Not a gate test.",
+ "description": "THE SCREEN AN ALTERNATE-SCREEN PROGRAM LEAVES COMES BACK, AT 160 COLUMNS.  On the A2FPGA card (a2fcon at boot) the console prints L1 .. L60 (head of a staged file), so its 45 rows sit across the end of its 50-row ring; a session in the alternate screen then clears it (CSI 2 J) and scrolls 50 lines, A1 .. A50, and leaves (?1049l).  altkeep_check.py reads the rows on screen through VT_TOP_ROW: the L lines as they were -- every fifth bold red on blue, so all four of the save's arrays are held to it --, consecutive and ending at L60, and no A line.  The save used to be ring rows 0 .. 44 rather than the rows on screen, which the clear and the scrolling then overwrote.  RUN IT WITH THE ccc-ample MAME.  Not a gate test.",
  "timeout_s": 200,
  "command": "sh",
  "post_commands": [
@@ -33,6 +33,24 @@
    "symbol": "_Con_VisRows",
    "len": 2,
    "farbank": true
+  },
+  {
+   "name": "attr",
+   "addr_hex": "032000",
+   "len": 8000,
+   "conbank": true
+  },
+  {
+   "name": "fg",
+   "addr_hex": "034000",
+   "len": 8000,
+   "conbank": true
+  },
+  {
+   "name": "bg",
+   "addr_hex": "036000",
+   "len": 8000,
+   "conbank": true
   }
  ],
  "expect": {
