@@ -19,11 +19,12 @@ as a filesystem returning the wrong block number.
 
 A BANK TAKES ONLY WHAT IT CALLS.  With --used-by, the output keeps the
 routines those files name (in code, not comments), then every routine those
-call, branch to or jump into, and drops the rest: the far bank's C reaches ten
-of the runtime's helpers, and the floating-point and long-division routines it
-never calls were 3.3 KB of a bank with tens of bytes free.  A routine reached
-some way no file names -- there is none -- would fail the link loudly as an
-undefined symbol.
+call, branch to or jump into, and the routine after any that runs off its end
+into it (_fcc_fsub into _fcc_fadd); it drops the rest.  The far bank's C
+reaches seven of the runtime's helpers, and the floating-point and
+long-division routines it never calls were 3.3 KB of a bank with tens of bytes
+free.  A routine reached some way no file names -- there is none -- would fail
+the link loudly as an undefined symbol.
 
 Usage:  gen_fcc_rt.py <fcc_runtime.s> <out.s> [--used-by FILE...]
         gen_fcc_rt.py --self-test
@@ -116,8 +117,27 @@ def chunks(body):
     return out
 
 
+# An instruction after which control never reaches the next line.
+TERMINAL = {"RTS", "RTL", "RTI", "JMP", "JML", "BRA", "BRL"}
+
+
+def _falls_through(text):
+    """True when a routine's last instruction can continue into the next."""
+    for ln in reversed(text.split("\n")):
+        code = _code(ln)
+        if not code.strip():
+            continue
+        toks = code.split()
+        op = toks[1] if not code[0].isspace() and len(toks) > 1 else toks[0]
+        if not code[0].isspace() and len(toks) == 1:
+            continue                    # a label alone on its line
+        return op.upper() not in TERMINAL
+    return True
+
+
 def select(body, used):
-    """The routines of `body` reachable from the code in `used`."""
+    """The routines of `body` reachable from the code in `used`, a routine
+    that runs off its end reaching the one after it."""
     parts = chunks(body)
     owner = {}
     for name, text in parts:
@@ -128,12 +148,16 @@ def select(body, used):
     def refs(text):
         return {owner[t] for ln in text.split("\n")
                 for t in TOKEN.findall(_code(ln)) if t in owner}
+    after = {parts[k][0]: parts[k + 1][0] for k in range(len(parts) - 1)
+             if _falls_through(parts[k][1])}
     keep, todo = set(), list(refs(used))
     while todo:
         name = todo.pop()
         if name not in keep:
             keep.add(name)
             todo.extend(refs(dict(parts)[name]))
+            if name in after:
+                todo.append(after[name])
     return "\n".join(text for name, text in parts if name in keep)
 
 
@@ -261,6 +285,19 @@ def _selftest():
     kept = select(rt, "; once called _fcc_d here\n                RTS\n")
     if names(kept):
         fails.append(f"a comment naming a helper kept it, got {names(kept)}")
+    # A routine that runs off its end into the next one needs that one, with
+    # no reference naming it: _fcc_fsub into _fcc_fadd, _fcc_utof into
+    # _fcc_ultof.
+    ft = ("_fcc_e          MX      %00\n"
+          "                EOR     #$8000  ; a comment\n"
+          "_fcc_f          MX      %00\n"
+          "                RTS\n"
+          "_fcc_g          MX      %00\n"
+          "                RTS\n")
+    kept = select(ft, "                JSR     _fcc_e\n")
+    if names(kept) != ["_fcc_e", "_fcc_f"]:
+        fails.append("a routine that falls into the next did not keep it, "
+                     f"got {names(kept)}")
     if fails:
         for f in fails:
             print(f"  {f}", file=sys.stderr)
