@@ -118,7 +118,8 @@ mod_init        MX      %00
                 LDA     #_a2MsgNoMode
                 JSR     _A2_LogLine
                 BRA     @mi_out
-@mi_mode        JSR     _A2_Setup               ; palette, mode, a clear page
+@mi_mode        JSR     _A2_Tables              ; _A2_Cells's lookups
+                JSR     _A2_Setup               ; palette, mode, a clear page
                 JSR     _A2_Register
                 BCS     @mi_up
                 JSR     _A2_Release
@@ -973,17 +974,30 @@ _A2_MulCols     MX      %00
 ; A2_CHUNK cells: at each column that is a multiple of it they are let in
 ; between two cells, and the index, column and row are sent again, so nothing
 ; run there can leave the card's index elsewhere.  The ring is read with the
-; live console bank in DBR; this bank again on exit.
+; live console bank in DBR, Y its offset; this bank again on exit.
 ;
 ; A cell: byte 0 the glyph -- the character, or $80 above it for the
 ; line-drawing set's $60-$7E, a control code blank; byte 1 the foreground, the
 ; bright half for bold; byte 2 the background; byte 3 the card's flags: raw
 ; glyph and eighth column always, bold, underline, inverse and blink from the
-; attribute byte.
+; attribute byte.  Each comes from a table _A2_Tables builds, indexed in X by
+; the byte it translates, so B is kept zero for TAX.  The tables are read with
+; long loads whose bank bytes mod_init sets to this bank.
+;
+; _conScratch4 counts the cells left in the chunk; _conScratch5 is the
+; chunk's first column.
 ;------------------------------------------------------------------------------
 _A2_Cells       MX      %00
                 PHP
                 SEI
+                LDY     _conScratch4                    ; Y = the ring offset
+                LDA     _conScratch5                    ; the first chunk ends
+                AND     #A2_CHUNK-1                     ;   at the next column
+                EOR     #$FFFF                          ;   that is a multiple
+                SEC                                     ;   of A2_CHUNK
+                ADC     #A2_CHUNK
+                STA     _conScratch4
+                LDA     #0                              ; B = 0
                 SEP     #$20
                 MX      %10
                 JSR     @c_at
@@ -993,75 +1007,51 @@ _A2_Cells       MX      %00
                 LDA    |_kConsoleBank
                 PHA
                 PLB                                     ; DBR = console bank
-                LDX     _conScratch4
-@c_cell         LDA    |$2000,X                         ; CON_ATTRBUF
-                STA     _conFontPtr+1
-                LDA    |$0000,X                         ; CON_CHARBUF
-                BIT     _conFontPtr+1                   ; G: the line-drawing set
-                BPL     @c_plain
-                CMP     #$60
-                BCC     @c_plain
-                CMP     #$7F
-                BCS     @c_plain
-                ORA     #$80
-                BRA     @c_b0
-@c_plain        CMP     #$20
-                BCC     @c_blank
-                CMP     #$7F
-                BCC     @c_b0
-@c_blank        LDA     #$20
-@c_b0           STAL    A2F_DATA                        ; CELL_B0
-                LDA    |$4000,X                         ; CON_FGBUF
-                PHA
-                LDA     _conFontPtr+1
-                AND     #$10                            ; bold: the bright half
-                BEQ     @c_fg
-                PLA
-                CMP     #8
-                BCS     @c_fgB
-                ORA     #8
-@c_fgB          PHA
-@c_fg           PLA
-                STAL    A2F_DATA                        ; CELL_B1
-                LDA    |$6000,X                         ; CON_BGBUF
-                STAL    A2F_DATA                        ; CELL_B2
-                LDA     #$05                            ; raw glyph, column 7
+@c_cell         LDA    |$2000,Y                         ; CON_ATTRBUF
+                TAX                                     ; MX-B-OK: B is zeroed at entry and at each chunk
+_a2LFlg         LDAL    _a2Flg,X                        ; byte 3, by the attribute
                 STA     _conFontPtr
-                LDA     _conFontPtr+1
-                BIT     #$10
-                BEQ     @c_nb
-                LDA     #$08                            ; bold
-                TSB     _conFontPtr
-                LDA     _conFontPtr+1
-@c_nb           BIT     #$20
-                BEQ     @c_ni
-                LDA     #$20                            ; inverse
-                TSB     _conFontPtr
-                LDA     _conFontPtr+1
-@c_ni           BIT     #$40
-                BEQ     @c_nu
-                LDA     #$10                            ; underline
-                TSB     _conFontPtr
-                LDA     _conFontPtr+1
-@c_nu           BIT     #$01
-                BEQ     @c_nk
-                LDA     #$40                            ; blink
-                TSB     _conFontPtr
-@c_nk           LDA     _conFontPtr
+                CPX     #$0080                          ; C: the line-drawing set
+                LDA    |$0000,Y                         ; CON_CHARBUF
+                TAX                                     ; MX-B-OK: B is zeroed at entry and at each chunk
+                BCS     @c_dec
+_a2LGlA         LDAL    _a2GlA,X
+@c_b0           STAL    A2F_DATA                        ; CELL_B0
+                LDA     _conFontPtr
+                BIT     #$08                            ; bold
+                BNE     @c_bold
+                LDA    |$4000,Y                         ; CON_FGBUF
+@c_b1           STAL    A2F_DATA                        ; CELL_B1
+                LDA    |$6000,Y                         ; CON_BGBUF
+                STAL    A2F_DATA                        ; CELL_B2
+                LDA     _conFontPtr
                 STAL    A2F_DATA                        ; CELL_B3: stores it
-                INX
+                INY
                 DEC     _conScratch6
                 BEQ     @c_done
-                INC     _conScratch5                    ; the next cell's column
-                LDA     _conScratch5
-                AND     #A2_CHUNK-1
-                BNE     @c_more
+                DEC     _conScratch4
+                BNE     @c_cell
+                LDA     _conScratch5                    ; the next chunk's
+                ORA     #A2_CHUNK-1                     ;   column
+                INC
+                STA     _conScratch5
+                LDA     #A2_CHUNK
+                STA     _conScratch4
                 PLP                                     ; the caller's I: let
                 PHP                                     ;   interrupts in
                 SEI
                 SEP     #$20
+                LDA     #0
+                XBA                                     ; B = 0 again
                 JSR     @c_at
-@c_more         JMP     @c_cell
+                BRA     @c_cell
+@c_dec
+_a2LGlD         LDAL    _a2GlD,X
+                BRA     @c_b0
+@c_bold         LDA    |$4000,Y                         ; CON_FGBUF
+                TAX                                     ; MX-B-OK: B is zeroed at entry and at each chunk
+_a2LBrt         LDAL    _a2Brt,X
+                BRA     @c_b1
 @c_done         PHK
                 PLB                                     ; DBR = this bank
                 PLP
@@ -1074,6 +1064,74 @@ _A2_Cells       MX      %00
                 STAL    A2F_DATA                        ; CELL_COL
                 LDA     _conTmp2
                 STAL    A2F_DATA                        ; CELL_ROW
+                RTS
+
+;------------------------------------------------------------------------------
+; _A2_Tables - _A2_Cells's lookups, by the byte each translates, and the
+; long loads' bank bytes.  DBR = this bank.  MX %00 in and out.
+;   _a2GlA  a character: itself for $20-$7E, a blank for the rest
+;   _a2GlD  the same in the line-drawing set: $60-$7E with bit 7 set
+;   _a2Brt  a foreground: 0-7 its bright half, 8-15
+;   _a2Flg  an attribute: raw glyph and column 7 ($05), bold $10 -> $08,
+;           inverse $20 -> $20, underline $40 -> $10, blink $01 -> $40
+;------------------------------------------------------------------------------
+_A2_Tables      MX      %00
+                SEP     #$20
+                MX      %10
+                PHK
+                PLA
+                STA     _a2LFlg+3
+                STA     _a2LGlA+3
+                STA     _a2LGlD+3
+                STA     _a2LBrt+3
+                LDX     #0
+@tb_L           TXA
+                CMP     #$20
+                BCC     @tb_ab
+                CMP     #$7F
+                BCC     @tb_aok
+@tb_ab          LDA     #$20
+@tb_aok         STA     _a2GlA,X
+                CPX     #$60
+                BCC     @tb_dok
+                CPX     #$7F
+                BCS     @tb_dok
+                ORA     #$80
+@tb_dok         STA     _a2GlD,X
+                TXA
+                CPX     #8
+                BCS     @tb_bok
+                ORA     #8
+@tb_bok         STA     _a2Brt,X
+                LDA     #$05
+                STA     _a2T
+                TXA
+                AND     #$10
+                BEQ     @tb_nb
+                LDA     #$08
+                TSB     _a2T
+@tb_nb          TXA
+                AND     #$20
+                BEQ     @tb_ni
+                LDA     #$20
+                TSB     _a2T
+@tb_ni          TXA
+                AND     #$40
+                BEQ     @tb_nu
+                LDA     #$10
+                TSB     _a2T
+@tb_nu          TXA
+                AND     #$01
+                BEQ     @tb_nk
+                LDA     #$40
+                TSB     _a2T
+@tb_nk          LDA     _a2T
+                STA     _a2Flg,X
+                INX
+                CPX     #256
+                BCC     @tb_L
+                REP     #$20
+                MX      %00
                 RTS
 
 ;------------------------------------------------------------------------------
@@ -1122,10 +1180,14 @@ _a2Cols         DS      2                               ; MODBANK-OK: its column
 _a2Rows         DS      2                               ; MODBANK-OK: its rows; under mod_init's bracket
 _a2N            DS      2                               ; MODBANK-OK: table entries left; _A2_Identify
 _a2W            DS      2                               ; MODBANK-OK: a field's width; _A2_Identify
-_a2T            DS      2                               ; MODBANK-OK: scratch; _A2_Identify and _A2_FieldH
+_a2T            DS      2                               ; MODBANK-OK: scratch; _A2_Identify, _A2_FieldH, _A2_Tables
 _a2RowsM1       DS      2                               ; MODBANK-OK: the bottom row; the hooks, under their brackets
 _a2Cells        DS      2                               ; MODBANK-OK: one screen's cells; _A2_ClearPage under a bracket
 _a2Ctl          DS      2                               ; MODBANK-OK: the mode's $C0B0 value; mod_init's bracket
+_a2GlA          DS      256                             ; MODBANK-OK: _A2_Tables under mod_init's bracket; _A2_Cells reads it by long load
+_a2GlD          DS      256                             ; MODBANK-OK: as _a2GlA
+_a2Brt          DS      256                             ; MODBANK-OK: as _a2GlA
+_a2Flg          DS      256                             ; MODBANK-OK: as _a2GlA
 _a2Origin       DS      2                               ; MODBANK-OK: the card's SCROLL_ORIGIN; the scroll hooks
 _a2CellH        DS      2                               ; MODBANK-OK: the mode's cell height, 8 or 16; _A2_Identify, the Font hook
 _a2Ring         DS      2                               ; MODBANK-OK: the console's ring rows, 100 or 50; _A2_Rows under its hook's bracket
