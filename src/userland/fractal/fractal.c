@@ -1631,12 +1631,14 @@ int y;
 	}
 }
 
+/* The status line, cut short of the last column: a character there would
+ * leave the cursor waiting to wrap, and the next one would scroll. */
 void t_status()
 {
-	int n;
-
 	t_goto(t_rows, 0);
-	t_puts("\033[0;38;5;231;48;5;24m ");
+	t_puts("\033[0;38;5;231;48;5;24m");
+	t_flush();
+	t_puts(" ");
 	t_puts(t_types[g_fmode]);
 	t_puts("  ");
 	t_q9(t_cr0 + (long)t_cx * t_step);
@@ -1647,9 +1649,10 @@ void t_status()
 	t_putn((long)v_maxit);
 	t_puts("  ");
 	t_puts(t_pals[g_palidx]);
-	n = t_n;
-	if (!t_once && t_cols >= 120)
+	if (!t_once)
 		t_puts("     arrows move (HJKL by 8)  Enter zoom  j julia  f type  p palette  h help  q quit");
+	if (t_n > t_cols - 1)		/* t_out holds only the line's text */
+		t_n = t_cols - 1;
 	t_puts("\033[K\033[0m");
 	t_flush();
 }
