@@ -10,6 +10,7 @@ NAME
 
 SYNOPSIS
      fractal [ --draw | --rainbow | --sum ]
+     fractal -t [ --once ]
 
 DESCRIPTION
      Fractal renders escape-time fractals on the Super Hi-Res
@@ -42,6 +43,20 @@ KEYS
      q            quit from anywhere
 
 OPTIONS
+     -t, --text   the explorer in the terminal's own cells,
+                  on any terminal: one sample a cell, its
+                  background one of xterm's 256 colors (the
+                  SHR console folds them to its own), the
+                  set's interior black, and a status line
+                  below.  The keys are the ones above; the
+                  terminal's cursor is the crosshair and moves
+                  a cell at a time.  It runs in the alternate
+                  screen and, on quit, prints the view it
+                  left.  Zoom stops when the real step reaches
+                  1, about 14x from home on a 160-column
+                  display.
+     --once       with -t: draw the home view on the screen,
+                  under the status line, and exit
      --draw       explorer mode (the default)
      --rainbow    start with the rainbow palette and classic
                   mod-15 color cycling
@@ -56,7 +71,8 @@ FILES
      /lib/fonts/default.fnt   console font, used by the help box
 
 NOTES
-     Fractal runs only on the physical console.  The Super
+     The graphics explorer runs only on the physical console
+     (-t runs anywhere).  The Super
      Hi-Res screen is the machine and there is exactly one of
      it, so there is no per-terminal framebuffer to follow a
      session onto; started from a pty or a virtual console it

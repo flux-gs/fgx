@@ -1,0 +1,57 @@
+{
+ "name": "fractalhelp",
+ "description": "fractal -t's HELP BOX IS DRAWN WITH THE LINE-DRAWING SET.  The console runs `fractal -t' on the A2FPGA card at 160x45 and a bare `h' (raw_inject, 25 s after the command) opens the help box over the picture.  The dump is taken with the box up: fractalhelp_check.py finds its title row and, above-left of it, the box's corner -- `l' marked as a DEC line-drawing glyph in the AttrBuf.  RUN IT WITH THE ccc-ample MAME.  Not a gate test.",
+ "timeout_s": 90,
+ "command": "fractal -t",
+ "console_cols": 160,
+ "raw_inject": [
+  [
+   1500,
+   104,
+   0
+  ]
+ ],
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "memory_regions": [
+  {
+   "name": "char",
+   "addr_hex": "030000",
+   "len": 8000,
+   "conbank": true
+  },
+  {
+   "name": "attr",
+   "addr_hex": "032000",
+   "len": 8000,
+   "conbank": true
+  },
+  {
+   "name": "toprow",
+   "addr_equ": "KFAR_VT_STATE+VT_TOP_ROW",
+   "len": 2,
+   "farbank": true
+  },
+  {
+   "name": "bufrows",
+   "addr_equ": "KFAR_VT_STATE+VT_BUF_ROWS",
+   "len": 2,
+   "farbank": true
+  }
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ],
+  "card_screen_min": 1,
+  "check_script": "fractalhelp_check.py"
+ }
+}

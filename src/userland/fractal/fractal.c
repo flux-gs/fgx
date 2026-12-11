@@ -22,6 +22,11 @@
 #include <string.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <signal.h>
+#include <sgtty.h>
+#include <sys/types.h>
+#include <sys/time.h>
+#include <sys/ioctl.h>
 
 #define FBITS 9
 #define ESC   (4L << FBITS)          /* |z|^2 > 4.0 in Q9 */
@@ -1287,10 +1292,617 @@ int w, h, maxit;
 	return 0;
 }
 
+/* ---- Text mode (-t): the explorer in the terminal's cells ----
+ * One sample a cell, its background an xterm-256 index.  The palette's
+ * 60-step ramp (rampcol) is mapped once to the nearest entry of the 6x6x6
+ * cube or the gray ramp; the escape count goes onto that ramp as the graphics
+ * mode maps it (g_fmap); the interior is black.  A cell is twice as tall as it
+ * is wide, so the imaginary step is twice the real one.  Keys come from fd 0
+ * in CBREAK, polled with select() as top(1) does, so the explorer runs on any
+ * terminal, and the terminal's own cursor is the crosshair.  A view is its
+ * center and its real step; zoom halves the step around the cursor until it
+ * is 1, the Q9 engine's last bit. */
+#define T_MAXC 160
+#define T_MAXR 50
+unsigned char g_tf[T_MAXC * T_MAXR];	/* per cell: fine count + 1, 0 interior */
+unsigned char g_tcol[60];		/* ramp position -> xterm index */
+int t_cols, t_rows;			/* the picture, in cells */
+int t_cx, t_cy;				/* the cursor's cell */
+long t_ccr, t_cci;			/* the view's center (Q9) */
+long t_step;				/* real step (Q9) */
+long t_cr0, t_ci0;			/* the top left cell's value */
+int t_once;				/* --once: draw, keep the picture, exit */
+int t_live;				/* the terminal is in our mode */
+struct sgttyb t_saved;
+char t_out[2048];
+int t_n;
+char *t_types[5] = { "mandel", "julia", "tricorn", "ship", "cubic" };
+char *t_pals[6] = { "greyred", "grey", "rainbow", "fire", "ice", "user" };
+
+void t_flush()
+{
+	if (t_n > 0)
+		write(1, t_out, t_n);
+	t_n = 0;
+}
+
+void t_puts(str)
+char *str;
+{
+	while (*str) {
+		if (t_n >= (int)sizeof(t_out) - 1)
+			t_flush();
+		t_out[t_n++] = *str++;
+	}
+}
+
+void t_putn(n)
+long n;
+{
+	char b[12];
+	int i;
+
+	if (n < 0) {
+		t_puts("-");
+		n = -n;
+	}
+	i = 11;
+	b[i] = 0;
+	do {
+		b[--i] = '0' + (int)(n % 10);
+		n = n / 10;
+	} while (n > 0);
+	t_puts(&b[i]);
+}
+
+void t_goto(y, x)
+int y, x;
+{
+	t_puts("\033[");
+	t_putn((long)(y + 1));
+	t_puts(";");
+	t_putn((long)(x + 1));
+	t_puts("H");
+}
+
+void t_sgr(what, n)
+char *what;
+int n;
+{
+	t_puts("\033[");
+	t_puts(what);
+	t_putn((long)n);
+	t_puts("m");
+}
+
+/* A Q9 value as a decimal with four places: -0.7500. */
+void t_q9(v)
+long v;
+{
+	long f;
+
+	if (v < 0) {
+		t_puts("-");
+		v = -v;
+	} else
+		t_puts("+");
+	t_putn(v >> FBITS);
+	t_puts(".");
+	f = ((v & 511L) * 10000L) >> FBITS;
+	if (f < 1000) t_puts("0");
+	if (f < 100) t_puts("0");
+	if (f < 10) t_puts("0");
+	t_putn(f);
+}
+
+/* The xterm-256 entry nearest a $0RGB color: the cube's levels are 0, 95,
+ * 135, 175, 215, 255 and the grays 8 + 10n. */
+int t_level(v)
+int v;
+{
+	if (v < 48) return 0;
+	if (v < 115) return 1;
+	return (v - 35) / 40;
+}
+
+int t_xterm(r, g, b)
+int r, g, b;
+{
+	int ir, ig, ib, lv[6], gr, k;
+	long dc, dg, d;
+
+	lv[0] = 0; lv[1] = 95; lv[2] = 135; lv[3] = 175; lv[4] = 215; lv[5] = 255;
+	ir = t_level(r);
+	ig = t_level(g);
+	ib = t_level(b);
+	d = (long)(r - lv[ir]);
+	dc = d * d;
+	d = (long)(g - lv[ig]);
+	dc = dc + d * d;
+	d = (long)(b - lv[ib]);
+	dc = dc + d * d;
+	gr = (r + g + b) / 3;
+	k = gr < 8 ? 0 : (gr - 8) / 10;
+	if (k > 23)
+		k = 23;
+	gr = 8 + 10 * k;
+	d = (long)(r - gr);
+	dg = d * d;
+	d = (long)(g - gr);
+	dg = dg + d * d;
+	d = (long)(b - gr);
+	dg = dg + d * d;
+	if (dg < dc)
+		return 232 + k;
+	return 16 + 36 * ir + 6 * ig + ib;
+}
+
+/* rampcol's ramp at eight bits a channel: the same anchors or palette
+ * entries, interpolated finely enough that neighboring steps reach
+ * different xterm entries. */
+int t_mix(a, b, sh, f, n)
+int a, b, sh, f, n;
+{
+	return ((((a >> sh) & 15) * 17) * (n - f) + (((b >> sh) & 15) * 17) * f) / n;
+}
+
+void t_colors()
+{
+	int t, a, b, f, n;
+	int *ap;
+	int *pp;
+
+	ap = 0;
+	if (g_palidx == 0)      ap = anch_greyred;
+	else if (g_palidx == 1) ap = anch_grey;
+	else if (g_palidx == 3) ap = anch_fire;
+	else if (g_palidx == 4) ap = anch_ice;
+	pp = curpal();
+	for (t = 0; t < 60; t++) {
+		if (g_palidx == 2) {
+			/* rainbow: a hue sweep through the cube's saturated
+			 * edge, blue to magenta, 12 steps a sixth */
+			f = (t % 12) * 255 / 11;
+			n = t / 12;
+			if (n == 0)      g_tcol[t] = t_xterm(0, f, 255);
+			else if (n == 1) g_tcol[t] = t_xterm(0, 255, 255 - f);
+			else if (n == 2) g_tcol[t] = t_xterm(f, 255, 0);
+			else if (n == 3) g_tcol[t] = t_xterm(255, 255 - f, 0);
+			else             g_tcol[t] = t_xterm(255, 0, f);
+			continue;
+		}
+		if (ap) {
+			a = ap[t / 20];
+			b = ap[t / 20 + 1];
+			f = t % 20;
+			n = 20;
+		} else {
+			a = pp[1 + (t >> 2)];
+			b = (t >> 2 < 14) ? pp[2 + (t >> 2)] : pp[15];
+			f = t & 3;
+			n = 4;
+		}
+		g_tcol[t] = t_xterm(t_mix(a, b, 8, f, n), t_mix(a, b, 4, f, n),
+		    t_mix(a, b, 0, f, n));
+	}
+}
+
+int t_cell(f)
+int f;
+{
+	return f == 0 ? 16 : g_tcol[g_fmap[f - 1]];
+}
+
+/* The view's top left from its center, step and the picture's size. */
+void t_place()
+{
+	t_cr0 = t_ccr - (long)(t_cols / 2) * t_step;
+	t_ci0 = t_cci - (long)(t_rows / 2) * (t_step << 1);
+}
+
+/* The current type's home view: the graphics mode's (sethome, 320x200 at
+ * v_step), fitted to the picture. */
+void t_home()
+{
+	long w, h, s;
+
+	sethome();
+	v_maxit = MAXIT + 24;		/* 7,200 cells: detail is cheap here */
+	t_ccr = v_cr0 + 160L * v_step;
+	t_cci = v_ci0 + 100L * v_step;
+	w = 320L * v_step;
+	h = 200L * v_step;
+	t_step = (w + t_cols - 1) / t_cols;
+	s = (h + 2 * t_rows - 1) / (2 * t_rows);
+	if (s > t_step)
+		t_step = s;
+	t_cx = t_cols / 2;
+	t_cy = t_rows / 2;
+	t_place();
+}
+
+int t_poll(usec)
+long usec;
+{
+	struct timeval tv;
+	fd_set fds;
+	char c;
+
+	tv.tv_sec = usec / 1000000L;
+	tv.tv_usec = usec % 1000000L;
+	FD_ZERO(&fds);
+	FD_SET(0, &fds);
+	if (select(1, &fds, NULL, NULL, &tv) <= 0)
+		return -1;
+	if (read(0, &c, 1) != 1)
+		return 'q';
+	return c & 0177;
+}
+
+/* A key, with ESC [ A-D folded to the arrows; -1 when none came within usec
+ * (usec < 0: wait). */
+int t_key(usec)
+long usec;
+{
+	int k;
+
+	k = t_poll(usec < 0 ? 100000000L : usec);
+	if (k != K_ESC)
+		return k == '\n' ? K_ENTER : k;
+	k = t_poll(60000L);
+	if (k == -1)
+		return K_ESC;
+	if (k != '[')
+		return -2;
+	k = t_poll(60000L);
+	if (k == 'A') return K_SUP;
+	if (k == 'B') return K_SDN;
+	if (k == 'C') return K_SRT;
+	if (k == 'D') return K_SLT;
+	return -2;
+}
+
+void t_restore()
+{
+	if (!t_live)
+		return;
+	t_puts("\033[0m\033[?25h");
+	if (!t_once)
+		t_puts("\033[?1049l");
+	t_flush();
+	ioctl(0, TIOCSETN, &t_saved);
+	t_live = 0;
+}
+
+void t_signal(sig)
+int sig;
+{
+	t_restore();
+	_exit(1);
+}
+
+void t_draw(y)
+int y;
+{
+	int x, c, prev;
+	unsigned char *f;
+
+	t_goto(y, 0);
+	prev = -1;
+	f = &g_tf[y * t_cols];
+	for (x = 0; x < t_cols; x++) {
+		c = t_cell(f[x]);
+		if (c != prev) {
+			t_sgr("48;5;", c);
+			prev = c;
+		}
+		t_puts(" ");
+	}
+	t_flush();
+}
+
+void t_compute(y)
+int y;
+{
+	long cr, ci;
+	int x, c, i, fine;
+	unsigned char *f;
+
+	f = &g_tf[y * t_cols];
+	ci = t_ci0 + (long)y * (t_step << 1);
+	cr = t_cr0;
+	for (x = 0; x < t_cols; x++) {
+		g_cr = cr;
+		g_ci = ci;
+		c = mand_asm();
+		if (c >= v_maxit)
+			f[x] = 0;
+		else {
+			i = g_esum >> 12;
+			if (i > 3)
+				i = 3;
+			fine = (c << 2) | (3 - i);
+			if (fine > 254)
+				fine = 254;
+			f[x] = fine + 1;
+		}
+		cr = cr + t_step;
+	}
+}
+
+void t_status()
+{
+	int n;
+
+	t_goto(t_rows, 0);
+	t_puts("\033[0;38;5;231;48;5;24m ");
+	t_puts(t_types[g_fmode]);
+	t_puts("  ");
+	t_q9(t_cr0 + (long)t_cx * t_step);
+	t_q9(t_ci0 + (long)t_cy * (t_step << 1));
+	t_puts("i  step ");
+	t_putn(t_step);
+	t_puts("  iter ");
+	t_putn((long)v_maxit);
+	t_puts("  ");
+	t_puts(t_pals[g_palidx]);
+	n = t_n;
+	if (!t_once && t_cols >= 120)
+		t_puts("     arrows move (HJKL by 8)  Enter zoom  j julia  f type  p palette  h help  q quit");
+	t_puts("\033[K\033[0m");
+	t_flush();
+}
+
+void t_cursor()
+{
+	t_goto(t_cy, t_cx);
+	t_puts("\033[?25h");
+	t_flush();
+}
+
+int t_move(k)
+int k;
+{
+	int dx, dy;
+
+	dx = 0;
+	dy = 0;
+	if (k == K_SLT) dx = -1;
+	else if (k == K_SRT) dx = 1;
+	else if (k == K_SUP) dy = -1;
+	else if (k == K_SDN) dy = 1;
+	else if (k == 'H') dx = -8;
+	else if (k == 'L') dx = 8;
+	else if (k == 'K') dy = -8;
+	else if (k == 'J') dy = 8;
+	if (dx == 0 && dy == 0)
+		return 0;
+	t_cx = t_cx + dx;
+	t_cy = t_cy + dy;
+	if (t_cx < 0) t_cx = 0;
+	if (t_cx >= t_cols) t_cx = t_cols - 1;
+	if (t_cy < 0) t_cy = 0;
+	if (t_cy >= t_rows) t_cy = t_rows - 1;
+	return 1;
+}
+
+/* Compute and draw the picture a row at a time.  A movement key moves the
+ * cursor and the render goes on; any other key stops it: returned. */
+int t_render()
+{
+	int y, k;
+
+	g_maxit = v_maxit;
+	build_fmap();
+	t_puts("\033[?25l");
+	for (y = 0; y < t_rows; y++) {
+		t_compute(y);
+		t_draw(y);
+		if (t_once)
+			continue;
+		while ((k = t_key(0L)) != -1)
+			if (k != -2 && !t_move(k))
+				return k;
+	}
+	t_status();
+	if (!t_once)
+		t_cursor();
+	return 0;
+}
+
+void t_repaint()
+{
+	int y;
+
+	t_puts("\033[?25l");
+	for (y = 0; y < t_rows; y++)
+		t_draw(y);
+	t_status();
+	t_cursor();
+}
+
+void t_help()
+{
+	static char *lines[] = {
+		"  fractal -t: keys",
+		"",
+		"  arrows            move the cursor a cell",
+		"  H J K L           move it eight",
+		"  Enter             zoom 2x at the cursor",
+		"  j                 the Julia set at the cursor",
+		"  ESC               from a Julia set, back",
+		"  f                 the next fractal type",
+		"  p                 the next palette",
+		"  h, ?              this help",
+		"  q, ESC            quit",
+		"",
+		"  any key: back to the picture",
+		0 };
+	int n, w, x0, y0, i, j;
+
+	w = 50;
+	for (n = 0; lines[n]; n++)
+		;
+	x0 = (t_cols - w - 2) / 2;
+	y0 = (t_rows - n - 2) / 2;
+	if (x0 < 0) x0 = 0;
+	if (y0 < 0) y0 = 0;
+	t_puts("\033[?25l\033[0;38;5;231;48;5;17m");
+	t_goto(y0, x0);
+	t_puts("\033(0l");
+	for (j = 0; j < w; j++)
+		t_puts("q");
+	t_puts("k\033(B");
+	for (i = 0; i < n; i++) {
+		t_goto(y0 + 1 + i, x0);
+		t_puts("\033(0x\033(B");
+		t_puts(lines[i]);
+		for (j = strlen(lines[i]); j < w; j++)
+			t_puts(" ");
+		t_puts("\033(0x\033(B");
+	}
+	t_goto(y0 + 1 + n, x0);
+	t_puts("\033(0m");
+	for (j = 0; j < w; j++)
+		t_puts("q");
+	t_puts("j\033(B\033[0m");
+	t_flush();
+	t_key(-1L);
+	t_repaint();
+}
+
+int do_text(once)
+int once;
+{
+	struct winsize ws;
+	struct sgttyb tty;
+	long s_ccr, s_cci, s_step;
+	int k, s_maxit, done, cols, rows;
+
+	t_once = once;
+	cols = 80;
+	rows = 24;
+	if (ioctl(1, TIOCGWINSZ, &ws) >= 0 && ws.ws_col && ws.ws_row) {
+		cols = ws.ws_col;
+		rows = ws.ws_row;
+	}
+	t_cols = cols > T_MAXC ? T_MAXC : cols;
+	t_rows = rows - (once ? 2 : 1);
+	if (t_rows > T_MAXR)
+		t_rows = T_MAXR;
+	if (t_cols < 20 || t_rows < 5) {
+		fputs("fractal: the terminal is too small\n", stderr);
+		return 1;
+	}
+	if (ioctl(0, TIOCGETP, &t_saved) < 0) {
+		fputs("fractal: -t needs a terminal\n", stderr);
+		return 1;
+	}
+	tty = t_saved;
+	tty.sg_flags &= ~(ECHO | RAW);
+	tty.sg_flags |= CBREAK;
+	ioctl(0, TIOCSETN, &tty);
+	t_live = 1;
+	signal(SIGINT, t_signal);
+	signal(SIGTERM, t_signal);
+	signal(SIGHUP, t_signal);
+
+	g_palidx = 2;			/* rainbow: the most of the 256 */
+	mand_build();
+	load_upal();
+	t_colors();
+	g_fmode = 0;
+	t_home();
+	t_puts(once ? "\033[0m\033[2J" : "\033[?1049h\033[0m\033[2J");
+	t_flush();
+	s_ccr = t_ccr;
+	s_cci = t_cci;
+	s_step = t_step;
+	s_maxit = v_maxit;
+	done = 0;
+	while (!done) {
+		k = t_render();
+		if (once)
+			break;
+		while (k == 0) {
+			k = t_key(-1L);
+			if (k == -2 || t_move(k)) {
+				t_status();
+				t_cursor();
+				k = 0;
+			} else if (k == 'p') {
+				g_palidx = g_palidx == 5 ? 0 : g_palidx + 1;
+				if (g_palidx == 5 && g_upal[1] == 0)
+					g_palidx = 0;	/* no /etc/fractal.pal */
+				t_colors();
+				t_repaint();
+				k = 0;
+			} else if (k == 'h' || k == '?') {
+				t_help();
+				k = 0;
+			}
+		}
+		if (k == K_ESC && g_fmode == 1) {
+			g_fmode = 0;
+			t_ccr = s_ccr;
+			t_cci = s_cci;
+			t_step = s_step;
+			v_maxit = s_maxit;
+			t_cx = t_cols / 2;
+			t_cy = t_rows / 2;
+			t_place();
+		} else if (k == 'q' || k == K_ESC) {
+			done = 1;
+		} else if (k == 'f') {
+			if (g_fmode == 0)      g_fmode = 2;
+			else if (g_fmode == 2) g_fmode = 3;
+			else if (g_fmode == 3) g_fmode = 4;
+			else                   g_fmode = 0;
+			t_home();
+		} else if (k == 'j' && g_fmode == 0) {
+			s_ccr = t_ccr;
+			s_cci = t_cci;
+			s_step = t_step;
+			s_maxit = v_maxit;
+			g_jcr = t_cr0 + (long)t_cx * t_step;
+			g_jci = t_ci0 + (long)t_cy * (t_step << 1);
+			g_fmode = 1;
+			t_home();
+		} else if ((k == K_ENTER || k == '\r') && t_step > 1L) {
+			t_ccr = t_cr0 + (long)t_cx * t_step;
+			t_cci = t_ci0 + (long)t_cy * (t_step << 1);
+			t_step = t_step >> 1;
+			v_maxit = v_maxit + 16;
+			t_cx = t_cols / 2;
+			t_cy = t_rows / 2;
+			t_place();
+		}
+	}
+	if (once) {
+		t_goto(t_rows + 1, 0);
+		t_flush();
+	}
+	t_restore();
+	if (!once) {
+		printf("fractal: %s at ", t_types[g_fmode]);
+		fflush(stdout);
+		t_q9(t_ccr);
+		t_q9(t_cci);
+		t_puts("i, step ");
+		t_putn(t_step);
+		t_puts("\n");
+		t_flush();
+	}
+	return 0;
+}
+
 int main(argc, argv)
 int argc;
 char **argv;
 {
+	if (argc >= 2 && (strcmp(argv[1], "-t") == 0
+	    || strcmp(argv[1], "--text") == 0))
+		return do_text(argc >= 3 && strcmp(argv[2], "--once") == 0);
 	if (argc >= 2 && strcmp(argv[1], "--nodither") == 0) {
 		g_dither = 0;
 		return do_draw();
@@ -1358,6 +1970,7 @@ char **argv;
 		return do_draw();
 
 	fputs("usage: fractal [--draw | --rainbow | --nodither | --sum]\n", stderr);
+	fputs("       fractal -t [--once]   the explorer in the terminal's cells\n", stderr);
 	fputs("keys: arrows move (HJKL/ctrl-arrows 8px), enter zoom, p palette,\n", stderr);
 	fputs("      f fractal type, j julia of crosshair, esc back/exit, q quit\n", stderr);
 	return 1;
