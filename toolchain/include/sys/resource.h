@@ -3,8 +3,8 @@
  * The limits live in the kernel's per-process u-area and survive fork and exec.
  * RLIMIT_DATA is enforced by the break path, the site Reno checks in obreak
  * (kern/kern_mman.c:342), so tcsh's `limit datasize' does something; the rest
- * are storage that `limit'/`ulimit' read back, and getrusage keeps no
- * accounting (zero-filled).
+ * are storage that `limit'/`ulimit' read back.  getrusage returns the user
+ * and system times and zero for the rest of a struct rusage.
  */
 #ifndef _SYS_RESOURCE_H
 #define _SYS_RESOURCE_H
@@ -65,7 +65,8 @@ int setrlimit(int resource, struct rlimit *rlp);
 int getrusage(int who, struct rusage *rup);
 /* wait3(2): BSD reap-with-usage.  Declared HERE rather than in <sys/wait.h>
  * because the prototype needs struct rusage complete, and sys/wait.h is
- * deliberately free of it.  FGX zero-fills the rusage -- see libc_c.c. */
+ * deliberately free of it.  Of the rusage only ru_utime and ru_stime are
+ * kept, the reaped child's; the other members are zero -- see wait.c. */
 int wait3(int *status, int options, struct rusage *rusage);
 int getpriority(int which, int who);
 int setpriority(int which, int who, int prio);

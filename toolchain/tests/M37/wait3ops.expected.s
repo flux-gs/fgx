@@ -271,35 +271,124 @@ _wait3ops_L10
                 CMP     _fcc_tmp_b
                 BNE     _wait3ops_L12
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
 _wait3ops_L12
                 LDA     1,S   ; fccstk d=0 b=1
-                CMP     #0
                 BNE     _wait3ops_L13
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
 _wait3ops_L13
+                LDA     19,S   ; fccstk d=0 b=19
+                STA     _fcc_long_hi
+                LDA     17,S   ; fccstk d=0 b=17
+                LDX     #0
+                STX     _fcc_long_b_lo
+                LDX     #0
+                STX     _fcc_long_b_hi
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _wait3ops_L16
+                EOR     #$8000
+_wait3ops_L16
+                BMI     _wait3ops_L15
+                LDA     23,S   ; fccstk d=0 b=23
+                STA     _fcc_long_hi
+                LDA     21,S   ; fccstk d=0 b=21
+                LDX     #0
+                STX     _fcc_long_b_lo
+                LDX     #0
+                STX     _fcc_long_b_hi
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _wait3ops_L17
+                EOR     #$8000
+_wait3ops_L17
+                BMI     _wait3ops_L15
+                LDA     23,S   ; fccstk d=0 b=23
+                STA     _fcc_long_hi
+                LDA     21,S   ; fccstk d=0 b=21
+                LDX     #16960
+                STX     _fcc_long_b_lo
+                LDX     #15
+                STX     _fcc_long_b_hi
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _wait3ops_L18
+                EOR     #$8000
+_wait3ops_L18
+                BMI     _wait3ops_L14
+_wait3ops_L15
                 LDA     #0
+                STA     11,S   ; fccstk d=0 b=11
+_wait3ops_L14
+                LDA     27,S   ; fccstk d=0 b=27
+                STA     _fcc_long_hi
+                LDA     25,S   ; fccstk d=0 b=25
+                LDX     #0
+                STX     _fcc_long_b_lo
+                LDX     #0
+                STX     _fcc_long_b_hi
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _wait3ops_L21
+                EOR     #$8000
+_wait3ops_L21
+                BMI     _wait3ops_L20
+                LDA     31,S   ; fccstk d=0 b=31
+                STA     _fcc_long_hi
+                LDA     29,S   ; fccstk d=0 b=29
+                LDX     #0
+                STX     _fcc_long_b_lo
+                LDX     #0
+                STX     _fcc_long_b_hi
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _wait3ops_L22
+                EOR     #$8000
+_wait3ops_L22
+                BMI     _wait3ops_L20
+                LDA     31,S   ; fccstk d=0 b=31
+                STA     _fcc_long_hi
+                LDA     29,S   ; fccstk d=0 b=29
+                LDX     #16960
+                STX     _fcc_long_b_lo
+                LDX     #15
+                STX     _fcc_long_b_hi
+                CMP     _fcc_long_b_lo
+                LDA     _fcc_long_hi
+                SBC     _fcc_long_b_hi
+                BVC     _wait3ops_L23
+                EOR     #$8000
+_wait3ops_L23
+                BMI     _wait3ops_L19
+_wait3ops_L20
+                LDA     #0
+                STA     11,S   ; fccstk d=0 b=11
+_wait3ops_L19
+                LDA     #16
                 STA     _fcc_img18
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_img1
-_wait3ops_L14
+_wait3ops_L24
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img18
                 SEC
                 SBC     #76
-                BVC     _wait3ops_L17
+                BVC     _wait3ops_L27
                 EOR     #$8000
-_wait3ops_L17
-                BPL     _wait3ops_L16
+_wait3ops_L27
+                BPL     _wait3ops_L26
                 LDA     _fcc_img17
                 STA     _fcc_ptr+2
                 LDA     _fcc_img16
@@ -312,23 +401,23 @@ _wait3ops_L17
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 CMP     #0
-                BEQ     _wait3ops_L18
+                BEQ     _wait3ops_L28
                 LDA     #0
                 STA     _fcc_img1
-_wait3ops_L18
-_wait3ops_L15
+_wait3ops_L28
+_wait3ops_L25
                 INC     _fcc_img18
-                BRA     _wait3ops_L14
-_wait3ops_L16
+                BRA     _wait3ops_L24
+_wait3ops_L26
                 LDA     _fcc_img1
                 STA     11,S   ; fccstk d=0 b=11
-                BEQ     _wait3ops_L19
+                BEQ     _wait3ops_L29
                 LDA     5,S   ; fccstk d=0 b=5
                 TAX
                 CLC
                 ADC     #10
                 STA     5,S   ; fccstk d=0 b=5
-_wait3ops_L19
+_wait3ops_L29
                 LDA     5,S   ; fccstk d=0 b=5
                 TAY
                 TSC
