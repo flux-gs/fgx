@@ -27,9 +27,6 @@
 ;==============================================================================
 _ConBankPatchTbl
                 DA      _kcb001+3
-                DA      _kcb002+3
-                DA      _kcb003+3
-                DA      _kcb004+3
                 DA      _kcb005+3
                 DA      _kcb006+3
                 DA      _kcb007+3
@@ -75,12 +72,6 @@ _ConBankPatchTbl
                 DA      _kcm001+2
                 DA      _kcm009+1
                 DA      _kcm009+2
-                DA      _kcm010+1
-                DA      _kcm010+2
-                DA      _kcm011+1
-                DA      _kcm011+2
-                DA      _kcm012+1
-                DA      _kcm012+2
                 DA      _kcm013+1
                 DA      _kcm013+2
                 DA      _kcm014+1
@@ -103,5 +94,5 @@ _ConBankPatchTbl
                 DA      _kcm022+2
                 DA      _kcm023+1
                 DA      _kcm023+2
-_ConBankPatchEntries EQU 77
-_ConBankPatchBytes   EQU 154
+_ConBankPatchEntries EQU 68
+_ConBankPatchBytes   EQU 136
