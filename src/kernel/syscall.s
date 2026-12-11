@@ -1206,6 +1206,8 @@ _kfp113         JSL     KFAR_CON_RENDERALL      ; repaint text
                 LDA     #3                      ; suspended
 _kfp352         STAL    KFAR_VT_STATE+VT_RENDER_STATE
                 REP     #$20
+                LDA     #0                      ; a card console: HDMI to the
+_kfp1111        JSL     KFAR_CON_CARDVIDEO      ;   IIgs's video for the task
                 BRL     @sc_ok
 
                 ; --- arm (A=2): claim + start the 3200 scanline-palette engine ---
@@ -1215,6 +1217,8 @@ _kfp352         STAL    KFAR_VT_STATE+VT_RENDER_STATE
                 LDA     #3
 _kfp353         STAL    KFAR_VT_STATE+VT_RENDER_STATE   ; suspend console
                 REP     #$20
+                LDA     #0
+_kfp1112        JSL     KFAR_CON_CARDVIDEO      ; HDMI to the IIgs's video
                 ; install the generic scanline handler ONCE (not idempotent).
                 LDA     _gfxScanInstalled
                 BNE     @sc_arm_en

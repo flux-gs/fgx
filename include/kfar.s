@@ -243,6 +243,9 @@ KFAR_VFS_ROOTOPEN   EQU     KFAR_SLOT0+4*45
 ; loaded console takes its size.  Reached from SYS_KCALL's KSVC_CONPRIMARY.
 KFAR_CON_SETPRIMARY EQU     KFAR_SLOT0+4*92
 KFAR_CON_APPLYGEOM  EQU     KFAR_SLOT0+4*93
+; slot 94: A = 0, HDMI to the IIgs's own video (a task claims the SHR); else
+; the card's console again.  Nothing unless a card is the primary display.
+KFAR_CON_CARDVIDEO  EQU     KFAR_SLOT0+4*94
 
 ; slot 46: root_stat(name, sb) -> 0 or errno.  The path-syscall conversion.
 ; root_open's sibling, and the FIRST of the nine Path_Resolve entry points to

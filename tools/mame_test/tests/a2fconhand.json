@@ -1,0 +1,39 @@
+{
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native"
+ ],
+ "memory_regions": [
+  {
+   "name": "klog",
+   "ptr_addr_hex": "CFG_DP_KKERN+B0",
+   "len": 4096
+  }
+ ],
+ "name": "a2fconhand",
+ "description": "THE CARD'S CONSOLE COMES BACK WHEN THE PROGRAM LETS THE SCREEN GO, IN THE FONT LOADED MEANWHILE.  /etc/rc.local loads a2fcon (the A2FPGA card in slot 3).  The shell loads bold.fnt (font bold), fractal claims the screen and is killed after six seconds -- its exit releases the screen (_Exit_Core), which puts the card's console mode back ($C0B0) and repaints -- and a 256-color line and the prompt follow, all one command line, typed before fractal starts: fractal reads the keyboard itself.  a2fcon_check.py reads the card: the console is on it (a), with 256 colors (c), the cursor (d), and the prompt in bold.fnt's glyphs (e, the face chosen by the test's name). RUN IT WITH THE ccc-ample MAME (MAME=~/apple/ccc-ample/build/mame/mame-arm64).  Not a gate test.",
+ "command": "sh",
+ "post_commands": [
+  "font bold; fractal </dev/null & p=$!; sleep 6; kill $p; sleep 2; printf '\\033[38;5;196mREDRED\\033[0m \\033[48;5;21mBLUEBG\\033[0m\\n'; echo HAND''DONE"
+ ],
+ "post_gap_frames": 300,
+ "exit_on_prompt": false,
+ "timeout_s": 180,
+ "expect": {
+  "klog_contains": [
+   "a2fcon: 80x45 in slot 3"
+  ],
+  "screen_contains": [
+   "HANDDONE"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "load failed"
+  ],
+  "card_screen_min": 0,
+  "check_script": "a2fcon_check.py"
+ }
+}

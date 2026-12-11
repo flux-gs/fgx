@@ -88,6 +88,7 @@ SYS_MODLOG      EQU     MOD_JT_BASE+$66 ; detail log; kernel prepends "cda: "
 MOD_REGISTERCHARDEV EQU MOD_JT_BASE+$62
                 PUT     ../../../include/chardev.s     ; CDF_FIXED
                 PUT     ../../../include/devnodes.s    ; DEVNODE_CDA
+                PUT     ../../../include/a2fpga.s      ; A2F_CTL
 KSVC_LOGSTRNE   EQU     2               ; A = bank-rel string, no EOL
 KSVC_LOGDEC16   EQU     3               ; A = value, as decimal
 KSVC_LOGEOL     EQU     5
@@ -496,7 +497,17 @@ cda_saveall     MX      %00
                 STA:    cda_oskind
                 LDA     #1
                 STAL    OS_KIND
-@sa_run         REP     #$20
+@sa_run         ; A CARD THAT IS THE PRIMARY DISPLAY shows the IIgs's own video
+                ; while the menu is open, since the ROM draws it on the text
+                ; page.  One register write, here rather than through the
+                ; kernel, so it happens on a wedged machine too.
+                LDAL    KFGX_ANCHOR
+                STA:    @sa_card+3
+@sa_card        LDAL    _kCardC0B0              ; bank byte: the live kernel's
+                BEQ     @sa_jml
+                LDA     #A2F_PASSTHRU
+                STAL    A2F_CTL
+@sa_jml         REP     #$20
                 MX      %00
                 PLB
                 PLA
@@ -529,7 +540,12 @@ cda_restall     MX      %00
                 BEQ     @ra_con
                 LDA:    cda_oskind
                 STAL    OS_KIND
-@ra_con         LDAL    KFGX_ANCHOR             ; ask the kernel to repaint the
+@ra_con         LDAL    KFGX_ANCHOR             ; the card's console again, if a
+                STA:    @ra_card+3              ;   card is the primary display
+@ra_card        LDAL    _kCardC0B0              ; bank byte: the live kernel's
+                BEQ     @ra_noCard
+                STAL    A2F_CTL
+@ra_noCard      LDAL    KFGX_ANCHOR             ; ask the kernel to repaint the
                 STA:    @ra_req+3               ;   console at its next safe point
                 LDA     #1
 @ra_req         STAL    _kConRestoreReq         ; bank byte: the live kernel's

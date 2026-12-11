@@ -43,6 +43,7 @@
 ;--- resolve against the FAR bank at the same offset.
                 PUT     ../../../include/memmap.s
                 PUT     ../../../include/console.s
+                PUT     ../../../include/a2fpga.s       ; Con_CardVideo
                 PUT     ../../../include/kfar.s
                 PUT     ../../../include/loader.s       ; FGX1_/FGX2_ header shapes
                 PUT     ../../../include/fgxm.s         ; FGXM_HEADER_SZ, FGXM_OFF_*
@@ -411,8 +412,12 @@
                 JMP     _Far_ConApplyGeom       ; slot 93
                 DFB     0
 
-                ; --- slots 94.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
-                LUP     KFAR_SLOT_COUNT-94
+                ; --- slot 94: HDMI to the IIgs's video, or back to the card ---
+                JMP     _Far_ConCardVideo       ; slot 94
+                DFB     0
+
+                ; --- slots 95.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
+                LUP     KFAR_SLOT_COUNT-95
                 JMP     _Far_StubHalt
                 DFB     0
                 --^
@@ -1383,6 +1388,9 @@ _Far_ConApplyGeom MX    %00
                 JSR     Con_ApplyGeometry
                 PLB
                 RTL
+_Far_ConCardVideo MX    %00                     ; slot 94: A = 0 the IIgs's
+                JSR     Con_CardVideo           ;   video, else the card's
+                RTL                             ;   console (long writes only)
 
 ;==============================================================================
 ; Far_LogState - report that the far bank is up, FROM the far bank.
@@ -1576,6 +1584,13 @@ _fw__Con_InitSCBs        PHB
                 PHK
                 PLB
                 JSR     _Con_InitSCBs
+                ; Every caller of this slot is the console taking the screen
+                ; back (a released claim, an exit, the desk accessory menu
+                ; closed): a card that is the primary display shows the
+                ; console again.
+                REP     #$30
+                LDA     #1
+                JSR     Con_CardVideo
                 PLB
                 RTL
 _fw__Con_InstallPalettes PHB

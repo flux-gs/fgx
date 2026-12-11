@@ -6,10 +6,10 @@ when the manifest asks for card_screen_min.  -snapview native makes it the
 card's own screen; MAME scales it to its snapshot size, so everything here is
 in proportions of the picture, not 1280x720 pixels.
 
-  (a) The prompt's first cell -- the bottom row's first 1/80 of the width by
-      1/45 of the height -- holds a glyph on a background: at least two
-      colors, the lesser over 10% of the cell.  With the card showing the
-      IIgs's own video, that corner is border, one color.
+  (a) The prompt's row -- the lowest whose first cell (1/80 of the width by
+      1/45 of the height) holds a glyph on a background, at least two colors
+      with the lesser over 10% of the cell -- exists.  With the card showing
+      the IIgs's own video, column 0 is border, one color, on every row.
   (f) Under 5% of the pixels are palette entry 1's red, (204,0,0): a red
       clear written to a console that is not on screen stayed off the card.
   (c) 256 colors: the test prints `38;5;196' text and a `48;5;21'
@@ -17,7 +17,7 @@ in proportions of the picture, not 1280x720 pixels.
       of (0,0,255).  Folded to sixteen colors, 21 would be background 4,
       (0,0,238).
   (d) The card's cursor: the cell after the prompt `fgx# ', column 5 of the
-      bottom row, is at least 70% lit -- a steady block swaps a blank cell's
+      prompt's row, is at least 70% lit -- a steady block swaps a blank cell's
       colors.  Without it the cell is background.
   (e) The prompt's four cells, `fgx#', are FGX's console font, the one the
       test leaves active (default.fnt; bold.fnt for a test whose name ends in
@@ -78,24 +78,30 @@ def main(path):
         print("a2fcon: INCONCLUSIVE: no card.png beside the dump")
         return 2
     im = Image.open(png).convert("RGB")
-    pix = cell(im, 0, ROWS - 1)
-    counts = collections.Counter(pix).most_common()
-    lesser = len(pix) - counts[0][1]
+    def glyph_at(row):
+        pix = cell(im, 0, row)
+        counts = collections.Counter(pix).most_common()
+        lesser = len(pix) - counts[0][1]
+        return len(counts) >= 2 and lesser * 10 >= len(pix), lesser, len(pix)
+
+    prompt = next((r for r in range(ROWS - 1, -1, -1) if glyph_at(r)[0]), None)
+    _, lesser, npix = glyph_at(prompt if prompt is not None else ROWS - 1)
     w, h = im.size
     flat = getattr(im, "get_flattened_data", im.getdata)()
     hist = collections.Counter(flat)
     red = hist[RED1] / (w * h)
     fails = []
-    if len(counts) < 2 or lesser * 10 < len(pix):
-        fails.append(f"(a) the prompt's cell is {len(counts)} color(s), "
-                     f"{lesser} of {len(pix)} pixels off the main one: no glyph")
+    if prompt is None:
+        fails.append("(a) no row has a glyph in column 0: the card is not "
+                     "showing the console")
+        prompt = ROWS - 1
     if red >= 0.05:
         fails.append(f"(f) {red:.0%} of the picture is the background "
                      f"console's red")
     if hist[RED196] < 40 or hist[BLUE21] < 150:
         fails.append(f"(c) {hist[RED196]} pixels of color 196 and "
                      f"{hist[BLUE21]} of color 21: not 256 colors")
-    curs = cell(im, 5, ROWS - 1)
+    curs = cell(im, 5, prompt)
     lit = sum(1 for p in curs if sum(p) / 3 > 110)
     if lit * 10 < len(curs) * 7:
         fails.append(f"(d) {lit} of {len(curs)} pixels of the cell after the "
@@ -103,7 +109,7 @@ def main(path):
     name = pathlib.Path(path).parent.name
     face = "bold.fnt" if name.endswith("hand") else "default.fnt"
     fnt = (ROOT / "disk_src/lib/fonts" / face).read_bytes()
-    errs = [glyph_errors(im, i, ROWS - 1, glyph(fnt, ch))
+    errs = [glyph_errors(im, i, prompt, glyph(fnt, ch))
             for i, ch in enumerate("fgx#")]
     if max(errs) > MISMATCH_LIMIT:
         fails.append(f"(e) the prompt's glyphs differ from {face} in "
@@ -111,8 +117,9 @@ def main(path):
     if fails:
         print("a2fcon: FAIL " + "; ".join(fails))
         return 1
-    print(f"a2fcon: PASS ({lesser} of {len(pix)} pixels of the prompt's cell "
-          f"are glyph, {red:.1%} red, {face} off by {errs}; picture {w}x{h})")
+    print(f"a2fcon: PASS (the prompt on row {prompt}, {lesser} of {npix} "
+          f"pixels of its first cell glyph, {red:.1%} red, {face} off by "
+          f"{errs}; picture {w}x{h})")
     return 0
 
 

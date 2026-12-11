@@ -226,6 +226,26 @@ _Con_HkFont     JSL     $000000                 ; operand written by Con_SetPrim
                 RTS
 
 ;------------------------------------------------------------------------------
+; Con_CardVideo - A = 0: HDMI shows the IIgs's own video, for a task that
+; draws on the SHR; otherwise the card's console again.  Only while a card is
+; the primary display: _kCardC0B0 holds its console mode's $C0B0 value, which
+; its module sets.  One register write, so it may run at any time.  MX %00;
+; clobbers A, Y.
+;------------------------------------------------------------------------------
+Con_CardVideo   MX      %00
+                TAY
+_cfp1134        LDAL    _kCardC0B0              ; core-bank static
+                AND     #$00FF
+                BEQ     @cv_done                ; no card console
+                CPY     #0
+                BNE     @cv_set
+                LDA     #A2F_PASSTHRU
+@cv_set         SEP     #$20
+                STAL    A2F_CTL
+                REP     #$20
+@cv_done        RTS
+
+;------------------------------------------------------------------------------
 ; The operand addresses, in the table's order: the five drawing sites, then
 ; the primary display's cursor and font.
 ;------------------------------------------------------------------------------

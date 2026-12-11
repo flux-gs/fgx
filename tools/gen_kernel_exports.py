@@ -468,6 +468,7 @@ MANIFESTS = {
         ('_kCardC0B0', '_kCardC0B0', 0, 'lo16'),
     ],
     'cda': [
+        ('_kCardC0B0', '_kCardC0B0', 0, 'lo16'),
         ('_kConRestoreReq', '_kConRestoreReq', 0, 'lo16'),
         ('_Sys_IoctlArgBank', '_Sys_IoctlArgBank', 0, 'lo16'),
         ('_Sys_IoctlArgLo', '_Sys_IoctlArgLo', 0, 'lo16'),
