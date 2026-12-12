@@ -7,8 +7,9 @@ lines, each 3 rows of the 1280x720 picture, of 640 pixels, each 2 wide.  So
 every 2x3 block of card.png (the card's own screen, -snapview native) is one
 color.  The console's 8x16 cells are drawn at 1x and break that.
 
-But for a run that ends on the Desk Manager's menu (its name ends in "cda"),
-the screen is the SHR: rows 60-659 must be the picture its memory in the dump
+A run that ends on the Desk Manager's menu (its name ends in "cda") must show
+it: at least 2% of the picture is not background.  In every other the screen
+is the SHR: rows 60-659 must be the picture its memory in the dump
 decodes to, and the rest one color.  The console's text must be in it, so a
 blank screen fails.  Up to 1% of the blocks may differ: the cursor blinks
 between the two captures.
@@ -62,6 +63,12 @@ def main(path):
     raw = small.tobytes()
     got = [tuple(raw[i:i + 3]) for i in range(0, len(raw), 3)]
     if path.parent.name.endswith("cda"):
+        # The menu: a panel and its text on a plain background.
+        ink = len(got) - max(got.count(c) for c in set(got))
+        if ink * 50 < len(got):
+            print(f"a2fconvideo: FAIL: only {ink} of {len(got)} pixels are "
+                  f"not background: the menu is not on the card")
+            return 1
         print("a2fconvideo: PASS (the IIgs's text screen)")
         return 0
     want = shr_picture(json.loads(path.read_text())["memory"])
