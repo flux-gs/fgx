@@ -870,9 +870,13 @@ _trapMsgAt      ASC     '00/0000',00
 ; line, and the W5100 is the device with an interrupt armed that the ROM's
 ; handlers do not know: one frame after PWRUP has interrupts back on would hold
 ; the line for good.  Its mode register's reset bit closes every socket and
-; clears the mask.  From _Kern_Doboot: MX %00 in and out, interrupts masked.
+; clears the mask.  A card that is the primary display goes back to the IIgs's
+; own video, or HDMI would hold the last console picture through the next boot.
+; From _Kern_Doboot: MX %00 in and out, interrupts masked.
 ;------------------------------------------------------------------------------
 _Dev_Reset      MX      %00
+                LDA     #0
+                JSR     Con_CardVideo
                 SEP     #$30
                 MX      %11
 _cfp962         LDAL    _u2NCards

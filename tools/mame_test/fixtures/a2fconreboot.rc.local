@@ -1,0 +1,2 @@
+# /etc/rc.local for test a2fconreboot: no modules.  sscon's probe writes $C0B0,
+# the card's control register, and would hand HDMI back on its own.
