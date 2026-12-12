@@ -12,12 +12,16 @@
 #include <sgtty.h>
 #include <signal.h>
 #include <stdio.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <unistd.h>
 #include <fgx.h>
 #include "card.h"
 
 unsigned char card_buf[512];
 int card_a, card_v, card_n, card_i, card_o;
+
+#define LOCK	"/tmp/LCK..card"
 
 static int mode, cursor, live;
 static struct sgttyb saved;
@@ -170,20 +174,51 @@ void card_pointer(int x, int y, int ctl)
 	card_regs(CR_POINTER, 5);
 }
 
-/* The console driver keeps the card's registers open, and shows its 160x45
- * text.  Nothing is written until that has been seen: without the card
- * these addresses are another's. */
+/* The console driver keeps the card's registers open with a picture on.
+ * Nothing is written until that has been seen, and seen to hold still:
+ * without the card these addresses are another's, or nobody's. */
 int card_here(void)
 {
-	struct winsize ws;
+	int n;
 
-	if (ioctl(1, TIOCGWINSZ, &ws) < 0 || ws.ws_col != 160 ||
-	    (card_rd(0) & 0x8F) != 0x8F)
-		return -1;
+	for (n = 0; n < 16; n++)
+		if ((card_rd(0) & 0x88) != 0x88)
+			return -1;
 	if (card_get(0) != 'A' || card_get(1) != '2' || card_get(2) != 'F' ||
 	    card_get(3) != 'G')
 		return -1;
 	return 0;
+}
+
+/* One program at a time: a file made with O_EXCL that holds its maker's
+ * process id, as uucp's and tip's are.  One whose maker is gone is taken. */
+int card_lock(char *name)
+{
+	int fd, pid, try;
+
+	for (try = 0; try < 2; try++) {
+		if ((fd = open(name, O_WRONLY | O_CREAT | O_EXCL, 0644)) >= 0) {
+			pid = getpid();
+			write(fd, (char *)&pid, sizeof(pid));
+			close(fd);
+			return 0;
+		}
+		if ((fd = open(name, O_RDONLY, 0)) < 0)
+			return -1;
+		pid = 0;
+		if (read(fd, (char *)&pid, sizeof(pid)) != sizeof(pid))
+			pid = 0;
+		close(fd);
+		if (pid == 0 || kill(pid, 0) == 0 || errno != ESRCH)
+			return -1;
+		unlink(name);
+	}
+	return -1;
+}
+
+void card_unlock(char *name)
+{
+	unlink(name);
 }
 
 static void onsig(int sig)
@@ -195,8 +230,9 @@ static void onsig(int sig)
 int card_open(char *name)
 {
 	struct sgttyb tty;
+	struct winsize ws;
 
-	if (card_here() < 0) {
+	if (ioctl(1, TIOCGWINSZ, &ws) < 0 || ws.ws_col != 160 || card_here() < 0) {
 		fprintf(stderr, "%s: no A2FPGA card console here\n", name);
 		return -1;
 	}
@@ -206,6 +242,10 @@ int card_open(char *name)
 	}
 	if (ioctl(0, TIOCGETP, &saved) < 0) {
 		fprintf(stderr, "%s: needs a terminal\n", name);
+		return -1;
+	}
+	if (card_lock(LOCK) < 0) {
+		fprintf(stderr, "%s: another program has the card (%s)\n", name, LOCK);
 		return -1;
 	}
 	/* First, since it stops a background job, which must not be holding
@@ -218,6 +258,7 @@ int card_open(char *name)
 	cursor = card_get(CR_CURSORCTL);
 	if (screen_ctl(1) != 0) {
 		ioctl(0, TIOCSETN, &saved);
+		card_unlock(LOCK);
 		fprintf(stderr, "%s: cannot have the screen\n", name);
 		return -1;
 	}
@@ -225,6 +266,7 @@ int card_open(char *name)
 	signal(SIGINT, onsig);
 	signal(SIGTERM, onsig);
 	signal(SIGHUP, onsig);
+	signal(SIGQUIT, onsig);
 	card_reg(CR_CURSORCTL, 0);
 	return 0;
 }
@@ -255,6 +297,7 @@ void card_close(void)
 	card_reg(CR_CURSORCTL, cursor);
 	screen_ctl(0);
 	ioctl(0, TIOCSETN, &saved);
+	card_unlock(LOCK);
 }
 
 int card_key(void)

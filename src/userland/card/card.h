@@ -59,6 +59,8 @@ void card_text(int col, int row, int fg, int bg, int flags, char *s);
 void card_textover(void);		/* show the text page, all clear */
 void card_pointer(int x, int y, int ctl);
 int  card_here(void);			/* 0, or -1 with no card */
+int  card_lock(char *name);		/* 0, -1 if another has it */
+void card_unlock(char *name);
 int  card_open(char *name);
 void card_mode(int mode);
 int  card_lost(void);			/* the Desk Manager took the screen */

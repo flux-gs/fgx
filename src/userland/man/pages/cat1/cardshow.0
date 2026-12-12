@@ -29,6 +29,9 @@ SEE ALSO
      cardtiles(1), cardcrypt(1), fractal(1), a2fcon(4)
 
 BUGS
+     FGX: after a kill -9 the picture is the console's again but
+     the keyboard is not: type stty -cbreak echo.
+
      FGX: there is no mouse driver yet, so the pointer
      cannot follow the mouse.
 

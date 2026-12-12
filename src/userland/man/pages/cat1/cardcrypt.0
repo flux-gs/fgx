@@ -54,7 +54,10 @@ BUGS
      serial link, and with _c_a_r_d_m_c_u_d the USB cable and
      another computer, in the clear.
 
-     Two at once disturb each other.
+     Of a passphrase the first 32 characters count, as in
+     getpass(3).
+
+     One runs at a time; a second waits for the first.
 
      The card must be the console.
 

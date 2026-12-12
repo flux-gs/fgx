@@ -181,10 +181,9 @@ void maps()
 	int n, r, h, up;
 
 	/* Empty both: the maps hold whatever the memory held. */
-	for (n = 0; n < 512; n++)
-		card_buf[n] = 0;
 	for (r = 0; r < 2; r++) {
 		card_target(CT_MAPA + r);
+		memset(card_buf, 0, 512);
 		for (n = 0; n < 16; n++)
 			card_stream((long)n * 512, 512);
 	}

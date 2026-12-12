@@ -30,6 +30,9 @@ SEE ALSO
      cardshow(1), cardcrypt(1), fractal(1), a2fcon(4)
 
 BUGS
+     FGX: after a kill -9 the picture is the console's again but
+     the keyboard is not: type stty -cbreak echo.
+
      FGX: a line can show 64 tiles' width of sprites; the
      rest of those on it are left out, the highest numbers
      first.

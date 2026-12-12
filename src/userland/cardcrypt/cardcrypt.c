@@ -14,13 +14,13 @@
  * passphrase and the salt.
  */
 #include <sys/types.h>
-#include <sys/ioctl.h>
-#include <sgtty.h>
 #include <stdio.h>
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <signal.h>
 #include <fgx.h>
 #include "../card/card.h"
 
@@ -47,6 +47,8 @@
 #define MAXDATA	2000			/* bytes of a file in a request */
 #define HEAD	44			/* bytes before an encrypted file's data */
 #define ROUNDS	10000L
+#define MAXROUNDS 1000000L		/* more than this no file asks for */
+#define LOCK	"/tmp/LCK..cardmcu"
 
 unsigned char req[2048], ans[2050];
 int req_n, ans_n;
@@ -96,8 +98,35 @@ int op, n;
 	return ans_n - 2;
 }
 
+char *made;				/* a file not finished */
+int locked;
+
+/* Every way out but a kill -9. */
+void quit(status)
+int status;
+{
+	if (made != 0)
+		unlink(made);
+	if (locked)
+		card_unlock(LOCK);
+	exit(status);
+}
+
+void onsig(sig)
+int sig;
+{
+	if (made != 0)
+		unlink(made);
+	card_unlock(LOCK);
+	_exit(1);
+}
+
+/* The far end keeps a key and a hash between one request and the next, so
+ * the whole run has it alone. */
 int ready()
 {
+	int n;
+
 	if (card_here() < 0) {
 		fprintf(stderr, "cardcrypt: no A2FPGA card console here\n");
 		return -1;
@@ -111,6 +140,16 @@ int ready()
 		fprintf(stderr, "(run cardmcud on a computer at the card's USB port)\n");
 		return -1;
 	}
+	for (n = 0; card_lock(LOCK) < 0; n++) {
+		if (n == 0)
+			fprintf(stderr, "cardcrypt: waiting for another to finish (%s)\n", LOCK);
+		sleep(1);
+	}
+	locked = 1;
+	signal(SIGINT, onsig);
+	signal(SIGTERM, onsig);
+	signal(SIGHUP, onsig);
+	signal(SIGQUIT, onsig);
 	return 0;
 }
 
@@ -185,30 +224,16 @@ int passphrase(prompt, p)
 char *prompt;
 unsigned char *p;
 {
-	struct sgttyb tty, quiet;
-	char line[130];
-	int fd, n;
+	char *line;
+	int n;
 
-	if ((fd = open("/dev/tty", O_RDWR, 0)) < 0 || ioctl(fd, TIOCGETP, &tty) < 0) {
-		fprintf(stderr, "cardcrypt: no terminal to ask for a passphrase\n");
-		return -1;
-	}
-	quiet = tty;
-	quiet.sg_flags &= ~ECHO;
-	write(fd, prompt, strlen(prompt));
-	ioctl(fd, TIOCSETP, &quiet);
-	n = read(fd, line, sizeof(line) - 2);
-	ioctl(fd, TIOCSETP, &tty);
-	write(fd, "\n", 1);
-	close(fd);
-	if (n > 0 && line[n - 1] == '\n')
-		n--;
-	if (n <= 0) {
+	line = getpass(prompt);
+	if ((n = strlen(line)) == 0) {
 		fprintf(stderr, "cardcrypt: no passphrase\n");
 		return -1;
 	}
 	memcpy(p, line, n);
-	memset(line, 0, sizeof(line));
+	memset(line, 0, n);
 	return n;
 }
 
@@ -286,6 +311,22 @@ int n;
 	return 0;
 }
 
+/* As much as there is, up to n: a pipe gives less at a time, and the counter
+ * would pass over the rest of a block. */
+int fill(fd, n)
+int fd, n;
+{
+	int got, k;
+
+	for (got = 0; got < n; got += k) {
+		if ((k = read(fd, buf + got, n - got)) < 0)
+			return -1;
+		if (k == 0)
+			break;
+	}
+	return got;
+}
+
 int fail(name)
 char *name;
 {
@@ -313,22 +354,29 @@ char *in, *out;
 		return 1;
 	if ((to = open(out, O_WRONLY | O_CREAT | O_EXCL, 0600)) < 0)
 		return fail(out);
+	made = out;
+	errno = ENOSPC;				/* for a write that stops short */
 	if (write(to, head, HEAD) != HEAD)
 		return fail(out);
 	if (mac_start() < 0 || hash_data(1, head, HEAD) < 0)
 		return 1;
-	while ((n = read(from, buf, MAXDATA)) > 0) {
+	do {					/* a short one is the last */
+		if ((n = fill(from, MAXDATA)) <= 0)
+			break;
 		if (ctr(iv, n) < 0 || hash_data(1, buf, n) < 0)
 			return 1;
+		errno = ENOSPC;
 		if (write(to, buf, n) != n)
 			return fail(out);
-	}
+	} while (n == MAXDATA);
 	if (n < 0)
 		return fail(in);
 	if (mac_end(tag) < 0)
 		return 1;
+	errno = ENOSPC;
 	if (write(to, tag, 32) != 32 || close(to) < 0)
 		return fail(out);
+	made = 0;
 	return 0;
 }
 
@@ -345,6 +393,10 @@ char *in, *out;
 	lseek(from, 0L, 0);
 	if (size < 0 || read(from, head, HEAD) != HEAD || memcmp(head, "FGXCRYPT", 8) != 0) {
 		fprintf(stderr, "cardcrypt: %s: not a cardcrypt file\n", in);
+		return 1;
+	}
+	if (*(unsigned long *)(head + 8) > MAXROUNDS) {
+		fprintf(stderr, "cardcrypt: %s: damaged\n", in);
 		return 1;
 	}
 	if (makekeys(head, 0) < 0)
@@ -372,6 +424,7 @@ char *in, *out;
 	}
 	if ((to = open(out, O_WRONLY | O_CREAT | O_EXCL, 0600)) < 0)
 		return fail(out);
+	made = out;
 	lseek(from, (long)HEAD, 0);
 	for (left = size; left > 0; left -= n) {
 		n = left > MAXDATA ? MAXDATA : (int)left;
@@ -379,11 +432,13 @@ char *in, *out;
 			return fail(in);
 		if (ctr(head + 28, n) < 0)
 			return 1;
+		errno = ENOSPC;
 		if (write(to, buf, n) != n)
 			return fail(out);
 	}
 	if (close(to) < 0)
 		return fail(out);
+	made = 0;
 	return 0;
 }
 
@@ -593,34 +648,36 @@ char **argv;
 	if (argc == 1) {
 		if (ready() < 0)
 			return 1;
-		return test();
+		quit(test());
 	}
 	for (n = SHA1; n <= SHA512; n++)
 		if (strcmp(argv[1], algs[n]) == 0) {
 			if (ready() < 0)
 				return 1;
 			if (argc == 2)
-				return sum(n, "-");
+				quit(sum(n, "-"));
 			r = 0;
 			for (argv += 2; *argv != 0; argv++)
 				r |= sum(n, *argv);
-			return r;
+			quit(r);
 		}
 	if (argc == 4 && strcmp(argv[1], "encrypt") == 0)
-		return ready() < 0 ? 1 : encrypt(argv[2], argv[3]);
+		quit(ready() < 0 ? 1 : encrypt(argv[2], argv[3]));
 	if (argc == 4 && strcmp(argv[1], "decrypt") == 0)
-		return ready() < 0 ? 1 : decrypt(argv[2], argv[3]);
+		quit(ready() < 0 ? 1 : decrypt(argv[2], argv[3]));
 	if (argc == 2 && strcmp(argv[1], "time") == 0)
-		return ready() < 0 ? 1 : timing();
+		quit(ready() < 0 ? 1 : timing());
 	if (argc == 3 && strcmp(argv[1], "random") == 0 &&
 	    (n = atoi(argv[2])) > 0 && n <= 2046) {
 		req[2] = n;
 		req[3] = n >> 8;
-		if (ready() < 0 || ask(OP_RANDOM, 4) != n)
+		if (ready() < 0)
 			return 1;
+		if (ask(OP_RANDOM, 4) != n)
+			quit(1);
 		hex(ans + 2, n);
 		printf("\n");
-		return 0;
+		quit(0);
 	}
 	fprintf(stderr, "usage: cardcrypt\n"
 	    "       cardcrypt sha1 | sha256 | sha512 [file ...]\n"
