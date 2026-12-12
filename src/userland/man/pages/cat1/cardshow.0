@@ -30,11 +30,12 @@ DESCRIPTION
      like: their programs do not run.
 
      The pointer is the card's.  It goes about by itself, and
-     an arrow key or h, j, k or l takes it for five seconds; no
-     window is dragged meanwhile.  The space bar goes to the next
-     scene, and q quits; both work while a picture
-     is being read.  With -t each scene lasts that long once it
-     is drawn, and the program ends after the seventh.
+     the mouse (mouse(4)), an arrow key or h, j, k or l takes it
+     for five seconds; the program drags no window meanwhile, but
+     the mouse can, by its title bar.  The space bar goes to the
+     next scene, and q quits; both work while a picture is being
+     read.  With -t each scene lasts that long once it is drawn,
+     and the program ends after the seventh.
 
      The card must be the console (a2fcon(4)).  However the
      program ends, the console comes back as it was.
@@ -43,7 +44,7 @@ FILES
      /usr/fgx/lib/cardshow/*.pic
 
 SEE ALSO
-     cardtiles(1), cardcrypt(1), fractal(1), a2fcon(4)
+     cardtiles(1), cardcrypt(1), fractal(1), a2fcon(4), mouse(4)
 
 BUGS
      FGX: after a kill -9 the picture is the console's again but
@@ -51,8 +52,5 @@ BUGS
 
      FGX: nor are the colors above 15 the console's own after a
      kill -9 in scenes 1 to 6: run cardshow again and quit.
-
-     FGX: there is no mouse driver yet, so the pointer
-     cannot follow the mouse.
 
                                                  CARDSHOW(1)

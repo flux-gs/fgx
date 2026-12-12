@@ -9,13 +9,15 @@
  * entirely.  With a window moving, the page that is not shown holds the
  * desktop without it.
  *
- * The pointer wanders by itself but for the five seconds after an arrow key or
- * h, j, k or l has sent it somewhere.
+ * The pointer wanders by itself but for the five seconds after the mouse, an
+ * arrow key or h, j, k or l has moved it.
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/types.h>
 #include <sys/sysctl.h>
+#include <sys/ioctl.h>
+#include <machine/vuid_event.h>
 #include <string.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -41,7 +43,8 @@ char *hand[] = {
 int mx = 600, my = 300, ctl = 1;	/* the pointer, and how it looks */
 int fx = 600 * 16, fy = 300 * 16;	/* the same, in sixteenths of a dot */
 int tx = 600, ty = 300;			/* where it is going */
-long taken;				/* until when the keys have it, or 0 */
+long taken;				/* until when it is the user's, or 0 */
+int mouse = -1, button;			/* /dev/mouse; its button is down */
 int lost;				/* the scene must be drawn again */
 
 static unsigned int seed = 4321;
@@ -83,6 +86,50 @@ int x, y;
 	fy = y * 16;
 }
 
+/* The pointer is the user's, for the next five seconds. */
+void take()
+{
+	if (!taken)
+		at(mx, my);
+	taken = ticks() + 300;
+}
+
+int clamp(n, lo, hi)
+int n, lo, hi;
+{
+	return n < lo ? lo : n > hi ? hi : n;
+}
+
+/* The pointer goes where the mouse has gone, two dots for each of its counts
+ * and four when it is quick. */
+void follow()
+{
+	static Firm_event ev[16];
+	int n, i, v, x = 0, y = 0;
+
+	while (mouse >= 0 && (n = read(mouse, (char *)ev, sizeof ev)) > 0)
+		for (i = 0; i < n / (int)sizeof ev[0]; i++) {
+			v = ev[i].value;
+			if (ev[i].id == MS_LEFT) {
+				button = v;
+				take();
+				continue;
+			}
+			v *= abs(v) > 5 ? 4 : 2;
+			if (ev[i].id == LOC_X_DELTA)
+				x += v;
+			else if (ev[i].id == LOC_Y_DELTA)
+				y -= v;
+		}
+	if (button)
+		take();
+	if (x || y) {
+		take();
+		at(clamp(mx + x, 0, 1272), clamp(my + y, 0, 712));
+		card_pointer(mx, my, ctl);
+	}
+}
+
 /* The pointer, nearer to where it is going by the time gone since the last
  * call: 14 dots a tick at most, and slower as it arrives.  Called often while
  * a picture is read and drawn, so that it does not stop for that. */
@@ -96,6 +143,7 @@ void glide()
 		return;
 	n = now - last > 4 ? 4 : (int)(now - last);
 	last = now;
+	follow();
 	dx = tx * 16 - fx;
 	dy = ty * 16 - fy;
 	d = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
@@ -132,23 +180,11 @@ int point()
 		k = k == 'A' ? 'k' : k == 'B' ? 'j' : k == 'C' ? 'l' : 'h';
 	}
 	if (k == 'h' || k == 'j' || k == 'k' || k == 'l') {
-		if (!taken) {
-			tx = mx;
-			ty = my;
-		}
-		taken = ticks() + 300;
+		take();
 		if (k == 'h' || k == 'l')
-			tx += k == 'h' ? -24 : 24;
+			tx = clamp(tx + (k == 'h' ? -24 : 24), 0, 1272);
 		else
-			ty += k == 'k' ? -24 : 24;
-		if (tx < 0)
-			tx = 0;
-		if (tx > 1272)
-			tx = 1272;
-		if (ty < 0)
-			ty = 0;
-		if (ty > 712)
-			ty = 712;
+			ty = clamp(ty + (k == 'k' ? -24 : 24), 0, 712);
 		k = -1;
 	} else if (taken && ticks() > taken)
 		taken = 0;
@@ -556,25 +592,51 @@ void labels()
 	card_text(10, 13, BLACK, 0, CF_CLEAR, "uncovers is copied from the page behind.");
 	card_text(10, 15, BLACK, 0, CF_CLEAR, "The words are the console's 160x45 cells,");
 	card_text(10, 16, BLACK, 0, CF_CLEAR, "laid over it.");
-	card_text(10, 20, RGB(4,0,0), 0, CF_CLEAR, "space next   q quit   arrows point");
+	card_text(10, 20, RGB(4,0,0), 0, CF_CLEAR, "space next   q quit   mouse points");
 	card_text(24, 30, WHITE, 0, CF_CLEAR, "Bars");
 }
 
-/* The window that moves is taken by its bar and carried about, over the copy
- * of the desktop on page 1.  It keeps right of left and below top. */
+/* The window that moves, to (x, y): as it is shown, moved, and then what it
+ * left, from the copy of the desktop on page 1. */
+void carry(x, y)
+int x, y;
+{
+	int ox = wx, oy = wy;
+
+	if (x == ox && y == oy)
+		return;
+	wx = x;
+	wy = y;
+	card_blit(CB_COPY, wx, wy, ww, wh, ox, oy, 0);
+	uncover(ox, oy);
+}
+
+/* It is taken by its bar and carried about, by the program or by the mouse.
+ * It keeps right of left and below top. */
 int drag(left, top, until)
 int left, top;
 long until;
 {
-	int k, ox, oy, dx, dy, hold;
+	int k, dx, dy, hold, held, gx, gy;
 
 	dx = 6;
 	dy = 3;
-	hold = 0;
+	hold = held = 0;
 	for (;;) {
 		if (taken) {
 			hold = 0;
-			ctl = 1;
+			if (!button)
+				held = 0;
+			else if (!held) {		/* just pressed: where? */
+				gx = mx - wx;
+				gy = my - wy;
+				held = gx >= 0 && gx < ww && gy >= 0 && gy < 24 ?
+				    1 : -1;
+			}
+			ctl = held > 0 ? 3 : 1;
+			if (held > 0)
+				carry(clamp(mx - gx, left, 1280 - ww - 8),
+				    clamp(my - gy, top, 660 - wh));
 		} else if (!hold) {		/* go and take it */
 			tx = wx + 200;
 			ty = wy + 8;
@@ -583,21 +645,11 @@ long until;
 				hold = 1;
 		} else if (hold++ < 200) {
 			ctl = 3;
-			ox = wx;
-			oy = wy;
-			wx += dx;
-			wy += dy;
-			if (wx < left || wx > 1280 - ww - 8) {
+			if (wx + dx < left || wx + dx > 1280 - ww - 8)
 				dx = -dx;
-				wx = ox;
-			}
-			if (wy < top || wy > 660 - wh) {
+			if (wy + dy < top || wy + dy > 660 - wh)
 				dy = -dy;
-				wy = oy;
-			}
-			/* The window as it is shown, moved; then what it left. */
-			card_blit(CB_COPY, wx, wy, ww, wh, ox, oy, 0);
-			uncover(ox, oy);
+			carry(wx + dx, wy + dy);
 			at(wx + 200, wy + 8);
 		} else
 			hold = 0;
@@ -766,6 +818,10 @@ char **argv;
 		    (k >> (k >> 8) * 2 & 2 ? 0xFF00 : 0);
 	shape(0, arrow);
 	shape(1, hand);
+	if ((mouse = open("/dev/mouse", O_RDONLY)) >= 0) {
+		k = 1;
+		ioctl(mouse, FIONBIO, &k);
+	}
 	lost = 1;
 	for (;;) {
 		taken = 0;
