@@ -3,7 +3,8 @@
 
 The test clears the screen, prints L0..L9 on rows 0-9, then at row 3 inserts
 two lines (CSI 2 L) and writes X, and at row 8 deletes one (CSI 1 M) and
-writes Y.  VT102 moves the rows from the cursor to the scroll region's bottom:
+writes Y, with the cursor saved on row 9 before and
+restored after, where it writes Z.  VT102 moves the rows from the cursor to the scroll region's bottom:
 the expected rows are below.  Then the pixels must show what the CharBuf
 holds (conpaint_check), so a region scroll that moved cells but not pixels,
 or the reverse, fails too.
@@ -17,7 +18,7 @@ import sys
 import conpaint_check
 
 COLS = 80
-WANT = ["L0", "L1", "L2", "X", "", "L3", "L4", "L5", "Y7", "L8", "L9"]
+WANT = ["L0", "L1", "L2", "X", "", "L3", "L4", "L5", "Y7", "Z8", "L9"]
 
 
 def main(path):

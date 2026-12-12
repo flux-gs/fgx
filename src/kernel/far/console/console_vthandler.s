@@ -1298,7 +1298,9 @@ _Vt_Handle_SD
 ; going.  _Vt_Handle_DL - CSI n M (DL): the cursor's row and the n-1 below it
 ; go, the rest of the region moving up and blank lines filling its bottom.
 ; Both do nothing with the cursor outside the region, and leave it in column
-; 0.  They scroll the region from the cursor's row down to its bottom, so the
+; 0.  The saved cursor (DECSC) stays where it was: Con_ScrollRegionUp moves it
+; with the lines, for a region that scrolls under sh's completion menu.
+; They scroll the region from the cursor's row down to its bottom, so the
 ; card moves the rows with its row map instead of drawing them again.
 ; Entry/exit: M=0.
 ;------------------------------------------------------------------------------
@@ -1332,6 +1334,8 @@ _Vt_InsDelLines PHY                             ; 0 insert, 1 delete
                 SEP     #$20
                 LDA    |CON_VT_STATE+VT_SR_TOP
                 PHA                             ; the region's top
+                LDA    |CON_VT_STATE+VT_SAVED_ROW
+                PHA                             ; and the saved cursor's row
                 LDA    |CON_VT_STATE+VT_CUR_ROW
                 STA    |CON_VT_STATE+VT_SR_TOP
                 REP     #$20
@@ -1348,6 +1352,8 @@ _Vt_InsDelLines PHY                             ; 0 insert, 1 delete
                 DEX
                 BNE     @idl_L
                 SEP     #$20
+                PLA
+                STA    |CON_VT_STATE+VT_SAVED_ROW
                 PLA
                 STA    |CON_VT_STATE+VT_SR_TOP
                 REP     #$20
