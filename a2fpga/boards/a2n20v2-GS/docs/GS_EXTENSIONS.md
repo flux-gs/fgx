@@ -12,7 +12,7 @@ default, apart from a four-byte identity signature.
 
 ## Locked extension-window protocol
 
-The indexed, enhanced-text, VOC, attribute, and alternate card-DOC registers
+The indexed, enhanced-text, VOC, and alternate card-DOC registers
 at `$C0B0-$C0BF` do not respond until software writes this exact key to
 `$C0BE`:
 
@@ -35,7 +35,7 @@ While locked, the card:
   left undriven;
 - ignores writes to indexed, VOC, and alternate card-DOC registers;
 - ignores the enhanced-text `$C800-$CFFF` aperture;
-- disables private E0/E1 color and attribute capture; and
+- disables private E0/E1 color capture; and
 - retains already-latched display state and drains already-accepted SDRAM
   work.
 
@@ -137,7 +137,7 @@ video.
 
 The physical Apple IIgs Reset signal is the unconditional escape from every
 card video extension. Reset closes the C0B guard, clears indexed,
-enhanced-text, progressive, VOC, and enhanced-attribute enables, and
+enhanced-text and VOC enables, and
 asynchronously removes extension RGB from the HDMI source selection. The
 normal IIgs video path is therefore selected even if an application never
 executes its cleanup code.
@@ -276,7 +276,7 @@ not advance the index but returns status in the high byte.
 
 Feature bitmap bits: 0 cell attributes, 1 hardware cursor, 2 hardware scroll,
 3 single-cell write, 4 writable font, 5 text overlay, 6 640x360 indexed,
-7 indexed blitter, 8 640x400/640x360 progressive SHR, 9 attribute SHR, 10
+7 indexed blitter, 8 and 9 reserved (read 0), 10
 card DOC, 11 register-file font port, 12 16-row font port, 13 cell fill,
 14 row map. Mode-table flags: bit 0 cell attributes, bit 1 cursor, bit 2
 hardware scroll available in that mode. A driver should read the entry size
@@ -657,11 +657,10 @@ window with `$00`, send the unlock key again, and wait for `$C0BE` bits 6 and
 automatically when enhanced text is disabled or on Apple Reset.
 
 This aperture uses the IIgs E1 SHR address range as a transport. The card
-suppresses its ordinary SHR and attribute-palette observers while text capture
+suppresses its ordinary SHR observer while text capture
 is armed, including the 240x135 overlap at `$E1:9E00-$9E8F`, but the writes
 still change the IIgs's real E1 RAM. A ProDOS application that plans to return
-to its caller must preserve and restore `$E1:2000-$9FFF`. Clear `$C0B1` before
-enabling enhanced text so stale VOC attribute ownership is not requested.
+to its caller must preserve and restore `$E1:2000-$9FFF`.
 
 A compact 240x135 upload is:
 
@@ -712,249 +711,6 @@ page and a custom eight-pixel glyph, then animates another blitter rectangle
 under the unchanged text. Space hides/shows the overlay, `F` replaces the
 custom glyph live, and Escape drains the card, restores the E1 transport
 window, and returns to ProDOS.
-
-## 640x400 and full-screen 640x360 progressive SHR
-
-HDMI output remains progressive in all of these modes. The card holds two
-private SHR capture pages. Each contains independent pixel data, SCBs, and
-palettes at the normal SHR offsets:
-
-| Bank offset | Contents |
-|---|---|
-| `$2000-$9CFF` | 200 SHR pixel rows, 160 bytes per row |
-| `$9D00-$9DC7` | 200 scan-control bytes |
-| `$9E00-$9FFF` | 16 palettes |
-
-The mode and both 360-line crop positions are committed together during HDMI
-vertical blanking, preventing a partial frame from mixing layouts or crop
-positions.
-
-| `$C0BF[2:0]` | Mode | Output row mapping |
-|---|---|---|
-| `000` | VOC automatic | Alternating 400 only when `$C0B1[5:4]=11` and `$C0B5[7]=1`; otherwise standard SHR |
-| `001` | Alternating 400 | even output row `2n` = page 0 row `n`; odd output row `2n+1` = page 1 row `n` |
-| `010` | Stacked 400 | output rows 0-199 = page 0 rows 0-199; rows 200-399 = page 1 rows 0-199 |
-| `011` | Standard | normal 200-line SHR from the IIgs-selected page (`$E1`, or `$E0` when `PAGE2` is set) |
-| `101` | Alternating 360 | even output row `2n` = page 0 row `crop0+n`; odd output row `2n+1` = page 1 row `crop1+n` |
-| `110` | Stacked 360 | output rows 0-179 = page 0 rows `crop0..crop0+179`; rows 180-359 = page 1 rows `crop1..crop1+179` |
-
-The standard path follows the IIgs `PAGE2` soft switch. The progressive
-alternating/stacked modes use the explicit page 0/page 1 mappings above and do
-not reinterpret `PAGE2`.
-
-Both pages upload through the normal `$E1:2000-$9FFF` SHR window. This avoids
-writing `$E0`, which aliases bank `$00` slow RAM on the IIgs and can overwrite
-a running ProDOS program. `$C0B1[5:4]` selects the card capture target:
-
-| `$C0B1[5:4]` | E1 write capture target |
-|---|---|
-| `00` | page 1 (normal E1 SHR capture) |
-| `01` | private page 0 |
-| `11` | page 1; also requests VOC alternating display when `$C0B5[7]=1` |
-
-A complete upload sequence is:
-
-```text
-$C029 <- $40       ; IIgs linearized SHR addressing, display still off
-$C0B1 <- $14       ; select page 0 and enable aperture-only capture
-copy image 0 to $E1:2000-$9FFF
-$C0B1 <- $04       ; select page 1, retaining aperture-only capture
-copy image 1 to $E1:2000-$9FFF
-$C0B1 <- $3D       ; VOC layout/linearization, retaining aperture-only capture
-$C0BF <- $01/$02   ; alternating or stacked output
-$C029 <- $81       ; enable SHR
-```
-
-The final physical E1 contents and the normal shadow copy are page 1, because
-that page is uploaded last. `$C0B1` bit 2 enables aperture-only capture: direct
-E0/bank-00 writes are ignored by private page 0, while an explicitly redirected
-E1 upload still reaches it. The bit resets clear, so direct E0 capture remains
-compatible with existing software. New software should set bit 2 and use the
-E1 aperture whenever its program or working data occupies bank `$00`.
-
-The progressive renderer honors the standard per-scanline SCB bit 7. A
-320-mode row decodes two four-bit pixels per byte and doubles them to 640
-logical output pixels; a 640-mode row decodes four two-bit pixels per byte and
-emits all 640 individually, using the IIgs' four position-selected color
-groups. Mixed 320/640 pages therefore work in the 200-, 360-, and 400-line
-layouts. Enhanced attribute mode deliberately applies only to 320-mode rows;
-SCB-640 rows retain their normal IIgs interpretation. The separate private
-indexed framebuffer is the existing path for 640x360 with an unrestricted
-eight-bit/256-color index at every pixel.
-
-VOC-compatible alternating mode can therefore be selected with:
-
-```text
-$C0BF <- $00       ; enable automatic/VOC interpretation
-$C0B1 <- $39       ; E0/E1 layout plus main-bank linearization
-$C0B5 <- $80       ; request 400-line layout
-```
-
-`$C0B1` bit 3 asks the FPGA's page 0 capture RAM to use the VOC linearized
-write layout. The normal IIgs `$C029` linearization state is also honored.
-Bit 2 is intentionally clear in the legacy `$39` sequence above; use `$3D`
-after E1-aperture uploads. Writing `$02` to `$C0BF` selects the stacked layout
-directly.
-
-The normal 200-line path retains the Apple-timed framebuffer. The 400-line
-paths render each source row into one of two dual-clock RGB444 line buffers,
-then scale the 640x400 picture to a centered 853x600 HDMI rectangle. Horizontal
-mapping is `floor((3*x+1)/4)`; vertical mapping is `floor(2*y/3)`. The producer
-may replace a parity buffer only after HDMI has advanced to the opposite source
-row. Completed rows carry frame and row tags across the clock boundary, and a
-late or stale row displays the border instead of partial data.
-
-The 360-line modes use the same conventional SHR page layout and E1 upload
-path. Each page contributes 180 selectable rows from its 200-row image:
-
-| Register bits | Purpose |
-|---|---|
-| `$C0BF[7:3]` | page 0 crop start, clamped to 0-20 |
-| `$C0B5[4:0]` | page 1 crop start, clamped to 0-20 |
-| `$C0BF[2]` | select full-screen 360-line geometry when the low bits select alternating or stacked |
-
-For example, centered alternating output uses `$C0B5=$8A` and `$C0BF=$55`;
-centered stacked output changes only `$C0BF` to `$56`. The renderer produces a
-640x360 logical image, then repeats every source pixel and row exactly twice to
-fill the complete 1280x720 HDMI active picture. There are no side or top/bottom
-borders in this geometry.
-
-### Enhanced 256-color SHR attributes
-
-Enhanced attribute mode preserves the conventional packed 320-mode color
-plane and adds one packed four-bit palette selector per source pixel:
-
-```text
-normal color byte: [ color0 | color1 ]
-attribute byte:    [  pal0  |  pal1  ]
-palette index 0 = (pal0 << 4) | color0
-palette index 1 = (pal1 << 4) | color1
-```
-
-The resulting spatial color resolution is 320x360 in the cropped alternating
-layout: 320 independently indexed source pixels per output row and 360
-independent rows. Each source pixel is doubled horizontally into the 640x360
-progressive frame, which is then scaled 2x in both dimensions for 1280x720
-HDMI. This is therefore not 640 independent attribute pixels across. The
-separate indexed framebuffer provides true 640x360 eight-bit pixel resolution.
-
-The attribute page therefore has the familiar 160-byte row stride and occupies
-exactly 32,000 bytes for 200 rows. Its high nibble applies to the first source
-pixel and its low nibble to the second. Each resulting eight-bit index selects
-one of the page's existing 256 RGB444 palette entries, so any 320-mode pixel
-can use any of 256 colors from the IIgs' 4096-color space. Color-fill mode
-repeats the complete eight-bit index. A scanline whose SCB selects 640 mode
-retains ordinary 640-mode interpretation and ignores attributes.
-
-`$C0B1` extends the existing page/upload control without changing its low six
-bits:
-
-| Bit | Meaning |
-|---|---|
-| 7 | Enable enhanced attributes for 320-mode progressive SHR rows |
-| 6 | Route E1 `$2000-$9CFF` writes to the selected attribute page |
-| 5:4 | Page target/layout, unchanged |
-| 3 | Page-0 linearization, unchanged |
-| 2 | Aperture-only color capture, unchanged |
-
-During a bit-6 upload, the same writes are suppressed from the normal color
-capture RAM. The two private attribute pages occupy these reserved SDRAM byte
-ranges:
-
-| Range | Contents |
-|---|---|
-| `$700000-$707FFF` | page 0 packed attributes |
-| `$708000-$70FFFF` | page 1 packed attributes |
-
-Normal palette writes remain at `$E1:9E00-$9FFF`. The card observes those
-writes while `$C0B1[5:4]` selects page 0 or page 1 and updates a synchronous,
-page-banked palette cache. No second palette API is required. Palette changes
-are live rather than frame-latched; animation software that needs a tear-free
-wholesale palette change should perform it during vertical blanking.
-
-A complete enhanced upload based on the ordinary E1 aperture is:
-
-```text
-$C029 <- $40       ; linearized SHR addressing, display off
-$C0B1 <- $14       ; normal color/palette page 0
-copy page 0 to $E1:2000-$9FFF
-$C0B1 <- $04       ; normal color/palette page 1
-copy page 1 to $E1:2000-$9FFF
-$C0B1 <- $54       ; packed attribute page 0
-copy 32000 bytes to $E1:2000-$9CFF
-$C0B1 <- $44       ; packed attribute page 1
-copy 32000 bytes to $E1:2000-$9CFF
-$C0B1 <- $BD       ; enhanced, alternating layout, linearized/aperture protected
-$C0B5 <- $8A       ; centered page-1 crop
-$C0BF <- $55       ; centered alternating 360
-$C029 <- $81       ; enable SHR
-```
-
-The display cache prefetches the following attribute row while rendering the
-current row. Its linear SDRAM layout is intentionally suitable for future
-card-side rectangle fill, copy, transparent blit, and paired
-color-plus-attribute drawing primitives.
-
-`ATTR360.SYSTEM` generates two normal color pages, two attribute pages, and
-two visibly different 256-entry palette banks without asset files. `T` or
-Space toggles `$C0B1` between `$BD` enhanced output and `$3D` ordinary SHR;
-`1`/`2` select alternating/stacked 360-line layouts and Escape restores text.
-
-`software/a2fpga_tests/tools/convert_attr360.py` crops an arbitrary input to
-the 640x360 display aspect, compresses it to the non-square 320x360 SHR storage
-grid, builds a shared 256-entry RGB444 palette, and splits each eight-bit pixel
-index between four 32 KiB containers. `ATTRPIC.C0/C1` are conventional SHR pages
-whose packed pixel nibbles hold index bits 3:0 and whose palette tails contain
-the same 256 colors. `ATTRPIC.A0/A1` hold index bits 7:4 in the first 32,000
-bytes; their final 768 bytes are zero container padding. Even and odd source
-rows occupy physical rows 10-189 of page 0 and page 1 respectively.
-
-`ATTRPIC.SYSTEM` offers the checked-in `ATTRPIC` gothic first-person set or
-the `GRAFFITI` set, then stages the selected four containers in fast-RAM banks
-2 and 3 while
-preserving the launcher's exact `NEWVIDEO` byte. Every ProDOS OPEN, READ, and
-exact-reference CLOSE returns before capture is enabled. A second phase copies
-the staged planes through the E1 aperture using paced 65816 emulation-mode
-256-byte slices and performs no further file call.
-Attribute transfers cover exactly `$E1:2000-$9CFF`; their zero container
-padding never reaches the palette window. This diagnostic does not preserve
-the host E1 SHR page, which contains the final attribute upload when Escape
-retires the renderer and returns to the ProDOS text launcher. `T` or Space
-toggles the high-nibble attribute plane for a direct 256-color/16-color
-comparison; `1`/`2` selects alternating/stacked 360-line output.
-
-### Paired ii-pix 640x360 images
-
-The alternating 360-line mode also provides a useful image-file convention.
-Start with a 320x360 source image, place its even rows in physical rows 10-189
-of page 0, and place its odd rows in physical rows 10-189 of page 1. Each file
-remains a conventional 32 KiB 320-mode SHR screen:
-
-```text
-logical row 2n     = IIPIX360.E0 physical row 10+n
-logical row 2n+1   = IIPIX360.E1 physical row 10+n
-```
-
-Running ii-pix independently on the two pages gives the complete image two
-independent sets of 16 SCB-selected palettes, or 32 palette sets total. The
-restriction within a row is unchanged: one SCB selects one 16-color palette.
-Padding rows 0-9 and 190-199 with the nearest visible row keeps ii-pix from
-spending palette capacity on unused black borders.
-
-`software/a2fpga_tests/tools/convert_iipix360.py` implements this split and
-generates an exact card-output preview. `IIPIX360.SYSTEM` loads the resulting
-`IIPIX360.E0` and `IIPIX360.E1` files through the E1 aperture and selects the
-centered alternating setting (`$C0B5=$8A`, `$C0BF=$55`). Its physical loader
-stages both files in fast-RAM bank 2 and exact-closes them while preserving the
-launcher's `NEWVIDEO` byte. Only then does it copy each staged page through
-four paced 256-byte absolute-long E1 stores per 1 KiB group. Consequently no
-ProDOS file call occurs after capture starts, and the final display and Escape
-paths have no open handles to clean up.
-
-All 360 or 400 source rows therefore fit in one progressive HDMI frame without
-an unsafe multi-bit crossing between the 54 MHz renderer and 74.25 MHz pixel
-clock. These modes do not preserve mid-scanline beam racing. The separate
-640x360 indexed path also uses exact 2x scaling over the full 1280x720 picture.
 
 ## Independent 128K DOC
 

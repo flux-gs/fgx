@@ -31,7 +31,7 @@
 
 module a2fpga_register_file #(
     parameter logic [55:0] BUILD_BCD = 56'h20261029201155,
-    parameter logic [15:0] FEATURES  = 16'h7FFF
+    parameter logic [15:0] FEATURES  = 16'h7CFF
 ) (
     input  logic        clk_i,
     input  logic        reset_n_i,

@@ -100,6 +100,10 @@ module sdram #(
     input wire port_wr[NUM_PORTS-1:0],
     input wire port_rd[NUM_PORTS-1:0],
     input wire port_burst[NUM_PORTS-1:0],
+    // An 8-word read: four READs of 2 words to columns c, c+2, c+4, c+6 of
+    // one open row, only the last with auto-precharge.  The address must be
+    // a multiple of 8 words.  It wins over port_burst.
+    input wire port_burst8[NUM_PORTS-1:0],
 
     output wire port_available[NUM_PORTS-1:0],  // The port is able to be used
     output reg  port_ready     [NUM_PORTS-1:0],  // The port has finished its task. Will rise for a single cycle
@@ -207,8 +211,11 @@ module sdram #(
 
     state_fsm state;
 
-    // TODO: Could use fewer bits
-    reg [31:0] delay_counter = 0;
+    // Wide enough for the power-up sequence, its longest use.  Its compare
+    // with zero is on the controller's slowest path.
+    localparam integer DELAY_WIDTH =
+        $clog2(CYCLES_UNTIL_REFRESH2_END + SETTING_T_MRD_MIN_LOAD_MODE_CLOCK_CYCLES + 2);
+    reg [DELAY_WIDTH-1:0] delay_counter = 0;
     // The number of words we're reading
     reg [3:0] read_counter = 0;
 
@@ -243,6 +250,12 @@ module sdram #(
     reg port_wr_queue[NUM_PORTS-1:0];
     reg port_rd_queue[NUM_PORTS-1:0];
     reg port_burst_queue[NUM_PORTS-1:0];
+    reg port_burst8_queue[NUM_PORTS-1:0];
+    // The READs an 8-word read still has to issue, the column of the last
+    // one, and a 2-cycle timer between them.
+    reg [1:0] chain_left = 0;
+    reg       chain_timer = 0;
+    reg [COL_WIDTH-1:0] chain_col = 0;
     reg [DQM_WIDTH-1:0] port_byte_en_queue[NUM_PORTS-1:0];
     reg [PORT_ADDR_WIDTH-1:0] port_addr_queue[NUM_PORTS-1:0];
     reg [DATA_WIDTH-1:0] port_data_queue[NUM_PORTS-1:0];
@@ -284,12 +297,6 @@ module sdram #(
 
         sdram_command <= COMMAND_ACTIVE;
 
-        // Upper two bits choose the bank
-        SDRAM_BA <= port_addr_queue[port][PORT_ADDR_WIDTH-1:PORT_ADDR_WIDTH-2];
-
-        // Row address
-        SDRAM_A <= port_addr_queue[port][PORT_ADDR_WIDTH-3:COL_WIDTH];
-
         active_port <= port;
         // Current construction takes two cycles to write next data
         delay_counter <= CYCLES_FOR_ACTIVE_ROW > 32'h2 ? CYCLES_FOR_ACTIVE_ROW - 32'h2 : 32'h0;
@@ -306,6 +313,10 @@ module sdram #(
 
         return selection;
     endfunction
+
+    // The lowest-numbered port with a queued request: IDLE sets it with a
+    // blocking assignment and serves that port in the same cycle.
+    logic [PORT_BITS:0] priority_port;
 
     reg dq_output = 0;
 
@@ -341,6 +352,7 @@ module sdram #(
                 port_wr_queue[i] <= 0;
                 port_rd_queue[i] <= 0;
                 port_burst_queue[i] <= 0;
+                port_burst8_queue[i] <= 0;
 
                 port_ready[i] <= 0;
 
@@ -348,7 +360,8 @@ module sdram #(
             end
 
             dq_output <= 0;
-
+            chain_left <= 0;
+            chain_timer <= 0;
         end else begin
 
 
@@ -365,6 +378,7 @@ module sdram #(
                 end else if (port_rd_req[i]  /*&& current_io_operation != IO_READ*/) begin
                     port_rd_queue[i]   <= 1;
                     port_burst_queue[i] <= port_burst[i];
+                    port_burst8_queue[i] <= port_burst8[i];
 
                     port_addr_queue[i] <= port_addr[i];
                 end
@@ -423,6 +437,13 @@ module sdram #(
 
                     current_io_operation <= IO_NONE;
 
+                    // The bank and row of the next request go out on every
+                    // idle cycle, used or not: the chip reads them only with
+                    // a command, and whether one is issued is the slowest
+                    // signal here.
+                    priority_port = get_priority_port();
+                    {SDRAM_BA, SDRAM_A} <= port_addr_queue[priority_port][PORT_ADDR_WIDTH-1:COL_WIDTH];
+
                     if (refresh_counter >= CYCLES_PER_REFRESH[15:0]) begin
                         // Trigger refresh
                         state <= DELAY;
@@ -433,8 +454,6 @@ module sdram #(
 
                         sdram_command <= COMMAND_AUTO_REFRESH;
                     end else begin
-                        automatic logic [PORT_BITS:0] priority_port = get_priority_port();
-
                         if (port_wr_queue[priority_port]) begin
                             state <= DELAY;
                             delay_state <= WRITE;
@@ -494,7 +513,8 @@ module sdram #(
                     port_selection active_port_entries;
                     logic [3:0] expected_words_w;
 
-                    expected_words_w = port_burst_queue[active_port] ? 4'(READ_BURST_WORDS) : 4'd1;
+                    expected_words_w = port_burst8_queue[active_port] ? 4'd8 :
+                        port_burst_queue[active_port] ? 4'(READ_BURST_WORDS) : 4'd1;
                     read_expected_words <= expected_words_w;
                     read_counter <= 0;
 
@@ -515,14 +535,24 @@ module sdram #(
                     // Clear queued action
                     port_rd_queue[active_port] <= 0;
                     port_burst_queue[active_port] <= 0;
+                    port_burst8_queue[active_port] <= 0;
 
                     sdram_command <= COMMAND_READ;
 
                     // NOTE: Bank is still set from ACTIVE command assertion
                     // High bit enables auto precharge. I assume the top 2 bits are unused
                     SDRAM_A <= '0;
-                    SDRAM_A[PRECHARGE_BIT] <= 1'b1;
+                    SDRAM_A[PRECHARGE_BIT] <= ~port_burst8_queue[active_port];
                     SDRAM_A[COL_WIDTH-1:0] <= active_port_entries.port_addr;
+                    chain_left <= port_burst8_queue[active_port] ? 2'd3 : 2'd0;
+                    chain_timer <= 0;
+                    chain_col <= active_port_entries.port_addr;
+`ifndef SYNTHESIS
+                    if (port_burst8_queue[active_port] &&
+                        active_port_entries.port_addr[2:0] != 0)
+                        $error("sdram: 8-word read at column %0d, not a multiple of 8",
+                               active_port_entries.port_addr);
+`endif
 
                     // Fetch all bytes
                     SDRAM_DQM <= 0;
@@ -536,6 +566,15 @@ module sdram #(
                     // End burst once requested beat count has been returned.
                     if (read_counter + 4'd1 >= read_expected_words) begin
                         state <= IDLE;
+                        // The device reads two words whatever was asked for,
+                        // so a one-word read is done here a cycle before its
+                        // bank can be opened again.  Wait it out.
+                        if (read_expected_words == 4'd1) begin
+                            state <= DELAY;
+                            delay_state <= IDLE;
+                            delay_counter <= 0;
+                            current_io_operation <= IO_NONE;
+                        end
                     end
 
                     // If device burst mode is wider than this request, terminate now.
@@ -547,6 +586,22 @@ module sdram #(
 
                 end
             endcase
+
+            // The next READ of an 8-word read, two cycles after the last,
+            // whether the state machine is still waiting or taking data.
+            if (chain_left != 0) begin
+                if (chain_timer) begin
+                    sdram_command <= COMMAND_READ;
+                    SDRAM_A <= '0;
+                    SDRAM_A[PRECHARGE_BIT] <= (chain_left == 2'd1);
+                    SDRAM_A[COL_WIDTH-1:0] <= chain_col + 2'd2;
+                    chain_col <= chain_col + 2'd2;
+                    chain_left <= chain_left - 2'd1;
+                    chain_timer <= 0;
+                end else begin
+                    chain_timer <= 1;
+                end
+            end
         end
     end
 

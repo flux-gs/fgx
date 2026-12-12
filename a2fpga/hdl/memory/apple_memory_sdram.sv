@@ -366,6 +366,7 @@ module apple_memory_sdram #(
         assign video_mem_if.data = 32'b0;
         assign video_mem_if.byte_en = 4'b1111;
         assign video_mem_if.burst = 1'b0;
+        assign video_mem_if.burst8 = 1'b0;
 
         assign video_data_o  = video_mem_if.q;
         assign video_ready_o = video_mem_if.ready && busy_r && !owner_vgc_r;
@@ -401,6 +402,7 @@ module apple_memory_sdram #(
         assign video_mem_if.data = 32'b0;
         assign video_mem_if.byte_en = 4'b1111;
         assign video_mem_if.burst = 1'b0;
+        assign video_mem_if.burst8 = 1'b0;
 
         assign video_data_o  = video_mem_if.q;
         assign video_ready_o = video_mem_if.ready;
@@ -582,9 +584,15 @@ module apple_memory_sdram #(
 
     // SDRAM write path — CPU writes text and hires to SDRAM
 
+    // While SHR is on, an E1 write to $2000-$5FFF is SHR pixels and is kept
+    // in the VGC copy alone: the second, flat copy is for the hi-res renderer,
+    // and storing both takes the memory time the display needs when a program
+    // scrolls.  Hi-res pages drawn behind an SHR picture are not captured.
+    wire shr_only_w = VGC_IN_SDRAM && a2mem_if.SHRG_MODE && E1;
     wire write_en = !a2bus_if.rw_n &&
         a2bus_if.data_in_strobe &&
-        (SHADOW_ALL_MEMORY || bus_addr_2000_5FFF || bus_addr_0400_0BFF) &&
+        (SHADOW_ALL_MEMORY || (bus_addr_2000_5FFF && !shr_only_w) ||
+         bus_addr_0400_0BFF) &&
         !a2bus_if.m2sel_n;
 
     generate
@@ -763,6 +771,7 @@ module apple_memory_sdram #(
         assign main_mem_if.data = wq_data_r[wq_rp_r];
         assign main_mem_if.byte_en = wq_be_r[wq_rp_r];
         assign main_mem_if.burst = 1'b0;
+        assign main_mem_if.burst8 = 1'b0;
     end else begin : wr_comb
         // The framebuffer and shadow-read ports have higher SDRAM priority.
         // A one-cycle Apple write pulse can therefore arrive while this port
@@ -823,6 +832,7 @@ module apple_memory_sdram #(
         assign main_mem_if.data = wq_data_r[wq_rp_r];
         assign main_mem_if.byte_en = wq_be_r[wq_rp_r];
         assign main_mem_if.burst = 1'b0;
+        assign main_mem_if.burst8 = 1'b0;
     end
     endgenerate
 

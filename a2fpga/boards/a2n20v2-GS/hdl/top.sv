@@ -414,9 +414,7 @@ module top #(
     wire voc_attribute_display_w;
     wire voc_attribute_write_w;
     wire indexed_e1_text_capture_armed_w;
-    wire vgc_capture_disable_w =
-        (c0b_extension_access_w && voc_attribute_write_w) ||
-        indexed_e1_text_capture_armed_w;
+    wire vgc_capture_disable_w = indexed_e1_text_capture_armed_w;
 
     apple_memory_sdram #(
         .VGC_MEMORY(1),
@@ -475,8 +473,9 @@ module top #(
     assign slotmaker_config_if.card_i = 8'b0;
     assign slotmaker_config_if.reconfig = 1'b0;
 
-    // VOC-compatible progressive control in slot 3 device space. $C0BF is
-    // the A2FPGA extension that selects alternating or stacked output.
+    // VOC-compatible control in slot 3 device space: SHR capture layout and
+    // linearization.  Its display-mode, crop and attribute outputs drive
+    // nothing in this build, so $C0BF writes have no effect.
     wire [2:0] voc_display_mode_w;
     wire [4:0] voc_crop_start_page0_w;
     wire [4:0] voc_crop_start_page1_w;
@@ -601,7 +600,9 @@ module top #(
         .PIXEL_START_TICK(10)        // Fixed delay for deterministic SSP overlay timing
     ) apple_video_gen (
         .clk_i(clk_logic_w),
-        .reset_n_i(system_reset_n_w),
+        // Held while the framebuffer shows SHR: it would fetch for a picture
+        // nobody sees.  It latches its modes again at the next vsync.
+        .reset_n_i(system_reset_n_w && !use_vgc_r),
 
         .a2mem_if(a2mem_if),
         .video_control_if(video_control_if),
@@ -676,36 +677,9 @@ module top #(
         assign dd_b_w = 8'd0;
     end endgenerate
 
-    // --- VGC generators ---
-    // Standard SHR continues through the Apple-timed framebuffer. The two
-    // 400-line modes use an HDMI-locked generator so all 400 distinct rows
-    // fit in one progressive frame without changing Apple scan timing.
-    reg [2:0] progressive_mode_r;
-    reg [4:0] progressive_crop_start_page0_r;
-    reg [4:0] progressive_crop_start_page1_r;
-    always @(posedge clk_logic_w) begin
-        if (!system_reset_n_w) begin
-            progressive_mode_r <= 3'b000;
-            progressive_crop_start_page0_r <= 5'd0;
-            progressive_crop_start_page1_r <= 5'd0;
-        end else if (vsync_w) begin
-            progressive_mode_r <= voc_display_mode_w;
-            progressive_crop_start_page0_r <= voc_crop_start_page0_w;
-            progressive_crop_start_page1_r <= voc_crop_start_page1_w;
-        end
-    end
 
-    wire progressive_producer_active_w;
-    wire [2:0] progressive_producer_mode_w;
-    wire [4:0] progressive_producer_crop_start_page0_w;
-    wire [4:0] progressive_producer_crop_start_page1_w;
-    wire progressive_generator_reset_n_w;
-    wire progressive_pixel_clk_en_w;
-    wire progressive_hsync_w;
-    wire progressive_vsync_w;
-    wire [8:0] progressive_scanline_w;
-    wire progressive_mode_active_pixel_w;
-
+    // --- VGC generator ---
+    // SHR runs through the Apple-timed framebuffer.
     pixel_stream_if vgc_fb_ps();
     wire vgc_fb_active_w;
     wire vgc_fb_bank_w;
@@ -714,7 +688,7 @@ module top #(
 
     vgc_gen vgc_fb_gen (
         .clk_i(clk_logic_w),
-        .reset_n_i(system_reset_n_w && !progressive_producer_active_w),
+        .reset_n_i(system_reset_n_w),
         .display_mode_i(3'b000),
         .crop_start_page0_i(5'd0),
         .crop_start_page1_i(5'd0),
@@ -738,113 +712,10 @@ module top #(
         .dbg_starved_o()
     );
 
-    pixel_stream_if vgc_progressive_ps();
-    wire vgc_progressive_active_w;
-    wire vgc_progressive_bank_w;
-    wire [12:0] vgc_progressive_address_w;
-    wire vgc_progressive_rd_w;
-    wire attribute_active_w;
-    wire attribute_line_request_w;
-    wire attribute_line_bank_w;
-    wire [7:0] attribute_line_number_w;
-    wire attribute_prefetch_request_w;
-    wire attribute_prefetch_bank_w;
-    wire [7:0] attribute_prefetch_line_w;
-    wire [5:0] attribute_word_address_w;
-    wire [31:0] attribute_word_w;
-    wire attribute_line_ready_w;
-    wire [8:0] attribute_palette_index_w;
-    wire [11:0] attribute_palette_rgb_w;
-
-    vgc_gen vgc_progressive_gen (
-        .clk_i(clk_logic_w),
-        .reset_n_i(progressive_generator_reset_n_w),
-        .display_mode_i(progressive_producer_mode_w),
-        .crop_start_page0_i(progressive_producer_crop_start_page0_w),
-        .crop_start_page1_i(progressive_producer_crop_start_page1_w),
-        .attribute_mode_i(voc_attribute_display_w),
-
-        .a2mem_if(a2mem_if),
-        .video_control_if(video_control_if),
-
-        .pixel_stream(vgc_progressive_ps),
-
-        .vgc_active_o(vgc_progressive_active_w),
-        .vgc_bank_o(vgc_progressive_bank_w),
-        .vgc_address_o(vgc_progressive_address_w),
-        .vgc_rd_o(vgc_progressive_rd_w),
-        .vgc_data_i(vgc_data_w),
-        .vgc_ready_i(vgc_ready_w),
-        .attribute_active_o(attribute_active_w),
-        .attribute_line_request_o(attribute_line_request_w),
-        .attribute_line_bank_o(attribute_line_bank_w),
-        .attribute_line_number_o(attribute_line_number_w),
-        .attribute_prefetch_request_o(attribute_prefetch_request_w),
-        .attribute_prefetch_bank_o(attribute_prefetch_bank_w),
-        .attribute_prefetch_line_o(attribute_prefetch_line_w),
-        .attribute_word_address_o(attribute_word_address_w),
-        .attribute_word_i(attribute_word_w),
-        .attribute_line_ready_i(attribute_line_ready_w),
-        .attribute_palette_index_o(attribute_palette_index_w),
-        .attribute_palette_rgb_i(attribute_palette_rgb_w),
-        .dbg_missed_hsync_o(),
-        .dbg_starved_o()
-    );
-
-    assign vgc_progressive_ps.pixel_clk_en =
-        progressive_pixel_clk_en_w;
-    assign vgc_progressive_ps.hsync = progressive_hsync_w;
-    assign vgc_progressive_ps.vsync = progressive_vsync_w;
-    assign vgc_progressive_ps.scanline = progressive_scanline_w;
-
-    assign vgc_active_w = progressive_producer_active_w ?
-        vgc_progressive_active_w : vgc_fb_active_w;
-    assign vgc_bank_w = progressive_producer_active_w ?
-        vgc_progressive_bank_w : vgc_fb_bank_w;
-    assign vgc_address_w = progressive_producer_active_w ?
-        vgc_progressive_address_w : vgc_fb_address_w;
-    assign vgc_rd_w = progressive_producer_active_w ?
-        vgc_progressive_rd_w : vgc_fb_rd_w;
-
-    wire [7:0] progressive_r_w;
-    wire [7:0] progressive_g_w;
-    wire [7:0] progressive_b_w;
-
-    vgc_progressive_linebuffer vgc_progressive_display (
-        .clk_logic_i(clk_logic_w),
-        .clk_pixel_i(clk_pixel_w),
-        .reset_n_i(system_reset_n_w),
-        .display_mode_i(progressive_mode_r),
-        .crop_start_page0_i(progressive_crop_start_page0_r),
-        .crop_start_page1_i(progressive_crop_start_page1_r),
-        .shrg_mode_i(a2mem_if.SHRG_MODE),
-        .generator_reset_n_o(progressive_generator_reset_n_w),
-        .producer_active_o(progressive_producer_active_w),
-        .producer_mode_o(progressive_producer_mode_w),
-        .producer_crop_start_page0_o(
-            progressive_producer_crop_start_page0_w
-        ),
-        .producer_crop_start_page1_o(
-            progressive_producer_crop_start_page1_w
-        ),
-        .pixel_clk_en_o(progressive_pixel_clk_en_w),
-        .hsync_o(progressive_hsync_w),
-        .vsync_o(progressive_vsync_w),
-        .scanline_o(progressive_scanline_w),
-        .stream_r_i(vgc_progressive_ps.r),
-        .stream_g_i(vgc_progressive_ps.g),
-        .stream_b_i(vgc_progressive_ps.b),
-        .stream_active_i(vgc_progressive_ps.active),
-        .hdmi_x_i(hdmi_x),
-        .hdmi_y_i(hdmi_y),
-        .border_r_i({border_rgb444_w[11:8], border_rgb444_w[11:8]}),
-        .border_g_i({border_rgb444_w[7:4], border_rgb444_w[7:4]}),
-        .border_b_i({border_rgb444_w[3:0], border_rgb444_w[3:0]}),
-        .video_r_o(progressive_r_w),
-        .video_g_o(progressive_g_w),
-        .video_b_o(progressive_b_w),
-        .mode_active_o(progressive_mode_active_pixel_w)
-    );
+    assign vgc_active_w = vgc_fb_active_w;
+    assign vgc_bank_w = vgc_fb_bank_w;
+    assign vgc_address_w = vgc_fb_address_w;
+    assign vgc_rd_w = vgc_fb_rd_w;
 
     framebuffer_writer #(
         .GAP_CYCLES(4)
@@ -1303,10 +1174,9 @@ module top #(
     wire [7:0] fb_dbg_frame_start_reject_w;
     wire [7:0] fb_dbg_flags_w;
 
-    // The legacy RGB565 framebuffer, indexed framebuffer, and enhanced-SHR
-    // attribute cache share the existing two SDRAM ports.  Cascaded,
-    // idle-aware handoffs avoid adding arbiter fan-in on the timing-critical
-    // 108 MHz SDRAM controller.
+    // The legacy RGB565 framebuffer and the indexed framebuffer share the
+    // existing two SDRAM ports.  An idle-aware handoff avoids adding arbiter
+    // fan-in on the timing-critical 108 MHz SDRAM controller.
     mem_port_if #(
         .PORT_ADDR_WIDTH(PORT_ADDR_WIDTH),
         .DATA_WIDTH(DATA_WIDTH),
@@ -1331,47 +1201,12 @@ module top #(
         .DQM_WIDTH(DQM_WIDTH),
         .PORT_OUTPUT_WIDTH(PORT_OUTPUT_WIDTH)
     ) indexed_fb_write_if();
-    mem_port_if #(
-        .PORT_ADDR_WIDTH(PORT_ADDR_WIDTH),
-        .DATA_WIDTH(DATA_WIDTH),
-        .DQM_WIDTH(DQM_WIDTH),
-        .PORT_OUTPUT_WIDTH(PORT_OUTPUT_WIDTH)
-    ) extended_fb_read_if();
-    mem_port_if #(
-        .PORT_ADDR_WIDTH(PORT_ADDR_WIDTH),
-        .DATA_WIDTH(DATA_WIDTH),
-        .DQM_WIDTH(DQM_WIDTH),
-        .PORT_OUTPUT_WIDTH(PORT_OUTPUT_WIDTH)
-    ) extended_fb_write_if();
-    mem_port_if #(
-        .PORT_ADDR_WIDTH(PORT_ADDR_WIDTH),
-        .DATA_WIDTH(DATA_WIDTH),
-        .DQM_WIDTH(DQM_WIDTH),
-        .PORT_OUTPUT_WIDTH(PORT_OUTPUT_WIDTH)
-    ) attribute_fb_read_if();
-    mem_port_if #(
-        .PORT_ADDR_WIDTH(PORT_ADDR_WIDTH),
-        .DATA_WIDTH(DATA_WIDTH),
-        .DQM_WIDTH(DQM_WIDTH),
-        .PORT_OUTPUT_WIDTH(PORT_OUTPUT_WIDTH)
-    ) attribute_fb_write_if();
 
     wire legacy_fb_ports_idle_w;
     wire indexed_fb_ports_idle_w;
-    wire attribute_fb_ports_idle_w;
     wire extended_fb_owner_w;
-    wire attribute_fb_owner_w;
     wire legacy_fb_selected_w;
     wire indexed_fb_port_selected_w;
-    wire attribute_fb_selected_w;
-    // Keep ownership continuous across the normal upload-to-display change
-    // ($C0B1 $44 -> $BD). The raw display selector acquires the ports before
-    // the frame-latched renderer starts; attribute_active_w retains them
-    // through the corresponding frame-latched shutdown.
-    wire attribute_fb_request_w =
-        (voc_attribute_write_w && c0b_extension_access_w) ||
-        voc_attribute_display_w ||
-        attribute_active_w;
 
     // A mode write can arrive while either framebuffer has an accepted SDRAM
     // request in the CDC. Keep routing both response ports to the old client
@@ -1383,43 +1218,29 @@ module top #(
         .device_reset_n_i(device_reset_n_w),
         .system_reset_n_i(system_reset_n_w),
         .indexed_request_i(indexed_mode_w),
-        .attribute_request_i(attribute_fb_request_w),
+        .attribute_request_i(1'b0),
         .legacy_ports_idle_i(legacy_fb_ports_idle_w),
         .indexed_ports_idle_i(indexed_fb_ports_idle_w),
-        .attribute_ports_idle_i(attribute_fb_ports_idle_w),
+        .attribute_ports_idle_i(1'b1),
         .extended_owner_o(extended_fb_owner_w),
-        .attribute_owner_o(attribute_fb_owner_w),
+        .attribute_owner_o(),
         .legacy_port_selected_o(legacy_fb_selected_w),
         .indexed_port_selected_o(indexed_fb_port_selected_w),
-        .attribute_port_selected_o(attribute_fb_selected_w)
+        .attribute_port_selected_o()
     );
 
     mem_if_mux fb_read_mux (
         .switch(extended_fb_owner_w),
         .controller(mem_ports[FB_READ_PORT]),
         .client_0(legacy_fb_read_if),
-        .client_1(extended_fb_read_if)
+        .client_1(indexed_fb_read_if)
     );
 
     mem_if_mux fb_write_mux (
         .switch(extended_fb_owner_w),
         .controller(mem_ports[FB_WRITE_PORT]),
         .client_0(legacy_fb_write_if),
-        .client_1(extended_fb_write_if)
-    );
-
-    mem_if_mux extended_read_mux (
-        .switch(attribute_fb_owner_w),
-        .controller(extended_fb_read_if),
-        .client_0(indexed_fb_read_if),
-        .client_1(attribute_fb_read_if)
-    );
-
-    mem_if_mux extended_write_mux (
-        .switch(attribute_fb_owner_w),
-        .controller(extended_fb_write_if),
-        .client_0(indexed_fb_write_if),
-        .client_1(attribute_fb_write_if)
+        .client_1(indexed_fb_write_if)
     );
 
     wire [7:0] indexed_r_w;
@@ -1459,36 +1280,6 @@ module top #(
         .write_drops_o(indexed_write_drops_w),
         .e1_text_capture_armed_o(indexed_e1_text_capture_armed_w),
         .ports_idle_o(indexed_fb_ports_idle_w)
-    );
-
-    shr_attribute_plane #(
-        .PAGE0_WORD_BASE(21'h040000),
-        .PAGE1_WORD_BASE(21'h042000)
-    ) shr_attribute_plane (
-        .clk_i(clk_logic_w),
-        .reset_n_i(device_reset_n_w),
-        .port_enable_i(attribute_fb_selected_w),
-        .a2bus_if(a2bus_if),
-        .write_port(attribute_fb_write_if),
-        .read_port(attribute_fb_read_if),
-        .attribute_write_i(
-            voc_attribute_write_w && c0b_extension_access_w
-        ),
-        .capture_disable_i(indexed_e1_text_capture_armed_w),
-        .write_page0_i(voc_write_page0_w),
-        .line_request_i(attribute_line_request_w),
-        .line_bank_i(attribute_line_bank_w),
-        .line_number_i(attribute_line_number_w),
-        .prefetch_request_i(attribute_prefetch_request_w),
-        .prefetch_bank_i(attribute_prefetch_bank_w),
-        .prefetch_line_i(attribute_prefetch_line_w),
-        .line_word_address_i(attribute_word_address_w),
-        .line_word_o(attribute_word_w),
-        .line_ready_o(attribute_line_ready_w),
-        .palette_index_i(attribute_palette_index_w),
-        .palette_rgb_o(attribute_palette_rgb_w),
-        .write_drops_o(),
-        .ports_idle_o(attribute_fb_ports_idle_w)
     );
 
     sdram_framebuffer #(
@@ -1542,8 +1333,7 @@ module top #(
         .ports_idle_o(legacy_fb_ports_idle_w)
     );
 
-    // Optional Apple direct-display CDC. The progressive VGC line buffer
-    // already produces RGB in clk_pixel_w and needs no raw multi-bit crossing.
+    // Optional Apple direct-display CDC.
     reg [7:0] dd_r_pixel_r;
     reg [7:0] dd_g_pixel_r;
     reg [7:0] dd_b_pixel_r;
@@ -1558,12 +1348,9 @@ module top #(
     wire [7:0] base_display_r_w = USE_DIRECT_DISPLAY ? dd_r_pixel_r : fb_r_w;
     wire [7:0] base_display_g_w = USE_DIRECT_DISPLAY ? dd_g_pixel_r : fb_g_w;
     wire [7:0] base_display_b_w = USE_DIRECT_DISPLAY ? dd_b_pixel_r : fb_b_w;
-    wire [7:0] legacy_display_r_w = progressive_mode_active_pixel_w ?
-        progressive_r_w : base_display_r_w;
-    wire [7:0] legacy_display_g_w = progressive_mode_active_pixel_w ?
-        progressive_g_w : base_display_g_w;
-    wire [7:0] legacy_display_b_w = progressive_mode_active_pixel_w ?
-        progressive_b_w : base_display_b_w;
+    wire [7:0] legacy_display_r_w = base_display_r_w;
+    wire [7:0] legacy_display_g_w = base_display_g_w;
+    wire [7:0] legacy_display_b_w = base_display_b_w;
 
     // Port ownership and visible selection are deliberately separate. Reset
     // can hide indexed RGB immediately while a final accepted SDRAM response

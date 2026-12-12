@@ -23,13 +23,16 @@ independent 128K card DOC and its GLU, 640x400 and 640x360 progressive SHR,
 the 256-color SHR attribute plane, the 640x360 indexed mode and its
 blitter, the enhanced-text modes, the text overlay and writable font, the
 SHR pages in SDRAM, the locked extension window at `$C0B0-$C0BF`, the
-audio filtering, and the test suite.
+audio filtering, and the test suite.  FGX's build leaves out the progressive
+SHR modes and the attribute plane; they are in Siris's own.
 
 In `boards/a2n20v2-GS/README.md`, the feature list from "An independent
 card-DOC GLU" through the text overlay, and the paragraph on what the lean
 build leaves out, are Siris's; the rest of that file is Ed Anuff's.  In
-`TODO.md`, the Known Issues after the first and the Build Status are
-Siris's.  `docs/WORKPLAN.md` is Ed Anuff's.
+`TODO.md`, the Known Issues after the first are Siris's, but for the SHR
+pages'; that one, the Build Status, and the items on the SDRAM read data, the
+scan-line decode and the Ensoniq are FGX's.  `docs/WORKPLAN.md` is Ed
+Anuff's.
 
 New files:
 
@@ -47,12 +50,8 @@ New files:
 - `boards/a2n20v2-GS/tests/indexed_overlay_sdpb_tb.sv`
 - `boards/a2n20v2-GS/tests/mem_port_handoff_tb.sv`
 - `boards/a2n20v2-GS/tests/shift_add_lowpass_tb.sv`
-- `boards/a2n20v2-GS/tests/shr_attribute_palette_suppression_tb.sv`
-- `boards/a2n20v2-GS/tests/shr_attribute_plane_prefetch_tb.sv`
-- `boards/a2n20v2-GS/tests/shr_attribute_plane_reset_tb.sv`
 - `boards/a2n20v2-GS/tests/vgc_attribute_index_tb.sv`
 - `boards/a2n20v2-GS/tests/vgc_gen_crop_tb.sv`
-- `boards/a2n20v2-GS/tests/vgc_progressive_linebuffer_tb.sv`
 - `boards/a2n20v2-GS/tests/voc_control_tb.sv`
 - `hdl/memory/framebuffer_port_owner.sv`
 - `hdl/memory/mem_port_handoff.sv`
@@ -61,14 +60,10 @@ New files:
 - `hdl/video/enhanced_text_font.hex`
 - `hdl/video/indexed_framebuffer_blitter.sv`
 - `hdl/video/indexed_visible_select.sv`
-- `hdl/video/shr_attribute_plane.sv`
-- `hdl/video/vgc_progressive_linebuffer.sv`
 - `hdl/video/voc_control.sv`
 
 Changed from a2fpga_core:
 
-- `boards/a2n20v2-GS/README.md`
-- `boards/a2n20v2-GS/TODO.md`
 - `boards/a2n20v2-GS/hdl/a2n20v2_gs.sdc`
 - `boards/a2n20v2-GS/hdl/gowin/clk_hdmi/clk_hdmi.ipc`
 - `boards/a2n20v2-GS/hdl/gowin/clk_hdmi/clk_hdmi.v`
@@ -78,10 +73,8 @@ Changed from a2fpga_core:
 - `hdl/hdmi/hdmi.sv`
 - `hdl/hdmi/packet_picker.sv`
 - `hdl/hdmi/tmds_channel.sv`
-- `hdl/memory/apple_memory_sdram.sv`
 - `hdl/sound/audio_out.v`
 - `hdl/sound/doc5503.sv`
-- `hdl/sound/sound_glu.sv`
 - `hdl/support/iir_filter.v`
 - `hdl/video/direct_display.sv`
 - `hdl/video/vgc_gen.sv`
@@ -89,8 +82,10 @@ Changed from a2fpga_core:
 ## FGX
 
 FGX's console extensions, on top of Siris's: integer 3x vertical scaling,
-card detection, the register file, cell attributes, hardware scroll and cursor, 160x45 text in 8x16
-cells and the font port, the cell fill and the row map.
+card detection, the register file, cell attributes, hardware scroll and
+cursor, 160x45 text in 8x16 cells and the font port, the cell fill and the
+row map; 8-word SDRAM reads and the memory timing of the HDMI mirror; and
+the SDRAM model and benches that check them.
 
 New files:
 
@@ -98,6 +93,12 @@ New files:
 - `boards/a2n20v2-GS/tests/a2fpga_register_file_tb.sv`
 - `boards/a2n20v2-GS/tests/enhanced_text_attributes_tb.sv`
 - `boards/a2n20v2-GS/tests/enhanced_text_cell_fill_tb.sv`
+- `boards/a2n20v2-GS/tests/golden/sdram_cmd_trace.txt`
+- `boards/a2n20v2-GS/tests/indexed_line_fetch_tb.sv`
+- `boards/a2n20v2-GS/tests/mirror_fetch_tb.sv`
+- `boards/a2n20v2-GS/tests/sdram_burst_tb.sv`
+- `boards/a2n20v2-GS/tests/sdram_model.sv`
+- `boards/a2n20v2-GS/tests/shr_scroll_tb.sv`
 - `hdl/video/a2fpga_control_valid.sv`
 - `hdl/video/a2fpga_register_file.sv`
 - `hdl/video/enhanced_text_attributes.sv`
@@ -105,9 +106,18 @@ New files:
 - `hdl/video/enhanced_text_font16.hex`
 - `tools/gen_font16_init.py`
 
+Changed from a2fpga_core:
+
+- `hdl/memory/mem_if_cdc.sv`
+- `hdl/memory/mem_if_mux.sv`
+- `hdl/memory/mem_port_if.sv`
+- `hdl/sdram/mem_port_cdc.sv`
+- `hdl/sdram/sdram.sv`
+- `hdl/sdram/sdram_ports.sv`
+
 ## Siris and FGX
 
-Files Siris wrote that FGX then extended:
+New files Siris wrote and FGX then changed:
 
 - `boards/a2n20v2-GS/docs/GS_EXTENSIONS.md`
 - `boards/a2n20v2-GS/tests/c0b_extension_guard_tb.sv`
@@ -118,9 +128,16 @@ Files Siris wrote that FGX then extended:
 - `hdl/video/enhanced_text_map.sv`
 - `hdl/video/framebuffer_aspect_map.sv`
 - `hdl/video/indexed_framebuffer_720p.sv`
+
+Files of a2fpga_core both changed:
+
+- `boards/a2n20v2-GS/README.md`
+- `boards/a2n20v2-GS/TODO.md`
 - `boards/a2n20v2-GS/a2n20v2_gs.gprj`
 - `boards/a2n20v2-GS/hdl/datetime.svh`
 - `boards/a2n20v2-GS/hdl/top.sv`
+- `hdl/memory/apple_memory_sdram.sv`
+- `hdl/sound/sound_glu.sv`
 - `hdl/video/sdram_framebuffer.sv`
 
 In `docs/GS_EXTENSIONS.md`, the sections "Read-only detection",

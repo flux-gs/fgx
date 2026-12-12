@@ -22,6 +22,7 @@ module mem_if_cdc #(
     assign controller.wr = client.wr;
     assign controller.rd = client.rd;
     assign controller.burst = client.burst;
+    assign controller.burst8 = client.burst8;
     assign client.available = controller.available;
 
 endmodule

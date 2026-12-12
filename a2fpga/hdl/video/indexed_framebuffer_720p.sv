@@ -14,8 +14,7 @@ module indexed_framebuffer_720p #(
     parameter logic [20:0] OVERLAY_PAGE0_WORD_BASE = 21'h050000,
     parameter logic [20:0] OVERLAY_PAGE1_WORD_BASE = 21'h058000,
     // Identity reported through the register file.
-    parameter logic [55:0] BUILD_BCD = 56'h0,
-    parameter logic [15:0] FEATURES = 16'h7FFF
+    parameter logic [55:0] BUILD_BCD = 56'h0
 ) (
     input  logic clk,
     input  logic clk_pixel,
@@ -286,8 +285,7 @@ module indexed_framebuffer_720p #(
     wire [15:0] regfile_fill_count_w;
 
     a2fpga_register_file #(
-        .BUILD_BCD(BUILD_BCD),
-        .FEATURES(FEATURES)
+        .BUILD_BCD(BUILD_BCD)
     ) register_file (
         .clk_i(clk),
         .reset_n_i(rst_n),
@@ -934,6 +932,7 @@ module indexed_framebuffer_720p #(
     assign fb_write_port.wr = write_active_r;
     assign fb_write_port.rd = 1'b0;
     assign fb_write_port.burst = 1'b0;
+    assign fb_write_port.burst8 = 1'b0;
     assign write_drops_o = write_drops_r;
 
     // Palette writes cross to the pixel clock as a toggle. Apple bus writes
@@ -1421,6 +1420,9 @@ module indexed_framebuffer_720p #(
     assign fb_read_port.rd = fetch_issue_w || overlay_read_accept_w ||
         blitter_read_accept_w;
     assign fb_read_port.burst = 1'b0;
+    // The line fetch reads 8 words at a time; overlay and blitter reads
+    // stay single words.
+    assign fb_read_port.burst8 = fetch_issue_w;
     assign ports_idle_o = (fetch_state_r != FETCH_WAIT) &&
         !fetch_issue_w && (overlay_fetch_state_r == FETCH_IDLE) &&
         !overlay_read_inflight_w &&
@@ -1530,6 +1532,15 @@ module indexed_framebuffer_720p #(
                             row_word_offset(
                                 display_format_active_w, fetch_memory_row_r
                             );
+`ifndef SYNTHESIS
+                        if (((selected_display_base_w +
+                              row_word_offset(display_format_active_w,
+                                              fetch_memory_row_r)) & 21'd7) != 0)
+                            $error("line fetch at word %h, not a multiple of 8",
+                                   selected_display_base_w +
+                                   row_word_offset(display_format_active_w,
+                                                   fetch_memory_row_r));
+`endif
                         fetch_state_r <= FETCH_ISSUE;
                     end else begin
                         fetch_state_r <= FETCH_IDLE;
@@ -1542,10 +1553,17 @@ module indexed_framebuffer_720p #(
                         fetch_state_r <= FETCH_WAIT;
                 end
                 FETCH_WAIT: begin
+                    // An 8-word read: its beats arrive on consecutive
+                    // cycles and all eight are taken, even when the port is
+                    // switched off part way, so none is left for a later
+                    // read.  Rows are whole multiples of 8 words.
                     if (fb_read_port.ready) begin
                         line_buffer[{fetch_bank_r, fetch_word_r}] <=
                             fb_read_port.q;
-                        if (!port_enable_i) begin
+                        if (fetch_word_r[2:0] != 3'd7) begin
+                            fetch_word_r <= fetch_word_r + 8'd1;
+                            fetch_addr_r <= fetch_addr_r + 21'd1;
+                        end else if (!port_enable_i) begin
                             completed_even_r <= 9'h1FF;
                             completed_odd_r <= 9'h1FF;
                             last_started_line_r <= 9'h1FF;

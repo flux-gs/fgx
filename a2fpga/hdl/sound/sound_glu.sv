@@ -144,6 +144,7 @@ module sound_glu #(
             assign glu_mem_if.data = '0;
             assign glu_mem_if.byte_en = '0;
             assign glu_mem_if.burst = 1'b0;
+            assign glu_mem_if.burst8 = 1'b0;
         end else begin : gen_glu_ddr3
             // Sound-RAM uploads arrive as back-to-back 1 MHz bus writes
             // (auto-increment data register). The controller port serves one
@@ -248,6 +249,7 @@ module sound_glu #(
             assign glu_mem_if.data = gq_data_r[gq_rp_r];
             assign glu_mem_if.byte_en = gq_be_r[gq_rp_r];
             assign glu_mem_if.burst = 1'b0;
+            assign glu_mem_if.burst8 = 1'b0;
         end
     endgenerate
 
@@ -370,6 +372,7 @@ module sound_glu #(
             assign doc_mem_if.byte_en = '0;
             assign doc_mem_if.addr = '0;
             assign doc_mem_if.burst = 1'b0;
+            assign doc_mem_if.burst8 = 1'b0;
 
             // BSRAM instance for 64KB sound RAM
             wire [31:0] bsram_rd_data;
@@ -412,6 +415,7 @@ module sound_glu #(
             };
             assign doc_mem_if.rd = ENABLE && doc_mem_rd_w;
             assign doc_mem_if.burst = 1'b0;
+            assign doc_mem_if.burst8 = 1'b0;
 
             always_ff @(posedge a2bus_if.clk_logic) begin
                 wave_data_ready_r <= 1'b0;

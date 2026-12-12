@@ -35,6 +35,7 @@ interface mem_port_if #(
     logic wr;
     logic rd;
     logic burst;  // Read request uses controller burst length when high
+    logic burst8; // Read request returns 8 words (address a multiple of 8); wins over burst
 
     logic available;                 // The port is able to be used
     logic ready;                      // Read data beat or write completion pulse
@@ -48,6 +49,7 @@ interface mem_port_if #(
         input wr,
         input rd,
         input burst,
+        input burst8,
 
         output available,
         output ready
@@ -62,6 +64,7 @@ interface mem_port_if #(
         output wr,
         output rd,
         output burst,
+        output burst8,
 
         input available,
         input ready

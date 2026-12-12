@@ -30,6 +30,11 @@ FOR ANY LOSS OF DATA, HOWEVER CAUSED.**
 
 - An A2N20v2 card, and a USB-C cable from your computer to the Tang Nano 20K
   on it.  The IIgs may be on or off while you flash.
+- The card set up for a IIgs:
+  - **DIP switch 4 on.**  With it off the card ignores the signal that marks
+    video and slot cycles, and takes other memory traffic for screen data.
+  - **On a ROM 00 or ROM 01 machine, the card in slot 3.**  Only that slot has
+    the signal (M2B0) that tells the screen's bank from the other one.
 - [openFPGALoader](https://github.com/trabucayre/openFPGALoader) (macOS:
   `brew install openfpgaloader`; most Linux distributions package it).
 - The firmware file, `a2n20v2-fgx-*.fs`, from the
@@ -66,6 +71,23 @@ FOR ANY LOSS OF DATA, HOWEVER CAUSED.**
 
 5. **Power-cycle the IIgs.**  The card loads the new firmware from flash at
    power-on.
+
+6. **Check that it answers.**  From the BASIC prompt, right after power-on:
+
+       CALL -151
+       C0B0.C0B3
+
+   The four bytes are `41 32 46 47`, "A2FG" in ASCII.  FGX looks for them
+   when it boots and then says `a2fcon: 160x45 in slot 3`.  If they are
+   anything else, FGX stays on the IIgs's own screen: check the two settings
+   above, and that the flash ended with `Done`.
+
+## Known problems
+
+- The card's own Ensoniq sound is full of static.
+- Colored noise on HDMI, or a card that does not answer, has been seen on
+  one machine and is not explained yet.  a2fpga_core lists bus timing that
+  some IIgs's do not agree with as an open issue.
 
 ## Going back
 

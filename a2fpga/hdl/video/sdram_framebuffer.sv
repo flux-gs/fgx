@@ -383,6 +383,7 @@ module sdram_framebuffer #(
     assign fb_write_port.wr      = fifo_pop_w;
     assign fb_write_port.rd      = 1'b0;
     assign fb_write_port.burst   = 1'b0;
+    assign fb_write_port.burst8   = 1'b0;
 `endif
 
     // =========================================================================
@@ -482,7 +483,12 @@ module sdram_framebuffer #(
     always @(posedge clk) begin
         packed_width_r <= {1'b0, fb_width[10:1]};
     end
-    localparam integer FB_READ_BURST_WORDS = 2;  // Must match SDRAM controller's READ_BURST_WORDS
+    // Lines are fetched 8 words at a time (mem_port_if burst8).  A 640-pixel
+    // line is 320 words and must arrive while the line before it is shown,
+    // 3,600 clocks; in 2-word reads it does not when a program is also
+    // writing the screen.  A line's first word is a multiple of 8, as burst8
+    // needs, because both widths (560 and 640 pixels) are 8-word multiples.
+    localparam integer FB_READ_BURST_WORDS = 8;
     localparam integer PREFETCH_LEAD_LINES = 12;
 
     localparam FETCH_IDLE    = 2'd0;
@@ -535,7 +541,10 @@ module sdram_framebuffer #(
 
     wire [8:0] next_line_w = display_fb_line_w + 9'd1;
     wire [10:0] fetch_words_left_w = packed_width_r - fetch_word_r;
-    wire fetch_use_burst_w = (fetch_words_left_w >= FB_READ_BURST_WORDS[10:0]);
+    wire fetch_use_burst_w = (fetch_words_left_w >= FB_READ_BURST_WORDS[10:0]) &&
+                             (fetch_addr_r[2:0] == 3'd0);
+    // The read FIFO takes a whole burst or the burst is not asked for.
+    wire rd_fifo_room_w;
     wire wr_drop_w =
         port_enable_i && fb_we_r && wr_x_r[0] && fifo_full_w;
     wire [8:0] completed_line_for_display_w = display_fb_line_w[0] ? completed_line_odd_r : completed_line_even_r;
@@ -663,6 +672,10 @@ module sdram_framebuffer #(
         end
     end
 
+    wire fetch_read_issue_w = port_enable_i &&
+        (fetch_state_r == FETCH_READ) && !fifo_busy_w && rd_fifo_room_w &&
+        fb_read_available_w;
+
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             fetch_state_r <= FETCH_IDLE;
@@ -726,8 +739,7 @@ module sdram_framebuffer #(
                     fetch_line_base_r <= 21'd0;
                     fetch_beats_left_r <= 4'd0;
                     fetch_resync_r <= 1'b1;
-                end else if (!fifo_busy_w &&
-                    fb_read_available_w) begin
+                end else if (fetch_read_issue_w) begin
                     fetch_beats_left_r <= fetch_use_burst_w ? 4'(FB_READ_BURST_WORDS) : 4'd1;
                     fetch_state_r <= FETCH_WAIT;
                 end
@@ -781,24 +793,22 @@ module sdram_framebuffer #(
         end
     end
 
-    // Drive read port — SDRAM runs at 108 MHz via CDC, ample bandwidth headroom
-    wire fetch_read_issue_w = port_enable_i &&
-        (fetch_state_r == FETCH_READ) && !fifo_busy_w &&
-        fb_read_available_w;
+    // Drive read port
 `ifdef SDRAM_FRAMEBUFFER_IVERILOG
     assign fb_read_addr_o    = fetch_addr_r;
     assign fb_read_data_o    = 32'd0;
     assign fb_read_byte_en_o = 4'b1111;
     assign fb_read_wr_o      = 1'b0;
     assign fb_read_rd_o      = fetch_read_issue_w;
-    assign fb_read_burst_o   = fetch_use_burst_w;
+    assign fb_read_burst_o   = fetch_use_burst_w;  // 8 words
 `else
     assign fb_read_port.addr    = fetch_addr_r;
     assign fb_read_port.data    = 32'd0;
     assign fb_read_port.byte_en = 4'b1111;
     assign fb_read_port.wr      = 1'b0;
     assign fb_read_port.rd      = fetch_read_issue_w;
-    assign fb_read_port.burst   = fetch_use_burst_w;
+    assign fb_read_port.burst   = 1'b0;
+    assign fb_read_port.burst8  = fetch_use_burst_w;
 `endif
     assign ports_idle_o = (fetch_state_r != FETCH_WAIT) &&
         !fetch_read_issue_w && !fifo_pop_w && !write_pending_r;
@@ -856,12 +866,14 @@ module sdram_framebuffer #(
     // Replaces the 4-entry px_buf that used simultaneous 2-write push.
     // Gowin distributed RAM has a single write port; the old dual-write pattern
     // forced register duplication and caused pixel data corruption (ghosting).
-    localparam RD_FIFO_DEPTH = 8;
-    localparam RD_FIFO_ADDR_BITS = 3;
+    localparam RD_FIFO_DEPTH = 16;
+    localparam RD_FIFO_ADDR_BITS = 4;
     reg [31:0] rd_fifo [0:RD_FIFO_DEPTH-1];
     reg [RD_FIFO_ADDR_BITS:0] rd_fifo_wr_ptr, rd_fifo_rd_ptr;
     wire [RD_FIFO_ADDR_BITS:0] rd_fifo_count = rd_fifo_wr_ptr - rd_fifo_rd_ptr;
     wire rd_fifo_empty = (rd_fifo_wr_ptr == rd_fifo_rd_ptr);
+    assign rd_fifo_room_w = rd_fifo_count <=
+        (RD_FIFO_ADDR_BITS+1)'(RD_FIFO_DEPTH - FB_READ_BURST_WORDS);
 
     // Response handler: pop 32-bit words and write 2 pixels sequentially.
     // Matches the DDR3 framebuffer's rd_pixel_active / rd_pixel_idx pattern.

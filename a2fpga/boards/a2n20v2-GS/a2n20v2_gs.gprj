@@ -78,11 +78,9 @@
         <File path="../../hdl/video/indexed_framebuffer_blitter.sv" type="file.verilog" enable="1"/>
         <File path="../../hdl/video/indexed_framebuffer_720p.sv" type="file.verilog" enable="1"/>
         <File path="../../hdl/video/indexed_visible_select.sv" type="file.verilog" enable="1"/>
-        <File path="../../hdl/video/shr_attribute_plane.sv" type="file.verilog" enable="1"/>
         <File path="../../hdl/video/pixel_stream_if.sv" type="file.verilog" enable="1"/>
         <File path="../../hdl/video/vgc.sv" type="file.verilog" enable="1"/>
         <File path="../../hdl/video/vgc_gen.sv" type="file.verilog" enable="1"/>
-        <File path="../../hdl/video/vgc_progressive_linebuffer.sv" type="file.verilog" enable="1"/>
         <File path="../../hdl/video/video_control_if.sv" type="file.verilog" enable="1"/>
         <File path="../../hdl/video/video.hex" type="file.other" enable="1"/>
         <File path="../../hdl/video/enhanced_text_font.hex" type="file.other" enable="1"/>

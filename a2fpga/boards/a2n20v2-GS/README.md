@@ -25,19 +25,6 @@ New features that this project provides include:
 - An independent card-DOC GLU at `$C0B8-$C0BB`, leaving the IIgs motherboard
   DOC at `$C03C-$C03F` untouched
 
-- 640x400 progressive SHR output using both banks `$E0` and `$E1`, with either
-  alternating-bank scanlines (Video Overlay Card compatible) or stacked
-  top/bottom banks
-
-- Full-screen 640x360 progressive SHR output through the same fast `$E1`
-  upload aperture, using independently selectable 180-of-200-row crops from
-  both private pages; aperture-only capture protects page 0 from unrelated
-  bank `$00` writes while the display is active
-
-- An enhanced 320-mode SHR attribute plane that combines each normal 4-bit
-  pixel with a packed 4-bit palette selector, allowing any of the existing
-  256 RGB444 palette entries at any source pixel
-
 - A 640x360 8-bit indexed mode that fills 1280x720 exactly at 2x scale, with
   two framebuffer pages and a writable 256-entry RGB444 palette (256 colors
   selected from 4096)

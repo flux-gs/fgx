@@ -64,8 +64,7 @@ module a2fpga_register_file_tb;
     always #5 clk = ~clk;
 
     a2fpga_register_file #(
-        .BUILD_BCD(56'h20261029201155),
-        .FEATURES(16'h7FFF)
+        .BUILD_BCD(56'h20261029201155)
     ) dut (
         .clk_i(clk),
         .reset_n_i(reset_n),
@@ -188,7 +187,7 @@ module a2fpga_register_file_tb;
                 8'h18,                            // mode table offset
                 8'h20, 8'h26, 8'h10, 8'h29,       // build timestamp
                 8'h20, 8'h11, 8'h55,
-                8'hFF, 8'h7F,                     // feature bitmap
+                8'hFF, 8'h7C,                     // feature bitmap (default)
                 8'h06,                            // mode count
                 8'h06,                            // entry size
                 8'h00, 8'h00, 8'h00, 8'h00,       // reserved $11-$17

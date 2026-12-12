@@ -115,6 +115,7 @@ module sdram_ports #(
     wire port_wr[NUM_PORTS-1:0];
     wire port_rd[NUM_PORTS-1:0];
     wire port_burst[NUM_PORTS-1:0];
+    wire port_burst8[NUM_PORTS-1:0];
     wire port_available[NUM_PORTS-1:0];
     wire port_ready[NUM_PORTS-1:0];
 
@@ -127,6 +128,7 @@ module sdram_ports #(
             assign port_wr[i] = ports[i].wr;
             assign port_rd[i] = ports[i].rd;
             assign port_burst[i] = ports[i].burst;
+            assign port_burst8[i] = ports[i].burst8;
             assign ports[i].available = port_available[i];
             assign ports[i].ready = port_ready[i];
         end
@@ -207,6 +209,7 @@ module sdram_ports #(
         .port_wr(port_wr),
         .port_rd(port_rd),
         .port_burst(port_burst),
+        .port_burst8(port_burst8),
         .port_available(port_available),
         .port_ready(port_ready),
 

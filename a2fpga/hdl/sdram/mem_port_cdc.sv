@@ -22,18 +22,20 @@
 // where 54 MHz is derived from 108 MHz, guaranteeing that every 54 MHz rising
 // edge coincides with a 108 MHz rising edge.
 //
-// Request path (54 MHz → 108 MHz): registered in 108 MHz domain. All request
-// signals are captured on the same 108 MHz edge, guaranteeing consistency
-// regardless of individual routing delays or CLKDIV2 phase. A 54 MHz wr/rd
-// pulse spans 2 cycles at 108 MHz; the register delays it by 1 cycle (still
-// 2 cycles wide), and the SDRAM controller's edge detection triggers once.
+// Request path (54 MHz -> 108 MHz): registered in the 108 MHz domain, on the
+// edge the two clocks share.  A client's rd/wr is combinational, and the
+// other 108 MHz edge falls in the middle of the client's cycle, where a
+// strobe that has not settled would be taken as a request of its own.  A
+// wr/rd pulse spans 2 cycles at 108 MHz, and the SDRAM controller's edge
+// detection triggers once.
 //
 // Available path (108 MHz → 54 MHz): registered in 54 MHz domain. Prevents
 // combinational consumers from seeing transient 108 MHz transitions.
 //
-// Response path (108 MHz → 54 MHz): 8-entry gray-code FIFO. The ready signal
+// Response path (108 MHz → 54 MHz): 16-entry gray-code FIFO. The ready signal
 // is a 1-cycle pulse at 108 MHz that would be missed by 54 MHz sampling.
-// Burst-2 reads produce 2 consecutive ready pulses requiring buffering.
+// 2-word and 8-word reads produce 2 or 8 consecutive ready pulses requiring
+// buffering.
 // Gray-code pointers with 2FF synchronization ensure CDC robustness
 // regardless of routing delays — only one bit changes per pointer increment,
 // so cross-domain reads never see transient garbage values.
@@ -59,15 +61,25 @@ module mem_port_cdc #(
     // =========================================================================
     // Request path: 54 MHz → 108 MHz (registered)
     // =========================================================================
-    // All request signals are registered in the 108 MHz domain to guarantee
-    // they are captured on the same clock edge. This eliminates sensitivity
-    // to routing delay differences between addr/data and wr/rd signals, and
-    // to CLKDIV2 initial phase randomness.
-    //
-    // With CLKDIV2 alignment, 54 MHz signals are stable for 2 full 108 MHz
-    // cycles. The register captures them within that window (tolerating up
-    // to ~18.5 ns of routing delay). The registered wr/rd pulse is still
-    // 2 cycles wide, so the SDRAM controller's edge detection triggers once.
+    // take_r is high for the 108 MHz edge that coincides with a 54 MHz edge,
+    // so the request has had the whole client cycle to settle.  The SDC
+    // excludes the crossing: the timing report does not check that limit.
+
+    reg beat_r;             // 54 MHz: changes on every client edge
+    reg beat_d_r, take_r;   // 108 MHz
+    always @(posedge clk_client or negedge rst_n) begin
+        if (!rst_n) beat_r <= 1'b0;
+        else        beat_r <= ~beat_r;
+    end
+    always @(posedge clk_sdram or negedge rst_n) begin
+        if (!rst_n) begin
+            beat_d_r <= 1'b0;
+            take_r   <= 1'b0;
+        end else begin
+            beat_d_r <= beat_r;
+            take_r   <= beat_d_r != beat_r;
+        end
+    end
 
     reg [PORT_ADDR_WIDTH-1:0] req_addr_r;
     reg [DATA_WIDTH-1:0]      req_data_r;
@@ -75,6 +87,7 @@ module mem_port_cdc #(
     reg                       req_wr_r;
     reg                       req_rd_r;
     reg                       req_burst_r;
+    reg                       req_burst8_r;
 
     always @(posedge clk_sdram or negedge rst_n) begin
         if (!rst_n) begin
@@ -84,13 +97,15 @@ module mem_port_cdc #(
             req_wr_r      <= 1'b0;
             req_rd_r      <= 1'b0;
             req_burst_r   <= 1'b0;
-        end else begin
+            req_burst8_r  <= 1'b0;
+        end else if (take_r) begin
             req_addr_r    <= client.addr;
             req_data_r    <= client.data;
             req_byte_en_r <= client.byte_en;
             req_wr_r      <= client.wr;
             req_rd_r      <= client.rd;
             req_burst_r   <= client.burst;
+            req_burst8_r  <= client.burst8;
         end
     end
 
@@ -100,6 +115,7 @@ module mem_port_cdc #(
     assign sdram.wr      = req_wr_r;
     assign sdram.rd      = req_rd_r;
     assign sdram.burst   = req_burst_r;
+    assign sdram.burst8  = req_burst8_r;
 
     // =========================================================================
     // Available path: 108 MHz → 54 MHz (registered)
@@ -120,10 +136,10 @@ module mem_port_cdc #(
     assign client.available = client_available_r;
 
     // =========================================================================
-    // Response path: 108 MHz → 54 MHz (8-entry gray-code FIFO)
+    // Response path: 108 MHz → 54 MHz (16-entry gray-code FIFO)
     // =========================================================================
     // ready is a 1-cycle pulse at 108 MHz — could be missed by 54 MHz.
-    // Burst-2 reads produce 2 consecutive ready pulses needing buffering.
+    // 2-word and 8-word reads produce 2 or 8 consecutive ready pulses.
     // FIFO stores q on each 108 MHz ready pulse, delivers at 54 MHz.
     //
     // Gray-code pointers with 2FF synchronization:
@@ -132,11 +148,12 @@ module mem_port_cdc #(
     //   - Empty/full detection works directly on gray-coded values
     //   - Robust regardless of routing delays (no dependency on path matching)
     //
-    // Depth 8: absorbs 2FF synchronization latency (~2 client cycles) plus
-    // burst-2 buffering with margin.
+    // Depth 16: one request is in flight per port, so at most 8 beats are
+    // queued; the rest absorbs the 2FF synchronization latency (~2 client
+    // cycles).
 
-    localparam FIFO_DEPTH = 8;
-    localparam FIFO_ADDR_BITS = 3;
+    localparam FIFO_DEPTH = 16;
+    localparam FIFO_ADDR_BITS = 4;
     localparam PTR_WIDTH = FIFO_ADDR_BITS + 1;  // extra bit for wrap detection
 
     reg [PORT_OUTPUT_WIDTH-1:0] fifo_mem [0:FIFO_DEPTH-1];
@@ -165,7 +182,7 @@ module mem_port_cdc #(
     // Empty: all gray-code bits match (synchronized wr pointer vs local rd pointer)
     wire fifo_empty = (wr_gray_sync2 == rd_ptr_gray);
 
-    // No full check needed: depth 8 with burst-2 max gives ample headroom.
+    // No full check needed: depth 16 against at most 8 beats in flight.
     // The old binary FIFO (depth 4) also had no full check. Removing it avoids
     // a critical bug: the rd_ptr→108MHz 2FF sync uses async rst_n (54 MHz domain),
     // and metastable reset deassertion in the 108 MHz domain could cause
