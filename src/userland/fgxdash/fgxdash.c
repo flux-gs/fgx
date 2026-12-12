@@ -8,9 +8,12 @@
  *   /etc/utmp -- since FGX publishes no kernel memory for systat's displays.
  *
  * The screen is a buffer of cells, each a character, a foreground, a
- * background and whether it is a line-drawing glyph.  Every refresh draws
- * the panels into it and sends only the rows that changed, a row at a time
- * with a color change only where the color changes.
+ * background and whether it is a line-drawing glyph, and a second buffer
+ * holds what was last sent.  Every refresh draws the panels into the first
+ * and sends, of each row, the span from its first changed cell to its last,
+ * with a color change only where a color changes; a blank end of a row is
+ * erased (EL) rather than sent.  The first paint starts from an erased
+ * screen, so it sends no blank cell either.
  */
 #include <sys/param.h>
 #include <sys/types.h>
@@ -39,6 +42,7 @@
 #define NPROCS	64
 #define NHIST	160
 #define LD	0x80		/* c_ch: a line-drawing glyph */
+#define SKIP	4		/* unchanged cells worth a cursor move */
 
 /* Colors, xterm-256. */
 #define C_BG	16		/* black */
@@ -52,8 +56,9 @@
 unsigned char c_ch[MAXC * MAXR];
 unsigned char c_fg[MAXC * MAXR];
 unsigned char c_bg[MAXC * MAXR];
-unsigned int rsum[MAXR];	/* each row's checksum as last sent */
-char rvalid[MAXR];
+unsigned char p_ch[MAXC * MAXR];	/* the cells as last sent */
+unsigned char p_fg[MAXC * MAXR];
+unsigned char p_bg[MAXC * MAXR];
 int cols, rows;
 int interval = 5;
 int live;
@@ -80,13 +85,19 @@ char *s;
 	}
 }
 
+/* A number, 0 to 999. */
 void putn(n)
 int n;
 {
-	char b[8];
-
-	sprintf(b, "%d", n);
-	put(b);
+	if (nout >= (int)sizeof(out) - 4)
+		flush();
+	if (n >= 100) {
+		out[nout++] = '0' + n / 100;
+		n %= 100;
+		out[nout++] = '0' + n / 10;
+	} else if (n >= 10)
+		out[nout++] = '0' + n / 10;
+	out[nout++] = '0' + n % 10;
 }
 
 void restore()
@@ -110,13 +121,19 @@ int sig;
 
 void wipe()
 {
-	int i;
+	memset(c_ch, ' ', cols * rows);
+	memset(c_fg, C_TEXT, cols * rows);
+	memset(c_bg, C_BG, cols * rows);
+}
 
-	for (i = 0; i < cols * rows; i++) {
-		c_ch[i] = ' ';
-		c_fg[i] = C_TEXT;
-		c_bg[i] = C_BG;
-	}
+/* Erase the screen, and note it as sent: every cell a blank in C_TEXT on
+ * C_BG. */
+void clear()
+{
+	put("\033[0m\033[38;5;252;48;5;16m\033[2J");
+	memset(p_ch, ' ', cols * rows);
+	memset(p_fg, C_TEXT, cols * rows);
+	memset(p_bg, C_BG, cols * rows);
 }
 
 /* Text at (x, y), at most w cells, in fg on bg. */
@@ -191,81 +208,112 @@ char *title;
 	text(x + 3 + strlen(title), y, 1, " ", C_TITLE, C_BG);
 }
 
-/* The color of a bar's cell i of w: green to yellow to red. */
+/* Green to yellow to red in six steps. */
+unsigned char step[6] = { 46, 118, 190, 226, 214, 196 };
+
+/* The color of a bar's cell i of w; i < w <= MAXC, so int holds i * 6. */
 int ramp(i, w)
 int i, w;
 {
-	static unsigned char r[6] = { 46, 118, 190, 226, 214, 196 };
-
-	return r[(int)((long)i * 6 / w)];
+	return step[i * 6 / w];
 }
 
-/* A bar of w cells, per mille full. */
+/* A bar of w cells, per mille full, colored as ramp() colors it. */
 void bar(x, y, w, pm)
 int x, y, w, pm;
 {
-	int i, n;
+	int i, n, o, k, e;
 
 	if (pm < 0) pm = 0;
 	if (pm > 1000) pm = 1000;
+	if (x + w > cols) w = cols - x;
 	n = (int)(((long)pm * w + 500) / 1000);
-	for (i = 0; i < w; i++)
-		fill(x + i, y, 1, i < n ? ramp(i, w) : C_EMPTY);
+	o = y * cols + x;
+	k = e = 0;
+	for (i = 0; i < w; i++, o++) {
+		c_ch[o] = ' ';
+		c_bg[o] = i < n ? step[k] : C_EMPTY;
+		for (e += 6; e >= w && k < 5; e -= w)
+			k++;
+	}
 }
 
-/* The row's bytes, folded into a checksum. */
-unsigned int rowsum(y)
-int y;
-{
-	unsigned int s;
-	int i, o;
-
-	s = 0;
-	o = y * cols;
-	for (i = 0; i < cols; i++, o++)
-		s = (s << 3) + (s >> 13) + c_ch[o] + (c_fg[o] << 1) + (c_bg[o] << 2);
-	return s;
-}
-
-/* Every row that changed since it was last sent. */
+/* Of each row, the cells from the first to the last that differ from what was
+ * last sent, moving the cursor over a run of SKIP or more that do not (a
+ * cell costs more to send than that move); a blank end of the row in the
+ * background color is erased. */
 void paint()
 {
-	int y, x, o, fg, bg, ld, c;
-	unsigned int s;
+	int y, x, o, r, fg, bg, ld, c, n, x0, x1, xb;
 
 	for (y = 0; y < rows; y++) {
-		s = rowsum(y);
-		if (rvalid[y] && rsum[y] == s)
+		r = y * cols;
+		if (memcmp(c_ch + r, p_ch + r, cols) == 0 &&
+		    memcmp(c_fg + r, p_fg + r, cols) == 0 &&
+		    memcmp(c_bg + r, p_bg + r, cols) == 0)
 			continue;
-		rsum[y] = s;
-		rvalid[y] = 1;
+		for (x0 = 0, o = r; c_ch[o] == p_ch[o] && c_fg[o] == p_fg[o] &&
+		    c_bg[o] == p_bg[o]; x0++, o++)
+			;
+		for (x1 = cols - 1, o = r + x1; c_ch[o] == p_ch[o] &&
+		    c_fg[o] == p_fg[o] && c_bg[o] == p_bg[o]; x1--, o--)
+			;
+		for (xb = cols, o = r + cols - 1; xb > x0 && c_ch[o] == ' ' &&
+		    c_bg[o] == C_BG; xb--, o--)
+			;
 		put("\033[");
 		putn(y + 1);
-		put(";1H\033(B");
+		put(";");
+		putn(x0 + 1);
+		put("H\033(B");
 		fg = bg = -1;
 		ld = 0;
-		o = y * cols;
-		for (x = 0; x < cols; x++, o++) {
+		for (x = x0, o = r + x0; x <= x1 && x < xb; x++, o++) {
+			/* a run of cells as last sent: move over it */
+			for (n = 0; x + n < xb && c_ch[o + n] == p_ch[o + n] &&
+			    c_fg[o + n] == p_fg[o + n] &&
+			    c_bg[o + n] == p_bg[o + n]; n++)
+				;
+			if (n >= SKIP) {
+				put("\033[");
+				putn(n);
+				put("C");
+				x += n - 1;
+				o += n - 1;
+				continue;
+			}
 			c = c_ch[o];
 			if ((c & LD) != ld) {
 				ld = c & LD;
 				put(ld ? "\033(0" : "\033(B");
 			}
 			if (c_fg[o] != fg || c_bg[o] != bg) {
-				fg = c_fg[o];
-				bg = c_bg[o];
-				put("\033[38;5;");
-				putn(fg);
-				put(";48;5;");
-				putn(bg);
+				put("\033[");
+				if (c_fg[o] != fg) {
+					fg = c_fg[o];
+					put("38;5;");
+					putn(fg);
+					if (c_bg[o] != bg)
+						put(";");
+				}
+				if (c_bg[o] != bg) {
+					bg = c_bg[o];
+					put("48;5;");
+					putn(bg);
+				}
 				put("m");
 			}
 			out[nout++] = c & 0x7F;
 			if (nout >= (int)sizeof(out) - 32)
 				flush();
 		}
-		put("\033(B\033[0m");
+		if (x1 >= xb)
+			put("\033[38;5;252;48;5;16m\033[K");
+		memcpy(p_ch + r, c_ch + r, cols);
+		memcpy(p_fg + r, c_fg + r, cols);
+		memcpy(p_bg + r, c_bg + r, cols);
 	}
+	put("\033(B\033[0m");
 	flush();
 }
 
@@ -692,7 +740,7 @@ char **argv;
 	FILE *fp;
 	struct timeval due, now;
 	long left;
-	int k, i;
+	int k;
 
 	if (argc > 2 || (argc == 2 && (interval = atoi(argv[1])) <= 0)) {
 		fprintf(stderr, "usage: fgxdash [refresh-interval]\n");
@@ -732,7 +780,8 @@ char **argv;
 	if (!getval(CTL_HW, HW_CPUSPEED, (char *)&speed, sizeof(speed)))
 		speed = 0;
 	getval(CTL_KERN, KERN_BOOTTIME, (char *)&boot, sizeof(boot));
-	put("\033[?1049h\033[?25l\033[0m\033[2J");
+	put("\033[?1049h\033[?25l");
+	clear();
 	flush();
 	for (;;) {
 		sample();		/* the first is only the baseline */
@@ -757,8 +806,7 @@ char **argv;
 				break;		/* systat: a new interval, at once */
 			}
 			if (k == 12)		/* ^L */
-				for (i = 0; i < MAXR; i++)
-					rvalid[i] = 0;
+				clear();
 			draw();
 			paint();
 		}
