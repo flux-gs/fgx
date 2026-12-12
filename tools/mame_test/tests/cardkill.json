@@ -5,7 +5,7 @@
  "command": "sh",
  "console_cols": 160,
  "post_commands": [
-  "cardshow 2 </dev/tty & sleep 12; kill -9 $!; sleep 1; echo BACK AGAIN",
+  "cardshow 2 </dev/tty & sleep 12; kill -9 $!; sleep 1; S=BA; echo ${S}CK=$?",
   "stty -cbreak echo"
  ],
  "post_gap_frames": 1300,
@@ -27,7 +27,7 @@
   "card_screen_min": 1,
   "check_script": "cardpicture_check.py",
   "screen_contains": [
-   "BACK AGAIN"
+   "BACK=0"
   ]
  }
 }

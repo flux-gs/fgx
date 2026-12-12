@@ -11,7 +11,7 @@
   "pass phrase",
   "cardcrypt decrypt c q",
   "pass phrase",
-  "cmp p q && echo SAME FILE",
+  "S=SA; cmp p q && echo ${S}ME=$?",
   "cardcrypt decrypt c r",
   "wrong",
   "cardcrypt time"
@@ -38,7 +38,7 @@
    "X25519 (RFC 7748)                  ok",
    "PBKDF2, 4,096 rounds (RFC 6070)    ok",
    "SHA-512 (FIPS 180-4)               ok",
-   "SAME FILE",
+   "SAME=0",
    "wrong passphrase, or the file was changed",
    "SHA-256 on the card"
   ]
