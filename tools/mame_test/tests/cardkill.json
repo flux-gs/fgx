@@ -1,11 +1,11 @@
 {
  "name": "cardkill",
- "description": "A PROGRAM KILLED WHILE IT HAS THE A2FPGA CARD IN 1280x720 LEAVES THE CONSOLE AS IT WAS.  cardshow(1) gets SIGKILL in its second scene; what is typed after that must show on the card in the console's own cells and colors (cardpicture_check.py: card.png is two colors, black and the console's gray, and the cursor).  RUN IT WITH THE ccc-ample MAME.  Not a gate test.",
+ "description": "A PROGRAM KILLED WHILE IT HAS THE A2FPGA CARD IN 1280x720 LEAVES THE CONSOLE AS IT WAS.  cardshow(1) gets SIGKILL in its last scene; what is typed after that must show on the card in the console's own cells and colors (cardpicture_check.py: card.png is two colors, black and the console's gray, and the cursor).  RUN IT WITH THE ccc-ample MAME.  Not a gate test.",
  "timeout_s": 150,
  "command": "sh",
  "console_cols": 160,
  "post_commands": [
-  "cardshow 2 </dev/tty & sleep 12; kill -9 $!; sleep 1; S=BA; echo ${S}CK=$?",
+  "cardshow 7 </dev/tty & sleep 12; kill -9 $!; sleep 1; S=BA; echo ${S}CK=$?",
   "stty -cbreak echo"
  ],
  "post_gap_frames": 1300,

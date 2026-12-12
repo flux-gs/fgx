@@ -1,29 +1,45 @@
 CARDSHOW(1)       UNIX Programmer's Manual       CARDSHOW(1)
 
 NAME
-     cardshow - pictures, text over them and a pointer on
-     the A2FPGA card
+     cardshow - pictures and desktops on the A2FPGA card
 
 SYNOPSIS
-     cardshow [ -t _s_e_c_o_n_d_s ] [ 1 | 2 ]
+     cardshow [ -t _s_e_c_o_n_d_s ] [ 1-7 ]
 
 DESCRIPTION
-     _C_a_r_d_s_h_o_w shows two scenes, or begins with the one
-     named.
+     _C_a_r_d_s_h_o_w shows seven scenes, all 1280x720, or begins with
+     the one named.
 
-     1    a 640x360 picture with the console's 160x45 text over it,
-          some of it see-through
-     2    a 1280x720 desktop with a window that is dragged about
+     1    a sunset
+     2    the "Cosmic Cliffs" of the Carina Nebula (NASA, ESA,
+          CSA, STScI)
+     3    Grand Prismatic Spring (National Park Service)
+     4    wzo (photo by Al Luckow)
+     5    a dark desktop, with fgxdash(1) in a terminal
+     6    a light desktop, with a paint program and a shell
+     7    a desktop the card's blitter draws
 
-     The card's blitter draws both, and moves the window.
-     The pointer over them is the card's.  It goes about by
-     itself until an arrow key or h, j, k or l takes it.
-     The space bar goes to the other scene, and q quits.
-     With -t each scene lasts that long, and the program
-     ends after the second.
+     Each picture has up to 240 colors of its own from the
+     card's 4096, and any of them may be on one line.  While one
+     is shown the next is drawn out of sight and the others are
+     read into memory, as far as there is memory to spare (about
+     1.3 megabytes holds them all).
+
+     In the desktops the blitter moves one window.  Scenes 5
+     and 6 are pictures of what a window system might look
+     like: their programs do not run.
+
+     The pointer is the card's.  It goes about by itself until
+     an arrow key or h, j, k or l takes it.  The space bar goes
+     to the next scene, and q quits; both work while a picture
+     is being read.  With -t each scene lasts that long once it
+     is drawn, and the program ends after the seventh.
 
      The card must be the console (a2fcon(4)).  However the
      program ends, the console comes back as it was.
+
+FILES
+     /usr/fgx/lib/cardshow/*.pic
 
 SEE ALSO
      cardtiles(1), cardcrypt(1), fractal(1), a2fcon(4)
@@ -31,6 +47,9 @@ SEE ALSO
 BUGS
      FGX: after a kill -9 the picture is the console's again but
      the keyboard is not: type stty -cbreak echo.
+
+     FGX: nor are the colors above 15 the console's own after a
+     kill -9 in scenes 1 to 6: run cardshow again and quit.
 
      FGX: there is no mouse driver yet, so the pointer
      cannot follow the mouse.

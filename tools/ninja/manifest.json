@@ -1969,6 +1969,38 @@
    "dst": "disk_src/usr/fgx/bin/cardshow"
   },
   {
+   "src": "src/userland/cardshow/pics/sunset.pic",
+   "dst": "disk_src/usr/fgx/lib/cardshow/sunset.pic"
+  },
+  {
+   "src": "src/userland/cardshow/pics/cliffs.pic",
+   "dst": "disk_src/usr/fgx/lib/cardshow/cliffs.pic"
+  },
+  {
+   "src": "src/userland/cardshow/pics/spring.pic",
+   "dst": "disk_src/usr/fgx/lib/cardshow/spring.pic"
+  },
+  {
+   "src": "src/userland/cardshow/pics/wzo.pic",
+   "dst": "disk_src/usr/fgx/lib/cardshow/wzo.pic"
+  },
+  {
+   "src": "src/userland/cardshow/pics/night.pic",
+   "dst": "disk_src/usr/fgx/lib/cardshow/night.pic"
+  },
+  {
+   "src": "src/userland/cardshow/pics/nightwin.pic",
+   "dst": "disk_src/usr/fgx/lib/cardshow/nightwin.pic"
+  },
+  {
+   "src": "src/userland/cardshow/pics/day.pic",
+   "dst": "disk_src/usr/fgx/lib/cardshow/day.pic"
+  },
+  {
+   "src": "src/userland/cardshow/pics/daywin.pic",
+   "dst": "disk_src/usr/fgx/lib/cardshow/daywin.pic"
+  },
+  {
    "src": "bin/cardcrypt.bin",
    "dst": "disk_src/usr/fgx/bin/cardcrypt"
   },

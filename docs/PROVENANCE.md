@@ -779,6 +779,15 @@ which files are a2fpga_core's, Siris's and FGX's.  None of it is
 under FGX's BSD license, none of it is built into FGX, and the release's
 firmware file is built from exactly this tree (`a2fpga/README.md`).
 
+## cardshow's pictures (`src/userland/cardshow/pics/`)
+
+Three are photographs, cropped, scaled and reduced to the card's colors:
+"Cosmic Cliffs" (NASA, ESA, CSA, STScI; public domain), Grand Prismatic Spring
+(National Park Service; public domain), and Steve Wozniak by Al Luckow (2005,
+"allows anyone to use this photo for any purpose"; the caption is FGX's).  The
+`README` there gives the source of each.  The rest are drawn by
+`tools/mkcardpics.py`, with lettering in Aileron (CC0).
+
 ## Adding a new port
 
 When you port a BSD (or any third-party) utility:

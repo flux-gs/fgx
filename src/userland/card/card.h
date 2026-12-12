@@ -4,8 +4,9 @@
  * (a2fpga/boards/a2n20v2-GS/docs/GS_EXTENSIONS.md).
  *
  * card_open() takes the screen from the console and card_close() gives it
- * back.  In between the palette must be left as it is, xterm's 256 colors:
- * then a program that dies leaves nothing for the console to put right.
+ * back, with the palette, xterm's 256 colors, if card_palette() changed it.
+ * The kernel does not put the palette back for a program killed outright
+ * (SIGKILL): one that needs no colors of its own should leave it alone.
  */
 #define CARD_640	0x88		/* card_mode(): 640x360 */
 #define CARD_1280	0x8F		/* 1280x720 */
@@ -15,6 +16,7 @@
 /* Register file indexes. */
 #define CR_CURSORCTL	0x0102
 #define CR_CELL		0x0104
+#define CR_PALETTE	0x0200
 #define CR_FILL		0x010B
 #define CR_TEXTOVER	0x010D
 #define CR_POINTER	0x0120
@@ -42,7 +44,7 @@
 #define RGB(r, g, b)	(16 + 36 * (r) + 6 * (g) + (b))	/* each 0 to 5 */
 #define GRAY(n)		(232 + (n))			/* 0 to 23 */
 
-extern unsigned char card_buf[512];	/* what the calls below send */
+extern unsigned char card_buf[4096];	/* what the calls below send */
 
 int  card_rd(int port);			/* $C0B0 + port */
 void card_wr(int port, int v);
@@ -53,6 +55,7 @@ void card_stream(long at, int n);	/* card_buf to the stream's target */
 void card_target(int t);
 void card_blit(int op, int dx, int dy, int w, int h, int sx, int sy, int c);
 void card_fill(int x, int y, int w, int h, int c);
+void card_palette(int own);		/* card_buf's 256 GB, R; or xterm's */
 void card_wait(void);			/* the blitter and the queue are done */
 void card_vblank(void);			/* the next one has begun */
 void card_text(int col, int row, int fg, int bg, int flags, char *s);

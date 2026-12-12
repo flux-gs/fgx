@@ -18,12 +18,12 @@
 #include <fgx.h>
 #include "card.h"
 
-unsigned char card_buf[512];
+unsigned char card_buf[4096];
 int card_a, card_v, card_n, card_i, card_o;
 
 #define LOCK	"/tmp/LCK..card"
 
-static int mode, cursor, live;
+static int mode, cursor, live, painted;
 static struct sgttyb saved;
 
 int card_rd(int port)
@@ -91,6 +91,35 @@ void card_stream(long at, int n)
 void card_target(int t)
 {
 	card_reg(CR_TARGET, t);
+}
+
+/* The console's own (a2fcon.s, _A2_Setup): the sixteen system colors, the
+ * 6x6x6 cube, and the grays 8 + 10n, 4 bits a channel. */
+static int system16[16] = {
+	0x000, 0xC00, 0x0C0, 0xCC0, 0x00E, 0xC0C, 0x0CC, 0xDDD,
+	0x777, 0xF00, 0x0F0, 0xFF0, 0x55F, 0xF0F, 0x0FF, 0xFFF };
+static char cube[6] = { 0, 6, 8, 10, 13, 15 };
+static char gray[24] = {
+	0, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 8, 8, 9, 9, 10, 10, 11, 12, 12,
+	13, 13, 14 };
+
+void card_palette(int own)
+{
+	int n, c, *p = (int *)card_buf;
+
+	if (!own)
+		for (n = 0; n < 256; n++) {
+			if (n < 16)
+				c = system16[n];
+			else if (n < 232)
+				c = cube[(n - 16) / 36] << 8 |
+				    cube[(n - 16) / 6 % 6] << 4 | cube[(n - 16) % 6];
+			else
+				c = gray[n - 232] * 0x111;
+			p[n] = c;
+		}
+	painted = own;
+	card_regs(CR_PALETTE, 512);
 }
 
 void card_wait(void)
@@ -294,6 +323,8 @@ void card_close(void)
 		return;
 	live = 0;
 	card_wait();
+	if (painted)
+		card_palette(0);
 	card_reg(CR_CURSORCTL, cursor);
 	screen_ctl(0);
 	ioctl(0, TIOCSETN, &saved);
