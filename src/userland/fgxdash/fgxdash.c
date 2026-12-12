@@ -56,9 +56,9 @@
 unsigned char c_ch[MAXC * MAXR];
 unsigned char c_fg[MAXC * MAXR];
 unsigned char c_bg[MAXC * MAXR];
-unsigned char p_ch[MAXC * MAXR];	/* the cells as last sent */
-unsigned char p_fg[MAXC * MAXR];
-unsigned char p_bg[MAXC * MAXR];
+unsigned char *p_ch, *p_fg, *p_bg;	/* the cells as last sent: main()
+					 * allocates them, cols * rows each,
+					 * so a small screen takes less */
 int cols, rows;
 int interval = 5;
 int live;
@@ -756,6 +756,13 @@ char **argv;
 		fprintf(stderr, "fgxdash: the terminal is too small\n");
 		return 1;
 	}
+	p_ch = (unsigned char *)malloc(cols * rows * 3);
+	if (p_ch == NULL) {
+		fprintf(stderr, "fgxdash: out of memory\n");
+		return 1;
+	}
+	p_fg = p_ch + cols * rows;
+	p_bg = p_fg + cols * rows;
 	if (ioctl(0, TIOCGETP, &saved) < 0) {
 		fprintf(stderr, "fgxdash: needs a terminal\n");
 		return 1;
