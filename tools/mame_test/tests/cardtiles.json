@@ -1,0 +1,29 @@
+{
+ "name": "cardtiles",
+ "description": "cardtiles(1), THE A2FPGA CARD'S TILE LAYERS AND SPRITES.  It is still running when the dump is taken, and cardpicture_check.py reads card.png, the card's own picture: the sky, the sun, the rock, the grass and the dirt where they belong, balls of all four colors, and the line of text.  RUN IT WITH THE ccc-ample MAME.  Not a gate test.",
+ "timeout_s": 150,
+ "command": "sh",
+ "console_cols": 160,
+ "post_commands": [
+  "cardtiles -n 128"
+ ],
+ "post_gap_frames": 1500,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "no A2FPGA"
+  ],
+  "card_screen_min": 1,
+  "check_script": "cardpicture_check.py"
+ }
+}

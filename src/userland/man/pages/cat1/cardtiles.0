@@ -1,0 +1,37 @@
+CARDTILES(1)      UNIX Programmer's Manual      CARDTILES(1)
+
+NAME
+     cardtiles - tile layers and sprites on the A2FPGA card
+
+SYNOPSIS
+     cardtiles [ -n _s_p_r_i_t_e_s ] [ -t _s_e_c_o_n_d_s ]
+
+DESCRIPTION
+     _C_a_r_d_t_i_l_e_s shows what the A2FPGA card draws by itself on
+     the 640x360 display: a bitmap sky, mountains and a wood
+     in two layers of 16x16 tiles that scroll at different
+     speeds, and 64 sprites, or 4 to 256 with -n, some
+     behind the wood and some in front, with text over them
+     all.  The card redraws it 60 times a second.  The
+     program sends the two scrolls and the sprites' places,
+     and the top line says how often.
+
+     With -t it ends by itself.  The keys:
+
+     + -       32 sprites more or fewer
+     < >       slower or faster, and then the other way
+     space     stop, and go on
+     q, ESC    quit
+
+     The card must be the console (a2fcon(4)).  However the
+     program ends, the console comes back as it was.
+
+SEE ALSO
+     cardshow(1), cardcrypt(1), fractal(1), a2fcon(4)
+
+BUGS
+     FGX: a line can show 64 tiles' width of sprites; the
+     rest of those on it are left out, the highest numbers
+     first.
+
+                                                CARDTILES(1)

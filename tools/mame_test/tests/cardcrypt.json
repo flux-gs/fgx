@@ -1,0 +1,46 @@
+{
+ "name": "cardcrypt",
+ "description": "cardcrypt(1), THE A2FPGA CARD'S MAILBOX, with mcu/core compiled into MAME at the far end.  Every published vector, a file encrypted, decrypted and compared, a wrong passphrase refused, and the card faster than the same in C.  RUN IT WITH THE ccc-ample MAME.  Not a gate test.",
+ "timeout_s": 240,
+ "command": "sh",
+ "console_cols": 160,
+ "post_commands": [
+  "cd /tmp; cardcrypt; cardcrypt sha256 /etc/passwd",
+  "cp /etc/rc p; cardcrypt encrypt p c",
+  "pass phrase",
+  "pass phrase",
+  "cardcrypt decrypt c q",
+  "pass phrase",
+  "cmp p q && echo SAME FILE",
+  "cardcrypt decrypt c r",
+  "wrong",
+  "cardcrypt time"
+ ],
+ "post_gap_frames": 480,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "WRONG"
+  ],
+  "card_screen_min": 1,
+  "screen_contains": [
+   "AES-256 (FIPS 197)                 ok",
+   "X25519 (RFC 7748)                  ok",
+   "PBKDF2, 4,096 rounds (RFC 6070)    ok",
+   "SHA-512 (FIPS 180-4)               ok",
+   "SAME FILE",
+   "wrong passphrase, or the file was changed",
+   "SHA-256 on the card"
+  ]
+ }
+}

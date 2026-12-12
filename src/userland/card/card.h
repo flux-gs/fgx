@@ -1,0 +1,66 @@
+/* card.h -- the A2FPGA card's picture, for programs.
+ *
+ * FGX-Provenance: none.  Original FGX code; the registers are the card's
+ * (a2fpga/boards/a2n20v2-GS/docs/GS_EXTENSIONS.md).
+ *
+ * card_open() takes the screen from the console and card_close() gives it
+ * back.  In between the palette must be left as it is, xterm's 256 colors:
+ * then a program that dies leaves nothing for the console to put right.
+ */
+#define CARD_640	0x88		/* card_mode(): 640x360 */
+#define CARD_1280	0x8F		/* 1280x720 */
+#define CARD_PAGE1	0x20		/* with either: show page 1 */
+#define CARD_DRAW1	0x10		/* draw on it */
+
+/* Register file indexes. */
+#define CR_CURSORCTL	0x0102
+#define CR_CELL		0x0104
+#define CR_FILL		0x010B
+#define CR_TEXTOVER	0x010D
+#define CR_POINTER	0x0120
+#define CR_TARGET	0x0130
+#define CR_SCROLLS	0x0140
+#define CR_SPRITES	0x0149
+#define CR_SHAPES	0x0800
+#define CR_TABLE	0x3000
+
+/* card_target(): what card_stream() writes. */
+#define CT_PAGE		0
+#define CT_TILES	1
+#define CT_MAPA		2
+#define CT_MAPB		3
+
+#define CF_PLAIN	0x05		/* card_text(): on the background color */
+#define CF_CLEAR	0x07		/* on the picture */
+
+#define CB_FILL		0xC1		/* card_blit(), on page 0 */
+#define CB_COPY		0xC2
+#define CB_COPYKEY	0xC3		/* but for pixels of color c */
+#define CB_FROM1	0x10		/* or with these: from page 1, */
+#define CB_TO1		0x20		/* to page 1 */
+
+#define RGB(r, g, b)	(16 + 36 * (r) + 6 * (g) + (b))	/* each 0 to 5 */
+#define GRAY(n)		(232 + (n))			/* 0 to 23 */
+
+extern unsigned char card_buf[512];	/* what the calls below send */
+
+int  card_rd(int port);			/* $C0B0 + port */
+void card_wr(int port, int v);
+void card_regs(int index, int n);	/* card_buf to register file */
+void card_reg(int index, int v);
+int  card_get(int index);
+void card_stream(long at, int n);	/* card_buf to the stream's target */
+void card_target(int t);
+void card_blit(int op, int dx, int dy, int w, int h, int sx, int sy, int c);
+void card_fill(int x, int y, int w, int h, int c);
+void card_wait(void);			/* the blitter and the queue are done */
+void card_vblank(void);			/* the next one has begun */
+void card_text(int col, int row, int fg, int bg, int flags, char *s);
+void card_textover(void);		/* show the text page, all clear */
+void card_pointer(int x, int y, int ctl);
+int  card_here(void);			/* 0, or -1 with no card */
+int  card_open(char *name);
+void card_mode(int mode);
+int  card_lost(void);			/* the Desk Manager took the screen */
+void card_close(void);
+int  card_key(void);			/* a key, or -1 */

@@ -1,0 +1,275 @@
+/* card.c -- the A2FPGA card's picture, for programs.  See card.h.
+ *
+ * FGX-Provenance: none.  Original FGX code.
+ *
+ * Every access is 8 bits: a 16-bit one would touch the next register too.
+ * An index and its data go out with interrupts off, since the Desk Manager's
+ * interrupt can write to the card between them.
+ */
+#include <sys/types.h>
+#include <sys/ioctl.h>
+#include <sys/time.h>
+#include <sgtty.h>
+#include <signal.h>
+#include <stdio.h>
+#include <unistd.h>
+#include <fgx.h>
+#include "card.h"
+
+unsigned char card_buf[512];
+int card_a, card_v, card_n, card_i, card_o;
+
+static int mode, cursor, live;
+static struct sgttyb saved;
+
+int card_rd(int port)
+{
+	card_a = port;
+	card_v = 0;
+	__asm("LDX card_a", "SEP #$20", "LDAL $E0C0B0,X", "STA card_v",
+	    "REP #$20");
+	return card_v;
+}
+
+void card_wr(int port, int v)
+{
+	card_a = port;
+	card_v = v;
+	__asm("LDX card_a", "SEP #$20", "LDA card_v", "STAL $E0C0B0,X",
+	    "REP #$20");
+}
+
+/* 32 bytes at a time with interrupts off, about 100 us. */
+void card_regs(int index, int n)
+{
+	card_o = 0;
+	card_i = index;
+	while (n > 0) {
+		card_n = card_o + (n > 32 ? 32 : n);
+		__asm("PHP", "SEI", "SEP #$20",
+		    "LDA card_i", "STAL $E0C0B7", "LDA card_i+1",
+		    "STAL $E0C0BC", "LDX card_o",
+		    "@card_r", "LDA card_buf,X", "STAL $E0C0BD", "INX",
+		    "CPX card_n", "BCC @card_r", "PLP", "MX %00");
+		card_o += 32;
+		card_i += 32;
+		n -= 32;
+	}
+}
+
+void card_reg(int index, int v)
+{
+	card_buf[0] = v;
+	card_regs(index, 1);
+}
+
+int card_get(int index)
+{
+	card_i = index;
+	card_v = 0;
+	__asm("PHP", "SEI", "SEP #$20",
+	    "LDA card_i", "STAL $E0C0B7", "LDA card_i+1", "STAL $E0C0BC",
+	    "LDAL $E0C0BD", "STA card_v", "PLP", "MX %00");
+	return card_v;
+}
+
+void card_stream(long at, int n)
+{
+	card_wr(3, (int)at & 0xFF);
+	card_wr(4, (int)(at >> 8) & 0xFF);
+	card_wr(6, (int)(at >> 16) & 0x0F);
+	card_n = n;
+	__asm("SEP #$20", "LDX #0",
+	    "@card_s", "LDA card_buf,X", "STAL $E0C0B2", "INX",
+	    "CPX card_n", "BCC @card_s", "REP #$20");
+}
+
+void card_target(int t)
+{
+	card_reg(CR_TARGET, t);
+}
+
+void card_wait(void)
+{
+	while (card_rd(14) & 0x61)
+		;
+}
+
+void card_vblank(void)
+{
+	while (card_rd(14) & 0x04)
+		;
+	while (!(card_rd(14) & 0x04))
+		;
+}
+
+void card_blit(int op, int dx, int dy, int w, int h, int sx, int sy, int c)
+{
+	int *p = (int *)card_buf;
+
+	while (card_rd(14) & 0x20)
+		;
+	p[0] = dx;
+	p[1] = dy;
+	p[2] = w;
+	p[3] = h;
+	p[4] = sx;
+	p[5] = sy;
+	card_buf[12] = c;
+	card_wr(6, 0x80);
+	__asm("SEP #$20", "LDX #0",
+	    "@card_b", "LDA card_buf,X", "STAL $E0C0B2", "INX",
+	    "CPX #13", "BCC @card_b", "REP #$20");
+	card_wr(6, op);
+}
+
+void card_fill(int x, int y, int w, int h, int c)
+{
+	card_blit(CB_FILL, x, y, w, h, 0, 0, c);
+}
+
+void card_text(int col, int row, int fg, int bg, int flags, char *s)
+{
+	int n;
+
+	while (card_rd(14) & 0x01)
+		;
+	while (*s) {
+		card_buf[0] = col;
+		card_buf[1] = row;
+		card_regs(CR_CELL, 2);
+		/* The index goes back to the first cell byte after the fourth. */
+		for (n = 0; n < 32 && *s; n += 4) {
+			card_buf[n] = *s++;
+			card_buf[n + 1] = fg;
+			card_buf[n + 2] = bg;
+			card_buf[n + 3] = flags;
+		}
+		card_regs(CR_CELL + 2, n);
+		col += n >> 2;
+	}
+}
+
+void card_textover(void)
+{
+	card_reg(CR_TEXTOVER, 7);	/* shown; page 1 shown and drawn on */
+	/* One clear cell, then the card repeats it over the rest. */
+	card_text(0, 0, 7, 0, CF_CLEAR, " ");
+	card_buf[0] = 7199 & 0xFF;
+	card_buf[1] = 7199 >> 8;
+	card_regs(CR_FILL, 2);
+}
+
+void card_pointer(int x, int y, int ctl)
+{
+	int *p = (int *)card_buf;
+
+	p[0] = x;
+	p[1] = y;
+	card_buf[4] = ctl;
+	card_regs(CR_POINTER, 5);
+}
+
+/* The console driver keeps the card's registers open, and shows its 160x45
+ * text.  Nothing is written until that has been seen: without the card
+ * these addresses are another's. */
+int card_here(void)
+{
+	struct winsize ws;
+
+	if (ioctl(1, TIOCGWINSZ, &ws) < 0 || ws.ws_col != 160 ||
+	    (card_rd(0) & 0x8F) != 0x8F)
+		return -1;
+	if (card_get(0) != 'A' || card_get(1) != '2' || card_get(2) != 'F' ||
+	    card_get(3) != 'G')
+		return -1;
+	return 0;
+}
+
+static void onsig(int sig)
+{
+	card_close();
+	_exit(1);
+}
+
+int card_open(char *name)
+{
+	struct sgttyb tty;
+
+	if (card_here() < 0) {
+		fprintf(stderr, "%s: no A2FPGA card console here\n", name);
+		return -1;
+	}
+	if ((card_get(0x11) & 0x1F) != 0x1F) {
+		fprintf(stderr, "%s: the card's firmware is too old\n", name);
+		return -1;
+	}
+	if (ioctl(0, TIOCGETP, &saved) < 0) {
+		fprintf(stderr, "%s: needs a terminal\n", name);
+		return -1;
+	}
+	/* First, since it stops a background job, which must not be holding
+	 * the screen then; nor may ^Z stop one that is. */
+	tty = saved;
+	tty.sg_flags &= ~(ECHO | RAW);
+	tty.sg_flags |= CBREAK;
+	ioctl(0, TIOCSETN, &tty);
+	signal(SIGTSTP, SIG_IGN);
+	cursor = card_get(CR_CURSORCTL);
+	if (screen_ctl(1) != 0) {
+		ioctl(0, TIOCSETN, &saved);
+		fprintf(stderr, "%s: cannot have the screen\n", name);
+		return -1;
+	}
+	live = 1;
+	signal(SIGINT, onsig);
+	signal(SIGTERM, onsig);
+	signal(SIGHUP, onsig);
+	card_reg(CR_CURSORCTL, 0);
+	return 0;
+}
+
+/* The card takes mode 9, 1280x720, as the control register is written; 8,
+ * the console's, goes back at once, since that is what the kernel's own
+ * write to the register must find if this program dies. */
+void card_mode(int m)
+{
+	mode = m;
+	if ((m & 7) == 7)
+		card_reg(0x010A, 9);
+	card_wr(0, m);
+	card_reg(0x010A, 8);
+}
+
+int card_lost(void)
+{
+	return card_rd(0) != mode;
+}
+
+void card_close(void)
+{
+	if (!live)
+		return;
+	live = 0;
+	card_wait();
+	card_reg(CR_CURSORCTL, cursor);
+	screen_ctl(0);
+	ioctl(0, TIOCSETN, &saved);
+}
+
+int card_key(void)
+{
+	struct timeval tv;
+	fd_set fds;
+	char c;
+
+	tv.tv_sec = 0;
+	tv.tv_usec = 0;
+	FD_ZERO(&fds);
+	FD_SET(0, &fds);
+	if (select(1, &fds, NULL, NULL, &tv) <= 0)
+		return -1;
+	if (read(0, &c, 1) != 1)
+		return 'q';
+	return c & 0177;
+}

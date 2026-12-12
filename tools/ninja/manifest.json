@@ -502,6 +502,18 @@
    "flags": "-I src/userland/patch"
   },
   {
+   "name": "cardtiles",
+   "tu_list": "src/userland/cardtiles/tu.list"
+  },
+  {
+   "name": "cardshow",
+   "tu_list": "src/userland/cardshow/tu.list"
+  },
+  {
+   "name": "cardcrypt",
+   "tu_list": "src/userland/cardcrypt/tu.list"
+  },
+  {
    "name": "fgxfetch"
   },
   {
@@ -1947,6 +1959,18 @@
   {
    "src": "bin/fractal.bin",
    "dst": "disk_src/usr/fgx/bin/fractal"
+  },
+  {
+   "src": "bin/cardtiles.bin",
+   "dst": "disk_src/usr/fgx/bin/cardtiles"
+  },
+  {
+   "src": "bin/cardshow.bin",
+   "dst": "disk_src/usr/fgx/bin/cardshow"
+  },
+  {
+   "src": "bin/cardcrypt.bin",
+   "dst": "disk_src/usr/fgx/bin/cardcrypt"
   },
   {
    "src": "bin/fgxmon.bin",
