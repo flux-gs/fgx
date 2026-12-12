@@ -15,7 +15,7 @@
   }
  ],
  "name": "a2fconcdaclaim",
- "description": "CLOSING THE DESK MANAGER'S MENU LEAVES A PROGRAM THAT HOLDS THE SHR ON HDMI.  /etc/rc.local loads a2fcon and cda; fractal claims the screen (SYS_SCREEN_CTL), which switches the card to the IIgs's video; Ctrl-OA-Esc opens the classic desk accessory menu and Esc selects Quit and Return opens it (Toolbox Reference Vol. 3, p. 189).  cda.mod's RestAll patch must leave the card on the IIgs's video while a task holds the screen, since the kernel drops the console's repaint then (_Con_DrainRestore): a2fconvideo_check.py finds the left 15% of the card's picture one color, and its middle in fractal's colors rather than the menu's few.  With the card back on the console, its text fills that strip.  RUN IT WITH THE ccc-ample MAME (MAME=~/apple/ccc-ample/build/mame/mame-arm64).  Not a gate test.",
+ "description": "CLOSING THE DESK MANAGER'S MENU LEAVES A PROGRAM THAT HOLDS THE SHR ON HDMI.  /etc/rc.local loads a2fcon and cda; fractal claims the screen (SYS_SCREEN_CTL), which switches the card to the IIgs's video; Ctrl-OA-Esc opens the classic desk accessory menu and Esc selects Quit and Return opens it (Toolbox Reference Vol. 3, p. 189).  cda.mod's RestAll patch must leave the card on the IIgs's video while a task holds the screen, since the kernel drops the console's repaint then (_Con_DrainRestore): a2fconvideo_check.py finds fractal's SHR on the card, pixel for pixel.  With the card back on the console, its text fills that strip.  RUN IT WITH THE ccc-ample MAME (MAME=~/apple/ccc-ample/build/mame/mame-arm64).  Not a gate test.",
  "command": "sh",
  "console_cols": 160,
  "post_commands": [

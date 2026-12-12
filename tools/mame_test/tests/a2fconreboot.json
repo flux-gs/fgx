@@ -1,6 +1,6 @@
 {
  "name": "a2fconreboot",
- "description": "REBOOT HANDS HDMI BACK.  The console shell loads a2fcon (the A2FPGA card in slot 3) and runs /sbin/reboot.  PWRUP does not reset the slots, so the card would keep its console mode, and the picture frozen in it, until a2fcon loaded again; _Dev_Reset returns it to the IIgs's own video.  The staged rc.local loads no modules, so nothing in the second boot writes to the card (sscon's probe does): `echo UP''AGAIN' is typed into that boot, and a2fconvideo_check.py then finds the left 15% of the card's picture one color.  RUN IT WITH THE ccc-ample MAME (MAME=~/apple/ccc-ample/build/mame/mame-arm64).  Not a gate test.",
+ "description": "REBOOT HANDS HDMI BACK.  The console shell loads a2fcon (the A2FPGA card in slot 3) and runs /sbin/reboot.  PWRUP does not reset the slots, so the card would keep its console mode, and the picture frozen in it, until a2fcon loaded again; _Dev_Reset returns it to the IIgs's own video.  The staged rc.local loads no modules, so nothing in the second boot writes to the card (sscon's probe does): `echo UP''AGAIN' is typed into that boot, and a2fconvideo_check.py then finds the boot console's SHR on the card, pixel for pixel.  RUN IT WITH THE ccc-ample MAME (MAME=~/apple/ccc-ample/build/mame/mame-arm64).  Not a gate test.",
  "timeout_s": 300,
  "command": "sh",
  "post_commands": [
