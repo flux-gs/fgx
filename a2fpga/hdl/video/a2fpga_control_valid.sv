@@ -5,10 +5,10 @@
 // needs auto-increment, which rejects likely stale writes from the adjacent
 // DOC window (notably $E1 and $A0) instead of letting them seize HDMI output.
 //
-// Format 111 is the extended format: an enabling write of it is taken only
-// while the register file's $010A names a valid extended mode (8, 160x45 in
-// 8x16 cells) and the test pattern bit is clear, so a stray $FF or $EF stays
-// refused even while a driver has armed it.
+// The formats are 000 and its alias 100, 640x360 pixels, and 111, the
+// extended format: taken only while the register file's $010A names a valid
+// extended mode (8, 160x45 in 8x16 cells) and the test pattern bit is clear,
+// so a stray $FF or $EF stays refused even while a driver has armed it.
 
 module a2fpga_control_valid (
     input  logic [7:0] data_i,
@@ -16,13 +16,12 @@ module a2fpga_control_valid (
     output logic       valid_o
 );
 
-    localparam logic [2:0] FORMAT_EXTENDED = 3'b111;
     localparam logic [7:0] EXT_TEXT_160X45 = 8'h08;
 
-    wire extended_armed_w = (ext_format_i == EXT_TEXT_160X45) && !data_i[6];
+    wire pixels_w = data_i[1:0] == 2'b00;
+    wire text_w = (data_i[2:0] == 3'b111) && !data_i[6] &&
+                  (ext_format_i == EXT_TEXT_160X45);
 
-    assign valid_o = !data_i[7] ||
-        (data_i[3] &&
-         ((data_i[2:0] != FORMAT_EXTENDED) || extended_armed_w));
+    assign valid_o = !data_i[7] || (data_i[3] && (pixels_w || text_w));
 
 endmodule

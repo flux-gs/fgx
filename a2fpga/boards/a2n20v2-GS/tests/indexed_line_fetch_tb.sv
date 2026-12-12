@@ -5,9 +5,9 @@
 // $ verilator --binary --timing -Wno-fatal -Wno-lint -Wno-style \
 //     --top-module indexed_line_fetch_tb -Mdir /tmp/indexed_line_fetch_tb \
 //     hdl/bus/a2bus_if.sv hdl/memory/mem_port_if.sv \
-//     hdl/video/enhanced_text_map.sv hdl/video/enhanced_text_attributes.sv \
+//     hdl/video/enhanced_text_ring_row.sv hdl/video/enhanced_text_attributes.sv \
 //     hdl/video/enhanced_text_cell_fill.sv hdl/video/a2fpga_register_file.sv \
-//     hdl/video/a2fpga_control_valid.sv hdl/video/enhanced_text_e1_capture.sv \
+//     hdl/video/a2fpga_control_valid.sv \
 //     hdl/video/indexed_framebuffer_blitter.sv \
 //     hdl/video/indexed_framebuffer_720p.sv \
 //     boards/a2n20v2-GS/tests/indexed_line_fetch_tb.sv
@@ -35,7 +35,6 @@ module indexed_line_fetch_tb;
     wire [7:0] data_out;
     wire read_enable;
     wire [7:0] write_drops;
-    wire e1_text_capture_armed;
     wire [7:0] r, g, b;
     logic [10:0] hdmi_cx = 11'd0;
     logic [9:0] hdmi_cy = 10'd0;
@@ -70,7 +69,6 @@ module indexed_line_fetch_tb;
         .r_o(r), .g_o(g), .b_o(b), .mode_enable_o(mode_enable),
         .data_o(data_out), .rd_en_o(read_enable),
         .write_drops_o(write_drops),
-        .e1_text_capture_armed_o(e1_text_capture_armed),
         .ports_idle_o(ports_idle)
     );
 
@@ -134,7 +132,7 @@ module indexed_line_fetch_tb;
     // A beat that arrives while the line fetch is not waiting for one.
     always @(posedge clk) begin
         if (read_port.ready && dut.fetch_state_r != 3'd3 &&
-            dut.overlay_fetch_state_r != 3'd3 && !dut.blitter_read_inflight_w)
+            !dut.blitter_read_inflight_w)
             stray_beats <= stray_beats + 1;
     end
 
@@ -157,7 +155,7 @@ module indexed_line_fetch_tb;
         bank = dut.fetch_bank_r;
         while (dut.fetch_state_r != 3'd0) @(posedge clk);
         clocks = cyc - start;
-        words = dut.active_words_per_row_w;
+        words = 160;
         check(line[0] ? dut.completed_odd_r == line : dut.completed_even_r == line,
               $sformatf("%s: line %0d did not complete", what, line));
         check(dut.line_buffer[{bank, 8'd0}][2:0] == 3'd0,

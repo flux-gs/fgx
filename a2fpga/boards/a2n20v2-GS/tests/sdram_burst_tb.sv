@@ -11,8 +11,8 @@
 // against sdram_model, checks every word read back, and writes each command
 // the controller issues to /tmp/sdram_cmd_trace.txt as
 // "cycle CMD bank row-or-column a10".  The first part of the script is the
-// controller's baseline: its trace is kept in tests/golden/ and must not
-// change.
+// controller's baseline: its trace is kept in tests/golden/.  The commands
+// and their order must not change; their cycles may.
 
 module sdram_burst_tb;
     localparam int NP = 2;

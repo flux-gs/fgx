@@ -16,8 +16,7 @@
 //     $0400-$043F  row map: entry n is the memory row ring row n shows, so a
 //                  scroll region moves by rewriting entries (feature bit 14)
 //     $0200-$03FF  palette, entry n at $0200+2n (GB) and $0201+2n (R, commits)
-//     $1000-$17FF  the 8-row font, glyph*8 + row, write-only
-//     $2000-$2FFF  the 16-row font, glyph*16 + row, write-only
+//     $2000-$2FFF  the font, glyph*16 + row, write-only
 //
 // Writing CELL_B3 ($0109) emits one 32-bit cell at (CELL_COL, CELL_ROW),
 // advances CELL_COL and returns the index to $0106, so a run of characters
@@ -31,7 +30,9 @@
 
 module a2fpga_register_file #(
     parameter logic [55:0] BUILD_BCD = 56'h20261029201155,
-    parameter logic [15:0] FEATURES  = 16'h7CFF
+    // Bit 11 says the font is written through this file.  FGX's driver takes
+    // no card without it.
+    parameter logic [15:0] FEATURES  = 16'h7CDF
 ) (
     input  logic        clk_i,
     input  logic        reset_n_i,
@@ -57,10 +58,7 @@ module a2fpga_register_file #(
     output logic        cell_we_o,
     output logic [31:0] cell_data_o,
     output logic        cell_drop_o,
-    output logic        font_we_o,         // one 8-row font byte
-    output logic [10:0] font_addr_o,       //   glyph*8 + row
-    output logic [7:0]  font_data_o,       //   as the font RAM stores it
-    output logic        font16_we_o,       // one 16-row font byte
+    output logic        font16_we_o,       // one font byte
     output logic [11:0] font16_addr_o,     //   glyph*16 + row
     output logic [7:0]  font16_data_o,     //   as the font RAM stores it
     output logic [7:0]  ext_format_o,      // $010A
@@ -84,9 +82,9 @@ module a2fpga_register_file #(
     localparam logic [15:0] REG_EXT_FORMAT    = 16'h010A;
     localparam logic [15:0] REG_FILL_LO       = 16'h010B;
     localparam logic [15:0] REG_FILL_HI       = 16'h010C;
-    // The fonts, write-only: a write is a visible bitmap row with the
+    // The font, write-only: a write is a visible bitmap row with the
     // leftmost pixel in bit 7, the order bitmap fonts are kept in; the font
-    // RAMs store rows active-low with the leftmost pixel in bit 0 (the IIgs
+    // RAM stores rows active-low with the leftmost pixel in bit 0 (the IIgs
     // character ROM's form), so the byte is reversed and inverted on the way
     // in.
 
@@ -116,29 +114,14 @@ module a2fpga_register_file #(
             8'h0C: return BUILD_BCD[7:0];
             8'h0D: return FEATURES[7:0];
             8'h0E: return FEATURES[15:8];
-            8'h0F: return 8'd6;    // mode count
+            8'h0F: return 8'd1;    // mode count
             8'h10: return 8'd6;    // mode entry size
-            // mode, columns, rows, cell width, cell height, mode flags
-            8'h18: return 8'h01;  8'h19: return 8'd40;
-            8'h1A: return 8'd24;  8'h1B: return 8'd7;
-            8'h1C: return 8'd8;   8'h1D: return 8'h07;
-            8'h1E: return 8'h02;  8'h1F: return 8'd80;
-            8'h20: return 8'd24;  8'h21: return 8'd7;
-            8'h22: return 8'd8;   8'h23: return 8'h07;
-            8'h24: return 8'h03;  8'h25: return 8'd80;
-            8'h26: return 8'd45;  8'h27: return 8'd8;
-            8'h28: return 8'd8;   8'h29: return 8'h07;
-            8'h2A: return 8'h05;  8'h2B: return 8'd120;
-            8'h2C: return 8'd67;  8'h2D: return 8'd8;
-            8'h2E: return 8'd8;   8'h2F: return 8'h07;
-            8'h30: return 8'h06;  8'h31: return 8'd240;
-            8'h32: return 8'd135; 8'h33: return 8'd8;
-            8'h34: return 8'd8;   8'h35: return 8'h07;
+            // mode, columns, rows, cell width, cell height, mode flags.
             // Mode 8 and up are extended: write the number to $010A, then
             // enable format 111.
-            8'h36: return 8'h08;  8'h37: return 8'd160;
-            8'h38: return 8'd45;  8'h39: return 8'd8;
-            8'h3A: return 8'd16;  8'h3B: return 8'h07;
+            8'h18: return 8'h08;  8'h19: return 8'd160;
+            8'h1A: return 8'd45;  8'h1B: return 8'd8;
+            8'h1C: return 8'd16;  8'h1D: return 8'h07;
             default: return 8'h00;
         endcase
     endfunction
@@ -207,9 +190,6 @@ module a2fpga_register_file #(
             cell_we_o <= 1'b0;
             cell_data_o <= 32'd0;
             cell_drop_o <= 1'b0;
-            font_we_o <= 1'b0;
-            font_addr_o <= 11'd0;
-            font_data_o <= 8'd0;
             font16_we_o <= 1'b0;
             font16_addr_o <= 12'd0;
             font16_data_o <= 8'd0;
@@ -235,9 +215,6 @@ module a2fpga_register_file #(
             cell_we_o <= 1'b0;
             cell_data_o <= 32'd0;
             cell_drop_o <= 1'b0;
-            font_we_o <= 1'b0;
-            font_addr_o <= 11'd0;
-            font_data_o <= 8'd0;
             font16_we_o <= 1'b0;
             font16_addr_o <= 12'd0;
             font16_data_o <= 8'd0;
@@ -250,7 +227,6 @@ module a2fpga_register_file #(
             palette_we_o <= 1'b0;
             cell_we_o <= 1'b0;
             cell_drop_o <= 1'b0;
-            font_we_o <= 1'b0;
             font16_we_o <= 1'b0;
 
             // Advance one clock after the commit so cell_col_o names the
@@ -301,10 +277,6 @@ module a2fpga_register_file #(
                                 palette_index_o <= index_r[8:1];
                                 palette_rgb_o <= {data_i[3:0], palette_low_r};
                             end
-                        end else if (index_r[15:11] == 5'b0_0010) begin
-                            font_we_o <= 1'b1;
-                            font_addr_o <= index_r[10:0];
-                            font_data_o <= font_byte(data_i);
                         end else if (index_r[15:12] == 4'h2) begin
                             font16_we_o <= 1'b1;
                             font16_addr_o <= index_r[11:0];

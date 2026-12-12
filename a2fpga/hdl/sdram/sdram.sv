@@ -314,9 +314,23 @@ module sdram #(
         return selection;
     endfunction
 
-    // The lowest-numbered port with a queued request: IDLE sets it with a
-    // blocking assignment and serves that port in the same cycle.
+    // The request IDLE serves next: the lowest-numbered port with one queued,
+    // its bank and row, and which kind it is, chosen a cycle ahead because the
+    // choice and the address mux together are the controller's longest path.
+    // They are taken together, so a request that arrives on an idle cycle is
+    // served whole on the one after.  A port's flag is cleared well before
+    // IDLE comes round again.
+    logic [PORT_BITS:0] next_port_r;
+    logic [PORT_ADDR_WIDTH-COL_WIDTH-1:0] next_row_r;
+    logic next_wr_r, next_rd_r;
     logic [PORT_BITS:0] priority_port;
+    always @(posedge clk) begin
+        priority_port = get_priority_port();
+        next_port_r <= priority_port;
+        next_row_r  <= port_addr_queue[priority_port][PORT_ADDR_WIDTH-1:COL_WIDTH];
+        next_wr_r   <= !reset && port_wr_queue[priority_port];
+        next_rd_r   <= !reset && port_rd_queue[priority_port];
+    end
 
     reg dq_output = 0;
 
@@ -451,8 +465,7 @@ module sdram #(
                     // idle cycle, used or not: the chip reads them only with
                     // a command, and whether one is issued is the slowest
                     // signal here.
-                    priority_port = get_priority_port();
-                    {SDRAM_BA, SDRAM_A} <= port_addr_queue[priority_port][PORT_ADDR_WIDTH-1:COL_WIDTH];
+                    {SDRAM_BA, SDRAM_A} <= next_row_r;
 
                     if (refresh_counter >= CYCLES_PER_REFRESH[15:0]) begin
                         // Trigger refresh
@@ -464,20 +477,20 @@ module sdram #(
 
                         sdram_command <= COMMAND_AUTO_REFRESH;
                     end else begin
-                        if (port_wr_queue[priority_port]) begin
+                        if (next_wr_r) begin
                             state <= DELAY;
                             delay_state <= WRITE;
 
                             current_io_operation <= IO_WRITE;
 
-                            set_active_command(priority_port);
-                        end else if (port_rd_queue[priority_port]) begin
+                            set_active_command(next_port_r);
+                        end else if (next_rd_r) begin
                             state <= DELAY;
                             delay_state <= READ;
 
                             current_io_operation <= IO_READ;
 
-                            set_active_command(priority_port);
+                            set_active_command(next_port_r);
                         end
                     end
                 end

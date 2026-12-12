@@ -32,7 +32,12 @@ FOR ANY LOSS OF DATA, HOWEVER CAUSED.**
   on it.  The IIgs may be on or off while you flash.
 - The card set up for a IIgs:
   - **DIP switch 4 on.**  With it off the card ignores the signal that marks
-    video and slot cycles, and takes other memory traffic for screen data.
+    video and slot cycles, and takes other memory traffic for screen data:
+    HDMI shows a window of regular colored noise, and FGX's console does not
+    come up.  Turn the IIgs off before you move a switch.
+  - DIP switch 1 chooses how the IIgs's own Super Hi-Res screen looks: off, in
+    its own shape and a little soft; on, sharper and narrower.  Switch 2 plays
+    the IIgs's speaker over HDMI.
   - **On a ROM 00 or ROM 01 machine, the card in slot 3.**  Only that slot has
     the signal (M2B0) that tells the screen's bank from the other one.
 - [openFPGALoader](https://github.com/trabucayre/openFPGALoader) (macOS:
@@ -90,9 +95,12 @@ FOR ANY LOSS OF DATA, HOWEVER CAUSED.**
 ## Known problems
 
 - The card's own Ensoniq sound is full of static.
-- Colored noise on HDMI, or a card that does not answer, has been seen on
-  one machine and is not explained yet.  a2fpga_core lists bus timing that
-  some IIgs's do not agree with as an open issue.
+- Before FGX's console starts, and while a program has the IIgs's screen, HDMI
+  shows its text and Super Hi-Res.  Lo-res, hi-res and double hi-res show only
+  the border color.
+- Colored noise on HDMI is nearly always DIP switch 4.  If the switch is on,
+  a2fpga_core lists bus timing that some IIgs's do not agree with as an open
+  issue.
 
 ## Going back
 

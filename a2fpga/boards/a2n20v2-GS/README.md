@@ -9,10 +9,11 @@ The A2N20v2 version supports Apple II, //e, and IIgs models. The v2 card uses a 
 "a2bridge" CPLD that captures all Apple II, //e, and IIgs signals including the
 M2SEL and M2B0 signals necessary for interfacing to the IIgs bus.
 
-It supports all graphics modes on all Apple II models, although software written
-for //e double-hires will not usually run on a II, nor will IIgs software run on
-a II or //e.  However, the soft switches and display modes are supported on all
-models for software you write yourself.
+HDMI shows the IIgs's own 40 and 80-column text and Super Hi-Res from
+power-on, in their own shape on a 1280x720 picture: text 840x576 and 800x576,
+SHR 800x600 with neighboring dots blended, or 640x600 without (DIP switch 1).  It does not show
+lo-res, hi-res or double hi-res, or effects that change the screen while it is
+drawn; the IIgs's own video output does.
 
 NOTE: This version is considered experimental but will eventually become the
 main A2N20v2 release.
@@ -29,19 +30,9 @@ New features that this project provides include:
   two framebuffer pages and a writable 256-entry RGB444 palette (256 colors
   selected from 4096)
 
-- Five enhanced-text formats from 40x24 through 240x135, with four-byte cells,
-  independent 8-bit foreground/background palette indices, two display pages,
-  the original `$C800` raw-cell aperture, and a planar E1 aperture. The planar
-  path supports paired 8-bit colors in the lower modes, compact packed 4-bit
-  colors at 240x135, or separate 8-bit foreground/background passes at any
-  size.
-
-- An independent two-page enhanced-text overlay for indexed graphics, with
-  transparent cell backgrounds, raw MouseText selection, optional eighth
-  glyph column, and a writable 256-glyph font shared by direct and overlay text.
-
-- A Framebuffer system that renders in step with Apple II video timing, so that games
-  which use beam-racing techniques (like Arkanoid and Bugz) display correctly
+- 160x45 text in 8x16 cells, with independent 8-bit foreground and background
+  palette indices, attributes, a hardware cursor and scroll, and a writable
+  256-glyph font
 
 The lean default build does not include SuperSprite/F18A, Mockingboard, or the
 Super Serial Card. The Apple speaker remains available through DIP switch 2.
@@ -50,7 +41,7 @@ map, memory layouts, and hardware test procedure.
 
 The A2N20v2 has a 4-switch DIP switch that controls the following settings:
 
-1. Enable Scanline effect when set to on
+1. Super Hi-Res on HDMI without blending, narrower, when set to on
 2. Enable Apple II speaker sounds via HDMI when set to on
 3. Power-on-Reset Hold - Delay Apple II start-up until FPGA is initialized and running
 4. Apple IIgs - Set to on when installed in an Apple IIgs
@@ -74,5 +65,4 @@ turn the relative file paths into absolute file paths.
 - [Agent & contributor guide](../../AGENTS.md)
 - [This board's tasks & status (TODO.md)](TODO.md)
 - Board design docs:
-  - [SDRAM framebuffer workplan](docs/WORKPLAN.md)
   - [GS graphics and DOC extensions](docs/GS_EXTENSIONS.md)

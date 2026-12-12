@@ -12,7 +12,7 @@ default, apart from a four-byte identity signature.
 
 ## Locked extension-window protocol
 
-The indexed, enhanced-text, VOC, and alternate card-DOC registers
+The indexed, enhanced-text, and alternate card-DOC registers
 at `$C0B0-$C0BF` do not respond until software writes this exact key to
 `$C0BE`:
 
@@ -23,13 +23,11 @@ $C0BE <- $5A
 $C0BE <- $C3    ; extension access is now enabled
 ```
 
-In this build `$C0BF` and the display-mode bits of the VOC pair (`$C0B1`
-bits 5:4, `$C0B5` bit 7) are reserved: they select the progressive SHR modes
-of other builds, they read back what was written, and they change nothing.
+`$C0B1`, `$C0B5` and `$C0BF` are reserved: they are the VOC registers of other
+builds.  Writes to them do nothing.
 
-The initial zero is ignored when the window is already locked. If it was
-open, the zero is delivered to indexed status first—disarming enhanced-text
-E1 capture—and then closes it. A partial key expires after 4096 54MHz logic
+The initial zero is ignored when the window is already locked, and closes it
+if it was open. A partial key expires after 4096 54MHz logic
 clocks.
 
 While locked, the card:
@@ -37,9 +35,7 @@ While locked, the card:
 - drives only the identity signature: reads of `$C0B0-$C0B3` return
   `$41 $32 $46 $47` (`A2FG`), and every other read from `$C0B0-$C0BF` is
   left undriven;
-- ignores writes to indexed, VOC, and alternate card-DOC registers;
-- ignores the enhanced-text `$C800-$CFFF` aperture;
-- disables private E0/E1 color capture; and
+- ignores writes to indexed and alternate card-DOC registers; and
 - retains already-latched display state and drains already-accepted SDRAM
   work.
 
@@ -99,18 +95,17 @@ write it, advancing the index twice.
 
 **Leaving the window open.** A resident OS may keep the window open for its
 whole uptime. Close it before anything that might access slot 3's device
-space (`$C0B0-$C0BF`) or `$C800-$CFFF`, such as launching other software,
+space (`$C0B0-$C0BF`), such as launching other software,
 calling slot-3 firmware, or rebooting. SmartPort calls to other slots do not
 touch it. Apple Reset always closes the window and returns HDMI to normal IIgs
 video.
 
 **Console use.**
 
-- Select a text format by writing `$C0B0` (for example `$8B` for 80x45 with
-  page 0 shown and drawn). A mode numbered 8 or above in the mode table is an
-  extended mode: write its number to `$010A`, then enable format `111`
-  (`$8F`). Mode 8 is 160x45 in 8x16 cells at 1x. Load the 256-entry palette at
-  index `$0200`. An
+- Take the text mode from the mode table. A mode numbered 8 or above is an
+  extended mode: write its number to `$010A`, then enable format `111` (`$8F`
+  in `$C0B0`, with page 0 shown and drawn). This build has one, mode 8,
+  160x45 in 8x16 cells at 1x. Load the 256-entry palette at index `$0200`. An
   xterm 256-color table quantized to RGB444 is in
   `software/a2fpga_tests/src/xterm256.inc`.
 - Clear the screen through the streaming port (`$C0B2`), or with the cell
@@ -126,43 +121,33 @@ video.
   card has the row map; without it, rewrite those rows.
 - Move the cursor with `CURSOR_COL`/`CURSOR_ROW`; `CURSOR_CTL` sets enable,
   blink and block/underline shape.
-- Load a font through the register file's font ports, not the E1 aperture:
-  `$1000` for the 8-row font (feature bit 11), `$2000` for the 16-row font
-  that 8x16 cells use (feature bit 12).
-- Do not use the E1 upload aperture (`$C0BE` writes `$80-$E0`) for the
-  console. It redirects writes to `$E1:2000-$9FFF`, which is the IIgs's own
-  SHR screen memory, so an OS that keeps an SHR console there would lose it.
-- To go back to SHR, write `$48` to `$C0B0`. The card keeps showing ordinary
-  IIgs video and nothing needs to be restored.
+- Load a font through the register file's font port, `$2000` (feature bit 12).
+- To go back to the IIgs's own screen, write `$48` to `$C0B0`. The card has
+  kept its copy of that screen up to date, and nothing needs to be restored.
 - Card vertical blank is `$C0BE` bit 2. Origin, cursor and page changes take
   effect there.
 
 ## Apple IIgs Reset recovery
 
 The physical Apple IIgs Reset signal is the unconditional escape from every
-card video extension. Reset closes the C0B guard, clears indexed,
-enhanced-text and VOC enables, and
-asynchronously removes extension RGB from the HDMI source selection. The
+card video extension. Reset closes the C0B guard, clears the
+display enable, and asynchronously removes extension RGB from the HDMI source selection. The
 normal IIgs video path is therefore selected even if an application never
 executes its cleanup code.
 
-Framebuffer SDRAM ownership returns to the legacy path transactionally. Any
-single read or write already accepted before Reset keeps its response route
-until the completion pulse arrives; queued and unissued extension work is
-discarded. This prevents a delayed SDRAM response from reaching the wrong
-client while still allowing the IIgs text display to refill promptly. Keeping
-USB-C connected does not change this behavior because it is driven by the
-IIgs Reset signal, not by FPGA power cycling.
+A read or write the memory accepted before Reset still finishes; queued and
+unissued work is discarded. Keeping USB-C connected changes none of this: the
+IIgs Reset signal drives it, not FPGA power cycling.
 
-## Indexed and enhanced-text 720p framebuffer
+## Text and pixels at 720p
 
-The 640x360 indexed renderer and five enhanced-text formats share two private
-SDRAM pages, a writable 256-entry RGB444 palette, and the `$C0B0-$C0BE`
-registers below. Two additional text-cell pages can be composited over either
-indexed graphics page. A writable 256-glyph font is shared by direct text and
-the overlay. The HDMI transmitter runs at 1280x720p60. Requested formats,
-test-pattern state, and display pages are committed during vertical blanking;
-the CPU may update hidden draw pages without disturbing visible pages.
+Two displays share two private SDRAM pages, a writable 256-entry RGB444
+palette, and the `$C0B0-$C0BE` registers below: 160x45 text in 8x16 cells with
+a writable 256-glyph font, and 640x360 pixels of 256 colors. The HDMI
+transmitter runs at 1280x720p60. Requested formats, test-pattern state, and
+display pages are committed during vertical blanking; the CPU may update hidden
+draw pages without disturbing visible pages. While neither is enabled, HDMI
+shows the IIgs's own screen.
 
 | Register | Purpose |
 |---|---|
@@ -170,17 +155,17 @@ the CPU may update hidden draw pages without disturbing visible pages.
 | `$C0B2` | Indexed-pixel or text-byte streaming write port |
 | `$C0B3` | Streaming byte pointer bits 7:0 |
 | `$C0B4` | Streaming byte pointer bits 15:8 |
-| `$C0B6` | Indexed pointer high bits, blitter/overlay commands, or text-aperture control |
+| `$C0B6` | Streaming byte pointer high bits, or blitter commands |
 | `$C0B7` | Register-file index bits 7:0 |
 | `$C0BC` | Register-file index bits 15:8 |
 | `$C0BD` | Register-file data; each access advances the index (see [Register file](#register-file)) |
-| `$C0BE` | Queue/blitter/HDMI-VBL status; writes control the enhanced-text E1 planar aperture |
+| `$C0BE` | Queue/blitter/HDMI-VBL status; writes open and close the window and clear errors |
 
 `$C0B0` contains:
 
 | Bit | Meaning |
 |---|---|
-| 7 | Enable the selected indexed or enhanced-text renderer |
+| 7 | Show the selected format instead of the IIgs's screen |
 | 6 | Display the built-in 256-color test pattern instead of page contents |
 | 5 | Requested display page |
 | 4 | CPU draw page |
@@ -192,18 +177,14 @@ The format field is:
 | `$C0B0[2:0]` | Format |
 |---|---|
 | `000` | 640x360 indexed |
-| `001` | 40x24 enhanced text |
-| `010` | 80x24 enhanced text |
-| `011` | 80x45 enhanced text |
 | `100` | 640x360 indexed (alias of `000`) |
-| `101` | 120x67 enhanced text |
-| `110` | 240x135 enhanced text |
-| `111` | Extended: the mode `$010A` names (8 = 160x45 enhanced text, 8x16 cells) |
+| `111` | Extended: the mode `$010A` names (8 = 160x45 text, 8x16 cells) |
+| others | Not in this build; an enabling write is refused |
 
 For bus-fault containment, writes that set bit 7 are accepted only when bit 3
 is also set, and format `111` only while `$010A` holds a valid extended mode
 and bit 6 (test pattern) is clear, so a stray `$FF` or `$EF` is refused even
-while a driver has armed it. All documented enabling values meet that rule. A malformed enabling value is converted to the safe reset value
+while a driver has armed it. Any other enabling value is converted to the safe reset value
 `$48`; this prevents likely stale-address values from the adjacent DOC window,
 such as `$E1` or `$A0`, from taking over HDMI output.
 
@@ -211,12 +192,11 @@ such as `$E1` or `$A0`, from taking over HDMI output.
 
 | Format | `$C0B6` interpretation |
 |---|---|
-| Indexed `000`/`100` | values `$00-$03` set streaming pointer bits 17:16; `10PD1FFF` controls the text overlay; other values with bit 7 set select the blitter command page |
-| Enhanced text | bits 7:2 select a 2KiB aperture bank, bit 1 arms the `$C800-$CFFF` write aperture, and bit 0 is streaming pointer bit 16 |
+| Pixels `000`/`100` | values `$00-$03` set streaming pointer bits 17:16; values with bit 7 set select the blitter command page |
+| Text `111` | bit 0 is streaming pointer bit 16 |
 
-Selecting a text format forces streaming pointer bit 17 to zero; every text
-page is smaller than 128KiB. The streaming pointer is bounded by the selected
-format and writes the draw page selected by `$C0B0[4]`. Reads are not yet
+A write to `$C0B6` in the text format clears streaming pointer bit 17. The
+streaming pointer is bounded by the selected format and writes the draw page selected by `$C0B0[4]`. Reads are not yet
 implemented; reading `$C0B2` returns the last byte written.
 
 While unlocked, `$C0BE[7]` reports a full 16-entry write queue, bit 6 reports
@@ -230,11 +210,6 @@ boundary, wait for bit 2 clear, then set, then clear. Software must not reveal,
 flip, or retire a page until bits 6, 5, and 0 are all clear. It must treat bits
 4 or 1 as an operation failure. Both error indications remain sticky until
 software writes `$01` to `$C0BE`.
-
-`$C0BE` reads are always status; its other write meanings are described under
-[E1 planar text upload](#write-only-e1-planar-aperture). A zero write also
-closes the extension guard, so software must send the unlock key again before
-polling status or selecting another plane.
 
 The control register resets to `$48` on either FPGA/device reset or Apple IIgs
 system reset: extension output off, test pattern armed, streaming
@@ -275,14 +250,13 @@ not advance the index but returns status in the high byte.
 | `$0200+2n` | W | Palette entry n, packed RGB444 bits 7:0 (`GB`) |
 | `$0400+n` | R/W | Row map entry n, bits 5:0: the memory row ring row n shows (n < 64) |
 | `$0201+2n` | W | Palette entry n, bits 11:8 (`R`) in bits 3:0; commits the entry |
-| `$1000-$17FF` | W | 8-row font: byte `glyph*8 + row`, a visible bitmap row with the leftmost pixel in bit 7 (see [Writable 256-glyph font](#writable-256-glyph-font)) |
-| `$2000-$2FFF` | W | 16-row font: byte `glyph*16 + row`, in the same form, for 8x16 cells |
+| `$2000-$2FFF` | W | Font: byte `glyph*16 + row`, a visible bitmap row with the leftmost pixel in bit 7 (see [Writable font](#writable-font)) |
 
 Feature bitmap bits: 0 cell attributes, 1 hardware cursor, 2 hardware scroll,
-3 single-cell write, 4 writable font, 5 text overlay, 6 640x360 indexed,
-7 indexed blitter, 8 and 9 reserved (read 0), 10
-card DOC, 11 register-file font port, 12 16-row font port, 13 cell fill,
-14 row map. Mode-table flags: bit 0 cell attributes, bit 1 cursor, bit 2
+3 single-cell write, 4 writable font, 6 640x360 indexed, 7 indexed blitter,
+10 card DOC, 11 font written through the register file, 12 16-row font port, 13 cell fill,
+14 row map. Bits 5 (text overlay), 8 and 9 belong to other builds and read
+0; bit 11 also named an 8-row font port at `$1000` there. Mode-table flags: bit 0 cell attributes, bit 1 cursor, bit 2
 hardware scroll available in that mode. A driver should read the entry size
 and table offset rather than assume them, so later formats can append
 fields.
@@ -320,26 +294,22 @@ the other, which is then cleared -- instead of rewriting every cell of the
 region. A map entry takes effect at once, not at vertical blank. Wait for
 `$C0BE[0]` to clear before changing an entry while a fill may be running.
 
-**Hardware scroll.** Direct enhanced text treats each text page as a ring
-of rows. Screen row `r` shows memory row `(r + SCROLL_ORIGIN) mod rows`. An
+**Hardware scroll.** Each text page is a ring of rows. Screen row `r` shows memory row `(r + SCROLL_ORIGIN) mod rows`. An
 origin change takes effect at the next card vertical blank, together with
 page flips; an origin at or beyond the current format's row count acts as
 zero. A full-screen scroll is: advance `SCROLL_ORIGIN` by one (wrapping at the
 row count), then clear the new bottom screen row with single-cell writes.
 Single-cell writes use the latest written origin immediately, so the cleared
 row is the old top row, which may stay visible for up to one frame; wait for
-`$C0BE[2]` before clearing if that matters. Streaming (`$C0B2`) and aperture
-writes address memory rows directly. The origin applies to both pages and
-does not affect the text overlay.
+`$C0BE[2]` before clearing if that matters. Streaming writes
+(`$C0B2`) address memory rows directly. The origin applies to both pages.
 
 The reserved SDRAM byte ranges are:
 
 | Range | Contents |
 |---|---|
-| `$680000-$6B83FF` | Indexed/enhanced-text page 0 reservation (230400 bytes) |
-| `$6C0000-$6F83FF` | Indexed/enhanced-text page 1 reservation (230400 bytes) |
-| `$740000-$75FA3F` | Text-overlay cell page 0 (maximum 129600 bytes) |
-| `$760000-$77FA3F` | Text-overlay cell page 1 (maximum 129600 bytes) |
+| `$680000-$6B83FF` | Page 0, text or pixels (230400 bytes) |
+| `$6C0000-$6F83FF` | Page 1, text or pixels (230400 bytes) |
 
 ### 640x360 indexed mode
 
@@ -435,37 +405,24 @@ $C0B6 <- $E1              ; start fill to page 1
 wait until $C0BE bits 6,5,0 are clear; reject bits 4 or 1
 ```
 
-`COLOR360.SYSTEM` provides a physical blitter exercise. After its two
-procedural pages appear, press `B` to build keyed rectangles on the hidden
-page using fill, same-page copy, and transparent-key copy, then flip that page
-into view.
+### Text
 
-`BLITDEMO.SYSTEM` is the sustained-throughput demonstration. It builds a
-layered background in page 1, displays page 0, and moves up to 32 outlined
-rectangles by restoring their old bounds from page 1 and issuing two fills per
-object. Its `F` key replaces the dirty-rectangle restores with one complete
-230400-byte page-1-to-page-0 copy per frame, and `V` toggles pacing against
-the card's `$C0BE[2]` HDMI VBL rather than the independent IIgs `$C019` VBL.
-
-### Enhanced text modes
-
-An enhanced-text page is a row-major array of little-endian 32-bit cells.
+A text page is a row-major array of 160x45 of little-endian 32-bit cells.
 Cell `(column,row)` begins at byte
-`4 * (row * columns_per_row + column)`:
+`4 * (row * 160 + column)`:
 
 | Byte | Contents |
 |---:|---|
 | 0 | Apple screen code |
 | 1 | Foreground palette index |
 | 2 | Background palette index |
-| 3 | Glyph flags: bit 0 raw glyph, bit 1 transparent overlay background, bit 2 enable glyph column 7, bit 3 bold, bit 4 underline, bit 5 inverse, bit 6 blink, bit 7 reserved |
+| 3 | Glyph flags: bit 0 raw glyph, bit 1 reserved, bit 2 enable glyph column 7, bit 3 bold, bit 4 underline, bit 5 inverse, bit 6 blink, bit 7 reserved |
 
 Foreground and background are independent eight-bit indices into the same
 writable 256-entry RGB444 palette as indexed graphics. Thus every cell may
 select any foreground and any background color from the current 256-color set.
-The hardware normally displays Apple 7x8 glyphs. Flag bit 2 enables the stored
-eighth column in 8-pixel-wide cells; it has no effect on the centered 40x24
-and 80x24 geometries, whose cells are physically seven pixels wide.
+The hardware normally displays 7-pixel-wide glyphs, as Apple's are. Flag bit 2
+enables the stored eighth column.
 
 With flag bit 0 clear, the renderer retains its stable nonflashing Apple
 screen-code mapping. With bit 0 set, byte 0 directly selects one of the 256
@@ -473,248 +430,37 @@ stored glyphs. Raw screen codes `$40-$5F` select the 32 MouseText glyphs.
 Existing cells remain compatible because a zero flags byte selects the prior
 mapping.
 
-The attribute bits apply to direct text and the overlay alike:
+The attribute bits:
 
 - **Bold** (bit 3) draws each glyph pixel and the pixel to its right.
-- **Underline** (bit 4) lights glyph rows 6 and 7 across the cell. Two rows
-  keep it visible in 240x135, whose scaling drops one source row in three but
-  never two adjacent rows.
+- **Underline** (bit 4) lights glyph rows 14 and 15 across the cell.
 - **Inverse** (bit 5) swaps the foreground and background indices.
 - **Blink** (bit 6) hides the cell's lit pixels, bold and underline included,
   for half of a cycle of about 1.07 seconds (64 frames).
 
 The hardware cursor (`CURSOR_COL`, `CURSOR_ROW`, `CURSOR_CTL` in the
-[register file](#register-file)) is drawn by the renderer in direct text only;
+[register file](#register-file)) is drawn by the renderer;
 moving it never rewrites cells. A block cursor swaps the cell's colors (so a
 block cursor on an inverse cell shows normal colors); an underline cursor
-lights glyph rows 6 and 7 in the foreground color. With the blink bit set it
+lights glyph rows 14 and 15 in the foreground color. With the blink bit set it
 is shown for half of a cycle of about 0.53 seconds (32 frames). Cursor
 position and shape take effect at the next card vertical blank.
 
-#### Text over indexed graphics
-
-While indexed format `000` or `100` is selected, writes matching
-`10PD1FFF` at `$C0B6` configure an independent text overlay:
-
-| Command bit | Meaning |
-|---|---|
-| 5 (`P`) | Requested overlay display page |
-| 4 (`D`) | Overlay draw/upload page |
-| 2:0 (`FFF`) | One of the five enhanced-text format encodings |
-
-Bit 3 is the command marker. Thus `$8B` selects 80x45 overlay page 0 for both
-display and drawing, `$9B` draws page 1 while displaying page 0, `$AB`
-displays page 1 while drawing page 0, and `$BB` selects page 1 for both.
-`$8F` disables the overlay. Exact `$80` remains the blitter packet reset, and
-blitter start bytes `$C0-$FF` are unchanged. Overlay display state is
-VBL-latched independently from the indexed graphics page.
-
-Overlay cells use the same 32-bit layout and geometries as direct enhanced
-text but reside in the two separate SDRAM ranges above. They are uploaded
-through the planar E1 targets after the overlay format/draw page is selected;
-the direct `$C800` and `$C0B2` paths continue to address direct-text or indexed
-graphics memory. If flag bit 1 is set and a glyph pixel is clear, the indexed
-pixel underneath passes through. With bit 1 clear, the cell's background
-palette index is opaque. Foreground glyph pixels are always opaque. Direct
-enhanced-text mode always uses its background byte and ignores flag bit 1.
-
-The overlay is a live compositor rather than a one-time stamp. A program can
-leave its cell page unchanged while the blitter fills or copies the indexed
-page underneath it. Scanout gives the graphics row first priority, then fetches
-the corresponding overlay cell row, and finally services blitter reads.
-
-#### Writable 256-glyph font
+#### Writable font
 
 An operating system writes the font through the register file (feature bit
-11): set the index to `$1000 + glyph*8 + row` and write rows to `$C0BD`, which
-advances the index, so a whole font is one index and 2,048 writes. The 16-row
-font that 8x16 cells (160x45) draw from is separate and written the same way at
-`$2000 + glyph*16 + row` (feature bit 12), 4,096 writes for all 256 glyphs. At
-power-on it holds the 8-row font with every row doubled. Each byte is
-the row as fonts are usually kept, the visible pixels set and the leftmost in
-bit 7; the card reverses and inverts it into the stored form below. This path
-leaves the IIgs's own memory alone, unlike the E1 aperture that follows, which
-captures writes to `$E1:2000-$27FF` and so overwrites the top of the SHR
-screen there.
+12): set the index to `$2000 + glyph*16 + row` and write rows to `$C0BD`, which
+advances the index, so a whole font is one index and 4,096 writes. Each byte
+is the row as fonts are usually kept, the visible pixels set and the leftmost
+in bit 7. Uploads take effect at once; Apple Reset does not undo them. At
+power-on the font is Apple's character set with every row doubled.
 
-Writing exact value `$E0` to `$C0BE` maps E1 `$2000-$27FF` to the shared 2KiB
-font RAM:
+#### Page flips
 
-```text
-font byte address = glyph_index * 8 + glyph_row
-```
-
-Each byte stores one eight-pixel row with bit 0 at the left. Font storage is
-active-low, matching the IIgs character ROM; upload the complement of the
-desired visible bitmap. Bit 7 is displayed only when cell flag bit 2 enables
-the eighth column. `$00` disarms capture and closes the extension guard just
-as it does for cell-plane targets.
-
-The font starts with the card's built-in IIgs character set when the FPGA is
-configured. Uploads are global and immediately affect direct text plus both
-overlay pages; Apple Reset disables capture but does not rewrite the font.
-
-| Format | Page bytes | HDMI geometry |
-|---|---:|---|
-| 40x24 | 3,840 | 7x8 glyphs scaled 20/7 horizontally and 3x vertically into the stock Apple II 800x576 window at HDMI `(240,72)` through `(1039,647)` |
-| 80x24 | 7,680 | 7x8 glyphs scaled 10/7 horizontally and 3x vertically; the same 800x576 window |
-| 80x45 | 14,400 | 640x360 8x8-cell field expanded exactly 2x to fill 1280x720 |
-| 120x67 | 32,160 | 960x536 8x8-cell field centered in a 960x540 virtual canvas, then mapped to 1280x720; three HDMI rows remain above and below |
-| 240x135 | 129,600 | 1920x1080 8x8-cell field mapped to the complete 1280x720 picture |
-| 160x45 | 28,800 | 1280x720 8x16-cell field at 1x; underline and the underline cursor use glyph rows 14-15 |
-
-The 120x67 renderer maps an HDMI coordinate to its virtual source with
-`floor((3*d+1)/4)` and removes the two virtual top-border rows. The 240x135
-renderer uses the endpoint-preserving down-map `floor((3*d+1)/2)`. The first
-mapping repeats selected source pixels; the second deterministically omits
-source pixels while reducing 1920x1080 to 1280x720. Both retain the ordinary
-row-major cell layout in memory.
-
-#### Write-only `$C800-$CFFF` aperture
-
-Enhanced text can be uploaded through `$C0B2`, but the raw aperture is much
-faster for IIgs block moves. While a text format is enabled, setting
-`$C0B6[1]` makes writes in `$E0:C800-$CFFF` update the selected draw page:
-
-```text
-page byte address = ($C0B6[7:2] * 2048) + (bus address - $C800)
-```
-
-The six-bit bank field covers the complete 128KiB address span needed by the
-largest text format. Writes beyond the selected format's page length are
-ignored. The aperture is raw and write-only: it does not depend on a slot-ROM
-latch or `IOSTROBE`, and the card never drives reads from `$C800-$CFFF`. It
-must therefore be armed only around the intended transfer. Disable interrupts
-before arming it, use `(bank << 2) | $02` in `$C0B6`, copy the bounded block,
-write `$00` to `$C0B6` immediately afterward, restore interrupts, and drain
-`$C0BE`. This prevents an interrupting firmware access in that address range
-from becoming text data.
-
-A safe first-page sequence is:
-
-```text
-$C0B0 <- $C9/$CA/$CB/$CD/$CE ; format 1/2/3/5/6, diagnostic visible
-select draw page with $C0B0[4]
-for each bounded block:
-    disable interrupts
-    $C0B6 <- (2KiB bank << 2) | $02
-    copy bytes to $E0:C800-$CFFF
-    $C0B6 <- $00              ; disarm before interrupts or other work
-    restore interrupts
-    wait for $C0BE bits 6 and 0 to clear; reject bit 1
-$C0B0 <- same value with bit 6 clear
-wait across a video-frame boundary
-```
-
-The built-in diagnostic remains the full-screen indexed color pattern even
-when a text format is selected. Keeping it visible during an initial upload
-prevents uninitialized text memory from appearing.
-
-#### Write-only E1 planar aperture
-
-Enhanced text also has a faster planar upload path. It maps writes to
-`$E1:2000-$9FFF` directly into selected fields of the existing 32-bit cells;
-it does not allocate another framebuffer. The selected draw page still comes
-from `$C0B0[4]`.
-
-`$C0BE` remains the status register on reads. Writes select the E1 target:
-
-| Write to `$C0BE` | E1 byte at offset `n` updates | Valid byte count |
-|---:|---|---:|
-| `$80` | character byte of cell `n` | `cell_count` |
-| `$90` | even `n`: foreground; odd `n`: background of cell `floor(n/2)` | `2 * cell_count`, through 120x67 only |
-| `$A0` | bits 7:4: 4-bit foreground; bits 3:0: 4-bit background of cell `n` | `cell_count` |
-| `$B0` | 8-bit foreground of cell `n` | `cell_count` |
-| `$C0` | 8-bit background of cell `n` | `cell_count` |
-| `$D0` | glyph-flags byte of cell `n` | `cell_count` |
-| `$E0` | writable-font byte `n` | 2,048 |
-| `$00` | disarm E1 text capture | — |
-| `$01` | disarm and clear the write-drop counter | — |
-
-Only the exact values in the table arm a plane. Other writes disarm capture,
-so writing a previously read queue-status value back cannot accidentally
-select a target.
-
-The packed `$A0` target zero-extends both nibbles, so it selects palette
-indices `$00-$0F`. It is the compact attribute representation intended for
-240x135. To retain independent 8-bit foreground and background indices in
-240x135, upload three 32,400-byte planes instead: `$80`, `$B0`, and `$C0`.
-The paired `$90` target is deliberately rejected in 240x135 because its
-64,800-byte plane cannot fit in the 32KiB E1 window.
-
-| Format | Cells | Character/packed/FG/BG last address | Paired FG/BG last address |
-|---|---:|---:|---:|
-| 40x24 | 960 | `$E1:23BF` | `$E1:277F` |
-| 80x24 | 1,920 | `$E1:277F` | `$E1:2EFF` |
-| 80x45 | 3,600 | `$E1:2E0F` | `$E1:3C1F` |
-| 120x67 | 8,040 | `$E1:3F67` | `$E1:5ECF` |
-| 240x135 | 32,400 | `$E1:9E8F` | not supported |
-
-A complete lower-resolution page therefore needs three bytes per cell
-(character plus paired foreground/background), instead of four. Compact
-240x135 needs two bytes per cell, half the raw-cell traffic. Full-color
-240x135 uses three bytes per cell.
-
-Arm only around a bounded transfer. After every block, disarm and close the
-window with `$00`, send the unlock key again, and wait for `$C0BE` bits 6 and
-0 to clear; bit 1 means the transfer failed. E1 capture is also disarmed
-automatically when enhanced text is disabled or on Apple Reset.
-
-This aperture uses the IIgs E1 SHR address range as a transport. The card
-suppresses its ordinary SHR observer while text capture
-is armed, including the 240x135 overlap at `$E1:9E00-$9E8F`, but the writes
-still change the IIgs's real E1 RAM. A ProDOS application that plans to return
-to its caller must preserve and restore `$E1:2000-$9FFF`.
-
-A compact 240x135 upload is:
-
-```text
-$C0B1 <- $00                   ; ordinary indexed/text ownership
-$C0B0 <- $CE/$DE              ; diagnostic visible, draw page 0/1
-$C0BE <- $01                  ; disarm and clear prior drops
-$C0BE <- $80
-copy 32,400 character bytes to $E1:2000-$9E8F
-$C0BE <- $00                  ; disarm and close extension window
-unlock $C0BE again
-drain $C0BE and reject bit 1
-$C0BE <- $A0
-copy 32,400 packed FG4/BG4 bytes to $E1:2000-$9E8F
-$C0BE <- $00                  ; disarm and close extension window
-unlock $C0BE again
-drain $C0BE and reject bit 1
-```
-
-When direct enhanced text is selected, the cell targets use `$C0B0[4]` and
-the normal text pages. When indexed graphics and a valid overlay format are
-selected, the same targets instead use `$C0B6`'s overlay draw page and the
-separate overlay pages. The `$E0` font target is global.
-
-For direct-text animation, leave `$C0B0[5]` on the visible page, select the other draw page
-with bit 4, upload and drain it, disarm `$C0B6`, then change bit 5 to request
-the completed page and bit 4 to select the next hidden page. The hardware
-commits the new display page at vertical blanking.
-
-For a normal exit, disarm `$C0B6`, disarm `$C0BE`, reopen only long enough to
-drain all accepted writes and write `$48` to `$C0B0`, then close the guard
-again before calling ProDOS or restoring the launcher's video state. Restore
-any E1 RAM saved for planar uploads only after capture is disarmed. Physical
-Apple IIgs Reset also clears both apertures and returns HDMI to the normal
-IIgs path even when USB-C keeps the FPGA powered.
-
-`TEXTMODE.SYSTEM` exercises the E1 planar interface without asset files. It
-preserves the host E1 page in fast-RAM bank 2, starts in 80x45, and uses paired
-8-bit foreground/background uploads for modes 1-4 and compact packed
-attributes for mode 5. It also uploads a `$D0` flags plane and displays the
-complete 32-glyph MouseText bank on row 2. Keys `1` through `5` select the
-formats, Space rebuilds the hidden page and flips it, and Escape drains writes,
-disarms capture, restores E1, and returns to normal IIgs video.
-
-`OVERLAY.SYSTEM` demonstrates the compositor and writable font. It builds a
-640x360 background with card-side fills, uploads one transparent 80x45 cell
-page and a custom eight-pixel glyph, then animates another blitter rectangle
-under the unchanged text. Space hides/shows the overlay, `F` replaces the
-custom glyph live, and Escape drains the card, restores the E1 transport
-window, and returns to ProDOS.
+Leave `$C0B0[5]` on the visible page, select the other draw page with bit 4,
+write it and wait for `$C0BE` bits 6 and 0 to clear, then change bit 5 to
+request the completed page and bit 4 to select the next hidden page. The
+hardware commits the new display page at vertical blanking.
 
 ## Independent 128K DOC
 

@@ -23,12 +23,7 @@ module top #(
     parameter int SDRAM_SPEED_HZ = 108_000_000,  // SDRAM clock
     parameter int MEM_MHZ = SDRAM_SPEED_HZ / 1_000_000,
 
-    parameter bit SCANLINES_ENABLE = 0,
     parameter bit APPLE_SPEAKER_ENABLE = 0,
-
-    parameter bit SUPERSPRITE_ENABLE = 0,
-    parameter bit [7:0] SUPERSPRITE_ID = 1,
-    parameter bit SUPERSPRITE_FORCE_VDP_OVERLAY = 0,
 
     parameter bit MOCKINGBOARD_ENABLE = 0,
     parameter bit [7:0] MOCKINGBOARD_ID = 2,
@@ -54,17 +49,11 @@ module top #(
 
     parameter bit DEBUG_OVERLAY_ENABLE = 0,
     parameter bit SHOW_OVERLAY_ON_STARTUP = 0,  // Show DebugOverlay on startup until a button is pressed
-    parameter bit CLEAR_APPLE_VIDEO_RAM = 1,    // Clear video ram on startup
     // The IIgs slot clock monitor can momentarily report sleep while the GS
     // is active. Keep HDMI continuous, as on the Enhanced and a2p25 builds.
     parameter bit HDMI_SLEEP_ENABLE = 0,
     parameter bit IRQ_OUT_ENABLE = 1,           // Allow driving IRQ to Apple bus
-    parameter bit BUS_DATA_OUT_ENABLE = 1,      // Allow driving data to Apple bus
-
-    // Debug: override VRAM data with fixed characters (0=normal)
-    parameter bit FORCE_VRAM = 0,
-
-    parameter bit USE_DIRECT_DISPLAY = 0        // 0=framebuffer, 1=direct to HDMI (ghost isolation)
+    parameter bit BUS_DATA_OUT_ENABLE = 1       // Allow driving data to Apple bus
 
 ) (
     // fpga clocks
@@ -188,8 +177,8 @@ module top #(
     // SDRAM ports: lower number = higher priority
     localparam FB_READ_PORT      = 0;   // Framebuffer line reads (highest priority)
     localparam FB_WRITE_PORT     = 1;   // Framebuffer pixel writes
-    localparam SHADOW_READ_PORT  = 2;   // Video gen reads from shadow memory
-    localparam SHADOW_WRITE_PORT = 3;   // CPU writes to shadow memory
+    localparam SHADOW_READ_PORT  = 2;   // Mirror reads of the IIgs's screen memory
+    localparam SHADOW_WRITE_PORT = 3;   // The IIgs's writes to its screen memory
     localparam DOC_MEM_PORT      = 4;   // Ensoniq DOC read from sound memory
     localparam GLU_MEM_PORT      = 5;   // GLU write to sound memory
     localparam NUM_PORTS         = 6;
@@ -317,7 +306,7 @@ module top #(
     wire a2_bridge_d_oe_w;
 
     wire [3:0] dip_switches_n_w;
-    wire sw_scanlines_w = !dip_switches_n_w[0];
+    wire sw_sharp_shr_w = !dip_switches_n_w[0];
     wire sw_apple_speaker_w = !dip_switches_n_w[1];
     wire sw_slot_7_w = !dip_switches_n_w[2];
     wire sw_gs_w = !dip_switches_n_w[3];
@@ -396,62 +385,13 @@ module top #(
 
     a2mem_if a2mem_if();
 
-    wire [15:0] video_address_w;
-    wire video_bank_w;
-    wire video_rd_w;
-    wire [31:0] video_data_w;
-    wire video_ready_w;
+    wire [7:0] capture_drops_w;
 
-    wire vgc_active_w;
-    wire vgc_bank_w;
-    wire [12:0] vgc_address_w;
-    wire vgc_rd_w;
-    wire [31:0] vgc_data_w;
-    wire vgc_ready_w;
-    wire voc_main_linearize_w;
-    wire voc_write_page0_w;
-    wire voc_aperture_only_w;
-    wire voc_attribute_display_w;
-    wire voc_attribute_write_w;
-    wire indexed_e1_text_capture_armed_w;
-    wire vgc_capture_disable_w = indexed_e1_text_capture_armed_w;
-
-    apple_memory_sdram #(
-        .VGC_MEMORY(1),
-        .VGC_DUAL_BANK(1),
-        .VGC_IN_SDRAM(1)
-    ) apple_memory (
+    iigs_capture iigs_capture (
         .a2bus_if(a2bus_if),
         .a2mem_if(a2mem_if),
-
-        .main_mem_if(mem_ports[SHADOW_WRITE_PORT]),
-        .video_mem_if(mem_ports[SHADOW_READ_PORT]),
-
-        .video_address_i(video_address_w),
-        .video_bank_i(video_bank_w),
-        .video_rd_i(video_rd_w),
-        .video_data_o(video_data_w),
-        .video_ready_o(video_ready_w),
-
-        .vgc_active_i(vgc_active_w),
-        .vgc_bank_i(vgc_bank_w),
-        .vgc_main_linearize_i(
-            voc_main_linearize_w && c0b_extension_access_w
-        ),
-        .vgc_write_page0_i(
-            voc_write_page0_w && c0b_extension_access_w
-        ),
-        .vgc_aperture_only_i(
-            voc_aperture_only_w && c0b_extension_access_w
-        ),
-        .vgc_capture_disable_i(vgc_capture_disable_w),
-        .vgc_address_i(vgc_address_w),
-        .vgc_rd_i(vgc_rd_w),
-        .vgc_data_o(vgc_data_w),
-        .vgc_ready_o(vgc_ready_w),
-        .wq_drops_o(),
-        .aux_wr_cnt_o(),
-        .m2b0_wr_cnt_o()
+        .mem_if(mem_ports[SHADOW_WRITE_PORT]),
+        .dropped_o(capture_drops_w)
     );
 
     // Slots
@@ -473,386 +413,16 @@ module top #(
     assign slotmaker_config_if.card_i = 8'b0;
     assign slotmaker_config_if.reconfig = 1'b0;
 
-    // VOC-compatible control in slot 3 device space: SHR capture layout and
-    // linearization.  Its display-mode, crop and attribute outputs drive
-    // nothing in this build, so $C0BF writes have no effect.
-    wire [2:0] voc_display_mode_w;
-    wire [4:0] voc_crop_start_page0_w;
-    wire [4:0] voc_crop_start_page1_w;
-    wire [7:0] voc_d_w;
-    wire voc_rd_w;
     wire indexed_mode_w;
     wire [7:0] indexed_d_w;
     wire indexed_rd_w;
     wire [7:0] indexed_write_drops_w;
 
-    voc_control voc_control (
-        .a2bus_if(a2bus_if),
-        .access_enable_i(c0b_extension_access_w),
-        .display_mode_o(voc_display_mode_w),
-        .attribute_display_o(voc_attribute_display_w),
-        .attribute_write_o(voc_attribute_write_w),
-        .main_linearize_o(voc_main_linearize_w),
-        .write_page0_o(voc_write_page0_w),
-        .aperture_only_o(voc_aperture_only_w),
-        .crop_start_page0_o(voc_crop_start_page0_w),
-        .crop_start_page1_o(voc_crop_start_page1_w),
-        .data_o(voc_d_w),
-        .rd_en_o(voc_rd_w)
-    );
-
     // Video
-
-    video_control_if video_control_if();
-    assign video_control_if.enable = 1'b0;
-    assign video_control_if.TEXT_MODE = 1'b0;
-    assign video_control_if.MIXED_MODE = 1'b0;
-    assign video_control_if.PAGE2 = 1'b0;
-    assign video_control_if.HIRES_MODE = 1'b0;
-    assign video_control_if.AN3 = 1'b0;
-    assign video_control_if.STORE80 = 1'b0;
-    assign video_control_if.COL80 = 1'b0;
-    assign video_control_if.ALTCHAR = 1'b0;
-    assign video_control_if.TEXT_COLOR = 4'b0;
-    assign video_control_if.BACKGROUND_COLOR = 4'b0;
-    assign video_control_if.BORDER_COLOR = 4'b0;
-    assign video_control_if.MONOCHROME_MODE = 1'b0;
-    assign video_control_if.MONOCHROME_DHIRES_MODE = 1'b0;
-    assign video_control_if.SHRG_MODE = 1'b0;
 
     // HDMI raster position (from HDMI encoder, pixel clock domain)
     wire [10:0] hdmi_x;
     wire [9:0] hdmi_y;
-
-    // CDC HDMI raster counters to clk_logic domain.
-    reg [10:0] hdmi_x_logic_r;
-    reg [9:0] hdmi_y_logic_r;
-    always @(posedge clk_logic_w) begin
-        hdmi_x_logic_r <= hdmi_x;
-        hdmi_y_logic_r <= hdmi_y;
-    end
-
-    // Scan timer — generates scanline/hsync/vsync from Apple II bus timing
-    wire [8:0] scanline_w;
-    wire hsync_w;
-    wire vsync_w;
-    wire [9:0] pixel_w;
-
-    // Scan timer debug outputs for DebugOverlay
-    wire [8:0] scan_dbg_delta_w;
-    wire [8:0] scan_dbg_expected_w;
-    wire [8:0] scan_dbg_actual_w;
-    wire [7:0] scan_dbg_raw_data_w;
-    wire [7:0] scan_dbg_vbl_correct_w;
-    wire [7:0] scan_dbg_vertcnt_correct_w;
-    wire [7:0] scan_dbg_c02e_cnt_w;
-    wire [7:0] scan_dbg_c019_cnt_w;
-
-    scan_timer #(
-        .VGC_VERTCNT_LOCK(1),
-        .VGC_VBL_LOCK(1),
-        .RESYNC_THRESHOLD(2)
-    ) scan_timer (
-        .a2bus_if(a2bus_if),
-        .scanline_o(scanline_w),
-        .hsync_o(hsync_w),
-        .vsync_o(vsync_w),
-        .pixel_o(pixel_w),
-        .dbg_last_delta_o(scan_dbg_delta_w),
-        .dbg_last_expected_o(scan_dbg_expected_w),
-        .dbg_last_actual_o(scan_dbg_actual_w),
-        .dbg_last_raw_data_o(scan_dbg_raw_data_w),
-        .dbg_vbl_correct_o(scan_dbg_vbl_correct_w),
-        .dbg_vertcnt_correct_o(scan_dbg_vertcnt_correct_w),
-        .dbg_c02e_count_o(scan_dbg_c02e_cnt_w),
-        .dbg_c019_count_o(scan_dbg_c019_cnt_w)
-    );
-
-    // =========================================================================
-    // Video Generators — pixel stream path
-    // =========================================================================
-
-    wire        fb_we_w;
-    wire [17:0] fb_data_w;
-    wire        fb_vsync_w;
-    wire [7:0]  apple_fb_r_w;
-    wire [7:0]  apple_fb_g_w;
-    wire [7:0]  apple_fb_b_w;
-    wire        apple_fb_active_w;
-    wire        vgc_fb_we_w;
-    wire [17:0] vgc_fb_data_w;
-    wire        vgc_fb_vsync_w;
-
-    wire [7:0] rgb_r_w;
-    wire [7:0] rgb_g_w;
-    wire [7:0] rgb_b_w;
-
-    // Direct display output wires (clk_logic domain)
-    wire [7:0] dd_r_w;
-    wire [7:0] dd_g_w;
-    wire [7:0] dd_b_w;
-
-    // --- Apple II generator ---
-    pixel_stream_if apple_ps();
-    wire use_vgc_r;
-    wire hold_apple_video_w;
-
-    apple_video_gen #(
-        .VRAM_READ_LATENCY(16),      // SDRAM via mem_port_cdc
-        .PIXEL_START_TICK(10)        // Fixed delay for deterministic SSP overlay timing
-    ) apple_video_gen (
-        .clk_i(clk_logic_w),
-        .reset_n_i(system_reset_n_w && !hold_apple_video_w),
-
-        .a2mem_if(a2mem_if),
-        .video_control_if(video_control_if),
-        .sw_gs_i(sw_gs_w),
-
-        .pixel_stream(apple_ps),
-
-        .video_address_o(video_address_w),
-        .video_bank_o(video_bank_w),
-        .video_rd_o(video_rd_w),
-        .video_data_i(FORCE_VRAM ? 32'hC1_00_C1_00 : video_data_w),
-        .video_ready_i(video_ready_w)
-    );
-
-    generate if (USE_DIRECT_DISPLAY) begin : gen_apple_direct
-        // Direct display: bypass framebuffer, output to HDMI
-        direct_display #(
-            .PIX_CLK_DIV(2)
-        ) apple_direct (
-            .clk_i(clk_logic_w),
-            .reset_n_i(system_reset_n_w),
-            .pixel_stream(apple_ps),
-            .cx_i(hdmi_x_logic_r),
-            .cy_i(hdmi_y_logic_r),
-            .border_r_i({border_rgb444_w[11:8], border_rgb444_w[11:8]}),
-            .border_g_i({border_rgb444_w[7:4], border_rgb444_w[7:4]}),
-            .border_b_i({border_rgb444_w[3:0], border_rgb444_w[3:0]}),
-            .video_r_o(dd_r_w),
-            .video_g_o(dd_g_w),
-            .video_b_o(dd_b_w)
-        );
-
-        // Tie off framebuffer write signals
-        assign fb_we_w = 1'b0;
-        assign fb_data_w = 18'd0;
-        assign fb_vsync_w = 1'b0;
-        assign apple_fb_r_w = 8'd0;
-        assign apple_fb_g_w = 8'd0;
-        assign apple_fb_b_w = 8'd0;
-        assign apple_fb_active_w = 1'b0;
-    end else begin : gen_apple_fb
-        framebuffer_writer #(
-            .GAP_CYCLES(4)
-        ) apple_fb_writer (
-            .clk_i(clk_logic_w),
-            .reset_n_i(system_reset_n_w),
-
-            .pixel_stream(apple_ps),
-
-            .scanline_i(scanline_w),
-            .hsync_i(hsync_w),
-            .vsync_i(vsync_w),
-
-            .fb_we_o(fb_we_w),
-            .fb_data_o(fb_data_w),
-            .fb_vsync_o(fb_vsync_w),
-
-            .apple_r_o(apple_fb_r_w),
-            .apple_g_o(apple_fb_g_w),
-            .apple_b_o(apple_fb_b_w),
-            .apple_active_o(apple_fb_active_w),
-
-            .ssp_r_i(rgb_r_w),
-            .ssp_g_i(rgb_g_w),
-            .ssp_b_i(rgb_b_w),
-            .ssp_active_i(SUPERSPRITE_ENABLE)
-        );
-
-        // Tie off direct display output
-        assign dd_r_w = 8'd0;
-        assign dd_g_w = 8'd0;
-        assign dd_b_w = 8'd0;
-    end endgenerate
-
-
-    // --- VGC generator ---
-    // SHR runs through the Apple-timed framebuffer.
-    pixel_stream_if vgc_fb_ps();
-    wire vgc_fb_active_w;
-    wire vgc_fb_bank_w;
-    wire [12:0] vgc_fb_address_w;
-    wire vgc_fb_rd_w;
-
-    vgc_gen vgc_fb_gen (
-        .clk_i(clk_logic_w),
-        .reset_n_i(system_reset_n_w),
-        .display_mode_i(3'b000),
-        .crop_start_page0_i(5'd0),
-        .crop_start_page1_i(5'd0),
-        .attribute_mode_i(1'b0),
-
-        .a2mem_if(a2mem_if),
-        .video_control_if(video_control_if),
-
-        .pixel_stream(vgc_fb_ps),
-
-        .vgc_active_o(vgc_fb_active_w),
-        .vgc_bank_o(vgc_fb_bank_w),
-        .vgc_address_o(vgc_fb_address_w),
-        .vgc_rd_o(vgc_fb_rd_w),
-        .vgc_data_i(vgc_data_w),
-        .vgc_ready_i(vgc_ready_w),
-        .attribute_word_i(32'd0),
-        .attribute_line_ready_i(1'b0),
-        .attribute_palette_rgb_i(12'd0),
-        .dbg_missed_hsync_o(),
-        .dbg_starved_o()
-    );
-
-    assign vgc_active_w = vgc_fb_active_w;
-    assign vgc_bank_w = vgc_fb_bank_w;
-    assign vgc_address_w = vgc_fb_address_w;
-    assign vgc_rd_w = vgc_fb_rd_w;
-
-    framebuffer_writer #(
-        .GAP_CYCLES(4)
-    ) vgc_fb_writer (
-        .clk_i(clk_logic_w),
-        .reset_n_i(system_reset_n_w),
-
-        .pixel_stream(vgc_fb_ps),
-
-        .scanline_i(scanline_w),
-        .hsync_i(hsync_w),
-        .vsync_i(vsync_w),
-
-        .fb_we_o(vgc_fb_we_w),
-        .fb_data_o(vgc_fb_data_w),
-        .fb_vsync_o(vgc_fb_vsync_w),
-
-        .apple_r_o(),
-        .apple_g_o(),
-        .apple_b_o(),
-        .apple_active_o(),
-        .ssp_r_i(8'd0),
-        .ssp_g_i(8'd0),
-        .ssp_b_i(8'd0),
-        .ssp_active_i(1'b0)
-    );
-
-    // Framebuffer output mux — select apple or vgc based on SHRG_MODE
-    // Latched at frame boundary for clean transitions
-    shr_display_select shr_display_select (
-        .clk_i(clk_logic_w),
-        .reset_n_i(system_reset_n_w),
-        .vsync_i(vsync_w),
-        .shrg_i(a2mem_if.SHRG_MODE),
-        .use_shr_o(use_vgc_r),
-        .hold_apple_o(hold_apple_video_w)
-    );
-
-    wire fb_we_mux_w          = use_vgc_r ? vgc_fb_we_w    : fb_we_w;
-    wire [17:0] fb_data_mux_w = use_vgc_r ? vgc_fb_data_w  : fb_data_w;
-    wire fb_vsync_mux_w       = use_vgc_r ? vgc_fb_vsync_w : fb_vsync_w;
-
-    wire [10:0] fb_width_w  = use_vgc_r ? 11'd640 : 11'd560;
-    wire [9:0]  fb_height_w = use_vgc_r ? 10'd200 : 10'd192;
-
-    // SuperSprite
-
-    wire [0:7] ssp_d_w;
-    wire ssp_rd;
-    wire vdp_ext_video;
-    wire [3:0] vdp_border_r_w, vdp_border_g_w, vdp_border_b_w;
-    wire vdp_border_active_w;
-    wire vdp_irq_n;
-    wire [9:0] ssp_audio_w;
-    wire vdp_unlocked_w;
-    wire [3:0] vdp_gmode_w;
-    wire scanlines_w;
-    wire scanline_effect_w = SCANLINES_ENABLE | sw_scanlines_w;
-
-    f18a_gpu_if f18a_gpu_if();
-    assign f18a_gpu_if.running = 1'b0;
-    assign f18a_gpu_if.pause_ack = 1'b1;
-    assign f18a_gpu_if.vwe = 1'b0;
-    assign f18a_gpu_if.vaddr = 14'b0;
-    assign f18a_gpu_if.vdout = 8'b0;
-    assign f18a_gpu_if.pwe = 1'b0;
-    assign f18a_gpu_if.paddr = 6'b0;
-    assign f18a_gpu_if.pdout = 12'b0;
-    assign f18a_gpu_if.rwe = 1'b0;
-    assign f18a_gpu_if.raddr = 13'b0;
-    assign f18a_gpu_if.gstatus = 7'b0;
-
-    // VDP Raster Counter — synced to Apple II scan_timer (clk_logic domain)
-    // vdp_cx: horizontal counter advancing once per 4 clk_logic cycles
-    // vdp_cy: uses scanline_w directly from scan_timer (0–261)
-    localparam VDP_HMAX = 10'd856;  // matches custom f18a_vga_cont_fb HMAX=856
-
-    reg [9:0] vdp_cx;
-    reg [1:0] vdp_div;
-
-    reg hsync_prev_r;
-    always @(posedge a2bus_if.clk_logic) begin
-        hsync_prev_r <= hsync_w;
-    end
-
-    always @(posedge a2bus_if.clk_logic) begin
-        if (hsync_w) begin
-            vdp_cx <= 10'd0;
-            vdp_div <= 2'd0;
-        end else begin
-            vdp_div <= vdp_div + 2'd1;
-            if (vdp_div == 2'd3 && vdp_cx < VDP_HMAX) begin
-                vdp_cx <= vdp_cx + 10'd1;
-            end
-        end
-    end
-
-    SuperSprite #(
-        .ENABLE(SUPERSPRITE_ENABLE),
-        .ID(SUPERSPRITE_ID),
-        .FORCE_VDP_OVERLAY(SUPERSPRITE_FORCE_VDP_OVERLAY)
-    ) supersprite (
-        .a2bus_if(a2bus_if),
-        .slot_if(slot_if),
-
-        .data_o(ssp_d_w),
-        .rd_en_o(ssp_rd),
-        .irq_n_o(vdp_irq_n),
-
-        .screen_x_i(vdp_cx),
-        .screen_y_i({1'b0, scanline_w}),
-        .apple_vga_r_i(apple_fb_r_w),
-        .apple_vga_g_i(apple_fb_g_w),
-        .apple_vga_b_i(apple_fb_b_w),
-        .apple_vga_active_i(apple_fb_active_w),
-
-        .scanlines_i(SCANLINES_ENABLE | sw_scanlines_w),
-
-        .ssp_r_o(rgb_r_w),
-        .ssp_g_o(rgb_g_w),
-        .ssp_b_o(rgb_b_w),
-
-        .scanlines_o(scanlines_w),
-
-        .vdp_ext_video_o(vdp_ext_video),
-        .vdp_unlocked_o(vdp_unlocked_w),
-        .vdp_gmode_o(vdp_gmode_w),
-
-        .vdp_border_r_o(vdp_border_r_w),
-        .vdp_border_g_o(vdp_border_g_w),
-        .vdp_border_b_o(vdp_border_b_w),
-        .vdp_border_active_o(vdp_border_active_w),
-
-        .f18a_gpu_if(f18a_gpu_if),
-
-        .ssp_audio_o(ssp_audio_w)
-    );
 
     // Mockingboard
 
@@ -911,21 +481,18 @@ module top #(
     // Data output
 
     assign data_out_en_w = c0b_signature_rd_w ||
-        indexed_rd_w || voc_rd_w || sg_rd_w ||
-        ssp_rd || mb_rd || ssc_rd;
+        indexed_rd_w || sg_rd_w || mb_rd || ssc_rd;
 
     assign data_out_w = c0b_signature_rd_w ? c0b_signature_d_w :
         indexed_rd_w ? indexed_d_w :
-        voc_rd_w ? voc_d_w :
         sg_rd_w ? sg_d_w :
         ssc_rd ? ssc_d_w :
-        ssp_rd ? ssp_d_w : 
         mb_rd ? mb_d_w : 
         a2bus_if.data;
 
     // Interrupts
 
-    assign irq_n_w = mb_irq_n && vdp_irq_n && ssc_irq_n;
+    assign irq_n_w = mb_irq_n && ssc_irq_n;
 
     // Audio
 
@@ -974,7 +541,6 @@ module top #(
 
     // Extend all the unsigned audio signals to 13 bits
     wire [12:0] speaker_audio_ext_w = {speaker_audio_w, 12'b0};
-    wire [12:0] ssp_audio_ext_w = {ssp_audio_w, 3'b0};
     wire [12:0] mb_audio_l_ext_w = {mb_audio_l, 3'b0};
     wire [12:0] mb_audio_r_ext_w = {mb_audio_r, 3'b0};
 
@@ -984,11 +550,9 @@ module top #(
     reg signed [15:0] core_audio_r_r;
     always @(posedge clk_logic_w) begin
         core_audio_l_r <= sg_audio_l +
-            (SUPERSPRITE_ENABLE ? ssp_audio_ext_w : 13'd0) +
             (MOCKINGBOARD_ENABLE ? mb_audio_l_ext_w : 13'd0) +
             ((APPLE_SPEAKER_ENABLE || sw_apple_speaker_w) ? speaker_audio_ext_w : 13'd0);
         core_audio_r_r <= sg_audio_r +
-            (SUPERSPRITE_ENABLE ? ssp_audio_ext_w : 13'd0) +
             (MOCKINGBOARD_ENABLE ? mb_audio_r_ext_w : 13'd0) +
             ((APPLE_SPEAKER_ENABLE || sw_apple_speaker_w) ? speaker_audio_ext_w : 13'd0);
     end
@@ -1123,125 +687,19 @@ module top #(
         end
     end
 
-    // Border color: convert 4-bit palette index to RGB666
-    wire border_gsp_w = a2bus_if.sw_gs;
-    wire [4:0] border_idx_w = {border_gsp_w, a2mem_if.BORDER_COLOR};
-    wire [11:0] border_palette_w [0:31];
-    assign border_palette_w = '{
-        12'h000, 12'h924, 12'h42a, 12'hd4e,   // Apple II  0-3
-        12'h064, 12'h888, 12'h39e, 12'hcbf,   //           4-7
-        12'h450, 12'hc73, 12'h888, 12'hfac,   //           8-11
-        12'h3c2, 12'hcd6, 12'h7ec, 12'hfff,   //          12-15
-        12'h000, 12'hd03, 12'h009, 12'hd2d,   // IIgs      0-3
-        12'h072, 12'h555, 12'h22f, 12'h6af,   //           4-7
-        12'h850, 12'hf60, 12'haaa, 12'hf98,   //           8-11
-        12'h1d0, 12'hff0, 12'h4f9, 12'hfff    //          12-15
-    };
-    wire [11:0] border_rgb444_w = border_palette_w[border_idx_w];
-    wire [17:0] apple_border_rgb666_w = {
-        border_rgb444_w[11:8], 2'b00,
-        border_rgb444_w[7:4],  2'b00,
-        border_rgb444_w[3:0],  2'b00
-    };
-
-    // VDP border color: when the SuperSprite overlay is active, use the VDP
-    // backdrop color for the display border. Uses the same overlay logic as
-    // active pixels (non-black VDP backdrop overrides Apple II border).
-    // Match active area path: SSP outputs {vdp_r, 4'b0}, framebuffer_writer
-    // truncates to [7:2] = {vdp_r, 2'b00}. Use same expansion here.
-    wire [17:0] vdp_border_rgb666_w = {vdp_border_r_w, 2'b00,
-                                        vdp_border_g_w, 2'b00,
-                                        vdp_border_b_w, 2'b00};
-    wire [17:0] border_rgb666_w = vdp_border_active_w ? vdp_border_rgb666_w : apple_border_rgb666_w;
-
-    // SDRAM Framebuffer
-    wire [7:0] fb_r_w;
-    wire [7:0] fb_g_w;
-    wire [7:0] fb_b_w;
-    wire [7:0] fb_dbg_fifo_level_w;
-    wire [7:0] fb_dbg_fifo_highwater_w;
-    wire [7:0] fb_dbg_fifo_overflow_w;
-    wire [7:0] fb_dbg_fetch_start_w;
-    wire [7:0] fb_dbg_fetch_done_w;
-    wire [7:0] fb_dbg_read_blocked_w;
-    wire [7:0] fb_dbg_yield_busy_w;
-    wire [7:0] fb_dbg_late_line_w;
-    wire [7:0] fb_dbg_line_not_ready_w;
-    wire [7:0] fb_dbg_line_lag_max_w;
-    wire [7:0] fb_dbg_ready_phase_err_w;
-    wire [7:0] fb_dbg_vsync_raw_w;
-    wire [7:0] fb_dbg_frame_start_accept_w;
-    wire [7:0] fb_dbg_frame_start_reject_w;
-    wire [7:0] fb_dbg_flags_w;
-
-    // The legacy RGB565 framebuffer and the indexed framebuffer share the
-    // existing two SDRAM ports.  An idle-aware handoff avoids adding arbiter
-    // fan-in on the timing-critical 108 MHz SDRAM controller.
-    mem_port_if #(
-        .PORT_ADDR_WIDTH(PORT_ADDR_WIDTH),
-        .DATA_WIDTH(DATA_WIDTH),
-        .DQM_WIDTH(DQM_WIDTH),
-        .PORT_OUTPUT_WIDTH(PORT_OUTPUT_WIDTH)
-    ) legacy_fb_read_if();
-    mem_port_if #(
-        .PORT_ADDR_WIDTH(PORT_ADDR_WIDTH),
-        .DATA_WIDTH(DATA_WIDTH),
-        .DQM_WIDTH(DQM_WIDTH),
-        .PORT_OUTPUT_WIDTH(PORT_OUTPUT_WIDTH)
-    ) legacy_fb_write_if();
-    mem_port_if #(
-        .PORT_ADDR_WIDTH(PORT_ADDR_WIDTH),
-        .DATA_WIDTH(DATA_WIDTH),
-        .DQM_WIDTH(DQM_WIDTH),
-        .PORT_OUTPUT_WIDTH(PORT_OUTPUT_WIDTH)
-    ) indexed_fb_read_if();
-    mem_port_if #(
-        .PORT_ADDR_WIDTH(PORT_ADDR_WIDTH),
-        .DATA_WIDTH(DATA_WIDTH),
-        .DQM_WIDTH(DQM_WIDTH),
-        .PORT_OUTPUT_WIDTH(PORT_OUTPUT_WIDTH)
-    ) indexed_fb_write_if();
-
-    wire legacy_fb_ports_idle_w;
+    // The picture: FGX's console, or the IIgs's own screen while the console
+    // is off.  The console has SDRAM ports 0 and 1 and the mirror port 2.
+    // console_on_r follows the console's mode, and goes off only once its last
+    // request is answered, so that its line fetch starts clean the next time.
+    reg console_on_r;
+    wire console_wanted_w = system_reset_n_w && indexed_mode_w;
     wire indexed_fb_ports_idle_w;
-    wire extended_fb_owner_w;
-    wire legacy_fb_selected_w;
-    wire indexed_fb_port_selected_w;
-
-    // A mode write can arrive while either framebuffer has an accepted SDRAM
-    // request in the CDC. Keep routing both response ports to the old client
-    // until it has consumed every final ready pulse. Apple Reset drops both
-    // requested extended owners immediately, but does not change the physical
-    // mux until the outgoing client is idle.
-    framebuffer_port_owner framebuffer_owner (
-        .clk_i(clk_logic_w),
-        .device_reset_n_i(device_reset_n_w),
-        .system_reset_n_i(system_reset_n_w),
-        .indexed_request_i(indexed_mode_w),
-        .attribute_request_i(1'b0),
-        .legacy_ports_idle_i(legacy_fb_ports_idle_w),
-        .indexed_ports_idle_i(indexed_fb_ports_idle_w),
-        .attribute_ports_idle_i(1'b1),
-        .extended_owner_o(extended_fb_owner_w),
-        .attribute_owner_o(),
-        .legacy_port_selected_o(legacy_fb_selected_w),
-        .indexed_port_selected_o(indexed_fb_port_selected_w),
-        .attribute_port_selected_o()
-    );
-
-    mem_if_mux fb_read_mux (
-        .switch(extended_fb_owner_w),
-        .controller(mem_ports[FB_READ_PORT]),
-        .client_0(legacy_fb_read_if),
-        .client_1(indexed_fb_read_if)
-    );
-
-    mem_if_mux fb_write_mux (
-        .switch(extended_fb_owner_w),
-        .controller(mem_ports[FB_WRITE_PORT]),
-        .client_0(legacy_fb_write_if),
-        .client_1(indexed_fb_write_if)
-    );
+    always @(posedge clk_logic_w or negedge device_reset_n_w) begin
+        if (!device_reset_n_w)
+            console_on_r <= 1'b0;
+        else if (console_wanted_w || indexed_fb_ports_idle_w)
+            console_on_r <= console_wanted_w;
+    end
 
     wire [7:0] indexed_r_w;
     wire [7:0] indexed_g_w;
@@ -1257,18 +715,16 @@ module top #(
         .ENABLE(INDEXED_640X360_ENABLE),
         .BUILD_BCD(datetime_bcd(`BUILD_DATETIME)),
         .PAGE0_WORD_BASE(21'h020000),
-        .PAGE1_WORD_BASE(21'h030000),
-        .OVERLAY_PAGE0_WORD_BASE(21'h050000),
-        .OVERLAY_PAGE1_WORD_BASE(21'h058000)
+        .PAGE1_WORD_BASE(21'h030000)
     ) indexed_framebuffer (
         .clk(clk_logic_w),
         .clk_pixel(clk_pixel_w),
         .rst_n(device_reset_n_w),
-        .port_enable_i(indexed_fb_port_selected_w),
+        .port_enable_i(console_on_r),
         .access_enable_i(c0b_extension_access_w),
         .a2bus_if(a2bus_if),
-        .fb_write_port(indexed_fb_write_if),
-        .fb_read_port(indexed_fb_read_if),
+        .fb_write_port(mem_ports[FB_WRITE_PORT]),
+        .fb_read_port(mem_ports[FB_READ_PORT]),
         .hdmi_cx(hdmi_x),
         .hdmi_cy(hdmi_y),
         .r_o(indexed_r_w),
@@ -1278,98 +734,47 @@ module top #(
         .data_o(indexed_d_w),
         .rd_en_o(indexed_rd_w),
         .write_drops_o(indexed_write_drops_w),
-        .e1_text_capture_armed_o(indexed_e1_text_capture_armed_w),
         .ports_idle_o(indexed_fb_ports_idle_w)
     );
 
-    sdram_framebuffer #(
-        .HDMI_WIDTH(1280),
-        .HDMI_HEIGHT(720),
-        .H_SCALE(2),
-        .GS_ASPECT_4_3(1),
-        .TEST_PATTERN(0),  // 0=normal operation
-        .THRESHOLD_DIAG(0) // EXP 22: 0=normal colors, 1=binary threshold
-    ) sdram_framebuffer (
+    wire [7:0] mirror_r_w;
+    wire [7:0] mirror_g_w;
+    wire [7:0] mirror_b_w;
+    wire [7:0] mirror_late_w;
+
+    mirror_720p mirror (
         .clk(clk_logic_w),
         .clk_pixel(clk_pixel_w),
         .rst_n(device_reset_n_w),
-        .port_enable_i(legacy_fb_selected_w),
-
-        .fb_vsync(fb_vsync_mux_w),
-        .fb_we(fb_we_mux_w),
-        .fb_data(fb_data_mux_w),
-        .fb_width(fb_width_w),
-        .fb_height(fb_height_w),
-
-        .fb_write_port(legacy_fb_write_if),
-        .fb_read_port(legacy_fb_read_if),
-
+        .enable_i(!console_on_r),
+        .sharp_i(sw_sharp_shr_w),
+        .a2mem_if(a2mem_if),
+        .mem_if(mem_ports[SHADOW_READ_PORT]),
         .hdmi_cx(hdmi_x),
         .hdmi_cy(hdmi_y),
-
-        .r_o(fb_r_w),
-        .g_o(fb_g_w),
-        .b_o(fb_b_w),
-
-        .border_color(border_rgb666_w),
-        .scanline_en(scanline_effect_w),
-        .sleep_i(sleep_w && HDMI_SLEEP_ENABLE),
-
-        .dbg_fifo_level_o(fb_dbg_fifo_level_w),
-        .dbg_fifo_highwater_o(fb_dbg_fifo_highwater_w),
-        .dbg_fifo_overflow_o(fb_dbg_fifo_overflow_w),
-        .dbg_fetch_start_o(fb_dbg_fetch_start_w),
-        .dbg_fetch_done_o(fb_dbg_fetch_done_w),
-        .dbg_read_blocked_o(fb_dbg_read_blocked_w),
-        .dbg_yield_busy_o(fb_dbg_yield_busy_w),
-        .dbg_late_line_o(fb_dbg_late_line_w),
-        .dbg_line_not_ready_o(fb_dbg_line_not_ready_w),
-        .dbg_line_lag_max_o(fb_dbg_line_lag_max_w),
-        .dbg_ready_phase_err_o(fb_dbg_ready_phase_err_w),
-        .dbg_vsync_raw_o(fb_dbg_vsync_raw_w),
-        .dbg_frame_start_accept_o(fb_dbg_frame_start_accept_w),
-        .dbg_frame_start_reject_o(fb_dbg_frame_start_reject_w),
-        .dbg_flags_o(fb_dbg_flags_w),
-        .ports_idle_o(legacy_fb_ports_idle_w)
+        .r_o(mirror_r_w),
+        .g_o(mirror_g_w),
+        .b_o(mirror_b_w),
+        .late_lines_o(mirror_late_w)
     );
 
-    // Optional Apple direct-display CDC.
-    reg [7:0] dd_r_pixel_r;
-    reg [7:0] dd_g_pixel_r;
-    reg [7:0] dd_b_pixel_r;
-    always @(posedge clk_pixel_w) begin
-        dd_r_pixel_r <= dd_r_w;
-        dd_g_pixel_r <= dd_g_w;
-        dd_b_pixel_r <= dd_b_w;
-    end
-
-    // Select display source. Progressive E0/E1 SHR is line-buffered directly
-    // into the HDMI pixel domain and changes ownership only at frame start.
-    wire [7:0] base_display_r_w = USE_DIRECT_DISPLAY ? dd_r_pixel_r : fb_r_w;
-    wire [7:0] base_display_g_w = USE_DIRECT_DISPLAY ? dd_g_pixel_r : fb_g_w;
-    wire [7:0] base_display_b_w = USE_DIRECT_DISPLAY ? dd_b_pixel_r : fb_b_w;
-    wire [7:0] legacy_display_r_w = base_display_r_w;
-    wire [7:0] legacy_display_g_w = base_display_g_w;
-    wire [7:0] legacy_display_b_w = base_display_b_w;
-
-    // Port ownership and visible selection are deliberately separate. Reset
-    // can hide indexed RGB immediately while a final accepted SDRAM response
-    // still drains through the indexed client's physical port route.
+    // The choice crosses to the pixel clock on its own: an Apple reset shows
+    // the mirror at once, while the console's last request may still be out.
     wire indexed_fb_visible_pixel_w;
     indexed_visible_select indexed_display_select (
         .clk_pixel_i(clk_pixel_w),
         .system_reset_n_i(system_reset_n_w),
-        .indexed_port_selected_i(indexed_fb_port_selected_w),
+        .indexed_port_selected_i(console_on_r),
         .indexed_mode_i(indexed_mode_w),
         .indexed_visible_o(indexed_fb_visible_pixel_w)
     );
 
     wire [7:0] display_r_w = indexed_fb_visible_pixel_w ?
-        indexed_r_w : legacy_display_r_w;
+        indexed_r_w : mirror_r_w;
     wire [7:0] display_g_w = indexed_fb_visible_pixel_w ?
-        indexed_g_w : legacy_display_g_w;
+        indexed_g_w : mirror_g_w;
     wire [7:0] display_b_w = indexed_fb_visible_pixel_w ?
-        indexed_b_w : legacy_display_b_w;
+        indexed_b_w : mirror_b_w;
 
     // HDMI
 
@@ -1387,21 +792,14 @@ module top #(
         .enable_i(show_debug_overlay_r),
 
         .hex_values ({
-            fb_dbg_fifo_level_w,
-            fb_dbg_fifo_highwater_w,
-            fb_dbg_fifo_overflow_w,
-            fb_dbg_line_not_ready_w,
-            fb_dbg_line_lag_max_w,
-            fb_dbg_vsync_raw_w,
-            fb_dbg_frame_start_accept_w,
-            fb_dbg_frame_start_reject_w
+            capture_drops_w, mirror_late_w, indexed_write_drops_w,
+            8'd0, 8'd0, 8'd0, 8'd0, 8'd0
         }),
 
-        .debug_bits_0_i (fb_dbg_flags_w),
+        .debug_bits_0_i (8'd0),
         .debug_bits_1_i ({
-            1'b0,
-            scanline_effect_w,
-            use_vgc_r,
+            2'b0,
+            console_on_r,
             a2mem_if.SHRG_MODE,
             a2mem_if.HIRES_MODE,
             a2mem_if.TEXT_MODE,
@@ -1499,8 +897,6 @@ module top #(
         led <= {!a2mem_if.TEXT_MODE, !a2mem_if.SHRG_MODE, !a2mem_if.HIRES_MODE, !a2mem_if.RAMWRT, !a2mem_if.STORE80};
         //if (!s2) led <= {!a2mem_if.TEXT_MODE, !a2mem_if.MIXED_MODE, !a2mem_if.HIRES_MODE, !a2mem_if.RAMWRT, !a2mem_if.STORE80};
         //if (!s2) led <= {!a2mem_if.TEXT_MODE, !a2mem_if.MIXED_MODE, !a2mem_if.HIRES_MODE, !a2mem_if.AN3, !a2mem_if.STORE80};
-        //else led <= {!vdp_unlocked_w, ~vdp_gmode_w};
-        //else led <= {!vdp_unlocked_w, dip_switches_n_w};
     end
 
 

@@ -33,9 +33,6 @@ module a2fpga_register_file_tb;
     wire cell_we;
     wire [31:0] cell_data;
     wire cell_drop;
-    wire font_we;
-    wire [10:0] font_addr;
-    wire [7:0] font_data;
     wire font16_we;
     wire [11:0] font16_addr;
     wire [7:0] font16_data;
@@ -49,12 +46,9 @@ module a2fpga_register_file_tb;
     integer palette_writes = 0;
     integer cell_writes = 0;
     integer cell_drops = 0;
-    integer font_writes = 0;
     integer font16_writes = 0;
     logic [11:0] last_font16_addr;
     logic [7:0] last_font16_data;
-    logic [10:0] last_font_addr;
-    logic [7:0] last_font_data;
     logic [7:0] last_palette_index;
     logic [11:0] last_palette_rgb;
     logic [31:0] last_cell_data;
@@ -89,9 +83,6 @@ module a2fpga_register_file_tb;
         .cell_we_o(cell_we),
         .cell_data_o(cell_data),
         .cell_drop_o(cell_drop),
-        .font_we_o(font_we),
-        .font_addr_o(font_addr),
-        .font_data_o(font_data),
         .font16_we_o(font16_we),
         .font16_addr_o(font16_addr),
         .font16_data_o(font16_data),
@@ -115,11 +106,6 @@ module a2fpga_register_file_tb;
         end
         if (cell_drop)
             cell_drops <= cell_drops + 1;
-        if (font_we) begin
-            font_writes <= font_writes + 1;
-            last_font_addr <= font_addr;
-            last_font_data <= font_data;
-        end
         if (font16_we) begin
             font16_writes <= font16_writes + 1;
             last_font16_addr <= font16_addr;
@@ -177,7 +163,7 @@ module a2fpga_register_file_tb;
     endfunction
 
     task automatic check_identity;
-        logic [7:0] expected [0:47];
+        logic [7:0] expected [0:30];
         logic [7:0] value;
         integer i;
         begin
@@ -187,18 +173,17 @@ module a2fpga_register_file_tb;
                 8'h18,                            // mode table offset
                 8'h20, 8'h26, 8'h10, 8'h29,       // build timestamp
                 8'h20, 8'h11, 8'h55,
-                8'hFF, 8'h7C,                     // feature bitmap (default)
-                8'h06,                            // mode count
+                8'hDF, 8'h7C,                     // feature bitmap (default)
+                8'h01,                            // mode count
                 8'h06,                            // entry size
                 8'h00, 8'h00, 8'h00, 8'h00,       // reserved $11-$17
                 8'h00, 8'h00, 8'h00,
-                8'h01, 8'd40, 8'd24, 8'd7, 8'd8, 8'h07,
-                8'h02, 8'd80, 8'd24, 8'd7, 8'd8, 8'h07,
-                8'h03, 8'd80, 8'd45, 8'd8, 8'd8, 8'h07,
-                8'h05, 8'd120, 8'd67, 8'd8, 8'd8, 8'h07
+                // extended mode 8, 160x45 in 8x16 cells
+                8'h08, 8'd160, 8'd45, 8'd8, 8'd16, 8'h07,
+                8'h00                             // past the table
             };
             set_index(16'h0000);
-            for (i = 0; i < 48; i = i + 1) begin
+            for (i = 0; i < 31; i = i + 1) begin
                 bus_read(16'hC0BD, value);
                 if (value !== expected[i]) begin
                     $error("identity byte $%02h: got $%02h, expected $%02h",
@@ -206,31 +191,7 @@ module a2fpga_register_file_tb;
                     failures = failures + 1;
                 end
             end
-            // Last mode entry and the zero beyond the table.
-            set_index(16'h0030);
-            bus_read(16'hC0BD, value);
-            check(value === 8'h06, "240x135 mode number");
-            bus_read(16'hC0BD, value);
-            check(value === 8'd240, "240x135 columns");
-            bus_read(16'hC0BD, value);
-            check(value === 8'd135, "240x135 rows");
-            // The sixth entry: extended mode 8, 160x45 in 8x16 cells.
-            set_index(16'h0036);
-            bus_read(16'hC0BD, value);
-            check(value === 8'h08, "160x45 mode number");
-            bus_read(16'hC0BD, value);
-            check(value === 8'd160, "160x45 columns");
-            bus_read(16'hC0BD, value);
-            check(value === 8'd45, "160x45 rows");
-            bus_read(16'hC0BD, value);
-            check(value === 8'd8, "160x45 cell width");
-            bus_read(16'hC0BD, value);
-            check(value === 8'd16, "160x45 cell height");
-            bus_read(16'hC0BD, value);
-            check(value === 8'h07, "160x45 mode flags");
-            bus_read(16'hC0BD, value);
-            check(value === 8'h00, "byte after mode table is not zero");
-            check(current_index() == 16'h003D, "read did not advance the index");
+            check(current_index() == 16'h001F, "read did not advance the index");
         end
     endtask
 
@@ -248,41 +209,15 @@ module a2fpga_register_file_tb;
         end
     endtask
 
-    // The 8-row font, written through the register file: index $1000 +
-    // glyph*8 + row takes a visible bitmap row with the leftmost pixel in
-    // bit 7, and the font RAM receives it as it stores glyphs -- active-low,
-    // the leftmost pixel in bit 0.
-    task automatic check_font;
-        begin
-            set_index(16'h1000 + 16'h0041 * 8 + 16'd2);     // 'A', row 2
-            bus_write(16'hC0BD, 8'hC1);                     // XX.....X
-            @(negedge clk);
-            check(font_writes == 1, "font write did not reach the font RAM");
-            check(last_font_addr === 11'h20A, "font byte address");
-            check(last_font_data === 8'h7C, "font byte not reversed and inverted");
-            check(current_index() == 16'h120B, "font index did not advance");
-            set_index(16'h17FF);                            // the last byte
-            bus_write(16'hC0BD, 8'h01);
-            @(negedge clk);
-            check(font_writes == 2, "last font byte not written");
-            check(last_font_addr === 11'h7FF, "last font byte address");
-            check(last_font_data === 8'h7F, "last font byte data");
-            set_index(16'h1800);                            // past the font
-            bus_write(16'hC0BD, 8'hFF);
-            @(negedge clk);
-            check(font_writes == 2, "a write past $17FF reached the font");
-        end
-    endtask
-
-    // The 16-row font: index $2000 + glyph*16 + row, the same visible-row
-    // byte as the 8-row port, on its own strobe.
+    // The font: index $2000 + glyph*16 + row takes a visible bitmap row with
+    // the leftmost pixel in bit 7, and the font RAM receives it as it stores
+    // glyphs -- active-low, the leftmost pixel in bit 0.
     task automatic check_font16;
         begin
             set_index(16'h2000 + 16'h0041 * 16 + 16'd15);   // 'A', row 15
             bus_write(16'hC0BD, 8'hC1);
             @(negedge clk);
             check(font16_writes == 1, "16-row font write did not reach its RAM");
-            check(font_writes == 2, "a 16-row write strobed the 8-row font");
             check(last_font16_addr === 12'h41F, "16-row font byte address");
             check(last_font16_data === 8'h7C, "16-row byte not reversed and inverted");
             check(current_index() == 16'h2420, "16-row font index did not advance");
@@ -538,7 +473,6 @@ module a2fpga_register_file_tb;
 
         check_identity();
         check_palette();
-        check_font();
         check_font16();
         check_ext_format();
         check_fill();

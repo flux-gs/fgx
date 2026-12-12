@@ -44,8 +44,16 @@ module a2fpga_control_valid_tb;
         expect_valid(8'h48, 8'h00, 1'b1, "disable");
         expect_valid(8'h00, 8'h00, 1'b1, "all clear");
         // Enabling writes need auto-increment (bit 3).
-        expect_valid(8'h8B, 8'h00, 1'b1, "80x45");
-        expect_valid(8'h83, 8'h00, 1'b0, "80x45 without bit 3");
+        expect_valid(8'h88, 8'h00, 1'b1, "640x360");
+        expect_valid(8'h8C, 8'h00, 1'b1, "640x360, the alias");
+        expect_valid(8'hC8, 8'h00, 1'b1, "640x360, the test pattern");
+        expect_valid(8'h80, 8'h00, 1'b0, "640x360 without bit 3");
+        // Formats this card does not have.
+        expect_valid(8'h89, 8'h08, 1'b0, "format 1");
+        expect_valid(8'h8A, 8'h08, 1'b0, "format 2");
+        expect_valid(8'h8B, 8'h08, 1'b0, "format 3");
+        expect_valid(8'h8D, 8'h08, 1'b0, "format 5");
+        expect_valid(8'h8E, 8'h08, 1'b0, "format 6");
         expect_valid(8'hE1, 8'h00, 1'b0, "stray $E1");
         expect_valid(8'hA0, 8'h00, 1'b0, "stray $A0");
         // Format 111 is the extended format: refused unless $010A holds a
