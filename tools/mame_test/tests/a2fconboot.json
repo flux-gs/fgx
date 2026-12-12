@@ -1,6 +1,6 @@
 {
  "name": "a2fconboot",
- "description": "AT BOOT THE CONSOLE ON SCREEN IS ON THE CARD.  The harness's /etc/rc.local loads a2fcon before init starts any getty, and the staged /etc/ttys turns ttyv1-3 off, so no other console is written: nothing but the registration itself can turn the card's drawing on.  Everything the console prints after that must reach the card: a2fcon_check.py reads the prompt, its glyphs and the row above it (A2FDONE), the block cursor, and the 256-color line.  With the drawing off the card shows its cleared page and a cursor.  RUN IT WITH THE ccc-ample MAME (MAME=~/apple/ccc-ample/build/mame/mame-arm64).  Not a gate test.",
+ "description": "AT BOOT THE CONSOLE ON SCREEN IS ON THE CARD.  /etc/rc loads a2fcon before the disk check, the harness's /etc/rc.local then loads sscon, whose probe would turn the card's picture off if it did not leave slot 3 alone, and the staged /etc/ttys turns ttyv1-3 off, so no other console is written: nothing but the registration itself can turn the card's drawing on.  Everything the console prints after that must reach the card: a2fcon_check.py reads the prompt, its glyphs and the row above it (A2FDONE), the block cursor, and the 256-color line.  With the drawing off the card shows its cleared page and a cursor.  RUN IT WITH THE ccc-ample MAME (MAME=~/apple/ccc-ample/build/mame/mame-arm64).  Not a gate test.",
  "timeout_s": 150,
  "command": "sh",
  "console_cols": 160,
@@ -27,7 +27,8 @@
  ],
  "expect": {
   "klog_contains": [
-   "a2fcon: 160x45 in slot 3"
+   "module: a2fcon loaded\na2fcon: 160x45 in slot 3\nmodule: bsdnet loaded",
+   "sscon: slot 3 has the A2FPGA card"
   ],
   "screen_contains": [
    "A2FDONE"

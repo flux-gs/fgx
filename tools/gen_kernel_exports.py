@@ -455,8 +455,9 @@ MANIFESTS = {
     # during chardev dispatch, as pty's does.
     # sscon: the Second Sight console.  Both are read by long loads whose
     # bank byte the module patches from the anchor, because its hooks run
-    # with DBR = the far bank.
+    # with DBR = the far bank.  _kCardC0B0 tells it the A2FPGA card has slot 3.
     'sscon': [
+        ('_kCardC0B0', '_kCardC0B0', 0, 'lo16'),
         ('_kConsoleBank', '_kConsoleBank', 0, 'lo16'),
         ('_kFgxUserID', '_kFgxUserID', 0, 'lo16'),
     ],

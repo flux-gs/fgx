@@ -36,9 +36,9 @@ DESCRIPTION
      bpf and sscon -- are not listed: /etc/rc.local loads them,
      and ships with each one commented out.  Remove the `#' from
      a module's line there to load it at boot, and add its name
-     here.  cda and a2fcon(4) are loaded by /etc/rc.local as
-     shipped, so they are listed; a2fcon does nothing on a
-     machine without its card.
+     here.  cda is loaded by /etc/rc.local as shipped, so it is
+     listed.  a2fcon(4) is loaded by /etc/rc before the disk
+     check, and does nothing on a machine without its card.
 
      hello is a demonstration module: the smallest working example
      of the module interface.  It ships in /lib/modules and is

@@ -145,13 +145,30 @@ mod_init        MX      %00
                 STA     _ssTable+14
                 STA     _ssTplMvn+2
                 STA     _ssGfxL+3
+                ; The probe writes the slot.  An A2FPGA card there that is the
+                ; console (its mode's $C0B0 value is not 0) would lose its
+                ; picture, so leave that slot alone.
+                LDAL    KFGX_ANCHOR                     ; the live kernel bank
+                PHA
+                PLB                                     ; DBR = kernel bank
                 REP     #$20
                 MX      %00
-                JSR     _Ss_Probe
+                LDA    |_kCardC0B0
+                PHK
+                PLB                                     ; DBR = this bank
+                CMP     #0
+                BEQ     @mi_probe
+                LDA     #SS_SLOT
+                CMP     #3
+                BNE     @mi_probe
+                LDA     #_ssMsgA2f
+                JSR     _Ss_LogLine
+                BRA     @mi_out0
+@mi_probe       JSR     _Ss_Probe
                 BCS     @mi_card
                 LDA     #_ssMsgNoCard
                 JSR     _Ss_LogSlot
-                BRA     @mi_out
+@mi_out0        BRL     @mi_out
 @mi_card        JSR     _Ss_Alloc
                 BCS     @mi_block
                 LDA     #_ssMsgNoRoom
@@ -780,6 +797,7 @@ _ssGfx          DFB     $04,$B1,$20,$20,$20,$20,$F8,$F1 ; MODBANK-OK: _Ss_Cells 
 
 _ssSig          ASC     'GSVGA'                         ; MODBANK-OK: _Ss_Probe runs under mod_init's PHB/PHK/PLB
 _ssMsgNoCard    ASC     'sscon: no card in slot ',00
+_ssMsgA2f       ASC     'sscon: slot 3 has the A2FPGA card',00
 _ssMsgNoRoom    ASC     'sscon: no room in bank $E0 for the cells',00
 _ssMsgRefused   ASC     'sscon: the card refused Host Text',00
 _ssMsgUp        ASC     'sscon: 80x25 in slot ',00

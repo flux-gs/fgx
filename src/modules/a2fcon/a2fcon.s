@@ -14,9 +14,9 @@
 ; driver guide".  Design: docs/history/plans/2026-12-10-a2fpga-console-design.md.
 ;
 ; SECOND SIGHT SHARES SLOT 3.  sscon's probe writes to $C0B0, which would
-; turn this card's picture off once its window is open, so sscon loads first
-; (/etc/rc.local) and this module leaves slot 3 alone when sscon has a
-; console (_kVcCard).
+; turn this card's picture off once its window is open, so sscon leaves slot 3
+; alone once this module has the console (_kCardC0B0), and this one when sscon
+; has one (_kVcCard).  /etc/rc loads this module first.
 ;
 ; DBR DISCIPLINE.  mod_init is entered with DBR = the kernel bank and
 ; brackets PHB/PHK/PLB ... PLB around everything, so this bank's statics are

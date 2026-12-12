@@ -13,6 +13,10 @@ case $? in
 	;;
 esac
 
+# the A2FPGA card's console, early so that the boot is on HDMI at 160x45
+# (a2fcon(4)); it only looks, and says nothing on a machine without the card
+/sbin/modload a2fcon >/dev/console 2>&1
+
 if [ "$1" = autoboot ]
 then
 	echo Automatic reboot in progress... >/dev/console 2>&1

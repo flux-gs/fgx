@@ -1,6 +1,6 @@
 {
  "name": "a2fconrebootcon",
- "description": "THE CARD IS THE CONSOLE AGAIN AFTER A REBOOT.  Every boot loads a2fcon from /etc/rc.local, as the shipped one does, and the shell runs /sbin/reboot.  PWRUP does not reset the slots, and the card answers its signature only while its register window is locked, so _Dev_Reset has to lock it: otherwise a2fcon loads in the second boot and finds no card.  `echo UP''AGAIN' is typed into that boot; a2fcon_check.py then reads the prompt off the card's 160x45 picture.  RUN IT WITH THE ccc-ample MAME (MAME=~/apple/ccc-ample/build/mame/mame-arm64).  Not a gate test.",
+ "description": "THE CARD IS THE CONSOLE AGAIN AFTER A REBOOT.  Every boot loads a2fcon from /etc/rc, and the shell runs /sbin/reboot.  PWRUP does not reset the slots, and the card answers its signature only while its register window is locked, so _Dev_Reset has to lock it: otherwise a2fcon loads in the second boot and finds no card.  `echo UP''AGAIN' is typed into that boot; a2fcon_check.py then reads the prompt off the card's 160x45 picture.  RUN IT WITH THE ccc-ample MAME (MAME=~/apple/ccc-ample/build/mame/mame-arm64).  Not a gate test.",
  "timeout_s": 300,
  "command": "sh",
  "post_commands": [

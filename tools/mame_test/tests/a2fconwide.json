@@ -81,6 +81,11 @@
  },
  "stage_files": [
   {
+   "host": "tools/mame_test/fixtures/a2fcon.rc",
+   "prodos_dir": "/FGX/ETC",
+   "name": "rc"
+  },
+  {
    "host": "tools/mame_test/fixtures/a2fcon.rc.local",
    "prodos_dir": "/FGX/ETC",
    "name": "rc.local"

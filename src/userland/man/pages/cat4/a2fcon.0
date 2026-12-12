@@ -17,10 +17,10 @@ DESCRIPTION
      On gateware without that mode it is 80 columns by 45 rows of
      8x8 characters, every pixel doubled.
 
-     /etc/rc.local loads it at boot.  It finds the card by the
-     signature the card answers while its registers are locked,
-     and only reads to do so, so on a machine without the card it
-     loads and says nothing.  With the card it logs
+     /etc/rc loads it at boot, before the disk check.  It finds
+     the card by the signature the card answers while its
+     registers are locked, and only reads to do so, so on a
+     machine without the card it loads and says nothing.  With the card it logs
      "a2fcon: 160x45 in slot 3" (or 80x45), and then:
 
      The window size of /dev/console and /dev/ttyv1-3 is 45 rows
@@ -55,9 +55,8 @@ BUGS
      FGX: the card must be in slot 3; its registers are slot 3's
      I/O space.  sscon, the Second Sight card's console, also
      probes slot 3 and writes there, which would turn this card's
-     picture off once it is the display, so it loads first in
-     /etc/rc.local and a2fcon leaves the slot alone when sscon
-     has a console.  Only one card is the console at a time.
+     picture off, so each of the two leaves the slot alone when
+     the other has a console there.  Only one card is the console at a time.
 
      FGX: the gateware must have the register-file font port
      (a2fpga-ccc 4eb271e or later); without it the module logs

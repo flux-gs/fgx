@@ -128,6 +128,11 @@ ships turned on, for `fgxmon`):
 the image was built for -- slot 3, set by `sscon.slot` in `cfg/system.cfg`.
 Without a card it prints `sscon: no card in slot 3` and does nothing.
 
+**A2FPGA card.**  With the card in slot 3, `/etc/rc` puts the consoles on its
+HDMI output before the disk check (`a2fcon(4)`).  To keep them on the IIgs's
+own screen, remove that `modload a2fcon` line.  The card then shows a copy of
+the IIgs's screen.
+
 **CD-ROMs.**  A CD-ROM drive on a SmartPort card -- an Apple SCSI CD-ROM on
 the Apple II SCSI Card -- attaches as `/dev/cd0` with no module to load, and
 the boot log names it and says whether a disc is in it (`cd0 at sp0 unit 2:
