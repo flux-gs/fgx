@@ -485,6 +485,10 @@ KFGX_STRAY_COUNT EQU    $0003C1         ; a byte: the ones not yet reported
 ; module gateway ($032E) lives here too.
 KFGX_CUR_KDP    EQU     $000318         ; running task's kernel slot page
 
+; The resched mirror, user-readable (P2', include/memmap.s): here too for a
+; module whose interrupt half asks for a yield.
+KFGX_YIELD_MIRROR EQU   $00030A
+
 ; THE FLOATING POINT SIMULATOR'S ENTRY, FGX's counterpart of 2.11BSD's
 ; mch_fpsim.s (docs/history/plans/2026-09-24-fpsim-module-plan.md).  A 4-byte
 ; JML: user code and libc.so reach the soft double with `JSL FPSIM_TRAMP',
@@ -688,6 +692,7 @@ WCHAN_SELECT    EQU     $FF05           ; select(2) with nothing ready: BSD's
                                         ; all of them (sched.s _Sel_Wakeup)
 WCHAN_KLOG      EQU     $FF0B           ; /dev/klog's reader; _Klog_Wake (sched.s)
                                         ; wakes it when the ring's head has moved
+WCHAN_MOUSE     EQU     $FF0C           ; /dev/mouse's reader (mouse.mod)
 WCHAN_VFORK     EQU     $FF06           ; fork train: parent of a vfork/snapshot-fork
                                         ; child; woken by the child's execve/_exit
                                         ; hand-back.  TCB_WaitingOn = child pid, so

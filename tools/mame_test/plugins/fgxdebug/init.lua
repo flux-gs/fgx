@@ -1396,7 +1396,9 @@ function fgxdebug.startplugin()
     -- adb_keys: keys pressed on the emulated ADB keyboard itself, for what
     -- only the real keyboard reaches -- the firmware's Ctrl-OA-Esc chord, and a
     -- desk accessory reading $C000 while FGX's heartbeat is not running.  Each
-    -- entry presses its fields together for ADB_HOLD frames.
+    -- entry presses its fields together for ADB_HOLD frames.  The mouse is on
+    -- the same bus: "Mouse Button 0" is pressed like a key, and "Mouse X=40"
+    -- puts an axis at 40 (0 to 255; it starts at 0) and leaves it there.
     local ADB_HOLD         = 6
     local ADB_STAGGER      = 3
     local adb_script       = {}            -- {frame, keys = "Field+Field"}
@@ -1812,6 +1814,8 @@ function fgxdebug.startplugin()
         local fm = adb_field_map()
         local fields = {}
         for tok in (entry.keys .. "+"):gmatch("(.-)%+") do
+            local axis, val = tok:match("^(.-)=(%d+)$")
+            tok = axis or tok
             local f = (#tok == 1) and fm.bychar[tok] or fm.byname[tok]
             if not f then
                 local msg = string.format("adb_keys @ frame %d: no ADB field for %q "
@@ -1820,7 +1824,11 @@ function fgxdebug.startplugin()
                 table.insert(harness_errors, msg)
                 return
             end
-            table.insert(fields, f)
+            if axis then
+                f:set_value(tonumber(val))
+            else
+                table.insert(fields, f)
+            end
         end
         -- A CHORD IS PRESSED IN ORDER, ADB_STAGGER frames apart, and released
         -- together -- the way a person holds Control and Open-Apple before Esc.

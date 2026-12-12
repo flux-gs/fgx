@@ -468,6 +468,17 @@ MANIFESTS = {
         ('_kConsoleBank', '_kConsoleBank', 0, 'lo16'),
         ('_kCardC0B0', '_kCardC0B0', 0, 'lo16'),
     ],
+    # mouse: /dev/mouse.  The clock, the drain and the yield request its
+    # interrupt half uses, and ioctl(2)'s staged command.
+    'mouse': [
+        ('_kTodSec', '_kTodSec', 0, 'lo16'),
+        ('_kTodFrac', '_kTodFrac', 0, 'lo16'),
+        ('_kYieldReq', '_kYieldReq', 0, 'lo16'),
+        ('_kTtyOutAny', '_kTtyOutAny', 0, 'lo16'),
+        ('_Sys_IoctlCmd', '_Sys_IoctlCmd', 0, 'lo16'),
+        ('_Sys_IoctlArgLo', '_Sys_IoctlArgLo', 0, 'lo16'),
+        ('_Sys_IoctlArgBank', '_Sys_IoctlArgBank', 0, 'lo16'),
+    ],
     'cda': [
         ('_kCardC0B0', '_kCardC0B0', 0, 'lo16'),
         ('_screenOwner', '_screenOwner', 0, 'lo16'),

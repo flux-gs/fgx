@@ -1835,7 +1835,8 @@ KFGX_REST_HANDLE DS     4                       ; $0306-$0309 the REST claim's M
 ; safepoint reads THIS fixed bank-0 word (LDAL $00030A) instead.  Word (not
 ; byte) so the M=16 LDAL needs no mask.  Lives in the firmware-free $0300-$03CF
 ; window, in the $030A..$031F gap.
-KFGX_YIELD_MIRROR DS   2                        ; $030A user-readable resched flag
+_KFGX_YIELD_RSV DS     2                        ; $030A KFGX_YIELD_MIRROR, see kernel.s
+                ERR     _KFGX_YIELD_RSV-KFGX_YIELD_MIRROR
 ; KERNEL TRAP REPORT (apple/fgx#261).  The fcc stack-overflow traps in
 ; src/kernel/far/fcc_ktrap.s stop the machine with a border colour and a spin,
 ; and a colour is the whole of what a wedged machine could say.  apple/fgx#194

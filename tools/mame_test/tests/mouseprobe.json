@@ -1,0 +1,24 @@
+{
+ "name": "mouseprobe",
+ "description": "/DEV/MOUSE, THE ADB MOUSE AS 4.4BSD'S FIRM_EVENTS.  The harness moves the emulated ADB mouse, so the path is the whole one: the bus, the ADB microcontroller's own code, the registers at $C024 and $C027, mouse.mod's heartbeat task, its queue, and read(2) and select(2).  The probe waits for the first movement in select and for the second in a blocking read, and adds up what arrives.",
+ "command": "/testbin/mouseprobe",
+ "timeout_s": 150,
+ "exit_on_prompt": false,
+ "adb_keys": [
+  [900, "Mouse X=40+Mouse Y=20"],
+  [960, "Mouse Button 0"],
+  [1080, "Mouse X=30+Mouse Y=15"]
+ ],
+ "expect": {
+  "screen_contains": [
+   "MPREADY",
+   "MP x=40 y=-20 down=1 up=1 other=0",
+   "MPDONE 0 failed"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "MP FAIL"
+  ]
+ }
+}

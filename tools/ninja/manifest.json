@@ -399,6 +399,9 @@
    "name": "klogprobe"
   },
   {
+   "name": "mouseprobe"
+  },
+  {
    "name": "vnprobe"
   },
   {
@@ -1867,6 +1870,10 @@
   {
    "src": "bin/klogprobe.bin",
    "dst": "disk_src/testbin/klogprobe"
+  },
+  {
+   "src": "bin/mouseprobe.bin",
+   "dst": "disk_src/testbin/mouseprobe"
   },
   {
    "src": "bin/vnprobe.bin",

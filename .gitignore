@@ -341,6 +341,7 @@ src/modules/sscon/kernel_exports.s
 src/modules/a2fcon/kernel_exports.s
 src/modules/klog/kernel_exports.s
 src/modules/mem/kernel_exports.s
+src/modules/mouse/kernel_exports.s
 src/kernel/far/kernel_exports.s
 src/kernel/tty/kernel_exports.s
 src/kernel/tty/tty_subr.s

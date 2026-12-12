@@ -65,7 +65,9 @@ import sys
 # were ahead of them and did not shift.
 ORDER = ('net', 'serial', 'bpf', 'ramdisk', 'pty',
          'vfs', 'ufs', 'ufsprobe', 'ufsdir', 'prodos', 'prodosw', 'cda',
-         'sscon', 'klog', 'fpsim', 'ld', 'isofs', 'mem', 'nfs', 'a2fcon')
+         'sscon', 'klog', 'fpsim', 'ld', 'isofs', 'mem', 'nfs', 'a2fcon',
+         'mouse')
+# mouse (/dev/mouse) appended last, so nothing placed moves.
 # a2fcon (the A2FPGA card's console) appended last, so nothing placed moves.
 # nfs (the NFS client) appended last; it has a bank of its own.
 # mem (/dev/mem and /dev/kmem) appended last, so nothing placed moves.

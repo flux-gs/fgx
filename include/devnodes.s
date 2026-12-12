@@ -34,3 +34,4 @@ DEVNODE_PTYP2        EQU     25
 DEVNODE_TTYP2        EQU     26
 DEVNODE_PTYP3        EQU     27
 DEVNODE_TTYP3        EQU     28
+DEVNODE_MOUSE        EQU     29

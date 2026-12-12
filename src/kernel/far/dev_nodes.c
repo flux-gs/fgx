@@ -50,5 +50,6 @@ int *rdevp;
     if (i == 26) { *rdevp = 26; return ("ttyp2"); }
     if (i == 27) { *rdevp = 27; return ("ptyp3"); }
     if (i == 28) { *rdevp = 28; return ("ttyp3"); }
+    if (i == 29) { *rdevp = 29; return ("mouse"); }
     return ((char *)0);
 }
