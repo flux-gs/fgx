@@ -96,9 +96,7 @@ PANELS
           values the menu owns, and the vectors at
           $E1/0000-$E1/0068, each named as FGX's handler, the
           firmware's, or unknown.  A vector FGX installs that
-          points elsewhere or is not a JML, and 40-column text
-          ($C01F), since this screen is drawn for 80, are
-          findings.
+          points elsewhere or is not a JML is a finding.
 
      m    Memory: sixteen bytes a row in hex and ASCII, from
           $00:0320. `g' takes up to six hex digits for a new

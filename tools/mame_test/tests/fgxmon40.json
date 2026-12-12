@@ -1,0 +1,101 @@
+{
+ "name": "fgxmon40",
+ "description": "FGXMON DRAWS 80 COLUMNS WHEN THE MENU IS IN 40.  The battery RAM's display parameter ($19) is 40 columns, so the Desk Manager's menu is too.  FGXmon puts even columns in aux memory, and in 40-column mode the screen shows main memory alone: every other letter, double width.  It must turn 80-column text on ($C01F bit 7) while it is open, and back off when Esc returns to the menu.  fgxmon40_check.py reads the switch in the menu, in FGXmon, and in the menu again.",
+ "command": "loadcda /usr/fgx/cda/fgxmon.cda",
+ "boot_s": 45,
+ "timeout_s": 200,
+ "bram": {
+  "19": 0
+ },
+ "post_commands": [
+  "sleep 1; echo FORTY''DONE"
+ ],
+ "post_gap_frames": 1200,
+ "exit_on_prompt": {
+  "sentinel": "fgx#",
+  "count_delta": 2
+ },
+ "adb_keys": [
+  [
+   500,
+   "Control+Command+Esc"
+  ],
+  [
+   620,
+   "Down Arrow"
+  ],
+  [
+   630,
+   "Down Arrow"
+  ],
+  [
+   640,
+   "Return"
+  ],
+  [
+   760,
+   "v"
+  ],
+  [
+   860,
+   "Esc"
+  ],
+  [
+   960,
+   "Down Arrow"
+  ],
+  [
+   970,
+   "Return"
+  ]
+ ],
+ "png_snaps": {
+  "menu": 600,
+  "tasks": 740,
+  "vectors": 830,
+  "menu2": 940
+ },
+ "text_snaps": {
+  "vec": 830
+ },
+ "memory_regions": [
+  {
+   "name": "rd80_menu",
+   "addr_hex": "E0C01F",
+   "len": 1,
+   "frame": 600
+  },
+  {
+   "name": "rd80_open",
+   "addr_hex": "E0C01F",
+   "len": 1,
+   "frame": 740
+  },
+  {
+   "name": "rd80_back",
+   "addr_hex": "E0C01F",
+   "len": 1,
+   "frame": 940
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "FORTYDONE"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ],
+  "text_page": {
+   "vec": {
+    "contains": [
+     "VECTOR    NAME"
+    ],
+    "lacks": [
+     "40-column"
+    ]
+   }
+  },
+  "check_script": "fgxmon40_check.py"
+ }
+}
