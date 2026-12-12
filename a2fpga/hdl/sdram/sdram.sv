@@ -95,7 +95,7 @@ module sdram #(
     input wire [PORT_ADDR_WIDTH-1:0] port_addr[NUM_PORTS-1:0],
     input wire [DATA_WIDTH-1:0] port_data[NUM_PORTS-1:0],
     input wire [DQM_WIDTH-1:0] port_byte_en[NUM_PORTS-1:0],  // Byte enable for writes
-    output reg [PORT_OUTPUT_WIDTH-1:0] port_q[NUM_PORTS-1:0],
+    output wire [PORT_OUTPUT_WIDTH-1:0] port_q[NUM_PORTS-1:0],  // Valid only while port_ready is high
 
     input wire port_wr[NUM_PORTS-1:0],
     input wire port_rd[NUM_PORTS-1:0],
@@ -323,6 +323,18 @@ module sdram #(
     reg [DATA_WIDTH-1:0] sdram_data = 0;
     assign SDRAM_DQ = dq_output ? sdram_data : 'Z;
 
+    // One register per data pin, shared by every port, with no enable or
+    // reset so that it sits in the I/O cell.  The delay from the pin is then
+    // the same in every build, which matters because the SDC cannot constrain
+    // it; tools/check_sdram_capture.py checks it after routing.
+    reg [DATA_WIDTH-1:0] dq_in_r;
+    always @(posedge clk) dq_in_r <= SDRAM_DQ;
+    generate
+        for (genvar i = 0; i < NUM_PORTS; i++) begin : port_q_loop
+            assign port_q[i] = dq_in_r;
+        end
+    endgenerate
+
     assign init_complete = state != INIT;
 
     ////////////////////////////////////////////////////////////////////////////////////////
@@ -355,8 +367,6 @@ module sdram #(
                 port_burst8_queue[i] <= 0;
 
                 port_ready[i] <= 0;
-
-                port_q[i] <= 0;
             end
 
             dq_output <= 0;
@@ -558,8 +568,7 @@ module sdram #(
                     SDRAM_DQM <= 0;
                 end
                 READ_OUTPUT: begin
-                    // Read data beat is available.
-                    port_q[active_port] <= SDRAM_DQ;
+                    // Read data beat is available: dq_in_r takes it on this edge.
                     port_ready[active_port] <= 1;
                     read_counter <= read_counter + 4'd1;
 

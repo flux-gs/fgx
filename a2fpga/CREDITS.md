@@ -30,8 +30,8 @@ In `boards/a2n20v2-GS/README.md`, the feature list from "An independent
 card-DOC GLU" through the text overlay, and the paragraph on what the lean
 build leaves out, are Siris's; the rest of that file is Ed Anuff's.  In
 `TODO.md`, the Known Issues after the first are Siris's, but for the two on
-the SHR mirror; those, the Build Status, and the items on the SDRAM read data
-and the Ensoniq are FGX's.  `docs/WORKPLAN.md` is Ed Anuff's.
+the SHR mirror; those, the Build Status, and the item on the Ensoniq
+are FGX's.  `docs/WORKPLAN.md` is Ed Anuff's.
 
 New files:
 
@@ -105,6 +105,7 @@ New files:
 - `hdl/video/enhanced_text_cell_fill.sv`
 - `hdl/video/enhanced_text_font16.hex`
 - `hdl/video/shr_display_select.sv`
+- `tools/check_sdram_capture.py`
 - `tools/gen_font16_init.py`
 
 Changed from a2fpga_core:

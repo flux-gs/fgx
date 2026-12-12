@@ -4,9 +4,6 @@
 
 - [ ] Investigate the timing of bus sampling in `apple_bus.sv` - some IIgs systems have sporadic issues with garbage data, specifically around when the data byte is sampled (likely too soon or too late)
         This problem started when we began denoising the ph1 clock signal which was necessary to get the Mockingboard implementation to pass mbaudit (https://github.com/tomcw/mb-audit)
-- [ ] Constrain the SDRAM read data from the pins to its first register.  No
-        timing check covers it, so its delay differs in every build.  Capturing
-        it in the I/O cells fixes the delay but costs a cycle per read.
 
 ## Medium Priority
 
@@ -50,7 +47,7 @@
 ## Build Status
 
 - Last verified build: 2026-12-11 (Gowin EDA 1.9.11.03 Education)
-- Timing: all constraints met, 0 setup/hold violations; Fmax clk_sdram 124.0
-  of 108 MHz, clk_logic 68.2 of 54, clk_pixel 86.8 of 74.25
-- Resources: 11/46 BSRAM (24%), 12878/20736 logic (63%)
+- Timing: all constraints met, 0 setup/hold violations; Fmax clk_sdram 118.7
+  of 108 MHz, clk_logic 65.1 of 54, clk_pixel 79.3 of 74.25
+- Resources: 11/46 BSRAM (24%), 12703/20736 logic (61%)
 - Runs on a real IIgs (ROM 03): the SHR mirror and the 160x45 text console.

@@ -55,8 +55,8 @@ FOR ANY LOSS OF DATA, HOWEVER CAUSED.**
 
    This reads the card's whole 8 MiB flash into `a2n20v2-backup.bin`, in
    about a minute.  It only reads, but it loads a helper design into the
-   card, so the card stops working until the next power cycle.  Keep the
-   file.
+   card, so the card stops working until it loads its firmware again
+   (step 5).  Keep the file.
 
 3. **Check the download.**  The SHA-256 of the firmware file must match the
    one listed on the release page:
@@ -69,9 +69,13 @@ FOR ANY LOSS OF DATA, HOWEVER CAUSED.**
 
    Do not unplug the cable or remove power until it reports `Done`.
 
-5. **Unplug the USB cable and power-cycle the IIgs.**  The card loads the new
-   firmware from flash when it powers on, and the cable alone can keep it
-   powered.
+5. **Make the card load it.**  Turn the IIgs off, run this, and turn the IIgs
+   on again:
+
+       openFPGALoader -b tangnano20k -r
+
+   The USB cable can stay in.  It also keeps the card powered, so turning the
+   IIgs off and on is not enough by itself.
 
 6. **Check that it answers.**  From the BASIC prompt, right after power-on:
 
@@ -96,8 +100,7 @@ To restore the backup from step 2:
 
     openFPGALoader -b tangnano20k -f a2n20v2-backup.bin
 
-It writes the whole 8 MiB back, in about two minutes; then unplug the cable
-and power-cycle.
+It writes the whole 8 MiB back, in about two minutes; then do step 5 again.
 
 If you have no backup, the stock A2N20v2 firmware is published on the
 [a2fpga_core releases](https://github.com/a2fpga/a2fpga_core/releases) page.
