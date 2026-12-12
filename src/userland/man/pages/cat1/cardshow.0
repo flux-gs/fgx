@@ -29,9 +29,10 @@ DESCRIPTION
      and 6 are pictures of what a window system might look
      like: their programs do not run.
 
-     The pointer is the card's.  It goes about by itself until
-     an arrow key or h, j, k or l takes it.  The space bar goes
-     to the next scene, and q quits; both work while a picture
+     The pointer is the card's.  It goes about by itself, and
+     an arrow key or h, j, k or l takes it for five seconds; no
+     window is dragged meanwhile.  The space bar goes to the next
+     scene, and q quits; both work while a picture
      is being read.  With -t each scene lasts that long once it
      is drawn, and the program ends after the seventh.
 

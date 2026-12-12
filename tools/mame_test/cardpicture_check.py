@@ -127,7 +127,7 @@ def main(path):
             bad.append("no pointer")
     elif run == "cardshow2":
         _, _, desk = load("night")
-        _, _, win = load("nightwin")
+        left, top, win = load("nightwin")
         w, h = win.size
         part = win.crop((100, 60, 180, 66)).tobytes()
         at = next(((x, y) for y in range(26, 720 - h) for x in range(290, 1280 - w)
@@ -136,6 +136,8 @@ def main(path):
             bad.append("the moving window is not there")
         else:
             x, y = at
+            if at == (left, top):
+                bad.append("the window has not moved")
             got = agree(im.crop((x, y, x + w, y + h)), win, (0, 0, w, h))
             if got < w * h - 32 * 32:
                 bad.append(f"{w * h - got} dots of the moving window are wrong")

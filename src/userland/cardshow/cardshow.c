@@ -9,7 +9,8 @@
  * entirely.  With a window moving, the page that is not shown holds the
  * desktop without it.
  *
- * The pointer wanders by itself until an arrow key or h, j, k or l takes it.
+ * The pointer wanders by itself but for the five seconds after an arrow key or
+ * h, j, k or l has sent it somewhere.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -38,7 +39,9 @@ char *hand[] = {
 };
 
 int mx = 600, my = 300, ctl = 1;	/* the pointer, and how it looks */
-int tx, ty, taken;			/* where it is going, or who has it */
+int fx = 600 * 16, fy = 300 * 16;	/* the same, in sixteenths of a dot */
+int tx = 600, ty = 300;			/* where it is going */
+long taken;				/* until when the keys have it, or 0 */
 int lost;				/* the scene must be drawn again */
 
 static unsigned int seed = 4321;
@@ -70,10 +73,55 @@ char **s;
 	}
 }
 
-/* One step of the pointer.  Returns the key, if any, that is not its own. */
+/* The pointer is at (x, y). */
+void at(x, y)
+int x, y;
+{
+	mx = tx = x;
+	my = ty = y;
+	fx = x * 16;
+	fy = y * 16;
+}
+
+/* The pointer, nearer to where it is going by the time gone since the last
+ * call: 14 dots a tick at most, and slower as it arrives.  Called often while
+ * a picture is read and drawn, so that it does not stop for that. */
+void glide()
+{
+	static long last;
+	long now = ticks();
+	int n, dx, dy, d, s;
+
+	if (now == last)
+		return;
+	n = now - last > 4 ? 4 : (int)(now - last);
+	last = now;
+	dx = tx * 16 - fx;
+	dy = ty * 16 - fy;
+	d = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
+	if (d == 0)
+		return;
+	s = d / 8 + 8;
+	if (s > 14 * 16)
+		s = 14 * 16;
+	s *= n;
+	if (s >= d) {
+		fx = tx * 16;
+		fy = ty * 16;
+	} else {
+		fx += (int)((long)dx * s / d);
+		fy += (int)((long)dy * s / d);
+	}
+	mx = fx >> 4;
+	my = fy >> 4;
+	card_pointer(mx, my, ctl);
+}
+
+/* The keyboard and the pointer.  An arrow key sends the pointer on, and has it
+ * for five seconds.  Returns the key, if any, that is not the pointer's. */
 int point()
 {
-	int k, d;
+	int k;
 
 	k = card_key();
 	if (k == 27) {				/* an arrow key, or ESC */
@@ -84,25 +132,27 @@ int point()
 		k = k == 'A' ? 'k' : k == 'B' ? 'j' : k == 'C' ? 'l' : 'h';
 	}
 	if (k == 'h' || k == 'j' || k == 'k' || k == 'l') {
-		taken = 1;
-		d = k == 'h' || k == 'k' ? -16 : 16;
+		if (!taken) {
+			tx = mx;
+			ty = my;
+		}
+		taken = ticks() + 300;
 		if (k == 'h' || k == 'l')
-			mx += d;
+			tx += k == 'h' ? -24 : 24;
 		else
-			my += d;
+			ty += k == 'k' ? -24 : 24;
+		if (tx < 0)
+			tx = 0;
+		if (tx > 1272)
+			tx = 1272;
+		if (ty < 0)
+			ty = 0;
+		if (ty > 712)
+			ty = 712;
 		k = -1;
-	} else if (!taken) {			/* an eighth of the way */
-		mx += (tx - mx) / 8 + (tx > mx) - (tx < mx);
-		my += (ty - my) / 8 + (ty > my) - (ty < my);
-	}
-	if (mx < 0)
-		mx = 0;
-	if (mx > 1272)
-		mx = 1272;
-	if (my < 0)
-		my = 0;
-	if (my > 712)
-		my = 712;
+	} else if (taken && ticks() > taken)
+		taken = 0;
+	glide();
 	card_pointer(mx, my, ctl);
 	if (card_lost())
 		lost = 1;
@@ -116,7 +166,7 @@ int point()
 /* The files are kept in memory as they are read, since the disk is slow: a
  * bank to each UNIT bytes, which is what malloc(3) gives a request so large. */
 #define UNIT	0xF000L			/* a multiple of PIECE */
-#define PIECE	4096
+#define PIECE	2048
 #define BANKS	4
 #define SPARE	300000L			/* bytes to leave others, when only hoarding */
 
@@ -371,7 +421,9 @@ int draw()
 	if (get((unsigned char *)&n, 2) != 0 || n < 2 || n > sizeof(in) - 2 ||
 	    get(in, n) != 0)
 		return 'e';
+	glide();
 	unpack();
+	glide();
 	to = (long)(py + row) * STRIDE + px;
 	for (at = 0; at < sizeof(out); at += n, to += STRIDE) {
 		card_wr(3, (int)to & 0xFF);
@@ -520,11 +572,14 @@ long until;
 	dy = 3;
 	hold = 0;
 	for (;;) {
-		if (!hold) {			/* go and take it */
+		if (taken) {
+			hold = 0;
+			ctl = 1;
+		} else if (!hold) {		/* go and take it */
 			tx = wx + 200;
 			ty = wy + 8;
 			ctl = 1;
-			if (!taken && abs(mx - tx) < 3 && abs(my - ty) < 3)
+			if (mx == tx && my == ty)
 				hold = 1;
 		} else if (hold++ < 200) {
 			ctl = 3;
@@ -543,11 +598,8 @@ long until;
 			/* The window as it is shown, moved; then what it left. */
 			card_blit(CB_COPY, wx, wy, ww, wh, ox, oy, 0);
 			uncover(ox, oy);
-			mx = tx = wx + 200;
-			my = ty = wy + 8;
+			at(wx + 200, wy + 8);
 		} else
-			hold = 0;
-		if (taken)
 			hold = 0;
 		card_wait();
 		card_vblank();
@@ -587,8 +639,8 @@ int wander()
 {
 	static long next;
 
-	if (ticks() > next) {
-		next = ticks() + 60L;
+	if (!taken && ticks() > next) {
+		next = ticks() + 90L;
 		tx = 100 + rnd(1080);
 		ty = 60 + rnd(600);
 	}
@@ -716,6 +768,7 @@ char **argv;
 	shape(1, hand);
 	lost = 1;
 	for (;;) {
+		taken = 0;
 		if (lost) {
 			lost = 0;
 			ahead = -1;
