@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cardpicture_check -- card.png is the picture the card demos draw.
 
-By the name of the run: cardtiles, cardshow1, cardshow2, or cardkill, where the
+By the name of the run: cardtiles, cardcda, cardshow1, cardshow2, or cardkill, where the
 console must be back.  Colors are xterm's 256 as the card has them, 4 bits a
 channel.  Exit 0 = pass, 1 = fail, 2 = inconclusive.
 """
@@ -41,7 +41,7 @@ def main(path):
             bad.append(f"{what}: {n} of at least {least} pixels")
 
     white, black = rgb(5, 5, 5), rgb(0, 0, 0)
-    if run == "cardtiles":
+    if run in ("cardtiles", "cardcda"):
         want("sky", count((0, 0, 1280, 60), rgb(0, 1, 3)), 60000)
         want("sun", count((890, 110, 1030, 250), rgb(5, 5, 3), rgb(5, 5, 1), rgb(5, 4, 0)), 6000)
         want("rock", count((0, 400, 1280, 600), (85, 85, 85), (68, 68, 68)), 20000)
