@@ -1,0 +1,49 @@
+{
+ "name": "a2fconrebootcon",
+ "description": "THE CARD IS THE CONSOLE AGAIN AFTER A REBOOT.  Every boot loads a2fcon from /etc/rc.local, as the shipped one does, and the shell runs /sbin/reboot.  PWRUP does not reset the slots, and the card answers its signature only while its register window is locked, so _Dev_Reset has to lock it: otherwise a2fcon loads in the second boot and finds no card.  `echo UP''AGAIN' is typed into that boot; a2fcon_check.py then reads the prompt off the card's 160x45 picture.  RUN IT WITH THE ccc-ample MAME (MAME=~/apple/ccc-ample/build/mame/mame-arm64).  Not a gate test.",
+ "timeout_s": 300,
+ "command": "sh",
+ "post_commands": [
+  "/sbin/reboot",
+  "echo UP''AGAIN"
+ ],
+ "post_gap_frames": 4800,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "klog_contains": [
+   "a2fcon: 160x45 in slot 3"
+  ],
+  "screen_contains": [
+   "UPAGAIN"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "/sbin/reboot"
+  ],
+  "card_screen_min": 1
+ },
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/a2fconrebootcon.rc.local",
+   "prodos_dir": "/FGX/ETC",
+   "name": "rc.local"
+  }
+ ],
+ "console_cols": 160,
+ "memory_regions": [
+  {
+   "name": "klog",
+   "ptr_addr_hex": "CFG_DP_KKERN+B0",
+   "len": 4096
+  }
+ ]
+}

@@ -871,13 +871,20 @@ _trapMsgAt      ASC     '00/0000',00
 ; handlers do not know: one frame after PWRUP has interrupts back on would hold
 ; the line for good.  Its mode register's reset bit closes every socket and
 ; clears the mask.  A card that is the primary display goes back to the IIgs's
-; own video, or HDMI would hold the last console picture through the next boot.
+; own video, or HDMI would hold the last console picture through the next boot,
+; and its register window is locked: a2fcon knows the card by a signature it
+; answers only while locked.
 ; From _Kern_Doboot: MX %00 in and out, interrupts masked.
 ;------------------------------------------------------------------------------
 _Dev_Reset      MX      %00
                 LDA     #0
-                JSR     Con_CardVideo
-                SEP     #$30
+                JSR     Con_CardVideo           ; Z=1: no card console
+                BEQ     @dr_net
+                SEP     #$20
+                MX      %10
+                LDA     #0
+                STAL    A2F_GUARD
+@dr_net         SEP     #$30
                 MX      %11
 _cfp962         LDAL    _u2NCards
                 BEQ     @dr_none                ; no card

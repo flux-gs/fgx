@@ -1,0 +1,3 @@
+# /etc/rc.local for test a2fconrebootcon: the card's console and nothing else.
+# sscon is left out: its probe writes the card's registers.
+/sbin/modload a2fcon >/dev/console 2>&1

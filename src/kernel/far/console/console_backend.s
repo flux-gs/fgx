@@ -388,7 +388,7 @@ _Con_HkFont     JSL     $000000                 ; operand written by Con_SetPrim
 ; draws on the SHR; otherwise the card's console again.  Only while a card is
 ; the primary display: _kCardC0B0 holds its console mode's $C0B0 value, which
 ; its module sets.  One register write, so it may run at any time.  MX %00;
-; clobbers A, Y.
+; clobbers A, Y.  Called with A = 0 it returns Z=1 when no card is.
 ;------------------------------------------------------------------------------
 Con_CardVideo   MX      %00
                 TAY
