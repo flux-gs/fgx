@@ -7,11 +7,6 @@
 - [ ] Constrain the SDRAM read data from the pins to its first register.  No
         timing check covers it, so its delay differs in every build.  Capturing
         it in the I/O cells fixes the delay but costs a cycle per read.
-- [ ] Register the 640x360 and text renderer's scan-line decode (`cy_logic_r`
-        in `indexed_framebuffer_720p.sv`).  It starts the slowest clk_logic
-        path and the slowest request path into the SDRAM controller: 17.9 ns
-        of the 18.5 ns there is, at the slow corner, and the SDC excludes that
-        path from the timing report.
 
 ## Medium Priority
 
@@ -36,6 +31,9 @@
 - The SHR pages live in SDRAM.  Passive capture of stock SHR, with the
   `$C0B0-$C0BF` extension guard locked, is checked on a real IIgs, still and
   scrolling; `tests/shr_scroll_tb.sv` covers the memory time it needs.
+- With SHR on, writes to bank `$E0` (or bank 0, shadowed) `$2000-$5FFF` on
+  every 1 MHz bus cycle still leave the mirror short of memory time: they are
+  stored twice.  Writes to the `$E1` page are not.
 - The five enhanced-text geometries, raw `$C800-$CFFF` upload aperture, and
   planar `$E1:2000-$9FFF` upload path (including the MouseText flags plane)
   still need physical validation with `TEXTMODE.SYSTEM` on a real IIgs.
@@ -52,7 +50,7 @@
 ## Build Status
 
 - Last verified build: 2026-12-11 (Gowin EDA 1.9.11.03 Education)
-- Timing: all constraints met, 0 setup/hold violations; Fmax clk_sdram 115.2
-  of 108 MHz, clk_logic 58.9 of 54, clk_pixel 79.9 of 74.25
-- Resources: 11/46 BSRAM (24%), 12650/20736 logic (61%)
+- Timing: all constraints met, 0 setup/hold violations; Fmax clk_sdram 124.0
+  of 108 MHz, clk_logic 68.2 of 54, clk_pixel 86.8 of 74.25
+- Resources: 11/46 BSRAM (24%), 12878/20736 logic (63%)
 - Runs on a real IIgs (ROM 03): the SHR mirror and the 160x45 text console.

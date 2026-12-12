@@ -29,10 +29,9 @@ SHR modes and the attribute plane; they are in Siris's own.
 In `boards/a2n20v2-GS/README.md`, the feature list from "An independent
 card-DOC GLU" through the text overlay, and the paragraph on what the lean
 build leaves out, are Siris's; the rest of that file is Ed Anuff's.  In
-`TODO.md`, the Known Issues after the first are Siris's, but for the SHR
-pages'; that one, the Build Status, and the items on the SDRAM read data, the
-scan-line decode and the Ensoniq are FGX's.  `docs/WORKPLAN.md` is Ed
-Anuff's.
+`TODO.md`, the Known Issues after the first are Siris's, but for the two on
+the SHR mirror; those, the Build Status, and the items on the SDRAM read data
+and the Ensoniq are FGX's.  `docs/WORKPLAN.md` is Ed Anuff's.
 
 New files:
 
@@ -98,12 +97,14 @@ New files:
 - `boards/a2n20v2-GS/tests/mirror_fetch_tb.sv`
 - `boards/a2n20v2-GS/tests/sdram_burst_tb.sv`
 - `boards/a2n20v2-GS/tests/sdram_model.sv`
+- `boards/a2n20v2-GS/tests/shr_display_select_tb.sv`
 - `boards/a2n20v2-GS/tests/shr_scroll_tb.sv`
 - `hdl/video/a2fpga_control_valid.sv`
 - `hdl/video/a2fpga_register_file.sv`
 - `hdl/video/enhanced_text_attributes.sv`
 - `hdl/video/enhanced_text_cell_fill.sv`
 - `hdl/video/enhanced_text_font16.hex`
+- `hdl/video/shr_display_select.sv`
 - `tools/gen_font16_init.py`
 
 Changed from a2fpga_core:
@@ -141,5 +142,5 @@ Files of a2fpga_core both changed:
 - `hdl/video/sdram_framebuffer.sv`
 
 In `docs/GS_EXTENSIONS.md`, the sections "Read-only detection",
-"Operating-system driver guide" and "Register file" are FGX's; the rest is
-Siris's.
+"Operating-system driver guide" and "Register file", and the paragraph on
+`$C0BF` being reserved, are FGX's; the rest is Siris's.

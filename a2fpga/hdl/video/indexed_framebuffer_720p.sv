@@ -1285,35 +1285,63 @@ module indexed_framebuffer_720p #(
         (write_drops_r != 0),
         (wq_count_r != 0) || fill_active_w
     };
-    wire scan_active_logic_w = display_text_active_w ?
-        text_scan_active_w : (cy_logic_r < 10'd720);
-    wire [8:0] scan_line_logic_w = display_text_active_w ?
-        {1'b0, text_scan_row_w} : cy_logic_r[9:1];
-    wire [8:0] completed_current_w = scan_line_logic_w[0] ?
+    // The line being shown, registered: mapping y to a line and deciding what
+    // to fetch for it do not fit in one clock together.  It changes once per
+    // HDMI row.  The config toggles are kept beside it, and no fetch starts in
+    // the clock where the line still belongs to the previous format.
+    logic scan_active_logic_r;
+    logic [8:0] scan_line_logic_r;
+    logic scan_config_r;
+    logic overlay_scan_active_r;
+    logic [7:0] overlay_scan_row_r;
+    logic overlay_scan_config_r;
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            scan_active_logic_r <= 1'b0;
+            scan_line_logic_r <= 9'd0;
+            scan_config_r <= 1'b0;
+            overlay_scan_active_r <= 1'b0;
+            overlay_scan_row_r <= 8'd0;
+            overlay_scan_config_r <= 1'b0;
+        end else begin
+            scan_active_logic_r <= display_text_active_w ?
+                text_scan_active_w : (cy_logic_r < 10'd720);
+            scan_line_logic_r <= display_text_active_w ?
+                {1'b0, text_scan_row_w} : cy_logic_r[9:1];
+            scan_config_r <= display_config_toggle_r;
+            overlay_scan_active_r <= overlay_scan_active_w;
+            overlay_scan_row_r <= overlay_scan_row_w;
+            overlay_scan_config_r <= overlay_config_toggle_r;
+        end
+    end
+    wire scan_stale_w = scan_config_r != display_config_toggle_r;
+    wire overlay_scan_stale_w =
+        overlay_scan_config_r != overlay_config_toggle_r;
+    wire [8:0] completed_current_w = scan_line_logic_r[0] ?
         completed_odd_r : completed_even_r;
-    wire completed_generation_current_w = scan_line_logic_w[0] ?
+    wire completed_generation_current_w = scan_line_logic_r[0] ?
         completed_odd_generation_r : completed_even_generation_r;
-    wire current_line_missing_w = scan_active_logic_w &&
-        ((completed_current_w != scan_line_logic_w) ||
+    wire current_line_missing_w = scan_active_logic_r &&
+        ((completed_current_w != scan_line_logic_r) ||
          (completed_generation_current_w != display_config_toggle_r));
-    wire [8:0] next_scan_line_w = scan_line_logic_w + 9'd1;
-    wire next_line_needed_w = scan_active_logic_w &&
+    wire [8:0] next_scan_line_w = scan_line_logic_r + 9'd1;
+    wire next_line_needed_w = scan_active_logic_r &&
         !current_line_missing_w &&
         (next_scan_line_w < mode_row_count(display_format_active_w)) &&
         (last_started_line_r != next_scan_line_w);
-    wire blank_line0_needed_w = !scan_active_logic_w &&
+    wire blank_line0_needed_w = !scan_active_logic_r &&
         ((completed_even_r != 9'd0) ||
          (completed_even_generation_r != display_config_toggle_r)) &&
         (last_started_line_r != 9'd0);
     wire [8:0] requested_line_w = blank_line0_needed_w ? 9'd0 :
-        current_line_missing_w ? scan_line_logic_w : next_scan_line_w;
+        current_line_missing_w ? scan_line_logic_r : next_scan_line_w;
     wire [20:0] selected_display_base_w = display_page_active_w ?
         PAGE1_WORD_BASE : PAGE0_WORD_BASE;
     wire [7:0] active_words_per_row_w =
         mode_words_per_row(display_format_active_w);
 
     wire [8:0] overlay_scan_line_logic_w = {
-        1'b0, overlay_scan_row_w
+        1'b0, overlay_scan_row_r
     };
     wire [8:0] overlay_completed_current_w =
         overlay_scan_line_logic_w[0] ?
@@ -1327,7 +1355,7 @@ module indexed_framebuffer_720p #(
         overlay_completed_odd_valid_r :
         overlay_completed_even_valid_r;
     wire overlay_current_line_missing_w =
-        overlay_display_enable_w && overlay_scan_active_w &&
+        overlay_display_enable_w && overlay_scan_active_r &&
         (!overlay_completed_valid_current_w ||
          (overlay_completed_current_w != overlay_scan_line_logic_w) ||
          (overlay_completed_generation_current_w !=
@@ -1346,7 +1374,7 @@ module indexed_framebuffer_720p #(
         overlay_completed_odd_valid_r :
         overlay_completed_even_valid_r;
     wire overlay_next_line_needed_w =
-        overlay_display_enable_w && overlay_scan_active_w &&
+        overlay_display_enable_w && overlay_scan_active_r &&
         (overlay_next_scan_line_w <
          mode_row_count(overlay_display_format_active_w)) &&
         (!overlay_completed_valid_next_w ||
@@ -1354,7 +1382,7 @@ module indexed_framebuffer_720p #(
          (overlay_completed_generation_next_w !=
           overlay_config_toggle_r));
     wire overlay_blank_line0_needed_w =
-        overlay_display_enable_w && !overlay_scan_active_w &&
+        overlay_display_enable_w && !overlay_scan_active_r &&
         (!overlay_completed_even_valid_r ||
          (overlay_completed_even_r != 9'd0) ||
          (overlay_completed_even_generation_r !=
@@ -1385,7 +1413,7 @@ module indexed_framebuffer_720p #(
         (fetch_state_r == FETCH_IDLE) &&
         !blitter_read_inflight_w &&
         !overlay_fetch_busy_w &&
-        !display_config_pending_w &&
+        !display_config_pending_w && !scan_stale_w &&
         !(origin_pending_w && hdmi_vblank_logic_w) &&
         (blank_line0_needed_w || current_line_missing_w ||
          next_line_needed_w);
@@ -1395,7 +1423,7 @@ module indexed_framebuffer_720p #(
         (overlay_fetch_state_r == FETCH_IDLE) &&
         (fetch_state_r == FETCH_IDLE) && !fetch_start_w &&
         !blitter_read_inflight_w &&
-        !overlay_config_pending_w &&
+        !overlay_config_pending_w && !overlay_scan_stale_w &&
         (overlay_blank_line0_needed_w ||
          overlay_next_line_needed_w);
     wire overlay_read_accept_w = overlay_fetch_allowed_w &&

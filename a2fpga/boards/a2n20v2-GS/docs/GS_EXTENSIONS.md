@@ -23,6 +23,10 @@ $C0BE <- $5A
 $C0BE <- $C3    ; extension access is now enabled
 ```
 
+In this build `$C0BF` and the display-mode bits of the VOC pair (`$C0B1`
+bits 5:4, `$C0B5` bit 7) are reserved: they select the progressive SHR modes
+of other builds, they read back what was written, and they change nothing.
+
 The initial zero is ignored when the window is already locked. If it was
 open, the zero is delivered to indexed status first—disarming enhanced-text
 E1 capture—and then closes it. A partial key expires after 4096 54MHz logic

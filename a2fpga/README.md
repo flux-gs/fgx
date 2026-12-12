@@ -113,7 +113,9 @@ it you need the Gowin EDA toolchain (`gw_sh`; see `tools/README.md`):
 `boards/a2n20v2-GS/prebuild.tcl` stamps each build with the time it ran,
 so a rebuild's bits differ from the release's.  The release file's
 `BUILD_DATETIME` is in `boards/a2n20v2-GS/hdl/datetime.svh`; set `now` in
-`prebuild.tcl` to it and the build reproduces the release bit for bit.
+`prebuild.tcl` to it and the build reproduces the release bit for bit.  Only
+the `//Created Time` comment at the top of the `.fs` file differs, so compare
+the lines that do not start with `//`, not the checksum of the file.
 
 The bitstream lands at `boards/a2n20v2-GS/impl/pnr/a2n20v2_gs.fs`, and
 `tools/flash.sh a2n20v2-GS` flashes it.  The registers FGX drives are

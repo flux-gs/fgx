@@ -594,15 +594,15 @@ module top #(
 
     // --- Apple II generator ---
     pixel_stream_if apple_ps();
+    wire use_vgc_r;
+    wire hold_apple_video_w;
 
     apple_video_gen #(
         .VRAM_READ_LATENCY(16),      // SDRAM via mem_port_cdc
         .PIXEL_START_TICK(10)        // Fixed delay for deterministic SSP overlay timing
     ) apple_video_gen (
         .clk_i(clk_logic_w),
-        // Held while the framebuffer shows SHR: it would fetch for a picture
-        // nobody sees.  It latches its modes again at the next vsync.
-        .reset_n_i(system_reset_n_w && !use_vgc_r),
+        .reset_n_i(system_reset_n_w && !hold_apple_video_w),
 
         .a2mem_if(a2mem_if),
         .video_control_if(video_control_if),
@@ -745,14 +745,14 @@ module top #(
 
     // Framebuffer output mux — select apple or vgc based on SHRG_MODE
     // Latched at frame boundary for clean transitions
-    reg use_vgc_r;
-    always @(posedge clk_logic_w) begin
-        if (!system_reset_n_w)
-            use_vgc_r <= 1'b0;
-        else if (vsync_w)
-            use_vgc_r <= a2mem_if.SHRG_MODE &&
-                (voc_display_mode_w == 3'b000);
-    end
+    shr_display_select shr_display_select (
+        .clk_i(clk_logic_w),
+        .reset_n_i(system_reset_n_w),
+        .vsync_i(vsync_w),
+        .shrg_i(a2mem_if.SHRG_MODE),
+        .use_shr_o(use_vgc_r),
+        .hold_apple_o(hold_apple_video_w)
+    );
 
     wire fb_we_mux_w          = use_vgc_r ? vgc_fb_we_w    : fb_we_w;
     wire [17:0] fb_data_mux_w = use_vgc_r ? vgc_fb_data_w  : fb_data_w;
