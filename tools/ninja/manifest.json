@@ -1122,11 +1122,11 @@
   },
   {
    "src": "bin/fgxfetch.bin",
-   "dst": "disk_src/bin/fgxfetch"
+   "dst": "disk_src/usr/fgx/bin/fgxfetch"
   },
   {
    "src": "bin/fgxdash.bin",
-   "dst": "disk_src/bin/fgxdash"
+   "dst": "disk_src/usr/fgx/bin/fgxdash"
   },
   {
    "src": "bin/ksh.bin",
