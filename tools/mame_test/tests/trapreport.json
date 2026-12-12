@@ -1,0 +1,23 @@
+{
+ "name": "trapreport",
+ "description": "THE KERNEL'S TRAP REPORT.  Two zero bytes are put over getpid(2)'s first instruction in the kernel, so the next call of it is a BRK in the kernel, and the report must give what a panic on a real machine is diagnosed from: where, the registers, the time and the beam, the code at the trap with the two zeros in it, the stack and the module banks (far.s _Trap_Brk).",
+ "command": "echo TRAPNOW; sleep 3; sh -c 'echo $$'",
+ "timeout_s": 60,
+ "exit_on_prompt": false,
+ "pokes": [
+  {
+   "symbol": "_Sys_GetPid",
+   "frame": 60,
+   "hex": "0000"
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "panic: trap at ",
+   "ticks ",
+   "code ",
+   "stack ",
+   "banks "
+  ]
+ }
+}
