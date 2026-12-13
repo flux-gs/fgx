@@ -1188,8 +1188,7 @@ walk_stmt(int n)
              * pointer and return that pointer (parse_func_decl_with_spec). */
             int sid = g_ast[n].struct_id;
             int nb  = (g_structs[sid].total_size + 1) & ~1;
-            int ks  = walk_fpr(g_ast[n].a);
-            if (ks < 0) { ks = fpr_alloc(); emit_fpr_from_carrier(ks); }
+            int ks  = walk_struct_addr(g_ast[n].a);
             int kd  = fpr_load_sym(g_ast[n].sym_lc, NULL);
             emit_fpr_struct_copy(kd, ks, nb);
             emit_fpr_ret(kd);
@@ -1992,8 +1991,7 @@ walk_stmt(int n)
                  * one Y-indexed copy. */
                 int sid = g_ast[head].struct_id;
                 int nb  = (g_structs[sid].total_size + 1) & ~1;
-                int ks  = walk_fpr(g_ast[n].c);
-                if (ks < 0) { ks = fpr_alloc(); emit_fpr_from_carrier(ks); }
+                int ks  = walk_struct_addr(g_ast[n].c);
                 emit_fpr_struct_copy(kd, ks, nb);
                 fpr_drop(ks);
             } else {

@@ -1683,6 +1683,7 @@ void emit_fpr_store_ptr_local(int k, Local *lc);
 /* P3-2.3: the walker FPR protocol, shared with the statement arms. */
 void walk_val(int n);
 int  walk_fpr(int n);
+int  walk_struct_addr(int n);
 /* Uniform K&R lvalue-address walker (parse_stmt.c); reused by the expression
  * parser/walk for value-leaving lvalue stores/incdec (N_LV_STORE_E etc.). */
 int  emit_lvalue_addr(int head);

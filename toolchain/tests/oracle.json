@@ -517,6 +517,7 @@
   "fnptrwiden": 42,
   "dbshapes": 42,
   "struct_copy_effects": 42,
+  "struct_assign_expr": 42,
   "addr_ptrarr_member": 42,
   "calldesig": 42,
   "ptrtoarr": 42,
