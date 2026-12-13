@@ -72,6 +72,14 @@ void
 panic(s)
 	char *s;
 {
+	register u_int *p = (u_int *)&s;
+	int i;
+
+	/* The stack, for the return addresses in it: an offset and a bank,
+	 * which build/bsdnet*_Output.txt names. */
+	for (i = 0; i < 6; i++, p += 8)
+		printf("%x %x %x %x %x %x %x %x\n", p[0], p[1], p[2], p[3],
+		    p[4], p[5], p[6], p[7]);
 	kc_panic(s);
 }
 
