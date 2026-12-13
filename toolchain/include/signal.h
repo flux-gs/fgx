@@ -90,6 +90,8 @@ extern char *sys_siglist[];
 
 #define SIG_DFL         (0)     /* default action */
 #define SIG_IGN         (1)     /* ignore signal */
+#define SIG_ERR         ((char *)-1)  /* signal()'s failure */
+#define BADSIG          SIG_ERR
 
 char *signal(int sig, char *handler);/* returns the PREVIOUS handler; see the
                                         SIGNATURE NOTE.
