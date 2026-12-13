@@ -87,9 +87,11 @@ int lstat(char *path, struct stat *st)
  * mode == F_OK still asks only whether the name resolves. */
 int access(char *path, int mode)
 {
+    unsigned long lp = (unsigned long)path;
     int r;
 
-    r = (int)__syscall(33, (unsigned)(unsigned long)path, (unsigned)mode, 0);
+    r = (int)__syscall_db(33, (unsigned)(lp >> 16), (unsigned)lp,
+                          (unsigned)mode, 0);
     if (__syscall_c() == 0) { errno = r; return -1; }
     return 0;
 }

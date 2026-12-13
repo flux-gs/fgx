@@ -113,7 +113,8 @@ char *getlogin(void)
 
 int setlogin(char *name)
 {
-    int r = (int)__syscall(119, (unsigned)(unsigned long)name, 0, 0);
+    unsigned long lp = (unsigned long)name;
+    int r = (int)__syscall_db(119, (unsigned)(lp >> 16), (unsigned)lp, 0, 0);
 
     if (__syscall_c() == 0) {
         errno = r;

@@ -79,12 +79,13 @@ int access(path, mode)
 	char	*path;
 	int	mode;
 {
+	unsigned long	lp = (unsigned long)path;
 	int	r;
 
 	fgx_elvis_keymaps();		/* one-shot; see the keymap block below */
 
-	r = (int)__syscall(33, (unsigned)(unsigned long)path,
-			   (unsigned)mode, 0);
+	r = (int)__syscall_db(33, (unsigned)(lp >> 16), (unsigned)lp,
+			      (unsigned)mode, 0);
 	if (__syscall_c() == 0)
 	{
 		errno = r;
