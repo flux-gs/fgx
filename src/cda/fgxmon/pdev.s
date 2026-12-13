@@ -264,19 +264,19 @@ DevOwner        MX      %00
                 CMP     DevOrd
                 BNE     @do_en
                 LDA     DevJ
-                ASL     A
-                STA     T0
                 CLC
                 ADC     #_modExtHi
                 JSR     KWord
-                STA     T1
-                LDA     DevOps                  ; ops < hi
-                CMP     T1
-                BCS     @do_en
-                LDA     T0
+                ORA     #$FF00                  ; its last page, as that page's
+                XBA                             ;   last byte
+                CMP     DevOps                  ; ops <= it
+                BCC     @do_en
+                LDA     DevJ
                 CLC
                 ADC     #_modExtLo
                 JSR     KWord
+                AND     #$00FF                  ; its first page
+                XBA
                 STA     DevLo
                 LDA     DevOps                  ; lo <= ops
                 CMP     DevLo
