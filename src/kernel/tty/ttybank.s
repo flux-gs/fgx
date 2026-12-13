@@ -1406,6 +1406,8 @@ _kttyScrSave    DS      _kttyScrHi-_kttyScrLo+1
                 PUT     ../../../include/fs.s           ; FCB_*
                 PUT     ../../../include/modules.s      ; SYS_KCALL, KSVC_*, SYS_NETKC_*
                 PUT     ../../../include/chardev.s      ; UIO_*
+                PUT     ../../../include/vfs_equ.s      ; F_FLAG
+                PUT     ../../../include/socket.s       ; FIONBIO
                 PUT     pipe.s
                 PUT     pipe_kcall.s
 

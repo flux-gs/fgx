@@ -557,7 +557,7 @@ _kOpsPipe       DA      _RdOp_Pipe
                 DFB     0,0             ; FO_READ
                 DA      _WrOp_Pipe
                 DFB     0,0             ; FO_WRITE
-                DA      _IoOp_Notty
+                DA      _IoOp_Pipe
                 DFB     0,0             ; FO_IOCTL
                 DA      _SelOp_Pipe
                 DFB     0,0             ; FO_SELECT

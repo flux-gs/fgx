@@ -1148,7 +1148,7 @@ _cdStopBank     DS      2
 ;   close   → C=1
 ;   read    → A=0, C=0 (immediate EOF)
 ;   write   → C=1 (byte discarded)
-;   ioctl   → C=0, A=ENOTTY (no ioctls supported)
+;   ioctl   → C=0, A=ENODEV (2.11BSD conf.c: mem's d_ioctl is nodev)
 ;   poll    → A=POLLOUT, C=1 (always writable, never readable)
 ;
 ; These handlers live in the kernel image (assembled at $02, relocated).  The
@@ -1265,7 +1265,7 @@ _Null_DWrite    MX %00
                 RTL
 
 _Null_Ioctl     MX %00
-                LDA #ENOTTY
+                LDA #ENODEV
                 CLC
                 RTL
 

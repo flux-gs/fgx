@@ -129,6 +129,7 @@ PIPEOP_SYS          EQU     0               ; _Sys_Pipe
 PIPEOP_READ         EQU     2               ; _Pipe_Read, fd in _pipeThunkFd
 PIPEOP_WRITE        EQU     4               ; _Pipe_Write, fd in _pipeThunkFd
 PIPEOP_TEARDOWN     EQU     6               ; _Pipe_Teardown
+PIPEOP_IOCTL        EQU     8               ; _IoOp_Pipe, on the _Sys_Ioctl* cells
 KTTY_SLOT_COUNT     EQU     72              ; reserved from the start, so adding
                                             ;   an export is never a layout change.
                                             ;   32 -> 40 on 2026-08-26 when slot

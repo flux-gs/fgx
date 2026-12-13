@@ -16,10 +16,17 @@
  * (a pipe is one there).  Empty: not readable, and a
  * timed select answers 0.  The write end: writable.  A byte resident:
  * readable.  Every writer gone: readable, and the read answers EOF.
+ *
+ * Part 4 (non-blocking): after fcntl(F_SETFL, O_NONBLOCK) an empty read is
+ * EWOULDBLOCK, a write to a full ring stops, the other end still
+ * blocks or not by its own flag, and ioctl(FIONBIO) clears it.
  */
 #include <stdio.h>
 #include <sys/types.h>
 #include <sys/time.h>
+#include <sys/ioctl.h>
+#include <fcntl.h>
+#include <errno.h>
 
 int pipe(int *fd);
 int read(int fd, char *buf, int n);
@@ -30,6 +37,7 @@ int waitpid(int pid, int *status, int options);
 void _exit(int code);
 
 int sel_part();
+int nb_part();
 int g_fds[2];
 int g_st;
 char g_buf[3072];
@@ -78,6 +86,8 @@ int main(int argc, char **argv)
         if (g_buf[i] != (char)(i ^ 0x55)) { printf("FAIL cmp2@%d\n", i); return 1; }
     if (sel_part())
         return 1;
+    if (nb_part())
+        return 1;
     printf("PIPEGROW OK\n");
     return 0;
 }
@@ -113,5 +123,48 @@ sel_part()
     if ((r = sel1(p[0], 0, 1)) != 1) { printf("FAIL sel-eof r=%d\n", r); return 1; }
     if ((r = read(p[0], &c, 1)) != 0) { printf("FAIL eof r=%d\n", r); return 1; }
     close(p[0]);
+    return 0;
+}
+
+int
+nb_part()
+{
+    int i, r, zero;
+
+    if (pipe(g_fds) != 0) { printf("FAIL pipe4\n"); return 1; }
+    for (i = 0; i < 2; i++)
+        if (fcntl(g_fds[i], F_SETFL, fcntl(g_fds[i], F_GETFL, 0) | O_NONBLOCK) != 0) {
+            printf("FAIL setfl %d errno=%d\n", i, errno);
+            return 1;
+        }
+    errno = 0;
+    r = read(g_fds[0], g_buf, 1);
+    if (r != -1 || errno != EWOULDBLOCK) {
+        printf("FAIL nbrd r=%d errno=%d\n", r, errno);
+        return 1;
+    }
+    for (i = 0; i < 10; i++)
+        if ((r = write(g_fds[1], g_buf, 1024)) != 1024)
+            break;
+    if (i == 10 || (r == -1 && errno != EWOULDBLOCK)) {
+        printf("FAIL nbwr i=%d r=%d errno=%d\n", i, r, errno);
+        return 1;
+    }
+    /* a file takes the flag and ignores it */
+    if ((i = open("/etc/passwd", 0)) < 0 ||
+        fcntl(i, F_SETFL, O_NONBLOCK) != 0 || read(i, g_buf, 1) != 1) {
+        printf("FAIL nbfile errno=%d\n", errno);
+        return 1;
+    }
+    close(i);
+    zero = 0;
+    if (ioctl(g_fds[0], FIONBIO, &zero) != 0 ||
+        (fcntl(g_fds[0], F_GETFL, 0) & O_NONBLOCK) ||
+        !(fcntl(g_fds[1], F_GETFL, 0) & O_NONBLOCK)) {
+        printf("FAIL fionbio\n");
+        return 1;
+    }
+    close(g_fds[0]);
+    close(g_fds[1]);
     return 0;
 }

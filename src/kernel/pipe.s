@@ -2,7 +2,7 @@
 ; pipe.s - what pipe(2) keeps in the core bank.  The implementation is in the
 ; tty bank (tty/pipe.s).  Here: _AllocPipeTable, which main.s calls at boot,
 ; every scratch static (syscall.s stages the caller's uio in them, which is how
-; arguments arrive), and the four stubs that enter the tty bank.
+; arguments arrive), and the five stubs that enter the tty bank.
 ;
 ; A pipe is a kernel-resident byte ring with two fd endpoints:
 ;   - the read end  (FCB_FL_PIPE)               -> _Pipe_Read
@@ -73,8 +73,8 @@ _pipeUioBank    DS      2               ;   offset, then bank (low byte signific
                                         ;   copy advances across a sleep, so the
                                         ;   pointer is saved with the block.
 _pipeNonBlk     DS      2               ; 1 = would-block returns EAGAIN instead of
-                                        ;   sleeping (loopback sockets w/ SOCK_NB;
-                                        ;   the fd wrappers pin it to 0).
+                                        ;   sleeping: the descriptor's FNDELAY, or a
+                                        ;   loopback socket's SOCK_NB.
                                         ;
                                         ; INSIDE THE SAVED BLOCK, and it has to be.
                                         ; It sat below with the transients, which
@@ -138,7 +138,7 @@ _pgHead         DS      2               ; Stage P: old Head at grow time
 _pgCount        DS      2               ; Stage P: resident bytes at grow time
 
 ;==============================================================================
-; THE FOUR ENTRIES.  The bodies are in the tty bank (tty/pipe.s), behind one
+; THE FIVE ENTRIES.  The bodies are in the tty bank (tty/pipe.s), behind one
 ; slot: Y = PIPEOP_*.  _Pipe_Read and _Pipe_Write take the fd in A, and it
 ; travels in _pipeThunkFd; everything else is already in the statics above.
 ;==============================================================================
@@ -148,19 +148,25 @@ _Sys_Pipe       ENT
                 MX      %00
                 LDY     #PIPEOP_SYS
                 BRA     _Pipe_Enter
-_Pipe_Read      ENT
-                MX      %00
-                STA     _pipeThunkFd
-                LDY     #PIPEOP_READ
-                BRA     _Pipe_Enter
-_Pipe_Write     ENT
-                MX      %00
-                STA     _pipeThunkFd
-                LDY     #PIPEOP_WRITE
-                BRA     _Pipe_Enter
 _Pipe_Teardown  ENT
                 MX      %00
                 LDY     #PIPEOP_TEARDOWN
+                BRA     _Pipe_Enter
+_Pipe_Read      ENT
+                MX      %00
+                LDY     #PIPEOP_READ
+                BRA     _Pipe_EnterFd
+_Pipe_Write     ENT
+                MX      %00
+                LDY     #PIPEOP_WRITE
+                BRA     _Pipe_EnterFd
+_IoOp_Pipe      LDA     _Sys_IoctlFd            ; FO_IOCTL
+                AND     #$00FF
+                LDY     #PIPEOP_IOCTL
+_Pipe_EnterFd   STA     _pipeThunkFd
+                PHY
+                JSR     _Fcb_FileOf             ; _fdFilePtr, for f_flag
+                PLY
 _Pipe_Enter
 _ktp131         JSL     KTTY_PIPE
                 RTS

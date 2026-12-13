@@ -31,6 +31,8 @@ _KTty_Pipe      MX      %00
                 BEQ     @wr
                 CPY     #PIPEOP_TEARDOWN
                 BEQ     @td
+                CPY     #PIPEOP_IOCTL
+                BEQ     @io
                 JSR     _Sys_Pipe
                 RTL
 @rd             LDA     _pipeThunkFd
@@ -40,6 +42,8 @@ _KTty_Pipe      MX      %00
                 JSR     _Pipe_Write
                 RTL
 @td             JSR     _Pipe_Teardown
+                RTL
+@io             JSR     _Pipe_Ioctl
                 RTL
 
 ; The cross-sleep scratch length, derived from the core's exported addresses.
@@ -302,6 +306,57 @@ _Pipe_Wake      MX      %00
                 RTS
 
 ;==============================================================================
+; _Pipe_Ioctl - ioctl(2) on a pipe, and the second half of fcntl(F_SETFL).
+; FIONBIO succeeds, 2.11BSD's ino_ioctl (sys_inode.c: `if (com == FIONBIO ||
+; com == FIOASYNC) return (0)'), with the descriptor's FNDELAY set from *data,
+; Reno's fset (kern_descrip.c:192).  Anything else is ENOTTY.
+; In: the _Sys_Ioctl* cells; _fdFilePtr = the struct file.  MX %00.
+; Out: C=1 + A = 0, or C=0 + A = errno.  Clobbers Y, _libcTmp2.
+;==============================================================================
+_Pipe_Ioctl     MX      %00
+                LDA     _Sys_IoctlCmd
+                CMP     #FIONBIO
+                BNE     @pi_notty
+                LDA     _Sys_IoctlArgLo
+                STA     _libcTmp2
+                SEP     #$20
+                MX      %10
+                LDA     _Sys_IoctlArgBank
+                STA     _libcTmp2+2
+                REP     #$20
+                MX      %00
+                LDY     #F_FLAG
+                LDA     [_libcTmp2]
+                BEQ     @pi_clear
+                LDA     [_fdFilePtr],Y
+                ORA     #FNDELAY
+                BRA     @pi_set
+@pi_clear       LDA     [_fdFilePtr],Y
+                AND     #$FFFF-FNDELAY
+@pi_set         STA     [_fdFilePtr],Y
+                LDA     #0
+                SEC
+                RTS
+@pi_notty       LDA     #ENOTTY
+                CLC
+                RTS
+
+;==============================================================================
+; _Pipe_FdNonBlk - _pipeNonBlk from the descriptor's FNDELAY, which readp and
+; writep test as `fp->f_flag & FNONBLOCK' (2.11BSD sys_pipe.c:122, :166).
+; In: A = fd, kept; _fdFilePtr = its struct file.
+; MX %00.  Clobbers Y.
+;==============================================================================
+_Pipe_FdNonBlk  MX      %00
+                PHA
+                LDY     #F_FLAG
+                LDA     [_fdFilePtr],Y
+                AND     #FNDELAY
+                STA     _pipeNonBlk
+                PLA
+                RTS
+
+;==============================================================================
 ; _Pipe_FdToIdx - resolve a pipe fd to its descriptor record offset.
 ; In: A = fd (MX %00).  Out: C=1 + Y = record offset (idx<<4) + _fcbPtr live,
 ; or C=0 + A = EBADF (not a valid pipe fd).  DBR=kernel-bank.
@@ -346,7 +401,7 @@ _Pipe_FdToIdx   MX      %00
 ; Out: A = bytes (0 = EOF) + C=1, or A = errno + C=0 (EBADF/EINTR).
 ;==============================================================================
 _Pipe_Read      MX      %00
-                STZ     _pipeNonBlk             ; fd path blocks, as it always has
+                JSR     _Pipe_FdNonBlk
                 JSR     _Pipe_FdToIdx           ; C=1 + Y=recOff / C=0 + A=EBADF
                 BCS     @pr_have
                 CLC
@@ -432,7 +487,7 @@ _Pipe_ReadCapped MX     %00
 ; Out: A = bytes written + C=1, or A = errno + C=0 (EBADF/EPIPE/EINTR).
 ;==============================================================================
 _Pipe_Write     MX      %00
-                STZ     _pipeNonBlk             ; fd path blocks, as it always has
+                JSR     _Pipe_FdNonBlk
                 JSR     _Pipe_FdToIdx
                 BCS     @pw_have
                 CLC

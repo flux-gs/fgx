@@ -265,6 +265,8 @@ int           cmode;
  * `want` IS 0 FOR "no mode requirement", which lseek needs: seeking is neither
  * a read nor a write and upstream's lseek checks no mode bit.
  */
+extern int fp_isvn();          /* below */
+
 static struct file *
 fdcheck(pid, fd, want)
 int pid;
@@ -1442,7 +1444,7 @@ off_t *resultp;
     fp = fdcheck(pid, fd, 0);
     if (fp == (struct file *)0)
         return (EBADF);
-    if (fp->f_type != DTYPE_VNODE)
+    if (!fp_isvn(fp))
         return (ESPIPE);
 
     was = fp->f_offset;
@@ -2077,7 +2079,7 @@ off_t  length;
     fp = getf(pid, fd);
     if (fp == (struct file *)0)
         return (EBADF);
-    if (fp->f_type != DTYPE_VNODE)
+    if (!fp_isvn(fp))
         return (EINVAL);
     if ((fp->f_flag & FWRITE) == 0)
         return (EINVAL);
@@ -2149,7 +2151,7 @@ int fd;
     fp = fdcheck(pid, fd, 0);
     if (fp == (struct file *)0)
         return (EBADF);
-    if (fp->f_type != DTYPE_VNODE)
+    if (!fp_isvn(fp))
         return (EINVAL);
 
     return (ufs_fsyncvp((struct vnode *)fp->f_data, fp->f_flag));
@@ -2191,7 +2193,7 @@ int fd;
     fp = fdcheck(pid, fd, 0);
     if (fp == (struct file *)0)
         return (EBADF);
-    if (fp->f_type != DTYPE_VNODE)
+    if (!fp_isvn(fp))
         return (ENOTDIR);
 
     return (vfs_fchdir(pid, (struct vnode *)fp->f_data));

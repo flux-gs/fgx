@@ -248,6 +248,9 @@ MANIFESTS = {
         ('_Sys_SavedX', '_Sys_SavedX', 0, 'lo16'),
         ('_Sys_CallerBank', '_Sys_CallerBank', 0, 'lo16'),
         ('_pipeThunkFd', '_pipeThunkFd', 0, 'lo16'),
+        ('_Sys_IoctlCmd', '_Sys_IoctlCmd', 0, 'lo16'),
+        ('_Sys_IoctlArgLo', '_Sys_IoctlArgLo', 0, 'lo16'),
+        ('_Sys_IoctlArgBank', '_Sys_IoctlArgBank', 0, 'lo16'),
     ],
     'serial': [
         ('_sccRxCountB', '_sccRxCountB', 0, 'lo16'),
