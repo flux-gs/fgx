@@ -489,7 +489,12 @@ again; the mount is hard and interruptible.
 - **Memory, not the chip, bounds the sockets.**  The mbuf pool (`NMBUFS` 280 and
   12 clusters) holds about ninety TCP sockets that are not connected, or some
   thirty connections (an idle one holds eight mbufs, four at each end); past that
-  `socket(2)` waits for a free mbuf.
+  `socket(2)` waits for a free mbuf.  Data waiting in sockets takes more: a full
+  4 KB buffer is 37 mbufs, so seven or eight connections whose readers do not
+  read use up the pool.  Every sender then waits in `m_more` for an mbuf, which
+  no signal ends, 2.11BSD's `sleep(&mfree, PZERO - 1)`; if those that would
+  free one are waiting too, the network stops for good.  Six TCP clients
+  sending to one slow server over lo0 do it.
 - **The Uthernet is polled**, and while frames pass through one the machine
   runs `netintr` at every system call's return (*The Uthernet (CS8900A)*).
 - **~1 MHz indirect cardbus, no DMA.**  Every frame byte crosses the card's
