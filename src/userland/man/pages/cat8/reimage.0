@@ -1,0 +1,55 @@
+REIMAGE(8)           UNIX Programmer's Manual           REIMAGE(8)
+
+NAME
+     reimage - replace the running system's disk with a new image
+
+SYNOPSIS
+     /sbin/reimage host port
+
+DESCRIPTION
+     Reimage fetches a root disk image over the network and writes
+     it over /dev/rsd0, the disk the system is running from, so
+     that the card need not come out of the machine.  On another
+     machine, in the FGX source tree:
+
+          tools/reimage.py disk/fgxroot.fs
+
+     which prints the command to give here, as root:
+
+          reimage 192.168.1.10 8000
+
+     Only the blocks that hold something are sent.
+
+     Reimage asks the server first, and changes nothing when it
+     does not answer, when what it sends is not an image or when
+     the image is larger than the disk.  Then it restarts the
+     system.  /etc/rc starts it again as soon as the network is up,
+     and it does the writing then, with its progress on the
+     console.  It leaves what is the same on the disk already, and
+     reads back what it writes.  After the last block it restarts
+     the machine from the new disk.
+
+     When the connection is lost it connects again and goes on from
+     where it was, for as long as it takes.
+
+     EVERYTHING ON THE DISK IS REPLACED: files, passwords, the
+     host name and the keys of sshd(8) are the new image's.
+
+FILES
+     /etc/reimage           the request, between the two halves
+
+SEE ALSO
+     dd(1), reboot(8)
+
+BUGS
+     If the power fails or the server goes away for good while it is
+     writing, the disk does not start and must be written in another
+     machine.
+
+     The image's only check on the way is TCP's.
+
+     This command is FGX's; 2.11BSD has none like it.
+
+
+
+Printed 12/13/26                                                8

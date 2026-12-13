@@ -87,6 +87,10 @@ UFSPROBE=
 # set hostname and INET, turn on network
 . /etc/netstart
 
+# a new root disk asked for with reimage(8): only here is the network up, the
+# security level 0 and no daemon writing.  If it starts it does not come back.
+[ -f /etc/reimage ] && /sbin/reimage -r >/dev/console 2>&1
+
 # each name goes up before its daemon is started, as 4.3BSD-Reno's rc has it
 echo -n 'standard daemons:' >/dev/console 2>&1
 echo -n ' syslogd' >/dev/console 2>&1

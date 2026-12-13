@@ -381,6 +381,9 @@
    "name": "reboot"
   },
   {
+   "name": "reimage"
+  },
+  {
    "name": "adjkerntz"
   },
   {
@@ -1896,6 +1899,10 @@
   {
    "src": "bin/reboot.bin",
    "dst": "disk_src/sbin/reboot"
+  },
+  {
+   "src": "bin/reimage.bin",
+   "dst": "disk_src/sbin/reimage"
   },
   {
    "src": "bin/reboot.bin",
