@@ -28,6 +28,7 @@ source is unproblematic (see the licence notes below), so it is simply shipped.
                                               vnode operations, node table and
                                               buffer-cache use src/kernel/vfs/nfs_*
                                               follows; the server is not here
+    dropbear-2026.95                          ssh(1), sshd(8) and ssh-keygen(1)
     FreeBSD-2.2.8/{sbin/adjkerntz,sys}        adjkerntz(8) and the kernel time
                                               files it pairs with
     FreeBSD-2.2.8/usr.bin/ee                  ee(1), the easy editor, built

@@ -161,6 +161,12 @@ putting a `#` in front of its line in `/etc/rc.local`:
 
     /sbin/inetd
 
+It accepts ssh logins too, which are encrypted, on a machine with an A2FPGA
+card: `ssh fgx@address` from another machine, with a password or with a key in
+`~/.ssh/authorized_keys` ([`sshd(8)`](../src/userland/man/pages/cat8/sshd.0)).
+To take ssh and not telnet, put a `#` in front of `telnet` in
+`/etc/inetd.conf`.
+
 Like `ntpd`, it runs only when the network came up at boot.  The network itself
 is always started (`/etc/netstart`, DHCP through `dhclient(8)`); see
 [networking.md](networking.md).

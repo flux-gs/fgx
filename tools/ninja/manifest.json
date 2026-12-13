@@ -408,6 +408,29 @@
    "name": "cryptoprobe"
   },
   {
+   "name": "sshd",
+   "main": "src/userland/dropbear/svr-main.c",
+   "tu_list": "src/userland/sshd/tu.list",
+   "flags": "-DDROPBEAR_SERVER=1 -I src/userland/dropbear",
+   "libs": "util",
+   "pack": true
+  },
+  {
+   "name": "ssh",
+   "main": "src/userland/dropbear/cli-main.c",
+   "tu_list": "src/userland/ssh/tu.list",
+   "flags": "-DDROPBEAR_CLIENT=1 -I src/userland/dropbear",
+   "libs": "util",
+   "pack": true
+  },
+  {
+   "name": "sshkeygen",
+   "main": "src/userland/dropbear/dropbearkey.c",
+   "tu_list": "src/userland/sshkeygen/tu.list",
+   "flags": "-DDROPBEAR_CLIENT=1 -I src/userland/dropbear",
+   "libs": "util"
+  },
+  {
    "name": "vnprobe"
   },
   {
@@ -1888,6 +1911,18 @@
   {
    "src": "bin/cryptoprobe.bin",
    "dst": "disk_src/testbin/cryptoprobe"
+  },
+  {
+   "src": "bin/sshd.bin",
+   "dst": "disk_src/usr/libexec/sshd"
+  },
+  {
+   "src": "bin/ssh.bin",
+   "dst": "disk_src/usr/bin/ssh"
+  },
+  {
+   "src": "bin/sshkeygen.bin",
+   "dst": "disk_src/usr/bin/ssh-keygen"
   },
   {
    "src": "bin/vnprobe.bin",

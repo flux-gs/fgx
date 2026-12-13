@@ -1,0 +1,55 @@
+SSH(1)              UNIX Programmer's Manual              SSH(1)
+
+
+
+NAME
+     ssh - log in to another machine, encrypted
+
+SYNOPSIS
+     ssh [-y] [-t] [-T] [-N] [-p port] [-i key] [-l user]
+         [-L port:host:port] [-R port:host:port]
+         [user@]host [command]
+
+DESCRIPTION
+     Ssh runs command on host, or a login shell when there is none.
+     The shell has a terminal there with this one's type, modes and
+     size.  Ssh exits with the command's status.
+
+     It first tries the key in ~/.ssh/id_ed25519, which
+     ssh-keygen(1) makes; its public half goes in
+     ~/.ssh/authorized_keys on host.  Then it asks for a password.
+
+     The first time, ssh shows the host's key and asks before it
+     goes on, and then keeps the key in ~/.ssh/known_hosts.  It
+     refuses a host whose key has changed.
+
+     -i key   use the key in this file
+     -l user  log in as user
+     -L, -R   carry connections to a port here, or on host, to
+              host:port as seen from the other end
+     -N       run nothing: for -L and -R
+     -p port  connect to port, not 22
+     -t, -T   give the command a terminal, or give a shell none
+     -y       take an unknown host's key without asking
+
+     In a session, ~. at the start of a line ends it, and ~^Z stops
+     it.
+
+FILES
+     ~/.ssh/id_ed25519     the key
+     ~/.ssh/known_hosts    keys of hosts
+
+SEE ALSO
+     ssh-keygen(1), telnet(1), crypto(4), sshd(8)
+
+AUTHOR
+     Dropbear 2026.95, by Matt Johnston and others.
+
+BUGS
+     It needs an A2FPGA card, which does the encryption.
+
+     It knows one method of each kind: curve25519-sha256,
+     ssh-ed25519 and chacha20-poly1305@openssh.com.  A host that
+     offers only others, or only RSA keys, cannot be reached.
+
+     There is no ssh_config, agent, X11 forwarding or compression.

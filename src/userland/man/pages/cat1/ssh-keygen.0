@@ -1,0 +1,32 @@
+SSH-KEYGEN(1)       UNIX Programmer's Manual       SSH-KEYGEN(1)
+
+
+
+NAME
+     ssh-keygen - make a key for ssh
+
+SYNOPSIS
+     ssh-keygen -t ed25519 -f file [-C comment]
+     ssh-keygen -y -f file
+
+DESCRIPTION
+     Ssh-keygen makes a key and writes it to file, readable by its
+     owner alone, and the public half to file.pub.  It prints the
+     public half and its fingerprint.  With -y it prints those of a
+     key already made.
+
+     For ssh(1), file is ~/.ssh/id_ed25519.  To log in to another
+     machine with the key, add the line in file.pub to
+     ~/.ssh/authorized_keys there.
+
+SEE ALSO
+     ssh(1), crypto(4), random(4), sshd(8)
+
+AUTHOR
+     Dropbear's dropbearkey, by Matt Johnston and others.
+
+BUGS
+     It needs an A2FPGA card.  The only type is ed25519.
+
+     The key file is in Dropbear's form, not OpenSSH's, and has no
+     passphrase.  The .pub file is the same in both.

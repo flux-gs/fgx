@@ -5,6 +5,7 @@ daytime         13/tcp
 daytime         13/udp
 ftp-data        20/tcp
 ftp             21/tcp
+ssh             22/tcp
 telnet          23/tcp
 smtp            25/tcp          mail
 time            37/tcp          timserver

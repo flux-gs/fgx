@@ -1,0 +1,17 @@
+{
+ "name": "sshloop",
+ "description": "ssh(1), sshd(8) and ssh-keygen(1) against each other over lo0, the crypto by the card: the key made and used, an exit status carried back, a terminal, and a program file there and back.  RUN IT WITH THE ccc-ample MAME.  Not a gate test.  OpenSSH at the other end is the test that matters, and needs uthernet2 and a hand.",
+ "timeout_s": 240,
+ "command": "sh /etc/sshloop.sh",
+ "console_cols": 160,
+ "exit_on_prompt": false,
+ "mame_slots": ["-sl3", "a2fpga", "-snapview", "native", "-snapsize", "1280x720"],
+ "stage_files": [
+  {"host": "tools/mame_test/fixtures/sshloop.sh", "prodos_dir": "/FGX/etc", "name": "sshloop.sh", "replace": true}
+ ],
+ "expect": {
+  "screen_lacks": ["PANIC", "BRK", "core dumped"],
+  "card_screen_min": 1,
+  "screen_contains": ["SL over", "SL status 3", "/dev/ttyp0", "SL same", "SLDONE"]
+ }
+}

@@ -1,0 +1,44 @@
+# ssh: the ssh client
+# Dropbear 2026.95's sources as FGX has them, src/userland/dropbear, and the
+# crypto(4) calls, src/userland/fcrypt.
+src/userland/dropbear/atomicio.c
+src/userland/dropbear/buffer.c
+src/userland/dropbear/circbuffer.c
+src/userland/dropbear/common-algo.c
+src/userland/dropbear/common-channel.c
+src/userland/dropbear/common-chansession.c
+src/userland/dropbear/common-kex.c
+src/userland/dropbear/common-runopts.c
+src/userland/dropbear/common-session.c
+src/userland/dropbear/compat.c
+src/userland/dropbear/dbctype.c
+src/userland/dropbear/dbhelpers.c
+src/userland/dropbear/dbmalloc.c
+src/userland/dropbear/dbutil.c
+src/userland/dropbear/ed25519.c
+src/userland/dropbear/fake-rfc2553.c
+src/userland/dropbear/fgx_crypt.c
+src/userland/dropbear/kex-x25519.c
+src/userland/dropbear/list.c
+src/userland/dropbear/listener.c
+src/userland/dropbear/netio.c
+src/userland/dropbear/packet.c
+src/userland/dropbear/process-packet.c
+src/userland/dropbear/queue.c
+src/userland/dropbear/signkey.c
+src/userland/dropbear/tcp-accept.c
+src/userland/dropbear/ltc/base64_encode.c
+src/userland/dropbear/ltc/base64_decode.c
+src/userland/dropbear/cli-auth.c
+src/userland/dropbear/cli-authinteract.c
+src/userland/dropbear/cli-authpasswd.c
+src/userland/dropbear/cli-authpubkey.c
+src/userland/dropbear/cli-channel.c
+src/userland/dropbear/cli-chansession.c
+src/userland/dropbear/cli-kex.c
+src/userland/dropbear/cli-readconf.c
+src/userland/dropbear/cli-runopts.c
+src/userland/dropbear/cli-session.c
+src/userland/dropbear/cli-tcpfwd.c
+src/userland/dropbear/fgx_tty.c
+src/userland/fcrypt/fcrypt.c

@@ -118,6 +118,7 @@ assert a licence the source does not carry.
 
 | File | Licence | Upstream | Notes |
 |------|---------|----------|-------|
+| `src/userland/dropbear/compat.c` | `SPDX-License-Identifier: LicenseRef-Dropbear` | Dropbear 2026.95 `vendor/dropbear-2026.95/src/compat.c` (Matt Johnston; Todd C. Miller's strlcat and the Regents' getusershell keep their notices) | One delta: getusershell's reader stops when its buffer is full, 2.11BSD's fgets answering an empty string for a size of 1.  The rest of Dropbear is under "Dropbear" below |
 | `src/userland/eject/eject.c` | `SPDX-License-Identifier: LicenseRef-SunOS` | SunOS 4.1.3 `vendor/SunOS-4.1.3/usr.bin/eject.c` (Sun Microsystems, 1989; its notice retained) | eject(1).  FGX deltas: FGX's CD-ROMs `/dev/cd0`-`cd3` in place of the floppy and `sr` entries; netbsd-0-9's `CDIOCEJECT` in place of `FDKEJECT`; the BLOCK device opened, FGX having no raw CD-ROM device, so `try_unmount` runs before the open (a mounted block device cannot be opened); the mount table from getmntinfo(3) and 2.11BSD's umount(2) on the special, in place of the mtab walk and the follow-up umount(8) run; `-q` by reading the first block; `c` an int for getopt's -1 |
 | `src/userland/sdiff/sdiff.c` | `SPDX-License-Identifier: LicenseRef-SunOS` | SunOS 4.1.3 `vendor/SunOS-4.1.3/usr.bin/sdiff.c` (System V's, S5R3.1; its AT&T notice retained), page `vendor/SunOS-4.1.3/man/man1/sdiff.1v` | sdiff(1).  Verbatim but for two FGX deltas, both for a terminal only: with no `-w`, the line length is the terminal's width (TIOCGWINSZ, up to LMAX 200) in place of 130; and the gutter's mark is colored (`<` red, `>` green, `|` yellow).  Output to a file or a pipe is upstream's byte for byte, which the `sdiff` test checks against the upstream source compiled for the host (`tools/mame_test/sdiff_oracle.sh`) |
 | `src/userland/elvis/modify.c` | `SPDX-License-Identifier: LicenseRef-Elvis` | NetBSD 0.9 `vendor/netbsd-0-9/usr.bin/elvis/modify.c` (elvis 1.7, Steve Kirkendall; "freely redistributable", its README) | VERBATIM except add()'s `buf`/`linebuf` are `static` (2x2 KB out of a 4,128 B frame -- the largest in elvis, and charged to vi TWICE by stack_measure's fn-ptr + signal one-hop allowances).  add() is not recursive, so the lifetime is unchanged.  Compiled in place of the pristine TU by src/userland/elvis/tu.list, as system.c is |
@@ -783,6 +784,27 @@ MIT, and `hdl/support/via6522.vhd` (GPL-3.0) and `hdl/support/iir_filter.v`
 which files are a2fpga_core's, Siris's and FGX's.  None of it is
 under FGX's BSD license, none of it is built into FGX, and the release's
 firmware file is built from exactly this tree (`a2fpga/README.md`).
+
+## Dropbear (`src/userland/dropbear/`)
+
+ssh(1), sshd(8) and ssh-keygen(1) are Dropbear 2026.95 (Matt Johnston and
+others; `vendor/dropbear-2026.95/LICENSE` holds every notice), vendored from the
+release tarball less its bundled math library and the parts of its crypto
+library FGX does not read.  `src/userland/dropbear/` is a copy of the sources
+FGX builds, because a source finds its headers beside it and FGX's
+`includes.h` must be the one found; `diff -r` against the vendored `src/` shows
+the whole port.  What differs:
+
+- `config.h`, `localoptions.h`: FGX's configuration.  One key exchange
+  (curve25519-sha256), one key type (ssh-ed25519), one cipher
+  (chacha20-poly1305@openssh.com), and buffers sized for the IIgs.
+- `fgx_crypt.c`, `tomcrypt.h`, `tommath.h`: the crypto, by crypto(4) on the
+  A2FPGA card, in place of libtomcrypt, libtommath, `curve25519.c`,
+  `chachapoly.c` and `dbrandom.c`.  `ltc/` is libtomcrypt's base64.
+- `fgx_tty.c`: terminal modes over sgtty and ptys found by name, in place of
+  `sshpty.c`, `loginrec.c` and the termios code.
+- Lengths, windows, sequence numbers and rekey counts are `uint32_t` where
+  upstream holds them in an `int` or `unsigned int`, which have 16 bits here.
 
 ## cardshow's pictures (`src/userland/cardshow/pics/`)
 

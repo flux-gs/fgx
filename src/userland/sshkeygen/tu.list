@@ -1,0 +1,19 @@
+# sshkeygen: makes an ssh key
+# Dropbear 2026.95's sources as FGX has them, src/userland/dropbear, and the
+# crypto(4) calls, src/userland/fcrypt.
+src/userland/dropbear/buffer.c
+src/userland/dropbear/compat.c
+src/userland/dropbear/dbctype.c
+src/userland/dropbear/dbhelpers.c
+src/userland/dropbear/dbmalloc.c
+src/userland/dropbear/dbutil.c
+src/userland/dropbear/ed25519.c
+src/userland/dropbear/fgx_crypt.c
+src/userland/dropbear/gened25519.c
+src/userland/dropbear/gensignkey.c
+src/userland/dropbear/signkey.c
+src/userland/dropbear/atomicio.c
+src/userland/dropbear/queue.c
+src/userland/dropbear/ltc/base64_encode.c
+src/userland/dropbear/ltc/base64_decode.c
+src/userland/fcrypt/fcrypt.c
