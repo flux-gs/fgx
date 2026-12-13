@@ -101,18 +101,6 @@ newsalt()
 	return salt;
 }
 
-/* The salt that produced a stored hash -- login.c's saltof(), same reasoning:
- * a "$f$xy$........" hash carries its salt AFTER the tag, and passing the whole
- * field to crypt() would fold "$f" instead of "xy" and never match. */
-static char *
-saltof(hash)
-	char *hash;
-{
-	if (hash[0] == '$' && hash[1] != '\0' && hash[2] == '$')
-		return hash + 3;
-	return hash;
-}
-
 /* Copy /etc/passwd to `fp`, swapping `user`'s password field for `np`.  Every
  * other byte of every other line is carried across verbatim, including the
  * leading "# name:passwd:uid:..." comment and any trailing fields this port
@@ -196,7 +184,7 @@ getnewpasswd(pw)
 		}
 		if (strcmp(pw->pw_passwd,
 		           crypt(getpass("Old password:"),
-		                 saltof(pw->pw_passwd))) != 0) {
+		                 pw->pw_passwd)) != 0) {
 			fprintf(stderr, "passwd: %s\n", strerror(EACCES));
 			exit(1);
 		}

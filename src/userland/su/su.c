@@ -123,17 +123,8 @@ again:
 	if (pwd->pw_passwd[0] == '\0' || getuid() == 0)
 		goto ok;
 	password = getpass("Password:");
-	/* crypt_salt(3) AND NOT THE WHOLE HASH, which is what upstream passes and
-	 * is right for DES: a DES hash is its own salt, crypt() taking the first
-	 * two characters and ignoring the rest.  FGX's hash is tagged
-	 * "$f$xy$........", so its first two characters are "$f" -- crypt() folded
-	 * those instead of "xy" and returned "$f$$f$........", which can never
-	 * equal any stored hash.  su could not authenticate ANYBODY, for any
-	 * password, and nothing noticed because no test had a caller that was
-	 * non-root, in wheel, and su'ing to an account with a password
-	 * (apple/fgx#414). */
 	if (strcmp(pwd->pw_passwd,
-		   crypt(password, crypt_salt(pwd->pw_passwd))) != 0) {
+		   crypt(password, pwd->pw_passwd)) != 0) {
 		fprintf(stderr, "Sorry\n");
 		if (pwd->pw_uid == 0) {
 			syslog(LOG_CRIT, "BAD SU %s on %s",

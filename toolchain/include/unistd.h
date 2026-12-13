@@ -139,13 +139,8 @@ int   sleep(int sec);
 
 /* Password hashing.  NOT DES -- see the block comment above crypt() in
  * lib/libc_c/libc_c.c.  Returns a pointer to a static buffer that the next
- * call overwrites; callers strcpy out of it. */
+ * call overwrites; callers strcpy out of it.  `salt' may be a stored hash. */
 char *crypt(char *key, char *salt);
-/* The salt that produced a stored hash.  EVERY reader of /etc/passwd's hash
- * field needs this: passing the stored hash straight to crypt() is right for
- * an untagged DES hash and silently wrong for a tagged one, which is
- * apple/fgx#414. */
-char *crypt_salt(char *hash);
 
 /* getpass(3) -- 2.11BSD's (libc_c/getpass.c): read a line from /dev/tty, or
  * stdin when it cannot be opened, with echo off and the stream unbuffered,
