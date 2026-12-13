@@ -815,6 +815,12 @@ Three are photographs, cropped, scaled and reduced to the card's colors:
 `README` there gives the source of each.  The rest are drawn by
 `tools/mkcardpics.py`, with lettering in Aileron (CC0).
 
+## The window system's letters (`src/userland/ws/art`)
+
+Made by `tools/mkwsart.py`: the interface's are Aileron (Sora Sagano; CC0), from
+the copy Pillow carries, and a terminal's are Spleen (below `vendor/spleen/`,
+under "Fonts").  The icons are drawn by the script.
+
 ## Adding a new port
 
 When you port a BSD (or any third-party) utility:

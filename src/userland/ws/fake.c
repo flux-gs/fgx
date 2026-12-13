@@ -1,0 +1,71 @@
+/* wsfake -- a hand on the mouse and the keys, for tests of the window system.
+ *
+ * FGX-Provenance: none.  Original FGX code.
+ *
+ *	wsfake move x y | down x y | up x y | click x y | drag x y x2 y2 | key text
+ *
+ * In text, ^ and a letter are a control character.  Any number, one after the other.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include "ws.h"
+
+void hand(what, x, y)
+int what, x, y;
+{
+	ws_req(WS_FAKE, 0, 3, what, x, y, 0, 0);
+	ws_flush();
+}
+
+int main(argc, argv)
+int argc;
+char **argv;
+{
+	int x, y, i, n, m[40];
+	char *p, *q;
+
+	if (ws_connect() < 0)
+		return 1;
+	while (--argc > 0) {
+		p = *++argv;
+		if (strcmp(p, "key") == 0) {
+			q = (char *)(m + 1);
+			for (p = *++argv; *p && q < (char *)(m + 39); p++)
+				*q++ = *p == '^' ? *++p & 31 : *p;
+			argc--;
+			n = q - (char *)m;
+			m[0] = n + WS_HEAD;
+			{
+				int h[3];
+
+				h[0] = n + WS_HEAD;
+				h[1] = WS_FAKE;
+				h[2] = 0;
+				m[0] = WE_KEY;
+				write(ws_fd, (char *)h, 6);
+				write(ws_fd, (char *)m, n);
+			}
+			continue;
+		}
+		x = atoi(*++argv);
+		y = atoi(*++argv);
+		argc -= 2;
+		if (strcmp(p, "drag") == 0) {
+			int x2 = atoi(argv[1]), y2 = atoi(argv[2]);
+
+			argv += 2;
+			argc -= 2;
+			hand(WE_DOWN, x, y);
+			for (i = 1; i <= 20; i++)
+				hand(WE_MOVE, x + (int)((long)(x2 - x) * i / 20), y + (int)((long)(y2 - y) * i / 20));
+			hand(WE_UP, x2, y2);
+		} else if (strcmp(p, "click") == 0) {
+			hand(WE_DOWN, x, y);
+			hand(WE_UP, x, y);
+		} else
+			hand(*p == 'm' ? WE_MOVE : *p == 'd' ? WE_DOWN : WE_UP, x, y);
+	}
+	return 0;
+}

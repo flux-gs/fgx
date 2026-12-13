@@ -1,0 +1,20 @@
+# the window system, by a hand that is not there
+(sleep 20
+ wsfake click 1246 226			# the dock's terminal
+ sleep 12
+ wsfake key 'echo WS typed in a $TERM > /tmp/wsok^M'
+ sleep 3
+ wsfake drag 400 48 600 300		# by its title
+ wsfake click 1246 34			# Info, over it
+ sleep 2
+ wsfake key 'nobody has this'
+ wsfake click 400 600			# the terminal again
+ sleep 1
+ wsfake key 'echo WS still here >> /tmp/wsok^M'
+ sleep 3
+ wsfake click 1246 482) &		# Log Out
+workspace
+echo WS out $?
+cat /tmp/wsok
+ls /tmp/.ws
+echo WSDONE

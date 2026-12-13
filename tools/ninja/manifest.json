@@ -1005,6 +1005,26 @@
    "gen_script": "src/userland/tcsh/mkheaders.sh",
    "gen": ["tools/tcsh-fgx2/gen/ed.defns.h", "tools/tcsh-fgx2/gen/sh.err.h", "tools/tcsh-fgx2/gen/tc.const.h"],
    "gen_deps": ["vendor/2.11BSD/usr/bin/tcsh/ed.defns.c", "vendor/2.11BSD/usr/bin/tcsh/sh.err.c", "vendor/2.11BSD/usr/bin/tcsh/tc.const.c", "vendor/2.11BSD/usr/bin/tcsh/*.h", "src/userland/tcsh/*.h", "src/userland/tcsh/sys/*.h"]
+  },
+  {
+   "name": "windowserver",
+   "main": "src/userland/ws/server.c",
+   "tu_list": "src/userland/ws/windowserver.list"
+  },
+  {
+   "name": "workspace",
+   "main": "src/userland/ws/workspace.c",
+   "tu_list": "src/userland/ws/workspace.list"
+  },
+  {
+   "name": "term",
+   "main": "src/userland/ws/term.c",
+   "tu_list": "src/userland/ws/term.list"
+  },
+  {
+   "name": "wsfake",
+   "main": "src/userland/ws/fake.c",
+   "tu_list": "src/userland/ws/wsfake.list"
   }
  ],
  "staging": [
@@ -2235,6 +2255,34 @@
   {
    "src": "build/fonts/spleen.fnt",
    "dst": "disk_src/lib/fonts/spleen.fnt"
+  },
+  {
+   "src": "bin/windowserver.bin",
+   "dst": "disk_src/usr/libexec/windowserver"
+  },
+  {
+   "src": "bin/workspace.bin",
+   "dst": "disk_src/usr/fgx/bin/workspace"
+  },
+  {
+   "src": "bin/term.bin",
+   "dst": "disk_src/usr/fgx/bin/term"
+  },
+  {
+   "src": "bin/wsfake.bin",
+   "dst": "disk_src/testbin/wsfake"
+  },
+  {
+   "src": "src/userland/ws/art",
+   "dst": "disk_src/usr/fgx/lib/ws/art"
+  },
+  {
+   "src": "src/userland/ws/files.sh",
+   "dst": "disk_src/usr/fgx/lib/ws/files"
+  },
+  {
+   "src": "src/userland/ws/remote.sh",
+   "dst": "disk_src/usr/fgx/lib/ws/remote"
   }
  ],
  "derived": []

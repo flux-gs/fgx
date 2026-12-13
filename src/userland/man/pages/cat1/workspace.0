@@ -1,0 +1,46 @@
+WORKSPACE(1)        UNIX Programmer's Manual        WORKSPACE(1)
+
+
+
+NAME
+     workspace, term - windows on the A2FPGA card
+
+SYNOPSIS
+     workspace
+     term [-T title] [-e command ...]
+
+DESCRIPTION
+     Workspace turns the card's screen into a desktop of windows,
+     1280 dots by 720.  Type it at the console.  Log Out, in the
+     menu and at the foot of the dock, gives the console back.
+
+     The dock, down the right, starts a program with one click:
+     a terminal, the files here, vi, ssh to another machine, and
+     top.  The menu at the top left is that of the program being
+     typed to.  It may be clicked, or held and let go on an item.
+
+     Click a window to bring it forward and to type in it.  Its
+     title is then black.  Drag it by the title; the button at the
+     right end closes it.
+
+     Term is a terminal of 80 columns and 24 lines: a login shell,
+     or with -e a command and its arguments, under the title given
+     with -T.  It can be started from a shell in another window.
+     TERM is xterm.
+
+FILES
+     /usr/libexec/windowserver   draws, and has the mouse and keys
+     /tmp/.ws                    where programs reach it
+     /usr/fgx/lib/ws/art         letters and icons
+
+SEE ALSO
+     cardshow(1), ssh(1), mouse(4)
+
+BUGS
+     It needs an A2FPGA card with FGX's firmware.
+
+     Each terminal takes one of the four ptys, which telnet and
+     ssh logins take too.
+
+     Windows cannot be resized, and nothing can be copied from one
+     to another.
