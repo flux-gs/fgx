@@ -379,7 +379,7 @@ void connect_set_writequeue(struct dropbear_progress_connection *c, struct Queue
 
 void packet_queue_to_iovec(const struct Queue *queue, struct iovec *iov, unsigned int *iov_count) {
 	struct Link *l;
-	unsigned int i;
+	unsigned int i, room = 32767;	/* FGX: the most one writev(2) takes */
 	int len;
 	buffer *writebuf;
 
@@ -400,11 +400,15 @@ void packet_queue_to_iovec(const struct Queue *queue, struct iovec *iov, unsigne
 		writebuf = (buffer*)l->item;
 		len = writebuf->len - writebuf->pos;
 		dropbear_assert(len > 0);
+		if (len > room)
+			break;
+		room -= len;
 		TRACE2(("write_packet writev #%d len %d/%d", i,
 				len, writebuf->len))
 		iov[i].iov_base = buf_getptr(writebuf, len);
 		iov[i].iov_len = len;
 	}
+	*iov_count = i;
 }
 
 void packet_queue_consume(struct Queue *queue, ssize_t written) {

@@ -251,7 +251,8 @@
 /* for channel code */
 #define RECV_WINDOWEXTEND (opts.recv_window / 3) /* We send a "window extend" every
 								RECV_WINDOWEXTEND bytes */
-#define MAX_RECV_WINDOW 32000
+/* A circular buffer works out 2 * size + size in 16 bits. */
+#define MAX_RECV_WINDOW 20000
 
 #define MAX_CHANNELS 1000 /* simple mem restriction, includes each tcp/x11
 							connection, so can't be _too_ small */

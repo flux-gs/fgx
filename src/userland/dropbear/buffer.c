@@ -31,8 +31,9 @@
 /* Prevent integer overflows when incrementing buffer position/length.
  * Calling functions should check arguments first, but this provides a
  * backstop */
-#define BUF_MAX_INCR 60000U
-#define BUF_MAX_SIZE 60000U
+/* FGX: two of them fit an unsigned int. */
+#define BUF_MAX_INCR 32767U
+#define BUF_MAX_SIZE 32767U
 
 /* avoid excessively large numbers, > ~8192 bits */
 #define BUF_MAX_MPINT (8240 / 8)

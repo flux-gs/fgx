@@ -226,6 +226,10 @@ fc_ed25519_sign(sig, seed, msg, n)
 u_char *sig, *seed, *msg;
 u_int n;
 {
+	if (n > 1948) {			/* crypto(4)'s limit */
+		errno = EINVAL;
+		return -1;
+	}
 	param(0, seed, 32);
 	param(1, msg, n);
 	param(2, sig, 64);
@@ -237,6 +241,10 @@ fc_ed25519_verify(pub, sig, msg, n)
 u_char *pub, *sig, *msg;
 u_int n;
 {
+	if (n > 1948) {			/* crypto(4)'s limit */
+		errno = EINVAL;
+		return -1;
+	}
 	param(0, pub, 32);
 	param(1, sig, 64);
 	param(2, msg, n);

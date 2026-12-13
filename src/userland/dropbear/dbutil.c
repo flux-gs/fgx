@@ -291,11 +291,12 @@ int spawn_command(void(*exec_fn)(const void *user_data), const void *exec_data,
 	if (pipe(infds) != 0) {
 		return DROPBEAR_FAILURE;
 	}
+	/* FGX has eight pipes: none is left behind. */
 	if (pipe(outfds) != 0) {
-		return DROPBEAR_FAILURE;
+		goto noout;
 	}
 	if (ret_errfd && pipe(errfds) != 0) {
-		return DROPBEAR_FAILURE;
+		goto noerr;
 	}
 
 #if DROPBEAR_VFORK
@@ -305,6 +306,16 @@ int spawn_command(void(*exec_fn)(const void *user_data), const void *exec_data,
 #endif
 
 	if (pid < 0) {
+		if (ret_errfd) {
+			close(errfds[0]);
+			close(errfds[1]);
+		}
+	noerr:
+		close(outfds[0]);
+		close(outfds[1]);
+	noout:
+		close(infds[0]);
+		close(infds[1]);
 		return DROPBEAR_FAILURE;
 	}
 

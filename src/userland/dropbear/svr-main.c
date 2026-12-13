@@ -314,6 +314,8 @@ static void main_noinetd(int argc, char ** argv, const char* multipath) {
 #endif
 			if (fork_ret < 0) {
 				dropbear_log(LOG_WARNING, "Error forking: %s", strerror(errno));
+				close(childpipe[0]);
+				close(childpipe[1]);
 				goto out;
 			}
 
