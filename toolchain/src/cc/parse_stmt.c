@@ -7221,6 +7221,13 @@ build_stmt(void)
                 g_ast[n].a = rhs;
                 return n;
             }
+            /* `s.p[i].m = x', p a pointer member, and whatever else goes on
+             * from here (K&R A.7.3: postfix expressions group left to
+             * right): the expression layer's. */
+            if (g_cur.kind != TOK_EQ) {
+                lex_peek_restore(&m8_pk);
+                return build_comma_expr_stmt(m8_line, m8_col);
+            }
             expect(TOK_EQ, "'='");
             int rhs = ast_build_assign();
             expect(TOK_SEMI, "';'");
@@ -8520,11 +8527,15 @@ build_stmt(void)
             while (g_toks[ai].kind == TOK_SKIP) ai++;
             TokKind after = g_toks[ai].kind;
             /* G21: `( <lvalue> ) = rhs;` / `( <lvalue> ) op= rhs;` — splice
-             * the wrapper ')' out of the stream (TOK_SKIP) and re-dispatch:
+             * the wrapper ')' out of the stream and re-dispatch:
              * the store handlers then see `<lvalue> = rhs ;` exactly as the
              * un-parenthesized form (identical codegen). */
             if (after == TOK_EQ || is_compound_op(after)) {
-                g_toks[jclose].kind = TOK_SKIP;
+                /* Out of the vector, not a TOK_SKIP left in it: the lookahead
+                 * helpers index g_toks[] and do not step over one. */
+                memmove(&g_toks[jclose], &g_toks[jclose + 1],
+                        (size_t)(g_n_toks - jclose - 1) * sizeof g_toks[0]);
+                g_n_toks--;
                 next_tok();                     /* prime: first inner token */
                 g_paren_lvalue_skip_label = 1;  /* inner is never a label */
                 return build_stmt();            /* lvalue + '= rhs ;' */
@@ -10398,6 +10409,20 @@ parse_global_decl(TypeSpec t)
                          * global's index, emitted as a 4-byte &global later
                          * (data-segment mode: FGX2_LONG_PTR, loader-relocated
                          * bank — the char*-field &global pattern). */
+                        if (is_ptr_array(decl_type) && field_init_is_null()) {
+                            /* A null pointer: K&R A.7.17, "a constant
+                             * expression with value 0", cast or not. */
+                            g->init_values[n++] = PTR_INIT_NULL;
+                            next_tok();
+                            if (g_cur.kind == TOK_COMMA) {
+                                next_tok();
+                                continue;
+                            }
+                            if (g_cur.kind != TOK_RBRACE)
+                                die(g_cur.line, g_cur.col,
+                                    "expected ',' or '}' in init list");
+                            continue;
+                        }
                         if (is_ptr_array(decl_type)) {
                             Global *tg;
                             LexPeek item_pk;
