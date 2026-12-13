@@ -105,7 +105,7 @@ ISVTX = 0o1000
 # `other' and would therefore be unexecutable by them here, which is not what
 # 751 means anywhere else.
 # ---------------------------------------------------------------------------
-EXEC_DIRS = ("/bin/", "/sbin/", "/usr/libexec/", "/testbin/", "/tests/fcc/",
+EXEC_DIRS = ("/bin/", "/sbin/", "/usr/bin/", "/usr/libexec/", "/testbin/", "/tests/fcc/",
              "/usr/fgx/bin/")
 SETUID_FILES = ("/bin/su", "/bin/passwd", "/bin/login", "/bin/crontab",
                 "/bin/ping")
@@ -1589,6 +1589,7 @@ def self_test():
     # -- the install rule, and that ls spells the set-id bit ----------------
     assert install_mode("/bin/ls") == 0o755, oct(install_mode("/bin/ls"))
     assert install_mode("/sbin/init") == 0o755
+    assert install_mode("/usr/bin/ssh") == 0o755
     assert install_mode("/testbin/credtest") == 0o755
     assert install_mode("/usr/fgx/bin/hello") == 0o755
     assert install_mode("/bin/su") == 0o4755
