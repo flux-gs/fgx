@@ -516,6 +516,8 @@
   "access_anybank": 42,
   "fnptrwiden": 42,
   "dbshapes": 42,
+  "struct_copy_effects": 42,
+  "addr_ptrarr_member": 42,
   "calldesig": 42,
   "ptrtoarr": 42,
   "pfvar": 42,

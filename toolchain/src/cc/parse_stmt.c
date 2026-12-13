@@ -7858,6 +7858,21 @@ build_stmt(void)
             }
             LocalType atype = lc ? lc->type      : gv->type;
             int       asid  = lc ? lc->struct_id : gv->struct_id;
+            if (atype == LT_STRUCT_PTR) {
+                /* `p[i] = s', the whole structure: K&R A.7.17 has "both operands
+                 * are structures or unions of the same type" whatever the left
+                 * one is spelled as.  The expression layer copies it. */
+                int ti = g_tok_idx - 1, depth = 1;     /* past the '[' */
+                while (depth > 0 && ti < g_n_toks) {
+                    if (g_toks[ti].kind == TOK_LBRACKET) depth++;
+                    else if (g_toks[ti].kind == TOK_RBRACKET) depth--;
+                    ti++;
+                }
+                if (ti < g_n_toks && g_toks[ti].kind == TOK_EQ) {
+                    lex_peek_restore(&m8_pk);
+                    return build_comma_expr_stmt(m8_line, m8_col);
+                }
+            }
             if (atype == LT_STRUCT_ARRAY) {
                 /* pts[i](.field...)? — element address, then store forms. */
                 int es = elem_size_for(atype, asid);
@@ -7903,13 +7918,13 @@ build_stmt(void)
                             g_ast[src].sym_lc = rlc; g_ast[src].sym_gv = rgv;
                             g_ast[src].type = LT_STRUCT;
                             g_ast[src].struct_id = rsid;
-                        } else {
-                            die(g_cur.line, g_cur.col,
-                                "struct copy RHS must be a struct lvalue");
+                        } else {               /* p[n], f(), ... */
+                            lex_peek_restore(&m8_pk);
+                            return build_comma_expr_stmt(m8_line, m8_col);
                         }
                     } else {
-                        die(g_cur.line, g_cur.col,
-                            "struct copy RHS must be a struct lvalue");
+                        lex_peek_restore(&m8_pk);
+                        return build_comma_expr_stmt(m8_line, m8_col);
                     }
                     expect(TOK_SEMI, "';'");
                     int n = ast_new(S_DSTORE_STRUCT_COPY, line, col);

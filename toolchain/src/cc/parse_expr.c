@@ -2561,6 +2561,23 @@ build_unary(void)
             } else {
                 es = 2; rty = LT_INT_PTR;
             }
+            /* `&tab[i]->m' and `&tab[i][j]', tab an array of pointers: the
+             * element is a value the run goes on from.  K&R A.7.3: postfix
+             * expressions "group left to right". */
+            if (is_ptr_array(at) && (lc ? lc->n_dims : gv->n_dims) <= 1) {
+                int ti = g_tok_idx - 1, depth = 0;     /* at the '[' */
+                do {
+                    if (g_toks[ti].kind == TOK_LBRACKET) depth++;
+                    else if (g_toks[ti].kind == TOK_RBRACKET) depth--;
+                    ti++;
+                } while (depth > 0 && ti < g_n_toks);
+                if (ti < g_n_toks && (g_toks[ti].kind == TOK_ARROW ||
+                                      g_toks[ti].kind == TOK_LBRACKET)) {
+                    int an = addr_of_run(lc, gv, at, sid, op_line, op_col);
+                    while (amp_paren-- > 0) expect(TOK_RPAREN, "')'");
+                    return an;
+                }
+            }
             next_tok();                       /* consume the first '[' */
             int nd = lc ? lc->n_dims : gv->n_dims;
             int n;
