@@ -2,7 +2,10 @@
  *
  * FGX-Provenance: none.  Original FGX code.
  *
- *	wsfake move x y | down x y | up x y | click x y | drag x y x2 y2 | key text
+ *	wsfake time n | move x y | down x y | up x y | click x y | drag x y x2 y2 | key text
+ *
+ * `time' opens a window n times and says how long it was, in ticks, until the
+ * server asked for it to be drawn.
  *
  * In text, ^ and a letter are a control character.  Any number, one after the other.
  */
@@ -10,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <fgx.h>
 #include "ws.h"
 
 void hand(what, x, y)
@@ -30,6 +34,24 @@ char **argv;
 		return 1;
 	while (--argc > 0) {
 		p = *++argv;
+		if (strcmp(p, "time") == 0) {
+			struct ws_event e;
+			long t;
+
+			for (n = atoi(*++argv); n > 0; n--) {
+				t = ticks();
+				x = ws_open(300, 300, 200, 100, 0, "Time");
+				do
+					if (!ws_next(&e))
+						return 1;
+				while (e.what != WE_EXPOSE || e.win != x);
+				printf("%ld ", ticks() - t);
+				ws_close(x);
+			}
+			printf("ticks\n");
+			argc--;
+			continue;
+		}
 		if (strcmp(p, "key") == 0) {
 			q = (char *)(m + 1);
 			for (p = *++argv; *p && q < (char *)(m + 39); p++)

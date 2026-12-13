@@ -196,7 +196,7 @@ void glyphs(int x, int y, int font, int strip, int key, unsigned char *s, int n)
 
 void text(int x, int y, int font, int color, unsigned char *s, int n)
 {
-	int fg, bg;
+	int fg, bg, i, k;
 
 	if (font != F_TERM) {
 		glyphs(x, y, font, F_STRIP(font), 0, s, n);
@@ -204,6 +204,25 @@ void text(int x, int y, int font, int color, unsigned char *s, int n)
 	}
 	fg = color & 255;
 	bg = (color >> 8) & 255;
+	/* Blanks at the end, and a gap of them, are one fill. */
+	for (i = n; i > 0 && s[i - 1] == ' '; i--)
+		;
+	if (n - i > 2) {
+		fill(x + i * 8, y, (n - i) * 8, 16, bg);
+		n = i;
+	}
+	for (i = 0; i + 5 < n; i++)
+		if (s[i] == ' ' && s[i + 1] == ' ' && s[i + 2] == ' ' && s[i + 3] == ' ') {
+			if (i)
+				text(x, y, font, color, s, i);
+			for (k = i; s[k] == ' '; k++)
+				;
+			fill(x + i * 8, y, (k - i) * 8, 16, bg);
+			text(x + k * 8, y, font, color, s + k, n - k);
+			return;
+		}
+	if (n == 0)
+		return;
 	if (bg == C_WHITE && fg == C_BLACK)
 		glyphs(x, y, F_TERM, 0, 0, s, n);
 	else if (bg == C_BLACK && fg == C_WHITE)
@@ -621,6 +640,8 @@ void raise(struct win *w)
 		paint(&v[i], 0);
 }
 
+int firstitem;				/* the next menu's, for newwin to draw it by */
+
 struct win *newwin(int c, int id, int x, int y, int w, int h, int flags, char *title)
 {
 	struct win *p;
@@ -639,6 +660,8 @@ struct win *newwin(int c, int id, int x, int y, int w, int h, int flags, char *t
 	p->w = w;
 	p->h = h;
 	strncpy(p->title, title, 31);
+	p->item = firstitem;
+	p->up = -1;
 	setbox(&p->clip, 0, 0, 1280, 720);
 	insert(p);
 	restack();
@@ -751,23 +774,27 @@ void openmenu(int x, int y, int first, char *title)
 		wide = max(wide, textw(F_UIG, label(n)) + 34);
 	if (k == 0 || nmenus == 4)
 		return;
-	w = newwin(-1, 0, x, y, wide, k * 20, WF_TOP | WF_NOKEY, title);
-	if (w == 0)
-		return;
-	w->item = first;
-	w->up = -1;
-	menus[nmenus++] = w;
-	frame(w, &cl);
-	way(w, 0);
-	drawmenu(w);
+	firstitem = first;
+	if ((w = newwin(-1, 0, x, y, wide, k * 20, WF_TOP | WF_NOKEY, title)) != 0)
+		menus[nmenus++] = w;
 }
+
+void light(struct win *w, int n);
 
 /* The menu of the program that has the keyboard.  Its first line is the
  * program's name; the items follow. */
+char *shown;				/* the text it is of */
+
 void mainmenu(void)
 {
 	char name[32];
 
+	if (nmenus && shown == menutext()) {
+		unmenu(1);
+		light(menus[0], -1);
+		return;
+	}
+	shown = menutext();
 	unmenu(0);
 	if (*menutext() == 0)
 		return;
@@ -867,8 +894,7 @@ void carry(struct win *w, int x, int y)
 	dy = y - w->y;
 	if (dx == 0 && dy == 0)
 		return;
-	if (stale)
-		restack();
+	/* w's own list is kept here; the others' wait for something to be drawn */
 	nold = w->nvis;
 	memcpy((char *)old, (char *)w->vis, sizeof old);
 	w->x = x;
@@ -1135,6 +1161,8 @@ void gone(int c)
 	free(cls[c].in);
 	if (cls[c].menu)
 		free(cls[c].menu);
+	if (cls[c].menu == shown)
+		shown = 0;
 	cls[c].in = cls[c].menu = 0;
 	if (c == leader) {
 		quitting = 1;
@@ -1189,6 +1217,7 @@ void request(int c, int *m)
 	case WS_MENU:
 		if (cls[c].menu)
 			free(cls[c].menu);
+		shown = 0;
 		if ((cls[c].menu = malloc(n + 1)) != 0)
 			strcpy(cls[c].menu, (char *)a);
 		if (focus == 0 || focus->cl == c)
