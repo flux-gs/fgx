@@ -7148,9 +7148,8 @@ build_stmt(void)
                      * N_LV_STORE_E and the chain read); the fixture is
                      * tests/M37/arrelemstructstore.c.  If those arms are ever
                      * removed this routing has to narrow with them. */
-                    if ((f2->type != LT_CHAR && f2->type != LT_INT &&
-                         f2->type != LT_INT_PTR && f2->type != LT_CHAR_PTR &&
-                         f2->type != LT_VOID_PTR) || f2->is_bit_field) {
+                    if ((f2->type != LT_CHAR && f2->type != LT_INT) ||
+                        f2->is_bit_field) {
                         lex_peek_restore(&m8_pk);
                         return build_comma_expr_stmt(m8_line, m8_col);
                     }
@@ -7175,16 +7174,8 @@ build_stmt(void)
                  * what keeps the element ADDRESS arithmetic in one place --
                  * base + field offset + index*stride is computed by the arm
                  * below and nothing here needs to know it. */
-                /* A POINTER leaf's `++' and `op=' step by the pointee's size
-                 * (A.7.7), which this node's word RMW does not do; the walker
-                 * scales them, so they go there rather than being refused. */
                 require_assignable(f2 ? f2->type : DECREF(leaf->type),
                                    g_cur.kind);
-                if (f2 != NULL && f2->type != LT_CHAR && f2->type != LT_INT &&
-                    g_cur.kind != TOK_EQ) {
-                    lex_peek_restore(&m8_pk);
-                    return build_comma_expr_stmt(m8_line, m8_col);
-                }
                 if (g_cur.kind == TOK_PLUSPLUS || g_cur.kind == TOK_MINUSMINUS) {
                     cop = (g_cur.kind == TOK_PLUSPLUS) ? TOK_PLUSEQ
                                                        : TOK_MINUSEQ;
@@ -7584,9 +7575,8 @@ build_stmt(void)
                      * N_LV_STORE_E and the chain read); the fixture is
                      * tests/M37/arrelemstructstore.c.  If those arms are ever
                      * removed this routing has to narrow with them. */
-                    if ((f2->type != LT_CHAR && f2->type != LT_INT &&
-                         f2->type != LT_INT_PTR && f2->type != LT_CHAR_PTR &&
-                         f2->type != LT_VOID_PTR) || f2->is_bit_field) {
+                    if ((f2->type != LT_CHAR && f2->type != LT_INT) ||
+                        f2->is_bit_field) {
                         lex_peek_restore(&m8_pk);
                         return build_comma_expr_stmt(m8_line, m8_col);
                     }
@@ -7601,10 +7591,7 @@ build_stmt(void)
                  * is the shape apple/fgx#155, #170, #314 and #393 each cost a
                  * session to find. */
                 require_assignable(f2 ? f2->type : DECREF(f->type), g_cur.kind);
-                if ((is_ptr_array(f->type) ||
-                     (f2 != NULL && f2->type != LT_CHAR &&
-                      f2->type != LT_INT)) &&
-                    g_cur.kind != TOK_EQ) {
+                if (is_ptr_array(f->type) && g_cur.kind != TOK_EQ) {
                     lex_peek_restore(&m8_pk);     /* pointer leaf: walker */
                     return build_comma_expr_stmt(m8_line, m8_col);
                 }

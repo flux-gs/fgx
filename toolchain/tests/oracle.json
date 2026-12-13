@@ -512,6 +512,7 @@
   "nullcastq": 42,
   "chainptridx": 42,
   "castderefstore": 42,
+  "ptr_member_elem": 42,
   "calldesig": 42,
   "ptrtoarr": 42,
   "pfvar": 42,
