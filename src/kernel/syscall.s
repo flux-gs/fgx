@@ -4159,7 +4159,7 @@ _Io_CdThenTty   ENT
                 JSR     _Chardev_Ioctl
                 BCS     @ct_ret                 ; C=1: the device answered
                 CMP     #ENOTTY
-                BNE     @ct_ret                 ; a real errno: that IS the answer
+                BNE     @ct_err                 ; a real errno: that IS the answer
                 LDA    |_ioCdIdx
                 JSR     _Chardev_TtyOff         ; is this chardev a tty LINE?
                 BCC     @ct_noTty               ; no -- a master, or not a tty
@@ -4200,7 +4200,7 @@ _Io_CdThenTty   ENT
 @ct_mrefuse     ; _Chardev_TtyOff clobbered A, so the refusal is rebuilt rather
                 ; than carried.  It is the same ENOTTY the device gave.
                 LDA     #ENOTTY
-                CLC
+@ct_err         CLC                             ; the CMP set it for an errno over 25
 @ct_ret         RTS
 
 ;------------------------------------------------------------------------------
