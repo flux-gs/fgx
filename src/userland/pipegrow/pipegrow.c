@@ -20,6 +20,10 @@
  * Part 4 (non-blocking): after fcntl(F_SETFL, O_NONBLOCK) an empty read is
  * EWOULDBLOCK, a write to a full ring stops, the other end still
  * blocks or not by its own flag, and ioctl(FIONBIO) clears it.
+ *
+ * Part 5 (whose write): a child waits in read(2) while its parent lists the
+ * processes and writes to another pipe.  The kernel must describe that write in
+ * the parent's u-area: in the child's, it would be the child's read that moved.
  */
 #include <stdio.h>
 #include <sys/types.h>
@@ -27,6 +31,7 @@
 #include <sys/ioctl.h>
 #include <fcntl.h>
 #include <errno.h>
+#include <fgx.h>
 
 int pipe(int *fd);
 int read(int fd, char *buf, int n);
@@ -38,6 +43,7 @@ void _exit(int code);
 
 int sel_part();
 int nb_part();
+int whose_part();
 int g_fds[2];
 int g_st;
 char g_buf[3072];
@@ -87,6 +93,8 @@ int main(int argc, char **argv)
     if (sel_part())
         return 1;
     if (nb_part())
+        return 1;
+    if (whose_part())
         return 1;
     printf("PIPEGROW OK\n");
     return 0;
@@ -166,5 +174,34 @@ nb_part()
     }
     close(g_fds[0]);
     close(g_fds[1]);
+    return 0;
+}
+
+struct procinfo g_list[24];
+char g_in[8], g_out[8];
+int g_other[2];
+
+int
+whose_part()
+{
+    int pid, r;
+
+    if (pipe(g_fds) != 0 || pipe(g_other) != 0) { printf("FAIL pipe5\n"); return 1; }
+    if ((pid = fork()) == 0) {
+        r = read(g_fds[0], g_in, 8);
+        _exit(r == 8 && g_in[0] == 'p' && g_in[6] == 'd' ? 7 : 3);
+    }
+    sleep(2);                           /* it is in its read */
+    procs((char *)g_list, 24);          /* the child is the last listed */
+    write(g_other[1], g_out, 1);
+    write(g_fds[1], "payload", 8);
+    r = waitpid(pid, &g_st, 0);
+    if (r != pid || ((unsigned)g_st >> 8) != 7) {
+        printf("FAIL whose st=%x\n", g_st);
+        return 1;
+    }
+    /* and after a child is reaped, the write is still this process's */
+    write(g_other[1], g_out, 2);
+    if (read(g_other[0], g_buf, 8) != 3) { printf("FAIL reaped\n"); return 1; }
     return 0;
 }
