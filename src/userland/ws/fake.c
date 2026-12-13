@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <sys/resource.h>
 #include <fgx.h>
 #include "ws.h"
 
@@ -43,6 +44,7 @@ char **argv;
 
 	if (ws_connect() < 0)
 		return 1;
+	setpriority(PRIO_PROCESS, 0, -10);	/* a mouse waits for nobody either */
 	while (--argc > 0) {
 		p = *++argv;
 		if (strcmp(p, "time") == 0) {

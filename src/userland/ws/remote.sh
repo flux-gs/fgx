@@ -1,8 +1,8 @@
 #!/bin/sh
 # the dock's Secure Shell
-echo 'user@host: \c'
+echo -n 'user@host: '
 read h
 case "$h" in '') exit;; esac
 ssh $h
-echo '[done: press Return] \c'
+echo -n '[done: press Return] '
 read h

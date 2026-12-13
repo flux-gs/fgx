@@ -772,7 +772,7 @@ char **argv;
 	win = ws_open(-1, -1, OX + cols * 8, rows * 16, WF_SIZE, title);
 	ws_flush();
 	if (begin(argv) < 0) {
-		feed((unsigned char *)"term: no pty is free; close a window", 36);
+		feed((unsigned char *)"term: there is no room for another program; close a window", 58);
 		draw();
 		while (ws_next(&e) && e.what != WE_CLOSE)
 			if (e.what == WE_EXPOSE)

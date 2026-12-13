@@ -40,12 +40,16 @@ struct tile {
 #define TILES	8
 
 unsigned char *icons;
-int dock, info, server, lit = -1;
+int dock, info, full, server, lit = -1;
 
 void run(a, b, c, d, e, f, g)
 char *a, *b, *c, *d, *e, *f, *g;
 {
-	if (fork() == 0) {
+	int pid;
+
+	if ((pid = fork()) < 0 && !full)
+		full = ws_open(440, 300, 400, 60, WF_GRAY, "Workspace");
+	if (pid == 0) {
 		signal(SIGINT, SIG_DFL);
 		execl(a, b, c, d, e, f, g, (char *)0);
 		_exit(1);
@@ -147,6 +151,10 @@ char **argv;
 	signal(SIGQUIT, SIG_IGN);
 	signal(SIGTSTP, SIG_IGN);
 	signal(SIGPIPE, SIG_IGN);
+	if (ws_connect() == 0) {
+		fprintf(stderr, "workspace: it is running already\n");
+		return 1;
+	}
 	unlink(WS_SOCKET);
 	if ((server = fork()) == 0) {
 		execl(SERVER, "windowserver", (char *)0);
@@ -195,6 +203,10 @@ char **argv;
 			} else if (e.win == info) {
 				drawinfo();
 				ws_clip(info, 0, 0, 400, 180);
+			} else if (e.win == full) {
+				center(full, 0, 12, 400, F_UIG, "There is no room for another program.");
+				center(full, 0, 30, 400, F_UIG, "Close a window first.");
+				ws_clip(full, 0, 0, 400, 60);
 			}
 			break;
 		case WE_DOWN:
@@ -217,6 +229,9 @@ char **argv;
 			if (e.win == info) {
 				ws_close(info);
 				info = 0;
+			} else if (e.win == full) {
+				ws_close(full);
+				full = 0;
 			}
 			break;
 		case WE_MENU:

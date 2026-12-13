@@ -18,6 +18,7 @@
 #include <sgtty.h>
 #include <sys/types.h>
 #include <sys/ioctl.h>
+#include <sys/resource.h>
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <sys/un.h>
@@ -55,6 +56,7 @@ struct win {
 struct client {
 	int fd;
 	int n;				/* bytes at in */
+	int more;			/* some of them are a request put off */
 	char *in;
 	char *menu;
 };
@@ -80,6 +82,10 @@ long clicked;				/* when, and how many */
 int clicks, cx, cy;
 int leader = -1;			/* the first program; its end is ours */
 int listener, quitting;
+int hand = -1;				/* the program that plays the mouse */
+int turn;				/* the one last heard in a drag, */
+long served;				/*   and when */
+long carried;				/* when the dragged window last moved */
 char *scrap;				/* what was cut last: a WE_PASTE */
 
 #define max(a, b) ((a) > (b) ? (a) : (b))
@@ -93,6 +99,11 @@ void setbox(struct box *b, int l, int t, int r, int bot)
 	b->t = t;
 	b->r = r;
 	b->b = bot;
+}
+
+void shift(struct box *b, int dx, int dy)
+{
+	setbox(b, b->l + dx, b->t + dy, b->r + dx, b->b + dy);
 }
 
 /* What a and b share, in o; 0 if nothing. */
@@ -304,7 +315,7 @@ int seen(struct win *w, struct box *v, int skip)
 
 void restack(void)
 {
-	struct box f, bottom;
+	struct box f;
 	int i;
 
 	ndesk = 1;
@@ -315,15 +326,12 @@ void restack(void)
 		ndesk = cut(desk, ndesk, NBOX * 2, &f);
 	}
 	if (drag) {
-		setbox(&bottom, 0, FONTY, 1280, 720);
 		ndeskbak = 1;
 		deskbak[0] = screen;
-		ndeskbak = cut(deskbak, ndeskbak, NBOX * 2, &bottom);
 		for (i = 0; i < nord; i++) {
 			if (order[i] == drag)
 				continue;
 			order[i]->nbak = seen(order[i], order[i]->bak, 1);
-			order[i]->nbak = cut(order[i]->bak, order[i]->nbak, NBOX, &bottom);
 			frame(order[i], &f);
 			ndeskbak = cut(deskbak, ndeskbak, NBOX * 2, &f);
 		}
@@ -349,6 +357,7 @@ int way(struct win *w, int n)
 	rg = w->bak;
 	nrg = w->nbak;
 	pg = 1;
+	cl.b = min(cl.b, FONTY);		/* the letters are below */
 	return 1;
 }
 
@@ -481,22 +490,30 @@ void drawframe(struct win *w)
 }
 
 /* d needs drawing: frames and grounds at once, and the programs are asked for
- * the rest.  With `behind', only on the page behind a drag. */
+ * the rest.  With `behind', only on the page behind a drag; with 2, it is the
+ * screen where the dragged window has left it, by the lists of that page, which
+ * no step of the drag changes. */
 void paint(struct box *d, int behind)
 {
 	struct box c, o;
 	struct win *w;
 	int i, k, n;
 
-	if (stale)
+	if (stale && behind < 2)
 		restack();
 	for (i = 0; i < nord; i++) {
 		w = order[i];
+		if (behind == 2) {
+			if (w == drag)
+				continue;
+			rg = w->bak;
+			nrg = w->nbak;
+			pg = 0;
+		}
 		setbox(&c, w->x, w->y, w->x + w->w, w->y + w->h);
-		for (n = behind; way(w, n); n++)
+		for (n = behind; cl = *d, behind == 2 ? n == 2 : way(w, n); n++)
 			for (k = 0; k < nrg; k++)
 				if (meet(&rg[k], d, &o)) {
-					cl = *d;
 					drawframe(w);
 					if (w->cl < 0 && w->twin)
 						drawtile(w);
@@ -519,6 +536,13 @@ void paint(struct box *d, int behind)
 				}
 	}
 	cl = *d;
+	if (behind == 2) {
+		rg = deskbak;
+		nrg = ndeskbak;
+		pg = 0;
+		fill(0, 0, 1280, 720, C_DESK);
+		return;
+	}
 	if (!behind) {
 		rg = desk;
 		nrg = ndesk;
@@ -529,7 +553,7 @@ void paint(struct box *d, int behind)
 		rg = deskbak;
 		nrg = ndeskbak;
 		pg = 1;
-		fill(0, 0, 1280, 720, C_DESK);
+		fill(0, 0, 1280, FONTY, C_DESK);
 	}
 }
 
@@ -881,38 +905,57 @@ void startdrag(struct win *w)
 	paint(&f, 1);
 	gx = mx - w->x;
 	gy = my - w->y;
+	carried = served = ticks();
 }
 
 /* One step: the window's dots are copied to where it is now, and what it has left
  * from the page behind. */
 void carry(struct win *w, int x, int y)
 {
-	struct box old[NBOX], f, o, v[NBOX];
-	int nold, dx, dy, i, n;
+	struct box old[NBOX], f, o, v[NBOX], piece[NBOX];
+	int nold, np, dx, dy, i, k, n;
 
 	dx = x - w->x;
 	dy = y - w->y;
 	if (dx == 0 && dy == 0)
 		return;
+	carried = ticks();
 	/* w's own list is kept here; the others' wait for something to be drawn */
 	nold = w->nvis;
 	memcpy((char *)old, (char *)w->vis, sizeof old);
 	w->x = x;
 	w->y = y;
-	w->clip.l += dx;
-	w->clip.r += dx;
-	w->clip.t += dy;
-	w->clip.b += dy;
+	shift(&w->clip, dx, dy);
+	shift(&w->dmg, dx, dy);			/* not asked for yet, maybe */
 	w->nvis = seen(w, w->vis, 0);
 	n = w->nvis;
 	memcpy((char *)v, (char *)w->vis, sizeof v);
-	if (nold == 1 && n == 1) {		/* all of it, to all of it */
-		f = old[0];
-		setbox(&f, f.l + dx, f.t + dy, f.r + dx, f.b + dy);
-		if (meet(&f, &v[0], &o)) {
-			card_blit(CB_COPY, o.l, o.t, o.r - o.l, o.b - o.t, o.l - dx, o.t - dy, 0);
-			n = cut(v, n, NBOX, &o);
+	/* What could be seen and still can is copied, a piece at a time.  A piece
+	 * goes when no other's dots are where it will lie; one that never can is
+	 * painted. */
+	np = 0;
+	for (i = 0; i < nold; i++)
+		for (k = 0; k < w->nvis && np < NBOX; k++) {
+			setbox(&f, old[i].l + dx, old[i].t + dy, old[i].r + dx, old[i].b + dy);
+			if (meet(&f, &w->vis[k], &o))
+				piece[np++] = o;
 		}
+	while (np > 0) {
+		for (i = 0; i < np; i++) {
+			for (k = 0; k < np; k++) {
+				setbox(&f, piece[k].l - dx, piece[k].t - dy, piece[k].r - dx, piece[k].b - dy);
+				if (k != i && meet(&piece[i], &f, &o))
+					break;
+			}
+			if (k == np)
+				break;
+		}
+		if (i == np)
+			break;
+		o = piece[i];
+		card_blit(CB_COPY, o.l, o.t, o.r - o.l, o.b - o.t, o.l - dx, o.t - dy, 0);
+		n = cut(v, n, NBOX, &o);
+		piece[i] = piece[--np];
 	}
 	stale = 1;
 	for (i = 0; i < n; i++)
@@ -926,7 +969,7 @@ void carry(struct win *w, int x, int y)
 		if (old[i].b > FONTY) {
 			o = old[i];
 			o.t = max(o.t, FONTY);
-			paint(&o, 0);
+			paint(&o, 2);
 		}
 	}
 }
@@ -1158,6 +1201,8 @@ void gone(int c)
 	struct win *w;
 
 	close(cls[c].fd);
+	if (c == hand)
+		hand = -1;
 	free(cls[c].in);
 	if (cls[c].menu)
 		free(cls[c].menu);
@@ -1183,7 +1228,8 @@ void scroll(struct win *w, int *a)
 	whole = 1;
 	for (n = 0; way(w, n); n++)
 		if (nrg != 1 || !meet(&d, rg, &o) || memcmp(&o, &d, sizeof o) ||
-		    !meet(&s, rg, &o) || memcmp(&o, &s, sizeof o))
+		    !meet(&s, rg, &o) || memcmp(&o, &s, sizeof o) ||
+		    (pg && max(d.b, s.b) > FONTY))
 			whole = 0;
 	if (whole && !w->dirty) {
 		for (n = 0; way(w, n); n++)
@@ -1236,6 +1282,7 @@ void request(int c, int *m)
 			quitting = 1;
 		return;
 	case WS_FAKE:
+		hand = c;
 		if (a[0] == WE_KEY)
 			typed((char *)(a + 1), n - 2);
 		else {
@@ -1306,18 +1353,24 @@ void request(int c, int *m)
 	}
 }
 
+/* What c asks is done: all that is here, or in a drag a tick's worth, and the
+ * rest is for the next time round. */
 void hear(int c)
 {
 	struct client *p = &cls[c];
 	int n, at, *m;
+	long now = ticks();
 
-	n = read(p->fd, p->in + p->n, INBUF - p->n);
-	if (n <= 0) {
-		if (n == 0 || errno != EWOULDBLOCK)
-			gone(c);
-		return;
+	if (!p->more) {
+		n = read(p->fd, p->in + p->n, INBUF - p->n);
+		if (n <= 0) {
+			if (n == 0 || errno != EWOULDBLOCK)
+				gone(c);
+			return;
+		}
+		p->n += n;
 	}
-	p->n += n;
+	p->more = 0;
 	for (at = 0; p->n - at >= WS_HEAD; at += m[0]) {
 		char keep;
 
@@ -1328,6 +1381,10 @@ void hear(int c)
 		}
 		if (p->n - at < m[0])
 			break;
+		if (drag && c != hand && ticks() != now) {
+			p->more = 1;
+			break;
+		}
 		keep = p->in[at + m[0]];
 		request(c, m);
 		if (p->in == 0)
@@ -1353,7 +1410,7 @@ void greet(void)
 	ioctl(fd, FIONBIO, (char *)&on);
 	fcntl(fd, F_SETFD, 1);
 	cls[c].fd = fd;
-	cls[c].n = 0;
+	cls[c].n = cls[c].more = 0;
 	cls[c].menu = 0;
 	if (leader < 0)
 		leader = c;
@@ -1427,17 +1484,21 @@ int main(int argc, char **argv)
 	struct timeval tv;
 	fd_set fds;
 	char keys[64];
-	int n, i, on = 1;
+	int n, i, still, on = 1;
 
+	if (card_open("windowserver") < 0)	/* first: another's socket is not ours */
+		return 1;
 	unlink(WS_SOCKET);
 	memset((char *)&sa, 0, sizeof sa);
 	sa.sun_family = AF_UNIX;
 	strcpy(sa.sun_path, WS_SOCKET);
 	if ((listener = socket(AF_UNIX, SOCK_STREAM, 0)) < 0 ||
-	    bind(listener, (struct sockaddr *)&sa, sizeof sa) < 0 ||
-	    card_open("windowserver") < 0)
+	    bind(listener, (struct sockaddr *)&sa, sizeof sa) < 0) {
+		card_close();
 		return 1;
+	}
 	signal(SIGPIPE, SIG_IGN);
+	setpriority(PRIO_PROCESS, 0, -10);	/* the pointer waits for nobody */
 	ioctl(0, TIOCGETP, (char *)&tty);
 	tty.sg_flags |= RAW;
 	ioctl(0, TIOCSETN, (char *)&tty);
@@ -1452,23 +1513,48 @@ int main(int argc, char **argv)
 		FD_SET(listener, &fds);
 		if (mouse >= 0)
 			FD_SET(mouse, &fds);
-		for (i = 0; i < NCL; i++)
-			if (cls[i].in)
-				FD_SET(cls[i].fd, &fds);
 		tv.tv_sec = 1;
 		tv.tv_usec = 0;
+		/* What a program draws in the middle of a drag costs the lists of
+		 * what is seen, so they wait until the mouse rests, or a second. */
+		still = drag && ticks() - carried < 6 && ticks() - served < 60;
+		if (still) {
+			tv.tv_sec = 0;
+			tv.tv_usec = 50000L;
+		}
+		for (i = 0; i < NCL; i++)
+			if (cls[i].in && (!still || i == hand)) {
+				FD_SET(cls[i].fd, &fds);
+				if (cls[i].more)
+					tv.tv_sec = 0;
+			}
 		n = select(32, &fds, (fd_set *)0, (fd_set *)0, &tv);
 		if (card_lost())
 			begin();
-		if (n <= 0)
+		if (n < 0)
 			continue;
 		if (mouse >= 0 && FD_ISSET(mouse, &fds))
 			mice();
 		if (FD_ISSET(0, &fds) && (n = read(0, keys, sizeof keys)) > 0)
 			typed(keys, n);
-		for (i = 0; i < NCL; i++)
-			if (cls[i].in && FD_ISSET(cls[i].fd, &fds))
-				hear(i);
+		/* While a window is dragged the mouse is first, and then the
+		 * programs, one each time round. */
+		if (drag) {
+			if (hand >= 0 && FD_ISSET(cls[hand].fd, &fds))
+				hear(hand);
+			for (i = 0; i < NCL && !still; i++) {
+				turn = (turn + 1) % NCL;
+				if (turn != hand && cls[turn].in &&
+				    (cls[turn].more || FD_ISSET(cls[turn].fd, &fds))) {
+					hear(turn);
+					served = ticks();
+					break;
+				}
+			}
+		} else
+			for (i = 0; i < NCL; i++)
+				if (cls[i].in && (cls[i].more || FD_ISSET(cls[i].fd, &fds)))
+					hear(i);
 		if (FD_ISSET(listener, &fds))
 			greet();
 	}

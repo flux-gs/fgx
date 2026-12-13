@@ -55,7 +55,7 @@ SEE ALSO
 BUGS
      It needs an A2FPGA card with FGX's firmware.
 
-     Each terminal takes one of the four ptys, which telnet and
+     Each terminal takes one of the eight ptys, which telnet and
      ssh logins take too.
 
      Text cannot be chosen among the lines gone off the top.
