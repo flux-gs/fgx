@@ -199,6 +199,13 @@ dd if=build/loader_padded.bin of="$IMG" bs=512 count=1 seek=0 conv=notrunc 2>/de
 
 $BAKE --ufs --verify disk_src/boot "$IMG" /boot || exit 2
 
+# /etc/manifest: every name on the volume and a checksum, which `reimage -u'
+# sends to learn what a newer image has that this one has not.  Last, so that
+# it covers all the rest.
+python3 tools/reimage.py --manifest "$IMG" > build/manifest \
+    || { echo "make_ufsboot: no manifest" >&2; exit 2; }
+_put build/manifest /etc/manifest
+
 # The oracle judges the volume this script wrote, not the script's own account
 # of it.  A boot image that does not fsck clean is not one worth booting.
 $FGXFS fsck "$IMG" || { echo "make_ufsboot: fsck refused the image" >&2; exit 2; }

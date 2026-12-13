@@ -2723,7 +2723,7 @@ def emit(tools, out_path):
                  "build/.zoneinfo_staged disk_src/etc/localtime "
                  "build/loader_padded.bin build/stage2.bin "
                  "disk_src/etc/rc.in disk_src/etc/boot.conf "
-                 "tools/make_ufsboot.sh tools/fgxfs.py tools/bake_stage2.py "
+                 "tools/make_ufsboot.sh tools/fgxfs.py tools/reimage.py tools/bake_stage2.py "
                  "build/staged.list build/dev_nodes.list " +
                  " ".join(tree_inputs))
     # THE 800K FLOPPY IS PARKED (2026-09-06).  The rule, the edge and

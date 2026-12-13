@@ -206,17 +206,20 @@ When you build the image yourself, it can carry your zone from the start: put
 the zone's name in `.fgx_tz` at the top of the source tree, or set `FGX_TZ`, and
 rebuild.  See [BUILDING.md](BUILDING.md).
 
-## Putting a new image on the machine's own disk
+## Updating a machine over the network
 
-A machine on the network can replace the disk it is running from, so the card
-need not come out. Serve the image from the source tree on another machine:
+A machine on the network can take a newer image onto the disk it is running
+from, so the card need not come out. Serve the image from the source tree on
+another machine:
 
     tools/reimage.py disk/fgxroot.fs
 
-and give the command it prints on FGX, as root:
+and give one of the two commands it prints on FGX, as root:
 
+    reimage -u 192.168.1.10 8000
     reimage 192.168.1.10 8000
 
-It restarts, writes the image from `/etc/rc` before any daemon is up, and
-restarts from it. Everything on the disk is replaced, settings included. See
-`reimage(8)`.
+The first replaces the files that changed, keeps the configuration files you
+edited, and restarts the machine when the kernel, a module or a library was
+among them. The second writes the whole disk, settings included, which takes
+about a quarter of an hour. See `reimage(8)`.

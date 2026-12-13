@@ -8,6 +8,7 @@
  *
  *     reimage host port       check the image, leave the request, reboot
  *     reimage -r              /etc/rc: carry the request out
+ *     reimage -u host port    put in place the files that changed
  *
  * tools/reimage.py is the server, and describes what it sends: the blocks of
  * the image that hold something, in runs.
@@ -22,11 +23,18 @@
  * every name is resolved and every descriptor opened before that, a failure
  * is retried rather than reported by exiting, and the end is reboot(2) with
  * RB_NOSYNC from this process.
+ *
+ * -u has none of that: it is an ordinary program on an ordinary file system.
+ * It sends /etc/manifest and does what comes back, a line at a time; the lines
+ * are described in tools/reimage.py.  Each file is written beside the one it
+ * replaces, and the renames start when the last of them is there.
  */
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <sys/time.h>
+#include <sys/mount.h>
 #include <sys/reboot.h>
+#include <sys/stat.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <netdb.h>
@@ -39,17 +47,22 @@
 #include <unistd.h>
 
 #define REQUEST "/etc/reimage"
+#define MANIFEST "/etc/manifest"
 #define DISK    "/dev/rsd0"
 #define BLK     1024            /* the image is counted in these */
 #define RUN     16              /* most blocks in a run */
 #define MAGIC   "FGXIMG1\n"
 #define STALL   60              /* seconds of silence before a new connection */
 
+int mkdir(), utimes();
+
 static char *buf, *chk;
 static char req[512];
 static char host[128], port[8];
 static struct sockaddr_in sa;
-static int disk, sock;
+static int disk, sock, mani = -1;
+static char in[2048];           /* read from sock and not used yet */
+static int inpos, inlen;
 static long pos;                /* bytes of the body used so far */
 
 struct head {
@@ -93,6 +106,14 @@ fill(s, p, n)
     int k;
 
     while (n > 0) {
+        if (inpos < inlen) {
+            k = inlen - inpos < n ? inlen - inpos : n;
+            memcpy(p, &in[inpos], k);
+            inpos += k;
+            p += k;
+            n -= k;
+            continue;
+        }
         FD_ZERO(&r);
         FD_SET(s, &r);
         tv.tv_sec = STALL;
@@ -102,13 +123,21 @@ fill(s, p, n)
             continue;
         if (k <= 0)
             return (-1);
-        k = read(s, p, n);
+        if (n >= sizeof in) {
+            k = read(s, p, n);
+            if (k > 0) {
+                p += k;
+                n -= k;
+            }
+        } else {
+            k = read(s, in, sizeof in);
+            inpos = 0;
+            inlen = k > 0 ? k : 0;
+        }
         if (k < 0 && errno == EINTR)
             continue;
         if (k <= 0)
             return (-1);
-        p += k;
-        n -= k;
     }
     return (0);
 }
@@ -121,6 +150,7 @@ fetch()
     static char line[256];
     int n, first;
 
+    inpos = inlen = 0;
     sock = socket(AF_INET, SOCK_STREAM, 0);
     if (sock < 0 || connect(sock, (struct sockaddr *)&sa, sizeof sa) < 0) {
         fprintf(stderr, "reimage: cannot connect to %s port %s (error %d)\n",
@@ -130,6 +160,12 @@ fetch()
     n = strlen(req);
     if (write(sock, req, n) != n)
         goto lost;
+    if (mani >= 0) {
+        lseek(mani, 0L, 0);
+        while ((n = read(mani, chk, RUN * BLK)) > 0)
+            if (write(sock, chk, n) != n)
+                goto lost;
+    }
     for (first = 1;; first = 0) {
         for (n = 0;;) {
             if (fill(sock, &line[n], 1) < 0)
@@ -285,19 +321,222 @@ stop:
         sleep(60);
 }
 
+/* CRC-32, zlib's, four bits at a time.  -1 when there is no such file. */
+static int
+crcfile(path, crc)
+    char *path;
+    unsigned long *crc;
+{
+    static unsigned long tab[16];
+    unsigned long c;
+    int i, j, f, n;
+
+    for (i = 0; i < 16; i++) {
+        c = i;
+        for (j = 0; j < 4; j++)
+            c = c & 1 ? (c >> 1) ^ 0xEDB88320L : c >> 1;
+        tab[i] = c;
+    }
+    if ((f = open(path, O_RDONLY)) < 0)
+        return (-1);
+    c = 0xFFFFFFFFL;
+    while ((n = read(f, chk, RUN * BLK)) > 0)
+        for (i = 0; i < n; i++) {
+            c ^= (unsigned char)chk[i];
+            c = (c >> 4) ^ tab[(int)c & 15];
+            c = (c >> 4) ^ tab[(int)c & 15];
+        }
+    close(f);
+    *crc = ~c;
+    return (0);
+}
+
+/* Is path a file somebody has changed since the system put it there? */
+static int
+edited(path, was)
+    char *path, *was;
+{
+    unsigned long now;
+
+    if (*was == '-' || crcfile(path, &now) < 0)
+        return (0);
+    return (now != strtoul(was, (char **)0, 16));
+}
+
+static void
+fail(what)
+    char *what;
+{
+    fprintf(stderr, "\nreimage: %s: %s\n", what, strerror(errno));
+    exit(1);
+}
+
+#define NARG 7
+
+static void
+update()
+{
+    static char line[400], tmp[300];
+    char *w[NARG], *p;
+    struct statfs fs;
+    struct timeval tv[2];
+    long left, got, said;
+    int n, f, k, restart, placing;
+
+    if ((mani = open(MANIFEST, O_RDONLY)) < 0)
+        fail(MANIFEST);
+    left = lseek(mani, 0L, 2);
+    sprintf(req, "POST / HTTP/1.0\r\nHost: %s:%s\r\nContent-Length: %ld\r\n\r\n",
+        host, port, left);
+    signal(SIGPIPE, SIG_IGN);
+    if (fetch() < 0)
+        exit(1);
+    got = said = 0;
+    restart = placing = 0;
+    for (;;) {
+        for (n = 0;; n++) {
+            if (n >= sizeof line - 1) {
+                fprintf(stderr, "reimage: the server sent nonsense\n");
+                exit(1);
+            }
+            get(&line[n], 1);
+            if (line[n] == '\n')
+                break;
+        }
+        line[n] = '\0';
+        if (line[0] == '#') {
+            printf("%s\n", line + 2);
+            continue;
+        }
+        if (line[0] == '!') {
+            fprintf(stderr, "reimage: %s\n", line + 2);
+            exit(1);
+        }
+        for (n = 0, p = line; n < NARG && p != NULL; n++) {
+            w[n] = p;
+            if ((p = strchr(p, ' ')) != NULL)
+                *p++ = '\0';
+        }
+        p = w[n - 1];                   /* the path is always last */
+        if (strlen(p) > sizeof tmp - 5)
+            continue;
+        sprintf(tmp, "%s.upd", p);
+        if (strchr("mhlx", line[0]) != NULL && !placing) {
+            /* everything is here: from now on it is finished, not left */
+            placing = 1;
+            signal(SIGINT, SIG_IGN);
+            signal(SIGQUIT, SIG_IGN);
+            signal(SIGTSTP, SIG_IGN);
+            signal(SIGHUP, SIG_IGN);
+            signal(SIGTERM, SIG_IGN);
+            printf("\r%ld KB, putting them in place\n", got / 1024);
+            fflush(stdout);
+        }
+        switch (line[0]) {
+        case 's':
+            if (statfs("/", &fs) == 0 && fs.f_bavail < atol(w[1])) {
+                fprintf(stderr, "reimage: %s KB are needed and %ld are free\n",
+                    w[1], fs.f_bavail);
+                exit(1);
+            }
+            break;
+        case 'd':
+            if (mkdir(p, 0755) < 0 && errno != EEXIST)
+                fail(p);
+            chown(p, atoi(w[2]), atoi(w[3]));
+            chmod(p, (int)strtol(w[1], (char **)0, 8));
+            break;
+        case 'f':
+            unlink(tmp);
+            if ((f = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0600)) < 0)
+                fail(tmp);
+            for (left = atol(w[5]); left > 0; left -= k) {
+                k = left > RUN * BLK ? RUN * BLK : (int)left;
+                get(buf, k);
+                if (write(f, buf, k) != k)
+                    fail(tmp);
+                got += k;
+                if (got - said >= 65536L) {
+                    printf("\r%ld KB", got / 1024);
+                    fflush(stdout);
+                    said = got;
+                }
+            }
+            if (close(f) < 0)
+                fail(tmp);
+            chown(tmp, atoi(w[2]), atoi(w[3]));
+            chmod(tmp, (int)strtol(w[1], (char **)0, 8));
+            tv[0].tv_sec = tv[1].tv_sec = atol(w[4]);
+            tv[0].tv_usec = tv[1].tv_usec = 0;
+            utimes(tmp, tv);
+            break;
+        case 'm':
+            if (edited(p, w[1])) {
+                sprintf(buf, "%s.new", p);
+                printf("kept your %s; the new one is %s\n", p, buf);
+                p = buf;
+            }
+            if (rename(tmp, p) < 0)
+                perror(p);
+            break;
+        case 'h':
+        case 'l':
+            unlink(tmp);
+            if ((line[0] == 'h' ? link(w[1], tmp) : symlink(w[1], tmp)) < 0 ||
+                rename(tmp, p) < 0)
+                perror(p);
+            break;
+        case 'x':
+            if (edited(p, w[1]))
+                printf("kept your %s, which the system no longer has\n", p);
+            else if (unlink(p) < 0)
+                rmdir(p);
+            break;
+        case 'r':
+            restart = 1;
+            break;
+        case '.':
+            close(sock);
+            close(mani);        /* renamed over: open at a restart, it is lost */
+            sync();
+            if (!restart) {
+                printf("done\n");
+                exit(0);
+            }
+            /* Not /sbin/reboot: it may be new, and the libc in memory old. */
+            printf("done, and the system restarts to use them\n");
+            fflush(stdout);
+            sleep(2);
+            kill(1, SIGTSTP);
+            kill(-1, SIGTERM);
+            sleep(3);
+            sync();
+            reboot(RB_AUTOBOOT);
+            fail("reboot");
+        default:
+            fprintf(stderr, "reimage: the server sent nonsense\n");
+            exit(1);
+        }
+    }
+}
+
 main(argc, argv)
     int argc;
     char **argv;
 {
     FILE *f;
     struct head h;
-    int ok, writing;
+    int ok, writing, some;
 
+    if ((some = argc == 4 && strcmp(argv[1], "-u") == 0) != 0) {
+        argc--;
+        argv++;
+    }
     writing = argc == 2 && strcmp(argv[1], "-r") == 0;
     if (!writing && (argc != 3 || atol(argv[2]) <= 0 ||
         atol(argv[2]) > 65535L || strlen(argv[1]) >= sizeof host ||
         strlen(argv[2]) >= sizeof port)) {
-        fprintf(stderr, "usage: reimage host port\n");
+        fprintf(stderr, "usage: reimage [-u] host port\n");
         exit(1);
     }
     if (geteuid() != 0) {
@@ -326,6 +565,8 @@ main(argc, argv)
     sprintf(req, "GET / HTTP/1.0\r\nHost: %s:%s\r\n\r\n", host, port);
     if (resolve() < 0)
         exit(1);
+    if (some)
+        update();
     if ((disk = open(DISK, writing ? O_RDWR : O_RDONLY)) < 0) {
         perror(DISK);
         exit(1);

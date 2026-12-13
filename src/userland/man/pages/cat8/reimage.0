@@ -4,38 +4,52 @@ NAME
      reimage - replace the running system's disk with a new image
 
 SYNOPSIS
+     /sbin/reimage -u host port
      /sbin/reimage host port
 
 DESCRIPTION
-     Reimage fetches a root disk image over the network and writes
-     it over /dev/rsd0, the disk the system is running from, so
-     that the card need not come out of the machine.  On another
-     machine, in the FGX source tree:
+     Reimage brings the disk the system is running from up to a
+     newer root image, over the network, so that the card need not
+     come out of the machine.  On another machine, in the FGX
+     source tree:
 
           tools/reimage.py disk/fgxroot.fs
 
-     which prints the command to give here, as root:
+     which prints the two commands to choose from here, as root.
 
-          reimage 192.168.1.10 8000
+     With -u it replaces the files that are not the same, and only
+     those.  It sends /etc/manifest, the list of what the system
+     put on this disk, and gets back what the newer image has that
+     is different.  Every file arrives beside the one it replaces,
+     as name.upd, and they change places when the last is here: a
+     transfer that stops has changed nothing, and can be started
+     again.  Files the image no longer has are removed.  When the
+     kernel, a module or a library is among them the system
+     restarts at the end.
 
-     Only the blocks that hold something are sent.
+     Files that are not the system's are left alone.  One in /etc,
+     /root, /home, /var or /usr/adm that has been edited here is
+     kept, and when the image has a new one too it is left as
+     name.new for you to look at.
 
-     Reimage asks the server first, and changes nothing when it
-     does not answer, when what it sends is not an image or when
-     the image is larger than the disk.  Then it restarts the
-     system.  /etc/rc starts it again as soon as the network is up,
-     and it does the writing then, with its progress on the
-     console.  It leaves what is the same on the disk already, and
-     reads back what it writes.  After the last block it restarts
-     the machine from the new disk.
+     Without -u it writes the whole image over /dev/rsd0, less the
+     blocks that hold nothing.  It asks the server first, and
+     changes nothing when it does not answer, when what it sends is
+     not an image or when the image is larger than the disk.  Then
+     it restarts the system.  /etc/rc starts it again as soon as
+     the network is up, and it does the writing then, with its
+     progress on the console.  It leaves what is the same on the
+     disk already, and reads back what it writes.  After the last
+     block it restarts the machine from the new disk.  When the
+     connection is lost it connects again and goes on from where it
+     was, for as long as it takes.
 
-     When the connection is lost it connects again and goes on from
-     where it was, for as long as it takes.
-
-     EVERYTHING ON THE DISK IS REPLACED: files, passwords, the
-     host name and the keys of sshd(8) are the new image's.
+     Without -u EVERYTHING ON THE DISK IS REPLACED: files,
+     passwords, the host name and the keys of sshd(8) are the new
+     image's.
 
 FILES
+     /etc/manifest          the system's files and their checksums
      /etc/reimage           the request, between the two halves
 
 SEE ALSO
@@ -43,8 +57,11 @@ SEE ALSO
 
 BUGS
      If the power fails or the server goes away for good while it is
-     writing, the disk does not start and must be written in another
-     machine.
+     writing the whole disk, the disk does not start and must be
+     written in another machine.
+
+     A boot program that has changed, or a new device in /dev, needs
+     the whole image; -u says so and does nothing.
 
      The image's only check on the way is TCP's.
 
