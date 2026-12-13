@@ -23,6 +23,8 @@
 #define MAXR	43
 #define MAXC	150
 #define PLAIN	(C_BLACK | C_WHITE << 8)
+#define HIST	100			/* lines kept once off the top */
+#define OX	18			/* the scroller's width; the letters begin here */
 
 struct row {
 	unsigned char c[MAXC];
@@ -31,6 +33,10 @@ struct row {
 } line[MAXR], *scr[MAXR];
 
 int rows = 24, cols = 80;
+
+unsigned char hist[HIST][MAXC];		/* a ring: the next goes at hp */
+int hn, hp, back;			/* lines there; lines looked back by */
+int holds, barred;			/* the scroller's knob is held; it is to be drawn */
 
 int win, pty, child;
 int cr, cc, wrap, color = PLAIN, fg = C_BLACK, bg = C_WHITE, inv, bold;
@@ -84,6 +90,13 @@ int a, b, n;
 
 	for (; n > 0; n--) {
 		p = scr[a];
+		if (whole) {
+			memcpy((char *)hist[hp], (char *)p->c, MAXC);
+			hp = hp == HIST - 1 ? 0 : hp + 1;
+			if (hn < HIST)
+				hn++;
+			barred = 1;
+		}
 		for (i = a; i < b; i++)
 			scr[i] = scr[i + 1];
 		scr[b] = p;
@@ -461,15 +474,22 @@ void cut()
 int cell(x, y)
 int x, y;
 {
-	return lim(y < 0 ? 0 : y / 16, 0, rows - 1) * cols + lim(x < 0 ? 0 : x / 8, 0, cols - 1);
+	return lim(y < 0 ? 0 : y / 16, 0, rows - 1) * cols + lim(x < OX ? 0 : (x - OX) / 8, 0, cols - 1);
 }
 
 /* Cells a to b of a line, a piece of one color at a time. */
 void drawrow(r, a, b)
 int r, a, b;
 {
-	struct row *p = scr[r];
+	struct row *p;
 	int n, col, end, at = r * cols;
+
+	if (r < back) {				/* from before the top */
+		n = hp - back + r;
+		ws_text(win, OX + a * 8, r * 16, F_TERM, PLAIN, (char *)&hist[n < 0 ? n + HIST : n][a], b - a);
+		return;
+	}
+	p = scr[r - back];
 
 	while (a < b) {
 		col = p->col[a];
@@ -481,7 +501,7 @@ int r, a, b;
 				end = s1 - at;
 				for (n = a; n < b && n < end; n++)
 					;
-				ws_text(win, a * 8, r * 16, F_TERM, C_BLACK | C_LIGHT << 8, (char *)&p->c[a], n - a);
+				ws_text(win, OX + a * 8, r * 16, F_TERM, C_BLACK | C_LIGHT << 8, (char *)&p->c[a], n - a);
 				a = n;
 				continue;
 			}
@@ -490,9 +510,81 @@ int r, a, b;
 		}
 		for (n = a + 1; n < end && p->col[n] == col; n++)
 			;
-		ws_text(win, a * 8, r * 16, F_TERM, col, (char *)&p->c[a], n - a);
+		ws_text(win, OX + a * 8, r * 16, F_TERM, col, (char *)&p->c[a], n - a);
 		a = n;
 	}
+}
+
+/* The scroller: a knob as long as the part that is seen, and two arrows. */
+int knob(len)
+int *len;
+{
+	int high = rows * 16 - 36;
+
+	*len = (int)((long)high * rows / (rows + hn));
+	if (*len < 14)
+		*len = 14;
+	return hn ? (int)((long)(high - *len) * (hn - back) / hn) : 0;
+}
+
+void drawbar()
+{
+	int y, len, i, foot = rows * 16 - 36;
+
+	barred = 0;
+	y = knob(&len);
+	ws_fill(win, 0, 0, OX - 2, foot, C_DARK + 2);
+	ws_fill(win, OX - 2, 0, 1, rows * 16, C_BLACK);
+	ws_fill(win, OX - 1, 0, 1, rows * 16, C_WHITE);
+	if (hn) {
+		ws_fill(win, 0, y, OX - 2, len, C_LIGHT);
+		ws_bevel(win, 0, y, OX - 2, len, 0);
+	}
+	for (i = 0; i < 2; i++) {
+		y = foot + i * 18;
+		ws_fill(win, 0, y, OX - 2, 18, C_LIGHT);
+		ws_bevel(win, 0, y, OX - 2, 18, 0);
+	}
+	for (i = 0; i < 4; i++) {
+		ws_fill(win, 7 - i, foot + 6 + i, 2 * i + 2, 1, C_BLACK);
+		ws_fill(win, 7 - i, foot + 18 + 10 - i, 2 * i + 2, 1, C_BLACK);
+	}
+}
+
+/* Look back by n lines. */
+void look(n)
+int n;
+{
+	int r;
+
+	n = lim(n, 0, hn);
+	if (n == back)
+		return;
+	back = n;
+	s0 = s1 = 0;
+	dr = -1;
+	for (r = 0; r < rows; r++)
+		drawrow(r, 0, cols);
+	for (r = 0; r < rows; r++)
+		scr[r]->lo = scr[r]->hi = 0;
+	up = 0;
+	drawbar();
+}
+
+/* The button is down in the scroller at y. */
+void scroller(y)
+int y;
+{
+	int len, at = knob(&len), foot = rows * 16 - 36;
+
+	if (y >= foot)
+		look(y < foot + 18 ? back + 1 : back - 1);
+	else if (y < at)
+		look(back + rows - 1);
+	else if (y >= at + len)
+		look(back - rows + 1);
+	else
+		holds = y - at + 1;
 }
 
 void draw()
@@ -510,7 +602,7 @@ void draw()
 		for (r = 0; r < rows; r++)
 			touch(r, 0, cols);
 	else if (up > 0)
-		ws_copy(win, 0, 0, cols * 8, (rows - up) * 16, 0, up * 16);
+		ws_copy(win, OX, 0, cols * 8, (rows - up) * 16, OX, up * 16);
 	up = 0;
 	for (r = 0; r < rows; r++) {
 		p = scr[r];
@@ -518,15 +610,17 @@ void draw()
 			drawrow(r, p->lo, p->hi);
 		p->lo = p->hi = 0;
 	}
-	if (!hide) {
+	if (barred)
+		drawbar();
+	if (!hide && !back) {
 		dr = cr;
 		dc = cc;
 		p = scr[cr];
 		col = p->col[cc];
 		if (focus)
-			ws_text(win, cc * 8, cr * 16, F_TERM, C_WHITE | C_BLACK << 8, (char *)&p->c[cc], 1);
+			ws_text(win, OX + cc * 8, cr * 16, F_TERM, C_WHITE | C_BLACK << 8, (char *)&p->c[cc], 1);
 		else
-			ws_fill(win, cc * 8, cr * 16 + 14, 8, 2, C_DARK);
+			ws_fill(win, OX + cc * 8, cr * 16 + 14, 8, 2, C_DARK);
 	}
 	ws_flush();
 }
@@ -537,7 +631,7 @@ int w, h;
 {
 	struct winsize ws;
 	struct row *p;
-	int r, i, c = lim(w / 8, 20, MAXC), n = lim(h / 16, 3, MAXR);
+	int r, i, c = lim((w - OX) / 8, 20, MAXC), n = lim(h / 16, 3, MAXR);
 
 	while (cr >= n) {			/* the top goes, not the prompt */
 		p = scr[0];
@@ -572,7 +666,8 @@ int w, h;
 	ws.ws_col = cols;
 	ws.ws_xpixel = ws.ws_ypixel = 0;
 	ioctl(pty, TIOCSWINSZ, (char *)&ws);
-	ws_req(WS_SIZE, win, 2, cols * 8, rows * 16, 0, 0, 0);
+	barred = 1;
+	ws_req(WS_SIZE, win, 2, OX + cols * 8, rows * 16, 0, 0, 0);
 }
 
 /* A pty, and the shell on it. */
@@ -674,7 +769,7 @@ char **argv;
 		blank(i, 0, cols);
 	}
 	ws_menu("0 Terminal\n0 Info\n1iTerminal\n0 Edit\n1aSelect All\n1vPaste\n0 Shell\n1nNew Window\n1cClear\n0xClose\n");
-	win = ws_open(-1, -1, cols * 8, rows * 16, WF_SIZE, title);
+	win = ws_open(-1, -1, OX + cols * 8, rows * 16, WF_SIZE, title);
 	ws_flush();
 	if (begin(argv) < 0) {
 		feed((unsigned char *)"term: no pty is free; close a window", 36);
@@ -709,6 +804,7 @@ char **argv;
 				return 0;
 			if (s0 < s1)
 				choose(0, 0);
+			look(0);
 			feed(buf, n);
 			got += n;
 		}
@@ -720,17 +816,25 @@ char **argv;
 			switch (e.what) {
 			case WE_EXPOSE:
 				ws_clip(win, e.a[0], e.a[1], e.a[2], e.a[3]);
-				i = e.a[0] >> 3;
-				n = lim((e.a[0] + e.a[2] + 7) >> 3, 0, cols);
+				i = e.a[0] < OX ? 0 : (e.a[0] - OX) >> 3;
+				n = lim((e.a[0] + e.a[2] - OX + 7) >> 3, 0, cols);
 				for (r = e.a[1] >> 4; r < rows && r * 16 < e.a[1] + e.a[3]; r++)
 					drawrow(r, i, n);
-				ws_clip(win, 0, 0, cols * 8, rows * 16);
+				if (e.a[0] < OX)
+					drawbar();
+				ws_clip(win, 0, 0, OX + cols * 8, rows * 16);
 				got++;
 				break;
 			case WE_KEY:
 				write(pty, e.s, e.n);
 				break;
 			case WE_DOWN:
+				if (e.a[0] < OX) {
+					scroller(e.a[1]);
+					break;
+				}
+				if (back)
+					break;
 				from = last = cell(e.a[0], e.a[1]);
 				choose(0, 0);
 				if (e.a[2] > 1) {		/* a word; a line */
@@ -744,6 +848,14 @@ char **argv;
 				got++;
 				break;
 			case WE_DRAG:
+				if (holds) {
+					i = knob(&n);
+					i = e.a[1] - holds + 1;		/* where its top is to be */
+					n = rows * 16 - 36 - n;
+					if (n > 0)
+						look(hn - (int)((long)lim(i, 0, n) * hn / n));
+					break;
+				}
 				n = cell(e.a[0], e.a[1]);
 				if (from >= 0 && n != last) {
 					last = n;
@@ -755,6 +867,7 @@ char **argv;
 				}
 				break;
 			case WE_UP:
+				holds = 0;
 				if (s0 < s1)
 					cut();
 				from = -1;
@@ -794,5 +907,6 @@ char **argv;
 				break;
 			}
 		} while (ws_pending());
+		ws_flush();
 	}
 }

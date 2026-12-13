@@ -32,6 +32,9 @@ DESCRIPTION
      command and its arguments, under the title given with -T.  It
      can be started from a shell in another window.  TERM is xterm.
 
+     The last 100 lines to go off its top are kept; the scroller at
+     its left shows them.
+
      Text chosen with the mouse in one terminal is pasted in another
      by Paste, in its Edit menu.  Two clicks choose a word, and
      three a line.
@@ -55,4 +58,4 @@ BUGS
      Each terminal takes one of the four ptys, which telnet and
      ssh logins take too.
 
-     A terminal keeps no lines once they have gone off its top.
+     Text cannot be chosen among the lines gone off the top.
