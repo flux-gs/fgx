@@ -31,6 +31,7 @@
 #define NCL	12
 #define NBOX	24
 #define TITLE	22			/* the bar, inside its black edge */
+#define FOOT	8			/* and the one to size it by */
 #define FONTY	624			/* page 1: the letters from here down */
 #define C_DESK	RGB(1,1,2)
 #define INBUF	2048
@@ -58,7 +59,8 @@ struct client {
 	char *menu;
 };
 
-struct win wins[NWIN], *order[NWIN], *focus, *drag, *grab;
+struct win wins[NWIN], *order[NWIN], *focus, *drag, *grab, *pull;
+int pw, ph;				/* the size it is pulled to */
 int nord;
 struct client cls[NCL];
 struct box screen = { 0, 0, 1280, 720 };
@@ -78,6 +80,7 @@ long clicked;				/* when, and how many */
 int clicks, cx, cy;
 int leader = -1;			/* the first program; its end is ours */
 int listener, quitting;
+char *scrap;				/* what was cut last: a WE_PASTE */
 
 #define max(a, b) ((a) > (b) ? (a) : (b))
 #define min(a, b) ((a) < (b) ? (a) : (b))
@@ -130,7 +133,8 @@ void frame(struct win *w, struct box *b)
 	if (w->flags & WF_BARE)
 		setbox(b, w->x, w->y, w->x + w->w, w->y + w->h);
 	else
-		setbox(b, w->x - 1, w->y - TITLE - 1, w->x + w->w + 1, w->y + w->h + 1);
+		setbox(b, w->x - 1, w->y - TITLE - 1, w->x + w->w + 1,
+		    w->y + w->h + 1 + (w->flags & WF_SIZE ? FOOT : 0));
 }
 
 /* ---- drawing, through rg and cl ---- */
@@ -414,17 +418,26 @@ void drawtile(struct win *w)
 
 void drawframe(struct win *w)
 {
-	int x, y, n, on;
+	int x, y, n, on, foot;
 
 	if (w->flags & WF_BARE)
 		return;
 	on = w == focus || w->cl < 0;
+	foot = w->flags & WF_SIZE ? FOOT : 0;
 	x = w->x - 1;
 	y = w->y - TITLE - 1;
 	fill(x, y, w->w + 2, 1, C_BLACK);
-	fill(x, y, 1, w->h + TITLE + 2, C_BLACK);
-	fill(x + w->w + 1, y, 1, w->h + TITLE + 2, C_BLACK);
-	fill(x, w->y + w->h, w->w + 2, 1, C_BLACK);
+	fill(x, y, 1, w->h + foot + TITLE + 2, C_BLACK);
+	fill(x + w->w + 1, y, 1, w->h + foot + TITLE + 2, C_BLACK);
+	fill(x, w->y + w->h + foot, w->w + 2, 1, C_BLACK);
+	if (foot) {
+		n = w->y + w->h;
+		fill(x + 1, n, w->w, 1, C_BLACK);
+		fill(x + 1, n + 1, w->w, foot - 1, C_LIGHT);
+		bevel(x + 1, n + 1, w->w, foot - 1, 0);
+		fill(x + w->w - 29, n + 1, 1, foot - 1, C_DARK);	/* the corner */
+		fill(x + w->w - 28, n + 1, 1, foot - 1, C_WHITE);
+	}
 	x++;
 	y++;
 	fill(x, y, w->w, TITLE - 1, on ? C_BLACK : C_LIGHT);
@@ -644,6 +657,8 @@ void delwin(struct win *w)
 		drag = 0;
 	if (w == grab)
 		grab = 0;
+	if (w == pull)
+		pull = 0;
 	if (w->twin && w->cl >= 0) {		/* its tile is all there is to see */
 		w->twin->twin = 0;
 		delwin(w->twin);
@@ -890,6 +905,73 @@ void carry(struct win *w, int x, int y)
 	}
 }
 
+/* ---- pulling a window to a size ---- */
+
+/* The outline is drawn on the screen itself, and what was under it comes back
+ * from page 1, which has the screen from the window's top down. */
+void outline(int on)
+{
+	int x = pull->x, y = pull->y, n;
+	struct box e[2];
+
+	setbox(&e[0], x + pw, y, x + pw + 2, y + ph + 2);
+	setbox(&e[1], x, y + ph, x + pw, y + ph + 2);
+	for (n = 0; n < 2; n++)
+		if (on)
+			card_fill(e[n].l, e[n].t, e[n].r - e[n].l, e[n].b - e[n].t, C_BLACK);
+		else
+			card_blit(CB_COPY | CB_FROM1, e[n].l, e[n].t, e[n].r - e[n].l,
+			    e[n].b - e[n].t, e[n].l, e[n].t - y, 0);
+}
+
+void startpull(struct win *w)
+{
+	pull = w;
+	pw = w->w;
+	ph = w->h;
+	gx = mx - (w->x + w->w);
+	gy = my - (w->y + w->h);
+	card_blit(CB_COPY | CB_TO1, 0, 0, 1280, min(720 - w->y, FONTY), 0, w->y, 0);
+	outline(1);
+}
+
+void pulled(void)
+{
+	int w, h;
+
+	w = min(max(mx - gx - pull->x, 120), 1277 - pull->x);
+	h = min(max(my - gy - pull->y, 40), min(710 - pull->y, FONTY - 2));
+	if (w == pw && h == ph)
+		return;
+	outline(0);
+	pw = w;
+	ph = h;
+	outline(1);
+}
+
+/* A program says how large its window is to be. */
+void resize(struct win *w, int wide, int high)
+{
+	struct box f, g, v[NBOX];
+	int n, i;
+
+	frame(w, &f);
+	w->w = min(max(wide, 60), 1278);
+	w->h = min(max(high, 16), 700);
+	w->x = max(min(w->x, 1279 - w->w), 1);
+	w->y = max(min(w->y, 710 - w->h), TITLE + 1);
+	setbox(&w->clip, 0, 0, 1280, 720);
+	if (w->twin)
+		return;
+	restack();
+	frame(w, &g);
+	v[0] = f;
+	n = cut(v, 1, NBOX, &g);
+	for (i = 0; i < n; i++)
+		paint(&v[i], 0);
+	paint(&g, 0);
+}
+
 /* ---- the mouse and the keyboard ---- */
 
 struct win *under(int x, int y)
@@ -934,6 +1016,10 @@ void press(void)
 		raise(w);
 		setfocus(w);
 	}
+	if ((w->flags & WF_SIZE) && my >= w->y + w->h) {
+		startpull(w);
+		return;
+	}
 	if (my >= w->y || (w->flags & WF_BARE)) {
 		grab = w;
 		event(w, WE_DOWN, 3, mx - w->x, my - w->y, clicks, 0);
@@ -958,6 +1044,11 @@ void release(void)
 		drag = 0;
 		restack();
 	}
+	if (pull) {
+		outline(0);
+		event(pull, WE_SIZE, 2, pw, ph, 0, 0);
+		pull = 0;
+	}
 	grab = 0;
 	if (w)
 		event(w, WE_UP, 2, mx - w->x, my - w->y, 0, 0);
@@ -968,9 +1059,11 @@ void moved(void)
 	card_pointer(mx, my, 1);
 	if (tracking)
 		track(0);
+	else if (pull)
+		pulled();
 	else if (drag)
 		carry(drag, min(max(mx - gx, 1), 1279 - drag->w),
-		    min(max(my - gy, TITLE + 1), 719 - drag->h));
+		    min(max(my - gy, TITLE + 1), 719 - drag->h - (drag->flags & WF_SIZE ? FOOT : 0)));
 	else if (grab)
 		event(grab, WE_DRAG, 2, mx - grab->x, my - grab->y, 0, 0);
 }
@@ -1101,6 +1194,14 @@ void request(int c, int *m)
 		if (focus == 0 || focus->cl == c)
 			mainmenu();
 		return;
+	case WS_CUT:
+		if (scrap)
+			free(scrap);
+		if ((scrap = malloc(m[0])) != 0) {
+			memcpy(scrap, (char *)m, m[0]);
+			((int *)scrap)[1] = WE_PASTE;
+		}
+		return;
 	case WS_QUIT:
 		if (c == leader)
 			quitting = 1;
@@ -1127,6 +1228,12 @@ void request(int c, int *m)
 	case WS_CLOSE:
 		delwin(w);
 		break;
+	case WS_PASTE:
+		if (scrap) {
+			((int *)scrap)[2] = w->id;
+			write(cls[c].fd, scrap, *(int *)scrap);
+		}
+		break;
 	case WS_RAISE:
 		if (w->twin) {
 			back(w->twin);
@@ -1134,6 +1241,9 @@ void request(int c, int *m)
 		}
 		raise(w);
 		setfocus(w);
+		break;
+	case WS_SIZE:
+		resize(w, a[0], a[1]);
 		break;
 	case WS_TITLE:
 		strncpy(w->title, (char *)a, 31);

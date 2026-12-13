@@ -125,6 +125,11 @@ void ws_menu(char *text)
 	named(WS_MENU, 0, text);
 }
 
+void ws_cut(char *s, int n)
+{
+	memcpy((char *)begin(WS_CUT, 0, n), s, n);
+}
+
 void ws_fill(int win, int x, int y, int w, int h, int c)
 {
 	ws_req(WS_FILL, win, 5, x, y, w, h, c);

@@ -1,6 +1,6 @@
 {
  "name": "workspace",
- "description": "The window system, end to end: the server takes the screen, the dock starts a terminal, what is typed in it reaches its shell and what is typed elsewhere does not, it is dragged and raised, and Log Out gives the console back as it was.  wsfake(1) is the hand.  RUN IT WITH THE ccc-ample MAME.  Not a gate test.",
+ "description": "The window system, end to end: the server takes the screen, the dock starts a terminal, what is typed in it reaches its shell and what is typed elsewhere does not, it is dragged, raised and pulled smaller, a word is pasted, and Log Out gives the console back as it was.  wsfake(1) is the hand.  RUN IT WITH THE ccc-ample MAME.  Not a gate test.",
  "timeout_s": 120,
  "command": "sh /etc/workspace.sh",
  "console_cols": 160,
@@ -12,6 +12,6 @@
  "expect": {
   "screen_lacks": ["PANIC", "BRK", "core dumped", "nobody has this"],
   "card_screen_min": 1,
-  "screen_contains": ["WS out 0", "WS typed in a xterm", "WS still here", "WSDONE"]
+  "screen_contains": ["WS out 0", "WS typed in a xterm", "WS still here", "WS pastedword", "WS smaller", "WSDONE"]
  }
 }

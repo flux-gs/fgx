@@ -21,11 +21,10 @@
 #define WIDE	164			/* a column, with its edge */
 #define TOP	40
 #define LINE	17
-#define LINES	18
 #define MAXF	220			/* files listed of a directory */
 #define W	(COLS * WIDE + 8)
-#define H	(TOP + LINES * LINE + 26 + 30)
-#define ARROWS	(TOP + LINES * LINE + 4)
+#define H	(TOP + lines * LINE + 26 + 30)
+#define ARROWS	(TOP + lines * LINE + 4)
 #define TERM	"/usr/fgx/bin/term"
 
 struct file {
@@ -40,7 +39,7 @@ struct col {
 } col[COLS];
 
 char path[1024];				/* of the first column */
-int win;
+int win, lines = 18;
 
 int order(a, b)
 struct file *a, *b;
@@ -129,7 +128,7 @@ int c;
 {
 	int r;
 
-	for (r = 0; r < LINES; r++)
+	for (r = 0; r < lines; r++)
 		drawline(c, r);
 }
 
@@ -173,7 +172,7 @@ struct ws_event *e;
 	ws_text(win, 24, 11, F_UIG, 0, "Parent", 6);
 	for (c = 0; c < COLS; c++)
 		if (e->a[0] < (c + 1) * WIDE + 8 && e->a[0] + e->a[2] > c * WIDE) {
-			ws_bevel(win, 4 + c * WIDE, TOP - 2, WIDE - 2, LINES * LINE + 4, 1);
+			ws_bevel(win, 4 + c * WIDE, TOP - 2, WIDE - 2, lines * LINE + 4, 1);
 			drawcol(c);
 			arrow(5 + c * WIDE, ARROWS, 1);
 			arrow(5 + c * WIDE + WIDE / 2 - 2, ARROWS, 0);
@@ -217,7 +216,7 @@ int c, r, clicks;
 		open1(c);
 		return;
 	}
-	if (old >= p->top && old < p->top + LINES)
+	if (old >= p->top && old < p->top + lines)
 		drawline(c, old - p->top);
 	drawline(c, r);
 	if (p->f[i].dir && c == COLS - 1) {	/* no room: all move left */
@@ -276,8 +275,8 @@ void parent()
 	if (col[0].sel < 0)
 		for (i = 1; i < COLS; i++)
 			col[i].n = -1;
-	else if (col[0].sel >= LINES)
-		col[0].top = col[0].sel - LINES / 2;
+	else if (col[0].sel >= lines)
+		col[0].top = col[0].sel - lines / 2;
 	for (i = 0; i < COLS; i++)
 		drawcol(i);
 	drawtext();
@@ -297,16 +296,16 @@ int x, y, clicks;
 	if (x < 4 || c >= COLS || col[c].n < 0)
 		return;
 	p = &col[c];
-	if (y >= TOP && y < TOP + LINES * LINE)
+	if (y >= TOP && y < TOP + lines * LINE)
 		pick(c, (y - TOP) / LINE, clicks);
 	else if (y >= ARROWS && y < ARROWS + 18) {
 		r = p->top;
 		if ((x - 4) % WIDE < WIDE / 2)
-			r -= LINES - 1;
+			r -= lines - 1;
 		else
-			r += LINES - 1;
-		if (r > p->n - LINES)
-			r = p->n - LINES;
+			r += lines - 1;
+		if (r > p->n - lines)
+			r = p->n - lines;
 		if (r < 0)
 			r = 0;
 		if (r != p->top) {
@@ -337,7 +336,7 @@ char **argv;
 			return 1;
 	list(0);
 	ws_menu("0 Files\n0 Go\n1hHome\n1rRoot\n1uParent\n0oOpen\n0xClose\n");
-	win = ws_open(-1, -1, W, H, WF_GRAY, "Files");
+	win = ws_open(-1, -1, W, H, WF_GRAY | WF_SIZE, "Files");
 	while (ws_next(&e)) {
 		while (waitpid(-1, &st, WNOHANG) > 0)
 			;
@@ -347,6 +346,15 @@ char **argv;
 			break;
 		case WE_DOWN:
 			press(e.a[0], e.a[1], e.a[2]);
+			break;
+		case WE_SIZE:			/* so many lines; as wide as ever */
+			lines = (e.a[1] - TOP - 56) / LINE;
+			if (lines < 5)
+				lines = 5;
+			ws_req(WS_SIZE, win, 2, W, H, 0, 0, 0);
+			for (i = 0; i < COLS; i++)
+				if (col[i].n >= 0 && col[i].top > col[i].n - lines)
+					col[i].top = col[i].n > lines ? col[i].n - lines : 0;
 			break;
 		case WE_CLOSE:
 			return 0;

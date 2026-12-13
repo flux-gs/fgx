@@ -25,6 +25,9 @@
 #define WS_MENU		10	/* the program's menus; see ws_menu() */
 #define WS_QUIT		11	/* end the session */
 #define WS_FAKE		12	/* a hand for tests: what x y, or WE_KEY c */
+#define WS_SIZE		13	/* w h: the answer to WE_SIZE, or a wish */
+#define WS_CUT		14	/* characters: the server keeps the last */
+#define WS_PASTE	15	/* WE_PASTE, please */
 
 /* Events. */
 #define WE_EXPOSE	1	/* x y w h: draw this */
@@ -36,12 +39,15 @@
 #define WE_MENU		7	/* the item's letter */
 #define WE_CLOSE	8	/* its close button */
 #define WE_MOVE		9	/* WS_FAKE: the pointer alone */
+#define WE_SIZE		10	/* w h: pulled to this; WS_SIZE makes it so */
+#define WE_PASTE	11	/* what was cut last, in any window */
 
 /* WS_OPEN's flags. */
 #define WF_TOP		1	/* stays above the others */
 #define WF_BARE		2	/* no frame */
 #define WF_GRAY		4	/* light gray, not white */
 #define WF_NOKEY	8	/* does not take the keyboard */
+#define WF_SIZE		16	/* has a bar at its foot to pull it larger by */
 
 /* Fonts.  All but the terminal's are drawn for one background. */
 #define F_TERM		0	/* 8x16; color is the letters' + 256 * the ground's */
@@ -65,7 +71,7 @@
 struct ws_event {
 	int what, win;
 	int a[4];
-	int n;				/* WE_KEY: characters at s */
+	int n;				/* WE_KEY, WE_PASTE: characters at s */
 	char *s;
 };
 
@@ -82,6 +88,7 @@ void ws_copy(int win, int x, int y, int w, int h, int sx, int sy);
 void ws_bits(int win, int x, int y, int w, int h, unsigned char *p);
 void ws_clip(int win, int x, int y, int w, int h);
 void ws_menu(char *text);		/* a line an item: depth, letter, label */
+void ws_cut(char *s, int n);
 void ws_bevel(int win, int x, int y, int w, int h, int down);
 int  ws_textw(int font, char *s, int n);
 void ws_req(int op, int win, int n, int a, int b, int c, int d, int e);

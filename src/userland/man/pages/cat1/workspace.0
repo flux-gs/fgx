@@ -25,10 +25,16 @@ DESCRIPTION
      right end closes it; the one at the left makes it a tile at the
      foot of the screen, and a click on that brings it back.
 
-     Term is a terminal of 80 columns and 24 lines: a login shell,
-     or with -e a command and its arguments, under the title given
-     with -T.  It can be started from a shell in another window.
-     TERM is xterm.
+     Pull a window larger or smaller by the bar at its foot.
+
+     Term is a terminal, of 80 columns and 24 lines until it is
+     pulled to another size.  It runs a login shell, or with -e a
+     command and its arguments, under the title given with -T.  It
+     can be started from a shell in another window.  TERM is xterm.
+
+     Text chosen with the mouse in one terminal is pasted in another
+     by Paste, in its Edit menu.  Two clicks choose a word, and
+     three a line.
 
      Viewer, the dock's files, lists a directory in columns.  A
      click on a directory lists it in the next column, and Parent
@@ -49,5 +55,4 @@ BUGS
      Each terminal takes one of the four ptys, which telnet and
      ssh logins take too.
 
-     Windows cannot be resized, and nothing can be copied from one
-     to another.
+     A terminal keeps no lines once they have gone off its top.
