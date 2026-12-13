@@ -47,6 +47,8 @@ struct win {
 	struct box dmg;			/* to be drawn by its program */
 	int dirty;
 	int item, up;			/* a menu's: its first line, and the line lit */
+	struct win *twin;		/* a tile's window, and that window's tile */
+	int slot;			/* a tile's place, from the left */
 };
 
 struct client {
@@ -311,6 +313,8 @@ int way(struct win *w, int n)
 {
 	if (stale)
 		restack();
+	if (w->cl >= 0 && w->twin)		/* it is only a tile now */
+		return 0;
 	if (n == 0) {
 		rg = w->vis;
 		nrg = w->nvis;
@@ -394,6 +398,20 @@ void drawmenu(struct win *w)
 
 /* ---- windows ---- */
 
+/* A window put away: a small picture of one, and its title. */
+void drawtile(struct win *w)
+{
+	int x = w->x, y = w->y, n;
+
+	fill(x, y, 64, 64, C_LIGHT);
+	fill(x + 14, y + 24, 36, 28, C_BLACK);
+	fill(x + 15, y + 30, 34, 21, C_WHITE);
+	fill(x + 1, y + 1, 62, 16, C_BLACK);
+	n = textw(F_BOLDT, w->title);
+	text(n < 58 ? x + (64 - n) / 2 : x + 3, y + 1, F_BOLDT, 0, (unsigned char *)w->title, strlen(w->title));
+	bevel(x, y, 64, 64, 0);
+}
+
 void drawframe(struct win *w)
 {
 	int x, y, n, on;
@@ -414,9 +432,13 @@ void drawframe(struct win *w)
 	fill(x, w->y - 1, w->w, 1, C_BLACK);
 	n = w->cl < 0 ? 7 : (w->w - textw(F_BOLDT, w->title)) / 2;
 	text(x + n, y + 3, on ? F_BOLDT : F_BOLDG, 0, (unsigned char *)w->title, strlen(w->title));
-	if (w->cl >= 0) {			/* the close button */
-		x += w->w - 19;
+	if (w->cl >= 0) {			/* the buttons: to a tile, and close */
 		y += 3;
+		fill(x + 4, y, 15, 15, C_LIGHT);
+		bevel(x + 4, y, 15, 15, 0);
+		fill(x + 7, y + 3, 9, 9, C_BLACK);
+		fill(x + 8, y + 6, 7, 5, C_LIGHT);
+		x += w->w - 19;
 		fill(x, y, 15, 15, C_LIGHT);
 		bevel(x, y, 15, 15, 0);
 		for (n = 4; n < 11; n++) {
@@ -444,7 +466,9 @@ void paint(struct box *d, int behind)
 				if (meet(&rg[k], d, &o)) {
 					cl = *d;
 					drawframe(w);
-					if (w->cl < 0)
+					if (w->cl < 0 && w->twin)
+						drawtile(w);
+					else if (w->cl < 0)
 						drawmenu(w);
 					else
 						fill(w->x, w->y, w->w, w->h,
@@ -521,6 +545,7 @@ void titles(struct win *w)
 
 void unmenu(int from);
 void mainmenu(void);
+void nextfocus(int c);
 
 void setfocus(struct win *w)
 {
@@ -614,26 +639,82 @@ struct win *newwin(int c, int id, int x, int y, int w, int h, int flags, char *t
 void delwin(struct win *w)
 {
 	struct box f;
-	int i;
 
 	if (w == drag)
 		drag = 0;
 	if (w == grab)
 		grab = 0;
+	if (w->twin && w->cl >= 0) {		/* its tile is all there is to see */
+		w->twin->twin = 0;
+		delwin(w->twin);
+		w->w = 0;
+		return;
+	}
 	frame(w, &f);
 	extract(w);
 	restack();
 	w->w = 0;
+	if (w == focus)
+		nextfocus(w->cl);
+	paint(&f, 0);
+}
+
+/* ---- putting a window away ---- */
+
+void nextfocus(int c)
+{
+	int i;
+
+	focus = 0;
+	for (i = 0; i < nord; i++)
+		if (order[i]->cl >= 0 && !(order[i]->flags & WF_NOKEY))
+			break;
+	if (i < nord)
+		setfocus(order[i]);
+	if (c != (focus ? focus->cl : leader))
+		mainmenu();
+}
+
+void away(struct win *w)
+{
+	struct win *p;
+	struct box f;
+	int k;
+
+	for (k = 0, p = wins; p < &wins[NWIN]; p++)
+		if (p->w && p->cl < 0 && p->twin && p->slot == k) {
+			k++;
+			p = wins - 1;
+		}
+	if (k > 16 || (p = newwin(-1, 0, 4 + k * 68, 652, 64, 64, WF_BARE | WF_NOKEY, w->title)) == 0)
+		return;
+	p->slot = k;
+	p->twin = w;
+	frame(w, &f);
+	extract(w);
+	restack();
+	w->twin = p;
+	w->dirty = 0;
 	if (w == focus) {
-		focus = 0;
-		for (i = 0; i < nord; i++)
-			if (order[i]->cl >= 0 && !(order[i]->flags & WF_NOKEY))
-				break;
-		if (i < nord)
-			setfocus(order[i]);
-		if (w->cl != (focus ? focus->cl : leader))
-			mainmenu();
+		event(w, WE_FOCUS, 1, 0, 0, 0, 0);
+		nextfocus(w->cl);
 	}
+	paint(&f, 0);
+	frame(p, &f);
+	paint(&f, 0);
+}
+
+void back(struct win *tile)
+{
+	struct win *w = tile->twin;
+	struct box f;
+
+	tile->twin = w->twin = 0;
+	delwin(tile);
+	insert(w);
+	restack();
+	setfocus(w);
+	frame(w, &f);
 	paint(&f, 0);
 }
 
@@ -834,6 +915,10 @@ void press(void)
 	clicked = now;
 	cx = mx;
 	cy = my;
+	if (w && w->cl < 0 && w->twin) {
+		back(w);
+		return;
+	}
 	if (w && w->cl < 0) {
 		tracking = 1;
 		track(0);
@@ -854,6 +939,8 @@ void press(void)
 		event(w, WE_DOWN, 3, mx - w->x, my - w->y, clicks, 0);
 	} else if (mx >= w->x + w->w - 20)
 		event(w, WE_CLOSE, 0, 0, 0, 0, 0);
+	else if (mx < w->x + 20)
+		away(w);
 	else
 		startdrag(w);
 }
@@ -1041,6 +1128,10 @@ void request(int c, int *m)
 		delwin(w);
 		break;
 	case WS_RAISE:
+		if (w->twin) {
+			back(w->twin);
+			break;
+		}
 		raise(w);
 		setfocus(w);
 		break;

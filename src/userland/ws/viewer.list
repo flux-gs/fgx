@@ -1,0 +1,2 @@
+# viewer: what viewer.c is built with
+src/userland/ws/wslib.c

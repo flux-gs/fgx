@@ -3,11 +3,12 @@ WORKSPACE(1)        UNIX Programmer's Manual        WORKSPACE(1)
 
 
 NAME
-     workspace, term - windows on the A2FPGA card
+     workspace, term, viewer - windows on the A2FPGA card
 
 SYNOPSIS
      workspace
      term [-T title] [-e command ...]
+     viewer [directory]
 
 DESCRIPTION
      Workspace turns the card's screen into a desktop of windows,
@@ -20,13 +21,19 @@ DESCRIPTION
      typed to.  It may be clicked, or held and let go on an item.
 
      Click a window to bring it forward and to type in it.  Its
-     title is then black.  Drag it by the title; the button at the
-     right end closes it.
+     title is then black.  Drag it by the title.  The button at the
+     right end closes it; the one at the left makes it a tile at the
+     foot of the screen, and a click on that brings it back.
 
      Term is a terminal of 80 columns and 24 lines: a login shell,
      or with -e a command and its arguments, under the title given
      with -T.  It can be started from a shell in another window.
      TERM is xterm.
+
+     Viewer, the dock's files, lists a directory in columns.  A
+     click on a directory lists it in the next column, and Parent
+     goes the other way.  Two clicks run a program, or open any other
+     file in vi.
 
 FILES
      /usr/libexec/windowserver   draws, and has the mouse and keys

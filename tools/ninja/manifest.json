@@ -1025,6 +1025,11 @@
    "name": "wsfake",
    "main": "src/userland/ws/fake.c",
    "tu_list": "src/userland/ws/wsfake.list"
+  },
+  {
+   "name": "viewer",
+   "main": "src/userland/ws/viewer.c",
+   "tu_list": "src/userland/ws/viewer.list"
   }
  ],
  "staging": [
@@ -2277,12 +2282,12 @@
    "dst": "disk_src/usr/fgx/lib/ws/art"
   },
   {
-   "src": "src/userland/ws/files.sh",
-   "dst": "disk_src/usr/fgx/lib/ws/files"
-  },
-  {
    "src": "src/userland/ws/remote.sh",
    "dst": "disk_src/usr/fgx/lib/ws/remote"
+  },
+  {
+   "src": "bin/viewer.bin",
+   "dst": "disk_src/usr/fgx/bin/viewer"
   }
  ],
  "derived": []

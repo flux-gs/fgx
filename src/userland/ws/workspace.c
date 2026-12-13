@@ -61,7 +61,7 @@ int c;
 			info = ws_open(440, 200, 400, 180, WF_GRAY, "Info");
 		break;
 	case 't': run(TERM, "term", (char *)0); break;
-	case 'f': run(TERM, "term", "-T", "Files", "-e", "/bin/sh", "/usr/fgx/lib/ws/files"); break;
+	case 'f': run("/usr/fgx/bin/viewer", "viewer", (char *)0); break;
 	case 'e': run(TERM, "term", "-T", "Edit", "-e", "vi", (char *)0); break;
 	case 's': run(TERM, "term", "-T", "Secure Shell", "-e", "/bin/sh", "/usr/fgx/lib/ws/remote"); break;
 	case 'p': run(TERM, "term", "-T", "Processes", "-e", "top", (char *)0); break;
