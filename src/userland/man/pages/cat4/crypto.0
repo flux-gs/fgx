@@ -117,7 +117,7 @@ ERRORS
      After EINVAL, ENXIO and EINTR from CIOCCRYPT nothing has been
      written, and the program can do the work itself.  After EBADMSG
      and EIO dst is cleared, all of it, and state, and after EIO a
-     MAC that was to be made.
+     MAC that was to be made; iv is then of no use.
 
 SEE ALSO
      a2fcon(4), random(4), cardcrypt(1)

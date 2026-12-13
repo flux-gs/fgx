@@ -249,7 +249,7 @@ struct crypt_op *u;
 		max = CM_HASHED;
 	} else if ((u->op != COP_ENCRYPT && u->op != COP_DECRYPT) ||
 	    u->keylen > 64 || u->mackeylen > 128 || u->maclen > 64 ||
-	    u->prelen > 20)
+	    u->prelen > 20 || (cipher <= 2 && u->keylen > 32))
 		return EINVAL;
 
 	for (at = 0;; at += k) {
@@ -298,7 +298,9 @@ struct crypt_op *u;
 		if ((e = cm_ask(at != 0)) == 0) {
 			/* a MAC, a hash or a state; before it an iv, after it data */
 			n = cm_n - (hash ? 0 : 16) - (cipher ? k : 0);
-			if (n > sizeof u->state)
+			if (!last ? n > sizeof u->state :
+			    n != (hash ? sn - 8 : mac && u->op == COP_ENCRYPT ?
+			    u->maclen : 0))
 				e = ENXIO;
 			else if (hash)
 				cm_copy(last ? u->mac : (caddr_t)u->state,
@@ -373,7 +375,9 @@ int alg;
 				cm_seg(k->crk_param[1].crp_p, BYTES(1));
 			} else
 				cm_seg((caddr_t)ut, 2 * size);
-			if ((e = cm_ask(0)) == 0)
+			if ((e = cm_ask(0)) == 0 && cm_n != 2 * size)
+				e = ENXIO;
+			if (e == 0)
 				cm_copy((caddr_t)ut, (caddr_t)&cm_buf[2], cm_n);
 			cm_unlock();
 			if (e)
@@ -418,7 +422,9 @@ struct crypt_kop *k;
 	cm_hn = 2;
 	for (i = 0; i < in; i++)
 		cm_seg(k->crk_param[i].crp_p, BYTES(i));
-	if ((e = cm_ask(0)) == 0)
+	if ((e = cm_ask(0)) == 0 && cm_n != out)
+		e = ENXIO;
+	if (e == 0)
 		cm_copy(k->crk_param[in].crp_p, (caddr_t)&cm_buf[2], cm_n);
 	cm_unlock();
 	return e;

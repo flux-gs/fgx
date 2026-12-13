@@ -3,8 +3,10 @@
 ;
 ; Two modules have work an interrupt must leave for later: the network's netintr
 ; and the mouse's wakeups.  Both run where the tty bank's soft output work runs,
-; at the sites that call _Tty_DrainOutPend: syscall exit and the idle loop.  No
-; C context is live at either, so the shared kernel-C register file is free.
+; at the sites that call _Tty_DrainOutPend: syscall exit, the idle loop, and
+; _FarSh_LdYield.  No C is live at the first two.  At the third a module's may be
+; (SYS_LDYIELD), waiting in a call it made, and fcc keeps nothing in the shared
+; register file over a call.
 ; Both test one word.  The heartbeat sets it every 8th tick for netintr's timers,
 ; so a kernel with neither module loaded pays one line scan that many times a
 ; second.

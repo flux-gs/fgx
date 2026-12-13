@@ -37,6 +37,7 @@ static int	checks, bad;
 static struct cardmcu mcu;
 static long	now;
 static int	there = 1, old, deaf;
+static int	extra;			/* bytes too many in a good answer */
 static int	spoil;			/* one answer in so many */
 static int	requests, spoiled, stray;
 static int	stopat;			/* gone after so many requests ... */
@@ -115,6 +116,14 @@ cm_cmd(int v)
 		n = cardmcu_request(&mcu, wire, wiren, ans, sizeof way[0].b);
 	if (n == 0)
 		return;
+	if (extra && n >= 4 && ans[1] == 0) {
+		unsigned c = wire[wiren - 2] | wire[wiren - 1] << 8;
+
+		memset(ans + n - 2, 0xee, extra);
+		n += extra;
+		c = cardmcu_check(c, ans, n - 2);
+		ans[n - 2] = c, ans[n - 1] = c >> 8;
+	}
 	when = now + 1 + rnd() % 15;
 	if (spoil && rnd() % spoil == 0) {
 		spoiled++;
@@ -375,6 +384,8 @@ test_refused(void)
 	    EINVAL);
 	CHECK(go(COP_ENCRYPT, CRYPTO_AES_CTR, 16, CRYPTO_SHA1_HMAC, 129, 20, NULL, 0,
 	    msg, got, 99) == EINVAL);
+	CHECK(go(COP_ENCRYPT, CRYPTO_AES_CBC_CTS, 33, 0, 0, 0, NULL, 0, msg, got, 99) ==
+	    EINVAL);
 	CHECK(go(3, CRYPTO_AES_CTR, 16, 0, 0, 0, NULL, 0, msg, got, 99) == EINVAL);
 	CHECK(cm_ioctl(0x6666, (caddr_t)got) == ENOTTY);
 	CHECK(requests == n);
@@ -460,6 +471,26 @@ test_failures(void)
 	CHECK(SEAL6 == 0);
 }
 
+/* Good answers of the wrong length: none is believed. */
+static void
+test_length(void)
+{
+	long rounds = 5;
+
+	extra = 40;
+	memset(got, 7, 200), memset(tag, 7, 64), memset(iv, 7, 16);
+	CHECK(go(COP_ENCRYPT, CRYPTO_AES_CTR, 16, CRYPTO_SHA1_HMAC, 20, 20, NULL, 0,
+	    msg, got, 100) == ENXIO);
+	CHECK(same(got, 7, 200) && same(tag, 7, 64) && same(iv, 7, 16));
+	CHECK(hash(CRYPTO_SHA1, COP_F_FIRST | COP_F_LAST, msg, 99) == ENXIO);
+	CHECK(same(tag, 7, 64));
+	param(0, msg, 32), param(1, msg + 32, 32), param(2, got, 32);
+	CHECK(kop(CRK_X25519, 2, 1) == ENXIO && same(got, 7, 200));
+	param(2, &rounds, 4), param(3, got, 20);
+	CHECK(kop(CRK_PBKDF2_SHA256, 3, 1) == ENXIO && same(got, 7, 200));
+	extra = 0;
+}
+
 int
 main(void)
 {
@@ -477,6 +508,7 @@ main(void)
 	there = 1;
 	test_failures();
 	test_refused();
+	test_length();
 	for (spoil = 0; spoil <= 4; spoil += 4) {
 		test_crypt();
 		test_hash();
