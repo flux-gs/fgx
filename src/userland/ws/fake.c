@@ -23,6 +23,17 @@ int what, x, y;
 	ws_flush();
 }
 
+/* Back when the server has done all that was asked: it draws a window of one dot,
+ * which nothing else waits for.  The next wsfake's requests then come after. */
+void heard()
+{
+	struct ws_event e;
+
+	ws_open(0, 719, 1, 1, WF_BARE | WF_NOKEY | WF_TOP, "");
+	while (ws_next(&e) && e.what != WE_EXPOSE)
+		;
+}
+
 int main(argc, argv)
 int argc;
 char **argv;
@@ -89,5 +100,6 @@ char **argv;
 		} else
 			hand(*p == 'm' ? WE_MOVE : *p == 'd' ? WE_DOWN : WE_UP, x, y);
 	}
+	heard();
 	return 0;
 }
