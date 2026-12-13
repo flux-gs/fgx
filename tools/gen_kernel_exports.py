@@ -468,6 +468,10 @@ MANIFESTS = {
         ('_kConsoleBank', '_kConsoleBank', 0, 'lo16'),
         ('_kCardC0B0', '_kCardC0B0', 0, 'lo16'),
     ],
+    # random: /dev/random.  The clock, for the age of its key.
+    'random': [
+        ('_kTodSec', '_kTodSec', 0, 'lo16'),
+    ],
     # mouse: /dev/mouse.  The clock, the drain and the yield request its
     # interrupt half uses, and ioctl(2)'s staged command.
     'mouse': [

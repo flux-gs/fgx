@@ -66,7 +66,8 @@ import sys
 ORDER = ('net', 'serial', 'bpf', 'ramdisk', 'pty',
          'vfs', 'ufs', 'ufsprobe', 'ufsdir', 'prodos', 'prodosw', 'cda',
          'sscon', 'klog', 'fpsim', 'ld', 'isofs', 'mem', 'nfs', 'a2fcon',
-         'mouse')
+         'mouse', 'random')
+# random (/dev/random) appended last, so nothing placed moves.
 # mouse (/dev/mouse) appended last, so nothing placed moves.
 # a2fcon (the A2FPGA card's console) appended last, so nothing placed moves.
 # nfs (the NFS client) appended last; it has a bank of its own.

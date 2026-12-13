@@ -51,5 +51,7 @@ int *rdevp;
     if (i == 27) { *rdevp = 27; return ("ptyp3"); }
     if (i == 28) { *rdevp = 28; return ("ttyp3"); }
     if (i == 29) { *rdevp = 29; return ("mouse"); }
+    if (i == 30) { *rdevp = 31; return ("random"); }
+    if (i == 31) { *rdevp = 31; return ("urandom"); }
     return ((char *)0);
 }

@@ -402,6 +402,9 @@
    "name": "mouseprobe"
   },
   {
+   "name": "rndprobe"
+  },
+  {
    "name": "vnprobe"
   },
   {
@@ -1874,6 +1877,10 @@
   {
    "src": "bin/mouseprobe.bin",
    "dst": "disk_src/testbin/mouseprobe"
+  },
+  {
+   "src": "bin/rndprobe.bin",
+   "dst": "disk_src/testbin/rndprobe"
   },
   {
    "src": "bin/vnprobe.bin",

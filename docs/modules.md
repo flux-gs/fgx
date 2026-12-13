@@ -35,6 +35,7 @@ Every directory under `src/modules/`:
 | `klog` | 0 | `/dev/klog`, the kernel log ring for syslogd; port of 2.11BSD `usr/sys/sys/subr_log.c` | `/etc/rc` |
 | `fpsim` | 0 | the floating point simulator: one shared copy of fcc's soft double, reached through `FPSIM_TRAMP` (`$000324`); until it loads a double operation raises SIGILL (FGX's counterpart of 2.11BSD `usr/sys/pdp/mch_fpsim.s`) | `/etc/rc` |
 | `mouse` | 0 | `/dev/mouse`, the IIgs's ADB mouse as a stream of `Firm_event`s (mouse(4)), read once a tick by a firmware heartbeat task of the module's own; port of 4.4BSD-Lite2 `sys/sparc/dev/ms.c` and `event.c` | `/etc/rc` |
+| `random` | 0 | `/dev/random` and `/dev/urandom` (random(4)): NetBSD 4's `sys/lib/libkern/arc4random.c`, keyed from the Ensoniq's open analog input | `/etc/rc` |
 | `ufsprobe` | 3 | filesystem self-tests; assembles to a bare header unless a probe gate in `cfg/system.cfg` is on, and is staged only then | `/etc/rc`, last, when present |
 | `prodos` | 5, 6 | the ProDOS filesystem type under the VFS (`vfssw[MOUNT_PRODOS]`), two images in one file: mount, lookup, read and readdir in ordinal 5 (`src/modules/prodos`), the write half -- bitmap, write, create, remove, rename, truncate -- in ordinal 6 (`src/modules/prodosw`) | `mount_prodos(8)` |
 | `bsdnet` | 0, -- | the network, six images in one file: the socket system calls' entry (`src/modules/net`, in the shared bank), then 2.11BSD's stack as a data bank (`bsdnetd`) and four code banks (`bsdnet0`-`bsdnet3`), linked by `tools/build_bsdnet.py`.  Without it the system runs with no sockets | `/etc/rc` |
@@ -113,7 +114,7 @@ At boot:
    resident before `fsck`), then `a2fcon`, so that the rest of the boot is on
    the A2FPGA card where there is one, then, after the root is writable, the rest every
    machine needs in one process: `/sbin/modload bsdnet ramdisk pty klog mem
-   fpsim mouse $UFSPROBE`.  The modules for hardware a machine may not have -- `serial`,
+   fpsim mouse random $UFSPROBE`.  The modules for hardware a machine may not have -- `serial`,
    `bpf`, `sscon`, `cda` -- are lines in `/etc/rc.local`, which
    `/etc/rc` sources last and which ships with `cda` on and the
    others commented out (see

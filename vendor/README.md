@@ -36,6 +36,8 @@ source is unproblematic (see the licence notes below), so it is simply shipped.
       FreeBSD-2.2.8/lib/libcalendar           library they are built with
     netbsd-1-5/lib/libcurses                  keypad(3), ported into the 2.11BSD
                                               curses pile
+    netbsd-4/sys/lib/libkern/arc4random.c     the generator behind /dev/random
+    netbsd-4/sys/opencrypto/cryptodev.{c,h}   the interface of /dev/crypto
     netbsd-0-9/usr.bin/elvis                  elvis (vi)
     netbsd-0-9/lib/libc/locale, include/locale.h  setlocale(3) and its header
     netbsd-0-9/sys/isofs, sbin/mount_isofs    the ISO 9660 filesystem, ported to

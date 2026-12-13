@@ -1,0 +1,17 @@
+{
+ "name": "rndprobe",
+ "description": "/DEV/RANDOM, NetBSD'S arc4random KEYED FROM THE ENSONIQ'S OPEN INPUT.  Reads are whole, no two are alike, every byte value turns up and none too often, a write is taken, select(2) says ready, and /dev/urandom is the same device.  MAME's converter always answers $80, so what varies here is the video counter and the clock.",
+ "command": "/testbin/rndprobe",
+ "timeout_s": 120,
+ "exit_on_prompt": true,
+ "expect": {
+  "screen_contains": [
+   "RPDONE 0 failed"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "RP FAIL"
+  ]
+ }
+}

@@ -328,7 +328,7 @@ MODULE_DEV_NODES = [("cda", 20), ("tty00", 21), ("klog", 22), ("mem", 23),
                     ("kmem", 24),
                     # pty.mod: the pairs past the two the kernel registers
                     ("ptyp2", 25), ("ttyp2", 26), ("ptyp3", 27), ("ttyp3", 28),
-                    ("mouse", 29)]
+                    ("mouse", 29), ("random", 31), ("urandom", 31)]
 # The rest are 666, as tty01 is.  mem and kmem are 2.11BSD's 0640 root:kmem
 # (the `o' rows below give them the group).
 MODULE_DEV_MODES = {"cda": 600, "mem": 640, "kmem": 640}
@@ -2132,7 +2132,7 @@ def emit(tools, out_path):
     # halves were outside the graph entirely, while disk_src/etc/modload.conf
     # (tracked) loads the results at boot.
     KEXPORTS = ("serial", "bpf", "net", "ramdisk", "pty", "cda", "sscon",
-                "klog", "mem", "a2fcon", "mouse")
+                "klog", "mem", "a2fcon", "mouse", "random")
     cfg = _cfg_values()
     probes = any(cfg.get(g, "0") != "0" for g in _UFSPROBE_GATES)
     # A module too big for one bank is built as several images.  They are
@@ -2151,7 +2151,8 @@ def emit(tools, out_path):
     MODULES = tuple(m for m in ("serial", "bpf", "net", "ramdisk", "pty",
                                 "vfs", "ufs", "ufsprobe", "ufsdir", "prodos",
                                 "prodosw", "cda", "sscon", "klog", "mem", "fpsim",
-                                "ld", "isofs", "nfs", "a2fcon", "mouse")
+                                "ld", "isofs", "nfs", "a2fcon", "mouse",
+                                "random")
                     if m != "ufsprobe" or probes)
     MODCHECK = ("bpf",)
     # Modules built from C IN PLACE: the .c compiles to <m>_c.s + <m>_c.data.s,
