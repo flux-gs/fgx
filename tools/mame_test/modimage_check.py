@@ -168,18 +168,22 @@ def conf_modules():
 
 
 def parse(path):
-    b = path.read_bytes()
-    if b[:4] != b"FGXM":
-        return None
-    return {
-        "name": b[16:32].split(b"\0")[0].decode("ascii", "replace").lower(),
-        "off": b[4] | b[5] << 8,
-        "asmbank": b[6],
-        "ordinal": b[6] - ORG_BANK,
-        "text": b[10] | b[11] << 8,
-        "bytes": b,
-        "file": path.name,
-    }
+    """The images in a module file, one after another (tools/modcat.py).  All go
+    by the file's name, which is what modload.conf lists."""
+    b, out = path.read_bytes(), []
+    while b[:4] == b"FGXM":
+        text = b[10] | b[11] << 8
+        out.append({
+            "name": path.name.lower(),
+            "off": b[4] | b[5] << 8,
+            "asmbank": b[6],
+            "ordinal": b[6] - ORG_BANK,
+            "text": text,
+            "bytes": b[: HDR + text],
+            "file": path.name,
+        })
+        b = b[HDR + text:]
+    return out
 
 
 def main(path="dump.json"):
@@ -192,7 +196,7 @@ def main(path="dump.json"):
               "modules should be loaded, and skipping them all would pass")
         return 2
 
-    mods = [m for m in (parse(p) for p in sorted(MODDIR.iterdir())) if m]
+    mods = [m for p in sorted(MODDIR.iterdir()) for m in parse(p)]
 
     # EVERY ORDINAL A MODULE ACTUALLY USES, not a hardcoded pair.  There are
     # seven (0 serial+bpf+net+ramdisk+pty, 1 vfs, 2 ufs, 3 ufsprobe, 4 ufsdir,
@@ -255,6 +259,10 @@ def main(path="dump.json"):
                 continue
             if f == m["asmbank"] and g == live:
                 continue                       # bank relocation patch
+            if any(f == o["asmbank"] and g == banks[o["ordinal"]][1]
+                   for o in mods if o["name"] == m["name"]
+                   and o["ordinal"] in banks):
+                continue                       # another image of its own file
             if any(lo <= i < hi for lo, hi in allow):
                 continue                       # serial's own banner patch
             bad.append((i, f, g))

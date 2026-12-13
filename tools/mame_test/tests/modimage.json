@@ -45,6 +45,48 @@
    "modbank": 6,
    "addr_hex": "000000",
    "len": 65536
+  },
+  {
+   "name": "modbank7",
+   "modbank": 7,
+   "addr_hex": "000000",
+   "len": 65536
+  },
+  {
+   "name": "modbank8",
+   "modbank": 8,
+   "addr_hex": "000000",
+   "len": 65536
+  },
+  {
+   "name": "modbank9",
+   "modbank": 9,
+   "addr_hex": "000000",
+   "len": 65536
+  },
+  {
+   "name": "modbank10",
+   "modbank": 10,
+   "addr_hex": "000000",
+   "len": 65536
+  },
+  {
+   "name": "modbank11",
+   "modbank": 11,
+   "addr_hex": "000000",
+   "len": 65536
+  },
+  {
+   "name": "modbank12",
+   "modbank": 12,
+   "addr_hex": "000000",
+   "len": 65536
+  },
+  {
+   "name": "modbank13",
+   "modbank": 13,
+   "addr_hex": "000000",
+   "len": 65536
   }
  ],
  "expect": {
