@@ -1,0 +1,465 @@
+/* SPDX-License-Identifier: BSD-2-Clause
+ * SPDX-FileCopyrightText: Copyright (c) 2026 flux and the FGX contributors
+ * FGX-Provenance: NetBSD 4 vendor/netbsd-4/sys/opencrypto/cryptodev.c
+ *   The ioctls of cryptof_ioctl, cryptodev_op and cryptodev_key, over another
+ *   device.  Upstream: Copyright (c) 2001 Theo de Raadt; its notice is in
+ *   toolchain/include/crypto/cryptodev.h.
+ */
+/*
+ * cardmcu.c -- /dev/crypto: what a program asks for, put as requests to the
+ * A2FPGA card's microcontroller.  cardmcu.s has the registers and the entry;
+ * mcu/PROTOCOL.md of the card's firmware has the requests.
+ *
+ * EVERY REQUEST IS WHOLE IN ITSELF, its keys in it, and the far end keeps nothing.
+ * So one whose answer is lost goes again as it was, and nothing is left there by a
+ * program that has died.  Nothing of a program's is kept here either: what one
+ * piece of a long message hands to the next is in its own crypt_op.
+ *
+ * ONE REQUEST HAS THE CARD AT A TIME, cm_lock to cm_unlock, and everything static
+ * belongs to who has it.  A long message lets go between its pieces.
+ *
+ * AN ERROR BEFORE THE FIRST PIECE IS COPIED OUT LEAVES THE CALLER'S MEMORY ALONE,
+ * and the program may do the work itself.  After it the call cannot be done again,
+ * src being perhaps under dst, so everything is cleared and the error is EIO.
+ */
+#include <sys/types.h>
+#include <errno.h>
+#include <crypto/cryptodev.h>
+
+/* The mailbox's status, $C0B5, and what is written there. */
+#define CM_HERE		0x40		/* the far end says it is there */
+#define CM_WORKING	0x20		/* a request is out */
+#define CM_ERROR	0x10		/* and will not be answered */
+#define CM_SEND		1
+#define CM_DROP		2
+
+/* Requests, and an answer's second byte. */
+#define CMD_ABOUT	0x81
+#define CMD_DIGEST	0x83
+#define CMD_SEAL	0x84
+#define CMD_OPEN	0x85
+#define CMD_STRETCH	0x86
+#define CMD_DH		0x87
+#define CMD_EDPUB	0x88
+#define CMD_EDSIGN	0x89
+#define CMD_EDCHECK	0x8A
+#define CMS_NOSUCH	1
+#define CMS_BADMAC	5
+#define CM_FIRST	1
+#define CM_LAST		2
+
+#define CM_MAX		2048		/* a payload */
+#define CM_PIECE	1664		/* data that always fits a cipher's */
+#define CM_HASHED	1920		/*   and a hash's */
+#define CM_ROUNDS	2048		/* of PBKDF2 at a time */
+
+#define CM_TRIES	8
+#define CM_WAIT		24		/* ticks: 0.3 s, the wire and a tick */
+#define CM_QUIET	25		/* a late answer comes to nothing in this */
+#define CM_GONE		600		/* how long a far end may be away */
+
+#define LBOLT		((char *)0xFF09) /* WCHAN_LBOLT: woken once a second */
+
+extern int	cm_stat();		/* cardmcu.s */
+extern void	cm_cmd();
+extern void	cm_out();
+extern int	cm_in();
+extern void	cm_copy();
+extern long	cm_now();
+extern void	cm_yield();
+extern int	kc_sleepi();		/* ../common/kc_sys.s */
+extern void	kc_sleepr();
+extern void	kc_wakeup();
+extern void	bzero();
+
+u_char	cm_buf[CM_MAX + 2];		/* a request, then its answer */
+u_int	cm_crc;				/* run over what went out or came in */
+
+static int	cm_busy, cm_want;
+static int	cm_deaf;		/* it is there and has not answered */
+static int	cm_away;		/* it is not there */
+static long	cm_since;		/*   since when */
+static int	cm_n;			/* bytes of data at cm_buf + 2 */
+
+static u_char	cm_hdr[26];		/* a request's first bytes, its number first */
+static int	cm_hn;
+static caddr_t	cm_segp[6];		/* and the rest, wherever they are */
+static u_int	cm_segn[6];
+static int	cm_ns;
+
+static int
+cm_lock(quiet)
+int quiet;
+{
+	while (cm_busy) {
+		cm_want = 1;
+		if (quiet)
+			kc_sleepr((char *)&cm_busy);
+		else if (kc_sleepi((char *)&cm_busy))
+			return EINTR;
+	}
+	cm_busy = 1;
+	cm_ns = 0;
+	return 0;
+}
+
+/* Whoever waits has the next turn, however much more this one has to do. */
+static void
+cm_unlock()
+{
+	cm_busy = 0;
+	if (cm_want) {
+		cm_want = 0;
+		kc_wakeup((char *)&cm_busy);
+		cm_yield();
+	}
+}
+
+static void
+cm_seg(p, n)
+caddr_t p;
+u_int n;
+{
+	cm_segp[cm_ns] = p;
+	cm_segn[cm_ns++] = n;
+}
+
+/*
+ * Send the n bytes in cm_buf with their check, and read the answer over them.
+ * Its length, or 0 if there was none.
+ */
+static int
+cm_talk(n)
+int n;
+{
+	long t;
+	int s;
+
+	cm_cmd(CM_DROP);
+	cm_out(n);
+	cm_cmd(CM_SEND);
+	t = cm_now();
+	while ((s = cm_stat()) & CM_WORKING) {
+		if (cm_now() - t >= CM_WAIT)
+			return 0;
+		cm_yield();
+	}
+	return s & CM_ERROR ? 0 : cm_in();
+}
+
+/*
+ * Wait until the far end is there: 0, ENXIO, or EINTR unless quiet.  One clock
+ * for everybody runs while it is away, and at 10 seconds all who wait are told,
+ * one behind the other.
+ */
+static int
+cm_here(quiet)
+int quiet;
+{
+	while (!(cm_stat() & CM_HERE)) {
+		if (!cm_away) {
+			cm_away = 1;
+			cm_since = cm_now();
+		}
+		if (cm_now() - cm_since >= CM_GONE)
+			return ENXIO;
+		if (quiet)
+			kc_sleepr(LBOLT);
+		else if (kc_sleepi(LBOLT))
+			return EINTR;
+	}
+	cm_away = 0;
+	return 0;
+}
+
+/*
+ * Ask, with the card ours: cm_hdr from its second byte on, then the segments.
+ * 0 with cm_n bytes of answer at cm_buf + 2, or an errno.
+ */
+static int
+cm_ask(quiet)
+int quiet;
+{
+	int tries, n, i, e;
+	long t;
+
+	cm_hdr[0]++;
+	for (tries = cm_deaf ? 1 : CM_TRIES;;) {
+		if ((e = cm_here(quiet)) != 0)
+			return e;
+		cm_copy((caddr_t)cm_buf, (caddr_t)cm_hdr, cm_hn);
+		n = cm_hn;
+		for (i = 0; i < cm_ns; i++) {
+			cm_copy((caddr_t)&cm_buf[n], cm_segp[i], cm_segn[i]);
+			n += cm_segn[i];
+		}
+		n = cm_talk(n);
+		if (n >= 4 && cm_crc == 0 && cm_buf[0] == cm_hdr[0]) {
+			cm_deaf = 0;
+			cm_n = n - 4;
+			if (cm_buf[1] == 0)
+				return 0;
+			return cm_buf[1] == CMS_BADMAC ? EBADMSG : EINVAL;
+		}
+		/* A far end of before protocol 2: no check. */
+		if (n == 2 && cm_buf[0] == cm_hdr[0] && cm_buf[1] == CMS_NOSUCH)
+			return ENXIO;
+		if (--tries == 0) {
+			cm_deaf = 1;
+			return ENXIO;
+		}
+		t = cm_now();			/* cm_talk drops it, if it comes */
+		while (cm_now() - t < CM_QUIET)
+			cm_yield();
+	}
+}
+
+/* CIOCCRYPT: cryptodev_op. */
+static int
+cm_crypt(u)
+struct crypt_op *u;
+{
+	u_int at, k, n, max;
+	int e, cipher, mac, hash, first, end, last, sn;
+
+	cipher = mac = hash = sn = 0;
+	max = CM_PIECE;
+	switch (u->cipher) {
+	case 0:				break;
+	case CRYPTO_AES_CTR:		cipher = 1; break;
+	case CRYPTO_AES_CBC_CTS:	cipher = 2; break;
+	case CRYPTO_CHACHA20_POLY1305:	cipher = 3; mac = 4; break;
+	case CRYPTO_CHACHA20_LENGTH:	cipher = 4; break;
+	default:			return EINVAL;
+	}
+	switch (u->macalg) {
+	case 0:				break;
+	case CRYPTO_SHA1_HMAC:		mac += 1; break;
+	case CRYPTO_SHA2_256_HMAC:	mac += 2; break;
+	case CRYPTO_SHA2_512_HMAC:	mac += 3; break;
+	case CRYPTO_SHA1:		hash = 1; n = 20; break;
+	case CRYPTO_SHA2_256:		hash = 2; n = 32; break;
+	case CRYPTO_SHA2_512:		hash = 3; n = 64; break;
+	default:			return EINVAL;
+	}
+	if (hash) {
+		if (cipher || (!(u->flags & COP_F_LAST) && u->len % 128 != 0))
+			return EINVAL;
+		sn = n + 8;
+		max = CM_HASHED;
+	} else if ((u->op != COP_ENCRYPT && u->op != COP_DECRYPT) ||
+	    u->keylen > 64 || u->mackeylen > 128 || u->maclen > 64 ||
+	    u->prelen > 20)
+		return EINVAL;
+
+	for (at = 0;; at += k) {
+		first = at == 0;
+		k = u->len - at;
+		end = k <= (cipher == 2 ? max + 16 : max);
+		if (!end)
+			k = max;
+		last = end;
+		if ((e = cm_lock(!first)) != 0)
+			break;
+		if (hash) {
+			first = first && u->flags & COP_F_FIRST;
+			last = last && u->flags & COP_F_LAST;
+			cm_hdr[1] = CMD_DIGEST;
+			cm_hdr[2] = hash;
+			cm_hdr[3] = (first ? CM_FIRST : 0) | (last ? CM_LAST : 0);
+			cm_hn = 4;
+			if (!first)
+				cm_seg((caddr_t)u->state, sn);
+		} else {
+			cm_hdr[1] = u->op == COP_ENCRYPT ? CMD_SEAL : CMD_OPEN;
+			cm_hdr[2] = cipher;
+			cm_hdr[3] = mac;
+			cm_hdr[4] = (first ? CM_FIRST : 0) | (last ? CM_LAST : 0);
+			cm_hdr[5] = u->maclen;
+			cm_hdr[6] = u->keylen;
+			cm_hdr[7] = u->mackeylen;
+			cm_hdr[8] = first ? u->prelen : 0;
+			if (cipher)
+				cm_copy((caddr_t)&cm_hdr[9], u->iv, 16);
+			else
+				bzero((caddr_t)&cm_hdr[9], 16);
+			cm_hn = 25;
+			cm_seg(u->key, u->keylen);
+			cm_seg(u->mackey, u->mackeylen);
+			if (first)
+				cm_seg(u->pre, u->prelen);
+			else
+				cm_seg((caddr_t)u->state, sn);
+			if (last && u->op == COP_DECRYPT)
+				cm_seg(u->mac, u->maclen);
+		}
+		cm_seg(u->src + at, k);
+
+		if ((e = cm_ask(at != 0)) == 0) {
+			/* a MAC, a hash or a state; before it an iv, after it data */
+			n = cm_n - (hash ? 0 : 16) - (cipher ? k : 0);
+			if (n > sizeof u->state)
+				e = ENXIO;
+			else if (hash)
+				cm_copy(last ? u->mac : (caddr_t)u->state,
+				    (caddr_t)&cm_buf[2], n);
+			else {
+				if (!last)
+					sn = n;
+				cm_copy(last ? u->mac : (caddr_t)u->state,
+				    (caddr_t)&cm_buf[18], n);
+				if (cipher) {
+					cm_copy(u->iv, (caddr_t)&cm_buf[2], 16);
+					cm_copy(u->dst + at, (caddr_t)&cm_buf[18 + n], k);
+				}
+			}
+		}
+		cm_unlock();
+		if (e)
+			break;
+		if (end)
+			return 0;
+	}
+	if (at == 0 && e != EBADMSG)
+		return e;
+	if (cipher)
+		bzero(u->dst, u->len);
+	if (mac && u->op == COP_ENCRYPT)
+		bzero(u->mac, u->maclen);
+	bzero((caddr_t)u->state, sizeof u->state);
+	return e == EBADMSG ? e : EIO;
+}
+
+#define BYTES(i)	(k->crk_param[i].crp_nbits >> 3)
+
+/* PBKDF2 (RFC 8018, 5.2), a block and so many rounds at a time. */
+static int
+cm_pbkdf2(k, alg)
+struct crypt_kop *k;
+int alg;
+{
+	u_char ut[64], index[4];
+	caddr_t out;
+	long rounds, left;
+	u_int size, want, n;
+	int e;
+
+	if (k->crk_iparams != 3 || k->crk_oparams != 1 || BYTES(0) > 255 ||
+	    BYTES(1) > CM_MAX - 300 || BYTES(2) != 4)
+		return EINVAL;
+	rounds = *(long *)k->crk_param[2].crp_p;
+	if (rounds <= 0)
+		return EINVAL;
+	size = alg == 1 ? 20 : 32;
+	index[0] = index[1] = index[2] = index[3] = 0;
+	out = k->crk_param[3].crp_p;
+	for (want = BYTES(3); want > 0; want -= n, out += n) {
+		if (++index[3] == 0)
+			index[2]++;
+		for (left = rounds; left > 0; left -= n) {
+			n = left > CM_ROUNDS ? CM_ROUNDS : (u_int)left;
+			if ((e = cm_lock(0)) != 0)
+				return e;
+			cm_hdr[1] = CMD_STRETCH;
+			cm_hdr[2] = alg;
+			cm_hdr[3] = left == rounds ? CM_FIRST : 0;
+			cm_hdr[4] = n;
+			cm_hdr[5] = n >> 8;
+			cm_hdr[6] = BYTES(0);
+			cm_hn = 7;
+			cm_seg(k->crk_param[0].crp_p, BYTES(0));
+			if (left == rounds) {
+				cm_seg((caddr_t)index, 4);
+				cm_seg(k->crk_param[1].crp_p, BYTES(1));
+			} else
+				cm_seg((caddr_t)ut, 2 * size);
+			if ((e = cm_ask(0)) == 0)
+				cm_copy((caddr_t)ut, (caddr_t)&cm_buf[2], cm_n);
+			cm_unlock();
+			if (e)
+				return e;
+		}
+		n = want < size ? want : size;
+		cm_copy(out, (caddr_t)&ut[size], n);
+	}
+	return 0;
+}
+
+/* CIOCKEY: cryptodev_key.  Parameters in, one after another; one out. */
+static int
+cm_key(k)
+struct crypt_kop *k;
+{
+	u_int n;
+	int cmd, in, out, i, e;
+
+	switch (k->crk_op) {
+	case CRK_X25519:	 cmd = CMD_DH; in = 2; out = 32; break;
+	case CRK_ED25519_PUBLIC: cmd = CMD_EDPUB; in = 1; out = 32; break;
+	case CRK_ED25519_SIGN:	 cmd = CMD_EDSIGN; in = 2; out = 64; break;
+	case CRK_ED25519_VERIFY: cmd = CMD_EDCHECK; in = 3; out = 0; break;
+	case CRK_PBKDF2_SHA1:	 return cm_pbkdf2(k, 1);
+	case CRK_PBKDF2_SHA256:	 return cm_pbkdf2(k, 2);
+	default:		 return EINVAL;
+	}
+	if (k->crk_iparams != in || k->crk_oparams != (out > 0) ||
+	    (out > 0 && BYTES(in) < out))
+		return EINVAL;
+	for (n = i = 0; i < in; i++) {
+		if (BYTES(i) > CRK_MAXSIGN)
+			return EINVAL;
+		n += BYTES(i);
+	}
+	if (n > CM_MAX - 4)
+		return EINVAL;
+	if ((e = cm_lock(0)) != 0)
+		return e;
+	cm_hdr[1] = cmd;
+	cm_hn = 2;
+	for (i = 0; i < in; i++)
+		cm_seg(k->crk_param[i].crp_p, BYTES(i));
+	if ((e = cm_ask(0)) == 0)
+		cm_copy(k->crk_param[in].crp_p, (caddr_t)&cm_buf[2], cm_n);
+	cm_unlock();
+	return e;
+}
+
+/* cryptof_ioctl.  -> errno. */
+int
+cm_ioctl(cmd, data)
+int cmd;
+caddr_t data;
+{
+	int e;
+
+	switch (cmd) {
+	case CIOCCRYPT:
+		return cm_crypt((struct crypt_op *)data);
+	case CIOCKEY:
+		e = cm_key((struct crypt_kop *)data);
+		((struct crypt_kop *)data)->crk_status = e;
+		return e;
+	case CIOCASYMFEAT:
+		if ((e = cm_lock(0)) != 0)
+			return e;
+		cm_hdr[1] = CMD_ABOUT;
+		cm_hn = 2;
+		if ((e = cm_ask(0)) == 0) {
+			/* bits 0 to 3 as CRK_X25519 and on, 4 both of PBKDF2 */
+			*(u_long *)data = (u_long)(cm_buf[3] & 15) << CRK_X25519;
+			if (cm_buf[3] & 16)
+				*(u_long *)data |= CRF_PBKDF2_SHA1 | CRF_PBKDF2_SHA256;
+		}
+		cm_unlock();
+		return e;
+	}
+	return ENOTTY;
+}
+
+/* At load: with no far end there is nobody to wait for. */
+void
+cm_attach()
+{
+	cm_away = 1;
+	cm_since = cm_now() - CM_GONE;
+}

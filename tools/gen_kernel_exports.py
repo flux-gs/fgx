@@ -468,6 +468,15 @@ MANIFESTS = {
         ('_kConsoleBank', '_kConsoleBank', 0, 'lo16'),
         ('_kCardC0B0', '_kCardC0B0', 0, 'lo16'),
     ],
+    # cardmcu: /dev/crypto.  Whether the A2FPGA card is there, ioctl(2)'s staged
+    # command, and the yield request it makes while it waits for an answer.
+    'cardmcu': [
+        ('_kCardC0B0', '_kCardC0B0', 0, 'lo16'),
+        ('_kYieldReq', '_kYieldReq', 0, 'lo16'),
+        ('_Sys_IoctlCmd', '_Sys_IoctlCmd', 0, 'lo16'),
+        ('_Sys_IoctlArgLo', '_Sys_IoctlArgLo', 0, 'lo16'),
+        ('_Sys_IoctlArgBank', '_Sys_IoctlArgBank', 0, 'lo16'),
+    ],
     # random: /dev/random.  The clock, for the age of its key.
     'random': [
         ('_kTodSec', '_kTodSec', 0, 'lo16'),

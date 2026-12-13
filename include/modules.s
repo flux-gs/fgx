@@ -56,9 +56,9 @@ MOD_JT_RESERVED         EQU     MOD_JT_BASE+$04 ; word: reserved
 ; whose target is _Phase1_StubHalt is a RED BORDER AND A WEDGED MACHINE, not
 ; an unimplemented return.
 ;
-; UNIMPLEMENTED, as of 2026-08-11 (targets are _Phase1_StubHalt): slot 8
-; SYS_CONWRITEROW, slot 12 MOD_REGISTERFST, slot 13 MOD_REGISTERCONSOLE,
-; slot 14 MOD_REGISTERINPUT, slot 15 MOD_REGISTERSOUND.
+; UNIMPLEMENTED (targets are _Phase1_StubHalt): slot 12 MOD_REGISTERFST,
+; slot 13 MOD_REGISTERCONSOLE, slot 14 MOD_REGISTERINPUT, slot 15
+; MOD_REGISTERSOUND.
 ; (Slot 3 was SYS_BANKFREE, never implemented; it is SYS_KCALL now.)
 SYS_BLKPIN              EQU     MOD_JT_BASE+$06 ; slot 0 (was SYS_KMALLOC):
                                                 ;   A=blk, X.lo=dev ->
@@ -677,7 +677,11 @@ SYS_BLKREAD             EQU     MOD_JT_BASE+$16
 SYS_BLKWRITE            EQU     MOD_JT_BASE+$1A
 SYS_BLKSTATUS           EQU     MOD_JT_BASE+$1E
 SYS_CONPUTCHAR          EQU     MOD_JT_BASE+$22 ; A=char
-SYS_CONWRITEROW         EQU     MOD_JT_BASE+$26 ; slot 8: UNIMPLEMENTED (halts)
+SYS_LDYIELD             EQU     MOD_JT_BASE+$26 ; slot 8: in a long system call,
+                                                ;   do deferred output and, if
+                                                ;   _kYieldReq, let others run.
+                                                ;   D = the task's kernel page
+                                                ;   (far_shims.s)
 SYS_PATHRESOLVE         EQU     MOD_JT_BASE+$2A ; slot 9:  RETIRED (halts)
 SYS_FCBALLOC            EQU     MOD_JT_BASE+$2E ; slot 10: RETIRED (halts)
 SYS_FCBFREE             EQU     MOD_JT_BASE+$32 ; slot 11: RETIRED (halts)

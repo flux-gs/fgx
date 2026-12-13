@@ -1,0 +1,411 @@
+;==============================================================================
+; SPDX-License-Identifier: BSD-2-Clause
+; SPDX-FileCopyrightText: Copyright (c) 2026 flux and the FGX contributors
+; FGX-Provenance: none.  Original FGX code.
+;
+; cardmcu.mod - /dev/crypto, encryption by the A2FPGA card's microcontroller.
+;
+; cardmcu.c decides everything; here are the device's entries, the card's
+; registers, and what C has no words for.  On a machine without the card, or with
+; firmware that has no mailbox, the module loads and registers nothing.
+;
+; THE MAILBOX is two registers: bytes of a request go into $C0B1 and those of
+; its answer come out of it, and $C0B5 says how it stands and takes commands.  No
+; interrupt touches it, and cardmcu.c's cm_lock lets one request have it at a
+; time, however long that one sleeps.
+;
+; MODBANK-C-OK: the C, and the routines here that it calls, read globals and
+; runtime scratch through DBR, which is this bank: the C is entered only through
+; MOD_KC_ENTER.  At module level because the accesses are in fcc's output.
+;==============================================================================
+
+                MX      %11
+                PUT     modplace.s
+                ORG     MODP_ORG
+
+                PUT     ../../../include/config.s
+                PUT     ../../../include/macros.s       ; FGX2_MODE/EXPORT/RELOC
+                PUT     ../../../include/devnodes.s     ; DEVNODE_CRYPTO
+                PUT     ../../../include/errno.s
+                PUT     ../../../include/chardev.s      ; CDF_*, COPS_*
+                PUT     ../../../include/kernel.s       ; FGX_DP_KERNELC
+                PUT     ../../../include/dpmap.s        ; kc_sys.s's cells
+                PUT     ../../../include/modules.s      ; SYS_*, KSVC_*
+                PUT     ../../../include/kernelc.s      ; MOD_KC_ENTER/LEAVE
+                PUT     kernel_exports.s
+
+                MX      %00
+
+; The card, 8-bit, long: our data bank is ours.
+CM_DATA         EQU     $E0C0B1
+CM_STATUS       EQU     $E0C0B5         ; bit 7: a byte of the answer is there
+CARD_INDEXLO    EQU     $E0C0B7         ; its register file
+CARD_INDEXHI    EQU     $E0C0BC
+CARD_REG        EQU     $E0C0BD
+CARD_FEATURES   EQU     $0011
+CARD_MAILBOX    EQU     $20             ; a bit there
+CRC_POLY        EQU     $A001           ; $8005, low bit first
+
+cardmcu_bss     EQU     0
+
+cardmcu_hdr     ASC     'FGXM'                          ; +0  magic
+                DFB     <MODP_ORG                       ; +4  load lo
+                DFB     >MODP_ORG                       ; +5  load mid
+                DFB     ^MODP_ORG                       ; +6  load hi
+                DFB     $02                             ; +7  header format version
+                DA      mod_init-$050000                ; +8  entry offset
+                DA      cardmcu_end-cardmcu_text        ; +10 text bytes
+                DA      cardmcu_bss                     ; +12 bss bytes
+                DA      cardmcu_vtdir-cardmcu_text      ; +14 vtdir offset
+cardmcu_modname ASC     'cardmcu'                       ; +16 module name
+                DS      16-*+cardmcu_modname            ;     NUL-pad to 16 bytes
+                DA      $0000                           ; +32 module version
+                DA      KERN_BUILD_ID                   ; +34 kernel build identity
+                DS      4                               ; +36 reserved
+
+cardmcu_text    EQU     *
+
+cardmcu_vtdir   ASC     'VTDR'
+                DA      $0000                           ; VT_END
+
+                PUT     ../common/kc_sys.s
+                PUT     ../common/kc_bzero.s
+
+;==============================================================================
+; mod_init - MX %00, DBR = kernel bank.
+;
+; _kCardC0B0 is not 0 while a2fcon.mod has the card, and its registers open.
+; The console writes the register file's index before each use, and not at
+; interrupt time, so there is nothing to put back.
+;==============================================================================
+mod_init        MX      %00
+                LDA     _kCardC0B0
+                BEQ     @mi_none
+                SEP     #$20
+                MX      %10
+                LDA     #<CARD_FEATURES
+                STAL    CARD_INDEXLO
+                LDA     #>CARD_FEATURES
+                STAL    CARD_INDEXHI
+                LDAL    CARD_REG
+                AND     #CARD_MAILBOX
+                REP     #$20
+                MX      %00
+                BNE     @mi_card
+@mi_none        SEC
+                RTL
+
+@mi_card        PHB
+                SEP     #$30
+                MX      %11
+                LDA     1,S                     ; the kernel's bank
+                PHK
+                PLB                             ; DBR = our bank
+                STA     cm_kbank
+                PHK
+                PLA
+                LDX     #2
+@mi_spL         STA:    cr_ops,X
+                INX
+                INX
+                INX
+                CPX     #18                     ; 6 filled slots x 3 B
+                BCC     @mi_spL
+                REP     #$30
+                MX      %00
+                LDX     #0                      ; the check's table
+@mi_crc         TXA
+                LDY     #8
+@mi_bit         LSR
+                BCC     @mi_even
+                EOR     #CRC_POLY
+@mi_even        DEY
+                BNE     @mi_bit
+                SEP     #$20
+                MX      %10
+                STA     |cm_crclo,X
+                XBA
+                STA     |cm_crchi,X
+                REP     #$20
+                MX      %00
+                INX
+                CPX     #256
+                BCC     @mi_crc
+
+                MOD_KC_ENTER
+                PHK
+                PEA     @mi_up-1
+                JMP     cm_attach
+@mi_up          ANOP
+                MOD_KC_LEAVE
+                LDA     #cr_name
+                LDX     #cr_ops
+                LDY     #{{CDF_FIXED+{DEVNODE_CRYPTO*4}}*256}+0
+                JSL     MOD_REGISTERCHARDEV
+                LDX     #regok_msg
+                BCS     @mi_log
+                LDX     #regfail_msg
+@mi_log         JSL     SYS_MODLOG
+                PLB
+                SEC
+                RTL
+
+;==============================================================================
+; CharDev_Ops.  DBR = the kernel's bank on entry; each RTLs.
+;==============================================================================
+cr_ok           SEC
+                RTL
+
+cr_eio          MX      %00                     ; cryptoread, cryptowrite
+                LDA     #EIO
+                CLC
+                RTL
+
+cr_select       MX      %00
+                LDA     #POLLIN+POLLOUT
+                SEC
+                RTL
+
+; _Sys_Ioctl* are one set for the machine: taken here, before any sleep.
+cr_ioctl        MX      %00
+                LDA     _Sys_IoctlArgBank
+                AND     #$00FF
+                TAX
+                LDY     _Sys_IoctlArgLo
+                LDA     _Sys_IoctlCmd
+                PHA
+                MOD_KC_ENTER
+                PHX                             ; data
+                PHY
+                LDA     8,S                     ; cmd: over 4 of data and the
+                PHA                             ;   bracket's 3
+                PHK
+                PEA     @ic_back-1
+                JMP     cm_ioctl
+@ic_back        TAX
+                PLA
+                PLA
+                PLA
+                MOD_KC_LEAVE
+                PLA
+                TXA
+                BNE     @ic_err
+                SEC
+                RTL
+@ic_err         CLC
+                RTL
+
+;==============================================================================
+; For cardmcu.c: fcc's pile call, so arguments from 4,S and an RTL.  D is kernel
+; C's page and DBR ours.  A, X and Y are the callee's to use.
+;==============================================================================
+
+; int cm_stat()
+cm_stat         MX      %00
+                SEP     #$20
+                MX      %10
+                LDAL    CM_STATUS
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                RTL
+
+; void cm_cmd(v)
+cm_cmd          MX      %00
+                LDA     4,S
+                SEP     #$20
+                MX      %10
+                STAL    CM_STATUS
+                REP     #$20
+                MX      %00
+                RTL
+
+; void cm_out(n) - cm_buf[0] to [n-1], n not 0, and their check, which is left
+; in cm_crc for the answer's to go on from.
+;
+; This loop and cm_in's are where the time goes, some 13 us a byte here and 16
+; there at 2.8 MHz.  The index registers are 8 bits wide, so that the check's
+; high half can live in B.
+CM_PTR          EQU     _fcc_fpr0       ; where in cm_buf, to a page
+CM_LO           EQU     _fcc_fpr1       ; the check's low half
+CM_PAGES        EQU     _fcc_fpr1+2     ; pages of cm_buf to go
+
+cm_out          MX      %00
+                LDA     4,S                     ; Y runs up to a page's end, so the
+                DEC                             ;   short page is the first
+                XBA
+                AND     #$00FF
+                INC
+                STA     CM_PAGES
+                LDA     4,S
+                EOR     #$FFFF
+                INC
+                AND     #$00FF
+                TAY                             ; Y = -n, and cm_buf[0] there
+                EOR     #$FFFF
+                SEC
+                ADC     #cm_buf
+                STA     CM_PTR
+                LDA     #$FFFF                  ; and B, the high half, $FF too
+                STA     CM_LO
+                SEP     #$30
+                MX      %11
+@ot_byte        LDA     (CM_PTR),Y
+                STAL    CM_DATA
+                EOR     CM_LO
+                TAX
+                XBA
+                EOR     |cm_crclo,X
+                STA     CM_LO
+                LDA     |cm_crchi,X
+                XBA
+                INY
+                BNE     @ot_byte
+                INC     CM_PTR+1
+                DEC     CM_PAGES
+                BNE     @ot_byte
+                LDA     CM_LO
+                STA     cm_crc
+                STAL    CM_DATA
+                XBA
+                STA     cm_crc+1
+                STAL    CM_DATA
+                REP     #$30
+                MX      %00
+                RTL
+
+; int cm_in() - the answer into cm_buf, 2,048 bytes of it at most, and cm_crc on
+; over it.
+cm_in           MX      %00
+                LDA     #cm_buf
+                STA     CM_PTR
+                LDA     cm_crc
+                STA     CM_LO
+                SEP     #$30
+                MX      %11
+                LDA     #8
+                STA     CM_PAGES
+                LDY     #0
+                LDA     cm_crc+1
+                XBA
+@in_byte        LDAL    CM_STATUS
+                BPL     @in_end
+                LDAL    CM_DATA
+                STA     (CM_PTR),Y
+                EOR     CM_LO
+                TAX
+                XBA
+                EOR     |cm_crclo,X
+                STA     CM_LO
+                LDA     |cm_crchi,X
+                XBA
+                INY
+                BNE     @in_byte
+                INC     CM_PTR+1
+                DEC     CM_PAGES
+                BNE     @in_byte
+@in_end         LDA     CM_LO
+                STA     cm_crc
+                XBA
+                STA     cm_crc+1
+                REP     #$30
+                MX      %00
+                TYA                             ; what is in the last page, and
+                CLC                             ;   the pages before it
+                ADC     CM_PTR
+                SEC
+                SBC     #cm_buf
+                RTL
+
+; void cm_copy(to, from, n) - n may be 0.  The banks go into the instruction:
+; nothing sleeps between, and no interrupt comes here.
+cm_copy         MX      %00
+                LDA     12,S
+                BEQ     @cp_none
+                SEP     #$20
+                MX      %10
+                LDA     6,S
+                STA     cm_mvn+1
+                LDA     10,S
+                STA     cm_mvn+2
+                REP     #$20
+                MX      %00
+                LDA     4,S
+                TAY
+                LDA     8,S
+                TAX
+                LDA     12,S
+                DEC
+                PHB
+                JSR     cm_mvn
+                PLB
+@cp_none        RTL
+cm_mvn          MVN     $00,$00
+                RTS
+
+; long cm_now() - the clock's ticks.
+cm_now          MX      %00
+                LDX     #KSVC_TICKS
+                JSL     SYS_KCALL               ; -> A = low word, X = high
+                STX     _fcc_long_hi
+                RTL
+
+; void cm_yield() - let the terminals' and the network's deferred work be done, and
+; whoever else is ready run.  Both may go through kernel C on this page, as
+; any function that C calls may.
+cm_yield        MX      %00
+                PHB
+                SEP     #$20
+                MX      %10
+                LDA     cm_kbank
+                PHA
+                PLB
+                REP     #$20
+                MX      %00
+                LDA     #1
+                STA     _kYieldReq
+                PLB
+                ENTERK
+                JSL     SYS_LDYIELD
+                LEAVEK
+                RTL
+
+;==============================================================================
+; The vtable: nine 3-byte slots (include/chardev.s); mod_init patches the banks.
+;==============================================================================
+cr_ops          DFB     <cr_ok,>cr_ok,^cr_ok            ; d_open
+                DFB     <cr_ok,>cr_ok,^cr_ok            ; d_close
+                DFB     <cr_eio,>cr_eio,^cr_eio
+                DFB     <cr_eio,>cr_eio,^cr_eio
+                DFB     <cr_ioctl,>cr_ioctl,^cr_ioctl
+                DFB     <cr_select,>cr_select,^cr_select
+                DFB     0,0,0                   ; d_read: none
+                DFB     0,0,0                   ; d_write: none
+                DFB     0,0,0                   ; d_stop: nothing in flight
+cr_name         ASC     'crypto',00
+
+regok_msg       ASC     '/dev/crypto ready',00
+regfail_msg     ASC     'chardev registration failed',00
+
+; This module's own data.  MODBANK-OK marks a cell that is reached only between
+; a PHK/PLB and its PLB, or from C.
+cm_kbank        DS      2       ; MODBANK-OK.  the kernel's bank
+cm_crclo        DS      256     ; MODBANK-OK.  the check's table, by halves
+cm_crchi        DS      256     ; MODBANK-OK
+
+;------------------------------------------------------------------------------
+; The fcc runtime and the C, which has no &function for _Mod_StampFnPtrs.
+;------------------------------------------------------------------------------
+_modFnPtrTab    EQU     *
+_modFnPtrBytes  EQU     0
+                PUT     ../../kernel/far/fcc_dp.s       ; fcc register file (EQU)
+                PUT     fcc_rt_mod.s                    ; the helpers it calls
+                PUT     ../../kernel/far/fcc_ktrap.s    ; stack/soft-frame traps
+                PUT     ../../../toolchain/lib/fcc_runtime_data.s
+                PUT     cardmcu_c.s
+                PUT     cardmcu_c.data.s
+
+cardmcu_end     EQU     *
+
+                ERR     cardmcu_hdr-MODP_ORG
+                ERR     cardmcu_end-MODP_ORG+cardmcu_bss/MODP_LIMIT

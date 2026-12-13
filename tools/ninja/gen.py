@@ -328,7 +328,8 @@ MODULE_DEV_NODES = [("cda", 20), ("tty00", 21), ("klog", 22), ("mem", 23),
                     ("kmem", 24),
                     # pty.mod: the pairs past the two the kernel registers
                     ("ptyp2", 25), ("ttyp2", 26), ("ptyp3", 27), ("ttyp3", 28),
-                    ("mouse", 29), ("random", 31), ("urandom", 31)]
+                    ("mouse", 29), ("crypto", 30),
+                    ("random", 31), ("urandom", 31)]
 # The rest are 666, as tty01 is.  mem and kmem are 2.11BSD's 0640 root:kmem
 # (the `o' rows below give them the group).
 MODULE_DEV_MODES = {"cda": 600, "mem": 640, "kmem": 640}
@@ -1066,11 +1067,11 @@ rule fccrt
   restat = 1
   description = fcc runtime -> kernel
 
-# The far bank's copy keeps only the helpers its own sources reach.
+# The far bank's copy and a C module's keep only the helpers their sources reach.
 rule fccrtfar
   command = python3 tools/gen_fcc_rt.py $in $out --used-by $usedby
   restat = 1
-  description = fcc runtime -> far bank (the helpers it calls)
+  description = fcc runtime -> $out (the helpers it calls)
 
 rule fntbdf
   command = python3 tools/gen_fnt.py --from-bdf $bdf --fallback-bdf $fallback --name $fname --author $author --license $license --cell-width 8 -o $fnt --emit-s $emits --s-label $label > /dev/null
@@ -1287,7 +1288,9 @@ rule cda
 # edge takes those modules' built images as its inputs -- which is also what
 # serialises the module builds into placement order.
 rule modulec
-  command = ./toolchain/fcc -fno-safepoints --pile --kernel-bank -o $out $in
+  command = ./toolchain/fcc -fno-safepoints --pile --kernel-bank -o $out $in -MD -MF $out.d && python3 tools/check_kernelc_calls.py $out
+  depfile = $out.d
+  deps = gcc
   description = fcc module C $in
 
 rule modplace
@@ -2132,7 +2135,7 @@ def emit(tools, out_path):
     # halves were outside the graph entirely, while disk_src/etc/modload.conf
     # (tracked) loads the results at boot.
     KEXPORTS = ("serial", "bpf", "net", "ramdisk", "pty", "cda", "sscon",
-                "klog", "mem", "a2fcon", "mouse", "random")
+                "klog", "mem", "a2fcon", "mouse", "random", "cardmcu")
     cfg = _cfg_values()
     probes = any(cfg.get(g, "0") != "0" for g in _UFSPROBE_GATES)
     # A module too big for one bank is built as several images.  They are
@@ -2152,16 +2155,12 @@ def emit(tools, out_path):
                                 "vfs", "ufs", "ufsprobe", "ufsdir", "prodos",
                                 "prodosw", "cda", "sscon", "klog", "mem", "fpsim",
                                 "ld", "isofs", "nfs", "a2fcon", "mouse",
-                                "random")
+                                "random", "cardmcu")
                     if m != "ufsprobe" or probes)
     MODCHECK = ("bpf",)
     # Modules built from C IN PLACE: the .c compiles to <m>_c.s + <m>_c.data.s,
-    # which the module root PUTs alongside the fcc runtime.  EMPTY since
-    # 2026-09-07 -- hellokc.mod was the only one and it was a test fixture.
-    # The mechanism is kept because it is the container vfs.mod and ufs.mod
-    # rely on; theirs is the MODULEGEN path below, where the C is compiled by
-    # the same `kernelc' edges the far bank uses and merely PUT here.
-    MODULEC = ()
+    # which the module root PUTs alongside the fcc runtime.
+    MODULEC = ("cardmcu",)
     # ...and modules whose C is compiled ELSEWHERE and merely PUT here.  vfs.mod
     # carries the same generated .s files the far bank does, from the same
     # `kernelc` edges: fcc runs with identical flags for both, so a second
@@ -2191,7 +2190,13 @@ def emit(tools, out_path):
     for m in MODULEC:
         lines.append(
             f"build src/modules/{m}/{m}_c.s | src/modules/{m}/{m}_c.data.s: "
-            f"modulec src/modules/{m}/{m}.c || toolchain/fcc")
+            f"modulec src/modules/{m}/{m}.c | toolchain/fcc")
+        use = (f"src/modules/{m}/{m}_c.s src/kernel/far/fcc_ktrap.s "
+               "toolchain/lib/fcc_runtime_data.s")
+        lines.append(
+            f"build src/modules/{m}/fcc_rt_mod.s: fccrtfar "
+            f"toolchain/lib/fcc_runtime.s | tools/gen_fcc_rt.py {use}\n"
+            f"  usedby = {use}")
     for m in KEXPORTS:
         lines.append(
             f"build src/modules/{m}/kernel_exports.s: kexports "
@@ -2243,7 +2248,8 @@ def emit(tools, out_path):
                        + ([os.path.join(ROOT, f"src/modules/{m}/kernel_exports.s")]
                           if m in KEXPORTS else [])
                        + ([os.path.join(ROOT, f"src/modules/{m}/{m}_c.s"),
-                           os.path.join(ROOT, f"src/modules/{m}/{m}_c.data.s")]
+                           os.path.join(ROOT, f"src/modules/{m}/{m}_c.data.s"),
+                           os.path.join(ROOT, f"src/modules/{m}/fcc_rt_mod.s")]
                           if m in MODULEC else [])
                        + [os.path.join(ROOT, "src/kernel/vfs", _v + _x)
                           for _v in MODULE_PUTS_KERNELC.get(m, ())

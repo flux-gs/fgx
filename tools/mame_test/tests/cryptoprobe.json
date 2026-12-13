@@ -1,0 +1,30 @@
+{
+ "name": "cryptoprobe",
+ "description": "/DEV/CRYPTO, with the microcontroller's own code (mcu/core) compiled into MAME at the far end.  A published vector of each kind, 35,000 bytes each way, a wrong MAC, the time of a packet, then eight processes at once with one killed in the middle.  RUN IT WITH THE ccc-ample MAME, and again with A2FPGA_MCU_LOSS=20 for lost and damaged answers.  Not a gate test.",
+ "timeout_s": 240,
+ "command": "/testbin/cryptoprobe; /testbin/cryptoprobe many",
+ "console_cols": 160,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "CP FAIL"
+  ],
+  "card_screen_min": 1,
+  "screen_contains": [
+   "CP packets of 1024",
+   "CP seven of eight",
+   "CPDONE 0 failed"
+  ],
+  "check_script": "kstkhwm_check.py"
+ }
+}

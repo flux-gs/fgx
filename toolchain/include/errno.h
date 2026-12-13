@@ -85,5 +85,6 @@ extern int errno;
 #define EHOSTDOWN       64      /* host is down */
 #define EHOSTUNREACH    65      /* no route to host */
 #define ENOSYS          78      /* function not implemented */
+#define EBADMSG         88      /* bad message: its MAC is wrong (NetBSD's number) */
 
 #endif /* _ERRNO_H */

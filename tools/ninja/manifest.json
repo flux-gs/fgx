@@ -405,6 +405,9 @@
    "name": "rndprobe"
   },
   {
+   "name": "cryptoprobe"
+  },
+  {
    "name": "vnprobe"
   },
   {
@@ -1881,6 +1884,10 @@
   {
    "src": "bin/rndprobe.bin",
    "dst": "disk_src/testbin/rndprobe"
+  },
+  {
+   "src": "bin/cryptoprobe.bin",
+   "dst": "disk_src/testbin/cryptoprobe"
   },
   {
    "src": "bin/vnprobe.bin",

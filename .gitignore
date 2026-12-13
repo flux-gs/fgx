@@ -343,6 +343,11 @@ src/modules/klog/kernel_exports.s
 src/modules/mem/kernel_exports.s
 src/modules/mouse/kernel_exports.s
 src/modules/random/kernel_exports.s
+src/modules/cardmcu/kernel_exports.s
+src/modules/cardmcu/cardmcu_c.s
+src/modules/cardmcu/fcc_rt_mod.s
+src/modules/cardmcu/cardmcu_c.data.s
+src/modules/cardmcu/test/host
 src/kernel/far/kernel_exports.s
 src/kernel/tty/kernel_exports.s
 src/kernel/tty/tty_subr.s

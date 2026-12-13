@@ -142,7 +142,7 @@ _JT_Targets
                 DFB     $00
                 DA      _Sys_ConPutCharImpl     ; slot 7  SYS_CONPUTCHAR
                 DFB     $00
-                DA      _Phase1_StubHalt        ; slot 8  SYS_CONWRITEROW
+                DA      _FarSh_LdYield          ; slot 8  SYS_LDYIELD
                 DFB     $00
                 DA      _Phase1_StubHalt        ; slot 9  SYS_PATHRESOLVE, retired
                 DFB     $00

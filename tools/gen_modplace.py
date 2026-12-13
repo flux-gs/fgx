@@ -66,7 +66,8 @@ import sys
 ORDER = ('net', 'serial', 'bpf', 'ramdisk', 'pty',
          'vfs', 'ufs', 'ufsprobe', 'ufsdir', 'prodos', 'prodosw', 'cda',
          'sscon', 'klog', 'fpsim', 'ld', 'isofs', 'mem', 'nfs', 'a2fcon',
-         'mouse', 'random')
+         'mouse', 'random', 'cardmcu')
+# cardmcu (/dev/crypto) appended last, so nothing placed moves.
 # random (/dev/random) appended last, so nothing placed moves.
 # mouse (/dev/mouse) appended last, so nothing placed moves.
 # a2fcon (the A2FPGA card's console) appended last, so nothing placed moves.

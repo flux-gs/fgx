@@ -36,6 +36,7 @@ Every directory under `src/modules/`:
 | `fpsim` | 0 | the floating point simulator: one shared copy of fcc's soft double, reached through `FPSIM_TRAMP` (`$000324`); until it loads a double operation raises SIGILL (FGX's counterpart of 2.11BSD `usr/sys/pdp/mch_fpsim.s`) | `/etc/rc` |
 | `mouse` | 0 | `/dev/mouse`, the IIgs's ADB mouse as a stream of `Firm_event`s (mouse(4)), read once a tick by a firmware heartbeat task of the module's own; port of 4.4BSD-Lite2 `sys/sparc/dev/ms.c` and `event.c` | `/etc/rc` |
 | `random` | 0 | `/dev/random` and `/dev/urandom` (random(4)): NetBSD 4's `sys/lib/libkern/arc4random.c`, keyed from the Ensoniq's open analog input | `/etc/rc` |
+| `cardmcu` | 0 | `/dev/crypto` (crypto(4)): encryption, hashes and keys by the A2FPGA card's microcontroller; the ioctls of NetBSD 4's `sys/opencrypto/cryptodev.c`.  Registers nothing without the card | `/etc/rc` |
 | `ufsprobe` | 3 | filesystem self-tests; assembles to a bare header unless a probe gate in `cfg/system.cfg` is on, and is staged only then | `/etc/rc`, last, when present |
 | `prodos` | 5, 6 | the ProDOS filesystem type under the VFS (`vfssw[MOUNT_PRODOS]`), two images in one file: mount, lookup, read and readdir in ordinal 5 (`src/modules/prodos`), the write half -- bitmap, write, create, remove, rename, truncate -- in ordinal 6 (`src/modules/prodosw`) | `mount_prodos(8)` |
 | `bsdnet` | 0, -- | the network, six images in one file: the socket system calls' entry (`src/modules/net`, in the shared bank), then 2.11BSD's stack as a data bank (`bsdnetd`) and four code banks (`bsdnet0`-`bsdnet3`), linked by `tools/build_bsdnet.py`.  Without it the system runs with no sockets | `/etc/rc` |
@@ -114,7 +115,7 @@ At boot:
    resident before `fsck`), then `a2fcon`, so that the rest of the boot is on
    the A2FPGA card where there is one, then, after the root is writable, the rest every
    machine needs in one process: `/sbin/modload bsdnet ramdisk pty klog mem
-   fpsim mouse random $UFSPROBE`.  The modules for hardware a machine may not have -- `serial`,
+   fpsim mouse random cardmcu $UFSPROBE`.  The modules for hardware a machine may not have -- `serial`,
    `bpf`, `sscon`, `cda` -- are lines in `/etc/rc.local`, which
    `/etc/rc` sources last and which ships with `cda` on and the
    others commented out (see
@@ -163,12 +164,13 @@ knowing where the kernel landed.  Slot numbers are positional
 | 3 | `SYS_KCALL` -- the multiplexed service slot (below) |
 | 4-6 | `SYS_BLKREAD` / `SYS_BLKWRITE` / `SYS_BLKSTATUS` |
 | 7 | `SYS_CONPUTCHAR` |
+| 8 | `SYS_LDYIELD` -- inside a long system call: deferred output, then a yield if one is asked for |
 | 16, 17 | `SYS_KERNLOG`, `SYS_PANIC` |
 | 23 | `MOD_REGISTERCHARDEV` |
 | 24 | `SYS_MODLOG` |
 | 25, 26 | `SYS_SIM_INSTALL` / `SYS_SIM_REMOVE` (SCC interrupt handlers) |
 | 27-31 | `SYS_NETKC_*`, net.mod's callbacks |
-| 8, 9-11, 12-15, 18-22 | unimplemented or retired: `_Phase1_StubHalt`, a red border and a halted machine |
+| 9-11, 12-15, 18-22 | unimplemented or retired: `_Phase1_StubHalt`, a red border and a halted machine |
 
 The gateway cannot grow, so new module-to-kernel services are **`SYS_KCALL`
 service numbers**, not slots: `JSL SYS_KCALL` with `X` = service, `A`/`Y` =

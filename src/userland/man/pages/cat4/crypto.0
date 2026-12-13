@@ -1,0 +1,143 @@
+CRYPTO(4)            UNIX Programmer's Manual             CRYPTO(4)
+
+
+
+NAME
+     crypto - encryption, hashes and keys by the A2FPGA card
+
+SYNOPSIS
+     #include <crypto/cryptodev.h>
+
+     fd = open("/dev/crypto", O_RDWR);
+     ioctl(fd, CIOCCRYPT, &op);     struct crypt_op op;
+     ioctl(fd, CIOCKEY, &kop);      struct crypt_kop kop;
+     ioctl(fd, CIOCASYMFEAT, &can); unsigned long can;
+
+DESCRIPTION
+     The microcontroller on the A2FPGA card does the work.  Any
+     number of programs may use the device at once; they take turns
+     by the request, so a long message does not hold up a short
+     one.  Nothing of a program's is kept between two calls, by the
+     kernel or by the card: each brings its keys with it.
+
+     CIOCCRYPT encrypts or decrypts, makes or compares a MAC, or
+     both, or hashes:
+
+          struct crypt_op {
+               u_short op;        COP_ENCRYPT or COP_DECRYPT
+               u_short flags;     COP_F_FIRST, COP_F_LAST
+               u_short cipher;    CRYPTO_..., or 0
+               u_short macalg;    CRYPTO_..., or 0
+               u_short keylen;    bytes of key
+               u_short mackeylen; bytes of mackey, to 128
+               u_short maclen;    bytes of the MAC
+               u_short prelen;    bytes of pre, to 20
+               u_int   len;       bytes of src, to 65,535
+               caddr_t key, mackey;
+               caddr_t pre;       in the MAC before src
+               caddr_t src, dst;  may be the same
+               caddr_t mac;       the MAC, or the hash
+               caddr_t iv;        16 bytes
+               u_char  state[92];
+          };
+
+     The ciphers, with their keys' sizes:
+
+     CRYPTO_AES_CTR            16, 24 or 32.  iv is the counter,
+                               high byte first.
+     CRYPTO_AES_CBC_CTS        16, 24 or 32.  CBC with ciphertext
+                               stealing, RFC 3962; len is 16 or
+                               more.
+     CRYPTO_CHACHA20_POLY1305  64, chacha20-poly1305@openssh.com's
+                               two.  src is the packet with its
+                               length; macalg is 0 and maclen 16;
+                               iv is the sequence number in 8
+                               bytes, high first, and 8 of 0.
+     CRYPTO_CHACHA20_LENGTH    the same keys and iv, for a packet's
+                               4-byte length alone.
+
+     AES leaves iv as the next call needs it, if what comes next
+     goes on from here.  ChaCha20's is set anew for every packet.
+
+     The MACs for AES are CRYPTO_SHA1_HMAC, CRYPTO_SHA2_256_HMAC
+     and CRYPTO_SHA2_512_HMAC, of pre and then the plaintext.  A key of
+     more than 128 bytes is hashed first by the caller, as RFC 2104
+     has it.  COP_ENCRYPT writes maclen bytes of it to mac, and
+     COP_DECRYPT compares that many there.  With no cipher there is
+     only the MAC, and dst is not used.
+
+     The hashes are CRYPTO_SHA1, CRYPTO_SHA2_256 and CRYPTO_SHA2_512,
+     as macalg with no cipher; op is not looked at.  Something hashed
+     in several calls has COP_F_FIRST on the first and COP_F_LAST on
+     the last, len a multiple of 128 before that, and state left
+     alone in between.  mac gets the hash on the last.
+
+     CIOCKEY takes crk_iparams numbers and gives crk_oparams, which
+     follow them in crk_param[]: each is an address, crp_p, and a
+     size in bits, crp_nbits.  crk_op is
+
+     CRK_X25519          a scalar and a point of 32 bytes; 32 bytes
+     CRK_ED25519_PUBLIC  a seed of 32 bytes; the public key, 32
+     CRK_ED25519_SIGN    the seed, and a message of 1,948 bytes at
+                         most; the signature, 64
+     CRK_ED25519_VERIFY  the public key, the signature and the
+                         message; nothing
+     CRK_PBKDF2_SHA1
+     CRK_PBKDF2_SHA256   a password of 255 bytes at most, the salt,
+                         and the rounds, a long; as many bytes as
+                         the last parameter has room for
+
+     crk_status is the error, or 0.
+
+     CIOCASYMFEAT tells which of these the card can do, a bit for
+     each: CRF_X25519 and so on.  That it answers at all says that
+     the card is there and working.
+
+     select(2) always reports the device ready.  read(2) and write(2)
+     fail.
+
+FILES
+     /dev/crypto
+     /lib/modules/cardmcu
+
+DIAGNOSTICS
+     cardmcu: /dev/crypto ready  There is a card, with firmware that
+     has the link.  Otherwise the module says nothing, and open(2)
+     fails.
+
+ERRORS
+     [EINVAL]   The request makes no sense.
+     [ENXIO]    The microcontroller does not answer, or has older
+                firmware.  One that goes away is waited for, 10
+                seconds from when it went.
+     [EINTR]    A signal came first.
+     [EBADMSG]  The MAC or the signature is wrong.
+     [EIO]      The microcontroller went away in the middle.
+
+     After EINVAL, ENXIO and EINTR from CIOCCRYPT nothing has been
+     written, and the program can do the work itself.  After EBADMSG
+     and EIO dst is cleared, all of it, and state, and after EIO a
+     MAC that was to be made.
+
+SEE ALSO
+     a2fcon(4), random(4), cardcrypt(1)
+
+HISTORY
+     The names are those of NetBSD 4's sys/opencrypto/cryptodev.h,
+     which came from OpenBSD.
+
+BUGS
+     NetBSD's CIOCGSESSION and CIOCFSESSION are not here: what a
+     session keeps there is in each crypt_op.  Nor are its
+     CIOCCRYPTMT and the like, or its numbers for RSA and Diffie-
+     Hellman.
+
+     cardcrypt(1) has the card's registers to itself and does not know
+     of this device.  Do not run the two at once.
+
+     The card is trusted with the keys, and so is the wire to its
+     microcontroller.
+
+
+
+Printed 12/12/26          December 12, 2026                       1

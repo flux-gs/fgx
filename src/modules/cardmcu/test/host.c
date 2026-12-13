@@ -1,0 +1,489 @@
+/* SPDX-License-Identifier: BSD-2-Clause
+ * SPDX-FileCopyrightText: Copyright (c) 2026 flux and the FGX contributors
+ */
+/*
+ * host.c -- cardmcu.c on a Mac or PC, against the far end's own code.
+ *
+ *	make -C src/modules/cardmcu/test MCU=.../mcu
+ *
+ * What cardmcu.s does is here in C, with a clock that moves only when the driver
+ * lets go of the processor, and a far end that goes deaf, goes away, and loses,
+ * cuts, changes and delays its answers.
+ */
+#include <sys/types.h>
+#include <errno.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <crypto/cryptodev.h>
+
+#include "aes.h"
+#include "cardmcu.h"
+#include "monocypher.h"
+#include "monocypher-ed25519.h"
+#include "sha.h"
+
+extern int	cm_ioctl(int, caddr_t);
+extern void	cm_attach(void);
+extern u_char	cm_buf[];
+extern u_int	cm_crc;
+
+static int	checks, bad;
+#define CHECK(x) (checks++, (x) ? 0 : (bad++, \
+	printf("line %d: FAILED: %s\n", __LINE__, #x)))
+
+/* The far end and the wire. */
+static struct cardmcu mcu;
+static long	now;
+static int	there = 1, old, deaf;
+static int	spoil;			/* one answer in so many */
+static int	requests, spoiled, stray;
+static int	stopat;			/* gone after so many requests ... */
+static long	backat;			/*   until then */
+static int	signaled;
+
+static u_char	wire[CARDMCU_MAXPAYLOAD + 64];	/* a request */
+static int	wiren;
+static struct {			/* answers on their way, until when */
+	u_char	b[CARDMCU_MAXPAYLOAD];
+	int	n;
+	long	when;
+} way[4];
+static u_char	box[CARDMCU_MAXPAYLOAD];	/* and arrived */
+static int	boxn;
+static int	out;			/* a request is */
+
+static unsigned
+rnd(void)
+{
+	static uint32_t x = 2463534242u;
+
+	x ^= x << 13;
+	x ^= x >> 17;
+	return x ^= x << 5;
+}
+
+static void
+arrive(void)
+{
+	int i;
+
+	if (backat && now >= backat)
+		there = 1, backat = 0;
+	for (i = 0; i < 4; i++)
+		if (way[i].when && now >= way[i].when) {
+			way[i].when = 0;
+			if (out)		/* whichever it is the answer to */
+				memcpy(box, way[i].b, boxn = way[i].n), out = 0;
+			else
+				stray++;
+		}
+}
+
+int
+cm_stat(void)
+{
+	arrive();
+	return 1 | (there ? 0x40 : 0) | (out ? 0x20 : 0) | (boxn ? 0x80 : 0);
+}
+
+void
+cm_cmd(int v)
+{
+	u_char *ans;
+	long when;
+	int i, n;
+
+	arrive();
+	if (v & 2)
+		out = boxn = wiren = 0;
+	if (!(v & 1))
+		return;
+	out = 1;
+	requests++;
+	if (stopat && requests > stopat)
+		there = stopat = 0;
+	if (!there || deaf)
+		return;
+	for (i = 0; way[i].when; i++)
+		;
+	ans = way[i].b;
+	if (old)
+		ans[0] = wire[0], ans[1] = CARDMCU_EOP, n = 2;
+	else
+		n = cardmcu_request(&mcu, wire, wiren, ans, sizeof way[0].b);
+	if (n == 0)
+		return;
+	when = now + 1 + rnd() % 15;
+	if (spoil && rnd() % spoil == 0) {
+		spoiled++;
+		switch (rnd() % 4) {
+		case 0:	when = 0; break;
+		case 1:	n = rnd() % n; break;
+		case 2:	ans[rnd() % n] ^= 1 << rnd() % 8; break;
+		case 3:	when = now + 20 + rnd() % 28; break;
+		}
+	}
+	way[i].n = n, way[i].when = when;
+}
+
+void
+cm_out(int n)
+{
+	CHECK(n <= CARDMCU_MAXPAYLOAD - 2);
+	memcpy(wire, cm_buf, n);
+	cm_crc = cardmcu_check(0xffff, wire, n);
+	wire[n++] = cm_crc;
+	wire[n++] = cm_crc >> 8;
+	wiren = n;
+}
+
+int
+cm_in(void)
+{
+	int n = boxn;
+
+	memcpy(cm_buf, box, n);
+	cm_crc = cardmcu_check(cm_crc, cm_buf, n);
+	boxn = 0;
+	return n;
+}
+
+void	cm_copy(caddr_t to, caddr_t from, u_int n) { if (n) memcpy(to, from, n); }
+long	cm_now(void) { return now; }
+void	cm_yield(void) { now++; }
+void	kc_sleepr(char *chan) { (void)chan; now += 60; }
+int	kc_sleepi(char *chan) { (void)chan; now += 60; return signaled; }
+void	kc_wakeup(char *chan) { (void)chan; CHECK(!"nobody waits"); }
+
+/* What is asked, put together. */
+static u_char	key[64], mkey[128], iv[16], tag[64];
+static struct crypt_op u;
+
+static int
+go(int op, int cipher, int keylen, int mac, int mackeylen, int maclen,
+    void *pre, int prelen, void *src, void *dst, u_int len)
+{
+	memset(&u, 0, sizeof u);
+	u.op = op, u.cipher = cipher, u.keylen = keylen, u.key = (caddr_t)key;
+	u.macalg = mac, u.mackeylen = mackeylen, u.mackey = (caddr_t)mkey;
+	u.maclen = maclen, u.mac = (caddr_t)tag, u.iv = (caddr_t)iv;
+	u.pre = pre, u.prelen = prelen, u.src = src, u.dst = dst, u.len = len;
+	return cm_ioctl(CIOCCRYPT, (caddr_t)&u);
+}
+
+/* chacha20-poly1305@openssh.com, whole. */
+static void
+chacha(u_char *d, const u_char *s, size_t n, const u_char *seq, u_char *t)
+{
+	u_char pk[32];
+
+	crypto_chacha20_djb(d, s, 4, key + 32, seq, 0);
+	crypto_chacha20_djb(pk, NULL, 32, key, seq, 0);
+	crypto_chacha20_djb(d + 4, s + 4, n - 4, key, seq, 1);
+	crypto_poly1305(t, d, n, pk);
+}
+
+#define BIG	35000
+static u_char	msg[20 + BIG], want[BIG], got[BIG], wtag[64], wiv[16], iv0[16];
+static const int hmacs[] = { 0, CRYPTO_SHA1_HMAC, CRYPTO_SHA2_256_HMAC,
+	CRYPTO_SHA2_512_HMAC };
+
+static void
+test_crypt(void)
+{
+	static const u_int lens[] = { 16, 17, 1663, 1664, 1665, 1680, 1681, 3328,
+		3329, 3344, 3345, 5000, BIG };
+	struct aes a;
+	u_char *d = msg + 20;
+	u_int i, n;
+	int c, m, ks, ml, pl, r;
+
+	for (i = 0; i < sizeof lens / sizeof lens[0]; i++)
+	for (c = CRYPTO_AES_CTR; c <= CRYPTO_AES_CBC_CTS; c += CRYPTO_AES_CBC_CTS - CRYPTO_AES_CTR)
+	for (ks = 16; ks <= 32; ks += 16)
+	for (m = 0; m <= 3; m++) {
+		n = lens[i];
+		pl = m ? m * 4 + (m == 3) * 8 : 0;
+		ml = m ? i % 2 ? 12 : (int)sha_size(m) : 0;
+		memcpy(wiv, iv0, 16);
+		aes_key(&a, key, ks);
+		if (c == CRYPTO_AES_CTR)
+			aes_crypt(&a, AES_CTR, wiv, d, want, n);
+		else
+			aes_cts(&a, 0, wiv, d, want, n);
+		if (m)
+			sha_hmac(m, mkey, 20 * m, d - pl, pl + n, wtag);
+
+		memcpy(iv, iv0, 16), memset(tag, 0, 64), memset(got, 0, n);
+		r = go(COP_ENCRYPT, c, ks, hmacs[m], m * 20, ml, d - pl, pl, d, got, n);
+		CHECK(r == 0 && !memcmp(got, want, n) && !memcmp(iv, wiv, 16) &&
+		    !memcmp(tag, wtag, ml));
+		/* back, in place */
+		memcpy(iv, iv0, 16);
+		r = go(COP_DECRYPT, c, ks, hmacs[m], m * 20, ml, d - pl, pl, got, got, n);
+		CHECK(r == 0 && !memcmp(got, d, n) && !memcmp(iv, wiv, 16));
+		if (m == 0)
+			continue;
+		tag[rnd() % ml] ^= 1 << rnd() % 8;
+		memcpy(got, want, n), memcpy(iv, iv0, 16);
+		r = go(COP_DECRYPT, c, ks, hmacs[m], m * 20, ml, d - pl, pl, got, got, n);
+		CHECK(r == EBADMSG && got[0] == 0 && !memcmp(got, got + 1, n - 1));
+	}
+	for (i = 0; i < sizeof lens / sizeof lens[0]; i++)	/* a MAC alone */
+	for (m = 1; m <= 3; m++) {
+		n = lens[i];
+		sha_hmac(m, mkey, 20 * m, d, n, wtag);
+		memset(tag, 0, 64);
+		r = go(COP_ENCRYPT, 0, 0, hmacs[m], m * 20, 20, NULL, 0, d, NULL, n);
+		CHECK(r == 0 && !memcmp(tag, wtag, 20));
+		CHECK(go(COP_DECRYPT, 0, 0, hmacs[m], m * 20, 20, NULL, 0, d, NULL, n) == 0);
+		tag[19] ^= 1;
+		CHECK(go(COP_DECRYPT, 0, 0, hmacs[m], m * 20, 20, NULL, 0, d, NULL, n) ==
+		    EBADMSG);
+	}
+	for (i = 0; i < sizeof lens / sizeof lens[0]; i++) {	/* ssh's other */
+		n = lens[i];
+		memset(iv, 0, 16), iv[7] = i, memcpy(wiv, iv, 16);
+		chacha(want, d, n, wiv, wtag);
+		r = go(COP_ENCRYPT, CRYPTO_CHACHA20_POLY1305, 64, 0, 0, 16, NULL, 0,
+		    d, got, n);
+		CHECK(r == 0 && !memcmp(got, want, n) && !memcmp(tag, wtag, 16));
+		memcpy(iv, wiv, 16);
+		r = go(COP_DECRYPT, CRYPTO_CHACHA20_LENGTH, 64, 0, 0, 0, NULL, 0,
+		    want, got, 4);
+		CHECK(r == 0 && !memcmp(got, d, 4));
+		memcpy(iv, wiv, 16);
+		r = go(COP_DECRYPT, CRYPTO_CHACHA20_POLY1305, 64, 0, 0, 16, NULL, 0,
+		    want, want, n);
+		CHECK(r == 0 && !memcmp(want, d, n));
+	}
+}
+
+static int
+hash(int alg, int flags, u_char *src, u_int n)
+{
+	u.op = 0, u.cipher = 0, u.macalg = alg, u.flags = flags;
+	u.src = (caddr_t)src, u.len = n, u.mac = (caddr_t)tag;
+	return cm_ioctl(CIOCCRYPT, (caddr_t)&u);
+}
+
+static void
+test_hash(void)
+{
+	static const int algs[] = { 0, CRYPTO_SHA1, CRYPTO_SHA2_256, CRYPTO_SHA2_512 };
+	static const u_int lens[] = { 0, 1, 1919, 1920, 1921, 5000, BIG };
+	struct sha s;
+	u_int i, at, k, n;
+	int m, r;
+
+	for (m = 1; m <= 3; m++)
+	for (i = 0; i < sizeof lens / sizeof lens[0]; i++) {
+		n = lens[i];
+		sha_init(&s, m), sha_update(&s, msg, n), sha_final(&s, wtag);
+		memset(tag, 0, 64);
+		CHECK(hash(algs[m], COP_F_FIRST | COP_F_LAST, msg, n) == 0);
+		CHECK(!memcmp(tag, wtag, sha_size(m)));
+		memset(tag, 0, 64);		/* in several calls */
+		for (r = at = 0; r == 0 && n - at > 4096; at += k) {
+			k = 128 * (rnd() % 32);
+			r = hash(algs[m], at ? 0 : COP_F_FIRST, msg + at, k);
+			if (at == 0 && k == 0)
+				break;
+		}
+		CHECK(r == 0);
+		CHECK(hash(algs[m], COP_F_LAST | (at ? 0 : COP_F_FIRST), msg + at,
+		    n - at) == 0);
+		CHECK(!memcmp(tag, wtag, sha_size(m)));
+	}
+	CHECK(hash(CRYPTO_SHA1, COP_F_FIRST, msg, 100) == EINVAL);
+}
+
+static struct crypt_kop k;
+
+static void
+param(int i, void *p, u_int bytes)
+{
+	k.crk_param[i].crp_p = p, k.crk_param[i].crp_nbits = bytes * 8;
+}
+
+static int
+kop(int op, int in, int out)
+{
+	k.crk_op = op, k.crk_iparams = in, k.crk_oparams = out;
+	return cm_ioctl(CIOCKEY, (caddr_t)&k);
+}
+
+static void
+test_key(void)
+{
+	u_char secret[64], pub[32], sig[64], seed[32], a[32], b[32];
+	long rounds;
+	u_long can = 0;
+	int i;
+
+	for (i = 0; i < 10; i++) {
+		crypto_x25519_public_key(pub, msg + 32);
+		crypto_x25519(b, msg + i, pub);
+		param(0, msg + i, 32), param(1, pub, 32), param(2, a, 32);
+		CHECK(kop(CRK_X25519, 2, 1) == 0 && !memcmp(a, b, 32));
+
+		memcpy(seed, msg + i, 32);
+		crypto_ed25519_key_pair(secret, pub, seed);
+		param(0, msg + i, 32), param(1, a, 32);
+		CHECK(kop(CRK_ED25519_PUBLIC, 1, 1) == 0 && !memcmp(a, pub, 32));
+		crypto_ed25519_sign(sig, secret, msg, i * 216);
+		param(0, msg + i, 32), param(1, msg, i * 216), param(2, got, 64);
+		CHECK(kop(CRK_ED25519_SIGN, 2, 1) == 0 && !memcmp(got, sig, 64));
+		param(0, pub, 32), param(1, sig, 64), param(2, msg, i * 216);
+		CHECK(kop(CRK_ED25519_VERIFY, 3, 0) == 0 && k.crk_status == 0);
+		sig[i] ^= 1;
+		CHECK(kop(CRK_ED25519_VERIFY, 3, 0) == EBADMSG && k.crk_status == EBADMSG);
+	}
+	for (i = 1; i <= 2; i++)
+		for (rounds = 1; rounds < 10000; rounds = rounds * 16 - 1 + (rounds == 1)) {
+			sha_pbkdf2(i, rounds, msg, 70, msg + 99, 33, want, 77);
+			param(0, msg, 70), param(1, msg + 99, 33);
+			param(2, &rounds, 4), param(3, got, 77);
+			memset(got, 0, 80);
+			CHECK(kop(i == 1 ? CRK_PBKDF2_SHA1 : CRK_PBKDF2_SHA256, 3, 1) == 0);
+			CHECK(!memcmp(got, want, 77) && got[77] == 0);
+		}
+	CHECK(cm_ioctl(CIOCASYMFEAT, (caddr_t)&can) == 0);
+	CHECK(can == (CRF_X25519 | CRF_ED25519_PUBLIC | CRF_ED25519_SIGN |
+	    CRF_ED25519_VERIFY | CRF_PBKDF2_SHA1 | CRF_PBKDF2_SHA256));
+}
+
+/* Refused, whatever the far end might say, and with nothing written. */
+static void
+test_refused(void)
+{
+	int n = requests;
+
+	param(0, msg, 32), param(1, msg, 32), param(2, got, 31);
+	CHECK(kop(CRK_X25519, 2, 1) == EINVAL);		/* no room */
+	param(2, got, 32);
+	CHECK(kop(CRK_X25519, 1, 1) == EINVAL && kop(CRK_X25519, 2, 0) == EINVAL);
+	CHECK(kop(99, 2, 1) == EINVAL);
+	param(1, msg, 1949), param(2, got, 64);
+	CHECK(kop(CRK_ED25519_SIGN, 2, 1) == EINVAL);
+	param(1, msg, 8191);
+	CHECK(kop(CRK_ED25519_SIGN, 2, 1) == EINVAL);
+	CHECK(go(COP_ENCRYPT, 99, 16, 0, 0, 0, NULL, 0, msg, got, 99) == EINVAL);
+	CHECK(go(COP_ENCRYPT, CRYPTO_AES_CTR, 65, 0, 0, 0, NULL, 0, msg, got, 99) ==
+	    EINVAL);
+	CHECK(go(COP_ENCRYPT, CRYPTO_AES_CTR, 16, CRYPTO_SHA1_HMAC, 129, 20, NULL, 0,
+	    msg, got, 99) == EINVAL);
+	CHECK(go(3, CRYPTO_AES_CTR, 16, 0, 0, 0, NULL, 0, msg, got, 99) == EINVAL);
+	CHECK(cm_ioctl(0x6666, (caddr_t)got) == ENOTTY);
+	CHECK(requests == n);
+	memset(got, 7, 100), memset(iv, 7, 16);
+	CHECK(go(COP_ENCRYPT, CRYPTO_AES_CTR, 17, 0, 0, 0, NULL, 0, msg, got, 99) ==
+	    EINVAL);				/* and by the far end */
+	CHECK(requests == n + 1 && got[0] == 7 && iv[0] == 7);
+}
+
+#define SIX	6000
+#define SEAL6	go(COP_ENCRYPT, CRYPTO_AES_CTR, 16, CRYPTO_SHA1_HMAC, 20, 20, \
+	NULL, 0, got, got, SIX)
+
+static int
+same(u_char *p, int c, int n)
+{
+	while (n-- > 0)
+		if (*p++ != c)
+			return 0;
+	return 1;
+}
+
+static void
+test_failures(void)
+{
+	long t;
+	int n;
+
+	/* Gone after the first piece: what was in place is past saving. */
+	memset(got, 7, SIX), memset(tag, 7, 64), memset(iv, 7, 16);
+	stopat = requests + 1;
+	CHECK(SEAL6 == EIO && same(got, 0, SIX) && same(tag, 0, 20));
+	CHECK(same(u.state, 0, 92));
+	/* Still gone: at once, and nothing touched. */
+	memset(got, 7, SIX), memset(tag, 7, 64), memset(iv, 7, 16);
+	t = now;
+	CHECK(SEAL6 == ENXIO && now - t < 2);
+	CHECK(same(got, 7, SIX) && same(tag, 7, 64) && same(iv, 7, 16));
+	there = 1;
+	CHECK(SEAL6 == 0);
+
+	/* Gone before the first: 10 seconds of waiting. */
+	memset(got, 7, SIX), memset(tag, 7, 64), memset(iv, 7, 16);
+	stopat = requests, t = now;
+	CHECK(SEAL6 == ENXIO && now - t >= 600 && now - t < 800);
+	CHECK(same(got, 7, SIX) && same(tag, 7, 64) && same(iv, 7, 16));
+	there = 1;
+	CHECK(SEAL6 == 0);
+
+	/* A signal in that: */
+	memset(got, 7, SIX), memset(tag, 7, 64), memset(iv, 7, 16);
+	there = 0, signaled = 1, t = now;
+	CHECK(SEAL6 == EINTR && now - t <= 60);
+	CHECK(same(got, 7, SIX) && same(tag, 7, 64) && same(iv, 7, 16));
+	there = 1;
+	CHECK(SEAL6 == 0);
+	/* but not once there is something to lose */
+	memcpy(got, msg, SIX), memcpy(iv, iv0, 16);
+	stopat = requests + 2, backat = now + 400;
+	CHECK(SEAL6 == 0);
+	signaled = 0;
+	sha_hmac(1, mkey, 20, msg, SIX, wtag);
+	CHECK(!memcmp(tag, wtag, 20));
+	memcpy(iv, iv0, 16);
+	CHECK(go(COP_DECRYPT, CRYPTO_AES_CTR, 16, CRYPTO_SHA1_HMAC, 20, 20, NULL, 0,
+	    got, got, SIX) == 0 && !memcmp(got, msg, SIX));
+
+	/* There and deaf: 8 tries, and then 1 until it hears. */
+	deaf = 1, n = requests;
+	CHECK(SEAL6 == ENXIO && requests == n + 8);
+	CHECK(SEAL6 == ENXIO && requests == n + 9);
+	deaf = 0;
+	CHECK(SEAL6 == 0);
+	deaf = 1, n = requests;
+	CHECK(SEAL6 == ENXIO && requests == n + 8);
+	deaf = 0;
+	CHECK(SEAL6 == 0);
+
+	/* From before protocol 2: at once. */
+	old = 1, n = requests;
+	CHECK(SEAL6 == ENXIO && requests == n + 1);
+	old = 0;
+	CHECK(SEAL6 == 0);
+}
+
+int
+main(void)
+{
+	int i;
+
+	cardmcu_init(&mcu, "test", NULL, NULL, 0);
+	for (i = 0; i < (int)sizeof msg; i++)
+		msg[i] = rnd();
+	memcpy(key, msg + 99, 64), memcpy(mkey, msg + 200, 128);
+	memset(iv0, 255, 16), iv0[15] = 0x80;
+
+	there = 0;				/* no far end at boot: at once */
+	cm_attach();
+	CHECK(SEAL6 == ENXIO && now < 2 && requests == 0);
+	there = 1;
+	test_failures();
+	test_refused();
+	for (spoil = 0; spoil <= 4; spoil += 4) {
+		test_crypt();
+		test_hash();
+		test_key();
+	}
+	CHECK(stray == 0);			/* CM_QUIET is long enough */
+	printf("%s: %d checks, %d requests, %d answers spoiled, %d too late\n",
+	    bad ? "FAILED" : "ok", checks, requests, spoiled, stray);
+	return bad != 0;
+}
