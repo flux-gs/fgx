@@ -9,7 +9,7 @@
 ; corruption, not a build error.
 ;==============================================================================
 
-PTY_NPAIR       EQU     4               ; 2.11BSD's is 16 (tty_pty.c, NPTY)
+PTY_NPAIR       EQU     8               ; 2.11BSD's is 16 (tty_pty.c, NPTY)
 ; `PTY_RING_SZ' AND `PTY_RING_MASK' STOOD HERE and went with the last ring at
 ; T6 increment 4a.  A pty's bytes live in `struct tty's clists now in BOTH
 ; directions -- `t_rawq' inbound since the 4a flip, `t_outq' outbound since T4

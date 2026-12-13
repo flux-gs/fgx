@@ -22,8 +22,7 @@
  * /etc/syslog.conf sends auth.notice to /usr/adm/messages and to /dev/console,
  * which is tty[0], the machine's own console -- not whichever console su was
  * invoked from.
- * BUGS: setpriority(2) is libc's and has no kernel behind it, so the nice bump
- * upstream gives a root su is inert.  On a session with no /etc/utmp record --
+ * BUGS: On a session with no /etc/utmp record --
  * the primary console, where init's shell runs with no login(1) in front of it
  * -- getlogin(3) answers NULL and the audit line falls back to the caller's
  * passwd name, which is upstream's own fallback and names the same person.

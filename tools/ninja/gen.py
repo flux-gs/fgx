@@ -329,7 +329,9 @@ MODULE_DEV_NODES = [("cda", 20), ("tty00", 21), ("klog", 22), ("mem", 23),
                     # pty.mod: the pairs past the two the kernel registers
                     ("ptyp2", 25), ("ttyp2", 26), ("ptyp3", 27), ("ttyp3", 28),
                     ("mouse", 29), ("crypto", 30),
-                    ("random", 31), ("urandom", 31)]
+                    ("random", 31), ("urandom", 31),
+                    ("ptyp4", 32), ("ttyp4", 33), ("ptyp5", 34), ("ttyp5", 35),
+                    ("ptyp6", 36), ("ttyp6", 37), ("ptyp7", 38), ("ttyp7", 39)]
 # The rest are 666, as tty01 is.  mem and kmem are 2.11BSD's 0640 root:kmem
 # (the `o' rows below give them the group).
 MODULE_DEV_MODES = {"cda": 600, "mem": 640, "kmem": 640}

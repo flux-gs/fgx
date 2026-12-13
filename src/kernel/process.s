@@ -783,10 +783,6 @@ _vf_common
                 LDA     #ESRCH                      ; can't happen mid-syscall
                 BRL     @vf_rollback
 @vf_parOK       STX     _vf_parentTCB
-                LDA:    TCB_Priority,X              ; + BasePriority (byte pair)
-                LDX     _vf_childTCB
-                STA:    TCB_Priority,X
-                LDX     _vf_parentTCB
                 LDA:    TCB_Flags,X
                 LDX     _vf_childTCB
                 STA:    TCB_Flags,X

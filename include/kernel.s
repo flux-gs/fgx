@@ -1101,7 +1101,7 @@ SEF_EXECWIN_CLR EQU     $BFFF           ; ~SEF_EXECWIN
 ; when ECHO is set -- but it reads t_flags through KTTY_FLAGS_GET.  sg_flags values are
 ; SG_* in include/loader.s.
 ;==============================================================================
-NTTY            EQU     9               ; terminals: tty[0] = console,
+NTTY            EQU     13              ; terminals: tty[0] = console,
                                         ; tty[1..2] = pty slaves (ttyp0/ttyp1;
                                         ; pty subsystem plan 2026-07-20),
                                         ; tty[7..8] = pty slaves ttyp2/ttyp3,

@@ -8,8 +8,8 @@ NAME
      pty - pseudo terminal driver
 
 SYNOPSIS
-     /dev/ptyp0 ... /dev/ptyp3     pseudo-terminal masters
-     /dev/ttyp0 ... /dev/ttyp3     pseudo-terminal slaves
+     /dev/ptyp0 ... /dev/ptyp7     pseudo-terminal masters
+     /dev/ttyp0 ... /dev/ttyp7     pseudo-terminal slaves
 
 DESCRIPTION
      The pty driver provides support for a device-pair termed a

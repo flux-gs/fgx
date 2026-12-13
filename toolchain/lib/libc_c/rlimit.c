@@ -27,21 +27,6 @@ int setrlimit(int resource, struct rlimit *rlp)
     return 0;
 }
 
-/* scheduling priority: FGX's scheduler has no nice levels.  Report 0 (normal)
- * and accept a set without applying it. */
-int getpriority(int which, int who)
-{
-    (void)which; (void)who;
-    return 0;
-}
-
-int setpriority(int which, int who, int prio)
-{
-    (void)which; (void)who; (void)prio;
-    return 0;
-}
-
-
 /* getrusage(who, rup) -- 2.11BSD kern_resource.c getrusage(): u.u_ru for
  * RUSAGE_SELF, u.u_cru for RUSAGE_CHILDREN, EINVAL otherwise. */
 int getrusage(int who, struct rusage *rup)

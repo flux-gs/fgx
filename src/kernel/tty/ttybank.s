@@ -918,6 +918,10 @@ _ttyRowOff      DA      0*TTYC_SIZE             ; index -> byte offset into
                 DA      6*TTYC_SIZE             ; ttyv3, the card's console
                 DA      7*TTYC_SIZE             ; ttyp2
                 DA      8*TTYC_SIZE             ; ttyp3
+                DA      9*TTYC_SIZE             ; ttyp4
+                DA      10*TTYC_SIZE            ; ttyp5
+                DA      11*TTYC_SIZE            ; ttyp6
+                DA      12*TTYC_SIZE            ; ttyp7
                 ; ONE ROW PER LINE, NTTY OF THEM, and tools/check_ntty.py
                 ; COUNTS THEM: the slots below bound the index against NTTY
                 ; and never against this table, so a table short of NTTY rows

@@ -301,10 +301,14 @@ _IFHW_BUF_MAX   EQU     64
 _u2Mac          DS      6               ; the Ethernet address of the card being probed
 _u2MacSlot      DS      2               ; the slot it was derived for
 _ifhwFd         DS      2               ; /etc/hwaddr.conf open fd
-_ifhwBuf        DS      _IFHW_BUF_MAX   ; read-ahead window, refilled by
+; The two buffers are readlink(2)'s, _Sys_LinkBuf, which holds them both: this
+; file is read while the network driver attaches, when /etc/rc is the only
+; process, and nothing in Fs_Open or a read resolves a link through it.
+_ifhwBuf        EQU     _Sys_LinkBuf    ; read-ahead window, refilled by
 _ifhwBufLen     DS      2               ;   _ifhw_getByte; Len = bytes held,
 _ifhwBufIdx     DS      2               ;   Idx = how many handed out
-_ifhwLine       DS      _IFHW_LINE_MAX  ; current line buffer
+_ifhwLine       EQU     _Sys_LinkBuf+_IFHW_BUF_MAX ; current line buffer
+                ERR     _IFHW_BUF_MAX+_IFHW_LINE_MAX-SYS_PATHBUF_MAX
 _ifhwLen        DS      2               ; current line length
 _ifhwSlot       DS      2               ; parsed slot
 _ifhwMac        DS      8               ; parsed MAC (6 + pad)

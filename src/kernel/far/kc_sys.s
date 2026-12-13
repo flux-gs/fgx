@@ -129,6 +129,47 @@ kc_cpuspeed     MX      %00
 _cfp1112        LDAL    CPUSpeedMHz
                 RTL
 
+;------------------------------------------------------------------------------
+; kc_prio(pid, level) -> the process's scheduling level, 0 (runs first) to 7, as
+; it was; -1 when there is no such process.  A level of -1 only asks.  A pid is
+; its slot's number, so the row is found without a search.
+;
+; In (fcc):  4,S pid   6,S level
+;------------------------------------------------------------------------------
+kc_prio         MX      %00
+                LDA     4,S
+                DEC
+                CMP     #NPROC                  ; unsigned: pid 0 is out too
+                BCS     @kp_none
+                ASL
+                ASL
+                ASL
+                ASL
+                ASL
+                ASL                             ; * TCB_SIZE
+                ADC     #FGX_TASK_TBL_OFF       ; C is clear from the last ASL
+                TAX
+_cfp1140        LDAL    TCB_Status,X
+                BEQ     @kp_none                ; TASK_UNUSED
+                CMP     #TASK_ZOMBIE
+                BEQ     @kp_none
+_cfp1141        LDAL    TCB_Priority,X
+                AND     #$00FF
+                TAY                             ; what it was
+                LDA     6,S
+                BMI     @kp_ret
+                SEP     #$20
+                MX      %10
+_cfp1142        STAL    TCB_Priority,X
+_cfp1143        STAL    TCB_BasePriority,X
+                REP     #$20
+                MX      %00
+@kp_ret         TYA
+                RTL
+@kp_none        LDA     #$FFFF
+                RTL
+                ERR     TCB_SIZE-64
+
 kc_freekb       MX      %00
                 PHA                             ; result space
                 PHA

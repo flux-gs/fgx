@@ -19,7 +19,7 @@ DESCRIPTION
      ~/.ssh/authorized_keys, or with a password.  Their home
      directory, ~/.ssh and that file must not be writable by others.
      The login shell must be in /etc/shells.  A session with a
-     terminal takes one of the four ptys.
+     terminal takes one of the eight ptys.
 
      -i           the connection is the standard input
      -R           make the host's key if there is none

@@ -199,6 +199,7 @@ extern char _libc_lstrBufB[];
 #include "pgrp.c"
 #include "ttyname.c"
 #include "rlimit.c"
+#include "setpriority.c"
 #include "gethostname.c"
 #include "ldexp.c"
 #include "modf.c"

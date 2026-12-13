@@ -116,6 +116,7 @@
 #include <errno.h>
 #include <signal.h>
 #include <sys/wait.h>
+#include <sys/resource.h>
 #include <sys/sysctl.h>       /* CTL_KERN/KERN_SECURELVL: the multiuser raise */
 /* unistd.h for chdir: it hands the path BANK to __syscall_db, so the real
  * prototype matters -- an implicit declaration is not safe here. */
@@ -675,6 +676,11 @@ main(argc, argv)
 {
 	int i, pid, running;
 	long omask;
+
+	/* The kernel makes process 1 at the level that runs before any other,
+	 * and a process starts at its parent's: this is where everything
+	 * gets nice 0. */
+	setpriority(PRIO_PROCESS, 0, 0);
 
 	/* /etc/rc first, waited on -- see the header.  fork+execve like the
 	 * lines, so there is ONE process-creation shape in this file. */

@@ -56,6 +56,8 @@ struct rusage {
                                 * sh.time.c reads it -- zero-filled here */
 };
 
+#define PRIO_MIN      (-20)
+#define PRIO_MAX      20
 #define PRIO_PROCESS  0
 #define PRIO_PGRP     1
 #define PRIO_USER     2

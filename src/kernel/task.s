@@ -132,6 +132,16 @@ Task_Alloc      ENT
                                                 ; (== TASK_MAX_SLOTS wraps at
                                                 ; the next scan's CPY)
                 STA:     TCB_TaskID,X
+                ; The scheduling level is the maker's, whichever way the new
+                ; process is made: 2.11BSD's newproc copies p_nice
+                ; (usr/sys/sys/kern_fork.c).  With no maker, at boot, the
+                ; lookup leaves X and the slot keeps its own, 0.
+                PHX
+                LDA     _curTask
+                JSR     Task_Lookup             ; Y kept
+                LDA:    TCB_Priority,X          ; + BasePriority (byte pair)
+                PLX
+                STA:    TCB_Priority,X
                 ; Phase 2 slice 2.1: zero TCB_BankList so a recycled slot
                 ; doesn't carry banks owned by the previous occupant.
                 ; _Sys_Exit walks this list to Bank_Free at task end —
@@ -2730,7 +2740,7 @@ _Tas_BorrowPanic
                                                 ; consumer now
 
 _tasBorrowMsg   ASC     'PANIC B3: fork hand-back with no SEF_STKBORROW, parent pid ',$00
-_tasBorrow2Msg  ASC     'PANIC B3: SEF_STKBORROW set twice (a clear was missed), parent pid ',$00
+_tasBorrow2Msg  ASC     'PANIC B3: SEF_STKBORROW set twice, parent pid ',$00
 
 ; Y = sched-entry offset of SE_Flags for the TCB at X.  The sched entry is
 ; TCB_SIZE/2 bytes, so the offset is a shift, never a multiply (see SE_SIZE's

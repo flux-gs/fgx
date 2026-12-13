@@ -220,29 +220,84 @@ mod_init        MX      %00
                 LDA     #ptyp2_name
                 LDY     #{{CDF_FIXED+CDF_RECORD+{DEVNODE_PTYP2*4}}*256}+4
                 JSR     _Pty_RegMaster
-                BCC     @mi_done
+                BCC     @mi_hop
                 STA    |_ptyTable+{2*PTYR_SIZE}+PTYR_MIdx
                 LDA     #ttyp2_name
                 LDY     #{{CDF_FIXED+{DEVNODE_TTYP2*4}}*256}+5
                 LDX     #7                      ; ttyp2 is tty[7]
                 JSR     _Pty_RegSlave
-                BCC     @mi_done
+                BCC     @mi_hop
                 STA    |_ptyTable+{2*PTYR_SIZE}+PTYR_TtyOff
                 LDA     #7
                 STA    |_ptyTable+{2*PTYR_SIZE}+PTYR_TtyIdx
                 LDA     #ptyp3_name
                 LDY     #{{CDF_FIXED+CDF_RECORD+{DEVNODE_PTYP3*4}}*256}+6
                 JSR     _Pty_RegMaster
-                BCC     @mi_done
+                BCC     @mi_hop
                 STA    |_ptyTable+{3*PTYR_SIZE}+PTYR_MIdx
                 LDA     #ttyp3_name
                 LDY     #{{CDF_FIXED+{DEVNODE_TTYP3*4}}*256}+7
                 LDX     #8                      ; ttyp3 is tty[8]
                 JSR     _Pty_RegSlave
-                BCC     @mi_done
+                BCC     @mi_hop
                 STA    |_ptyTable+{3*PTYR_SIZE}+PTYR_TtyOff
                 LDA     #8
                 STA    |_ptyTable+{3*PTYR_SIZE}+PTYR_TtyIdx
+                LDA     #ptyp4_name
+                LDY     #{{CDF_FIXED+CDF_RECORD+{DEVNODE_PTYP4*4}}*256}+8
+                JSR     _Pty_RegMaster
+                BCC     @mi_hop
+                STA    |_ptyTable+{4*PTYR_SIZE}+PTYR_MIdx
+                LDA     #ttyp4_name
+                LDY     #{{CDF_FIXED+{DEVNODE_TTYP4*4}}*256}+9
+                LDX     #9                      ; ttyp4 is tty[9]
+                JSR     _Pty_RegSlave
+                BCC     @mi_hop
+                STA    |_ptyTable+{4*PTYR_SIZE}+PTYR_TtyOff
+                LDA     #9
+                STA    |_ptyTable+{4*PTYR_SIZE}+PTYR_TtyIdx
+                BRA     @mi_more
+@mi_hop         BRL     @mi_done                ; too far for the branches above
+@mi_more
+                LDA     #ptyp5_name
+                LDY     #{{CDF_FIXED+CDF_RECORD+{DEVNODE_PTYP5*4}}*256}+10
+                JSR     _Pty_RegMaster
+                BCC     @mi_done
+                STA    |_ptyTable+{5*PTYR_SIZE}+PTYR_MIdx
+                LDA     #ttyp5_name
+                LDY     #{{CDF_FIXED+{DEVNODE_TTYP5*4}}*256}+11
+                LDX     #10                      ; ttyp5 is tty[10]
+                JSR     _Pty_RegSlave
+                BCC     @mi_done
+                STA    |_ptyTable+{5*PTYR_SIZE}+PTYR_TtyOff
+                LDA     #10
+                STA    |_ptyTable+{5*PTYR_SIZE}+PTYR_TtyIdx
+                LDA     #ptyp6_name
+                LDY     #{{CDF_FIXED+CDF_RECORD+{DEVNODE_PTYP6*4}}*256}+12
+                JSR     _Pty_RegMaster
+                BCC     @mi_done
+                STA    |_ptyTable+{6*PTYR_SIZE}+PTYR_MIdx
+                LDA     #ttyp6_name
+                LDY     #{{CDF_FIXED+{DEVNODE_TTYP6*4}}*256}+13
+                LDX     #11                      ; ttyp6 is tty[11]
+                JSR     _Pty_RegSlave
+                BCC     @mi_done
+                STA    |_ptyTable+{6*PTYR_SIZE}+PTYR_TtyOff
+                LDA     #11
+                STA    |_ptyTable+{6*PTYR_SIZE}+PTYR_TtyIdx
+                LDA     #ptyp7_name
+                LDY     #{{CDF_FIXED+CDF_RECORD+{DEVNODE_PTYP7*4}}*256}+14
+                JSR     _Pty_RegMaster
+                BCC     @mi_done
+                STA    |_ptyTable+{7*PTYR_SIZE}+PTYR_MIdx
+                LDA     #ttyp7_name
+                LDY     #{{CDF_FIXED+{DEVNODE_TTYP7*4}}*256}+15
+                LDX     #12                      ; ttyp7 is tty[12]
+                JSR     _Pty_RegSlave
+                BCC     @mi_done
+                STA    |_ptyTable+{7*PTYR_SIZE}+PTYR_TtyOff
+                LDA     #12
+                STA    |_ptyTable+{7*PTYR_SIZE}+PTYR_TtyIdx
 @mi_done        SEC
                 RTL
 
@@ -272,6 +327,14 @@ ptyp2_name      ASC     'ptyp2',00
 ttyp2_name      ASC     'ttyp2',00
 ptyp3_name      ASC     'ptyp3',00
 ttyp3_name      ASC     'ttyp3',00
+ptyp4_name      ASC     'ptyp4',00
+ttyp4_name      ASC     'ttyp4',00
+ptyp5_name      ASC     'ptyp5',00
+ttyp5_name      ASC     'ttyp5',00
+ptyp6_name      ASC     'ptyp6',00
+ttyp6_name      ASC     'ttyp6',00
+ptyp7_name      ASC     'ptyp7',00
+ttyp7_name      ASC     'ttyp7',00
 
 ;==============================================================================
 ; _Pty_ResolveVfs - vfs.mod's bank and the address of its uiomove.
