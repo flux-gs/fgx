@@ -293,10 +293,15 @@ TASK_STK_OVER_MIN EQU   CFG_KERNEL_STKOVER
 ; copying, and the switch rate is not something the eligibility predicate
 ; should have to model.  It is ALSO the anti-starvation bound -- a waiting task
 ; is delayed by at most this long, after which the resident is parkable
-; whatever it is doing.  12 was chosen by measurement on two spinning tasks
-; sharing one range: it cuts the hand-overs to a quarter of no dwell, and
-; 200 ms is under the threshold where input lag is noticed.
-TASK_STK_HOLD_TICKS EQU 12
+; whatever it is doing.
+;
+; IT IS PAID BY PROGRAMS THAT WAIT FOR EACH OTHER TOO, once a hand-over: a
+; pipeline whose stacks overlap -- ssh, a terminal's window and the window
+; server -- passes on a piece of its output and is READY, and the next of them
+; waits for its bytes.  Under QUANTUM_TICKS, so that a task that has had its
+; quantum can always go.  A hand-over copies the live bytes alone, a thousand or
+; two, which is a millisecond at 14 MHz and four at 2.8.
+TASK_STK_HOLD_TICKS EQU 3
 
 ; THE USER DIRECT PAGE RIDES WITH THE STACK.  A task's direct page is the
 ; first page of its stack reservation, immediately below TCB_StackBase

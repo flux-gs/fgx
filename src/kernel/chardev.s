@@ -1269,8 +1269,8 @@ _Null_Ioctl     MX %00
                 CLC
                 RTL
 
-_Null_Poll      MX %00
-                LDA #POLLOUT
+_Null_Poll      MX %00                           ; seltrue, as 2.11BSD's conf.c:
+                LDA #POLLIN+POLLOUT             ;   end of file is there to read
                 SEC
                 RTL
 
