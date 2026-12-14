@@ -390,6 +390,9 @@
    "name": "screenblank"
   },
   {
+   "name": "mousespeed"
+  },
+  {
    "name": "adjkerntz"
   },
   {
@@ -1913,6 +1916,10 @@
   {
    "src": "bin/screenblank.bin",
    "dst": "disk_src/usr/fgx/bin/screenblank"
+  },
+  {
+   "src": "bin/mousespeed.bin",
+   "dst": "disk_src/usr/fgx/bin/mousespeed"
   },
   {
    "src": "bin/fdisk.bin",

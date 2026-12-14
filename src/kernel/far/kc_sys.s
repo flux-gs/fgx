@@ -146,6 +146,22 @@ _cfp1148        STAL    _kBlankTime
                 RTL
 
 ;------------------------------------------------------------------------------
+; kc_mousespeed(set, speed) -> the mouse's speed, 1 to 9, as it was
+; (mouse.mod); with set not 0 it is now speed.
+;
+; In (fcc):  4,S set   6,S speed
+;------------------------------------------------------------------------------
+kc_mousespeed   MX      %00
+_cfp1152        LDAL    _kMouseSpeed
+                TAX
+                LDA     4,S
+                BEQ     @ks_ret
+                LDA     6,S
+_cfp1153        STAL    _kMouseSpeed
+@ks_ret         TXA
+                RTL
+
+;------------------------------------------------------------------------------
 ; kc_prio(pid, level) -> the process's scheduling level, 0 (runs first) to 7, as
 ; it was; -1 when there is no such process.  A level of -1 only asks.  A pid is
 ; its slot's number, so the row is found without a search.

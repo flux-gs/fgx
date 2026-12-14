@@ -932,6 +932,7 @@ _kScrBlank      DS   2                  ; 1 = the screen is blanked (tty/scrblan
 _kBlankTime     DA   600                ; seconds without a key or the mouse
                                         ;   before it is, 0 = never: sysctl(3)'s
                                         ;   KERN_BLANKTIME
+_kMouseSpeed    DA   5                  ; 1 to 9, mouse.mod's: KERN_MOUSESPEED
 _kLboltDue      DS   2                  ; lbolt wake is DUE: the heartbeat sets
                                         ; it, _Lbolt_Wake (sched.s) clears it
                                         ; and does the wakeup on kernel DP

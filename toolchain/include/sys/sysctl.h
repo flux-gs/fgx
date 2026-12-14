@@ -61,7 +61,8 @@
 #define KERN_NETDATA    25      /* long: the network stack's data bank, as an address (FGX) */
 #define KERN_NICE       26      /* {pid, value}: getpriority and setpriority (FGX) */
 #define KERN_BLANKTIME  27      /* int: seconds until the screen blanks, 0 never (FGX) */
-#define KERN_MAXID      28      /* number of valid kern ids */
+#define KERN_MOUSESPEED 28      /* int: the mouse's speed, 1 to 9 (FGX) */
+#define KERN_MAXID      29      /* number of valid kern ids */
 
 /* CTL_HW identifiers: 2.11BSD usr/sys/h/sysctl.h's.  All are read-only. */
 #define HW_MACHINE       1      /* string: machine class */

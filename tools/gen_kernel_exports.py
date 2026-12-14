@@ -50,6 +50,7 @@ MANIFESTS = {
     'far': [
         ('_kScrBlank',      '_kScrBlank',      0, 'abs24'),  # the idle screen's state and time
         ('_kBlankTime',     '_kBlankTime',     0, 'abs24'),
+        ('_kMouseSpeed',    '_kMouseSpeed',    0, 'abs24'),  # sysctl(3)'s KERN_MOUSESPEED
         ('_FarSh_Fs_Open',  '_FarSh_Fs_Open',  0, 'abs24'),
         ('_FarSh_Fs_Read',  '_FarSh_Fs_Read',  0, 'abs24'),
         ('_FarSh_Fs_Close', '_FarSh_Fs_Close', 0, 'abs24'),
@@ -490,8 +491,9 @@ MANIFESTS = {
         ('_kTodSec', '_kTodSec', 0, 'lo16'),
     ],
     # mouse: /dev/mouse.  The clock, the drain and the yield request its
-    # interrupt half uses, and ioctl(2)'s staged command.
+    # interrupt half uses, the speed, and ioctl(2)'s staged command.
     'mouse': [
+        ('_kMouseSpeed', '_kMouseSpeed', 0, 'lo16'),
         ('_kTodSec', '_kTodSec', 0, 'lo16'),
         ('_kTodFrac', '_kTodFrac', 0, 'lo16'),
         ('_kYieldReq', '_kYieldReq', 0, 'lo16'),

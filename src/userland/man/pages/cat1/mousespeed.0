@@ -1,0 +1,45 @@
+MOUSESPEED(1)        UNIX Programmer's Manual        MOUSESPEED(1)
+
+NAME
+     mousespeed - set how fast the pointer goes
+
+SYNOPSIS
+     mousespeed [1-9]
+
+DESCRIPTION
+     Mousespeed sets the speed of the pointer, from 1, the slowest,
+     to 9.  It is 5 when the machine starts.  With no argument
+     mousespeed prints it.
+
+     The new speed is there at once, in every program that uses the
+     mouse: in workspace(1), type it in a term(1) window and try.
+     Only the super-user can set it, and it holds until the machine
+     is restarted; for good, put the command in /etc/rc.local.
+
+     From 3 on the pointer is accelerated: a quick movement takes it
+     further than a slow one of the same length.  For each count of
+     the mouse it goes so many dots, by how many counts the mouse has
+     gone in a sixtieth of a second:
+
+          speed   counts: dots for each
+          1       any: 1
+          2       any: 2
+          3       to 5: 2    more: 4
+          4       to 2: 2    to 6: 4    more: 8
+          5       1: 2       to 4: 4    to 10: 8    more: 12
+          6       1: 2       to 3: 5    to 8: 10    more: 16
+          7       1: 3       to 3: 6    to 8: 12    more: 20
+          8       1: 3       to 3: 8    to 7: 16    more: 26
+          9       1: 4       to 3: 10   to 6: 20    more: 32
+
+SEE ALSO
+     cardshow(1), workspace(1), sysctl(3), mouse(4)
+
+HISTORY
+     The steps are an idea of SunOS's window system, which had up
+     to 16, set from its defaults by input_from_defaults(1).
+
+BUGS
+     Right and left are taken by themselves, and so are up and
+     down, so that a quick movement at a slant is bent a little.
+     SunOS's was too.

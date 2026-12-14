@@ -23,8 +23,9 @@ DESCRIPTION
           } Firm_event;
 
      LOC_X_DELTA and LOC_Y_DELTA carry the movement since the
-     last event of the same kind, in the mouse's own counts:
-     positive is right, and up.  MS_LEFT, MS_MIDDLE and MS_RIGHT
+     last event of the same kind, in dots for the pointer to go:
+     positive is right, and up.  They are the mouse's own counts
+     times what mousespeed(1) has set, and at speed 1 the counts.  MS_LEFT, MS_MIDDLE and MS_RIGHT
      carry VKEY_DOWN or VKEY_UP when a button changes.  time is
      when the kernel saw it, as gettimeofday(2) has it, to a clock
      tick.
@@ -67,7 +68,7 @@ FILES
      /dev/mouse
 
 SEE ALSO
-     cardshow(1), ioctl(2), select(2), modload.conf(5)
+     cardshow(1), mousespeed(1), ioctl(2), select(2), modload.conf(5)
 
 BUGS
      FGX: the mouse is looked at sixty times a second, with the

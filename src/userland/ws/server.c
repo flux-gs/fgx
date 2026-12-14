@@ -1168,7 +1168,6 @@ void mice(void)
 					release();
 				continue;
 			}
-			v *= abs(v) > 5 ? 4 : 2;
 			if (ev[i].id == LOC_X_DELTA)
 				x += v;
 			else if (ev[i].id == LOC_Y_DELTA)

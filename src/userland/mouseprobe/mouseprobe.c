@@ -12,6 +12,7 @@
 #include <time.h>
 #include <sys/ioctl.h>
 #include <sys/time.h>
+#include <sys/sysctl.h>
 #include <machine/vuid_event.h>
 
 static Firm_event ev[8];
@@ -44,6 +45,17 @@ Firm_event *e;
 	return r;
 }
 
+/* mousespeed(1)'s number. */
+static int speed(n)
+int n;
+{
+	int mib[2];
+
+	mib[0] = CTL_KERN;
+	mib[1] = KERN_MOUSESPEED;
+	return sysctl(mib, 2, (char *)0, (unsigned *)0, (char *)&n, sizeof n);
+}
+
 main()
 {
 	int fd, i, n, v, x, y, down, up, other, badtime;
@@ -68,6 +80,9 @@ main()
 	ioctl(fd, FIONBIO, &v);
 	ok("no movement: EWOULDBLOCK",
 	    read(fd, (char *)ev, sizeof ev) < 0 && errno == EWOULDBLOCK);
+	ok("speeds are 1 to 9", speed(0) < 0 && errno == EINVAL && speed(10) < 0
+	    && speed(9) == 0);
+	ok("speed 1, the mouse's own counts", speed(1) == 0);
 	tv.tv_sec = 1;
 	tv.tv_usec = 0;
 	mask = 1L << fd;
@@ -117,8 +132,9 @@ main()
 
 	v = 0;
 	ioctl(fd, FIONBIO, &v);
+	ok("speed 2, two for each", speed(2) == 0);
 	x = y = 0;
-	while (x != -10 || y != 5) {
+	while (x != -20 || y != 10) {
 		n = read(fd, (char *)ev, sizeof ev[0]);	/* waits */
 		if (n != sizeof ev[0])
 			break;
@@ -128,11 +144,12 @@ main()
 		else if (ev[0].id == LOC_Y_DELTA)
 			y += ev[0].value;
 	}
-	ok("a blocked read wakes for the mouse", x == -10 && y == 5);
+	ok("a blocked read wakes for the mouse", x == -20 && y == 10);
 	ok("the times", badtime == 0);
 	close(fd);
 	ok("reopen after a close", (fd = open("/dev/mouse", O_RDONLY)) >= 0);
 out:
+	speed(5);
 	printf("MPDONE %d failed\n", fails);
 	return fails;
 }

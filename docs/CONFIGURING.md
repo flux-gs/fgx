@@ -207,6 +207,16 @@ When you build the image yourself, it can carry your zone from the start: put
 the zone's name in `.fgx_tz` at the top of the source tree, or set `FGX_TZ`, and
 rebuild.  See [BUILDING.md](BUILDING.md).
 
+## The mouse's speed
+
+`mousespeed 7` makes the pointer faster and `mousespeed 3` slower, at once and in
+every program; 1 is the slowest, 9 the fastest, and the machine starts with 5. To
+keep it, put this in `/etc/rc.local`:
+
+    /usr/fgx/bin/mousespeed 7
+
+See `mousespeed(1)`.
+
 ## Blanking the screen
 
 The screen goes black when nobody has typed or moved the mouse for ten minutes,

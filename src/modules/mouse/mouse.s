@@ -24,6 +24,13 @@
 ; at the next syscall return or idle pass (src/kernel/tty/net_hooks.s): an
 ; interrupt must not walk the scheduler's table.
 ;
+; THE SPEED IS APPLIED HERE, to each sample, so that one number, sysctl(3)'s
+; KERN_MOUSESPEED, holds for every program: a mouse that moves further in a tick
+; counts for more.  Upstream has no such thing, and neither has SunOS's ms.c: its
+; window system does this, ws_scale_event() (sys/sunwindowdev/ws_interrupt.c of
+; 4.1.3).  A table of ceilings and factors, and each axis by itself, are its idea;
+; none of its source is here.
+;
 ; ANOTHER MOUSE NEEDS ONLY ANOTHER ms_poll: what it does is set ms_mb (4 left,
 ; 2 middle, 1 right, as a Mouse Systems mouse numbers them), add to ms_dx and
 ; ms_dy, and call _Ms_Deliver.
@@ -242,6 +249,16 @@ ms_poll         MX      %00
                 MX      %00
                 ; "We add, rather than replace, deltas, so that if the event
                 ; queue fills, we accumulate data for when it opens up again."
+                PHB
+                JSR     _Ms_KBank
+                LDA     _kMouseSpeed            ; 1 to 9
+                PLB
+                DEC
+                ASL
+                ASL
+                ASL
+                ASL
+                STA     ms_row                  ; its row of ms_speeds
                 LDA     ms_xb
                 JSR     _Ms_Delta
                 CLC
@@ -385,14 +402,47 @@ _Ms_Put         MX      %00
                 RTS
 
 ;------------------------------------------------------------------------------
-; _Ms_Delta - a data register's seven-bit movement, as a word.
+; _Ms_Delta - a data register's seven-bit movement, as a word, times the factor
+; of the first ceiling in ms_row that it does not pass.  Clobbers X and Y.
 ;------------------------------------------------------------------------------
 _Ms_Delta       MX      %00
                 AND     #$007F
                 CMP     #$0040
                 BCC     @me_pos
                 ORA     #$FF80
-@me_pos         RTS
+                STA     ms_val
+                EOR     #$FFFF                  ; how far, whichever way
+                INC
+                BRA     @me_far
+@me_pos         STA     ms_val
+@me_far         LDX     ms_row
+@me_step        CMP     ms_speeds,X
+                BCC     @me_have
+                BEQ     @me_have
+                INX
+                INX
+                INX
+                INX
+                BRA     @me_step
+@me_have        LDY     ms_speeds+2,X
+                LDA     #0
+@me_mul         CLC
+                ADC     ms_val
+                DEY
+                BNE     @me_mul
+                RTS
+
+; The speeds: four ceilings, in counts a tick, each with the factor up to it.
+MS_TOP          EQU     $FFFF
+ms_speeds       DA      MS_TOP,1,0,0,0,0,0,0    ; MODBANK-OK.  1: the mouse's own
+                DA      MS_TOP,2,0,0,0,0,0,0    ; 2
+                DA      5,2,MS_TOP,4,0,0,0,0    ; 3
+                DA      2,2,6,4,MS_TOP,8,0,0    ; 4
+                DA      1,2,4,4,10,8,MS_TOP,12  ; 5, at the start
+                DA      1,2,3,5,8,10,MS_TOP,16  ; 6
+                DA      1,3,3,6,8,12,MS_TOP,20  ; 7
+                DA      1,3,3,8,7,16,MS_TOP,26  ; 8
+                DA      1,4,3,10,6,20,MS_TOP,32 ; 9
 
 ;------------------------------------------------------------------------------
 ; _Ms_Time - `time' into ms_now: the seconds, and the fraction in 256ths, a
@@ -825,6 +875,7 @@ ms_selcoll      DS      2       ; MODBANK-OK.  SI_COLL: more than one does
 ; The interrupt half's.
 ms_xb           DS      1       ; MODBANK-OK.  the sample; the two are read as words
 ms_yb           DS      2       ; MODBANK-OK
+ms_row          DS      2       ; MODBANK-OK.  the speed's row of ms_speeds
 ms_any          DS      2       ; MODBANK-OK.  something was queued
 ms_bit          DS      2       ; MODBANK-OK.  the button being delivered
 ms_val          DS      2       ; MODBANK-OK

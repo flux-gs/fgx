@@ -100,8 +100,7 @@ int n, lo, hi;
 	return n < lo ? lo : n > hi ? hi : n;
 }
 
-/* The pointer goes where the mouse has gone, two dots for each of its counts
- * and four when it is quick. */
+/* The pointer goes where the mouse has gone. */
 void follow()
 {
 	static Firm_event ev[16];
@@ -115,7 +114,6 @@ void follow()
 				take();
 				continue;
 			}
-			v *= abs(v) > 5 ? 4 : 2;
 			if (ev[i].id == LOC_X_DELTA)
 				x += v;
 			else if (ev[i].id == LOC_Y_DELTA)
