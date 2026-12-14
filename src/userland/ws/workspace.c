@@ -4,6 +4,7 @@
  * FGX-Provenance: none.  Original FGX code.
  * Design: docs/history/plans/2026-12-13-fgx-workspace-design.md
  */
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -239,7 +240,7 @@ char **argv;
 			break;
 		}
 	}
-	while (waitpid(server, &st, 0) < 0)
-		;
+	while (waitpid(server, &st, 0) < 0 && errno == EINTR)
+		;			/* ECHILD: the loop above has had it */
 	return 0;
 }
