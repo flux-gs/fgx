@@ -68,6 +68,7 @@ extern "C" {
 #define UPDATE_ELOAD    6               /* the FPGA did not load it */
 #define UPDATE_ESILENT  7               /* no request came in 5 minutes */
 #define UPDATE_ECUT     8               /* the power went before it began */
+#define UPDATE_EPLACE   9               /* our own program is not at OWN */
 
 #define UPDATE_PATIENCE (5 * 60 * 1000u)        /* ms */
 
@@ -81,7 +82,8 @@ struct update_io {
         int (*read)(void *ctx, uint32_t at, uint8_t *p, size_t n);
         int (*erase)(void *ctx, uint32_t at, size_t n);
         int (*write)(void *ctx, uint32_t at, const uint8_t *p, size_t n);
-        /* STAGE over OWN, and start that: does not return.  In a model, -1. */
+        /* STAGE over OWN, and start that: does not return.  -1: it cannot, and
+         * has done nothing.  0, from a model: think of it as started. */
         int (*become)(void *ctx, uint32_t size);
 
         /* the FPGA: gowin.h */
@@ -119,6 +121,9 @@ void update_init(struct update *u, const struct update_io *io);
 /* One of CARDMCU_UPINFO and on: as run2() in cardmcu.c. */
 int update_request(struct update *u, int op, const uint8_t *p, size_t n,
     uint8_t *out, size_t max, size_t *len);
+
+/* Whether these bytes of the microcontroller's flash are update.c's to change. */
+int update_may(uint32_t at, size_t n);
 
 /* A good request has come: whatever the FPGA runs, it can talk. */
 void update_alive(struct update *u);

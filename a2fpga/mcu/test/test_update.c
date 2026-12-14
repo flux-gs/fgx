@@ -80,6 +80,7 @@ merase(void *ctx, uint32_t at, size_t n)
 
         (void)ctx;
         guard(at, n);
+        strays += !update_may(at, n);
         if (at % UPDATE_SECTOR != 0 || n % UPDATE_SECTOR != 0 || n > 65536)
                 strays++;
         memset(blank, 0xff, sizeof blank);
@@ -99,6 +100,7 @@ mwrite(void *ctx, uint32_t at, const uint8_t *p, size_t n)
 
         (void)ctx;
         guard(at, n);
+        strays += !update_may(at, n);
         if (dies)
                 n = rnd() % n;
         for (i = 0; i < n; i++)
@@ -113,8 +115,10 @@ mbecome(void *ctx, uint32_t size)
 {
         (void)ctx;
         became++;
+        if (became == 2)
+                return -1;
         memcpy(flash + UPDATE_OWN, flash + UPDATE_STAGE, size);
-        return -1;
+        return 0;
 }
 
 static const struct gowin gowin = { &fpga, model_clock, model_ms, model_sleep };
@@ -278,6 +282,20 @@ orders(void)
         struct sha s;
         uint32_t at, k;
 
+        /* the one thing between a mistake and the board's only programmer */
+        for (at = 0; at < FLASH; at += 256)
+                for (k = 256; k <= 65536; k *= 16)
+                        if (update_may(at, k) != (
+                            (at >= UPDATE_STAGE && at + k <= UPDATE_STAGE +
+                            UPDATE_AREA) || (at >= 0x1f0000 && at + k <= 0x1f2000) ||
+                            (at >= 0x210000 && at + k <= 0x210000 + UPDATE_AREA)))
+                                strays++;
+        CHECK(strays == 0 && !update_may(0, 1) && !update_may(0, FLASH) &&
+            !update_may(UPDATE_STAGE, 0) && !update_may(UPDATE_STAGE, FLASH) &&
+            !update_may(UPDATE_STAGE, (size_t)0 - 4096) &&
+            !update_may(0xfffff000u, 8192) && !update_may(SETTINGS, 1) &&
+            !update_may(UPDATE_OWN, 4096));
+
         start();
         CHECK(fpga.running && info() == UPDATE_NONE);
         CHECK(ask2(CARDMCU_ABOUT, NULL, 0) == 0 && resp[3] == 0x3f);
@@ -387,8 +405,9 @@ orders(void)
         CHECK(info() == STATE(UPDATE_FAILED, UPDATE_EFILE));
         CHECK(go(UPDATE_OURS, ours, oursize) == 0 && update_run(&up) == 1);
         CHECK(became == 1 && memcmp(flash + UPDATE_OWN, ours, oursize) == 0);
-        update_init(&up, &io);          /* it starts */
-        CHECK(update_run(&up) == 1 && info() == UPDATE_DONE && rest());
+        CHECK(info() == UPDATE_DONE && rest());
+        CHECK(go(UPDATE_OURS, ours, oursize) == 0 && update_run(&up) == 1);
+        CHECK(became == 2 && info() == STATE(UPDATE_FAILED, UPDATE_EPLACE));
 
         /* a page that goes wrong once, and one that always does */
         start();

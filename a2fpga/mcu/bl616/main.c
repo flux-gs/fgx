@@ -10,7 +10,8 @@
  *
  * UART1 at 2,000,000 8N1: GPIO11 out to FPGA pin 70, GPIO13 in from pin 69.
  * No operating system: the UART's interrupt fills a ring, the main loop takes
- * frames out of it and answers, and a timer says "I am here".
+ * frames out of it and answers, and a timer says "I am here".  When a new program
+ * for the card is ordered, core/update.c has the main loop for a minute or two.
  */
 #include "bflb_gpio.h"
 #include "bflb_irq.h"
@@ -22,6 +23,7 @@
 
 #include "cardlink.h"
 #include "cardmcu.h"
+#include "update_io.h"
 
 /*
  * The card gives up on an answer after 10 s, so protocol 1's PBKDF2 should not
@@ -46,6 +48,7 @@ static volatile bool answering, event_due;
 static uint8_t here[CARDLINK_EVENT];
 
 static struct cardmcu mcu;
+static struct update up;
 static struct cardlink_rx rx;
 static uint8_t resp[CARDMCU_MAXPAYLOAD], out[CARDLINK_MAXFRAME];
 
@@ -165,13 +168,20 @@ main(void)
         int got;
 
         board_init();
-        cardmcu_init(&mcu, "BL616 cardmcu 0.3", trng, NULL, MAX_ROUNDS);
+        cardmcu_init(&mcu, "BL616 cardmcu 0.4", trng, NULL, MAX_ROUNDS);
+        update_io_start();
+        update_init(&up, &update_io);
+        mcu.up = &up;
         cardlink_rx_init(&rx, 0);
         cardlink_event(here, CARDLINK_EV_HERE, none);
         uart_start();
         timer_start();
 
         for (;;) {
+                if (update_run(&up)) {  /* what the dead FPGA sent was noise */
+                        ring_out = ring_in;
+                        cardlink_rx_init(&rx, 0);
+                }
                 if (ring_out != ring_in) {
                         c = ring[ring_out % RING];
                         ring_out++;

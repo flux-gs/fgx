@@ -15,11 +15,14 @@ sdk_set_linker_script_macro(${CMAKE_BINARY_DIR}/cardmcu.ld.in)
 sdk_add_include_directories(. ../core ../monocypher)
 target_sources(app PRIVATE
     board_overlay.c
+    update_io.c
     ../core/aes.c
     ../core/cardlink.c
     ../core/cardmcu.c
+    ../core/gowin.c
     ../core/seal.c
     ../core/sha.c
+    ../core/update.c
     ../monocypher/monocypher.c
     ../monocypher/monocypher-ed25519.c
 )

@@ -23,8 +23,8 @@ flash ram efuse whole:
 	@echo 'would write over it at address 0.  See ../README.md.'
 	@exit 1
 
-# make firmware: build, then see that nothing in the result can write the flash,
-# its status registers or the eFuses, or sets up a pin but the link's two.
+# make firmware: build, then see that what came of it can write nothing it must not:
+# check_firmware.sh.
 .PHONY: firmware
 firmware:
 	@$(MAKE)

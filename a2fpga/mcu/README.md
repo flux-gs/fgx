@@ -7,7 +7,7 @@ card's BL616 microcontroller, and MAME.
 
 | Directory | What is in it |
 |---|---|
-| `core/` | `cardmcu`: one request in, one answer out. `seal`: a cipher and a MAC in one. `cardlink`: the frames and events on the wire. `sha`, `aes`: what they need. Portable C99 that is also C++17; no allocation, no system calls |
+| `core/` | `cardmcu`: one request in, one answer out. `seal`: a cipher and a MAC in one. `cardlink`: the frames and events on the wire. `sha`, `aes`: what they need. `update`, `gowin`: new programs for the card's chips. Portable C99 that is also C++17; no allocation, no system calls |
 | `monocypher/` | X25519, Ed25519, ChaCha20 and Poly1305: Monocypher 4.0.3, unchanged |
 | `host/` | `cardmcud`, which serves a serial port from a Mac or a Linux PC |
 | `bl616/` | Firmware around the same core for the Tang Nano 20K's BL616 |
@@ -36,16 +36,25 @@ program the FPGA. Sipeed's firmware in it does that.
   at `0x40000` and leave itself in place. Earlier ones, `2023030621` among
   them, cannot.
 
-Nothing here flashes anything. The SDK's `make flash`, `ram`, `efuse` and
-`whole` would, so `bl616/Makefile` refuses them. The firmware with protocol 1 has
-run on one card, with a locked chip, at `0x40000` under Sipeed's `2025030317`; the
-one with protocol 2 has not yet run on a chip.
+Nothing here puts this firmware on a board the first time. The SDK's `make flash`,
+`ram`, `efuse` and `whole` would, so `bl616/Makefile` refuses them. The firmware has
+run on one card, with a locked chip, at `0x40000` under Sipeed's `2025030317`.
 
-`make firmware` in `bl616/` builds it and then refuses the result if anything in
-it could write the flash, its status registers or the eFuses, or if it has less
-than 8 KB of stack. It has its own
-start (`board_overlay.c`): the SDK's takes GPIO21 and 22 for a console, and on this
-board those go to the clock chip. Ours sets up GPIO11 and 13 and no other pin.
+**From version 0.4 it can write the flash itself**: the two programs of the card come
+over the mailbox (PROTOCOL.md, "New programs for the card"). It never writes Sipeed's
+firmware at 0, nor its settings at `0x200000`. `make firmware` in `bl616/` builds it
+and then refuses the result if
+
+- anything in it could write the eFuses or erase the whole chip, or anything but
+  `update_io.c` calls the SDK's erase and write;
+- the routine that writes over our own program calls anything, however far down, that
+  is in the flash;
+- anything but the link and `update_io.c` sets up a pin;
+- it has less than 8 KB of stack.
+
+It has its own start (`board_overlay.c`): the SDK's takes GPIO21 and 22 for a console,
+and on this board those go to the clock chip. Ours sets up GPIO11 and 13, the link, and
+GPIO10, 12, 14 and 16, the FPGA's JTAG, for as long as it needs them.
 
 The program in `host/` has none of these risks: it only opens a serial port.
 
@@ -59,7 +68,8 @@ The program in `host/` has none of these risks: it only opens a serial port.
 `make test` runs the published vectors (FIPS 180-4, FIPS 197, SP 800-38A, RFC
 2202, 3962, 4231, 6070, 7914, 7748, 8032 and 8439), malformed requests and damaged frames three
 ways: plain, under the address and undefined-behavior sanitizers, and compiled
-as C++17. Then it runs `cardmcud` on one side of a pty and a client on the
+as C++17. `test_update` writes new programs into a model of the FPGA and both flash
+chips, and `test_cuts` cuts the power at every write and erase. Then it runs `cardmcud` on one side of a pty and a client on the
 other, and compares random requests with Python's hashlib and the system's
 `openssl`.
 

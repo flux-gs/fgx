@@ -164,6 +164,7 @@ where everything is in the flash.
 - reasons for 5 to 7: 0 it was asked for, 1 the file is not right, 2 the FPGA does not
   answer its JTAG pins or keeps its program, 3 its program could not be kept, 4 there
   is none to go back to, 5 it did not read back as written, 6 the FPGA did not load it,
-  7 no request came in 5 minutes, 8 the power went before it began.
+  7 no request came in 5 minutes, 8 the power went before it began, 9 the BL616's program
+  is not where it should be.
 - **Any good request ends a trial.**  Whoever has ordered a kind 1 asks `UPINFO` when
   the card is back.

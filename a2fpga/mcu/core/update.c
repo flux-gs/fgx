@@ -32,6 +32,25 @@ put4(uint8_t *p, uint32_t v)
         p[3] = (uint8_t)(v >> 24);
 }
 
+int
+update_may(uint32_t at, size_t n)
+{
+        static const struct {
+                uint32_t at, n;
+        } area[] = {
+                { UPDATE_STAGE, UPDATE_AREA },
+                { UPDATE_RECORD, UPDATE_KEEPER + UPDATE_SECTOR - UPDATE_RECORD },
+                { UPDATE_KEPT, UPDATE_AREA },
+        };
+        unsigned i;
+
+        for (i = 0; i < sizeof area / sizeof area[0]; i++)
+                if (at >= area[i].at && n <= area[i].n &&
+                    at - area[i].at <= area[i].n - n)
+                        return n > 0;
+        return 0;
+}
+
 /* ---- the record, and the keeper, which is a record of one entry ---- */
 
 static void
@@ -287,49 +306,6 @@ renew(struct update *u)
 
 /* ---- */
 
-/* Begin.  Until WRITING is written down, a power cut changes nothing. */
-static void
-begin(struct update *u)
-{
-        int kind = u->now.kind;
-
-        say(u, UPDATE_ORDERED, 0);
-        if ((kind == UPDATE_FPGA || kind == UPDATE_OURS) && !staged(u)) {
-                say(u, UPDATE_FAILED, UPDATE_EFILE);
-                return;
-        }
-        if (kind == UPDATE_UNDO && !kept(u)) {
-                say(u, UPDATE_FAILED, UPDATE_EKEPT);
-                return;
-        }
-        if (kind == UPDATE_OURS) {
-                say(u, UPDATE_WRITING, 0);
-                IO(u)->become(CTX(u), u->now.size);
-                return;
-        }
-        IO(u)->pins(CTX(u), 1);
-        if (IO(u)->fpga_id(CTX(u)) != GOWIN_ID) {
-                say(u, UPDATE_FAILED, UPDATE_EFPGA);
-        } else if (IO(u)->fpga_enter(CTX(u)) != 0) {
-                load(u);
-                say(u, UPDATE_FAILED, UPDATE_EFPGA);
-        } else if (kind == UPDATE_UNDO) {
-                back(u, UPDATE_ASKED);
-        } else if (keep(u) != 0) {
-                load(u);
-                say(u, UPDATE_FAILED, UPDATE_EKEEP);
-        } else if (kind == UPDATE_TRY) {
-                if (load(u) == 0)
-                        say(u, UPDATE_DONE, 0);
-                else
-                        say(u, UPDATE_FAILED, UPDATE_ELOAD);
-        } else {
-                say(u, UPDATE_WRITING, 0);
-                renew(u);
-        }
-        IO(u)->pins(CTX(u), 0);
-}
-
 /* The power has been off.  The FPGA has tried to load what its flash holds. */
 static void
 resume(struct update *u)
@@ -361,6 +337,53 @@ resume(struct update *u)
                 back(u, UPDATE_EFILE);
         else if (IO(u)->fpga_enter(CTX(u)) == 0)
                 renew(u);
+        IO(u)->pins(CTX(u), 0);
+}
+
+/* Begin.  Until WRITING is written down, a power cut changes nothing. */
+static void
+begin(struct update *u)
+{
+        int kind = u->now.kind;
+
+        say(u, UPDATE_ORDERED, 0);
+        if ((kind == UPDATE_FPGA || kind == UPDATE_OURS) && !staged(u)) {
+                say(u, UPDATE_FAILED, UPDATE_EFILE);
+                return;
+        }
+        if (kind == UPDATE_UNDO && !kept(u)) {
+                say(u, UPDATE_FAILED, UPDATE_EKEPT);
+                return;
+        }
+        if (kind == UPDATE_OURS) {
+                say(u, UPDATE_WRITING, 0);
+                if (IO(u)->become(CTX(u), u->now.size) == 0)
+                        resume(u);
+                else
+                        say(u, UPDATE_FAILED, UPDATE_EPLACE);
+                return;
+        }
+        IO(u)->sleep(CTX(u), 200);      /* the answer is read through the FPGA */
+        IO(u)->pins(CTX(u), 1);
+        if (IO(u)->fpga_id(CTX(u)) != GOWIN_ID) {
+                say(u, UPDATE_FAILED, UPDATE_EFPGA);
+        } else if (IO(u)->fpga_enter(CTX(u)) != 0) {
+                load(u);
+                say(u, UPDATE_FAILED, UPDATE_EFPGA);
+        } else if (kind == UPDATE_UNDO) {
+                back(u, UPDATE_ASKED);
+        } else if (keep(u) != 0) {
+                load(u);
+                say(u, UPDATE_FAILED, UPDATE_EKEEP);
+        } else if (kind == UPDATE_TRY) {
+                if (load(u) == 0)
+                        say(u, UPDATE_DONE, 0);
+                else
+                        say(u, UPDATE_FAILED, UPDATE_ELOAD);
+        } else {
+                say(u, UPDATE_WRITING, 0);
+                renew(u);
+        }
         IO(u)->pins(CTX(u), 0);
 }
 

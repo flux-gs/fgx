@@ -8,10 +8,9 @@
  * What the SDK's does and this does not:
  *
  * - a console on GPIO21 and 22.  On this board they go to the clock chip.  main.c
- *   takes GPIO11 and 13 for the link to the FPGA, and no pin besides is touched:
- *   not the JTAG pins, which the FPGA is left to pull, and not the button's.
- * - set the flash up again (CONFIG_BOARD_FLASH_INIT_SKIP, there), which can
- *   write its status registers.  The program that starts us has it running.
+ *   takes GPIO11 and 13 for the link to the FPGA, and update_io.c the four JTAG pins
+ *   while it needs them; the button's is not touched.
+ * - set the flash up: update_io.c does.
  * - the eFuses' version count, the version banner, the radio, PSRAM.
  *
  * With no console, printf goes nowhere, and nothing here calls it.
