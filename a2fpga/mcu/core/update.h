@@ -27,7 +27,8 @@ extern "C" {
 /*
  * The microcontroller's flash, 4 MB.  Below STAGE are Sipeed's programmer at 0 and
  * our own program at OWN; at $200000 are Sipeed's settings.  Nothing here writes
- * any of those three.
+ * any of those three.  In a chip that is not locked to Sipeed's firmware our own
+ * program is at 0, and nothing else is below STAGE: own() says where it is.
  */
 #ifndef UPDATE_BLOCKS
 #define UPDATE_BLOCKS   14              /* of 64 KB; a GW2AR-18's is 907,418 */
@@ -69,7 +70,7 @@ extern "C" {
 #define UPDATE_ELOAD    6               /* the FPGA did not load it */
 #define UPDATE_ESILENT  7               /* nobody said UPGOOD in 5 minutes */
 #define UPDATE_ECUT     8               /* the power went before it began */
-#define UPDATE_EPLACE   9               /* our own program is not at OWN */
+#define UPDATE_EPLACE   9               /* our own program is in neither place */
 #define UPDATE_EWHICH   10              /* cut while writing, and yet it runs */
 
 #define UPDATE_PATIENCE (5 * 60 * 1000u)        /* ms */
@@ -84,7 +85,9 @@ struct update_io {
         int (*read)(void *ctx, uint32_t at, uint8_t *p, size_t n);
         int (*erase)(void *ctx, uint32_t at, size_t n);
         int (*write)(void *ctx, uint32_t at, const uint8_t *p, size_t n);
-        /* STAGE over OWN, and start that: does not return.  -1: it cannot, and
+        /* where our own program is: OWN or 0 */
+        uint32_t (*own)(void *ctx);
+        /* STAGE over that, and start it: does not return.  -1: it cannot, and
          * has done nothing.  0, from a model: think of it as started. */
         int (*become)(void *ctx, uint32_t size);
 

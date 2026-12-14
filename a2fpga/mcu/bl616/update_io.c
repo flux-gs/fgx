@@ -9,10 +9,11 @@
  * jump its fwupdate.c (Ed Anuff and the A2FPGA contributors): both are known to work
  * on boards like this one, whose chip is fused and cannot be reset by software.
  *
- * THE FLASH ALSO HOLDS THE BOARD'S ONLY USB PROGRAMMER, at 0.  flash_erase() and
- * flash_write() ask update_may() first, and replace() has OWN's address for a
- * constant.  Nothing else in this program calls the SDK's erase and write:
- * check_calls.py looks.
+ * IN A LOCKED CHIP THE FLASH ALSO HOLDS THE BOARD'S ONLY USB PROGRAMMER, at 0.
+ * flash_erase() and flash_write() ask update_may() first, and replace() writes
+ * where this program has been started from and nowhere else: at 0 only if it was
+ * started from there, and then there is no programmer.  Nothing else in this
+ * program calls the SDK's erase and write: check_calls.py looks.
  */
 #include "bflb_flash.h"
 #include "bflb_gpio.h"
@@ -62,6 +63,14 @@ flash_write(void *ctx, uint32_t at, const uint8_t *p, size_t n)
 
 static uint32_t new_[UPDATE_SECTOR / 4], old_[UPDATE_SECTOR / 4];
 
+/* The chip maps the flash from after the header on, so it knows. */
+static uint32_t
+own(void *ctx)
+{
+        (void)ctx;
+        return bflb_flash_get_image_offset() - HEADER;
+}
+
 /* There is nothing to go back to, and nobody to tell. */
 static void ATTR_TCM_SECTION __attribute__((noinline, noreturn, aligned(64)))
 lost(void)
@@ -71,11 +80,11 @@ lost(void)
 }
 
 /*
- * STAGE over OWN, sector by sector, until one whole pass finds nothing to do; and
- * then start it, as Sipeed's program at 0 starts us: with the caches empty, at its
- * first instruction.  It sets up everything itself.
+ * STAGE over where we are, sector by sector, until one whole pass finds nothing to do; and
+ * then start it, as Sipeed's program at 0, or the ROM, starts us: with the caches
+ * empty, at its first instruction.  It sets up everything itself.
  *
- * The first sector, with the header by which Sipeed's program knows ours, goes first
+ * The first sector, with the header by which those two know ours, goes first
  * and comes last: while the rest is half one and half the other there is none.
  *
  * FROM HERE ON NOTHING MAY COME OUT OF THE FLASH but data that is asked for: no
@@ -84,7 +93,7 @@ lost(void)
  * memcmp() is in the flash.
  */
 static void ATTR_TCM_SECTION __attribute__((noinline, noreturn))
-replace(uint32_t size)
+replace(uint32_t where, uint32_t size)
 {
         volatile uint32_t *a = new_, *b = old_;
         uint32_t at, i, sectors = (size + UPDATE_SECTOR - 1) / UPDATE_SECTOR, k;
@@ -98,7 +107,7 @@ replace(uint32_t size)
                         at = k * UPDATE_SECTOR;
                         if (bflb_flash_read(UPDATE_STAGE + at, (uint8_t *)new_,
                             UPDATE_SECTOR) != 0 ||
-                            bflb_flash_read(UPDATE_OWN + at, (uint8_t *)old_,
+                            bflb_flash_read(where + at, (uint8_t *)old_,
                             UPDATE_SECTOR) != 0) {
                                 done = 0;
                                 continue;
@@ -109,10 +118,10 @@ replace(uint32_t size)
                                 continue;
                         done = 0;
                         if (!headless)
-                                headless = bflb_flash_erase(UPDATE_OWN,
+                                headless = bflb_flash_erase(where,
                                     UPDATE_SECTOR) == 0;
-                        if (bflb_flash_erase(UPDATE_OWN + at, UPDATE_SECTOR) == 0)
-                                bflb_flash_write(UPDATE_OWN + at,
+                        if (bflb_flash_erase(where + at, UPDATE_SECTOR) == 0)
+                                bflb_flash_write(where + at,
                                     (uint8_t *)new_, UPDATE_SECTOR);
                 }
         } while (!done);
@@ -127,11 +136,12 @@ replace(uint32_t size)
 static int
 become(void *ctx, uint32_t size)
 {
-        (void)ctx;
+        uint32_t where = own(ctx);
+
         if (size == 0 || size > UPDATE_OWNMAX ||
-            bflb_flash_get_image_offset() != UPDATE_OWN + HEADER)
+            (where != UPDATE_OWN && where != 0))
                 return -1;
-        replace(size);
+        replace(where, size);
 }
 
 /* ---- the FPGA ---- */
@@ -286,6 +296,7 @@ const struct update_io update_io = {
         .read = flash_read,
         .erase = flash_erase,
         .write = flash_write,
+        .own = own,
         .become = become,
         .pins = pins,
         .fpga_id = fpga_id,

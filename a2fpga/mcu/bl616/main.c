@@ -168,7 +168,7 @@ main(void)
         int got;
 
         board_init();
-        cardmcu_init(&mcu, "BL616 cardmcu 0.4", trng, NULL, MAX_ROUNDS);
+        cardmcu_init(&mcu, "BL616 cardmcu 0.5", trng, NULL, MAX_ROUNDS);
         update_io_start();
         update_init(&up, &update_io);
         mcu.up = &up;

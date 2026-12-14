@@ -367,7 +367,7 @@ resume(struct update *u)
                 return;
         }
         if (u->now.kind == UPDATE_OURS) {       /* it is us: are we whole? */
-                if (sum_is(u, UPDATE_OWN, u->now.size, u->now.sha))
+                if (sum_is(u, IO(u)->own(CTX(u)), u->now.size, u->now.sha))
                         say(u, UPDATE_DONE, 0);
                 else
                         say(u, UPDATE_FAILED, UPDATE_ECUT);
@@ -513,7 +513,6 @@ static int
 area_sum(struct update *u, const uint8_t *p, size_t n, uint8_t *out, size_t max,
     size_t *len)
 {
-        static const uint32_t base[] = { UPDATE_STAGE, UPDATE_KEPT, UPDATE_OWN };
         struct sha s;
         uint32_t at, left, size, k;
 
@@ -534,7 +533,9 @@ area_sum(struct update *u, const uint8_t *p, size_t n, uint8_t *out, size_t max,
                 return CARDMCU_EARGS;
         if (max < 40)
                 return CARDMCU_EFAIL;
-        for (at += base[p[0]]; left > 0; at += k, left -= k) {
+        at += p[0] == 0 ? UPDATE_STAGE : p[0] == 1 ? UPDATE_KEPT :
+            IO(u)->own(CTX(u));
+        for (; left > 0; at += k, left -= k) {
                 k = left < UPDATE_SECTOR ? left : UPDATE_SECTOR;
                 if (IO(u)->read(CTX(u), at, u->back, k) != 0)
                         return CARDMCU_EFAIL;

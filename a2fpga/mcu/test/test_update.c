@@ -17,6 +17,7 @@
 static struct fpga_model fpga;
 static uint8_t flash[FLASH], before[FLASH];
 static int strays, became;
+static uint32_t place;                  /* of our own program: UPDATE_OWN or 0 */
 static long steps, cut;                 /* the power goes at the cut'th step */
 static long calls, fails;               /* the fails'th erase or write does not work */
 static jmp_buf power;
@@ -123,9 +124,11 @@ mbecome(void *ctx, uint32_t size)
         became++;
         if (became == 2)
                 return -1;
-        memcpy(flash + UPDATE_OWN, flash + UPDATE_STAGE, size);
+        memcpy(flash + place, flash + UPDATE_STAGE, size);
         return 0;
 }
+
+static uint32_t mown(void *ctx) { (void)ctx; return place; }
 
 static const struct gowin gowin = { &fpga, model_clock, model_ms, model_sleep };
 
@@ -142,7 +145,7 @@ static int fwrite_(void *c, uint32_t at, const uint8_t *p, size_t n)
 { (void)c; return gowin_write(&gowin, at, p, n); }
 
 static const struct update_io io = {
-        &fpga, model_ms, model_sleep, mread, merase, mwrite, mbecome, pins, fid,
+        &fpga, model_ms, model_sleep, mread, merase, mwrite, mown, mbecome, pins, fid,
         frun, fenter, fload, fwait, fread_, ferase, fwrite_
 };
 
@@ -282,7 +285,8 @@ static int
 rest(void)              /* nobody else's bytes were touched */
 {
         return strays == 0 && fpga.errors == 0 &&
-            memcmp(flash, before, UPDATE_OWN) == 0 &&
+            memcmp(flash + (UPDATE_OWN - place), before + (UPDATE_OWN - place),
+            UPDATE_OWN) == 0 &&
             memcmp(flash + SETTINGS, before + SETTINGS, 4096) == 0 &&
             memcmp(flash + UPDATE_KEPT + UPDATE_AREA, before + UPDATE_KEPT +
             UPDATE_AREA, FLASH - UPDATE_KEPT - UPDATE_AREA) == 0;
@@ -291,7 +295,7 @@ rest(void)              /* nobody else's bytes were touched */
 static int
 own(void)
 {
-        return memcmp(flash + UPDATE_OWN, before + UPDATE_OWN, UPDATE_OWNMAX) == 0;
+        return memcmp(flash + place, before + place, UPDATE_OWNMAX) == 0;
 }
 
 /* ---- */
@@ -432,8 +436,17 @@ orders(void)
             update_run(&up) == 1 && became == 0);
         CHECK(info() == STATE(UPDATE_FAILED, UPDATE_EFILE));
         CHECK(go(UPDATE_OURS, ours, oursize) == 0 && update_run(&up) == 1);
-        CHECK(became == 1 && memcmp(flash + UPDATE_OWN, ours, oursize) == 0);
+        CHECK(became == 1 && memcmp(flash + place, ours, oursize) == 0);
         CHECK(info() == UPDATE_DONE && rest());
+        memset(q, 0, 10);               /* its sum, from where it is */
+        q[0] = 2, q[1] = 3;
+        k = oursize < 65536 ? oursize : 65536;
+        le4(q + 6, k);
+        sha_init(&s, SHA_256);
+        sha_update(&s, ours, k);
+        sha_final(&s, digest);
+        CHECK(ask2(CARDMCU_UPSUM, q, 10) == 0 && resplen == 36 &&
+            memcmp(resp + 2, digest, 32) == 0);
         CHECK(go(UPDATE_OURS, ours, oursize) == 0 && update_run(&up) == 1);
         CHECK(became == 2 && info() == STATE(UPDATE_FAILED, UPDATE_EPLACE));
 
@@ -666,9 +679,12 @@ main(void)
         program(ours, oursize, 'm');
         memcpy(ours, "BFNP", 4);
         cardmcu_init(&mcu, "a test", NULL, NULL, 0);
-        orders();
-        refuses();
-        found();
+        for (place = 0; place <= UPDATE_OWN; place += UPDATE_OWN) {
+                orders();
+                refuses();
+                found();
+        }
+        place = UPDATE_OWN;
         if (UPDATE_BLOCKS == 1) {
                 cuts(UPDATE_FPGA, 1);
                 cuts(UPDATE_FPGA, 0);

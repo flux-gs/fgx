@@ -1518,6 +1518,7 @@ const update_io a2bus_a2fpga_device::UPDATE_IO = {
 			self(d).m_mcu_flash[at + k] &= p[k];
 		return 0;
 	},
+	[](void *) -> uint32_t { return UPDATE_OWN; },
 	[](void *d, uint32_t size) -> int
 	{
 		std::copy_n(&self(d).m_mcu_flash[UPDATE_STAGE], size, &self(d).m_mcu_flash[UPDATE_OWN]);
