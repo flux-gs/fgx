@@ -230,7 +230,9 @@ so does the mouse. To change the time, in seconds, put this in `/etc/rc.local`:
 ## Updating the A2FPGA card
 
 The card's two programs can be replaced from FGX, with the card in its slot, once
-its microcontroller runs version 0.4 or later of its own. As root:
+its microcontroller runs version 0.4 or later of its own. The first time takes another
+computer and a USB cable: [`a2fpga/README.md`](../a2fpga/README.md) for the FPGA,
+[`a2fpga/mcu/INSTALL.md`](../a2fpga/mcu/INSTALL.md) for the microcontroller. As root:
 
     /sbin/cardflash            # what the card runs, and how the last update went
     /sbin/cardflash file.bin   # send a program and install it

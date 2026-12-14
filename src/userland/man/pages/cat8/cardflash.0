@@ -66,7 +66,7 @@ DIAGNOSTICS
      it cannot write the card; version 0.4 and later can
                             The microcontroller's program is older.
                             It has to be written by another computer
-                            one last time.
+                            one last time: a2fpga/mcu/INSTALL.md.
 
 SEE ALSO
      a2fcon(4), crypto(4), reimage(8)

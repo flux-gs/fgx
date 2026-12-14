@@ -25,24 +25,27 @@ The AES S-box is Boyar and Peralta's published circuit.
 The chip that `bl616/` is written for is the only way the board's USB port can
 program the FPGA. Sipeed's firmware in it does that.
 
-**Do not put this firmware on a card unless you have decided to risk that.**
+**Do not put this firmware on a card unless you have decided to risk that.
+[INSTALL.md](INSTALL.md) says how, and what can go wrong.**
 
 - While this firmware runs, the USB port is not a programmer and not a serial
   port. `openFPGALoader` will not find the board.
-- Written at address 0, it erases Sipeed's firmware. On a board whose chip is
-  locked to signed firmware, the chip then starts nothing until Sipeed's own
-  file is put back through its boot ROM.
-- Sipeed's debugger firmware `2025030317` and later can start a second program
-  at `0x40000` and leave itself in place. Earlier ones, `2023030621` among
-  them, cannot.
+- There are two kinds of chip on these boards. One is fused, locked to Sipeed's
+  encrypted firmware at address 0. Sipeed's `2025030317` and later start a second
+  program at `0x40000`, which is where ours goes, and stay in place; earlier ones,
+  `2023030621` among them, do not. Ours at 0 would not start there, and the
+  programmer would be gone until it is put back through the boot ROM.
+- The other is unfused, and nothing at `0x40000` ever starts in it. Ours goes at 0,
+  in place of the programmer.
 
-Nothing here puts this firmware on a board the first time. The SDK's `make flash`,
-`ram`, `efuse` and `whole` would, so `bl616/Makefile` refuses them. The firmware has
-run on one card, with a locked chip, at `0x40000` under Sipeed's `2025030317`.
+The SDK's `make flash`, `ram`, `efuse` and `whole` know nothing of this, so
+`bl616/Makefile` refuses them. The firmware has run on one card, with a fused chip, at
+`0x40000` under Sipeed's `2025030317`; in an unfused chip it has not been tried.
 
 **From version 0.4 it can write the flash itself**: the two programs of the card come
-over the mailbox (PROTOCOL.md, "New programs for the card"). It never writes Sipeed's
-firmware at 0, nor its settings at `0x200000`. `make firmware` in `bl616/` builds it
+over the mailbox (PROTOCOL.md, "New programs for the card"). It writes its own new
+version where it was started from, `0x40000` or, from version 0.5, 0; it never writes
+Sipeed's firmware, nor its settings at `0x200000`. `make firmware` in `bl616/` builds it
 and then refuses the result if
 
 - anything in it could write the eFuses or erase the whole chip, or anything but

@@ -44,6 +44,8 @@ FOR ANY LOSS OF DATA, HOWEVER CAUSED.**
   `brew install openfpgaloader`; most Linux distributions package it).
 - The firmware file, `a2n20v2-fgx-*.fs`, from the
   [FGX releases](https://github.com/flux-gs/fgx/releases) page.
+- An SD card, if you want one: the card's slot is a disk for FGX, about three times
+  as fast as a CFFA3000, and FGX can start from it. See "The SD card" below.
 
 ## Flashing
 
@@ -92,6 +94,27 @@ FOR ANY LOSS OF DATA, HOWEVER CAUSED.**
    anything else, FGX stays on the IIgs's own screen: check the two settings
    above, and that the flash ended with `Done`.
 
+## The microcontroller
+
+The board has a second program, in its microcontroller. FGX needs its own there for
+`ssh`, `sshd` and `/dev/crypto`, and for `cardflash(8)`, which puts newer programs
+into the card without USB. Everything else works without it.
+**[mcu/INSTALL.md](mcu/INSTALL.md)** has the steps for the first time. Read its first
+part before you decide: that chip is also the USB programmer you have just used.
+
+## The SD card
+
+Any SD, SDHC or SDXC card, in the slot of the Tang Nano 20K. From a FGX that is running
+from the other disk, as root, **and everything on the SD card is lost**:
+
+    fdisk -i 128 /dev/mmc0
+    sync; dd if=/dev/rsd0 of=/dev/mmc0a bs=16k
+    fsck /dev/mmc0a
+    fdisk -a 1 /dev/mmc0
+
+The last line makes the machine start from it. To start from the other disk again, hold
+down C while the machine starts, or take the SD card out. See `mmc(4)` and `fdisk(8)`.
+
 ## Known problems
 
 - The card's own Ensoniq sound is full of static.
@@ -132,11 +155,8 @@ The bitstream lands at `boards/a2n20v2-GS/impl/pnr/a2n20v2_gs.fs`, and
 `tools/flash.sh a2n20v2-GS` flashes it.  The registers FGX drives are
 documented in `boards/a2n20v2-GS/docs/GS_EXTENSIONS.md`.
 
-Two more things belong to the card.  `mcu/` is a program for its microcontroller,
-the Tang Nano 20K's BL616, which does crypto(4)'s work; **read `mcu/README.md` before
-you think of writing it, because that chip is also the USB programmer.**  Without it
-everything works but crypto(4), and ssh, which needs that.  `emulation/mame/` is the
-card for MAME.
+Two more things belong to the card.  `mcu/` is the program for its microcontroller,
+the Tang Nano 20K's BL616: `mcu/README.md`.  `emulation/mame/` is the card for MAME.
 
 ## License
 
