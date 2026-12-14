@@ -165,6 +165,18 @@ vfork           MX      %00
                 STA     _vfork_sigmask
                 LDA     _sig_curmask+2
                 STA     _vfork_sigmask+2
+                ; AND THE CALLEE-SAVED BAND, _fcc_img16.._fcc_img31 ($78..$97):
+                ; fcc keeps a caller's loop-hot locals there, the direct page
+                ; is shared too, and a child function that pushed a band word
+                ; to use it never returns to pop it once its exec succeeds.
+                ; 2.11BSD's vfork.s saves __ovno for the parent by the same
+                ; argument; its registers are per process and need nothing.
+                LDX     #30
+@vf_bandSave    LDA     $78,X
+                STA     _vfork_band,X
+                DEX
+                DEX
+                BPL     @vf_bandSave
                 JSL     SYS_TRAMP
                 DFB     SYS_VFORK_NUM
                 ; Child (A=0) and, later, the resumed parent (A=pid) both
@@ -210,6 +222,12 @@ vfork           MX      %00
                 STA     _sig_curmask
                 LDA     _vfork_sigmask+2
                 STA     _sig_curmask+2
+                LDX     #30                     ; the band, inside the same bracket
+@vf_bandRest    LDA     _vfork_band,X
+                STA     $78,X
+                DEX
+                DEX
+                BPL     @vf_bandRest
                 PLP
                 SEP     #$20
                 MX      %10
