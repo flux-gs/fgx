@@ -114,16 +114,17 @@ typedef long            off_t;
  *   2.11BSD's ratio is dominated by processes that share a cwd and this
  *   mount table is proportionally much larger.
  *
- * So 46 is the floor, and the rest is the working set: 160 leaves 114.  What
+ * So 46 is the floor, and the rest is the working set: 200 leaves 154.  What
  * sizes the working set is not the open files but a LISTING.  `ls -l' stats
  * every name of a directory in one pass, each stat takes a vnode, and a free
  * vnode keeps its inode and its name cache entry until it is reused -- so a
  * pass longer than the free part of the pool comes round and reclaims its own
  * first entries, and the next listing of the same directory finds none of
- * them.  /bin has about 105 names.  The pool is a heap arena (VFS_POOL_BYTES,
- * sized by tools/gen_vfs_equ.py) and has to stay under a bank; 160 vnodes with
- * their specinfos and the pathname buffers is about 55 KB.  A machine that
- * runs out reports ENFILE rather than wedging.
+ * them.  /bin has about 105 names, and VNODE_HOLD files with blocks in the
+ * buffer cache are kept apart from that.  The pool is a heap arena
+ * (VFS_POOL_BYTES, sized by tools/gen_vfs_equ.py) and has to stay under a bank;
+ * 200 vnodes with their specinfos and the pathname buffers is 62,096 bytes.  A
+ * machine that runs out reports ENFILE rather than wedging.
  *
  * A UNIT FIXTURE MAY DEFINE ITS OWN, here and for NBUF below.  The fixtures
  * under toolchain/tests/M37 link the vnode arena and the buffer arena as
@@ -131,8 +132,9 @@ typedef long            off_t;
  * do not have to share; what they exercise is the list logic, and that does
  * not depend on the count. */
 #ifndef VNODE_POOL
-#define VNODE_POOL      160
+#define VNODE_POOL      200
 #endif
+#define VNODE_HOLD      (VNODE_POOL / 10 * 3)   /* getnewvnode, vfs_subr.c */
 
 /* Device vnodes: the alias hash and the specinfo pool.
  *
@@ -259,9 +261,9 @@ typedef long            off_t;
 #define lblkno(loc)     ((loc) >> FS_BSHIFT)
 #define blkoff(loc)     ((loc) & FS_BMASK)
 
-/* The ceiling every pool is really sized against.  A 65816 bank is 64 KB and
- * the VFS pools live in a module bank, so the question is not "is this small"
- * but "does the set of them still fit one bank with room for the code".
+/* The ceilings of the pools.  A 65816 bank is 64 KB, and one heap block does
+ * not cross one; the tables that live in a module's bank have to fit it with
+ * room for the code.
  *
  * BOTH ARE LONG, and the fixture's budget arithmetic casts to long, because
  * fcc's int is 16 bits and these sums exceed it.  Written in int arithmetic a

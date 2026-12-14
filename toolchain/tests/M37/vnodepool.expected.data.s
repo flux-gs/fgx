@@ -116,6 +116,9 @@ _vnodepool_vfs_specops DS      4
 vnode_pool      DS      4
 vnode_free_head DS      4
 vnode_free_tail DS      4
+vnode_hold_head DS      4
+vnode_hold_tail DS      4
+numheld         DS      2
 numvnodes       DS      2
 freevnodes      DS      2
 specinfo_pool   DS      4
@@ -131,8 +134,8 @@ nchstats        DS      32
 doingcache      DA      $0001
 ufs_cacheops    FGX2_LONG_PTR _Fa;cache_purge;0
                 FGX2_LONG_PTR _Fa;cache_purgevfs;0
-_vnodepool_vn_arena DS      28480
-_vnodepool_nc_arena DS      10240
+_vnodepool_vn_arena DS      35600
+_vnodepool_nc_arena DS      12800
 mnt_a           DS      130
 mnt_b           DS      130
 

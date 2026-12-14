@@ -108,6 +108,9 @@ _namecache_vfs_specops DS      4
 vnode_pool      DS      4
 vnode_free_head DS      4
 vnode_free_tail DS      4
+vnode_hold_head DS      4
+vnode_hold_tail DS      4
+numheld         DS      2
 numvnodes       DS      2
 freevnodes      DS      2
 specinfo_pool   DS      4
@@ -126,7 +129,7 @@ ufs_cacheops    FGX2_LONG_PTR _Fa;cache_purge;0
 mnt_a           DS      130
 mnt_b           DS      130
 nd              DS      158
-_namecache_nc_arena DS      38720
+_namecache_nc_arena DS      48400
 main_sl_toolong DS      39
 main_sl_nm      DS      4
 

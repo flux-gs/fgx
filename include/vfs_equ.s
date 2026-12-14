@@ -21,13 +21,13 @@ VFS_IO_NDELAY   EQU     16          ; vnode.h IO_NDELAY
 ; The struct sizes are pinned by toolchain/tests/M37/vfslayout.c, so this
 ; total cannot drift behind a layout change without that fixture failing.
 VFS_VNODE_SIZE  EQU     164         ; 60 + VN_MAXPRIVATE
-VFS_POOL_BYTES  EQU     54976      ; vnode 160*164 + specinfo 160*14 + namei 32*2*(158+2*128)
+VFS_POOL_BYTES  EQU     62096      ; vnode 200*164 + specinfo 200*14 + namei 32*2*(158+2*128)
 
 ; The name cache's arena, ufsdir.mod's since the cache moved there to sit
 ; beside ufs_lookup.c -- the only caller of cache_lookup and cache_enter.
 ; A SEPARATE Kmalloc, not a slice of VFS_POOL_BYTES: the two banks cannot
 ; share one carve, because the pointer that walks it is DBR-relative.
-NC_POOL_BYTES   EQU     10240       ; ncache 160*64
+NC_POOL_BYTES   EQU     12800       ; ncache 200*64
 
 ; struct file, for the SYSCALL LAYER'S ASSEMBLY (UFS 1.7d-I2).  The C
 ; and the assembly now read the same descriptor, so the offsets have to

@@ -105,6 +105,7 @@
 #define VXWANT          0x0200  /* someone is waiting for VXLOCK to clear */
 #define VBWAIT          0x0400  /* waiting for output to complete */
 #define VALIASED        0x0800  /* vnode has an alias */
+#define VHELD           0x1000  /* it waits on vnode_hold_head */
 
 /* The operations vector -- Reno's, all 32 slots, in Reno's order.
  *
