@@ -6,6 +6,7 @@ NAME
 SYNOPSIS
      /sbin/reimage -u host port
      /sbin/reimage host port
+     /sbin/reimage -d disk host port
 
 DESCRIPTION
      Reimage brings the disk the system is running from up to a
@@ -44,6 +45,11 @@ DESCRIPTION
      connection is lost it connects again and goes on from where it
      was, for as long as it takes.
 
+     With -d it writes the image on another disk, which must not be
+     mounted, and does not restart the system:
+
+          reimage -d /dev/mmc0a host port
+
      Without -u EVERYTHING ON THE DISK IS REPLACED: files,
      passwords, the host name and the keys of sshd(8) are the new
      image's.
@@ -53,7 +59,7 @@ FILES
      /etc/reimage           the request, between the two halves
 
 SEE ALSO
-     dd(1), reboot(8)
+     dd(1), mmc(4), reboot(8)
 
 BUGS
      If the power fails or the server goes away for good while it is
@@ -64,6 +70,9 @@ BUGS
      the whole image; -u says so and does nothing.
 
      The image's only check on the way is TCP's.
+
+     When the root is on the SD card the second form still writes
+     /dev/rsd0.  Use -u there.
 
      This command is FGX's; 2.11BSD has none like it.
 

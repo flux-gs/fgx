@@ -9,6 +9,7 @@
  *     reimage host port       check the image, leave the request, reboot
  *     reimage -r              /etc/rc: carry the request out
  *     reimage -u host port    put in place the files that changed
+ *     reimage -d disk host port   write the image on a disk that is not in use
  *
  * tools/reimage.py is the server, and describes what it sends: the blocks of
  * the image that hold something, in runs.
@@ -23,6 +24,9 @@
  * every name is resolved and every descriptor opened before that, a failure
  * is retried rather than reported by exiting, and the end is reboot(2) with
  * RB_NOSYNC from this process.
+ *
+ * -d has none of that either: nothing on the disk is open, or the kernel
+ * refuses it.
  *
  * -u has none of that: it is an ordinary program on an ordinary file system.
  * It sends /etc/manifest and does what comes back, a line at a time; the lines
@@ -55,12 +59,14 @@
 #define STALL   60              /* seconds of silence before a new connection */
 
 int mkdir(), utimes();
+static void fail();
 
 static char *buf, *chk;
 static char req[512];
 static char host[128], port[8];
 static struct sockaddr_in sa;
 static int disk, sock, mani = -1;
+static char *target = DISK;
 static char in[2048];           /* read from sock and not used yet */
 static int inpos, inlen;
 static long pos;                /* bytes of the body used so far */
@@ -208,7 +214,7 @@ sane(h)
         return (0);
     }
     if (lseek(disk, h->size * BLK - 512, 0) < 0 || read(disk, chk, 512) != 512) {
-        fprintf(stderr, "reimage: %ld KB will not fit on %s\n", h->size, DISK);
+        fprintf(stderr, "reimage: %ld KB will not fit on %s\n", h->size, target);
         return (0);
     }
     return (1);
@@ -282,7 +288,7 @@ carryout()
     }
     pos = sizeof h;
     printf("reimage: writing %ld KB to %s; do not turn the power off\n",
-        h.send, DISK);
+        h.send, target);
     fflush(stdout);
     signal(SIGINT, SIG_IGN);
     signal(SIGQUIT, SIG_IGN);
@@ -312,11 +318,19 @@ carryout()
             goto stop;
         }
     }
+    if (target != DISK) {
+        if (close(disk) < 0)
+            fail(target);
+        printf("\nreimage: done\n");
+        exit(0);
+    }
     printf("\nreimage: done, starting the new system\n");
     fflush(stdout);
     sleep(2);
     reboot(RB_NOSYNC);
 stop:
+    if (target != DISK)
+        exit(1);
     for (;;)
         sleep(60);
 }
@@ -528,6 +542,11 @@ main(argc, argv)
     struct head h;
     int ok, writing, some;
 
+    if (argc == 5 && strcmp(argv[1], "-d") == 0) {
+        target = argv[2];
+        argc -= 2;
+        argv += 2;
+    }
     if ((some = argc == 4 && strcmp(argv[1], "-u") == 0) != 0) {
         argc--;
         argv++;
@@ -536,7 +555,7 @@ main(argc, argv)
     if (!writing && (argc != 3 || atol(argv[2]) <= 0 ||
         atol(argv[2]) > 65535L || strlen(argv[1]) >= sizeof host ||
         strlen(argv[2]) >= sizeof port)) {
-        fprintf(stderr, "usage: reimage [-u] host port\n");
+        fprintf(stderr, "usage: reimage [-u | -d disk] host port\n");
         exit(1);
     }
     if (geteuid() != 0) {
@@ -567,8 +586,10 @@ main(argc, argv)
         exit(1);
     if (some)
         update();
-    if ((disk = open(DISK, writing ? O_RDWR : O_RDONLY)) < 0) {
-        perror(DISK);
+    if (target != DISK)
+        writing = 1;
+    if ((disk = open(target, writing ? O_RDWR : O_RDONLY)) < 0) {
+        perror(target);
         exit(1);
     }
     if (writing) {
