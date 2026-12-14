@@ -262,8 +262,10 @@ void session_loop(void(*loophandler)(void)) {
 			}
 
 			/* FGX: and the packets that came with it, in the same turn.
-			 * Before the login is done the loop handler must see each one. */
-			while (ses.authstate.authdone && ses.sock_in != -1 && read_ahead()
+			 * The loop handler must see each one of the login, and of a
+			 * key exchange: what it goes by is gone with the next. */
+			while (ses.authstate.authdone && !ses.kexstate.recvkexinit
+					&& ses.sock_in != -1 && read_ahead()
 					&& ses.writequeue_len <= 2*TRANS_MAX_PAYLOAD_LEN) {
 				read_packet();
 				if (ses.payload != NULL) {
