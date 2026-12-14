@@ -12,6 +12,7 @@
 #include <sgtty.h>
 #include <signal.h>
 #include <stdio.h>
+#include <string.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -154,6 +155,39 @@ void card_blit(int op, int dx, int dy, int w, int h, int sx, int sy, int c)
 	    "@card_b", "LDA card_buf,X", "STAL $E0C0B2", "INX",
 	    "CPX #13", "BCC @card_b", "REP #$20");
 	card_wr(6, op);
+}
+
+/* A line of letters 8 wide, letter k from column 8 * k of the rows at sy: a
+ * card_blit() of each, of which only the two columns change. */
+int card_lx, card_ly, card_lh, card_ls, card_lc, card_lo;
+
+void card_letters(int op, int x, int y, int h, int sy, int c, unsigned char *s, int n)
+{
+	if (n <= 0)
+		return;
+	memcpy((char *)card_buf, (char *)s, n);
+	card_lo = op;
+	card_lx = x;
+	card_ly = y;
+	card_lh = h;
+	card_ls = sy;
+	card_lc = c;
+	card_n = n;
+	__asm("LDX #0", "SEP #$20", "MX %10",
+	    "@card_t", "LDAL $E0C0BE", "AND #$20", "BNE @card_t",
+	    "LDA #$80", "STAL $E0C0B6",
+	    "LDA card_lx", "STAL $E0C0B2", "LDA card_lx+1", "STAL $E0C0B2",
+	    "LDA card_ly", "STAL $E0C0B2", "LDA card_ly+1", "STAL $E0C0B2",
+	    "LDA #8", "STAL $E0C0B2", "LDA #0", "STAL $E0C0B2",
+	    "LDA card_lh", "STAL $E0C0B2", "LDA #0", "STAL $E0C0B2",
+	    "LDA card_buf,X", "ASL", "ASL", "ASL", "STAL $E0C0B2",
+	    "LDA card_buf,X", "LSR", "LSR", "LSR", "LSR", "LSR", "STAL $E0C0B2",
+	    "LDA card_ls", "STAL $E0C0B2", "LDA card_ls+1", "STAL $E0C0B2",
+	    "LDA card_lc", "STAL $E0C0B2",
+	    "LDA card_lo", "STAL $E0C0B6",
+	    "LDA card_lx", "CLC", "ADC #8", "STA card_lx", "BCC @card_u", "INC card_lx+1",
+	    "@card_u", "INX", "CPX card_n", "BCS @card_z", "BRL @card_t", "@card_z",
+	    "REP #$20", "MX %00");
 }
 
 void card_fill(int x, int y, int w, int h, int c)

@@ -54,6 +54,7 @@ int  card_get(int index);
 void card_stream(long at, int n);	/* card_buf to the stream's target */
 void card_target(int t);
 void card_blit(int op, int dx, int dy, int w, int h, int sx, int sy, int c);
+void card_letters(int op, int x, int y, int h, int sy, int c, unsigned char *s, int n);
 void card_fill(int x, int y, int w, int h, int c);
 void card_palette(int own);		/* card_buf's 256 GB, R; or xterm's */
 void card_wait(void);			/* the blitter and the queue are done */

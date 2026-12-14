@@ -164,6 +164,14 @@ void fill(int x, int y, int w, int h, int c)
 			    o.r - o.l, o.b - o.t, 0, 0, c);
 }
 
+/* The part in o of the terminal's letter c at x. */
+void part(int op, int x, struct box *o, int c, int sy, int key)
+{
+	int l = max(x, o->l), r = min(x + 8, o->r);
+
+	card_blit(op, l, o->t, r - l, o->b - o->t, (c << 3) + l - x, sy, key);
+}
+
 /* Letters from a strip of page 1, with the color `key' let through if there is
  * one.  Letter n is at sx[n], or for the terminal's at 8 * n. */
 void glyphs(int x, int y, int font, int strip, int key, unsigned char *s, int n)
@@ -184,17 +192,25 @@ void glyphs(int x, int y, int font, int strip, int key, unsigned char *s, int n)
 		if (!meet(&p, &rg[i], &o))
 			continue;
 		at = x;
+		if (font == F_TERM) {		/* those that are whole, as a line */
+			k = o.l > x ? (o.l - x + 7) >> 3 : 0;
+			l = min((o.r - x) >> 3, n);
+			if (k < l)
+				card_letters(op, x + k * 8, o.t, o.b - o.t, strip + o.t - y, key, s + k, l - k);
+			else
+				l = k;
+			if (k > 0 && k <= n && x + k * 8 > o.l)
+				part(op, x + k * 8 - 8, &o, s[k - 1], strip + o.t - y, key);
+			if (l < n && x + l * 8 < o.r)
+				part(op, x + l * 8, &o, s[l], strip + o.t - y, key);
+			continue;
+		}
 		for (k = 0; k < n && at < o.r; k++, at += w) {
 			c = s[k];
-			if (font == F_TERM) {
-				w = 8;
-				sx = c << 3;
-			} else {
-				if (c < ' ' || c > '~')
-					c = ' ';
-				w = wp[c - ' '];
-				sx = F_X(font) + sp[c - ' '];
-			}
+			if (c < ' ' || c > '~')
+				c = ' ';
+			w = wp[c - ' '];
+			sx = F_X(font) + sp[c - ' '];
 			if (at + w <= o.l)
 				continue;
 			l = max(at, o.l);
@@ -207,7 +223,7 @@ void glyphs(int x, int y, int font, int strip, int key, unsigned char *s, int n)
 
 void text(int x, int y, int font, int color, unsigned char *s, int n)
 {
-	int fg, bg, i, k;
+	int fg, bg, i;
 
 	if (font != F_TERM) {
 		glyphs(x, y, font, F_STRIP(font), 0, s, n);
@@ -215,23 +231,13 @@ void text(int x, int y, int font, int color, unsigned char *s, int n)
 	}
 	fg = color & 255;
 	bg = (color >> 8) & 255;
-	/* Blanks at the end, and a gap of them, are one fill. */
+	/* Blanks at the end are one fill. */
 	for (i = n; i > 0 && s[i - 1] == ' '; i--)
 		;
 	if (n - i > 2) {
 		fill(x + i * 8, y, (n - i) * 8, 16, bg);
 		n = i;
 	}
-	for (i = 0; i + 5 < n; i++)
-		if (s[i] == ' ' && s[i + 1] == ' ' && s[i + 2] == ' ' && s[i + 3] == ' ') {
-			if (i)
-				text(x, y, font, color, s, i);
-			for (k = i; s[k] == ' '; k++)
-				;
-			fill(x + i * 8, y, (k - i) * 8, 16, bg);
-			text(x + k * 8, y, font, color, s + k, n - k);
-			return;
-		}
 	if (n == 0)
 		return;
 	if (bg == C_WHITE && fg == C_BLACK)
@@ -241,6 +247,9 @@ void text(int x, int y, int font, int color, unsigned char *s, int n)
 	else if (bg == C_WHITE) {	/* the color, through holes */
 		fill(x, y, n * 8, 16, fg);
 		glyphs(x, y, F_TERM, 2, 1, s, n);
+	} else if (bg == C_BLACK) {
+		fill(x, y, n * 8, 16, fg);
+		glyphs(x, y, F_TERM, 1, C_WHITE, s, n);
 	} else {
 		fill(x, y, n * 8, 16, bg);
 		if (fg == C_BLACK)

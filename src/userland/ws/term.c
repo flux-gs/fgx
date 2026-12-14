@@ -2,9 +2,13 @@
  *
  * FGX-Provenance: none.  Original FGX code.
  *
- * A VT100 with xterm's colors, 80x24 until it is pulled to another size.  What the shell writes goes into cells,
- * and the window is drawn when there is no more of it for the moment, so a
- * long listing is not drawn line by line.
+ * What xterm does, as far as its terminfo entry goes: VT100 and VT220, 256
+ * colors, an editor's screen apart from the shell's, and UTF-8, of which the font
+ * has the letters in `latin' and line drawing; others are drawn as the nearest.
+ * It is 80x24 until it is pulled to another size.
+ *
+ * What the shell writes goes into cells, and the window is drawn when there is no
+ * more of it for the moment, so a long listing is not drawn line by line.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -30,6 +34,7 @@ struct row {
 	unsigned char c[MAXC];
 	int col[MAXC];
 	int lo, hi;			/* lo < hi: to be drawn */
+	int one;			/* every cell's color is col[0] */
 } line[MAXR], *scr[MAXR];
 
 int rows = 24, cols = 80;
@@ -39,18 +44,29 @@ int hn, hp, back;			/* lines there; lines looked back by */
 int holds, barred;			/* the scroller's knob is held; it is to be drawn */
 
 int win, pty, child;
-int cr, cc, wrap, color = PLAIN, fg = C_BLACK, bg = C_WHITE, inv, bold;
+int cr, cc, wrap, color = PLAIN, fg = C_BLACK, bg = C_WHITE, inv, bold, under;
 int top, bot = 23;		/* the scrolling region */
-int hide, g0, g1, gl, appl;
+int hide, g0, g1, gl, appl, bracket;
 int sr, sc, scolor = PLAIN;		/* saved cursor */
 int up;					/* lines scrolled since the last drawing */
 int dr = -1, dc;			/* the cursor, as drawn */
 int focus = 1;
-int state, par[8], npar, priv;
+int state, par[16], npar, priv, mid;	/* mid: a character before the last one */
+int lastc;				/* what `repeat it' repeats */
+int nowrap;
+unsigned long uni;			/* a character of many bytes, */
+int more;				/*   and how many are to come */
+struct row *kept;			/* the lines behind an editor's screen */
 int from = -1, last, s0, s1;		/* chosen: cells s0 to s1; the mouse's first and last */
 
 /* xterm's first sixteen, as ink on white. */
 int ansi[16] = { C_BLACK, 160, 28, 136, 20, 127, 30, 250, 243, 196, 34, 178, 27, 201, 37, C_WHITE };
+
+int lim(n, lo, hi)
+int n, lo, hi;
+{
+	return n < lo ? lo : n > hi ? hi : n;
+}
 
 void touch(r, a, b)
 int r, a, b;
@@ -68,16 +84,38 @@ int r, a, b;
 	}
 }
 
+/* Cells a to b of p are of color c.  A line of the last two colors used is kept:
+ * a block move is many times faster than a loop. */
+void tint(p, a, b, c)
+struct row *p;
+int a, b, c;
+{
+	static int of[2][MAXC], is[2], full[2], turn;
+	int k, i;
+
+	if (p->one && p->col[0] == c)
+		return;
+	for (k = 0; k < 2; k++)
+		if (full[k] && is[k] == c)
+			break;
+	if (k == 2) {
+		k = turn = !turn;
+		for (i = 0; i < MAXC; i++)
+			of[k][i] = c;
+		is[k] = c;
+		full[k] = 1;
+	}
+	memcpy((char *)&p->col[a], (char *)of[k], (b - a) * 2);
+	p->one = a == 0 && b >= cols;
+}
+
 void blank(r, a, b)
 int r, a, b;
 {
-	int i, col = C_BLACK | bg << 8;
-
 	if (a >= b)
 		return;
 	memset((char *)&scr[r]->c[a], ' ', b - a);
-	for (i = a; i < b; i++)
-		scr[r]->col[i] = col;
+	tint(scr[r], a, b, C_BLACK | bg << 8);
 	touch(r, a, b);
 }
 
@@ -97,8 +135,7 @@ int a, b, n;
 				hn++;
 			barred = 1;
 		}
-		for (i = a; i < b; i++)
-			scr[i] = scr[i + 1];
+		memmove((char *)&scr[a], (char *)&scr[a + 1], (b - a) * sizeof scr[0]);
 		scr[b] = p;
 		blank(b, 0, cols);
 		if (whole)
@@ -130,12 +167,21 @@ void paintcolor()
 
 	if (bold && f == C_BLACK && b == C_WHITE)
 		f = 18;				/* bold, as a dark blue */
+	else if (under && f == C_BLACK && b == C_WHITE)
+		f = 54;				/* underlined, as a purple */
 	color = inv ? b | f << 8 : f | b << 8;
+}
+
+/* A channel of a color, 0 to 255, as the cube has it, 0 to 5. */
+int sixth(n)
+int n;
+{
+	return n < 48 ? 0 : n < 115 ? 1 : lim((n - 35) / 40, 2, 5);
 }
 
 void sgr()
 {
-	int i, n;
+	int i, k, n;
 
 	if (npar == 0)
 		npar = 1;
@@ -144,11 +190,15 @@ void sgr()
 		if (n == 0) {
 			fg = C_BLACK;
 			bg = C_WHITE;
-			inv = bold = 0;
+			inv = bold = under = 0;
 		} else if (n == 1)
 			bold = 1;
 		else if (n == 22)
 			bold = 0;
+		else if (n == 4)
+			under = 1;
+		else if (n == 24)
+			under = 0;
 		else if (n == 7)
 			inv = 1;
 		else if (n == 27)
@@ -171,15 +221,16 @@ void sgr()
 			else
 				bg = par[i + 2] & 255;
 			i += 2;
+		} else if ((n == 38 || n == 48) && i + 4 < npar && par[i + 1] == 2) {
+			k = 16 + 36 * sixth(par[i + 2]) + 6 * sixth(par[i + 3]) + sixth(par[i + 4]);
+			if (n == 38)
+				fg = k;
+			else
+				bg = k;
+			i += 4;
 		}
 	}
 	paintcolor();
-}
-
-int lim(n, lo, hi)
-int n, lo, hi;
-{
-	return n < lo ? lo : n > hi ? hi : n;
 }
 
 void answer(s)
@@ -187,6 +238,44 @@ char *s;
 {
 	write(pty, s, strlen(s));
 }
+
+/* An editor's screen, apart from the shell's, which comes back after it. */
+void other(on)
+int on;
+{
+	static int kr, kc, kcols, krows;
+	int n;
+
+	if (on) {
+		if (kept)
+			return;
+		kr = cr;
+		kc = cc;
+		kcols = cols;
+		krows = rows;
+		if ((kept = (struct row *)malloc(rows * sizeof *kept)) != 0)
+			for (n = 0; n < rows; n++)
+				memcpy((char *)&kept[n], (char *)scr[n], sizeof *kept);
+	}
+	for (n = 0; n < rows; n++)
+		blank(n, 0, cols);
+	if (on)
+		return;
+	if (kept) {
+		if (kcols == cols && krows == rows)
+			for (n = 0; n < rows; n++) {
+				memcpy((char *)scr[n], (char *)&kept[n], sizeof *kept);
+				scr[n]->lo = 0;
+				scr[n]->hi = cols;
+			}
+		free((char *)kept);
+		kept = 0;
+	}
+	cr = lim(kr, 0, rows - 1);
+	cc = lim(kc, 0, cols - 1);
+}
+
+void put();
 
 void csi(c)
 int c;
@@ -197,8 +286,17 @@ int c;
 
 	n = npar > 0 && par[0] > 0 ? par[0] : 1;
 	p1 = npar > 1 && par[1] > 0 ? par[1] : 1;
+	if (c == 'b') {				/* the last one again, n times */
+		for (n = lim(n, 1, rows * cols); n > 0; n--)
+			put(lastc);
+		return;
+	}
+	if (mid || (priv && priv != '?' && c != 'c'))
+		return;				/* keys' and cursors' shapes, not ours */
 	wrap = 0;
 	switch (c) {
+	case 'Z': for (; n > 0 && cc > 0; n--) cc = (cc - 1) & ~7; break;
+	case 'I': for (; n > 0; n--) cc = lim((cc | 7) + 1, 0, cols - 1); break;
 	case 'A': cr = lim(cr - n, cr < top ? 0 : top, rows - 1); break;
 	case 'B': case 'e': cr = lim(cr + n, 0, cr > bot ? rows - 1 : bot); break;
 	case 'C': case 'a': cc = lim(cc + n, 0, cols - 1); break;
@@ -213,7 +311,10 @@ int c;
 		break;
 	case 'J':
 		n = npar ? par[0] : 0;
-		if (n == 0) {
+		if (n == 3) {			/* what has gone off the top */
+			hn = 0;
+			barred = 1;
+		} else if (n == 0) {
 			blank(cr, cc, cols);
 			for (i = cr + 1; i < rows; i++)
 				blank(i, 0, cols);
@@ -249,19 +350,15 @@ int c;
 		break;
 	case 'P':
 		n = lim(n, 1, cols - cc);
-		for (i = cc; i < cols - n; i++) {
-			r->c[i] = r->c[i + n];
-			r->col[i] = r->col[i + n];
-		}
+		memmove((char *)&r->c[cc], (char *)&r->c[cc + n], cols - n - cc);
+		memmove((char *)&r->col[cc], (char *)&r->col[cc + n], (cols - n - cc) * 2);
 		touch(cr, cc, cols);
 		blank(cr, cols - n, cols);
 		break;
 	case '@':
 		n = lim(n, 1, cols - cc);
-		for (i = cols - 1; i >= cc + n; i--) {
-			r->c[i] = r->c[i - n];
-			r->col[i] = r->col[i - n];
-		}
+		memmove((char *)&r->c[cc + n], (char *)&r->c[cc], cols - n - cc);
+		memmove((char *)&r->col[cc + n], (char *)&r->col[cc], (cols - n - cc) * 2);
 		touch(cr, cc, cols);
 		blank(cr, cc, cc + n);
 		break;
@@ -282,26 +379,23 @@ int c;
 				hide = c == 'l';
 			else if (par[i] == 1)
 				appl = c == 'h';
-			else if (par[i] == 1049 || par[i] == 47) {
-				for (n = 0; n < rows; n++)
-					blank(n, 0, cols);
-				if (c == 'h') {
-					sr = cr;
-					sc = cc;
-				} else {
-					cr = 0;
-					cc = 0;
-				}
-			}
+			else if (par[i] == 7)
+				nowrap = c == 'l';
+			else if (par[i] == 2004)
+				bracket = c == 'h';
+			else if (par[i] == 1049 || par[i] == 1047 || par[i] == 47)
+				other(c == 'h');
 		break;
 	case 'n':
+		if (priv)
+			break;
 		if (par[0] == 6) {
 			sprintf(s, "\033[%d;%dR", cr + 1, cc + 1);
 			answer(s);
 		} else
 			answer("\033[0n");
 		break;
-	case 'c': answer("\033[?1;2c"); break;
+	case 'c': answer(priv == '>' ? "\033[>0;95;0c" : "\033[?1;2c"); break;
 	case 's': sr = cr; sc = cc; break;
 	case 'u': cr = sr; cc = sc; break;
 	}
@@ -317,45 +411,138 @@ int c;
 		down();
 		wrap = 0;
 	}
+	lastc = c;
 	if ((gl ? g1 : g0) && c >= 96 && c < 127)
 		c -= 96;			/* line drawing */
 	r = scr[cr];
 	r->c[cc] = c;
-	r->col[cc] = color;
+	tint(r, cc, cc + 1, color);
 	touch(cr, cc, cc + 1);
 	if (cc == cols - 1)
-		wrap = 1;
+		wrap = !nowrap;
 	else
 		cc++;
+}
+
+/* The font's letters past ASCII, from 128 on, and what is drawn for others. */
+static unsigned latin[] = {
+	0xE1, 0xE0, 0xE2, 0xE4, 0xE3, 0xE5, 0xE7, 0xE9, 0xE8, 0xEA, 0xEB, 0xED, 0xEF,
+	0xEE, 0xF1, 0xF3, 0xF4, 0xF6, 0xF2, 0xF5, 0xF8, 0xFA, 0xF9, 0xFB, 0xFC, 0xDF,
+	0xC9, 0xD6, 0xDC, 0xC4, 0x2588, 0x2022 };
+static char like[] =			/* 0xA0 to 0xFF, with no accent */
+	" !cL*Y|S\"ca<--r-'+23'uP.,1o>***?AAAAAAACEEEEIIIIDNOOOOOxOUUUUYPsaaaaaaaceeeeiiiidnooooo/ouuuuypy";
+static char boxes[] =			/* 0x2500 to 0x257F, VT100's: less 96 */
+	"qqxxqqxxqqxxllllkkkkmmmmjjjjttttttttuuuuuuuuwwwwwwwwvvvvvvvvnnnnnnnnnnnnnnnn"
+	"qqxxqxlllkkkmmmjjjtttuuuwwwvvvnnnlkjm/\\xqxqxqxqxqxqx";
+
+/* A character of many bytes.  One that is two cells wide is two, and one that
+ * goes on the last one is nothing. */
+void wide(u)
+unsigned long u;
+{
+	int i, c = '?', n = 1;
+
+	if (u >= 0x300 && u < 0x370 || u >= 0x200B && u <= 0x200F ||
+	    u >= 0xFE00 && u <= 0xFE0F || u == 0xFEFF)
+		return;
+	for (i = 0; i < 32; i++)
+		if (latin[i] == u)
+			break;
+	if (i < 32)
+		c = 128 + i;
+	else if (u >= 0xA0 && u < 0x100)
+		c = u == 0xB0 ? 6 : u == 0xB1 ? 7 : u == 0xA3 ? 29 : u == 0xB7 ? 30 : like[(int)u - 0xA0];
+	else if (u >= 0x2500 && u < 0x2580)
+		c = (i = boxes[(int)u - 0x2500]) >= 96 ? i - 96 : i;
+	else if (u >= 0x2580 && u < 0x25A0)
+		c = u >= 0x2591 && u <= 0x2593 ? 1 : 158;
+	else if (u >= 0x2010 && u <= 0x2015 || u == 0x2212)
+		c = '-';
+	else if (u >= 0x2018 && u <= 0x201B || u == 0x2032)
+		c = '\'';
+	else if (u >= 0x201C && u <= 0x201F || u == 0x2033)
+		c = '"';
+	else if (u == 0x2026)
+		c = '.';
+	else if (u == 0x2190 || u == 0x2039 || u == 0x25C0 || u == 0x276E)
+		c = '<';
+	else if (u == 0x2192 || u == 0x203A || u == 0x25B6 || u == 0x276F || u == 0x279C)
+		c = '>';
+	else if (u == 0x2191 || u == 0x25B2)
+		c = '^';
+	else if (u == 0x2193 || u == 0x25BC)
+		c = 'v';
+	else if (u == 0x2713 || u == 0x2714)
+		c = '+';
+	else if (u == 0x2717 || u == 0x2718 || u == 0x2715 || u == 0x2716)
+		c = 'x';
+	else if (u >= 0x25A0 && u < 0x2600)
+		c = 159;
+	else if (u == 0x2264 || u == 0x2265)
+		c = u == 0x2264 ? 25 : 26;
+	else if (u == 0x2260)
+		c = 28;
+	else if (u >= 0x1100 && u < 0x1160 || u >= 0x2E80 && u < 0xA4D0 ||
+	    u >= 0xAC00 && u < 0xD7A4 || u >= 0xF900 && u < 0xFB00 ||
+	    u >= 0xFF00 && u < 0xFF61 || u >= 0x1F300 && u < 0x1FB00)
+		n = 2;
+	while (n-- > 0)
+		put(c);
+}
+
+/* How many of the `most' bytes at s are plain letters.  s is in this program's
+ * own bank, as all that is read is. */
+int run_at, run_n;
+
+int run(s, most)
+unsigned char *s;
+int most;
+{
+	run_at = (int)(long)s;
+	run_n = most;
+	__asm("LDX run_at", "LDY run_n", "SEP #$20", "MX %10",
+	    "@trun_l", "LDA |$0000,X", "CMP #$20", "BCC @trun_e", "CMP #$7F", "BCS @trun_e",
+	    "INX", "DEY", "BNE @trun_l",
+	    "@trun_e", "REP #$20", "MX %00", "STX run_n");
+	return run_n - run_at;
 }
 
 void feed(s, n)
 unsigned char *s;
 int n;
 {
-	register unsigned char *to;
-	register int *col;
-	int c, k, room;
+	int c, k;
 
-	while (n-- > 0) {
-		c = *s++ & 127;
+	while (n > 0) {
 		/* A run of plain letters goes straight to its line. */
-		if (state == 0 && c >= ' ' && c != 127 && !wrap && !(gl ? g1 : g0) &&
-		    (room = cols - 1 - cc) > 0) {
-			to = &scr[cr]->c[cc];
-			col = &scr[cr]->col[cc];
-			*to++ = c;
-			*col++ = color;
-			for (k = 1; k < room && n > 0 && *s >= ' ' && *s < 127; k++) {
-				*to++ = *s++;
-				*col++ = color;
-				n--;
-			}
+		if (state == 0 && !wrap && !more && !(gl ? g1 : g0) && cc < cols - 1 &&
+		    (k = run(s, lim(cols - 1 - cc, 1, n))) > 0) {
+			memcpy((char *)&scr[cr]->c[cc], (char *)s, k);
+			tint(scr[cr], cc, cc + k, color);
 			touch(cr, cc, cc + k);
 			cc += k;
+			s += k;
+			n -= k;
+			lastc = s[-1];
 			continue;
 		}
-		if (state != 4 && c < ' ') {
+		n--;
+		c = *s++;
+		if (c >= 128 && state == 0) {
+			if (c < 192) {
+				if (more == 0)
+					continue;
+				uni = uni << 6 | (c & 63);
+				if (--more == 0)
+					wide(uni);
+			} else {
+				more = c < 224 ? 1 : c < 240 ? 2 : 3;
+				uni = c & (63 >> more);
+			}
+			continue;
+		}
+		more = 0;
+		if (c < ' ' && (state != 4 || c == 27 || c == 24)) {
 			switch (c) {
 			case 8: if (cc > 0) cc--; wrap = 0; break;
 			case 9: cc = lim((cc | 7) + 1, 0, cols - 1); break;
@@ -377,10 +564,10 @@ int n;
 			switch (c) {
 			case '[':
 				state = 2;
-				npar = priv = 0;
+				npar = priv = mid = 0;
 				memset((char *)par, 0, sizeof par);
 				break;
-			case ']': state = 4; break;
+			case ']': case 'P': case 'X': case '^': case '_': state = 4; break;
 			case '(': state = 5; break;
 			case ')': state = 6; break;
 			case '#': case '*': case '+': case '%': state = 7; break;
@@ -398,6 +585,7 @@ int n;
 				top = 0;
 				bot = rows - 1;
 				npar = 0;
+				nowrap = bracket = appl = hide = 0;
 				sgr();
 				for (cr = rows - 1; cr > 0; cr--)
 					blank(cr, 0, cols);
@@ -410,21 +598,23 @@ int n;
 			if (c >= '0' && c <= '9') {
 				if (npar == 0)
 					npar = 1;
-				if (npar <= 8)
+				if (npar <= 16)
 					par[npar - 1] = par[npar - 1] * 10 + c - '0';
-			} else if (c == ';') {
+			} else if (c == ';' || c == ':') {
 				npar = npar ? npar + 1 : 2;
-				if (npar > 8)
-					npar = 8;
+				if (npar > 16)
+					npar = 16;
 			} else if (c >= '<' && c <= '?')
 				priv = c;
+			else if (c < '0')
+				mid = c;
 			else if (c >= '@') {
 				state = 0;
 				csi(c);
 			}
 			break;
-		case 4:				/* a title: to BEL or ESC \ */
-			if (c == 7 || c == '\\')
+		case 4:				/* a title, or a question: to BEL or ESC \ */
+			if (c == 7)
 				state = 0;
 			break;
 		case 5: g0 = c == '0'; state = 0; break;
@@ -508,8 +698,10 @@ int r, a, b;
 			if (end > b)
 				end = b;
 		}
-		for (n = a + 1; n < end && p->col[n] == col; n++)
-			;
+		n = end;
+		if (!p->one)
+			for (n = a + 1; n < end && p->col[n] == col; n++)
+				;
 		ws_text(win, OX + a * 8, r * 16, F_TERM, col, (char *)&p->c[a], n - a);
 		a = n;
 	}
@@ -633,6 +825,8 @@ int w, h;
 	struct row *p;
 	int r, i, c = lim((w - OX) / 8, 20, MAXC), n = lim(h / 16, 3, MAXR);
 
+	for (i = 0; i < MAXR; i++)		/* columns not filled yet count now */
+		line[i].one = 0;
 	while (cr >= n) {			/* the top goes, not the prompt */
 		p = scr[0];
 		for (i = 0; i < rows - 1; i++)
@@ -711,6 +905,8 @@ char **argv;
 	ioctl(fd, TIOCGETP, (char *)&b);
 	b.sg_flags = CRMOD | XTABS | ANYP | ECHO;
 	ioctl(fd, TIOCSETP, (char *)&b);
+	i = LPASS8;				/* UTF-8 is eight bits */
+	ioctl(fd, TIOCLBIS, (char *)&i);
 	ws.ws_row = rows;
 	ws.ws_col = cols;
 	ws.ws_xpixel = ws.ws_ypixel = 0;
@@ -719,7 +915,7 @@ char **argv;
 		dup2(fd, i);
 	for (i = 3; i < 30; i++)
 		close(i);
-	setenv("TERM", "xterm", 1);
+	setenv("TERM", "xterm-256color", 1);
 	if (pw)
 		chdir(pw->pw_dir);
 	if (argv) {
@@ -826,6 +1022,10 @@ char **argv;
 				got++;
 				break;
 			case WE_KEY:
+				if (appl && e.n >= 3)	/* arrows, as they were asked for */
+					for (i = 0; i + 2 < e.n; i++)
+						if (e.s[i] == 27 && e.s[i + 1] == '[' && e.s[i + 2] >= 'A' && e.s[i + 2] <= 'D')
+							e.s[i + 1] = 'O';
 				write(pty, e.s, e.n);
 				break;
 			case WE_DOWN:
@@ -873,7 +1073,11 @@ char **argv;
 				from = -1;
 				break;
 			case WE_PASTE:
+				if (bracket)
+					answer("\033[200~");
 				write(pty, e.s, e.n);
+				if (bracket)
+					answer("\033[201~");
 				break;
 			case WE_FOCUS:
 				focus = e.a[0];

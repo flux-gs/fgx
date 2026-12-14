@@ -58,4 +58,6 @@ BUGS
      Each terminal takes one of the eight ptys, which telnet and
      ssh logins take too.
 
-     Text cannot be chosen among the lines gone off the top.
+     Text cannot be chosen among the lines gone off the top.  Of the
+     characters past ASCII the font has the commonest accented letters and
+     line drawing; others show as the nearest one, or as ?.

@@ -57,7 +57,8 @@ def bake(strip, x, font, fg, bg):
 
 
 def spleen():
-    """The 8x16 letters: by code, with VT100's line drawing at 0 to 31."""
+    """The 8x16 letters: by code, with VT100's line drawing at 0 to 31, and from
+    128 on those that term.c's `latin' names, in its order."""
     rows, code, cell = {}, None, None
     for l in open(os.path.join(ROOT, "vendor/spleen/spleen-8x16.bdf")):
         w = l.split()
@@ -74,7 +75,10 @@ def spleen():
                0x2500, 0x23BC, 0x23BD, 0x251C, 0x2524, 0x2534, 0x252C, 0x2502,
                0x2264, 0x2265, 0x3C0, 0x2260, 0xA3, 0xB7, 0x20]
     cells = [rows.get(u, rows[0x20]) for u in special]          # ` to DEL
-    cells += [rows[c] for c in range(32, 127)]
+    cells += [rows[c] for c in range(32, 127)] + [rows[0x20]]
+    cells += [rows[ord(c)] for c in "\u00e1\u00e0\u00e2\u00e4\u00e3\u00e5\u00e7\u00e9\u00e8\u00ea\u00eb"
+              "\u00ed\u00ef\u00ee\u00f1\u00f3\u00f4\u00f6\u00f2\u00f5\u00f8\u00fa\u00f9\u00fb\u00fc\u00df"
+              "\u00c9\u00d6\u00dc\u00c4\u2588\u2022"]
     return cells
 
 
@@ -169,7 +173,7 @@ def main(out):
     bold = glyphs(ImageFont.load_default(12), True)
     cells = spleen()
     strips = [termstrip(cells, BLACK, WHITE), termstrip(cells, WHITE, BLACK),
-              termstrip(cells, 0, WHITE)]
+              termstrip(cells, 1, WHITE)]          # 1: server.c's key, a hole
     for a, b in (((ui, 0, 15), (bold, 0, 10)), ((ui, 0, 10), (bold, 15, 0)),
                  ((ui, 5, 10), (bold, 0, 15))):
         s = bytearray([WHITE]) * (1280 * H)
