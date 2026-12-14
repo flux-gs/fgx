@@ -88,7 +88,7 @@ FOR ANY LOSS OF DATA, HOWEVER CAUSED.**
        C0B0.C0B3
 
    The four bytes are `41 32 46 47`, "A2FG" in ASCII.  FGX looks for them
-   when it boots and then says `a2fcon: 160x45 in slot 3`.  If they are
+   when it boots and then says `a2fcon: 160x45 at $C0B0`.  If they are
    anything else, FGX stays on the IIgs's own screen: check the two settings
    above, and that the flash ended with `Done`.
 
