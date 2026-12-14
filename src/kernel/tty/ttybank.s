@@ -419,11 +419,15 @@
                 JMP     _KTty_Touch             ; 71
                 DFB     0
 
-                ; --- slots 72.. unassigned, stride 4 (3-byte JMP + 1 pad).
+                ; --- slot 72: the SD card, mmc_io.s. ---
+                JMP     _KTty_MmcIo             ; 72
+                DFB     0
+
+                ; --- slots 73.. unassigned, stride 4 (3-byte JMP + 1 pad).
                 ; Growing KTTY_SLOT_COUNT is on the terms include/ktty.s states:
                 ; it moves where the bank's code starts and renumbers nothing --
                 ; slot n is KTTY_SLOT0 + 4n and KTTY_SLOT0 is fixed. ---
-                LUP     KTTY_SLOT_COUNT-72
+                LUP     KTTY_SLOT_COUNT-73
                 JMP     _Ktty_StubHalt
                 DFB     0
                 --^
@@ -1424,6 +1428,12 @@ _kttyScrSave    DS      _kttyScrHi-_kttyScrLo+1
                 PUT     ../../../include/socket.s       ; FIONBIO
                 PUT     pipe.s
                 PUT     pipe_kcall.s
+
+;--- The SD card in the A2FPGA card: a tenant for this bank's room, and here
+;--- rather than in a module because the root may be on it.
+                PUT     mmc_io.s
+                PUT     mmc.s
+                PUT     mmc.data.s
 
 
 ;--- Generated: CORE symbol addresses (tools/gen_kernel_exports.py, 'tty'

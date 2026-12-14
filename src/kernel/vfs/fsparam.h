@@ -294,7 +294,8 @@ typedef long            off_t;
 #define SD_MAJOR        0       /* SmartPort disks */
 #define RAM_MAJOR       1       /* the Control Panel RAM disk */
 #define CD_MAJOR        2       /* SmartPort CD-ROMs */
-#define NBLKDEV         3
+#define MMC_MAJOR       3       /* the SD card in an A2FPGA card */
+#define NBLKDEV         4
 
 /* Errno values kernel C needs.  It links no libc, so it cannot include
  * errno.h; these must stay equal to their toolchain/include/errno.h

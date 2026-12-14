@@ -1682,7 +1682,7 @@ BPF_BLK_SIZE    EQU  82     ; total block size
 ; - $02FF06..$02FF07: CoutTramp handoff (boot_console.s -> _BootCon_Init
 ;   patches its JSL operand from CoutEntryLo/Hi; bank is implicitly $00,
 ;   not stored separately).
-; - $02FF08..$02FF17: _PreStaged_Banks — zero-terminated list of banks
+; - $02FF08..$02FF16: _PreStaged_Banks — zero-terminated list of banks
 ;   into which stage 2 has MVN'd the FGXM module segments of /fgxunix.
 ;   Entry 0 is the FST (prodos today, FAT32 future); kernel iterates
 ;   the list calling Mod_RegisterPreLoaded for each non-zero entry,
@@ -1709,10 +1709,14 @@ _BlkTramp_ParamsHi  DS  1                       ; $02FF04 BlkTrampParams hi
 _BlkTramp_ParamsBank DS 1                       ; $02FF05 BlkTrampParams bank
 _CoutTramp_EntryLo  DS  1                       ; $02FF06 CoutTramp entry byte lo
 _CoutTramp_EntryHi  DS  1                       ; $02FF07 CoutTramp entry byte hi
-_PreStaged_Banks    DS  16                      ; $02FF08..$02FF17 — zero-
+_PreStaged_Banks    DS  15                      ; $02FF08..$02FF16 — zero-
                                                 ; terminated list of banks
                                                 ; stage 2 pre-staged from
                                                 ; /fgxunix's segment table
+_BootUnit           DS  1                       ; $02FF17: the disk stage 2
+                                                ; loaded from, where the root
+                                                ; is: 0 /dev/sd0, 1-4 the SD
+                                                ; card's partition
 KMem_BlkTramp_end   EQU *
 ; KGlobals overflow sentinel — relocated here ($02FF18, the fixed free spot just
 ; after the loader handoff).  KGlobals fills exactly to the kernel-bank top
@@ -1725,7 +1729,7 @@ KMem_KGlobals_canary DS  1                       ; $02FF18
 
                 DEND
 
-MAX_PRESTAGED       EQU 16                      ; sizeof(_PreStaged_Banks);
+MAX_PRESTAGED       EQU 15                      ; sizeof(_PreStaged_Banks);
                                                 ; stage 2 caps writes and
                                                 ; the kernel loop matches.
 

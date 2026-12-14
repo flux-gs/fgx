@@ -306,9 +306,14 @@ int spec_open(vp, mode, cred)
         if (major(vp->v_rdev) >= NBLKDEV)
             return (ENXIO);
         error = mountedon(vp);
-        if (error)
-            return (error);
-        return (0);
+        /* THE SD CARD HAS NO RAW DEVICE, so fsck(8) checks a root there
+         * through this one, and 2.11BSD's rule is the one that lets it: "relax
+         * this restriction to allow 'fsck' to open the root filesystem (which
+         * is always mounted) during a reboot", usr/sys/sys/sys_inode.c's
+         * `if (securelevel > 0 && (error = ufs_mountedon(dev)))'. */
+        if (error && major(vp->v_rdev) == MMC_MAJOR)
+            error = spec_securechr((int)vp->v_rdev);
+        return (error);
     }
 
     /* THE SECURELEVEL GATE, and it is the WRITE that is refused.

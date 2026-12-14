@@ -9153,7 +9153,8 @@ _specops_L233
                 LDY     #52
                 LDA     [_fcc_img16],Y
                 CMP     #3
-                BNE     _specops_L234
+                BEQ     *+5
+                BRL     _specops_L234
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -9173,7 +9174,7 @@ _specops_L233
                 AND     #255
                 TAX
                 SEC
-                SBC     #3
+                SBC     #4
                 BVC     _specops_L236
                 EOR     #$8000
 _specops_L236
@@ -9195,15 +9196,43 @@ _specops_L235
                 STA     1,S   ; fccstk d=0 b=1
                 CMP     #0
                 BEQ     _specops_L237
-                LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                TSC
-                CLC
-                ADC     #spec_open_FRAMESIZE-4
-                TCS
-                BRA     spec_open_bandx
+                LDY     #54
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDY     #12
+                LDA     [_fcc_fpr0],Y
+                XBA
+                AND     #$00FF
+                EOR     #$0080
+                SEC
+                SBC     #$0080
+                AND     #255
+                TAX
+                CMP     #3
+                BNE     _specops_L237
+                LDY     #54
+                LDA     [_fcc_img16],Y
+                PHA
+                INY
+                INY
+                LDA     [_fcc_img16],Y
+                STA     _fcc_fpr0+2
+                PLA
+                STA     _fcc_fpr0
+                LDY     #12
+                LDA     [_fcc_fpr0],Y
+                PHA
+                FGX2_FARCALL spec_securechr
+                PLY
+                STA     1,S   ; fccstk d=0 b=1
 _specops_L237
-                LDA     #0
+                LDA     1,S   ; fccstk d=0 b=1
                 TAY
                 TSC
                 CLC
@@ -11990,6 +12019,41 @@ _specops_L312
                 TYA
                 RTL
 _specops_L313
+                DO      6+chrtoblk_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #6+chrtoblk_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     6+chrtoblk_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                FIN
+                LDX     #255
+                STA     _fcc_tmp_b
+                TXA
+                CMP     _fcc_tmp_b
+                BCS     _specops_L314
+                DO      6+chrtoblk_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #6+chrtoblk_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     6+chrtoblk_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                FIN
+                TAY
+                TSC
+                CLC
+                ADC     #chrtoblk_FRAMESIZE
+                TCS
+                PLA
+                STA     _fcc_fb
+                TYA
+                RTL
+_specops_L314
                 LDA     #65535
                 TAY
                 TSC
@@ -12152,7 +12216,7 @@ _specops_zerobytes_stkok        TCS
                 LDA     8+_specops_zerobytes_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 STA     _fcc_img2
-_specops_L314
+_specops_L315
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -12165,7 +12229,7 @@ _specops_L314
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BCS     _specops_L315
+                BCS     _specops_L316
                 LDA     #0
                 SEP     #$20
                 MX      %10
@@ -12173,8 +12237,8 @@ _specops_L314
                 REP     #$20
                 MX      %00
                 INC     _fcc_img1
-                BRA     _specops_L314
-_specops_L315
+                BRA     _specops_L315
+_specops_L316
                 TAY
                 TSC
                 CLC
@@ -12238,7 +12302,7 @@ vntblinit_stkok        TCS
                 STA     specinfo_pool+2
                 LDA     #0
                 STA     _fcc_img18
-_specops_L316
+_specops_L317
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -12246,10 +12310,10 @@ _specops_L316
                 TAX
                 SEC
                 SBC     #8
-                BVC     _specops_L319
+                BVC     _specops_L320
                 EOR     #$8000
-_specops_L319
-                BPL     _specops_L318
+_specops_L320
+                BPL     _specops_L319
                 LDA     #speclisth
                 PHA
                 LDA     _fcc_img18
@@ -12274,10 +12338,10 @@ _specops_L319
                 REP     #$20
                 MX      %00
                 PLA
-_specops_L317
-                INC     _fcc_img18
-                BRA     _specops_L316
 _specops_L318
+                INC     _fcc_img18
+                BRA     _specops_L317
+_specops_L319
                 LDA     #896
                 PHA
                 SEP     #$20
@@ -12337,7 +12401,7 @@ _specops_L318
                 PLY
                 LDA     #0
                 STA     _fcc_img18
-_specops_L320
+_specops_L321
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -12345,10 +12409,10 @@ _specops_L320
                 TAX
                 SEC
                 SBC     #64
-                BVC     _specops_L323
+                BVC     _specops_L324
                 EOR     #$8000
-_specops_L323
-                BPL     _specops_L322
+_specops_L324
+                BPL     _specops_L323
                 SEP     #$20
                 MX      %10
                 LDA     vnode_pool+2
@@ -12386,10 +12450,10 @@ _specops_L323
                 FGX2_FARCALL vfree
                 PLY
                 PLY
-_specops_L321
-                INC     _fcc_img18
-                BRA     _specops_L320
 _specops_L322
+                INC     _fcc_img18
+                BRA     _specops_L321
+_specops_L323
                 DO      8+vntblinit_FRAMESIZE/256
                 TSC
                 CLC
@@ -12620,7 +12684,7 @@ vremfree_stkok        TCS
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _specops_L324
+                BEQ     _specops_L325
                 LDY     #26
                 LDA     [_fcc_img0],Y
                 PHA
@@ -12648,8 +12712,8 @@ vremfree_stkok        TCS
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                BRA     _specops_L325
-_specops_L324
+                BRA     _specops_L326
+_specops_L325
                 LDY     #30
                 LDA     [_fcc_img0],Y
                 PHA
@@ -12662,7 +12726,7 @@ _specops_L324
                 STA     vnode_free_tail
                 LDA     _fcc_fpr0+2
                 STA     vnode_free_tail+2
-_specops_L325
+_specops_L326
                 LDA     #0
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
@@ -12731,7 +12795,7 @@ getnewvnode_stkok        TCS
                 LDA     _fcc_img17
                 AND     #$00FF
                 ORA     _fcc_img16
-                BNE     _specops_L326
+                BNE     _specops_L327
                 DO      18+getnewvnode_FRAMESIZE/256
                 TSC
                 CLC
@@ -12773,10 +12837,10 @@ getnewvnode_stkok        TCS
                 ADC     #getnewvnode_FRAMESIZE-4
                 TCS
                 BRL     getnewvnode_bandx
-_specops_L326
+_specops_L327
                 LDY     #2
                 LDA     [_fcc_img16],Y
-                BEQ     _specops_L327
+                BEQ     _specops_L328
                 SEP     #$20
                 MX      %10
                 PHB
@@ -12791,7 +12855,7 @@ _specops_L326
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_specops_L327
+_specops_L328
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -12802,14 +12866,14 @@ _specops_L327
                 LDA     [_fcc_img16],Y
                 TAX
                 CMP     #8
-                BEQ     _specops_L328
+                BEQ     _specops_L329
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vgone
                 PLY
                 PLY
-_specops_L328
+_specops_L329
                 LDA     #0
                 STA     [_fcc_img16]
                 LDA     #1
@@ -12943,7 +13007,7 @@ _specops_L328
                 LDA     _specops_vfs_cacheops+2
                 AND     #$00FF
                 ORA     _specops_vfs_cacheops
-                BEQ     _specops_L329
+                BEQ     _specops_L330
                 SEP     #$20
                 MX      %10
                 LDA     _specops_vfs_cacheops+2
@@ -12969,7 +13033,7 @@ _specops_L328
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L330-1
+                PEA     _specops_L331-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -12980,14 +13044,14 @@ _specops_L328
                 DEC
                 PHA
                 RTL
-_specops_L330
+_specops_L331
                 TAY
                 TSC
                 CLC
                 ADC     #8
                 TCS
                 TYA
-_specops_L329
+_specops_L330
                 DO      10+getnewvnode_FRAMESIZE/256
                 TSC
                 CLC
@@ -13112,10 +13176,10 @@ vref_stkok        TCS
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _specops_L332
+                BVC     _specops_L333
                 EOR     #$8000
-_specops_L332
-                BMI     _specops_L331
+_specops_L333
+                BMI     _specops_L332
                 SEP     #$20
                 MX      %10
                 PHB
@@ -13130,7 +13194,7 @@ _specops_L332
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_specops_L331
+_specops_L332
                 DO      8+vref_FRAMESIZE/256
                 TSC
                 CLC
@@ -13211,7 +13275,7 @@ vget_stkok        TCS
                 LDA     [_fcc_img16]
                 TAX
                 AND     #256
-                BEQ     _specops_L333
+                BEQ     _specops_L334
                 LDA     [_fcc_img16]
                 TAX
                 ORA     #512
@@ -13229,17 +13293,17 @@ vget_stkok        TCS
                 ADC     #vget_FRAMESIZE-4
                 TCS
                 BRA     vget_bandx
-_specops_L333
+_specops_L334
                 LDY     #2
                 LDA     [_fcc_img16],Y
-                BNE     _specops_L334
+                BNE     _specops_L335
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vremfree
                 PLY
                 PLY
-_specops_L334
+_specops_L335
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -13312,10 +13376,10 @@ vrele_stkok        TCS
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _specops_L336
+                BVC     _specops_L337
                 EOR     #$8000
-_specops_L336
-                BMI     _specops_L335
+_specops_L337
+                BMI     _specops_L336
                 SEP     #$20
                 MX      %10
                 PHB
@@ -13330,7 +13394,7 @@ _specops_L336
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_specops_L335
+_specops_L336
                 LDY     #2
                 LDA     [_fcc_img16],Y
                 DEC
@@ -13347,17 +13411,17 @@ _specops_L335
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _specops_L338
+                BVC     _specops_L339
                 EOR     #$8000
-_specops_L338
-                BPL     _specops_L337
+_specops_L339
+                BPL     _specops_L338
                 TAY
                 TSC
                 CLC
                 ADC     #vrele_FRAMESIZE-4
                 TCS
                 BRA     vrele_bandx
-_specops_L337
+_specops_L338
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -13392,7 +13456,7 @@ _specops_L337
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L339-1
+                PEA     _specops_L340-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -13403,7 +13467,7 @@ _specops_L337
                 DEC
                 PHA
                 RTL
-_specops_L339
+_specops_L340
                 TAY
                 TSC
                 CLC
@@ -13523,10 +13587,10 @@ holdrele_stkok        TCS
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _specops_L341
+                BVC     _specops_L342
                 EOR     #$8000
-_specops_L341
-                BMI     _specops_L340
+_specops_L342
+                BMI     _specops_L341
                 SEP     #$20
                 MX      %10
                 PHB
@@ -13541,7 +13605,7 @@ _specops_L341
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_specops_L340
+_specops_L341
                 DO      8+holdrele_FRAMESIZE/256
                 TSC
                 CLC
@@ -13651,7 +13715,7 @@ insmntque_stkok        TCS
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _specops_L342
+                BEQ     _specops_L343
                 LDY     #38
                 LDA     [_fcc_img0],Y
                 PHA
@@ -13690,7 +13754,7 @@ insmntque_stkok        TCS
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _specops_L343
+                BEQ     _specops_L344
                 LDY     #34
                 LDA     [_fcc_img0],Y
                 PHA
@@ -13718,8 +13782,8 @@ insmntque_stkok        TCS
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
+_specops_L344
 _specops_L343
-_specops_L342
                 LDA     #0
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
@@ -13763,7 +13827,7 @@ _specops_L342
                 LDA     _fcc_img3
                 AND     #$00FF
                 ORA     _fcc_img2
-                BNE     _specops_L344
+                BNE     _specops_L345
                 TAY
                 TSC
                 CLC
@@ -13773,7 +13837,7 @@ _specops_L342
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L344
+_specops_L345
                 LDY     #16
                 LDA     [_fcc_img2],Y
                 PHA
@@ -13804,7 +13868,7 @@ _specops_L344
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _specops_L345
+                BEQ     _specops_L346
                 LDY     #16
                 LDA     [_fcc_img2],Y
                 PHA
@@ -13829,7 +13893,7 @@ _specops_L344
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-_specops_L345
+_specops_L346
                 LDA     _fcc_img0
                 LDY     #16
                 STA     [_fcc_img2],Y
@@ -13888,7 +13952,7 @@ _specops_specalloc_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img16
-_specops_L346
+_specops_L347
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -13896,11 +13960,11 @@ _specops_L346
                 TAX
                 SEC
                 SBC     #64
-                BVC     _specops_L349
+                BVC     _specops_L350
                 EOR     #$8000
-_specops_L349
+_specops_L350
                 BMI     *+5
-                BRL     _specops_L348
+                BRL     _specops_L349
                 SEP     #$20
                 MX      %10
                 LDA     specinfo_pool+2
@@ -13931,7 +13995,7 @@ _specops_L349
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BNE     _specops_L350
+                BNE     _specops_L351
                 SEP     #$20
                 MX      %10
                 LDA     specinfo_pool+2
@@ -14004,11 +14068,11 @@ _specops_L349
                 ADC     #_specops_specalloc_FRAMESIZE-2
                 TCS
                 BRA     _specops_specalloc_bandx
-_specops_L350
-_specops_L347
-                INC     _fcc_img16
-                BRL     _specops_L346
+_specops_L351
 _specops_L348
+                INC     _fcc_img16
+                BRL     _specops_L347
+_specops_L349
                 SEP     #$20
                 MX      %10
                 PHB
@@ -14177,12 +14241,12 @@ checkalias_stkok        TCS
                 LDY     #52
                 LDA     [_fcc_img18],Y
                 CMP     #3
-                BEQ     _specops_L351
+                BEQ     _specops_L352
                 LDY     #52
                 LDA     [_fcc_img18],Y
                 TAX
                 CMP     #4
-                BEQ     _specops_L351
+                BEQ     _specops_L352
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
@@ -14192,7 +14256,7 @@ checkalias_stkok        TCS
                 ADC     #checkalias_FRAMESIZE-8
                 TCS
                 BRL     checkalias_bandx
-_specops_L351
+_specops_L352
                 DO      10+checkalias_FRAMESIZE/256
                 TSC
                 CLC
@@ -14273,7 +14337,7 @@ checkalias_uL_loop
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_specops_L352
+_specops_L353
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -14281,7 +14345,7 @@ _specops_L352
                 AND     #$00FF
                 ORA     _fcc_img16
                 BNE     *+5
-                BRL     _specops_L354
+                BRL     _specops_L355
                 DO      10+checkalias_FRAMESIZE/256
                 TSC
                 CLC
@@ -14307,7 +14371,7 @@ _specops_L352
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BNE     _specops_L356
+                BNE     _specops_L357
                 LDY     #52
                 LDA     [_fcc_img18],Y
                 PHA
@@ -14316,14 +14380,14 @@ _specops_L352
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L355
+                BEQ     _specops_L356
+_specops_L357
+                BRA     _specops_L354
 _specops_L356
-                BRA     _specops_L353
-_specops_L355
                 LDY     #2
                 LDA     [_fcc_img16],Y
                 CMP     #0
-                BNE     _specops_L357
+                BNE     _specops_L358
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -14334,7 +14398,7 @@ _specops_L355
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 BRL     checkalias_uL_loop
-_specops_L357
+_specops_L358
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -14342,14 +14406,14 @@ _specops_L357
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _specops_L358
+                BEQ     _specops_L359
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 BRL     checkalias_uL_loop
-_specops_L358
-                BRA     _specops_L354
-_specops_L353
+_specops_L359
+                BRA     _specops_L355
+_specops_L354
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -14372,18 +14436,18 @@ _specops_L353
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                BRL     _specops_L352
-_specops_L354
+                BRL     _specops_L353
+_specops_L355
                 LDA     _fcc_img17
                 AND     #$00FF
                 ORA     _fcc_img16
-                BEQ     _specops_L360
+                BEQ     _specops_L361
                 LDY     #58
                 LDA     [_fcc_img16],Y
                 CMP     #0
                 BNE     *+5
-                BRL     _specops_L359
-_specops_L360
+                BRL     _specops_L360
+_specops_L361
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
@@ -14511,7 +14575,7 @@ _specops_L360
                 LDA     _fcc_img17
                 AND     #$00FF
                 ORA     _fcc_img16
-                BEQ     _specops_L361
+                BEQ     _specops_L362
                 LDA     [_fcc_img18]
                 ORA     #2048
                 STA     [_fcc_img18]
@@ -14525,7 +14589,7 @@ _specops_L360
                 FGX2_FARCALL vrele
                 PLY
                 PLY
-_specops_L361
+_specops_L362
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
@@ -14535,7 +14599,7 @@ _specops_L361
                 ADC     #checkalias_FRAMESIZE-8
                 TCS
                 BRA     checkalias_bandx
-_specops_L359
+_specops_L360
                 LDA     #0
                 PHA
                 LDA     _fcc_img16
@@ -14670,7 +14734,7 @@ bdevvp_stkok        TCS
                 LDA     _specops_vfs_specops+2
                 AND     #$00FF
                 ORA     _specops_vfs_specops
-                BNE     _specops_L362
+                BNE     _specops_L363
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
@@ -14694,7 +14758,7 @@ bdevvp_stkok        TCS
                 ADC     #bdevvp_FRAMESIZE-8
                 TCS
                 BRL     bdevvp_bandx
-_specops_L362
+_specops_L363
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -14732,7 +14796,7 @@ _specops_L362
                 TCS
                 TYA
                 STA     9,S   ; fccstk d=0 b=9
-                BEQ     _specops_L363
+                BEQ     _specops_L364
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
@@ -14756,7 +14820,7 @@ _specops_L362
                 ADC     #bdevvp_FRAMESIZE-8
                 TCS
                 BRL     bdevvp_bandx
-_specops_L363
+_specops_L364
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -14805,7 +14869,7 @@ _specops_L363
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _specops_L364
+                BEQ     _specops_L365
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -14820,7 +14884,7 @@ _specops_L363
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_specops_L364
+_specops_L365
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
@@ -14925,7 +14989,7 @@ vfinddev_stkok        TCS
                 STA     _fcc_img3
                 LDA     _fcc_fpr0
                 STA     _fcc_img2
-_specops_L365
+_specops_L366
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -14933,7 +14997,7 @@ _specops_L365
                 AND     #$00FF
                 ORA     _fcc_img2
                 BNE     *+5
-                BRL     _specops_L367
+                BRL     _specops_L368
                 LDA     _fcc_img0
                 PHA
                 LDY     #54
@@ -14950,7 +15014,7 @@ _specops_L365
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BNE     _specops_L369
+                BNE     _specops_L370
                 LDA     _fcc_img1
                 PHA
                 LDY     #52
@@ -14958,10 +15022,10 @@ _specops_L365
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L368
+                BEQ     _specops_L369
+_specops_L370
+                BRA     _specops_L367
 _specops_L369
-                BRA     _specops_L366
-_specops_L368
                 DO      12+vfinddev_FRAMESIZE/256
                 TSC
                 CLC
@@ -15003,7 +15067,7 @@ _specops_L368
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L366
+_specops_L367
                 LDY     #54
                 LDA     [_fcc_img2],Y
                 PHA
@@ -15026,8 +15090,8 @@ _specops_L366
                 STA     _fcc_img3
                 LDA     _fcc_fpr0
                 STA     _fcc_img2
-                BRL     _specops_L365
-_specops_L367
+                BRL     _specops_L366
+_specops_L368
                 LDA     #1
                 TAY
                 TSC
@@ -15062,10 +15126,10 @@ spec_securechr_stkok        TCS
                 TAX
                 SEC
                 SBC     #1
-                BVC     _specops_L371
+                BVC     _specops_L372
                 EOR     #$8000
-_specops_L371
-                BPL     _specops_L370
+_specops_L372
+                BPL     _specops_L371
                 LDA     #0
                 TAY
                 TSC
@@ -15073,7 +15137,7 @@ _specops_L371
                 ADC     #spec_securechr_FRAMESIZE-6
                 TCS
                 BRL     spec_securechr_bandx
-_specops_L370
+_specops_L371
                 DO      6+spec_securechr_FRAMESIZE/256
                 TSC
                 CLC
@@ -15090,7 +15154,7 @@ _specops_L370
                 STA     _fcc_img18
                 TAX
                 CMP     #65535
-                BNE     _specops_L372
+                BNE     _specops_L373
                 LDA     #0
                 TAY
                 TSC
@@ -15098,7 +15162,7 @@ _specops_L370
                 ADC     #spec_securechr_FRAMESIZE-6
                 TCS
                 BRL     spec_securechr_bandx
-_specops_L372
+_specops_L373
                 LDA     _fcc_img18
                 LSR
                 LSR
@@ -15132,7 +15196,7 @@ _specops_L372
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_specops_L373
+_specops_L374
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -15140,7 +15204,7 @@ _specops_L373
                 AND     #$00FF
                 ORA     _fcc_img16
                 BNE     *+5
-                BRL     _specops_L375
+                BRL     _specops_L376
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -15157,15 +15221,15 @@ _specops_L373
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BNE     _specops_L377
+                BNE     _specops_L378
                 LDY     #52
                 LDA     [_fcc_img16],Y
                 TAX
                 CMP     #3
-                BEQ     _specops_L376
+                BEQ     _specops_L377
+_specops_L378
+                BRA     _specops_L375
 _specops_L377
-                BRA     _specops_L374
-_specops_L376
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -15183,7 +15247,7 @@ _specops_L376
                 AND     #1
                 STZ     _fcc_long_hi
                 ORA     _fcc_long_hi
-                BEQ     _specops_L378
+                BEQ     _specops_L379
                 LDA     #16
                 TAY
                 TSC
@@ -15191,8 +15255,8 @@ _specops_L376
                 ADC     #spec_securechr_FRAMESIZE-6
                 TCS
                 BRA     spec_securechr_bandx
-_specops_L378
-_specops_L374
+_specops_L379
+_specops_L375
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -15215,8 +15279,8 @@ _specops_L374
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                BRL     _specops_L373
-_specops_L375
+                BRL     _specops_L374
+_specops_L376
                 LDA     #0
                 TAY
                 TSC
@@ -15293,10 +15357,10 @@ vfs_setsecurelevel_stkok        TCS
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _specops_L380
+                BVC     _specops_L381
                 EOR     #$8000
-_specops_L380
-                BPL     _specops_L379
+_specops_L381
+                BPL     _specops_L380
                 LDA     #22
                 TAY
                 TSC
@@ -15307,7 +15371,7 @@ _specops_L380
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L379
+_specops_L380
                 DO      6+vfs_setsecurelevel_FRAMESIZE/256
                 TSC
                 CLC
@@ -15377,7 +15441,7 @@ vcount_stkok        TCS
                 TAX
                 AND     #2048
                 CMP     #0
-                BNE     _specops_L381
+                BNE     _specops_L382
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
@@ -15390,7 +15454,7 @@ vcount_stkok        TCS
                 ADC     #vcount_FRAMESIZE-10
                 TCS
                 BRL     vcount_bandx
-_specops_L381
+_specops_L382
 vcount_uL_loop
                 LDA     #0
                 STA     _fcc_img20
@@ -15421,7 +15485,7 @@ vcount_uL_loop
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_specops_L382
+_specops_L383
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -15429,7 +15493,7 @@ _specops_L382
                 AND     #$00FF
                 ORA     _fcc_img16
                 BNE     *+5
-                BRL     _specops_L384
+                BRL     _specops_L385
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -15456,7 +15520,7 @@ _specops_L382
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BNE     _specops_L386
+                BNE     _specops_L387
                 LDY     #52
                 LDA     [_fcc_img16],Y
                 PHA
@@ -15465,14 +15529,14 @@ _specops_L382
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L385
+                BEQ     _specops_L386
+_specops_L387
+                BRA     _specops_L384
 _specops_L386
-                BRA     _specops_L383
-_specops_L385
                 LDY     #2
                 LDA     [_fcc_img16],Y
                 CMP     #0
-                BNE     _specops_L387
+                BNE     _specops_L388
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -15483,7 +15547,7 @@ _specops_L385
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 BRL     vcount_uL_loop
-_specops_L387
+_specops_L388
                 LDA     _fcc_img20
                 PHA
                 LDY     #2
@@ -15493,7 +15557,7 @@ _specops_L387
                 CLC
                 ADC     _fcc_tmp_b
                 STA     _fcc_img20
-_specops_L383
+_specops_L384
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -15516,8 +15580,8 @@ _specops_L383
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                BRL     _specops_L382
-_specops_L384
+                BRL     _specops_L383
+_specops_L385
                 LDA     _fcc_img20
                 TAY
                 TSC
@@ -15608,7 +15672,7 @@ vput_stkok        TCS
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L388-1
+                PEA     _specops_L389-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -15619,7 +15683,7 @@ vput_stkok        TCS
                 DEC
                 PHA
                 RTL
-_specops_L388
+_specops_L389
                 TAY
                 TSC
                 CLC
@@ -15691,18 +15755,18 @@ vclean_stkok        TCS
                 LDY     #2
                 LDA     [_fcc_img16],Y
                 STA     5,S   ; fccstk d=0 b=5
-                BEQ     _specops_L389
+                BEQ     _specops_L390
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vref
                 PLY
                 PLY
-_specops_L389
+_specops_L390
                 LDA     [_fcc_img16]
                 TAX
                 AND     #256
-                BEQ     _specops_L390
+                BEQ     _specops_L391
                 SEP     #$20
                 MX      %10
                 PHB
@@ -15717,7 +15781,7 @@ _specops_L389
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_specops_L390
+_specops_L391
                 LDA     [_fcc_img16]
                 TAX
                 ORA     #256
@@ -15750,7 +15814,7 @@ _specops_L390
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L391-1
+                PEA     _specops_L392-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -15761,7 +15825,7 @@ _specops_L390
                 DEC
                 PHA
                 RTL
-_specops_L391
+_specops_L392
                 TAY
                 TSC
                 CLC
@@ -15780,7 +15844,7 @@ _specops_L391
                 FIN
                 TAX
                 AND     #4
-                BEQ     _specops_L392
+                BEQ     _specops_L393
                 LDA     #1
                 PHA
                 LDA     _fcc_img16
@@ -15790,7 +15854,7 @@ _specops_L391
                 PLY
                 PLY
                 PLY
-_specops_L392
+_specops_L393
                 LDY     #22
                 LDA     [_fcc_img16],Y
                 PHA
@@ -15848,7 +15912,7 @@ _specops_L392
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L393-1
+                PEA     _specops_L394-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -15859,7 +15923,7 @@ _specops_L392
                 DEC
                 PHA
                 RTL
-_specops_L393
+_specops_L394
                 TAY
                 TSC
                 CLC
@@ -15868,7 +15932,7 @@ _specops_L393
                 TYA
                 LDA     5,S   ; fccstk d=0 b=5
                 BNE     *+5
-                BRL     _specops_L394
+                BRL     _specops_L395
                 DO      10+vclean_FRAMESIZE/256
                 TSC
                 CLC
@@ -15881,7 +15945,7 @@ _specops_L393
                 FIN
                 TAX
                 AND     #4
-                BEQ     _specops_L395
+                BEQ     _specops_L396
                 LDY     #16
                 LDA     [_fcc_img18],Y
                 PHA
@@ -15908,7 +15972,7 @@ _specops_L393
                 LDA     13,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L396-1
+                PEA     _specops_L397-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -15919,14 +15983,14 @@ _specops_L393
                 DEC
                 PHA
                 RTL
-_specops_L396
+_specops_L397
                 TAY
                 TSC
                 CLC
                 ADC     #14
                 TCS
                 TYA
-_specops_L395
+_specops_L396
                 LDY     #96
                 LDA     [_fcc_img18],Y
                 PHA
@@ -15946,7 +16010,7 @@ _specops_L395
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L397-1
+                PEA     _specops_L398-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -15957,14 +16021,14 @@ _specops_L395
                 DEC
                 PHA
                 RTL
-_specops_L397
+_specops_L398
                 TAY
                 TSC
                 CLC
                 ADC     #8
                 TCS
                 TYA
-_specops_L394
+_specops_L395
                 LDY     #100
                 LDA     [_fcc_img18],Y
                 PHA
@@ -15984,7 +16048,7 @@ _specops_L394
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L399-1
+                PEA     _specops_L400-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -15995,14 +16059,14 @@ _specops_L394
                 DEC
                 PHA
                 RTL
-_specops_L399
+_specops_L400
                 TAY
                 TSC
                 CLC
                 ADC     #8
                 TCS
                 TYA
-                BEQ     _specops_L398
+                BEQ     _specops_L399
                 SEP     #$20
                 MX      %10
                 PHB
@@ -16017,16 +16081,16 @@ _specops_L399
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_specops_L398
+_specops_L399
                 LDA     5,S   ; fccstk d=0 b=5
-                BEQ     _specops_L400
+                BEQ     _specops_L401
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vrele
                 PLY
                 PLY
-_specops_L400
+_specops_L401
                 LDA     [_fcc_img16]
                 PHA
                 LDA     #256
@@ -16042,7 +16106,7 @@ _specops_L400
                 LDA     [_fcc_fpr0]
                 TAX
                 AND     #512
-                BEQ     _specops_L401
+                BEQ     _specops_L402
                 LDA     [_fcc_img16]
                 PHA
                 LDA     #512
@@ -16057,7 +16121,7 @@ _specops_L400
                 FGX2_FARCALL kc_wakeup
                 PLY
                 PLY
-_specops_L401
+_specops_L402
                 TAY
                 TSC
                 CLC
@@ -16123,7 +16187,7 @@ vgone_stkok        TCS
                 LDA     [_fcc_img16]
                 TAX
                 AND     #256
-                BEQ     _specops_L402
+                BEQ     _specops_L403
                 LDA     [_fcc_img16]
                 TAX
                 ORA     #512
@@ -16140,7 +16204,7 @@ vgone_stkok        TCS
                 ADC     #vgone_FRAMESIZE-12
                 TCS
                 BRL     vgone_bandx
-_specops_L402
+_specops_L403
                 LDA     #4
                 PHA
                 LDA     _fcc_img16
@@ -16167,14 +16231,14 @@ _specops_L402
                 LDA     [_fcc_img16],Y
                 TAX
                 CMP     #3
-                BEQ     _specops_L404
+                BEQ     _specops_L405
                 LDY     #52
                 LDA     [_fcc_img16],Y
                 TAX
                 CMP     #4
                 BEQ     *+5
-                BRL     _specops_L403
-_specops_L404
+                BRL     _specops_L404
+_specops_L405
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -16187,7 +16251,7 @@ _specops_L404
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BNE     _specops_L405
+                BNE     _specops_L406
                 SEP     #$20
                 MX      %10
                 PHB
@@ -16202,7 +16266,7 @@ _specops_L404
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_specops_L405
+_specops_L406
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -16228,14 +16292,14 @@ _specops_L405
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0
                 CMP     _fcc_img16
-                BNE     _specops_L406
+                BNE     _specops_L407
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_img17
                 REP     #$20
                 MX      %00
-                BNE     _specops_L406
+                BNE     _specops_L407
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -16278,8 +16342,8 @@ _specops_L405
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                BRL     _specops_L407
-_specops_L406
+                BRL     _specops_L408
+_specops_L407
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -16307,7 +16371,7 @@ _specops_L406
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-_specops_L408
+_specops_L409
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -16315,7 +16379,7 @@ _specops_L408
                 AND     #$00FF
                 ORA     _fcc_img18
                 BNE     *+5
-                BRL     _specops_L410
+                BRL     _specops_L411
                 LDY     #54
                 LDA     [_fcc_img18],Y
                 PHA
@@ -16336,17 +16400,17 @@ _specops_L408
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0
                 CMP     _fcc_img16
-                BNE     _specops_L412
+                BNE     _specops_L413
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_img17
                 REP     #$20
                 MX      %00
-                BEQ     _specops_L411
+                BEQ     _specops_L412
+_specops_L413
+                BRA     _specops_L410
 _specops_L412
-                BRA     _specops_L409
-_specops_L411
                 LDY     #54
                 LDA     [_fcc_img18],Y
                 PHA
@@ -16383,8 +16447,8 @@ _specops_L411
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                BRA     _specops_L410
-_specops_L409
+                BRA     _specops_L411
+_specops_L410
                 LDY     #54
                 LDA     [_fcc_img18],Y
                 PHA
@@ -16407,12 +16471,12 @@ _specops_L409
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                BRL     _specops_L408
-_specops_L410
+                BRL     _specops_L409
+_specops_L411
                 LDA     _fcc_img19
                 AND     #$00FF
                 ORA     _fcc_img18
-                BNE     _specops_L413
+                BNE     _specops_L414
                 SEP     #$20
                 MX      %10
                 PHB
@@ -16427,14 +16491,14 @@ _specops_L410
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_specops_L413
-_specops_L407
+_specops_L414
+_specops_L408
                 LDA     [_fcc_img16]
                 TAX
                 AND     #2048
                 CMP     #0
                 BNE     *+5
-                BRL     _specops_L414
+                BRL     _specops_L415
                 LDA     #0
                 STA     9,S   ; fccstk d=0 b=9
                 LDA     #0
@@ -16472,7 +16536,7 @@ _specops_L407
                 STA     _fcc_img18
                 LDA     9,S   ; fccstk d=0 b=9
                 STA     _fcc_img0
-_specops_L415
+_specops_L416
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -16480,7 +16544,7 @@ _specops_L415
                 AND     #$00FF
                 ORA     _fcc_img18
                 BNE     *+5
-                BRL     _specops_L417
+                BRL     _specops_L418
                 LDY     #54
                 LDA     [_fcc_img18],Y
                 PHA
@@ -16507,7 +16571,7 @@ _specops_L415
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BNE     _specops_L419
+                BNE     _specops_L420
                 LDY     #52
                 LDA     [_fcc_img18],Y
                 PHA
@@ -16516,16 +16580,16 @@ _specops_L415
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L418
+                BEQ     _specops_L419
+_specops_L420
+                BRA     _specops_L417
 _specops_L419
-                BRA     _specops_L416
-_specops_L418
                 INC     _fcc_img0
                 LDA     _fcc_img19
                 STA     _fcc_img21
                 LDA     _fcc_img18
                 STA     _fcc_img20
-_specops_L416
+_specops_L417
                 LDY     #54
                 LDA     [_fcc_img18],Y
                 PHA
@@ -16548,11 +16612,11 @@ _specops_L416
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                BRL     _specops_L415
-_specops_L417
+                BRL     _specops_L416
+_specops_L418
                 LDA     _fcc_img0
                 STA     9,S   ; fccstk d=0 b=9
-                BNE     _specops_L420
+                BNE     _specops_L421
                 SEP     #$20
                 MX      %10
                 PHB
@@ -16567,11 +16631,11 @@ _specops_L417
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_specops_L420
+_specops_L421
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 CMP     #1
-                BNE     _specops_L421
+                BNE     _specops_L422
                 LDA     [_fcc_img20]
                 PHA
                 LDA     #2048
@@ -16580,7 +16644,7 @@ _specops_L420
                 PLA
                 AND     _fcc_tmp_b
                 STA     [_fcc_img20]
-_specops_L421
+_specops_L422
                 LDA     [_fcc_img16]
                 PHA
                 LDA     #2048
@@ -16589,7 +16653,7 @@ _specops_L421
                 PLA
                 AND     _fcc_tmp_b
                 STA     [_fcc_img16]
-_specops_L414
+_specops_L415
                 LDY     #54
                 LDA     [_fcc_img16],Y
                 PHA
@@ -16621,7 +16685,7 @@ _specops_L414
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr1+2
                 STA     _fcc_fpr0+2
-_specops_L403
+_specops_L404
                 LDY     #30
                 LDA     [_fcc_img16],Y
                 PHA
@@ -16635,7 +16699,7 @@ _specops_L403
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     *+5
-                BRL     _specops_L422
+                BRL     _specops_L423
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -16689,7 +16753,7 @@ _specops_L403
                 LDA     vnode_free_head+2
                 AND     #$00FF
                 ORA     vnode_free_head
-                BEQ     _specops_L423
+                BEQ     _specops_L424
                 SEP     #$20
                 MX      %10
                 LDA     vnode_free_head+2
@@ -16717,8 +16781,8 @@ _specops_L403
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr1+2
                 STA     _fcc_fpr0+2
-                BRA     _specops_L424
-_specops_L423
+                BRA     _specops_L425
+_specops_L424
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -16728,7 +16792,7 @@ _specops_L423
                 STA     vnode_free_tail
                 LDA     _fcc_fpr0+2
                 STA     vnode_free_tail+2
-_specops_L424
+_specops_L425
                 LDA     _fcc_img16
                 STA     vnode_free_head
                 LDA     _fcc_img17
@@ -16737,7 +16801,7 @@ _specops_L424
                 CLC
                 ADC     #1
                 STA     freevnodes
-_specops_L422
+_specops_L423
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -16840,10 +16904,10 @@ vflush_stkok        TCS
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _specops_L425
+                BNE     _specops_L426
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _specops_L425
+                BNE     _specops_L426
                 SEP     #$20
                 MX      %10
                 PHB
@@ -16858,7 +16922,7 @@ vflush_stkok        TCS
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
-_specops_L425
+_specops_L426
                 LDA     #0
                 STA     9,S   ; fccstk d=0 b=9
 vflush_uL_loop
@@ -16875,7 +16939,7 @@ vflush_uL_loop
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_specops_L426
+_specops_L427
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -16883,7 +16947,7 @@ _specops_L426
                 AND     #$00FF
                 ORA     _fcc_img16
                 BNE     *+5
-                BRL     _specops_L428
+                BRL     _specops_L429
                 LDY     #18
                 LDA     [_fcc_img16],Y
                 PHA
@@ -16895,20 +16959,20 @@ _specops_L426
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0
                 CMP     _fcc_img18
-                BNE     _specops_L430
+                BNE     _specops_L431
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_img19
                 REP     #$20
                 MX      %00
-                BEQ     _specops_L429
-_specops_L430
+                BEQ     _specops_L430
+_specops_L431
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 BRA     vflush_uL_loop
-_specops_L429
+_specops_L430
                 LDY     #34
                 LDA     [_fcc_img16],Y
                 PHA
@@ -16947,62 +17011,62 @@ _specops_L429
                 STA     _fcc_fpr1
                 LDA     _fcc_img16
                 CMP     _fcc_fpr1
-                BNE     _specops_L431
+                BNE     _specops_L432
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_img17
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BNE     _specops_L431
-                BRL     _specops_L427
-_specops_L431
+                BNE     _specops_L432
+                BRL     _specops_L428
+_specops_L432
                 LDA     _fcc_img22
                 TAX
                 AND     #1
-                BEQ     _specops_L432
+                BEQ     _specops_L433
                 LDA     [_fcc_img16]
                 TAX
                 AND     #4
                 CMP     #0
-                BEQ     _specops_L432
-                BRL     _specops_L427
-_specops_L432
+                BEQ     _specops_L433
+                BRL     _specops_L428
+_specops_L433
                 LDY     #2
                 LDA     [_fcc_img16],Y
                 CMP     #0
-                BNE     _specops_L433
+                BNE     _specops_L434
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vgone
                 PLY
                 PLY
-                BRL     _specops_L427
-_specops_L433
+                BRL     _specops_L428
+_specops_L434
                 LDA     _fcc_img22
                 TAX
                 AND     #2
                 BNE     *+5
-                BRL     _specops_L434
+                BRL     _specops_L435
                 LDY     #52
                 LDA     [_fcc_img16],Y
                 TAX
                 CMP     #3
-                BEQ     _specops_L435
+                BEQ     _specops_L436
                 LDY     #52
                 LDA     [_fcc_img16],Y
                 TAX
                 CMP     #4
-                BEQ     _specops_L435
+                BEQ     _specops_L436
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vgone
                 PLY
                 PLY
-                BRA     _specops_L436
-_specops_L435
+                BRA     _specops_L437
+_specops_L436
                 LDA     #0
                 PHA
                 LDA     _fcc_img16
@@ -17015,15 +17079,15 @@ _specops_L435
                 LDA     _specops_vfs_specops+2
                 AND     #$00FF
                 ORA     _specops_vfs_specops
-                BNE     _specops_L437
+                BNE     _specops_L438
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 FGX2_FARCALL vgone
                 PLY
                 PLY
-                BRA     _specops_L427
-_specops_L437
+                BRA     _specops_L428
+_specops_L438
                 LDA     _fcc_img16
                 SEP     #$20
                 MX      %10
@@ -17057,14 +17121,14 @@ _specops_L437
                 PLY
                 PLY
                 PLY
-_specops_L436
-                BRA     _specops_L427
-_specops_L434
+_specops_L437
+                BRA     _specops_L428
+_specops_L435
                 LDA     9,S   ; fccstk d=0 b=9
                 CLC
                 ADC     #1
                 STA     9,S   ; fccstk d=0 b=9
-_specops_L427
+_specops_L428
                 LDA     _fcc_img21
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img20
@@ -17073,10 +17137,10 @@ _specops_L427
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                BRL     _specops_L426
-_specops_L428
+                BRL     _specops_L427
+_specops_L429
                 LDA     9,S   ; fccstk d=0 b=9
-                BEQ     _specops_L438
+                BEQ     _specops_L439
                 LDA     #16
                 TAY
                 TSC
@@ -17084,7 +17148,7 @@ _specops_L428
                 ADC     #vflush_FRAMESIZE-14
                 TCS
                 BRA     vflush_bandx
-_specops_L438
+_specops_L439
                 LDA     #0
                 TAY
                 TSC
@@ -17230,7 +17294,7 @@ ndslot_stkok        TCS
                 LDA     8+ndslot_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 CMP     #0
-                BMI     _specops_L440
+                BMI     _specops_L441
                 DO      8+ndslot_FRAMESIZE/256
                 TSC
                 CLC
@@ -17244,11 +17308,11 @@ ndslot_stkok        TCS
                 TAX
                 SEC
                 SBC     #2
-                BVC     _specops_L441
+                BVC     _specops_L442
                 EOR     #$8000
+_specops_L442
+                BMI     _specops_L440
 _specops_L441
-                BMI     _specops_L439
-_specops_L440
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
@@ -17258,7 +17322,7 @@ _specops_L440
                 ADC     #ndslot_FRAMESIZE-4
                 TCS
                 BRL     ndslot_bandx
-_specops_L439
+_specops_L440
                 DO      6+ndslot_FRAMESIZE/256
                 TSC
                 CLC
@@ -17272,10 +17336,10 @@ _specops_L439
                 TAX
                 SEC
                 SBC     #1
-                BVC     _specops_L444
+                BVC     _specops_L445
                 EOR     #$8000
-_specops_L444
-                BMI     _specops_L443
+_specops_L445
+                BMI     _specops_L444
                 DO      6+ndslot_FRAMESIZE/256
                 TSC
                 CLC
@@ -17291,11 +17355,11 @@ _specops_L444
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _specops_L445
+                BVC     _specops_L446
                 EOR     #$8000
-_specops_L445
-                BPL     _specops_L442
-_specops_L443
+_specops_L446
+                BPL     _specops_L443
+_specops_L444
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
@@ -17305,11 +17369,11 @@ _specops_L443
                 ADC     #ndslot_FRAMESIZE-4
                 TCS
                 BRL     ndslot_bandx
-_specops_L442
+_specops_L443
                 LDA     nd_pool+2
                 AND     #$00FF
                 ORA     nd_pool
-                BNE     _specops_L446
+                BNE     _specops_L447
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
@@ -17319,7 +17383,7 @@ _specops_L442
                 ADC     #ndslot_FRAMESIZE-4
                 TCS
                 BRL     ndslot_bandx
-_specops_L446
+_specops_L447
                 DO      6+ndslot_FRAMESIZE/256
                 TSC
                 CLC
@@ -17608,7 +17672,7 @@ vfs_dounmount_stkok        TCS
                 LDA     _fcc_img17
                 AND     #$00FF
                 ORA     _fcc_img16
-                BEQ     _specops_L448
+                BEQ     _specops_L449
                 LDY     #8
                 LDA     [_fcc_img16],Y
                 PHA
@@ -17621,8 +17685,8 @@ vfs_dounmount_stkok        TCS
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BNE     _specops_L447
-_specops_L448
+                BNE     _specops_L448
+_specops_L449
                 LDA     #22
                 TAY
                 TSC
@@ -17630,7 +17694,7 @@ _specops_L448
                 ADC     #vfs_dounmount_FRAMESIZE-8
                 TCS
                 BRL     vfs_dounmount_bandx
-_specops_L447
+_specops_L448
                 LDY     #12
                 LDA     [_fcc_img16],Y
                 PHA
@@ -17676,7 +17740,7 @@ _specops_L447
                 LDA     _specops_vfs_cacheops+2
                 AND     #$00FF
                 ORA     _specops_vfs_cacheops
-                BEQ     _specops_L449
+                BEQ     _specops_L450
                 SEP     #$20
                 MX      %10
                 LDA     _specops_vfs_cacheops+2
@@ -17704,7 +17768,7 @@ _specops_L447
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L450-1
+                PEA     _specops_L451-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -17715,14 +17779,14 @@ _specops_L447
                 DEC
                 PHA
                 RTL
-_specops_L450
+_specops_L451
                 TAY
                 TSC
                 CLC
                 ADC     #8
                 TCS
                 TYA
-_specops_L449
+_specops_L450
                 LDY     #8
                 LDA     [_fcc_img16],Y
                 PHA
@@ -17762,7 +17826,7 @@ _specops_L449
                 LDA     9,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L451-1
+                PEA     _specops_L452-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -17773,7 +17837,7 @@ _specops_L449
                 DEC
                 PHA
                 RTL
-_specops_L451
+_specops_L452
                 TAY
                 TSC
                 CLC
@@ -17782,7 +17846,7 @@ _specops_L451
                 TYA
                 STA     5,S   ; fccstk d=0 b=5
                 CMP     #0
-                BEQ     _specops_L452
+                BEQ     _specops_L453
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -17824,7 +17888,7 @@ _specops_L451
                 ADC     #vfs_dounmount_FRAMESIZE-8
                 TCS
                 BRL     vfs_dounmount_bandx
-_specops_L452
+_specops_L453
                 LDA     [_fcc_img16]
                 PHA
                 LDY     #2
@@ -17836,7 +17900,7 @@ _specops_L452
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     *+5
-                BRL     _specops_L453
+                BRL     _specops_L454
                 LDY     #4
                 LDA     [_fcc_img16],Y
                 PHA
@@ -17850,7 +17914,7 @@ _specops_L452
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     *+5
-                BRL     _specops_L453
+                BRL     _specops_L454
                 LDY     #4
                 LDA     [_fcc_img16],Y
                 PHA
@@ -17927,11 +17991,11 @@ _specops_L452
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr1+2
                 STA     _fcc_fpr0+2
-_specops_L453
+_specops_L454
                 LDA     _fcc_img19
                 AND     #$00FF
                 ORA     _fcc_img18
-                BEQ     _specops_L454
+                BEQ     _specops_L455
                 LDA     #0
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
@@ -17968,7 +18032,7 @@ _specops_L453
                 FGX2_FARCALL vrele
                 PLY
                 PLY
-_specops_L454
+_specops_L455
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -18357,7 +18421,7 @@ _specops_nclru_totail_stkok        TCS
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BNE     _specops_L455
+                BNE     _specops_L456
                 TAY
                 TSC
                 CLC
@@ -18367,7 +18431,7 @@ _specops_nclru_totail_stkok        TCS
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L455
+_specops_L456
                 LDY     #12
                 LDA     [_fcc_img0],Y
                 PHA
@@ -18563,7 +18627,7 @@ _specops_nclru_remove_stkok        TCS
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _specops_L456
+                BEQ     _specops_L457
                 LDY     #8
                 LDA     [_fcc_img0],Y
                 PHA
@@ -18591,8 +18655,8 @@ _specops_nclru_remove_stkok        TCS
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                BRA     _specops_L457
-_specops_L456
+                BRA     _specops_L458
+_specops_L457
                 LDY     #12
                 LDA     [_fcc_img0],Y
                 PHA
@@ -18605,7 +18669,7 @@ _specops_L456
                 STA     nchtail
                 LDA     _fcc_fpr0+2
                 STA     nchtail+2
-_specops_L457
+_specops_L458
                 TAY
                 TSC
                 CLC
@@ -18701,7 +18765,7 @@ _specops_nclru_tohead_stkok        TCS
                 LDA     nchhead+2
                 AND     #$00FF
                 ORA     nchhead
-                BEQ     _specops_L458
+                BEQ     _specops_L459
                 SEP     #$20
                 MX      %10
                 LDA     nchhead+2
@@ -18729,8 +18793,8 @@ _specops_nclru_tohead_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr1+2
                 STA     _fcc_fpr0+2
-                BRA     _specops_L459
-_specops_L458
+                BRA     _specops_L460
+_specops_L459
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
@@ -18740,7 +18804,7 @@ _specops_L458
                 STA     nchtail
                 LDA     _fcc_fpr0+2
                 STA     nchtail+2
-_specops_L459
+_specops_L460
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
@@ -18952,7 +19016,7 @@ nchinit_stkok        TCS
                 TYA
                 LDA     #0
                 STA     _fcc_img20
-_specops_L460
+_specops_L461
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -18960,10 +19024,10 @@ _specops_L460
                 TAX
                 SEC
                 SBC     #64
-                BVC     _specops_L463
+                BVC     _specops_L464
                 EOR     #$8000
-_specops_L463
-                BPL     _specops_L462
+_specops_L464
+                BPL     _specops_L463
                 LDA     _fcc_img20
                 ASL
                 ASL
@@ -19008,10 +19072,10 @@ _specops_L463
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr1+2
                 STA     _fcc_fpr0+2
-_specops_L461
-                INC     _fcc_img20
-                BRA     _specops_L460
 _specops_L462
+                INC     _fcc_img20
+                BRA     _specops_L461
+_specops_L463
                 LDA     #0
                 STA     nchhead
                 TAY
@@ -19036,7 +19100,7 @@ _specops_L462
                 LDA     namecache_pool+2
                 AND     #$00FF
                 ORA     namecache_pool
-                BNE     _specops_L464
+                BNE     _specops_L465
                 LDA     #0
                 STA     doingcache
                 LDA     #0
@@ -19048,19 +19112,19 @@ _specops_L462
                 ADC     #nchinit_FRAMESIZE-10
                 TCS
                 BRL     nchinit_bandx
-_specops_L464
+_specops_L465
                 LDA     #64
                 TAX
                 SEC
                 SBC     #1
                 STA     _fcc_img20
-_specops_L465
+_specops_L466
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img20
                 BPL     *+5
-                BRL     _specops_L467
+                BRL     _specops_L468
                 SEP     #$20
                 MX      %10
                 LDA     namecache_pool+2
@@ -19167,10 +19231,10 @@ _specops_L465
                 FGX2_FARCALL _specops_nclru_tohead
                 PLY
                 PLY
-_specops_L466
-                DEC     _fcc_img20
-                BRL     _specops_L465
 _specops_L467
+                DEC     _fcc_img20
+                BRL     _specops_L466
+_specops_L468
                 SEP     #$20
                 MX      %10
                 LDA     namecache_pool+2
@@ -19268,7 +19332,7 @@ namehash_stkok        TCS
                 TYA
                 LDA     #0
                 STA     _fcc_img0
-_specops_L468
+_specops_L469
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -19279,11 +19343,11 @@ _specops_L468
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _specops_L471
+                BVC     _specops_L472
                 EOR     #$8000
-_specops_L471
+_specops_L472
                 BMI     *+5
-                BRL     _specops_L470
+                BRL     _specops_L471
                 LDA     _fcc_img5
                 STA     _fcc_long_hi
                 LDA     _fcc_img4
@@ -19373,10 +19437,10 @@ _specops_L471
                 LDA     _fcc_long_hi
                 STA     _fcc_img5
                 TYA
-_specops_L469
-                INC     _fcc_img0
-                BRL     _specops_L468
 _specops_L470
+                INC     _fcc_img0
+                BRL     _specops_L469
+_specops_L471
                 LDA     _fcc_img5
                 STA     _fcc_long_hi
                 LDA     _fcc_img4
@@ -19461,7 +19525,7 @@ _specops_namecmp_stkok        TCS
                 LDA     12+_specops_namecmp_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 FIN
                 STA     _fcc_img4
-_specops_L472
+_specops_L473
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -19470,7 +19534,7 @@ _specops_L472
                 DEC
                 STA     _fcc_img0
                 LDA     _fcc_tmp_b
-                BEQ     _specops_L473
+                BEQ     _specops_L474
                 LDA     [_fcc_img1]
                 INC     _fcc_img1
                 AND     #$00FF
@@ -19481,7 +19545,7 @@ _specops_L472
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L474
+                BEQ     _specops_L475
                 LDA     #1
                 TAY
                 TSC
@@ -19492,9 +19556,9 @@ _specops_L472
                 STA     _fcc_fb
                 TYA
                 RTL
+_specops_L475
+                BRA     _specops_L473
 _specops_L474
-                BRA     _specops_L472
-_specops_L473
                 LDA     #0
                 TAY
                 TSC
@@ -19586,11 +19650,11 @@ cache_purge_stkok        TCS
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _specops_L476
+                BNE     _specops_L477
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _specops_L475
-_specops_L476
+                BEQ     _specops_L476
+_specops_L477
                 TAY
                 TSC
                 CLC
@@ -19600,10 +19664,10 @@ _specops_L476
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L475
+_specops_L476
                 LDA     #0
                 STA     _fcc_img0
-_specops_L477
+_specops_L478
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -19611,11 +19675,11 @@ _specops_L477
                 TAX
                 SEC
                 SBC     #64
-                BVC     _specops_L480
+                BVC     _specops_L481
                 EOR     #$8000
-_specops_L480
+_specops_L481
                 BMI     *+5
-                BRL     _specops_L479
+                BRL     _specops_L480
                 LDA     _fcc_img0
                 ASL
                 ASL
@@ -19645,21 +19709,21 @@ _specops_L480
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-_specops_L481
+_specops_L482
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img1
                 CMP     _fcc_img5
-                BNE     _specops_L484
+                BNE     _specops_L485
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_img2
                 CMP     _fcc_img6
                 REP     #$20
                 MX      %00
-                BEQ     _specops_L483
-_specops_L484
+                BEQ     _specops_L484
+_specops_L485
                 LDA     #0
                 JSR     _fcc_long_from_int
                 LDY     #28
@@ -19678,7 +19742,7 @@ _specops_L484
                 LDY     #22
                 STA     [_fcc_img1],Y
                 TXA
-_specops_L482
+_specops_L483
                 LDA     [_fcc_img1]
                 PHA
                 LDY     #2
@@ -19690,12 +19754,12 @@ _specops_L482
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-                BRA     _specops_L481
-_specops_L483
-_specops_L478
-                INC     _fcc_img0
-                BRL     _specops_L477
+                BRA     _specops_L482
+_specops_L484
 _specops_L479
+                INC     _fcc_img0
+                BRL     _specops_L478
+_specops_L480
                 LDA     _fcc_img4
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img3
@@ -19763,7 +19827,7 @@ cache_purgevfs_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img22
-_specops_L485
+_specops_L486
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -19771,11 +19835,11 @@ _specops_L485
                 TAX
                 SEC
                 SBC     #64
-                BVC     _specops_L488
+                BVC     _specops_L489
                 EOR     #$8000
-_specops_L488
+_specops_L489
                 BMI     *+5
-                BRL     _specops_L487
+                BRL     _specops_L488
                 LDA     _fcc_img22
                 ASL
                 ASL
@@ -19805,13 +19869,13 @@ _specops_L488
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_specops_L489
+_specops_L490
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
                 CMP     _fcc_img18
-                BNE     _specops_L492
+                BNE     _specops_L493
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_img17
@@ -19819,8 +19883,8 @@ _specops_L489
                 REP     #$20
                 MX      %00
                 BNE     *+5
-                BRL     _specops_L491
-_specops_L492
+                BRL     _specops_L492
+_specops_L493
                 LDA     [_fcc_img16]
                 PHA
                 LDY     #2
@@ -19844,7 +19908,7 @@ _specops_L492
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _specops_L494
+                BEQ     _specops_L495
                 LDY     #16
                 LDA     [_fcc_img16],Y
                 PHA
@@ -19887,18 +19951,18 @@ _specops_L492
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _specops_L495
+                BNE     _specops_L496
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     _specops_L493
+                BEQ     _specops_L494
+_specops_L496
 _specops_L495
+                BRA     _specops_L491
 _specops_L494
-                BRA     _specops_L490
-_specops_L493
                 LDA     #0
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
@@ -19954,7 +20018,7 @@ _specops_L493
                 FGX2_FARCALL _specops_nclru_tohead
                 PLY
                 PLY
-_specops_L490
+_specops_L491
                 LDA     _fcc_img21
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img20
@@ -19963,12 +20027,12 @@ _specops_L490
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                BRL     _specops_L489
-_specops_L491
-_specops_L486
-                INC     _fcc_img22
-                BRL     _specops_L485
+                BRL     _specops_L490
+_specops_L492
 _specops_L487
+                INC     _fcc_img22
+                BRL     _specops_L486
+_specops_L488
                 TAY
                 TSC
                 CLC
@@ -20040,7 +20104,7 @@ cache_lookup_stkok        TCS
                 FIN
                 STA     _fcc_img19
                 LDA     doingcache
-                BNE     _specops_L496
+                BNE     _specops_L497
                 LDA     #0
                 TAY
                 TSC
@@ -20048,7 +20112,7 @@ cache_lookup_stkok        TCS
                 ADC     #cache_lookup_FRAMESIZE-16
                 TCS
                 BRL     cache_lookup_bandx
-_specops_L496
+_specops_L497
                 LDY     #42
                 LDA     [_fcc_img18],Y
                 LDX     #31
@@ -20056,10 +20120,10 @@ _specops_L496
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _specops_L498
+                BVC     _specops_L499
                 EOR     #$8000
-_specops_L498
-                BPL     _specops_L497
+_specops_L499
+                BPL     _specops_L498
                 PHA
                 SEP     #$20
                 MX      %10
@@ -20105,7 +20169,7 @@ _specops_L498
                 ADC     #cache_lookup_FRAMESIZE-16
                 TCS
                 BRL     cache_lookup_bandx
-_specops_L497
+_specops_L498
                 LDY     #52
                 LDA     [_fcc_img18],Y
                 PHA
@@ -20147,13 +20211,13 @@ _specops_L497
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-_specops_L499
+_specops_L500
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
                 CMP     _fcc_img20
-                BNE     _specops_L502
+                BNE     _specops_L503
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_img17
@@ -20161,8 +20225,8 @@ _specops_L499
                 REP     #$20
                 MX      %00
                 BNE     *+5
-                BRL     _specops_L501
-_specops_L502
+                BRL     _specops_L502
+_specops_L503
                 LDY     #16
                 LDA     [_fcc_img16],Y
                 PHA
@@ -20175,7 +20239,7 @@ _specops_L502
                 LDA     _fcc_fpr0
                 CMP     _fcc_img22
                 BEQ     *+5
-                BRL     _specops_L503
+                BRL     _specops_L504
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -20183,7 +20247,7 @@ _specops_L502
                 REP     #$20
                 MX      %00
                 BEQ     *+5
-                BRL     _specops_L503
+                BRL     _specops_L504
                 LDY     #22
                 LDA     [_fcc_img16],Y
                 STA     _fcc_long_hi
@@ -20208,10 +20272,10 @@ _specops_L502
                 STA     _fcc_long_hi
                 TYA
                 CMP     _fcc_long_b_lo
-                BNE     _specops_L503
+                BNE     _specops_L504
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _specops_L503
+                BNE     _specops_L504
                 LDY     #32
                 LDA     [_fcc_img16],Y
                 AND     #$00FF
@@ -20221,7 +20285,7 @@ _specops_L502
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BNE     _specops_L503
+                BNE     _specops_L504
                 LDY     #32
                 LDA     [_fcc_img16],Y
                 AND     #$00FF
@@ -20253,10 +20317,10 @@ _specops_L502
                 TCS
                 TYA
                 CMP     #0
-                BNE     _specops_L503
-                BRA     _specops_L501
-_specops_L503
-_specops_L500
+                BNE     _specops_L504
+                BRA     _specops_L502
+_specops_L504
+_specops_L501
                 LDA     [_fcc_img16]
                 PHA
                 LDY     #2
@@ -20268,18 +20332,18 @@ _specops_L500
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                BRL     _specops_L499
-_specops_L501
+                BRL     _specops_L500
+_specops_L502
                 LDA     _fcc_img16
                 CMP     _fcc_img20
-                BNE     _specops_L504
+                BNE     _specops_L505
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_img17
                 CMP     _fcc_img21
                 REP     #$20
                 MX      %00
-                BNE     _specops_L504
+                BNE     _specops_L505
                 PHA
                 SEP     #$20
                 MX      %10
@@ -20314,12 +20378,12 @@ _specops_L501
                 ADC     #cache_lookup_FRAMESIZE-16
                 TCS
                 BRL     cache_lookup_bandx
-_specops_L504
+_specops_L505
                 LDY     #46
                 LDA     [_fcc_img18],Y
                 AND     #$00FF
                 CMP     #0
-                BNE     _specops_L505
+                BNE     _specops_L506
                 PHA
                 SEP     #$20
                 MX      %10
@@ -20347,8 +20411,8 @@ _specops_L504
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                BRL     _specops_L506
-_specops_L505
+                BRL     _specops_L507
+_specops_L506
                 LDY     #24
                 LDA     [_fcc_img16],Y
                 PHA
@@ -20361,7 +20425,7 @@ _specops_L505
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BNE     _specops_L507
+                BNE     _specops_L508
                 PHA
                 SEP     #$20
                 MX      %10
@@ -20402,8 +20466,8 @@ _specops_L505
                 ADC     #cache_lookup_FRAMESIZE-16
                 TCS
                 BRL     cache_lookup_bandx
-                BRL     _specops_L508
-_specops_L507
+                BRL     _specops_L509
+_specops_L508
                 LDY     #30
                 LDA     [_fcc_img16],Y
                 STA     _fcc_long_hi
@@ -20437,11 +20501,11 @@ _specops_L507
                 STA     _fcc_long_hi
                 TYA
                 CMP     _fcc_long_b_lo
-                BNE     _specops_L510
+                BNE     _specops_L511
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _specops_L509
-_specops_L510
+                BEQ     _specops_L510
+_specops_L511
                 PHA
                 SEP     #$20
                 MX      %10
@@ -20469,8 +20533,8 @@ _specops_L510
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                BRA     _specops_L511
-_specops_L509
+                BRA     _specops_L512
+_specops_L510
                 PHA
                 SEP     #$20
                 MX      %10
@@ -20533,9 +20597,9 @@ _specops_L509
                 ADC     #cache_lookup_FRAMESIZE-16
                 TCS
                 BRA     cache_lookup_bandx
-_specops_L511
-_specops_L508
-_specops_L506
+_specops_L512
+_specops_L509
+_specops_L507
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -20626,14 +20690,14 @@ cache_enter_stkok        TCS
                 FIN
                 STA     _fcc_img19
                 LDA     doingcache
-                BNE     _specops_L512
+                BNE     _specops_L513
                 TAY
                 TSC
                 CLC
                 ADC     #cache_enter_FRAMESIZE-10
                 TCS
                 BRL     cache_enter_bandx
-_specops_L512
+_specops_L513
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
@@ -20645,17 +20709,17 @@ _specops_L512
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _specops_L514
+                BVC     _specops_L515
                 EOR     #$8000
-_specops_L514
-                BPL     _specops_L513
+_specops_L515
+                BPL     _specops_L514
                 TAY
                 TSC
                 CLC
                 ADC     #cache_enter_FRAMESIZE-10
                 TCS
                 BRL     cache_enter_bandx
-_specops_L513
+_specops_L514
                 LDA     nchhead+2
                 STA     _fcc_img17
                 LDA     nchhead
@@ -20663,14 +20727,14 @@ _specops_L513
                 LDA     _fcc_img17
                 AND     #$00FF
                 ORA     _fcc_img16
-                BNE     _specops_L515
+                BNE     _specops_L516
                 TAY
                 TSC
                 CLC
                 ADC     #cache_enter_FRAMESIZE-10
                 TCS
                 BRL     cache_enter_bandx
-_specops_L515
+_specops_L516
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -20713,7 +20777,7 @@ _specops_L515
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _specops_L516
+                BEQ     _specops_L517
                 LDY     #48
                 LDA     [_fcc_img18],Y
                 PHA
@@ -20735,8 +20799,8 @@ _specops_L515
                 LDY     #30
                 STA     [_fcc_img16],Y
                 TXA
-                BRA     _specops_L517
-_specops_L516
+                BRA     _specops_L518
+_specops_L517
                 LDA     #0
                 JSR     _fcc_long_from_int
                 LDY     #28
@@ -20746,7 +20810,7 @@ _specops_L516
                 LDY     #30
                 STA     [_fcc_img16],Y
                 TXA
-_specops_L517
+_specops_L518
                 LDY     #52
                 LDA     [_fcc_img18],Y
                 PHA
@@ -20805,7 +20869,7 @@ _specops_L517
                 MX      %00
                 LDA     #0
                 STA     _fcc_img20
-_specops_L518
+_specops_L519
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -20817,10 +20881,10 @@ _specops_L518
                 PLA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _specops_L521
+                BVC     _specops_L522
                 EOR     #$8000
-_specops_L521
-                BPL     _specops_L520
+_specops_L522
+                BPL     _specops_L521
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -20851,10 +20915,10 @@ _specops_L521
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-_specops_L519
-                INC     _fcc_img20
-                BRA     _specops_L518
 _specops_L520
+                INC     _fcc_img20
+                BRA     _specops_L519
+_specops_L521
                 LDA     #0
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
@@ -21115,7 +21179,7 @@ _specops_mkdevvn_stkok        TCS
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _specops_L522
+                BEQ     _specops_L523
                 LDA     #$FFFF
                 TAY
                 TSC
@@ -21126,7 +21190,7 @@ _specops_mkdevvn_stkok        TCS
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L522
+_specops_L523
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -21199,7 +21263,7 @@ _specops_L522
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     _specops_L523
+                BEQ     _specops_L524
                 LDA     #$FFFE
                 TAY
                 TSC
@@ -21210,7 +21274,7 @@ _specops_L522
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L523
+_specops_L524
                 LDA     #0
                 TAY
                 TSC
@@ -21258,7 +21322,7 @@ main_stkok        TCS
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _specops_L524
+                BEQ     _specops_L525
                 LDA     #51
                 TAY
                 TSC
@@ -21269,7 +21333,7 @@ main_stkok        TCS
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L524
+_specops_L525
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -21296,15 +21360,15 @@ _specops_L524
                 PLA
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _specops_L526
+                BNE     _specops_L527
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     _specops_L525
-_specops_L526
+                BEQ     _specops_L526
+_specops_L527
                 LDA     #52
                 TAY
                 TSC
@@ -21315,7 +21379,7 @@ _specops_L526
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L525
+_specops_L526
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -21324,7 +21388,7 @@ _specops_L525
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #3
-                BEQ     _specops_L527
+                BEQ     _specops_L528
                 LDA     #53
                 TAY
                 TSC
@@ -21335,7 +21399,7 @@ _specops_L525
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L527
+_specops_L528
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -21353,7 +21417,7 @@ _specops_L527
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #513
-                BEQ     _specops_L528
+                BEQ     _specops_L529
                 LDA     #54
                 TAY
                 TSC
@@ -21364,7 +21428,7 @@ _specops_L527
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L528
+_specops_L529
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -21407,7 +21471,7 @@ _specops_L528
                 LDA     13,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L530-1
+                PEA     _specops_L531-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -21418,14 +21482,14 @@ _specops_L528
                 DEC
                 PHA
                 RTL
-_specops_L530
+_specops_L531
                 TAY
                 TSC
                 CLC
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _specops_L529
+                BEQ     _specops_L530
                 LDA     #55
                 TAY
                 TSC
@@ -21436,7 +21500,7 @@ _specops_L530
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L529
+_specops_L530
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -21472,7 +21536,7 @@ _specops_L529
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L532-1
+                PEA     _specops_L533-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -21483,14 +21547,14 @@ _specops_L529
                 DEC
                 PHA
                 RTL
-_specops_L532
+_specops_L533
                 TAY
                 TSC
                 CLC
                 ADC     #8
                 TCS
                 TYA
-                BEQ     _specops_L531
+                BEQ     _specops_L532
                 LDA     #56
                 TAY
                 TSC
@@ -21501,7 +21565,7 @@ _specops_L532
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L531
+_specops_L532
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -21537,7 +21601,7 @@ _specops_L531
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L534-1
+                PEA     _specops_L535-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -21548,14 +21612,14 @@ _specops_L531
                 DEC
                 PHA
                 RTL
-_specops_L534
+_specops_L535
                 TAY
                 TSC
                 CLC
                 ADC     #8
                 TCS
                 TYA
-                BEQ     _specops_L533
+                BEQ     _specops_L534
                 LDA     #57
                 TAY
                 TSC
@@ -21566,7 +21630,7 @@ _specops_L534
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L533
+_specops_L534
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -21611,7 +21675,7 @@ _specops_L533
                 LDA     15,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L536-1
+                PEA     _specops_L537-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -21622,14 +21686,14 @@ _specops_L533
                 DEC
                 PHA
                 RTL
-_specops_L536
+_specops_L537
                 TAY
                 TSC
                 CLC
                 ADC     #16
                 TCS
                 TYA
-                BEQ     _specops_L535
+                BEQ     _specops_L536
                 LDA     #58
                 TAY
                 TSC
@@ -21640,7 +21704,7 @@ _specops_L536
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L535
+_specops_L536
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -21676,7 +21740,7 @@ _specops_L535
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L538-1
+                PEA     _specops_L539-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -21687,14 +21751,14 @@ _specops_L535
                 DEC
                 PHA
                 RTL
-_specops_L538
+_specops_L539
                 TAY
                 TSC
                 CLC
                 ADC     #8
                 TCS
                 TYA
-                BEQ     _specops_L537
+                BEQ     _specops_L538
                 LDA     #59
                 TAY
                 TSC
@@ -21705,7 +21769,7 @@ _specops_L538
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L537
+_specops_L538
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -21741,7 +21805,7 @@ _specops_L537
                 LDA     7,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L540-1
+                PEA     _specops_L541-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -21752,14 +21816,14 @@ _specops_L537
                 DEC
                 PHA
                 RTL
-_specops_L540
+_specops_L541
                 TAY
                 TSC
                 CLC
                 ADC     #8
                 TCS
                 TYA
-                BEQ     _specops_L539
+                BEQ     _specops_L540
                 LDA     #60
                 TAY
                 TSC
@@ -21770,7 +21834,7 @@ _specops_L540
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L539
+_specops_L540
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -21815,7 +21879,7 @@ _specops_L539
                 LDA     15,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L542-1
+                PEA     _specops_L543-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -21826,7 +21890,7 @@ _specops_L539
                 DEC
                 PHA
                 RTL
-_specops_L542
+_specops_L543
                 TAY
                 TSC
                 CLC
@@ -21835,7 +21899,7 @@ _specops_L542
                 TYA
                 TAX
                 CMP     #1
-                BEQ     _specops_L541
+                BEQ     _specops_L542
                 LDA     #61
                 TAY
                 TSC
@@ -21846,7 +21910,7 @@ _specops_L542
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L541
+_specops_L542
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -21896,7 +21960,7 @@ _specops_L541
                 LDA     19,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L544-1
+                PEA     _specops_L545-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -21907,7 +21971,7 @@ _specops_L541
                 DEC
                 PHA
                 RTL
-_specops_L544
+_specops_L545
                 TAY
                 TSC
                 CLC
@@ -21916,7 +21980,7 @@ _specops_L544
                 TYA
                 TAX
                 CMP     #25
-                BEQ     _specops_L543
+                BEQ     _specops_L544
                 LDA     #62
                 TAY
                 TSC
@@ -21927,9 +21991,9 @@ _specops_L544
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L543
+_specops_L544
                 LDA     _specops_npanic
-                BEQ     _specops_L545
+                BEQ     _specops_L546
                 LDA     #63
                 TAY
                 TSC
@@ -21940,7 +22004,7 @@ _specops_L543
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L545
+_specops_L546
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -21983,7 +22047,7 @@ _specops_L545
                 LDA     13,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L547-1
+                PEA     _specops_L548-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -21994,7 +22058,7 @@ _specops_L545
                 DEC
                 PHA
                 RTL
-_specops_L547
+_specops_L548
                 TAY
                 TSC
                 CLC
@@ -22003,7 +22067,7 @@ _specops_L547
                 TYA
                 TAX
                 CMP     #9
-                BEQ     _specops_L546
+                BEQ     _specops_L547
                 LDA     #64
                 TAY
                 TSC
@@ -22014,7 +22078,7 @@ _specops_L547
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L546
+_specops_L547
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -22060,7 +22124,7 @@ _specops_L546
                 LDA     15,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L549-1
+                PEA     _specops_L550-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -22071,7 +22135,7 @@ _specops_L546
                 DEC
                 PHA
                 RTL
-_specops_L549
+_specops_L550
                 TAY
                 TSC
                 CLC
@@ -22080,7 +22144,7 @@ _specops_L549
                 TYA
                 TAX
                 CMP     #9
-                BEQ     _specops_L548
+                BEQ     _specops_L549
                 LDA     #65
                 TAY
                 TSC
@@ -22091,7 +22155,7 @@ _specops_L549
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L548
+_specops_L549
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -22137,7 +22201,7 @@ _specops_L548
                 LDA     15,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L551-1
+                PEA     _specops_L552-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -22148,7 +22212,7 @@ _specops_L548
                 DEC
                 PHA
                 RTL
-_specops_L551
+_specops_L552
                 TAY
                 TSC
                 CLC
@@ -22157,7 +22221,7 @@ _specops_L551
                 TYA
                 TAX
                 CMP     #9
-                BEQ     _specops_L550
+                BEQ     _specops_L551
                 LDA     #66
                 TAY
                 TSC
@@ -22168,9 +22232,9 @@ _specops_L551
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L550
+_specops_L551
                 LDA     _specops_npanic
-                BEQ     _specops_L552
+                BEQ     _specops_L553
                 LDA     #67
                 TAY
                 TSC
@@ -22181,7 +22245,7 @@ _specops_L550
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L552
+_specops_L553
                 LDA     _specops_npanic
                 STA     17,S   ; fccstk d=0 b=17
                 LDA     3,S   ; fccstk d=0 b=3
@@ -22224,7 +22288,7 @@ _specops_L552
                 LDA     11,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L553-1
+                PEA     _specops_L554-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -22235,7 +22299,7 @@ _specops_L552
                 DEC
                 PHA
                 RTL
-_specops_L553
+_specops_L554
                 TAY
                 TSC
                 CLC
@@ -22251,7 +22315,7 @@ _specops_L553
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L554
+                BEQ     _specops_L555
                 LDA     #68
                 TAY
                 TSC
@@ -22262,7 +22326,7 @@ _specops_L553
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L554
+_specops_L555
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -22313,7 +22377,7 @@ _specops_L554
                 LDA     19,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L555-1
+                PEA     _specops_L556-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -22324,7 +22388,7 @@ _specops_L554
                 DEC
                 PHA
                 RTL
-_specops_L555
+_specops_L556
                 TAY
                 TSC
                 CLC
@@ -22341,7 +22405,7 @@ _specops_L555
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L556
+                BEQ     _specops_L557
                 LDA     #69
                 TAY
                 TSC
@@ -22352,7 +22416,7 @@ _specops_L555
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L556
+_specops_L557
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -22403,7 +22467,7 @@ _specops_L556
                 LDA     19,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L557-1
+                PEA     _specops_L558-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -22414,7 +22478,7 @@ _specops_L556
                 DEC
                 PHA
                 RTL
-_specops_L557
+_specops_L558
                 TAY
                 TSC
                 CLC
@@ -22431,7 +22495,7 @@ _specops_L557
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L558
+                BEQ     _specops_L559
                 LDA     #70
                 TAY
                 TSC
@@ -22442,7 +22506,7 @@ _specops_L557
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L558
+_specops_L559
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -22488,7 +22552,7 @@ _specops_L558
                 LDA     15,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L559-1
+                PEA     _specops_L560-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -22499,7 +22563,7 @@ _specops_L558
                 DEC
                 PHA
                 RTL
-_specops_L559
+_specops_L560
                 TAY
                 TSC
                 CLC
@@ -22516,7 +22580,7 @@ _specops_L559
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L560
+                BEQ     _specops_L561
                 LDA     #71
                 TAY
                 TSC
@@ -22527,7 +22591,7 @@ _specops_L559
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L560
+_specops_L561
                 LDA     #1
                 STA     33,S   ; fccstk d=0 b=33
                 LDA     3,S   ; fccstk d=0 b=3
@@ -22584,7 +22648,7 @@ _specops_L560
                 LDA     17,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L561-1
+                PEA     _specops_L562-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -22595,7 +22659,7 @@ _specops_L560
                 DEC
                 PHA
                 RTL
-_specops_L561
+_specops_L562
                 TAY
                 TSC
                 CLC
@@ -22612,7 +22676,7 @@ _specops_L561
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L562
+                BEQ     _specops_L563
                 LDA     #72
                 TAY
                 TSC
@@ -22623,7 +22687,7 @@ _specops_L561
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L562
+_specops_L563
                 LDA     #0
                 STA     33,S   ; fccstk d=0 b=33
                 LDA     3,S   ; fccstk d=0 b=3
@@ -22680,7 +22744,7 @@ _specops_L562
                 LDA     17,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L563-1
+                PEA     _specops_L564-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -22691,7 +22755,7 @@ _specops_L562
                 DEC
                 PHA
                 RTL
-_specops_L563
+_specops_L564
                 TAY
                 TSC
                 CLC
@@ -22708,7 +22772,7 @@ _specops_L563
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L564
+                BEQ     _specops_L565
                 LDA     #73
                 TAY
                 TSC
@@ -22719,7 +22783,7 @@ _specops_L563
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L564
+_specops_L565
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -22872,7 +22936,7 @@ _specops_L564
                 LDA     17,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L566-1
+                PEA     _specops_L567-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -22883,14 +22947,14 @@ _specops_L564
                 DEC
                 PHA
                 RTL
-_specops_L566
+_specops_L567
                 TAY
                 TSC
                 CLC
                 ADC     #18
                 TCS
                 TYA
-                BEQ     _specops_L565
+                BEQ     _specops_L566
                 LDA     #118
                 TAY
                 TSC
@@ -22901,7 +22965,7 @@ _specops_L566
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L565
+_specops_L566
                 LDA     _specops_npanic
                 TAX
                 LDA     17,S   ; fccstk d=0 b=17
@@ -22912,7 +22976,7 @@ _specops_L565
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L567
+                BEQ     _specops_L568
                 LDA     #119
                 TAY
                 TSC
@@ -22923,11 +22987,11 @@ _specops_L565
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L567
+_specops_L568
                 LDA     _specops_cd_reads
                 TAX
                 CMP     #1
-                BEQ     _specops_L568
+                BEQ     _specops_L569
                 LDA     #120
                 TAY
                 TSC
@@ -22938,11 +23002,11 @@ _specops_L567
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L568
+_specops_L569
                 LDA     29,S   ; fccstk d=0 b=29
                 TAX
                 CMP     #4
-                BEQ     _specops_L569
+                BEQ     _specops_L570
                 LDA     #121
                 TAY
                 TSC
@@ -22953,11 +23017,11 @@ _specops_L568
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L569
+_specops_L570
                 LDA     _specops_cd_last_idx
                 TAX
                 CMP     #7
-                BEQ     _specops_L570
+                BEQ     _specops_L571
                 LDA     #122
                 TAY
                 TSC
@@ -22968,11 +23032,11 @@ _specops_L569
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L570
+_specops_L571
                 LDA     _specops_cd_dreads
                 TAX
                 CMP     #1
-                BEQ     _specops_L571
+                BEQ     _specops_L572
                 LDA     #128
                 TAY
                 TSC
@@ -22983,11 +23047,11 @@ _specops_L570
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L571
+_specops_L572
                 LDA     _specops_cd_dlast_idx
                 TAX
                 CMP     #7
-                BEQ     _specops_L572
+                BEQ     _specops_L573
                 LDA     #129
                 TAY
                 TSC
@@ -22998,7 +23062,7 @@ _specops_L571
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L572
+_specops_L573
                 LDA     #_specops_fake_buf
                 PHA
                 LDA     #0
@@ -23198,7 +23262,7 @@ _specops_L572
                 LDA     17,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L574-1
+                PEA     _specops_L575-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -23209,14 +23273,14 @@ _specops_L572
                 DEC
                 PHA
                 RTL
-_specops_L574
+_specops_L575
                 TAY
                 TSC
                 CLC
                 ADC     #18
                 TCS
                 TYA
-                BEQ     _specops_L573
+                BEQ     _specops_L574
                 LDA     #123
                 TAY
                 TSC
@@ -23227,7 +23291,7 @@ _specops_L574
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L573
+_specops_L574
                 LDA     _specops_npanic
                 TAX
                 LDA     17,S   ; fccstk d=0 b=17
@@ -23238,7 +23302,7 @@ _specops_L573
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L575
+                BEQ     _specops_L576
                 LDA     #124
                 TAY
                 TSC
@@ -23249,11 +23313,11 @@ _specops_L573
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L575
+_specops_L576
                 LDA     _specops_cd_writes
                 TAX
                 CMP     #4
-                BEQ     _specops_L576
+                BEQ     _specops_L577
                 LDA     #125
                 TAY
                 TSC
@@ -23264,9 +23328,9 @@ _specops_L575
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L576
+_specops_L577
                 LDA     29,S   ; fccstk d=0 b=29
-                BEQ     _specops_L577
+                BEQ     _specops_L578
                 LDA     #126
                 TAY
                 TSC
@@ -23277,11 +23341,11 @@ _specops_L576
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L577
+_specops_L578
                 LDA     _specops_cd_last_byte
                 TAX
                 CMP     #196
-                BEQ     _specops_L578
+                BEQ     _specops_L579
                 LDA     #127
                 TAY
                 TSC
@@ -23292,11 +23356,11 @@ _specops_L577
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L578
+_specops_L579
                 LDA     _specops_cd_dwrites
                 TAX
                 CMP     #1
-                BEQ     _specops_L579
+                BEQ     _specops_L580
                 LDA     #130
                 TAY
                 TSC
@@ -23307,7 +23371,7 @@ _specops_L578
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L579
+_specops_L580
                 LDA     #0
                 STA     _specops_cd_ioctls
                 LDA     #0
@@ -23365,7 +23429,7 @@ _specops_L579
                 LDA     19,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L581-1
+                PEA     _specops_L582-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -23376,7 +23440,7 @@ _specops_L579
                 DEC
                 PHA
                 RTL
-_specops_L581
+_specops_L582
                 TAY
                 TSC
                 CLC
@@ -23385,7 +23449,7 @@ _specops_L581
                 TYA
                 TAX
                 CMP     #25
-                BEQ     _specops_L580
+                BEQ     _specops_L581
                 LDA     #139
                 TAY
                 TSC
@@ -23396,11 +23460,11 @@ _specops_L581
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L580
+_specops_L581
                 LDA     _specops_cd_ioctls
                 TAX
                 CMP     #1
-                BEQ     _specops_L582
+                BEQ     _specops_L583
                 LDA     #140
                 TAY
                 TSC
@@ -23411,11 +23475,11 @@ _specops_L580
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L582
+_specops_L583
                 LDA     _specops_cd_last_idx
                 TAX
                 CMP     #7
-                BEQ     _specops_L583
+                BEQ     _specops_L584
                 LDA     #141
                 TAY
                 TSC
@@ -23426,7 +23490,7 @@ _specops_L582
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L583
+_specops_L584
                 LDA     #22
                 STA     _specops_cd_ioctlret
                 LDA     3,S   ; fccstk d=0 b=3
@@ -23478,7 +23542,7 @@ _specops_L583
                 LDA     19,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L585-1
+                PEA     _specops_L586-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -23489,7 +23553,7 @@ _specops_L583
                 DEC
                 PHA
                 RTL
-_specops_L585
+_specops_L586
                 TAY
                 TSC
                 CLC
@@ -23498,7 +23562,7 @@ _specops_L585
                 TYA
                 TAX
                 CMP     #22
-                BEQ     _specops_L584
+                BEQ     _specops_L585
                 LDA     #142
                 TAY
                 TSC
@@ -23509,11 +23573,11 @@ _specops_L585
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L584
+_specops_L585
                 LDA     _specops_cd_ioctls
                 TAX
                 CMP     #2
-                BEQ     _specops_L586
+                BEQ     _specops_L587
                 LDA     #143
                 TAY
                 TSC
@@ -23524,7 +23588,7 @@ _specops_L584
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L586
+_specops_L587
                 LDA     #25
                 STA     _specops_cd_ioctlret
                 LDA     #$FFFF
@@ -23577,7 +23641,7 @@ _specops_L586
                 LDA     15,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L588-1
+                PEA     _specops_L589-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -23588,7 +23652,7 @@ _specops_L586
                 DEC
                 PHA
                 RTL
-_specops_L588
+_specops_L589
                 TAY
                 TSC
                 CLC
@@ -23597,7 +23661,7 @@ _specops_L588
                 TYA
                 TAX
                 CMP     #1
-                BEQ     _specops_L587
+                BEQ     _specops_L588
                 LDA     #144
                 TAY
                 TSC
@@ -23608,7 +23672,7 @@ _specops_L588
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L587
+_specops_L588
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -23653,7 +23717,7 @@ _specops_L587
                 LDA     15,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L590-1
+                PEA     _specops_L591-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -23664,7 +23728,7 @@ _specops_L587
                 DEC
                 PHA
                 RTL
-_specops_L590
+_specops_L591
                 TAY
                 TSC
                 CLC
@@ -23673,7 +23737,7 @@ _specops_L590
                 TYA
                 TAX
                 CMP     #1
-                BEQ     _specops_L589
+                BEQ     _specops_L590
                 LDA     #145
                 TAY
                 TSC
@@ -23684,11 +23748,11 @@ _specops_L590
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L589
+_specops_L590
                 LDA     _specops_cd_polls
                 TAX
                 CMP     #2
-                BEQ     _specops_L591
+                BEQ     _specops_L592
                 LDA     #146
                 TAY
                 TSC
@@ -23699,11 +23763,11 @@ _specops_L589
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L591
+_specops_L592
                 LDA     _specops_cd_last_idx
                 TAX
                 CMP     #7
-                BEQ     _specops_L592
+                BEQ     _specops_L593
                 LDA     #147
                 TAY
                 TSC
@@ -23714,7 +23778,7 @@ _specops_L591
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L592
+_specops_L593
                 LDA     #4
                 STA     _specops_cd_pollmask
                 LDA     3,S   ; fccstk d=0 b=3
@@ -23761,7 +23825,7 @@ _specops_L592
                 LDA     15,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L594-1
+                PEA     _specops_L595-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -23772,7 +23836,7 @@ _specops_L592
                 DEC
                 PHA
                 RTL
-_specops_L594
+_specops_L595
                 TAY
                 TSC
                 CLC
@@ -23781,7 +23845,7 @@ _specops_L594
                 TYA
                 TAX
                 CMP     #1
-                BEQ     _specops_L593
+                BEQ     _specops_L594
                 LDA     #148
                 TAY
                 TSC
@@ -23792,7 +23856,7 @@ _specops_L594
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L593
+_specops_L594
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -23837,7 +23901,7 @@ _specops_L593
                 LDA     15,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L596-1
+                PEA     _specops_L597-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -23848,14 +23912,14 @@ _specops_L593
                 DEC
                 PHA
                 RTL
-_specops_L596
+_specops_L597
                 TAY
                 TSC
                 CLC
                 ADC     #16
                 TCS
                 TYA
-                BEQ     _specops_L595
+                BEQ     _specops_L596
                 LDA     #149
                 TAY
                 TSC
@@ -23866,7 +23930,7 @@ _specops_L596
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L595
+_specops_L596
                 LDA     #1
                 STA     _specops_cd_pollmask
                 LDA     3,S   ; fccstk d=0 b=3
@@ -23913,7 +23977,7 @@ _specops_L595
                 LDA     15,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L598-1
+                PEA     _specops_L599-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -23924,7 +23988,7 @@ _specops_L595
                 DEC
                 PHA
                 RTL
-_specops_L598
+_specops_L599
                 TAY
                 TSC
                 CLC
@@ -23933,7 +23997,7 @@ _specops_L598
                 TYA
                 TAX
                 CMP     #1
-                BEQ     _specops_L597
+                BEQ     _specops_L598
                 LDA     #150
                 TAY
                 TSC
@@ -23944,7 +24008,7 @@ _specops_L598
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L597
+_specops_L598
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -23989,7 +24053,7 @@ _specops_L597
                 LDA     15,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L600-1
+                PEA     _specops_L601-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -24000,14 +24064,14 @@ _specops_L597
                 DEC
                 PHA
                 RTL
-_specops_L600
+_specops_L601
                 TAY
                 TSC
                 CLC
                 ADC     #16
                 TCS
                 TYA
-                BEQ     _specops_L599
+                BEQ     _specops_L600
                 LDA     #151
                 TAY
                 TSC
@@ -24018,7 +24082,7 @@ _specops_L600
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L599
+_specops_L600
                 LDA     #1
                 TAX
                 ORA     #4
@@ -24067,7 +24131,7 @@ _specops_L599
                 LDA     15,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L602-1
+                PEA     _specops_L603-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -24078,14 +24142,14 @@ _specops_L599
                 DEC
                 PHA
                 RTL
-_specops_L602
+_specops_L603
                 TAY
                 TSC
                 CLC
                 ADC     #16
                 TCS
                 TYA
-                BEQ     _specops_L601
+                BEQ     _specops_L602
                 LDA     #152
                 TAY
                 TSC
@@ -24096,7 +24160,7 @@ _specops_L602
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L601
+_specops_L602
                 LDA     #0
                 STA     _specops_cd_pollmask
                 LDA     _specops_npanic
@@ -24109,7 +24173,7 @@ _specops_L601
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L603
+                BEQ     _specops_L604
                 LDA     #153
                 TAY
                 TSC
@@ -24120,7 +24184,7 @@ _specops_L601
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L603
+_specops_L604
                 LDA     #0
                 STA     _specops_cd_reads
                 LDA     #0
@@ -24246,7 +24310,7 @@ _specops_L603
                 LDA     17,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L605-1
+                PEA     _specops_L606-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -24257,14 +24321,14 @@ _specops_L603
                 DEC
                 PHA
                 RTL
-_specops_L605
+_specops_L606
                 TAY
                 TSC
                 CLC
                 ADC     #18
                 TCS
                 TYA
-                BEQ     _specops_L604
+                BEQ     _specops_L605
                 LDA     #131
                 TAY
                 TSC
@@ -24275,11 +24339,11 @@ _specops_L605
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L604
+_specops_L605
                 LDA     _specops_cd_dreads
                 TAX
                 CMP     #1
-                BEQ     _specops_L606
+                BEQ     _specops_L607
                 LDA     #132
                 TAY
                 TSC
@@ -24290,9 +24354,9 @@ _specops_L604
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L606
+_specops_L607
                 LDA     _specops_cd_reads
-                BEQ     _specops_L607
+                BEQ     _specops_L608
                 LDA     #133
                 TAY
                 TSC
@@ -24303,7 +24367,7 @@ _specops_L606
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L607
+_specops_L608
                 PHA
                 SEP     #$20
                 MX      %10
@@ -24419,7 +24483,7 @@ _specops_L607
                 LDA     17,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L609-1
+                PEA     _specops_L610-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -24430,14 +24494,14 @@ _specops_L607
                 DEC
                 PHA
                 RTL
-_specops_L609
+_specops_L610
                 TAY
                 TSC
                 CLC
                 ADC     #18
                 TCS
                 TYA
-                BEQ     _specops_L608
+                BEQ     _specops_L609
                 LDA     #134
                 TAY
                 TSC
@@ -24448,11 +24512,11 @@ _specops_L609
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L608
+_specops_L609
                 LDA     _specops_cd_dwrites
                 TAX
                 CMP     #1
-                BEQ     _specops_L610
+                BEQ     _specops_L611
                 LDA     #135
                 TAY
                 TSC
@@ -24463,9 +24527,9 @@ _specops_L608
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L610
+_specops_L611
                 LDA     _specops_cd_writes
-                BEQ     _specops_L611
+                BEQ     _specops_L612
                 LDA     #136
                 TAY
                 TSC
@@ -24476,7 +24540,7 @@ _specops_L610
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L611
+_specops_L612
                 LDA     #0
                 STA     _specops_cd_reads
                 LDA     #0
@@ -24601,7 +24665,7 @@ _specops_L611
                 LDA     17,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L613-1
+                PEA     _specops_L614-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -24612,7 +24676,7 @@ _specops_L611
                 DEC
                 PHA
                 RTL
-_specops_L613
+_specops_L614
                 TAY
                 TSC
                 CLC
@@ -24621,7 +24685,7 @@ _specops_L613
                 TYA
                 TAX
                 CMP     #19
-                BEQ     _specops_L612
+                BEQ     _specops_L613
                 LDA     #137
                 TAY
                 TSC
@@ -24632,9 +24696,9 @@ _specops_L613
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L612
+_specops_L613
                 LDA     _specops_cd_reads
-                BEQ     _specops_L614
+                BEQ     _specops_L615
                 LDA     #138
                 TAY
                 TSC
@@ -24645,7 +24709,7 @@ _specops_L612
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L614
+_specops_L615
                 LDA     #256
                 STA     _specops_cd_dstatus
                 LDA     3,S   ; fccstk d=0 b=3
@@ -24729,7 +24793,7 @@ _specops_L614
                 LDA     17,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L616-1
+                PEA     _specops_L617-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -24740,14 +24804,14 @@ _specops_L614
                 DEC
                 PHA
                 RTL
-_specops_L616
+_specops_L617
                 TAY
                 TSC
                 CLC
                 ADC     #18
                 TCS
                 TYA
-                BEQ     _specops_L615
+                BEQ     _specops_L616
                 LDA     #79
                 TAY
                 TSC
@@ -24758,7 +24822,7 @@ _specops_L616
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L615
+_specops_L616
                 LDA     #1
                 STA     33,S   ; fccstk d=0 b=33
                 LDA     3,S   ; fccstk d=0 b=3
@@ -24815,7 +24879,7 @@ _specops_L615
                 LDA     17,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L618-1
+                PEA     _specops_L619-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -24826,14 +24890,14 @@ _specops_L615
                 DEC
                 PHA
                 RTL
-_specops_L618
+_specops_L619
                 TAY
                 TSC
                 CLC
                 ADC     #18
                 TCS
                 TYA
-                BEQ     _specops_L617
+                BEQ     _specops_L618
                 LDA     #80
                 TAY
                 TSC
@@ -24844,7 +24908,7 @@ _specops_L618
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L617
+_specops_L618
                 LDA     _specops_npanic
                 TAX
                 LDA     17,S   ; fccstk d=0 b=17
@@ -24855,7 +24919,7 @@ _specops_L617
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L619
+                BEQ     _specops_L620
                 LDA     #81
                 TAY
                 TSC
@@ -24866,7 +24930,7 @@ _specops_L617
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L619
+_specops_L620
                 LDA     #0
                 STA     _specops_npanic
                 LDA     #0
@@ -24946,7 +25010,7 @@ _specops_L619
                 LDA     19,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L621-1
+                PEA     _specops_L622-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -24957,14 +25021,14 @@ _specops_L619
                 DEC
                 PHA
                 RTL
-_specops_L621
+_specops_L622
                 TAY
                 TSC
                 CLC
                 ADC     #20
                 TCS
                 TYA
-                BEQ     _specops_L620
+                BEQ     _specops_L621
                 LDA     #74
                 TAY
                 TSC
@@ -24975,7 +25039,7 @@ _specops_L621
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L620
+_specops_L621
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_long_hi
                 LDA     13,S   ; fccstk d=0 b=13
@@ -24984,11 +25048,11 @@ _specops_L620
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _specops_L623
+                BNE     _specops_L624
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _specops_L622
-_specops_L623
+                BEQ     _specops_L623
+_specops_L624
                 LDA     #75
                 TAY
                 TSC
@@ -24999,7 +25063,7 @@ _specops_L623
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L622
+_specops_L623
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -25010,15 +25074,15 @@ _specops_L622
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _specops_L625
+                BNE     _specops_L626
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     _specops_L624
-_specops_L625
+                BEQ     _specops_L625
+_specops_L626
                 LDA     #76
                 TAY
                 TSC
@@ -25029,7 +25093,7 @@ _specops_L625
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L624
+_specops_L625
                 LDA     #_specops_fake_disk
                 PHA
                 LDA     #9
@@ -25085,7 +25149,7 @@ _specops_L624
                 ADC     #12
                 TCS
                 TYA
-                BEQ     _specops_L626
+                BEQ     _specops_L627
                 LDA     #77
                 TAY
                 TSC
@@ -25096,7 +25160,7 @@ _specops_L624
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L626
+_specops_L627
                 LDA     _specops_fake_reads
                 TAX
                 LDA     17,S   ; fccstk d=0 b=17
@@ -25106,7 +25170,7 @@ _specops_L626
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L627
+                BEQ     _specops_L628
                 LDA     #78
                 TAY
                 TSC
@@ -25117,7 +25181,7 @@ _specops_L626
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L627
+_specops_L628
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
@@ -25143,7 +25207,7 @@ _specops_L627
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L628
+                BEQ     _specops_L629
                 LDA     #79
                 TAY
                 TSC
@@ -25154,7 +25218,7 @@ _specops_L627
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L628
+_specops_L629
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
@@ -25163,7 +25227,7 @@ _specops_L628
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #513
-                BEQ     _specops_L629
+                BEQ     _specops_L630
                 LDA     #80
                 TAY
                 TSC
@@ -25174,7 +25238,7 @@ _specops_L628
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L629
+_specops_L630
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
@@ -25194,15 +25258,15 @@ _specops_L629
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _specops_L631
+                BNE     _specops_L632
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     _specops_L630
-_specops_L631
+                BEQ     _specops_L631
+_specops_L632
                 LDA     #81
                 TAY
                 TSC
@@ -25213,7 +25277,7 @@ _specops_L631
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L630
+_specops_L631
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
@@ -25271,7 +25335,7 @@ _specops_L630
                 TCS
                 TYA
                 CMP     #0
-                BEQ     _specops_L632
+                BEQ     _specops_L633
                 LDA     #83
                 TAY
                 TSC
@@ -25282,7 +25346,7 @@ _specops_L630
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L632
+_specops_L633
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -25319,7 +25383,7 @@ _specops_L632
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BNE     _specops_L633
+                BNE     _specops_L634
                 LDA     #84
                 TAY
                 TSC
@@ -25330,7 +25394,7 @@ _specops_L632
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L633
+_specops_L634
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
@@ -25339,7 +25403,7 @@ _specops_L633
                 LDA     [_fcc_fpr0],Y
                 TAX
                 CMP     #65535
-                BEQ     _specops_L634
+                BEQ     _specops_L635
                 LDA     #85
                 TAY
                 TSC
@@ -25350,7 +25414,7 @@ _specops_L633
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L634
+_specops_L635
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
@@ -25392,7 +25456,7 @@ _specops_L634
                 ADC     #12
                 TCS
                 TYA
-                BEQ     _specops_L635
+                BEQ     _specops_L636
                 LDA     #82
                 TAY
                 TSC
@@ -25403,7 +25467,7 @@ _specops_L634
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L635
+_specops_L636
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
@@ -25440,7 +25504,7 @@ _specops_L635
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _specops_L636
+                BEQ     _specops_L637
                 LDA     #86
                 TAY
                 TSC
@@ -25451,7 +25515,7 @@ _specops_L635
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L636
+_specops_L637
                 LDA     _specops_fake_writes
                 TAX
                 LDA     17,S   ; fccstk d=0 b=17
@@ -25461,7 +25525,7 @@ _specops_L636
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L637
+                BEQ     _specops_L638
                 LDA     #87
                 TAY
                 TSC
@@ -25472,7 +25536,7 @@ _specops_L636
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L637
+_specops_L638
                 LDA     #10
                 TAX
                 LDA:    _specops_fake_disk,X
@@ -25483,7 +25547,7 @@ _specops_L637
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L638
+                BEQ     _specops_L639
                 LDA     #88
                 TAY
                 TSC
@@ -25494,7 +25558,7 @@ _specops_L637
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L638
+_specops_L639
                 LDA     #_specops_fake_disk
                 PHA
                 LDA     #11
@@ -25549,7 +25613,7 @@ _specops_L638
                 TCS
                 TYA
                 CMP     #0
-                BEQ     _specops_L639
+                BEQ     _specops_L640
                 LDA     #115
                 TAY
                 TSC
@@ -25560,7 +25624,7 @@ _specops_L638
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L639
+_specops_L640
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
@@ -25589,7 +25653,7 @@ _specops_L639
                 PLY
                 PLY
                 CMP     #0
-                BNE     _specops_L640
+                BNE     _specops_L641
                 LDA     #116
                 TAY
                 TSC
@@ -25600,7 +25664,7 @@ _specops_L639
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L640
+_specops_L641
                 LDA     #0
                 STA     _specops_blk_closes
                 LDA     #$FFFF
@@ -25647,7 +25711,7 @@ _specops_L640
                 LDA     13,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L642-1
+                PEA     _specops_L643-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -25658,7 +25722,7 @@ _specops_L640
                 DEC
                 PHA
                 RTL
-_specops_L642
+_specops_L643
                 TAY
                 TSC
                 CLC
@@ -25666,7 +25730,7 @@ _specops_L642
                 TCS
                 TYA
                 CMP     #0
-                BEQ     _specops_L641
+                BEQ     _specops_L642
                 LDA     #117
                 TAY
                 TSC
@@ -25677,7 +25741,7 @@ _specops_L642
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L641
+_specops_L642
                 LDA     #11
                 JSR     _fcc_long_from_int
                 TAY
@@ -25697,7 +25761,7 @@ _specops_L641
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _specops_L643
+                BEQ     _specops_L644
                 LDA     #89
                 TAY
                 TSC
@@ -25708,11 +25772,11 @@ _specops_L641
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L643
+_specops_L644
                 LDA     _specops_blk_closes
                 TAX
                 CMP     #1
-                BEQ     _specops_L644
+                BEQ     _specops_L645
                 LDA     #160
                 TAY
                 TSC
@@ -25723,7 +25787,7 @@ _specops_L643
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L644
+_specops_L645
                 LDA     _specops_blk_last
                 PHA
                 LDA     5,S   ; fccstk d=2 b=3
@@ -25744,7 +25808,7 @@ _specops_L644
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L645
+                BEQ     _specops_L646
                 LDA     #161
                 TAY
                 TSC
@@ -25755,7 +25819,7 @@ _specops_L644
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L645
+_specops_L646
                 LDA     #_specops_fake_disk
                 PHA
                 LDA     #11
@@ -25811,7 +25875,7 @@ _specops_L645
                 ADC     #12
                 TCS
                 TYA
-                BEQ     _specops_L646
+                BEQ     _specops_L647
                 LDA     #90
                 TAY
                 TSC
@@ -25822,7 +25886,7 @@ _specops_L645
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L646
+_specops_L647
                 LDA     _specops_fake_reads
                 TAX
                 LDA     17,S   ; fccstk d=0 b=17
@@ -25832,7 +25896,7 @@ _specops_L646
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L647
+                BEQ     _specops_L648
                 LDA     #91
                 TAY
                 TSC
@@ -25843,7 +25907,7 @@ _specops_L646
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L647
+_specops_L648
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
@@ -25869,7 +25933,7 @@ _specops_L647
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L648
+                BEQ     _specops_L649
                 LDA     #92
                 TAY
                 TSC
@@ -25880,7 +25944,7 @@ _specops_L647
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L648
+_specops_L649
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
@@ -25943,7 +26007,7 @@ _specops_L648
                 LDA     19,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L650-1
+                PEA     _specops_L651-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -25954,14 +26018,14 @@ _specops_L648
                 DEC
                 PHA
                 RTL
-_specops_L650
+_specops_L651
                 TAY
                 TSC
                 CLC
                 ADC     #20
                 TCS
                 TYA
-                BEQ     _specops_L649
+                BEQ     _specops_L650
                 LDA     #162
                 TAY
                 TSC
@@ -25972,7 +26036,7 @@ _specops_L650
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L649
+_specops_L650
                 LDA     #25
                 STA     _specops_blk_ioctlret
                 LDA     3,S   ; fccstk d=0 b=3
@@ -26024,7 +26088,7 @@ _specops_L649
                 LDA     19,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L652-1
+                PEA     _specops_L653-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -26035,7 +26099,7 @@ _specops_L649
                 DEC
                 PHA
                 RTL
-_specops_L652
+_specops_L653
                 TAY
                 TSC
                 CLC
@@ -26044,7 +26108,7 @@ _specops_L652
                 TYA
                 TAX
                 CMP     #25
-                BEQ     _specops_L651
+                BEQ     _specops_L652
                 LDA     #163
                 TAY
                 TSC
@@ -26055,11 +26119,11 @@ _specops_L652
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L651
+_specops_L652
                 LDA     _specops_blk_ioctls
                 TAX
                 CMP     #2
-                BEQ     _specops_L653
+                BEQ     _specops_L654
                 LDA     #164
                 TAY
                 TSC
@@ -26070,7 +26134,7 @@ _specops_L651
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L653
+_specops_L654
                 LDA     _specops_blk_last
                 PHA
                 LDA     5,S   ; fccstk d=2 b=3
@@ -26091,7 +26155,7 @@ _specops_L653
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L654
+                BEQ     _specops_L655
                 LDA     #165
                 TAY
                 TSC
@@ -26102,7 +26166,7 @@ _specops_L653
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L654
+_specops_L655
                 FGX2_FARCALL _specops_reset
                 SEP     #$20
                 MX      %10
@@ -26120,7 +26184,7 @@ _specops_L654
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _specops_L655
+                BEQ     _specops_L656
                 LDA     #93
                 TAY
                 TSC
@@ -26131,7 +26195,7 @@ _specops_L654
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L655
+_specops_L656
                 SEP     #$20
                 MX      %10
                 LDA     #0
@@ -26148,7 +26212,7 @@ _specops_L655
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _specops_L656
+                BEQ     _specops_L657
                 LDA     #95
                 TAY
                 TSC
@@ -26159,7 +26223,7 @@ _specops_L655
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L656
+_specops_L657
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -26167,7 +26231,7 @@ _specops_L656
                 LDA     [_fcc_fpr0]
                 TAX
                 AND     #2048
-                BNE     _specops_L657
+                BNE     _specops_L658
                 LDA     #96
                 TAY
                 TSC
@@ -26178,7 +26242,7 @@ _specops_L656
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L657
+_specops_L658
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -26186,7 +26250,7 @@ _specops_L657
                 LDA     [_fcc_fpr0]
                 TAX
                 AND     #2048
-                BNE     _specops_L658
+                BNE     _specops_L659
                 LDA     #99
                 TAY
                 TSC
@@ -26197,7 +26261,7 @@ _specops_L657
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L658
+_specops_L659
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -26210,10 +26274,10 @@ _specops_L658
                 TAX
                 SEC
                 SBC     #2
-                BVC     _specops_L660
+                BVC     _specops_L661
                 EOR     #$8000
-_specops_L660
-                BPL     _specops_L659
+_specops_L661
+                BPL     _specops_L660
                 LDA     #97
                 TAY
                 TSC
@@ -26224,7 +26288,7 @@ _specops_L660
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L659
+_specops_L660
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -26247,7 +26311,7 @@ _specops_L659
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _specops_L661
+                BEQ     _specops_L662
                 LDA     #98
                 TAY
                 TSC
@@ -26258,7 +26322,7 @@ _specops_L659
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L661
+_specops_L662
                 LDA     #_specops_fake_disk
                 PHA
                 LDA     #12
@@ -26313,7 +26377,7 @@ _specops_L661
                 TCS
                 TYA
                 CMP     #0
-                BEQ     _specops_L662
+                BEQ     _specops_L663
                 LDA     #100
                 TAY
                 TSC
@@ -26324,7 +26388,7 @@ _specops_L661
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L662
+_specops_L663
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
@@ -26353,7 +26417,7 @@ _specops_L662
                 PLY
                 PLY
                 CMP     #0
-                BNE     _specops_L663
+                BNE     _specops_L664
                 LDA     #101
                 TAY
                 TSC
@@ -26364,7 +26428,7 @@ _specops_L662
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L663
+_specops_L664
                 LDA     #0
                 STA     _specops_blk_closes
                 LDA     3,S   ; fccstk d=0 b=3
@@ -26409,7 +26473,7 @@ _specops_L663
                 LDA     13,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L665-1
+                PEA     _specops_L666-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -26420,7 +26484,7 @@ _specops_L663
                 DEC
                 PHA
                 RTL
-_specops_L665
+_specops_L666
                 TAY
                 TSC
                 CLC
@@ -26428,7 +26492,7 @@ _specops_L665
                 TCS
                 TYA
                 CMP     #0
-                BEQ     _specops_L664
+                BEQ     _specops_L665
                 LDA     #102
                 TAY
                 TSC
@@ -26439,7 +26503,7 @@ _specops_L665
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L664
+_specops_L665
                 LDA     #12
                 JSR     _fcc_long_from_int
                 TAY
@@ -26459,7 +26523,7 @@ _specops_L664
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _specops_L666
+                BEQ     _specops_L667
                 LDA     #103
                 TAY
                 TSC
@@ -26470,9 +26534,9 @@ _specops_L664
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L666
+_specops_L667
                 LDA     _specops_blk_closes
-                BEQ     _specops_L667
+                BEQ     _specops_L668
                 LDA     #166
                 TAY
                 TSC
@@ -26483,7 +26547,7 @@ _specops_L666
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L667
+_specops_L668
                 FGX2_FARCALL _specops_reset
                 SEP     #$20
                 MX      %10
@@ -26501,7 +26565,7 @@ _specops_L667
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _specops_L668
+                BEQ     _specops_L669
                 LDA     #167
                 TAY
                 TSC
@@ -26512,7 +26576,7 @@ _specops_L667
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L668
+_specops_L669
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -26591,7 +26655,7 @@ _specops_L668
                 LDA     13,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L670-1
+                PEA     _specops_L671-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -26602,14 +26666,14 @@ _specops_L668
                 DEC
                 PHA
                 RTL
-_specops_L670
+_specops_L671
                 TAY
                 TSC
                 CLC
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _specops_L669
+                BEQ     _specops_L670
                 LDA     #168
                 TAY
                 TSC
@@ -26620,7 +26684,7 @@ _specops_L670
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L669
+_specops_L670
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -26663,7 +26727,7 @@ _specops_L669
                 LDA     13,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L672-1
+                PEA     _specops_L673-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -26674,14 +26738,14 @@ _specops_L669
                 DEC
                 PHA
                 RTL
-_specops_L672
+_specops_L673
                 TAY
                 TSC
                 CLC
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _specops_L671
+                BEQ     _specops_L672
                 LDA     #169
                 TAY
                 TSC
@@ -26692,7 +26756,7 @@ _specops_L672
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L671
+_specops_L672
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -26705,10 +26769,10 @@ _specops_L671
                 TAX
                 SEC
                 SBC     #2
-                BVC     _specops_L674
+                BVC     _specops_L675
                 EOR     #$8000
-_specops_L674
-                BPL     _specops_L673
+_specops_L675
+                BPL     _specops_L674
                 LDA     #170
                 TAY
                 TSC
@@ -26719,7 +26783,7 @@ _specops_L674
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L673
+_specops_L674
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -26762,7 +26826,7 @@ _specops_L673
                 LDA     13,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L676-1
+                PEA     _specops_L677-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -26773,14 +26837,14 @@ _specops_L673
                 DEC
                 PHA
                 RTL
-_specops_L676
+_specops_L677
                 TAY
                 TSC
                 CLC
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _specops_L675
+                BEQ     _specops_L676
                 LDA     #171
                 TAY
                 TSC
@@ -26791,11 +26855,11 @@ _specops_L676
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L675
+_specops_L676
                 LDA     _specops_cd_closes
                 TAX
                 CMP     #1
-                BEQ     _specops_L677
+                BEQ     _specops_L678
                 LDA     #172
                 TAY
                 TSC
@@ -26806,7 +26870,7 @@ _specops_L675
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L677
+_specops_L678
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -26858,7 +26922,7 @@ _specops_L677
                 LDA     13,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L679-1
+                PEA     _specops_L680-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -26869,14 +26933,14 @@ _specops_L677
                 DEC
                 PHA
                 RTL
-_specops_L679
+_specops_L680
                 TAY
                 TSC
                 CLC
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _specops_L678
+                BEQ     _specops_L679
                 LDA     #173
                 TAY
                 TSC
@@ -26887,16 +26951,16 @@ _specops_L679
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L678
+_specops_L679
                 LDA     _specops_cd_opens
                 TAX
                 CMP     #2
-                BNE     _specops_L681
+                BNE     _specops_L682
                 LDA     _specops_cd_closes
                 TAX
                 CMP     #2
-                BEQ     _specops_L680
-_specops_L681
+                BEQ     _specops_L681
+_specops_L682
                 LDA     #174
                 TAY
                 TSC
@@ -26907,7 +26971,7 @@ _specops_L681
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L680
+_specops_L681
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -26932,7 +26996,7 @@ _specops_L680
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _specops_L682
+                BEQ     _specops_L683
                 LDA     #104
                 TAY
                 TSC
@@ -26943,7 +27007,7 @@ _specops_L680
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L682
+_specops_L683
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -27019,7 +27083,7 @@ _specops_L682
                 LDA     13,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L684-1
+                PEA     _specops_L685-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -27030,7 +27094,7 @@ _specops_L682
                 DEC
                 PHA
                 RTL
-_specops_L684
+_specops_L685
                 TAY
                 TSC
                 CLC
@@ -27039,7 +27103,7 @@ _specops_L684
                 TYA
                 TAX
                 CMP     #6
-                BEQ     _specops_L683
+                BEQ     _specops_L684
                 LDA     #105
                 TAY
                 TSC
@@ -27050,7 +27114,7 @@ _specops_L684
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L683
+_specops_L684
                 LDA     #0
                 STA     mnt_a+20
                 TAY
@@ -27100,7 +27164,7 @@ _specops_L683
                 LDA     13,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L686-1
+                PEA     _specops_L687-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -27111,14 +27175,14 @@ _specops_L683
                 DEC
                 PHA
                 RTL
-_specops_L686
+_specops_L687
                 TAY
                 TSC
                 CLC
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _specops_L685
+                BEQ     _specops_L686
                 LDA     #106
                 TAY
                 TSC
@@ -27129,7 +27193,7 @@ _specops_L686
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L685
+_specops_L686
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -27213,7 +27277,7 @@ _specops_L685
                 LDA     13,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L688-1
+                PEA     _specops_L689-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -27224,7 +27288,7 @@ _specops_L685
                 DEC
                 PHA
                 RTL
-_specops_L688
+_specops_L689
                 TAY
                 TSC
                 CLC
@@ -27233,7 +27297,7 @@ _specops_L688
                 TYA
                 TAX
                 CMP     #16
-                BEQ     _specops_L687
+                BEQ     _specops_L688
                 LDA     #107
                 TAY
                 TSC
@@ -27244,7 +27308,7 @@ _specops_L688
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L687
+_specops_L688
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -27303,7 +27367,7 @@ _specops_L687
                 PLY
                 PLY
                 CMP     #0
-                BEQ     _specops_L689
+                BEQ     _specops_L690
                 LDA     #108
                 TAY
                 TSC
@@ -27314,7 +27378,7 @@ _specops_L687
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L689
+_specops_L690
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -27398,7 +27462,7 @@ _specops_L689
                 LDA     13,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L691-1
+                PEA     _specops_L692-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -27409,7 +27473,7 @@ _specops_L689
                 DEC
                 PHA
                 RTL
-_specops_L691
+_specops_L692
                 TAY
                 TSC
                 CLC
@@ -27418,7 +27482,7 @@ _specops_L691
                 TYA
                 TAX
                 CMP     #16
-                BEQ     _specops_L690
+                BEQ     _specops_L691
                 LDA     #110
                 TAY
                 TSC
@@ -27429,7 +27493,7 @@ _specops_L691
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L690
+_specops_L691
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
@@ -27514,7 +27578,7 @@ _specops_L690
                 LDA     13,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L693-1
+                PEA     _specops_L694-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -27525,14 +27589,14 @@ _specops_L690
                 DEC
                 PHA
                 RTL
-_specops_L693
+_specops_L694
                 TAY
                 TSC
                 CLC
                 ADC     #14
                 TCS
                 TYA
-                BEQ     _specops_L692
+                BEQ     _specops_L693
                 LDA     #111
                 TAY
                 TSC
@@ -27543,7 +27607,7 @@ _specops_L693
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L692
+_specops_L693
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -27602,7 +27666,7 @@ _specops_L692
                 LDA     13,S
                 STA     _fcc_fpr0+2
                 PHK
-                PEA     _specops_L695-1
+                PEA     _specops_L696-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -27613,7 +27677,7 @@ _specops_L692
                 DEC
                 PHA
                 RTL
-_specops_L695
+_specops_L696
                 TAY
                 TSC
                 CLC
@@ -27622,7 +27686,7 @@ _specops_L695
                 TYA
                 TAX
                 CMP     #6
-                BEQ     _specops_L694
+                BEQ     _specops_L695
                 LDA     #112
                 TAY
                 TSC
@@ -27633,9 +27697,9 @@ _specops_L695
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L694
+_specops_L695
                 LDA     _specops_npanic
-                BEQ     _specops_L696
+                BEQ     _specops_L697
                 LDA     #113
                 TAY
                 TSC
@@ -27646,9 +27710,9 @@ _specops_L694
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L696
+_specops_L697
                 LDA     _specops_nslept
-                BEQ     _specops_L697
+                BEQ     _specops_L698
                 LDA     #114
                 TAY
                 TSC
@@ -27659,7 +27723,7 @@ _specops_L696
                 STA     _fcc_fb
                 TYA
                 RTL
-_specops_L697
+_specops_L698
                 LDA     #42
                 TAY
                 TSC
@@ -27672,4 +27736,4 @@ _specops_L697
                 RTL
 main_FRAMESIZE   EQU     34
 main_STKGUARD    EQU     1
-                FGX2_RELOC_COUNT 354
+                FGX2_RELOC_COUNT 355

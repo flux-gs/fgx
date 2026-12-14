@@ -184,8 +184,9 @@ struct ufs_sb *sb;
  * THE NAME MATCHES THE NODE: the major names the driver, as bdevsw does, and
  * the minor is its unit -- `sd' for a SmartPort disk, `ram' for the RAM disk
  * and `cd' for a CD-ROM, the names tools/ninja/gen.py mints.  2.11BSD would spell the same
- * thing `ra0a' or `hk0a' -- controller, unit, partition -- and FGX has neither
- * controllers nor partitions to name.
+ * thing `ra0a' or `hk0a' -- controller, unit, partition -- and of FGX's disks
+ * only the SD card has partitions: its minor is one, `mmc0a' to `mmc0d', or 0
+ * for all of it.
  *
  * ONE DIGIT, because a driver here has at most eight units; anything out of
  * range, or a major with no name, gets '?' rather than a wrong character -- an
@@ -205,6 +206,12 @@ dev_t dev;
         buf[n++] = 'r'; buf[n++] = 'a'; buf[n++] = 'm';
     } else if (major(dev) == CD_MAJOR) {
         buf[n++] = 'c'; buf[n++] = 'd';
+    } else if (major(dev) == MMC_MAJOR) {
+        buf[n++] = 'm'; buf[n++] = 'm'; buf[n++] = 'c'; buf[n++] = '0';
+        if ((unit = minor(dev)) != 0)
+            buf[n++] = 'a' + unit - 1;
+        buf[n] = 0;
+        return;
     } else {
         buf[n++] = '?';
     }

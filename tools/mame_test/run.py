@@ -63,6 +63,7 @@ import re
 import shlex
 import shutil
 import signal
+import struct
 import subprocess
 import sys
 import threading
@@ -556,7 +557,7 @@ KNOWN_MANIFEST_KEYS = {
     "mame_slots", "mame_wire", "extra_hards", "cycle_markers", "disk_image",
     "exit_marker",
     "boot_s", "primary_input", "console_cols",
-    "fresh_nvram", "serial", "bram",
+    "fresh_nvram", "serial", "bram", "sd_card",
     "out_path", "paste_mode", "png_snapshot", "requires", "stack_excursion",
     "use_state", "watch_addrs", "watch_min",
     "warm_reset_frame", "warm_settle_frames", "poison", "host_proc",
@@ -2069,6 +2070,18 @@ def run_mame(*, manifest, mode, debug=False, headless=True, scratch=None):
     env["FGX_DEBUG_CONFIG"] = str(cfg_path)
     if headless and not debug:
         env["SDL_VIDEODRIVER"] = "dummy"
+    # sd_card: an SD card in the A2FPGA card's slot, holding a PC partition
+    # table and this test's own boot volume as its first, active partition.
+    # The machine starts from it, mmc(4).
+    if manifest.get("sd_card"):
+        vol = test_disk.read_bytes()
+        mbr = bytearray(512)
+        struct.pack_into("<B3sB3sII", mbr, 446, 0x80, b"\xfe\xff\xff", 0x9F,
+                         b"\xfe\xff\xff", 2048, len(vol) // 512)
+        mbr[510:] = b"\x55\xaa"
+        sd = scratch / "sdcard.img"
+        sd.write_bytes(bytes(mbr).ljust(2048 * 512, b"\0") + vol)
+        env["A2FPGA_SD"] = str(sd)
     with open(stdout, "w") as so, open(stderr, "w") as se:
         proc = subprocess.Popen(args, stdout=so, stderr=se, env=env)
 

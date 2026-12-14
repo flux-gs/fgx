@@ -722,29 +722,9 @@ _kfp902         JSL     KFAR_VFS_SEAM           ; slot 28
                 ; ufsboot.json asserts it.
 _kfp905         JSL     KFAR_VFS_ROOTMOUNT      ; slot 44; bank byte patched
 
-                ; ROOT ON sd0 -- what BSD says once it has one, and what this
-                ; log could not say until the root had a block node to name.
-                ;
-                ; A IS THE RESULT and it is safe to read here.  root_mount()
-                ; returns 0 mounted, -1/-2 refused, and the seam's own no-ufs
-                ; arm answers -3 explicitly ("DISTINCT from the C's -1") rather
-                ; than falling through with whatever it had -- so zero cannot
-                ; be reached by a mount that did not happen.  Anything else
-                ; stays SILENT: the boot dies a few lines later with `init load
-                ; failed', which says more than a second message here would.
-                ;
-                ; THE UNIT IS BAKED AND THAT IS NOT A GUESS.  root_mount.c
-                ; carries `ROOT_UNIT 0' with the reason -- "THE BOOT DEVICE IS
-                ; UNIT 0 AND IS NOT SCANNED FOR.  Blk_Init registers it as
-                ; _devTable[0] before any enumeration runs" -- and /dev/sd0 is
-                ; the node this tree bakes for that unit.  The two agree by
-                ; construction, so the literal is the same fact the mount used.
-                CMP     #$0000
-                BNE     @rootQuiet
-                LDA     #@msg_rooton
-                STA     _conStrPtr
-                JSR     Kern_LogStr
-@rootQuiet      ANOP
+                ; It says which disk the root is on, as BSD does.  A mount that
+                ; was refused stays silent: the boot dies a few lines later with
+                ; `init load failed'.
 
                 ; THE CLOCK, FROM THE ROOT AND THEN THE BATTERY CLOCK -- 2.11BSD
                 ; init_main.c:197 sets `time' here, right after mounting the
@@ -1089,7 +1069,6 @@ _kfp932         JSL     KFAR_LOADER_STAGEARGS
 ;------------------------------------------------------------------------------
 ; Kernel boot-handoff path: the first user process the kernel JMPs into.
 ;------------------------------------------------------------------------------
-@msg_rooton     ASC    'root on sd0',00
 _msg_startshell ASC    'spawning init...',00
 
 _InitPath       ASC     '/sbin/init',00

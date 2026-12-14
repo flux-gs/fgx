@@ -108,5 +108,6 @@ _CorePatchTbl
                 DA      _ctp094+3
                 DA      _ctp095+3
                 DA      _ctp096+3
-_CorePatchEntries EQU 94
-_CorePatchBytes   EQU 188
+                DA      _ctp114+3
+_CorePatchEntries EQU 95
+_CorePatchBytes   EQU 190

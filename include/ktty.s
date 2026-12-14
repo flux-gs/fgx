@@ -129,6 +129,9 @@ KTTY_WINSZ_CHG      EQU     KTTY_SLOT0+4*70
 ; while, or comes back (tty/scrblank.s).  Sets its own DBR.  Safe from an
 ; interrupt.  Clobbers A.
 KTTY_TOUCH          EQU     KTTY_SLOT0+4*71
+; Slot 72: _KTty_MmcIo -- bio_strategy's transfer on the SD card
+; (tty/mmc_io.s), entered as a C function: (unit, blkhi, blklo, addr, isread).
+KTTY_MMC_IO         EQU     KTTY_SLOT0+4*72
 PIPEOP_SYS          EQU     0               ; _Sys_Pipe
 PIPEOP_READ         EQU     2               ; _Pipe_Read, fd in _pipeThunkFd
 PIPEOP_WRITE        EQU     4               ; _Pipe_Write, fd in _pipeThunkFd

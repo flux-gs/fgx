@@ -480,6 +480,8 @@ def write_dev_chrtoblk_c(path="src/kernel/vfs/dev_chrtoblk.c"):
         blk = int(name[len("rsd"):])
         out.append(f"    if (dev == {chr_rdev:2d}) return ((dev_t){blk:2d});"
                    f"   /* {name} -> sd{blk} */")
+    out.append("    if (dev > 255) return (dev);         /* a block device's"
+               " own number */")
     out.append("    return ((dev_t)NODEV);")
     out.append("}")
     out.append("")
@@ -743,6 +745,9 @@ def write_dev_nodes_list(path="build/dev_nodes.list"):
     # attach (BDEV_NCD in include/fs.s), attached or not, as the sd nodes are.
     # 400: the medium is read-only.
     out += [f"b /dev/cd{u} {512 + u} 400" for u in range(4)]
+    # THE SD CARD in an A2FPGA card's slot, block major 3 (MMC_MAJOR): minor 0
+    # is the whole card and 1 to 4 are its partitions, mmc(4).
+    out += [f"b /dev/mmc0{p} {768 + i} 600" for i, p in enumerate(("", *"abcd"))]
     # The raw disks beside the block nodes they name -- see RAW_DISK_NODES.
     # 600 like the block nodes: reading a spindle past the filesystem on it is
     # root's business, which is 2.11BSD's own mode for /dev/rra0a.
@@ -1961,7 +1966,7 @@ def emit(tools, out_path):
 
     # The TTY BANK's kernel C.  Same rule, same flags -- a bank is a bank as far
     # as fcc is concerned; what differs is which link unit PUTs the output.
-    for _kt in ("tty_subr", "tty_conf", "tty_dev", "tty", "kern_time"):
+    for _kt in ("tty_subr", "tty_conf", "tty_dev", "tty", "kern_time", "mmc"):
         lines.append(
             f"build src/kernel/tty/{_kt}.s | src/kernel/tty/{_kt}.data.s: "
             f"kernelc src/kernel/tty/{_kt}.c | toolchain/fcc")
@@ -2040,7 +2045,9 @@ def emit(tools, out_path):
                    os.path.join(ROOT, "src/kernel/tty/tty.s"),
                    os.path.join(ROOT, "src/kernel/tty/tty.data.s"),
                    os.path.join(ROOT, "src/kernel/tty/kern_time.s"),
-                   os.path.join(ROOT, "src/kernel/tty/kern_time.data.s"),]))
+                   os.path.join(ROOT, "src/kernel/tty/kern_time.data.s"),
+                   os.path.join(ROOT, "src/kernel/tty/mmc.s"),
+                   os.path.join(ROOT, "src/kernel/tty/mmc.data.s"),]))
     lines.append(
         "build src/kernel/tty/kernel_exports.s: kexports "
         "build/fgx_S01_KernelMain_Output.txt | tools/gen_kernel_exports.py\n"

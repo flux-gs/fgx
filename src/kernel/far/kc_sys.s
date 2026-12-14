@@ -424,6 +424,31 @@ _cfp118         JSL     _FarSh_Halt             ; never returns
 
 
 ;------------------------------------------------------------------------------
+; kc_log(msg) - a line to the kernel log, and back: kc_panic without the halt.
+; 2 argument bytes: msg's offset, in this bank.
+;------------------------------------------------------------------------------
+kc_log          MX      %00
+                LDA     4,S
+                PHD
+                PHA
+_cfp1149        JSL     _FarSh_KernDP           ; kernel's REAL direct page
+                TCD                             ; _conStrPtr is a kernel DP cell
+                PLA
+                STA     _conStrPtr
+_cfp1150        JSL     _FarSh_LogStr           ; leaves DBR = far, on purpose
+                PLD
+                RTL
+
+;------------------------------------------------------------------------------
+; kc_bootunit() -> the disk the boot program loaded the kernel from: 0 for
+; /dev/sd0, 1 to 4 for that partition of the SD card (memmap.s, _BootUnit).
+;------------------------------------------------------------------------------
+kc_bootunit     MX      %00
+_cfp1151        LDAL    _BootUnit
+                AND     #$00FF
+                RTL
+
+;------------------------------------------------------------------------------
 ; kc_setfstime(t) -- leave the root superblock's fs_time in the core's
 ; `_kRootFsTime' for inittodr (tty/kern_time.c), which the core calls once the
 ; root is mounted: 2.11BSD init_main.c:197's `time.tv_sec = fs->fs_time'.  The
