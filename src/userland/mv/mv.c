@@ -48,7 +48,7 @@ struct	stat s1, s2;
 int	iflag;			/* -i interactive mode */
 int	fflag;			/* -f force overwriting */
 
-char	copybuf[1024];		/* copy fallback block buffer (static, not stack) */
+char	copybuf[16384];	/* copy fallback block buffer (static, not stack) */
 
 int move();
 int movewithshortname();

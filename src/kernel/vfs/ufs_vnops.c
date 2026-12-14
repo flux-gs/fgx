@@ -452,6 +452,53 @@ int          *eofflagp;
 #define UFS_DIRECTMIN   8192
 #define UFS_MMCMIN      4096
 
+/* A transfer between a caller's buffer and the disk, past the cache.  One for
+ * reads and writes: nothing sleeps between filling it in and the end of the
+ * transfer. */
+static struct buf dbuf;
+
+/* ufs_direct -- cnt bytes, whole blocks that follow one another on the disk
+ * from dblk on, to or from the first iovec, which is moved past them. */
+static int
+ufs_direct(ip, uio, dblk, cnt, flags)
+struct inode *ip;
+struct uio   *uio;
+daddr_t       dblk;
+unsigned      cnt;
+int           flags;
+{
+    dbuf.b_flags = flags | B_BUSY;
+    dbuf.b_vp = (struct vnode *)0;
+    dbuf.b_error = 0;
+    dbuf.b_addr = uio->uio_iov->iov_base;
+    dbuf.b_bcount = cnt;
+    dbuf.b_blkno = dblk;
+    dbuf.b_dev = ip->i_devvp->v_rdev;
+    (*(ip->i_devvp->v_op->vn_strategy))(&dbuf);
+    if (dbuf.b_flags & B_ERROR)
+        return (dbuf.b_error);
+    uio->uio_iov->iov_base = &uio->uio_iov->iov_base[cnt];
+    uio->uio_iov->iov_len -= cnt;
+    uio->uio_resid -= cnt;
+    uio->uio_offset += (off_t)cnt;
+    return (0);
+}
+
+/* ufs_whole -- how many whole blocks the first iovec has before the end of
+ * its bank, which a transfer does not cross. */
+static int
+ufs_whole(uio)
+struct uio *uio;
+{
+    unsigned n, off;
+
+    n = uio->uio_iov->iov_len / FS_BLKSIZE;
+    off = (unsigned)uio->uio_iov->iov_base;
+    if (off != 0 && (unsigned)(0 - off) / FS_BLKSIZE < n)
+        n = (unsigned)(0 - off) / FS_BLKSIZE;
+    return ((int)n);
+}
+
 int
 ufs_read(vp, uio, ioflag, cred)
 struct vnode *vp;
@@ -468,9 +515,7 @@ char         *cred;
     int           type;
     int           error;
     int           run;
-    unsigned      cnt;
     daddr_t       dblk;
-    static struct buf dbuf;
 
     ip = VTOI(vp);
     if (uio->uio_rw != UIO_READ)
@@ -505,27 +550,19 @@ char         *cred;
          * no room for them (bufroomy, vfs_bio.c: the pool is at its floor and
          * no bank is to be had) or the disk is the SD card, which gives a
          * block in less time than the cache takes to find and copy one.
-         * The device transfer is aimed at the caller's buffer through a buf
-         * header of this function's own.  Anything else goes through the
-         * cache and is there for the next reader, which a program's file
-         * usually has.  Only blocks the cache does not hold may go straight:
-         * a resident one can be newer than the disk.  A hole has nothing to
-         * transfer and takes the ordinary path, which zeroes it.  The header
-         * is static because the transfer never sleeps; ufs_bmapx, which can,
-         * is finished before the header is filled. */
+         * Anything else goes through the cache and is there for the next
+         * reader, which a program's file usually has.  Only blocks the cache
+         * does not hold may go straight: a resident one can be newer than the
+         * disk.  A hole has nothing to transfer and takes the ordinary path,
+         * which zeroes it. */
         if (on == 0 && n == FS_BLKSIZE && type == IFREG
             && uio->uio_resid >= UFS_MMCMIN
             && uio->uio_iov->iov_len >= FS_BLKSIZE
             && (major(ip->i_devvp->v_rdev) == MMC_MAJOR
                 || (uio->uio_resid >= UFS_DIRECTMIN && bufroomy() == 0))) {
-            run = uio->uio_iov->iov_len / FS_BLKSIZE;
-            if (diff < (off_t)uio->uio_iov->iov_len)
+            run = ufs_whole(uio);
+            if (diff < (off_t)run * FS_BLKSIZE)
                 run = (unsigned)diff / FS_BLKSIZE;
-            /* a transfer stays in one bank */
-            n = (unsigned)(0 - (unsigned)uio->uio_iov->iov_base) / FS_BLKSIZE;
-            if (n < run && (unsigned)uio->uio_iov->iov_base != 0)
-                run = n;
-            n = FS_BLKSIZE;
             if (run > 0)
                 run = bufout(vp, lbn, run);
             if (run > 0) {
@@ -535,21 +572,8 @@ char         *cred;
                     return (error);
             }
             if (run > 0) {
-                cnt = (unsigned)run * FS_BLKSIZE;
-                dbuf.b_flags = B_READ | B_BUSY;
-                dbuf.b_vp = (struct vnode *)0;
-                dbuf.b_error = 0;
-                dbuf.b_addr = uio->uio_iov->iov_base;
-                dbuf.b_bcount = cnt;
-                dbuf.b_blkno = dblk;
-                dbuf.b_dev = ip->i_devvp->v_rdev;
-                (*(ip->i_devvp->v_op->vn_strategy))(&dbuf);
-                if (dbuf.b_flags & B_ERROR)
-                    return (dbuf.b_error);
-                uio->uio_iov->iov_base = &uio->uio_iov->iov_base[cnt];
-                uio->uio_iov->iov_len -= cnt;
-                uio->uio_resid -= cnt;
-                uio->uio_offset += (off_t)cnt;
+                error = ufs_direct(ip, uio, dblk, (unsigned)run * FS_BLKSIZE,
+                                   B_READ);
                 continue;
             }
         }
@@ -662,6 +686,9 @@ char         *cred;
     int           error;
     int           werror;
     int           notroot;
+    int           run;
+    int           want;
+    daddr_t       first;
 
     ip = VTOI(vp);
     if (uio->uio_rw != UIO_WRITE)
@@ -698,6 +725,52 @@ char         *cred;
         n   = FS_BLKSIZE - on;
         if ((unsigned short)n > uio->uio_resid)
             n = (int)uio->uio_resid;
+
+        /* WHOLE BLOCKS FOR THE SD CARD GO STRAIGHT FROM THE CALLER, as
+         * ufs_read's come, as many at once as the allocator puts one after the
+         * other.  A filled block is written before write(2) returns in either
+         * case; this way it is not copied into the cache first.  One that the
+         * cache holds takes the ordinary path, so that the two stay the same.
+         * An error from ufs_bmapx behind the first block comes again, and is
+         * reported, when the loop gets there. */
+        if (on == 0 && type == IFREG && uio->uio_resid >= UFS_MMCMIN
+            && uio->uio_iov->iov_len >= FS_BLKSIZE
+            && major(ip->i_devvp->v_rdev) == MMC_MAJOR) {
+            want = ufs_whole(uio);
+            if (want > 0)
+                want = bufout(vp, lbn, want);
+            for (run = 0; run < want; run++) {
+                error = ufs_bmapx(ip->i_devvp, (daddr_t *)0, lbn + run,
+                                  B_WRITE, ip, &bn, &fresh);
+                if (error)
+                    break;
+                if (run == 0)
+                    first = bn;
+                else if (bn != first + run)
+                    break;
+            }
+            if (run > 0) {
+                if (uio->uio_offset + (off_t)run * FS_BLKSIZE > ip->i_size)
+                    ip->i_size = uio->uio_offset + (off_t)run * FS_BLKSIZE;
+                /* The block that ended the run is the file's already.  The next
+                 * turn fills it; after an error there is none, and it would
+                 * keep what its last owner had in it. */
+                error = ufs_direct(ip, uio, first, (unsigned)run * FS_BLKSIZE,
+                                   0);
+                if (error && run < want && fresh) {
+                    bp = getblk(vp, lbn + run);
+                    bp->b_blkno = bn;
+                    clrbuf(bp);
+                    bdwrite(bp);
+                }
+                ip->i_flag |= IUPD | ICHG;
+                if (notroot)
+                    ip->i_mode &= ~(ISUID | ISGID);
+                continue;
+            }
+            if (error)
+                break;
+        }
 
         error = ufs_bmapx(ip->i_devvp, (daddr_t *)0, lbn, B_WRITE, ip,
                           &bn, &fresh);
