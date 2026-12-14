@@ -53,6 +53,8 @@
 #define CM_HASHED	1920		/*   and a hash's */
 #define CM_ROUNDS	2048		/* of PBKDF2 at a time */
 
+#define CM_SMALL	256		/* worth looking out for, not a switch */
+#define CM_LOOKS	200
 #define CM_TRIES	8
 #define CM_WAIT		24		/* ticks: 0.3 s, the wire and a tick */
 #define CM_QUIET	25		/* a late answer comes to nothing in this */
@@ -133,11 +135,14 @@ cm_talk(n)
 int n;
 {
 	long t;
-	int s;
+	int s, looks;
 
+	looks = n < CM_SMALL ? CM_LOOKS : 0;
 	cm_cmd(CM_DROP);
 	cm_out(n);
 	cm_cmd(CM_SEND);
+	while (looks-- > 0 && cm_stat() & CM_WORKING)
+		;
 	t = cm_now();
 	while ((s = cm_stat()) & CM_WORKING) {
 		if (cm_now() - t >= CM_WAIT)
@@ -230,6 +235,7 @@ struct crypt_op *u;
 	case CRYPTO_AES_CBC_CTS:	cipher = 2; break;
 	case CRYPTO_CHACHA20_POLY1305:	cipher = 3; mac = 4; break;
 	case CRYPTO_CHACHA20_LENGTH:	cipher = 4; break;
+	case CRYPTO_CHACHA20_PACKETS:	cipher = 5; max = COP_MAXPACKETS; break;
 	default:			return EINVAL;
 	}
 	switch (u->macalg) {
@@ -249,7 +255,8 @@ struct crypt_op *u;
 		max = CM_HASHED;
 	} else if ((u->op != COP_ENCRYPT && u->op != COP_DECRYPT) ||
 	    u->keylen > 64 || u->mackeylen > 128 || u->maclen > 64 ||
-	    u->prelen > 20 || (cipher <= 2 && u->keylen > 32))
+	    u->prelen > 20 || (cipher <= 2 && u->keylen > 32) ||
+	    (cipher == 5 && u->len > max))
 		return EINVAL;
 
 	for (at = 0;; at += k) {

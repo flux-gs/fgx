@@ -77,6 +77,7 @@
 #define CRYPTO_AES_CBC_CTS	66	/* RFC 3962, Kerberos's */
 #define CRYPTO_CHACHA20_POLY1305 67	/* chacha20-poly1305@openssh.com */
 #define CRYPTO_CHACHA20_LENGTH	68	/* that one's 4-byte length alone */
+#define CRYPTO_CHACHA20_PACKETS	69	/* every whole packet of it in src */
 
 /*
  * FGX: there are no sessions.  What upstream's session_op holds is here in each
@@ -90,8 +91,11 @@
  *
  * CRYPTO_CHACHA20_POLY1305 takes 64 bytes of key, no macalg and maclen 16; src
  * is the packet with its length; iv is the sequence number, 8 bytes, high first,
- * and 8 zeros.
+ * and 8 zeros.  CRYPTO_CHACHA20_PACKETS, COP_DECRYPT only, is for what a connection
+ * had to give, 4 to COP_MAXPACKETS bytes that begin where a packet does; crypto(4)
+ * has what it leaves in dst and iv.
  */
+#define COP_MAXPACKETS	1920
 struct crypt_op {
 	u_short	op;
 #define COP_ENCRYPT	1

@@ -268,6 +268,21 @@ chachapoly_getlength(uint32_t seq, const unsigned char *in, uint32_t *outlen,
 	return CRYPT_OK;
 }
 
+/* Open the packets that the n bytes at p begin with, where they are: fcrypt.h.
+ * CRYPT_INVALID_ARG from a card that has older firmware. */
+int
+chachapoly_packets(uint32_t seq, unsigned char *p, unsigned int n,
+    unsigned int *used, uint32_t *need, void *state)
+{
+	if (fc_ssh_packets(state, seq, p, n, used, need) == 0)
+		return CRYPT_OK;
+	if (errno == EINVAL)
+		return CRYPT_INVALID_ARG;
+	if (errno != EBADMSG)
+		gone();
+	return CRYPT_ERROR;
+}
+
 const struct dropbear_cipher_mode dropbear_mode_chachapoly = {
 	chachapoly_start, NULL, NULL, chachapoly_crypt, chachapoly_getlength,
 	&chachapoly_mac

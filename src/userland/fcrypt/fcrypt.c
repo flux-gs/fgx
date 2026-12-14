@@ -182,6 +182,20 @@ u_long seq;
 	return run();
 }
 
+int
+fc_ssh_packets(key, seq, p, n, used, need)
+u_char *key, *p;
+u_long seq, *need;
+u_int n, *used;
+{
+	packet(COP_DECRYPT, CRYPTO_CHACHA20_PACKETS, key, seq, p, p, n);
+	if (run() < 0)
+		return -1;
+	*used = *(u_int *)&iv[8];
+	*need = *(u_long *)&iv[12];
+	return 0;
+}
+
 static void
 param(i, p, n)
 int i;

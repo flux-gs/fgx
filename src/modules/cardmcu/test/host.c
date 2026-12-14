@@ -268,6 +268,27 @@ test_crypt(void)
 		    want, want, n);
 		CHECK(r == 0 && !memcmp(want, d, n));
 	}
+	/* Three packets at once, with and without all of the third. */
+	for (i = 0, n = 0; i < 3; i++) {
+		u_int len = 8 + 200 * i;
+
+		memcpy(d + n, "\0\0", 2), d[n + 2] = len >> 8, d[n + 3] = len;
+		memset(wiv, 0, 16), wiv[7] = 5 + i;
+		chacha(want + n, d + n, 4 + len, wiv, want + n + 4 + len);
+		n += 4 + len + 16;
+	}
+	for (i = 0; i < 2; i++) {
+		memset(iv, 0, 16), iv[7] = 5;
+		r = go(COP_DECRYPT, CRYPTO_CHACHA20_PACKETS, 64, 0, 0, 0, NULL, 0,
+		    want, got, n - i);
+		CHECK(r == 0 && !memcmp(got, d, 12) && !memcmp(got + 28, d + 28, 212));
+		CHECK(iv[7] == 8 - i && (iv[8] | iv[9] << 8) == (i ? 28 + 228 : n));
+		CHECK((iv[12] | iv[13] << 8) == (i ? 428 : 0) && iv[14] == 0);
+		CHECK(!memcmp(got + 256, i ? want + 256 : d + 256, 400));
+	}
+	want[7] ^= 1, memset(iv, 0, 16), iv[7] = 5;
+	CHECK(go(COP_DECRYPT, CRYPTO_CHACHA20_PACKETS, 64, 0, 0, 0, NULL, 0,
+	    want, got, n) == EBADMSG);
 }
 
 static int
@@ -386,6 +407,8 @@ test_refused(void)
 	    msg, got, 99) == EINVAL);
 	CHECK(go(COP_ENCRYPT, CRYPTO_AES_CBC_CTS, 33, 0, 0, 0, NULL, 0, msg, got, 99) ==
 	    EINVAL);
+	CHECK(go(COP_DECRYPT, CRYPTO_CHACHA20_PACKETS, 64, 0, 0, 0, NULL, 0, msg, got,
+	    COP_MAXPACKETS + 1) == EINVAL);
 	CHECK(go(3, CRYPTO_AES_CTR, 16, 0, 0, 0, NULL, 0, msg, got, 99) == EINVAL);
 	CHECK(cm_ioctl(0x6666, (caddr_t)got) == ENOTTY);
 	CHECK(requests == n);

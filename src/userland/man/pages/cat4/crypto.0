@@ -55,6 +55,21 @@ DESCRIPTION
                                bytes, high first, and 8 of 0.
      CRYPTO_CHACHA20_LENGTH    the same keys and iv, for a packet's
                                4-byte length alone.
+     CRYPTO_CHACHA20_PACKETS   the same keys and iv, for what a
+                               connection had to give: 4 to 1,920
+                               bytes that begin where a packet does.
+                               COP_DECRYPT only.
+
+     CRYPTO_CHACHA20_PACKETS opens the whole packets src begins with.
+     In dst each has its length, now plain, before it and its 16
+     bytes of MAC behind; what follows the last one is as it came.
+     iv gets the next packet's sequence number in 8 bytes, high
+     first; the bytes of the packets opened, 2, low first; 2 of 0;
+     and the size of the packet that follows them, length and MAC
+     included, 4, low first.  That is 0 if its length is not all
+     there or its MAC is wrong, and means nothing if one of the
+     packets opened has changed the key.  EBADMSG is for the first
+     packet's MAC.  Firmware before 0.3 does not know it: EINVAL.
 
      AES leaves iv as the next call needs it, if what comes next
      goes on from here.  ChaCha20's is set anew for every packet.

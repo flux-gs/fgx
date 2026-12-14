@@ -38,6 +38,11 @@ typedef struct {
 extern const struct dropbear_cipher dropbear_chachapoly;
 extern const struct dropbear_cipher_mode dropbear_mode_chachapoly;
 
+/* FGX: COP_MAXPACKETS bytes at most; fgx_crypt.c */
+#include <crypto/cryptodev.h>
+int chachapoly_packets(uint32_t seq, unsigned char *p, unsigned int n,
+	unsigned int *used, uint32_t *need, void *state);
+
 #endif /* DROPBEAR_CHACHA20POLY1305 */
 
 #endif /* DROPBEAR_DROPBEAR_CHACHAPOLY_H_ */

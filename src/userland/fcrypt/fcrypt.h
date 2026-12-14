@@ -32,6 +32,11 @@ int fc_hash_final();		/* (h, digest) */
 int fc_ssh_seal();		/* (key, seq, in, out, n, mac)  u_long seq; u_int n */
 int fc_ssh_open();		/* the same; EBADMSG if it is not the right tag */
 int fc_ssh_length();		/* (key, seq, in, out)  4 bytes */
+/* Open, where they are, the whole packets that the n bytes at p begin with: each
+ * keeps its 4 of length, now plain, and its 16 of tag.  *used is the bytes of them;
+ * *need the size of the packet behind, or 0 if that cannot be told.  EBADMSG if the
+ * first has the wrong tag; EINVAL from a card that does not know how. */
+int fc_ssh_packets();		/* (key, seq, p, n, used, need)  u_int *, u_long * */
 int fc_x25519();		/* (out, scalar, point) */
 int fc_ed25519_public();	/* (pub, seed) */
 int fc_ed25519_sign();		/* (sig, seed, msg, n) */

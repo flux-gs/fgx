@@ -132,6 +132,7 @@ static void switch_keys(void) {
 		gen_new_zstream_recv();
 #endif
 		ses.keys->recv = ses.newkeys->recv;
+		read_ahead_newkeys();
 		m_burn(&ses.newkeys->recv, sizeof(ses.newkeys->recv));
 		ses.newkeys->recv.valid = 0;
 	}

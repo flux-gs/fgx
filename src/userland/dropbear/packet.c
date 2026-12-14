@@ -36,8 +36,10 @@
 #include "channel.h"
 #include "netio.h"
 #include "runopts.h"
+#include "chachapoly.h"
 
 static int read_packet_init(void);
+static void take_packet(unsigned int macsize);
 static void make_mac(uint32_t seqno, const struct key_context_directional * key_state,
 		buffer * clear_buf, unsigned int clear_len, 
 		unsigned char *output_mac);
@@ -144,19 +146,33 @@ void write_packet() {
 	TRACE2(("leave write_packet"))
 }
 
-/* FGX: what the socket had is taken in one read(2), and packets come out of
- * it: a read each for a packet's length and its body is dear on this machine. */
-static unsigned char ahead[2048];
-static unsigned int ahead_pos, ahead_len;
+/* FGX: what the socket has is taken in one read(2), and packets come out of it: a
+ * read each for a packet's length and its body is dear on this machine.  The card
+ * opens all the whole ones there in one request, where they are.
+ *
+ * ahead[ahead_pos..ahead_open) are packets opened and not yet taken, and from there
+ * to ahead_len is what is still as it came.  ahead_seen: no more can be made of that
+ * until more comes; ahead_need is the size of the packet it begins with, or 0. */
+static unsigned char ahead[COP_MAXPACKETS];
+static unsigned int ahead_pos, ahead_open, ahead_len;
+static uint32_t ahead_need;
+static int ahead_seen;
 
-unsigned int read_ahead() {
-	return ahead_len - ahead_pos;
+int read_ahead() {
+	return ahead_pos < ahead_open || (ahead_open < ahead_len && !ahead_seen);
 }
 
+void read_ahead_newkeys() {
+	ahead_seen = 0;
+	ahead_need = 0;
+}
+
+/* read(2), for a packet that is not opened with others. */
 static int sock_read(unsigned char *p, unsigned int n) {
 	int got;
 
-	if (ahead_pos == ahead_len) {
+	read_ahead_newkeys();
+	if (ahead_open == ahead_len) {
 		if (n >= sizeof(ahead)) {
 			return read(ses.sock_in, p, n);
 		}
@@ -164,15 +180,87 @@ static int sock_read(unsigned char *p, unsigned int n) {
 		if (got <= 0) {
 			return got;
 		}
-		ahead_pos = 0;
+		ahead_open = 0;
 		ahead_len = got;
 	}
-	if (n > ahead_len - ahead_pos) {
-		n = ahead_len - ahead_pos;
+	if (n > ahead_len - ahead_open) {
+		n = ahead_len - ahead_open;
 	}
-	memcpy(p, ahead + ahead_pos, n);
-	ahead_pos += n;
+	memcpy(p, ahead + ahead_open, n);
+	ahead_open += n;
+	ahead_pos = ahead_open;
 	return n;
+}
+
+/* At the start of a packet: take the next one opened, with a read(2) and the card's
+ * help if there is none.  Returns 0 if it has to be read on its own, being too big
+ * or the card's firmware too old. */
+static int read_opened() {
+	static int cannot;
+	unsigned int used, size;
+	uint32_t plen;
+	int got;
+
+	if (cannot || ses.keys->recv.crypt_mode != &dropbear_mode_chachapoly) {
+		return 0;
+	}
+	if (ahead_pos == ahead_open) {
+		if (ahead_need > sizeof(ahead)) {
+			return 0;
+		}
+		if (ahead_open == ahead_len || ahead_seen) {
+			ahead_len -= ahead_open;
+			memmove(ahead, ahead + ahead_open, ahead_len);
+			ahead_pos = ahead_open = 0;
+			got = read(ses.sock_in, ahead + ahead_len, sizeof(ahead) - ahead_len);
+			if (got == 0) {
+				ses.remoteclosed();
+			}
+			if (got < 0 && errno != EINTR && errno != EAGAIN) {
+				dropbear_exit("Error reading: %s", strerror(errno));
+			}
+			if (got <= 0) {
+				return 1;
+			}
+			ahead_len += got;
+		}
+		ahead_seen = 1;
+		size = ahead_len - ahead_open;
+		if (size < 4 || size < ahead_need) {
+			return 1;
+		}
+		switch (chachapoly_packets(ses.recvseq, ahead + ahead_open, size,
+				&used, &ahead_need, &ses.keys->recv.cipher_state)) {
+		case CRYPT_OK:
+			break;
+		case CRYPT_INVALID_ARG:
+			cannot = 1;
+			read_ahead_newkeys();
+			return 0;
+		default:
+			dropbear_exit("Integrity error");
+		}
+		ahead_open += used;
+		if (used == 0) {
+			if (ahead_need > RECV_MAX_PACKET_LEN) {
+				dropbear_exit("Integrity error (bad packet size %lu)",
+					(unsigned long)ahead_need);
+			}
+			return ahead_need <= sizeof(ahead);
+		}
+	}
+
+	LOAD32H(plen, ahead + ahead_pos);
+	if (plen < 8 || plen % 8 != 0) {
+		dropbear_exit("Integrity error (bad packet size %lu)", (unsigned long)plen);
+	}
+	size = (unsigned int)plen + 4 + 16;
+	ses.readbuf = buf_new(size);
+	buf_putbytes(ses.readbuf, ahead + ahead_pos, size);
+	ahead_pos += size;
+	ses.kexstate.datarecv += size;
+	take_packet(16);
+	return 1;
 }
 
 /* Non-blocking function reading available portion of a packet into the
@@ -185,6 +273,9 @@ void read_packet() {
 	unsigned char blocksize;
 
 	TRACE2(("enter read_packet"))
+	if (ses.readbuf == NULL && read_opened()) {
+		return;
+	}
 	blocksize = ses.keys->recv.algo_crypt->blocksize;
 	
 	if (ses.readbuf == NULL || ses.readbuf->len < blocksize) {
@@ -330,7 +421,6 @@ void decrypt_packet() {
 
 	unsigned char blocksize;
 	unsigned char macsize;
-	unsigned int padlen;
 	unsigned int len;
 
 	TRACE2(("enter decrypt_packet"))
@@ -378,6 +468,16 @@ void decrypt_packet() {
 
 	}
 	
+	take_packet(macsize);
+	TRACE2(("leave decrypt_packet"))
+}
+
+/* FGX: the rest of decrypt_packet(), with the packet plain in ses.readbuf */
+static void take_packet(unsigned int macsize) {
+
+	unsigned int padlen;
+	unsigned int len;
+
 #if DROPBEAR_FUZZ
 	fuzz_dump(ses.readbuf->data, ses.readbuf->len);
 #endif
@@ -412,8 +512,6 @@ void decrypt_packet() {
 	ses.readbuf = NULL;
 
 	ses.recvseq++;
-
-	TRACE2(("leave decrypt_packet"))
 }
 
 /* Checks the mac at the end of a decrypted readbuf.
