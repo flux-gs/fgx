@@ -54,6 +54,11 @@ extern "C" {
 #define CARDMCU_EDPUB           0x88
 #define CARDMCU_EDSIGN          0x89
 #define CARDMCU_EDCHECK         0x8a
+#define CARDMCU_UPINFO          0x90    /* update.h's, where there is one */
+#define CARDMCU_UPLOOK          0x91
+#define CARDMCU_UPPUT           0x92
+#define CARDMCU_UPSUM           0x93
+#define CARDMCU_UPGO            0x94
 
 #define CARDMCU_FIRST           1       /* flags: pieces of one message */
 #define CARDMCU_LAST            2
@@ -78,7 +83,10 @@ extern "C" {
 /* Fill buf with n random bytes; 0 if it could, nonzero if not. */
 typedef int cardmcu_random_fn(void *ctx, uint8_t *buf, size_t n);
 
+struct update;
+
 struct cardmcu {
+        struct update *up;              /* NULL: it has no flash to write */
         cardmcu_random_fn *random;
         void *ctx;
         const char *name;
@@ -93,6 +101,7 @@ struct cardmcu {
  * ask for hours of work: a request for more than that many rounds fails.  They
  * count again for each digest's length of output, and SHA-512's count three
  * times, which is what they cost on a 32-bit processor.  0 is no limit.
+ * c->up is NULL afterwards, and the caller's to set.
  */
 void cardmcu_init(struct cardmcu *c, const char *name,
     cardmcu_random_fn *random, void *ctx, uint32_t max_rounds);

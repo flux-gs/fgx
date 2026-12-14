@@ -108,8 +108,13 @@ New files:
 - `hdl/video/mirror_720p.sv`
 - `tools/check_sdram_capture.py`
 - `tools/gen_font16_init.py`
-- everything in `mcu/` but `mcu/monocypher/`, which is Monocypher 4.0.3 by Loup
-  Vaillant and contributors, unchanged (BSD 2-clause or CC0)
+- everything in `mcu/` but
+  - `mcu/monocypher/`, which is Monocypher 4.0.3 by Loup Vaillant and contributors,
+    unchanged (BSD 2-clause or CC0)
+  - `mcu/core/gowin.c`, how the FPGA and its flash are reached over JTAG, which is
+    a2fpga_core's (`fpga_jtag.c` and `fpgaupdate.c`) put another way; it names
+    openFPGALoader as its own source
+- `tools/fs2bin.py`
 
 Changed from a2fpga_core:
 

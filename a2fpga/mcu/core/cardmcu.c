@@ -8,6 +8,7 @@
 #include "monocypher.h"
 #include "monocypher-ed25519.h"
 #include "seal.h"
+#include "update.h"
 
 void
 cardmcu_init(struct cardmcu *c, const char *name, cardmcu_random_fn *random,
@@ -198,6 +199,7 @@ cardmcu_check(uint16_t crc, const uint8_t *p, size_t n)
 
 /* What run2() can do besides hashing and encrypting, a bit each. */
 #define ABLE            0x001f  /* DH, EDPUB, EDSIGN, EDCHECK, STRETCH */
+#define ABLE_UPDATE     0x0020  /* with c->up */
 
 /* As run(), for protocol 2.  Nothing here may take a quarter of a second. */
 static int
@@ -225,8 +227,8 @@ run2(struct cardmcu *c, int op, const uint8_t *p, size_t n, uint8_t *out,
                 if (k + 3 > max)
                         return CARDMCU_EFAIL;
                 out[0] = CARDMCU_PROTOCOL;
-                out[1] = ABLE & 0xff;
-                out[2] = ABLE >> 8;
+                out[1] = ABLE | (c->up != NULL ? ABLE_UPDATE : 0);
+                out[2] = 0;
                 memcpy(out + 3, c->name, k);
                 *len = k + 3;
                 return CARDMCU_OK;
@@ -331,6 +333,8 @@ run2(struct cardmcu *c, int op, const uint8_t *p, size_t n, uint8_t *out,
                 return crypto_ed25519_check(p + 32, p, p + 96, n - 96) == 0 ?
                     CARDMCU_OK : CARDMCU_EMAC;
         }
+        if (c->up != NULL && op >= CARDMCU_UPINFO)
+                return update_request(c->up, op, p, n, out, max, len);
         return CARDMCU_EOP;
 }
 
@@ -347,6 +351,8 @@ request2(struct cardmcu *c, const uint8_t *req, size_t reqlen, uint8_t *resp,
         check = cardmcu_check(0xffff, req, reqlen - 2);
         if (req[reqlen - 2] != (check & 0xff) || req[reqlen - 1] != check >> 8)
                 return 0;
+        if (c->up != NULL)
+                update_alive(c->up);
         resp[0] = req[0];
         resp[1] = (uint8_t)run2(c, req[1], req + 2, reqlen - 4, resp + 2,
             respmax - 4, &len);

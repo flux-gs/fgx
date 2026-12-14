@@ -33,13 +33,29 @@ $(B)/test_two_san: test/test_two.c test/helpers.h test/vectors.h $(CORE) $(MONO)
 $(B)/test_two_cxx: test/test_two.c test/helpers.h test/vectors.h $(CORE) $(MONO) $(HDR) | $(B)
 	$(CXX) -x c++ -std=c++17 $(WARN) $(SAN) $(INC) -o $@ test/test_two.c $(CORE) $(MONO)
 
+UPD = test/test_update.c test/helpers.h test/fpga_model.h $(CORE) $(MONO) $(HDR)
+UPDSRC = test/test_update.c $(CORE) $(MONO)
+$(B)/test_update: $(UPD) | $(B)
+	$(CC) -std=gnu99 $(WARN) -Wno-unused-function $(CFLAGS) $(INC) -o $@ $(UPDSRC)
+
+# With a flash so small that the power can be cut at every step.
+$(B)/test_cuts: $(UPD) | $(B)
+	$(CC) -std=gnu99 $(WARN) -Wno-unused-function $(CFLAGS) $(INC) -DUPDATE_BLOCKS=1 -o $@ $(UPDSRC)
+
+$(B)/test_update_san: $(UPD) | $(B)
+	$(CC) -std=gnu99 $(WARN) -Wno-unused-function $(SAN) $(INC) -o $@ $(UPDSRC)
+
+$(B)/test_update_cxx: $(UPD) | $(B)
+	$(CXX) -x c++ -std=c++17 $(WARN) -Wno-unused-function $(SAN) $(INC) -o $@ $(UPDSRC)
+
 $(B)/cardmcud_san: host/cardmcud.c $(CORE) $(MONO) $(HDR) | $(B)
 	$(CC) -std=c99 $(WARN) $(SAN) $(INC) -o $@ host/cardmcud.c $(CORE) $(MONO) -lpthread
 
 $(B):
 	mkdir -p $@
 
-T = test_core test_core_san test_core_cxx test_two test_two_san test_two_cxx
+T = test_core test_core_san test_core_cxx test_two test_two_san test_two_cxx \
+	test_update test_cuts test_update_san test_update_cxx
 test: $(addprefix $(B)/,$(T)) $(B)/cardmcud_san
 	for t in $(T); do $(B)/$$t || exit 1; done
 	python3 test/test_host.py $(B)/cardmcud_san
@@ -55,8 +71,8 @@ speed: $(B)/test_core
 # The core as one file, for MAME's model of the card to include.
 MAME = ../emulation/mame/overlay/src/devices/bus/a2bus/a2fpga_mcu.ipp
 MAMEHDR = $(addprefix monocypher/,monocypher.h monocypher-ed25519.h) \
-	$(addprefix core/,sha.h aes.h cardmcu.h seal.h)
-MAMESRC = $(addprefix core/,sha.c aes.c seal.c cardmcu.c)
+	$(addprefix core/,sha.h aes.h cardmcu.h seal.h gowin.h update.h)
+MAMESRC = $(addprefix core/,sha.c aes.c seal.c update.c cardmcu.c)
 MONOMACROS = FOR_T FOR COPY ZERO WIPE_CTX WIPE_BUFFER MIN MAX
 mame: $(MAME)
 $(MAME): $(MAMEHDR) $(MONO) $(MAMESRC) Makefile
