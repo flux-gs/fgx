@@ -237,7 +237,7 @@ not advance the index but returns status in the high byte.
 | `$000D-$000E` | R | Feature bitmap, low byte first (below) |
 | `$000F` | R | Number of text modes |
 | `$0010` | R | Bytes per mode-table entry, `$06` |
-| `$0011` | R | Second feature byte: 0 text over pixels, 1 pointer, 2 1280x720, 3 tile layers, 4 sprites, 5 microcontroller mailbox |
+| `$0011` | R | Second feature byte: 0 text over pixels, 1 pointer, 2 1280x720, 3 tile layers, 4 sprites, 5 microcontroller mailbox, 6 SD card |
 | `$0012-$0017` | R | Reserved, `$00` |
 | `$0018+6n` | R | Mode entry n: mode number, columns, rows, cell width, cell height, mode flags |
 | other `$00xx` | R | `$00` |
@@ -563,6 +563,44 @@ number, with the one sent.
 These registers need no index, so they can be used between a driver's own
 sequences, but with 8-bit accesses only: a 16-bit access to `$C0B0` or `$C0BE`
 touches them too. They answer only while the window is open.
+
+## The SD card
+
+The Tang Nano 20K's SD card slot, as a disk. The card sends and checks the
+checksums, reads ahead, and queues writes; it does not start the SD card: a
+program does that, with raw bytes. `hdl/sd/sd_card.sv` has it, and
+`$0011` bit 6 says it is there. The registers are in the register file:
+
+| Index | Read | Write |
+|---|---|---|
+| `$0500` | As written | Bit 0 select the SD card, 2-1 clock (0: 422 kHz, 1: 13.5 MHz, 2: 27 MHz), 3 it is addressed by bytes, 4 it is set up |
+| `$0501` | The byte that came back | A byte to the SD card |
+| `$0502-$0505` | | The sector, low byte first |
+| `$0506` | | `$01` read it, `$02` write it, `$04` finish everything |
+| `$0507` | Bit 7 wait, 6 error, 3 a raw byte is on its way, 2 sectors or the card's own work not finished. The index stays here | |
+| `$0508` | What the error was: 1 no answer, 2 refused, 3 no data in time, 4 an error instead of data, 5 checksum, 6 a write refused, 7 busy too long | |
+
+**A sector.** Write the index `$0502`, the sector's four bytes and the command:
+six writes, and the index is at the status. Read that until bit 7 is clear. If
+bit 6 is set it went wrong; otherwise move 512 bytes through `$C0B2` and `$C0B3`,
+either of them, so a 16-bit access takes two bytes in two bus cycles in a row.
+From the command until the last byte those two addresses are not the picture's
+streaming ports. The index is free again during the 512 bytes, and a program that
+shares the card with an interrupt routine only has to keep interrupts off while it
+uses the index. On an IIgs with a 15 MHz TransWarp GS a sector takes 1.1 ms either
+way, whatever the loop looks like: 4 us for a 16-bit access and its load or store.
+
+**Reads** open a stream that goes on into four buffers, so the next sector is there
+when it is asked for; another sector costs about a millisecond. **Writes** go into a
+queue of two and to the SD card in one stream while the sectors follow one another,
+and are finished 20 ms after the last one, or by command `$04`. So the error of a
+write shows at a later command's wait. The card gives up by itself after half a
+second at most.
+
+**Starting the SD card**, as `src/kernel/tty/mmc.c` in FGX does it: command `$04`
+and wait, for a stream that somebody left open takes no raw bytes; control `$00`
+and 10 bytes of `$FF`; control `$01`; CMD0, CMD8, CMD59, ACMD41 until it answers 0,
+CMD58; control `$10`, with the clock and bit 3 if it is an SDSC card.
 
 ## Independent 128K DOC
 

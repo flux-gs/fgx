@@ -89,6 +89,15 @@ module top #(
     output  uart_tx,
     input  uart_rx,
 
+    // SD card, in SPI mode: CMD is its input, DAT0 its output, DAT3 its select.
+    // DAT1 and DAT2 are only held up.
+    output sd_clk,
+    output sd_cmd,
+    input  sd_dat0,
+    input  sd_dat1,
+    input  sd_dat2,
+    output sd_dat3,
+
     // "Magic" port names that the gowin compiler connects to the on-chip SDRAM
     output        O_sdram_clk,
     output        O_sdram_cke,
@@ -499,12 +508,36 @@ module top #(
         .uart_rx_i(uart_rx)
     );
 
+    // The SD card, whose sectors go through two addresses that are the picture's
+    // otherwise.
+
+    wire [7:0] sd_d_w;
+    wire sd_rd_w;
+    wire sd_ports_w;
+    sd_card sd_card (
+        .clk(clk_logic_w),
+        .reset_n_i(device_reset_n_w),
+        .system_reset_n_i(system_reset_n_w),
+        .access_i(c0b_extension_access_w),
+        .a2bus_if(a2bus_if),
+        .data_o(sd_d_w),
+        .rd_en_o(sd_rd_w),
+        .ports_o(sd_ports_w),
+        .sd_clk_o(sd_clk),
+        .sd_cmd_o(sd_cmd),
+        .sd_dat0_i(sd_dat0),
+        .sd_dat3_o(sd_dat3)
+    );
+    wire picture_access_w = c0b_extension_access_w &&
+        !(sd_ports_w && a2bus_if.addr[15:1] == 15'h6059);
+
     // Data output
 
-    assign data_out_en_w = c0b_signature_rd_w ||
+    assign data_out_en_w = c0b_signature_rd_w || sd_rd_w ||
         indexed_rd_w || mcu_rd_w || sg_rd_w || mb_rd || ssc_rd;
 
     assign data_out_w = c0b_signature_rd_w ? c0b_signature_d_w :
+        sd_rd_w ? sd_d_w :
         indexed_rd_w ? indexed_d_w :
         mcu_rd_w ? mcu_d_w :
         sg_rd_w ? sg_d_w :
@@ -743,7 +776,7 @@ module top #(
         .clk_pixel(clk_pixel_w),
         .rst_n(device_reset_n_w),
         .port_enable_i(console_on_r),
-        .access_enable_i(c0b_extension_access_w),
+        .access_enable_i(picture_access_w),
         .a2bus_if(a2bus_if),
         .fb_write_port(mem_ports[FB_WRITE_PORT]),
         .fb_read_port(mem_ports[FB_READ_PORT]),

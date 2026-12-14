@@ -22,6 +22,10 @@
     is read from it is noise.  A program with the bytes NOLOAD at 64 does not
     load, and one with SILENT there does, and stays dark.
 
+    The SD card in its slot is the file that A2FPGA_SD names in the environment.
+    It takes 0.3 ms to find a sector and as long again to give it, and 1 ms to
+    write one; sd_card.sv reads ahead and queues in the same way.
+
     TODO:
       * Cycle-level upload queue timing and dropped-write behavior
 
@@ -37,6 +41,8 @@
 #include "a2fpga.lh"
 
 #include <cstdlib>
+#include <deque>
+#include <fstream>
 
 // Outside the namespace: it includes the standard headers.
 #include "a2fpga_mcu.ipp"
@@ -130,7 +136,7 @@ constexpr u16 REG_LAYERS = 0x0148;
 constexpr u16 REG_SPRITES = 0x0149;
 constexpr u16 REG_ROW_MAP = 0x0400;   // $0400-$043F, entry n = ring row n's memory row
 constexpr u16 REG_FEATURES = 0x7cdf;
-constexpr u8 REG_FEATURES2 = 0x3f;
+constexpr u8 REG_FEATURES2 = 0x7f;
 
 // MAME has no gateware build, so its timestamp bytes ($06-$0C) are zero.
 constexpr u8 REG_IDENTITY[] = {
@@ -150,7 +156,8 @@ constexpr u8 identity_byte(u16 index)
 
 constexpr u16 next_reg_index(u16 index)
 {
-	return (index == REG_CELL_B3) ? REG_CELL_B0 : u16(index + 1);
+	return (index == REG_CELL_B3) ? REG_CELL_B0 :
+			(index == 0x0507) ? index : u16(index + 1);     // the SD card's status
 }
 
 // Screen row -> memory row of the hardware-scroll ring. An origin left over
@@ -367,6 +374,30 @@ private:
 	emu_timer *m_light_timer = nullptr;
 	bool m_dark = false;
 
+	// The SD card (sd_card.sv).
+	u8 sd_read_register(u8 reg);
+	void sd_write_register(u8 reg, u8 data);
+	u8 sd_raw(u8 data);
+	u8 sd_port_read();
+	void sd_port_write(u8 data);
+	bool sd_waits() const { return machine().time() < m_sd_ready; }
+	std::fstream m_sd_file;
+	u32 m_sd_sectors = 0;
+	u8 m_sd_ctl = 0;
+	u32 m_sd_lba = 0;
+	u8 m_sd_error = 0;
+	u8 m_sd_mode = 0;                       // the ports: 1 read, 2 write
+	u32 m_sd_next = ~0;                     // what a stream would give now
+	u16 m_sd_at = 0;
+	std::array<char, 512> m_sd_buffer{};
+	attotime m_sd_ready;                    // a sector is there, or room for one
+	attotime m_sd_ahead;                    // the stream has the one after it
+	std::array<u8, 6> m_sd_command{};
+	u8 m_sd_have = 0;
+	bool m_sd_idle = true, m_sd_app = false;
+	std::deque<u8> m_sd_answer;
+	u8 m_sd_last = 0xff;
+
 	u8 m_doc_control = 0x0f;
 	u8 m_doc_data = 0;
 	u16 m_doc_address = 0;
@@ -440,6 +471,14 @@ void a2bus_a2fpga_device::device_start()
 			&a2bus_a2fpga_device::mcu_random, this, 1'000'000);
 	m_mcu_flash = std::make_unique<u8[]>(MCU_FLASH_BYTES);
 	std::fill_n(m_mcu_flash.get(), MCU_FLASH_BYTES, 0xff);
+	if (const char *const name = std::getenv("A2FPGA_SD"))
+	{
+		m_sd_file.open(name, std::ios::in | std::ios::out | std::ios::binary);
+		m_sd_file.seekg(0, std::ios::end);
+		if (m_sd_file)
+			m_sd_sectors = u32(std::streamoff(m_sd_file.tellg()) / 512);
+		m_sd_file.clear();
+	}
 	m_fpga_flash = std::make_unique<u8[]>(UPDATE_AREA);
 	std::fill_n(m_fpga_flash.get(), UPDATE_AREA, 0xff);
 	memcpy(&m_fpga_flash[22], "\xa5\xc3\x06\0\0\0\0\0\x08\x1b", 10);
@@ -639,6 +678,7 @@ void a2bus_a2fpga_device::reset_registers()
 	m_mcu_error = false;
 	if (m_mcu_timer)
 		m_mcu_timer->adjust(attotime::never);
+	m_sd_mode = 0;
 	m_write_dropped = false;
 	m_blitter_packet_mode = false;
 	m_blitter_error = false;
@@ -786,6 +826,8 @@ u8 a2bus_a2fpga_device::read_register_file()
 	case REG_CELL_B0 + 2:
 		return m_cell_bytes[m_reg_index - REG_CELL_B0];
 	default:
+		if ((m_reg_index & 0xfff0) == 0x0500)
+			return sd_read_register(m_reg_index & 0x0f);
 		if ((m_reg_index & 0xffc0) == REG_ROW_MAP)
 			return m_row_map[m_reg_index & 0x3f];
 		return (m_reg_index < 0x100) ? identity_byte(m_reg_index) : 0x00;
@@ -795,6 +837,11 @@ u8 a2bus_a2fpga_device::read_register_file()
 
 void a2bus_a2fpga_device::write_register_file(u8 data)
 {
+	if ((m_reg_index & 0xfff0) == 0x0500)
+	{
+		sd_write_register(m_reg_index & 0x0f, data);
+		return;
+	}
 	switch (m_reg_index)
 	{
 	case REG_CURSOR_COL: m_cursor_col = data; break;
@@ -923,6 +970,8 @@ u8 a2bus_a2fpga_device::read_c0nx(u8 offset)
 {
 	if (m_dark)
 		return machine().side_effects_disabled() ? 0xff : u8(machine().rand());
+	if (m_extension_access && (m_sd_mode != 0) && ((offset & 0x0e) == 0x02))
+		return machine().side_effects_disabled() ? 0xff : sd_port_read();
 	if (!m_extension_access)
 	{
 		const int signature = locked_signature(offset & 0x0f);
@@ -1016,6 +1065,11 @@ void a2bus_a2fpga_device::write_c0nx(u8 offset, u8 data)
 {
 	if (m_dark)
 		return;
+	if (m_extension_access && (m_sd_mode != 0) && ((offset & 0x0e) == 0x02))
+	{
+		sd_port_write(data);
+		return;
+	}
 	const u8 register_index = offset & 0x0f;
 	if (!m_extension_access)
 	{
@@ -1278,6 +1332,144 @@ TIMER_CALLBACK_MEMBER(a2bus_a2fpga_device::mcu_answered)
 	m_mcu_answer_length = u16(param);
 	m_mcu_busy = false;
 	m_mcu_error = !param;
+}
+
+
+// ---- the SD card ----
+
+u8 a2bus_a2fpga_device::sd_read_register(u8 reg)
+{
+	switch (reg)
+	{
+	case 0: return m_sd_ctl;
+	case 1: return m_sd_last;
+	case 7:
+		return ((m_sd_mode != 0) && !m_sd_error && sd_waits() ? 0x80 : 0x00) | (m_sd_error ? 0x40 : 0x00);
+	case 8: return m_sd_error;
+	default: return 0;
+	}
+}
+
+
+void a2bus_a2fpga_device::sd_write_register(u8 reg, u8 data)
+{
+	const attotime now = machine().time();
+	switch (reg)
+	{
+	case 0: m_sd_ctl = data & 0x1f; break;
+	case 1: m_sd_last = sd_raw(data); break;
+	case 2: case 3: case 4: case 5:
+		m_sd_lba = (m_sd_lba & ~(0xff << (8 * (reg - 2)))) | (u32(data) << (8 * (reg - 2)));
+		break;
+	case 6:
+		m_sd_at = 0;
+		m_sd_error = 0;
+		m_sd_mode = data & 3;
+		if (BIT(data, 0))
+		{
+			if (m_sd_idle || (m_sd_lba >= m_sd_sectors))
+			{
+				m_sd_error = m_sd_sectors ? 2 : 1;
+				break;
+			}
+			if (m_sd_lba != m_sd_next)
+				m_sd_ready = m_sd_ahead = std::max(now, m_sd_ready) + attotime::from_usec(600);
+			else
+				m_sd_ready = m_sd_ahead;
+			m_sd_ahead = std::max(m_sd_ahead, now - attotime::from_usec(900)) + attotime::from_usec(300);
+			m_sd_file.seekg(std::streamoff(m_sd_lba) * 512);
+			m_sd_file.read(m_sd_buffer.data(), 512);
+			m_sd_file.clear();
+		}
+		else if (BIT(data, 1))
+		{
+			if (m_sd_idle || (m_sd_lba >= m_sd_sectors))
+				m_sd_error = m_sd_sectors ? 6 : 1;
+			m_sd_next = ~0;
+		}
+		break;
+	}
+}
+
+
+u8 a2bus_a2fpga_device::sd_port_read()
+{
+	const u8 data = (m_sd_mode == 1) ? u8(m_sd_buffer[m_sd_at]) : 0;
+	if ((m_sd_mode == 1) && (++m_sd_at == 512))
+	{
+		m_sd_mode = 0;
+		m_sd_next = m_sd_lba + 1;
+	}
+	return data;
+}
+
+
+void a2bus_a2fpga_device::sd_port_write(u8 data)
+{
+	if (m_sd_mode != 2)
+		return;
+	m_sd_buffer[m_sd_at] = char(data);
+	if (++m_sd_at == 512)
+	{
+		m_sd_mode = 0;
+		m_sd_ready = std::max(machine().time(), m_sd_ready) + attotime::from_usec(1000);
+		m_sd_file.seekp(std::streamoff(m_sd_lba) * 512);
+		m_sd_file.write(m_sd_buffer.data(), 512);
+		m_sd_file.flush();
+		m_sd_file.clear();
+	}
+}
+
+
+// A byte to the card and the one that comes back for it: what a driver needs to start
+// it up.  It takes every command for good.
+u8 a2bus_a2fpga_device::sd_raw(u8 data)
+{
+	if (!m_sd_sectors || !BIT(m_sd_ctl, 0))
+		return 0xff;
+	u8 back = 0xff;
+	if (!m_sd_answer.empty())
+	{
+		back = m_sd_answer.front();
+		m_sd_answer.pop_front();
+	}
+	if ((m_sd_have == 0) && ((data & 0xc0) != 0x40))
+		return back;
+	m_sd_command[m_sd_have++] = data;
+	if (m_sd_have < 6)
+		return back;
+	m_sd_have = 0;
+	const u8 command = m_sd_command[0] & 0x3f;
+	const bool app = std::exchange(m_sd_app, command == 55);
+	m_sd_answer = { 0xff };
+	const auto block = [this](std::initializer_list<u8> bytes)
+	{
+		m_sd_answer.push_back(0xff);
+		m_sd_answer.push_back(0xfe);
+		m_sd_answer.insert(m_sd_answer.end(), bytes);
+		m_sd_answer.insert(m_sd_answer.end(), { 0, 0 });
+	};
+	switch (command)
+	{
+	case 0: m_sd_idle = true; m_sd_answer.push_back(1); break;
+	case 8: m_sd_answer.insert(m_sd_answer.end(), { 1, 0, 0, 1, m_sd_command[4] }); break;
+	case 41: if (app) m_sd_idle = false; m_sd_answer.push_back(app ? 0 : 4); break;
+	case 58: m_sd_answer.insert(m_sd_answer.end(), { 0, 0xc0, 0xff, 0x80, 0 }); break;
+	case 9:
+	{
+		const u32 size = m_sd_sectors / 1024 - 1;
+		m_sd_answer.push_back(0);
+		block({ 0x40, 0x0e, 0x00, 0x32, 0x5b, 0x59, 0x00, u8(size >> 16), u8(size >> 8), u8(size), 0x7f, 0x80, 0x0a, 0x40, 0x00, 0x01 });
+		break;
+	}
+	case 10:
+		m_sd_answer.push_back(0);
+		block({ 0x00, 'M', 'E', 'M', 'A', 'M', 'E', 'S', 0x10, 0, 0, 0, 1, 0x01, 0xac, 0x01 });
+		break;
+	case 55: case 59: case 13: case 12: case 16: m_sd_answer.push_back(m_sd_idle ? 1 : 0); break;
+	default: m_sd_answer.push_back(4); break;
+	}
+	return back;
 }
 
 

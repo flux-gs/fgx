@@ -16,6 +16,7 @@
 //                  starts a fill (feature bit 13)
 //     $0400-$043F  row map: entry n is the memory row ring row n shows, so a
 //                  scroll region moves by rewriting entries (feature bit 14)
+//     $0500-$0508  the SD card, which sd_card.sv answers and not this file
 //     $010D        text over the picture, in the pixel formats: show (bit 0),
 //                  page shown (1), page drawn on (2)
 //     $0120-$0124  pointer: x low, high, y low, high (signed, 1280x720), then
@@ -117,8 +118,8 @@ module a2fpga_register_file #(
     localparam logic [15:0] REG_LAYERS        = 16'h0148;
     localparam logic [15:0] REG_SPRITES       = 16'h0149;
     // Text over, pointer, 1280x720, tiles, sprites, the microcontroller's
-    // mailbox (card_mailbox.sv).
-    localparam logic [7:0]  FEATURES2         = 8'h3F;
+    // mailbox (card_mailbox.sv), the SD card (sd_card.sv, $0500-$0508).
+    localparam logic [7:0]  FEATURES2         = 8'h7F;
     // The font, write-only: a write is a visible bitmap row with the
     // leftmost pixel in bit 7, the order bitmap fonts are kept in; the font
     // RAM stores rows active-low with the leftmost pixel in bit 0 (the IIgs

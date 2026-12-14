@@ -207,7 +207,7 @@ module a2fpga_register_file_tb;
                 8'hDF, 8'h7C,                     // feature bitmap (default)
                 8'h01,                            // mode count
                 8'h06,                            // entry size
-                8'h3F,                            // second feature byte
+                8'h7F,                            // second feature byte
                 8'h00, 8'h00, 8'h00,              // reserved $12-$17
                 8'h00, 8'h00, 8'h00,
                 // extended mode 8, 160x45 in 8x16 cells

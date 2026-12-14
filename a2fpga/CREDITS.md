@@ -92,10 +92,14 @@ New files:
 - `boards/a2n20v2-GS/tests/mirror_720p_tb.sv`
 - `boards/a2n20v2-GS/tests/mirror_scroll_tb.sv`
 - `boards/a2n20v2-GS/tests/picture_tb.sv`
+- `boards/a2n20v2-GS/tests/sd_card_model.sv`
+- `boards/a2n20v2-GS/tests/sd_card_tb.sv`
 - `boards/a2n20v2-GS/tests/sdram_burst_tb.sv`
 - `boards/a2n20v2-GS/tests/sdram_model.sv`
 - `hdl/mcu/card_mailbox.sv`
 - `hdl/mcu/card_uart.sv`
+- `hdl/sd/sd_card.sv`
+- `hdl/sd/sd_spi.sv`
 - `hdl/video/a2fpga_control_valid.sv`
 - `hdl/video/a2fpga_register_file.sv`
 - `hdl/video/card_layers.sv`
