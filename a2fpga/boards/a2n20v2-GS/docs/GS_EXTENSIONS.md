@@ -23,8 +23,8 @@ $C0BE <- $5A
 $C0BE <- $C3    ; extension access is now enabled
 ```
 
-`$C0B1`, `$C0B5` and `$C0BF` are reserved: they are the VOC registers of other
-builds.  Writes to them do nothing.
+`$C0B1`, `$C0B5` and `$C0BF`, the VOC registers of other builds, are the
+[microcontroller's mailbox](#the-microcontrollers-mailbox).
 
 The initial zero is ignored when the window is already locked, and closes it
 if it was open. A partial key expires after 4096 54MHz logic
@@ -141,9 +141,11 @@ IIgs Reset signal drives it, not FPGA power cycling.
 
 ## Text and pixels at 720p
 
-Two displays share two private SDRAM pages, a writable 256-entry RGB444
-palette, and the `$C0B0-$C0BE` registers below: 160x45 text in 8x16 cells with
-a writable 256-glyph font, and 640x360 pixels of 256 colors. The HDMI
+A writable 256-entry RGB444 palette and the `$C0B0-$C0BE` registers below
+serve three displays: 160x45 text in 8x16 cells with a writable 256-glyph font,
+640x360 pixels of 256 colors with two tile layers and 256 sprites, and 1280x720
+pixels of 256 colors. Text can be laid over either picture, and a pointer over
+that. Each has two pages of its own in SDRAM. The HDMI
 transmitter runs at 1280x720p60. Requested formats, test-pattern state, and
 display pages are committed during vertical blanking; the CPU may update hidden
 draw pages without disturbing visible pages. While neither is enabled, HDMI
@@ -178,7 +180,7 @@ The format field is:
 |---|---|
 | `000` | 640x360 indexed |
 | `100` | 640x360 indexed (alias of `000`) |
-| `111` | Extended: the mode `$010A` names (8 = 160x45 text, 8x16 cells) |
+| `111` | Extended: the mode `$010A` names (8 = 160x45 text, 8x16 cells; 9 = 1280x720 pixels) |
 | others | Not in this build; an enabling write is refused |
 
 For bus-fault containment, writes that set bit 7 are accepted only when bit 3
@@ -192,11 +194,12 @@ such as `$E1` or `$A0`, from taking over HDMI output.
 
 | Format | `$C0B6` interpretation |
 |---|---|
-| Pixels `000`/`100` | values `$00-$03` set streaming pointer bits 17:16; values with bit 7 set select the blitter command page |
-| Text `111` | bit 0 is streaming pointer bit 16 |
+| Pixels `000`/`100`, and `111` as 1280x720 | values `$00-$0F` set streaming pointer bits 19:16; values with bit 7 set select the blitter command page |
+| `111` as text | bit 0 is streaming pointer bit 16 |
 
-A write to `$C0B6` in the text format clears streaming pointer bit 17. The
-streaming pointer is bounded by the selected format and writes the draw page selected by `$C0B0[4]`. Reads are not yet
+A write to `$C0B6` in the text format clears streaming pointer bits 19:17. The
+streaming pointer is bounded by what it writes: in the text format the text page
+`$C0B0[4]` selects, and in the pixel formats what `STREAM_TARGET` names. Reads are not yet
 implemented; reading `$C0B2` returns the last byte written.
 
 While unlocked, `$C0BE[7]` reports a full 16-entry write queue, bit 6 reports
@@ -234,7 +237,8 @@ not advance the index but returns status in the high byte.
 | `$000D-$000E` | R | Feature bitmap, low byte first (below) |
 | `$000F` | R | Number of text modes |
 | `$0010` | R | Bytes per mode-table entry, `$06` |
-| `$0011-$0017` | R | Reserved, `$00` |
+| `$0011` | R | Second feature byte: 0 text over pixels, 1 pointer, 2 1280x720, 3 tile layers, 4 sprites, 5 microcontroller mailbox |
+| `$0012-$0017` | R | Reserved, `$00` |
 | `$0018+6n` | R | Mode entry n: mode number, columns, rows, cell width, cell height, mode flags |
 | other `$00xx` | R | `$00` |
 | `$0100` | R/W | `CURSOR_COL`, screen column |
@@ -244,9 +248,17 @@ not advance the index but returns status in the high byte.
 | `$0104` | R/W | `CELL_COL`, screen column for single-cell writes |
 | `$0105` | R/W | `CELL_ROW`, screen row for single-cell writes |
 | `$0106-$0109` | R/W | `CELL_B0-B3`, the four cell bytes; writing `$0109` stores the cell (below) |
-| `$010A` | R/W | Extended format: the extended mode an enabling write of format `111` shows (`$08` = 160x45); `$00` refuses it. Reached by setting the index (`$0109` wraps to `$0106`); cleared by Apple Reset |
+| `$010A` | R/W | Extended format: the extended mode an enabling write of format `111` shows (`$08` = 160x45 text, `$09` = 1280x720 pixels); `$00` refuses it. Reached by setting the index (`$0109` wraps to `$0106`); cleared by Apple Reset |
 | `$010B` | R/W | `CELL_FILL` bits 7:0 |
 | `$010C` | R/W | `CELL_FILL` bits 15:8; writing it starts a fill (below) |
+| `$010D` | R/W | `TEXT_OVER`, in the pixel formats: bit 0 shows the text page over the picture, bit 1 is the text page shown, bit 2 the one drawn on |
+| `$0120-$0124` | W | Pointer: x low, x high, y low, y high, then `POINTER_CTL` (R/W): bit 0 show, bit 1 shape. Writing the last takes all five |
+| `$0130` | R/W | `STREAM_TARGET`, what `$C0B2` writes in the pixel formats: 0 the draw page, 1 the tiles, 2 layer A's map, 3 layer B's map |
+| `$0140-$0147` | W | Layer B's scroll x and y, then layer A's, each low byte then high; `$0148` takes them |
+| `$0148` | R/W | `LAYERS`: bit 0 bitmap, 1 layer B, 2 layer A, 3 sprites |
+| `$0149` | W | Any value shows the sprite table as it now is |
+| `$0800-$0FFF` | W | The pointer's two shapes: `shape*1024 + row*32 + column` |
+| `$3000-$37FF` | W | The sprite table, 8 bytes a sprite |
 | `$0200+2n` | W | Palette entry n, packed RGB444 bits 7:0 (`GB`) |
 | `$0400+n` | R/W | Row map entry n, bits 5:0: the memory row ring row n shows (n < 64) |
 | `$0201+2n` | W | Palette entry n, bits 11:8 (`R`) in bits 3:0; commits the entry |
@@ -268,8 +280,8 @@ bytes to `$C0BD`. Palette reads return `$00`.
 cell bytes to `CELL_B0-B3`. Writing `CELL_B3` stores the cell in the CPU draw
 page (`$C0B0[4]`), advances `CELL_COL`, and returns the index to `CELL_B0`,
 so following characters on the same row need only four writes each. A cell
-outside the current text format's grid (or any cell while an indexed format
-is selected) is dropped and sets `$C0BE[1]`. The row is a screen row: the
+outside the current text format's grid (or any cell in a pixel format without
+`TEXT_OVER`) is dropped and sets `$C0BE[1]`. The row is a screen row: the
 card adds the latest written `SCROLL_ORIGIN`.
 
 **Cell fill** (feature bit 13). Writing `CELL_FILL_HI` repeats the last
@@ -304,12 +316,15 @@ row is the old top row, which may stay visible for up to one frame; wait for
 `$C0BE[2]` before clearing if that matters. Streaming writes
 (`$C0B2`) address memory rows directly. The origin applies to both pages.
 
-The reserved SDRAM byte ranges are:
+Word addresses in the card's SDRAM, two of everything that has two pages:
 
-| Range | Contents |
+| Words | Contents |
 |---|---|
-| `$680000-$6B83FF` | Page 0, text or pixels (230400 bytes) |
-| `$6C0000-$6F83FF` | Page 1, text or pixels (230400 bytes) |
+| `$1D0000`, `$1D4000` | Text pages, 7,200 words |
+| `$1A0000`, `$1B0000` | 640x360 pages, 57,600 words |
+| `$040000`, `$080000` | 1280x720 pages, 230,400 words |
+| `$0C0000` | 2,048 tiles of 64 words |
+| `$0E0000`, `$0E0800` | Layer A's and layer B's maps, 2,048 words |
 
 ### 640x360 indexed mode
 
@@ -325,16 +340,82 @@ page-0 upload, set the pointer to zero, write 230400 pixel indices through
 while page 0 remains visible use `$98`; after the upload drains, flip to page 1
 with `$A8`.
 
+### 1280x720 mode
+
+Write `$09` to `$010A`, then `$8F` to `$C0B0` (`$AF` shows page 1, `$9F` draws on
+it). A pixel is one byte, at `y*1280+x`, so the pointer runs from 0 through
+921,599. The tile layers and sprites are not shown over it; text and the pointer
+can be.
+
+### Text and the pointer over a picture
+
+`TEXT_OVER` lays the 160x45 text page over either pixel format, with its cursor,
+scroll origin and row map. Cell writes and fills work as they do in the text
+format, on the text page bit 2 names. A cell whose flag bit 1 is set shows the
+picture where its background would be; any other is opaque.
+
+The pointer is a 32x32 picture of palette indices, index 0 see-through, drawn
+over everything. Its place is of its top left corner on the 1280x720 screen in
+either format, signed, so it can be part off an edge. It is also shown over the
+text format.
+
+**A change of format puts all of this away**: `$010D`, `POINTER_CTL`, `$0130` and
+`$0140-$0148` go back to their power-on values when a write to `$C0B0` changes
+its bits 7 or 2-0, or between the two extended formats. Set them after it. The
+pointer's shapes, the sprite table, the tiles and the maps are kept.
+
+### Tile layers and sprites
+
+In the 640x360 formats the picture is painted back to front: the bitmap, layer B,
+sprites marked as behind, layer A, the other sprites. `LAYERS` says which are
+shown; with no bitmap, what nothing covers is palette index 0.
+
+A tile is 16x16 palette indices, 256 bytes in rows, index 0 see-through. Tile n
+is at stream address `n*256` with `STREAM_TARGET` 1. Tile 0 always counts as
+empty.
+
+A map is 64x64 entries of two bytes, in rows, so a layer is 1024x1024 pixels and
+wraps round. Entry `(column,row)` is at stream address `2*(row*64+column)`:
+
+| Bits | |
+|---|---|
+| 10:0 | Tile |
+| 14 | Flip across |
+| 15 | Flip down |
+
+The scroll is the pixel of the layer at the screen's top left corner. It is taken
+by the write to `LAYERS`, so both layers move together.
+
+A sprite is 1 to 4 tiles each way, the tiles one after another in rows:
+
+| Byte | |
+|---:|---|
+| 0-1 | x, signed, in 640x360 pixels |
+| 2-3 | y, signed |
+| 4 | First tile, bits 7:0 |
+| 5 | Bits 2:0 first tile bits 10:8; 4 behind layer A; 5 flip down; 6 flip across; 7 show |
+| 6 | Bits 1:0 width less one, 3:2 height less one, in tiles |
+| 7 | Not used |
+
+Where two meet the lower number is in front. A line can show 64 tile rows of
+sprites; past that the highest numbers are left out. The table is written a byte
+at a time and shown whole: the card copies it during the next vertical blank
+after a write to `$0149`, so wait for that blank to begin and to end before
+changing the table again.
+
+The layers, scrolls, sprite table and pointer change at vertical blank.
+
 #### Card-side indexed blitter
 
-The indexed formats include a byte blitter that operates directly on either
-private 640x360 page. It supports solid rectangle fill, opaque copy, and
+The pixel formats include a blitter that operates directly on their pages, four
+pixels at a time. It supports solid rectangle fill, opaque copy, and
 transparent-key copy. A one-pixel-high or one-pixel-wide fill is a horizontal
 or vertical line; four fills form an outlined rectangle. Copies within one
 page automatically choose forward or backward traversal, so overlapping
 rectangles have `memmove` semantics.
 
-The blitter is available only while indexed format `000` or `100` is enabled.
+The blitter is available only while a pixel format is enabled, and works on that
+format's pages.
 It does not use `$C0B0[4]` for its page selection. Instead, the command byte
 names both pages explicitly:
 
@@ -362,7 +443,7 @@ packet byte index to zero. The next 13 writes to `$C0B2` have this layout:
 While packet mode is active, `$C0B2` does not write framebuffer memory or
 advance the streaming pointer. Reading `$C0B6` returns bit 7 set, blitter busy
 in bit 6, sticky command error in bit 5, and the saturated packet byte count
-in bits 3:0. Writing `$00-$03` to `$C0B6` exits packet mode and restores the
+in bits 3:0. Writing `$00-$0F` to `$C0B6` exits packet mode and restores the
 normal indexed pointer-high interpretation.
 
 Start values are:
@@ -376,16 +457,14 @@ Start values are:
 | Transparent copy from page 1 | `$D3` | `$F3` |
 
 Width and height must be nonzero, and the complete source and destination
-rectangles must fit within 640x360. The blitter rejects rather than clips an
+rectangles must fit within the page. The blitter rejects rather than clips an
 invalid command and sets `$C0BE[4]`. A command is also rejected if the packet
 does not contain exactly 13 bytes, the prior command is still active, or the
 indexed renderer is not enabled. Write `$01` to `$C0BE` before retrying to
 clear both blitter and upload errors.
 
 Scanout reads take priority. Blitter writes wait for room in the existing
-16-entry write queue and are never intentionally dropped. Copy currently
-performs one SDRAM read per source pixel, favoring a small, predictable
-implementation over maximum bulk-copy speed. Poll `$C0BE[5]` until clear and
+16-entry write queue and are never intentionally dropped. Poll `$C0BE[5]` until clear and
 then drain bits 6 and 0 before flipping or exposing the destination page.
 Apple Reset cancels unissued work but still retires any already-accepted SDRAM
 read or write before returning the memory ports to normal IIgs video.
@@ -416,7 +495,7 @@ Cell `(column,row)` begins at byte
 | 0 | Apple screen code |
 | 1 | Foreground palette index |
 | 2 | Background palette index |
-| 3 | Glyph flags: bit 0 raw glyph, bit 1 reserved, bit 2 enable glyph column 7, bit 3 bold, bit 4 underline, bit 5 inverse, bit 6 blink, bit 7 reserved |
+| 3 | Glyph flags: bit 0 raw glyph, bit 1 see-through background (over a picture), bit 2 enable glyph column 7, bit 3 bold, bit 4 underline, bit 5 inverse, bit 6 blink, bit 7 reserved |
 
 Foreground and background are independent eight-bit indices into the same
 writable 256-entry RGB444 palette as indexed graphics. Thus every cell may
@@ -461,6 +540,29 @@ Leave `$C0B0[5]` on the visible page, select the other draw page with bit 4,
 write it and wait for `$C0BE` bits 6 and 0 to clear, then change bit 5 to
 request the completed page and bit 4 to select the next hidden page. The
 hardware commits the new display page at vertical blanking.
+
+## The microcontroller's mailbox
+
+The card can pass work to a far end on its UART pins: hashes, AES, PBKDF2,
+X25519 and random numbers. What a request and an answer hold is in
+`mcu/core/cardmcu.h`; the card moves bytes and checks them. The far end is
+`mcu/host/cardmcud` on a computer at the card's USB port, or the card's BL616
+with the firmware in `mcu/bl616`.
+
+| Register | Read | Write |
+|---|---|---|
+| `$C0B1` | Next byte of the answer, 0 past its end | Next byte of the request, up to 2,048 |
+| `$C0B5` | Bit 7 a byte of the answer waits, 6 the far end is there, 5 busy, 4 error, 3 an event waits, 2-1 zero, 0 one | `$01` send the request; `$02` drop both buffers and any error; `$04` drop the oldest event |
+| `$C0BF` | Next byte of the oldest event, 8 in all, then the same again | |
+
+Write `$02`, the request, then `$01`; wait for bit 5 to clear; then read while bit
+7 is set. Bit 4 means a damaged answer, or none in 10 seconds. An answer can be
+for an earlier request that was dropped: compare its first byte, the sequence
+number, with the one sent.
+
+These registers need no index, so they can be used between a driver's own
+sequences, but with 8-bit accesses only: a 16-bit access to `$C0B0` or `$C0BE`
+touches them too. They answer only while the window is open.
 
 ## Independent 128K DOC
 

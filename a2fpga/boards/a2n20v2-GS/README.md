@@ -5,7 +5,7 @@ This is the project version that builds the FPGA bitstream for the
 version of the A2FPGA Apple II card. It is a lean IIgs-oriented build focused
 on HDMI graphics and Ensoniq audio.
 
-The A2N20v2 version supports Apple II, //e, and IIgs models. The v2 card uses a 100-pin 
+This build is for the IIgs alone.  The v2 card uses a 100-pin 
 "a2bridge" CPLD that captures all Apple II, //e, and IIgs signals including the
 M2SEL and M2B0 signals necessary for interfacing to the IIgs bus.
 
@@ -30,9 +30,19 @@ New features that this project provides include:
   two framebuffer pages and a writable 256-entry RGB444 palette (256 colors
   selected from 4096)
 
+- A 1280x720 8-bit indexed mode, also with two pages
+
+- Over the 640x360 picture, two scrolling layers of 16x16 tiles and 256 sprites;
+  over any picture, text and a pointer
+
+- A blitter that fills and copies rectangles of either picture size
+
 - 160x45 text in 8x16 cells, with independent 8-bit foreground and background
   palette indices, attributes, a hardware cursor and scroll, and a writable
   256-glyph font
+
+- A mailbox to the card's microcontroller, or to a computer on its USB cable,
+  for hashes, AES, PBKDF2, X25519 and random numbers ([mcu](../../mcu/README.md))
 
 The lean default build does not include SuperSprite/F18A, Mockingboard, or the
 Super Serial Card. The Apple speaker remains available through DIP switch 2.
@@ -44,7 +54,7 @@ The A2N20v2 has a 4-switch DIP switch that controls the following settings:
 1. Super Hi-Res on HDMI without blending, narrower, when set to on
 2. Enable Apple II speaker sounds via HDMI when set to on
 3. Power-on-Reset Hold - Delay Apple II start-up until FPGA is initialized and running
-4. Apple IIgs - Set to on when installed in an Apple IIgs
+4. Not used: this build always runs as in a IIgs
 
 For ROM 00/01 IIgs models (such as the Woz edition), the A2N20v2 must be placed in Slot 3.  For ROM 03 models, it should work in any slot. This is because it requires the M2B0 signal which is only present in Slot 3 of the original IIgs models, but which is present in slots 1 to size of the ROM 03 model. 
 

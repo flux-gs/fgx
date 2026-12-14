@@ -175,13 +175,15 @@ module top #(
     // SDRAM Controller
 
     // SDRAM ports: lower number = higher priority
-    localparam FB_READ_PORT      = 0;   // Framebuffer line reads (highest priority)
-    localparam FB_WRITE_PORT     = 1;   // Framebuffer pixel writes
-    localparam SHADOW_READ_PORT  = 2;   // Mirror reads of the IIgs's screen memory
-    localparam SHADOW_WRITE_PORT = 3;   // The IIgs's writes to its screen memory
-    localparam DOC_MEM_PORT      = 4;   // Ensoniq DOC read from sound memory
-    localparam GLU_MEM_PORT      = 5;   // GLU write to sound memory
-    localparam NUM_PORTS         = 6;
+    localparam DOC_MEM_PORT      = 0;   // Ensoniq DOC read from sound memory
+    localparam LAYER0_PORT       = 1;   // The picture: two ports turn about
+    localparam LAYER1_PORT       = 2;
+    localparam FB_READ_PORT      = 3;   // Text lines, and the blitter's reads
+    localparam SHADOW_READ_PORT  = 4;   // Mirror reads of the IIgs's screen memory
+    localparam SHADOW_WRITE_PORT = 5;   // The IIgs's writes to its screen memory
+    localparam FB_WRITE_PORT     = 6;   // Text, pixel and tile writes
+    localparam GLU_MEM_PORT      = 7;   // GLU write to sound memory
+    localparam NUM_PORTS         = 8;
 
     localparam PORT_ADDR_WIDTH = 21;
     localparam DATA_WIDTH = 32;
@@ -218,12 +220,14 @@ module top #(
         .PORT_ADDR_WIDTH(PORT_ADDR_WIDTH),
         .PORT_OUTPUT_WIDTH(PORT_OUTPUT_WIDTH),
         .PORT_BASE_ADDR('{
-            FB_WORD_BASE,       // [0] FB read
-            FB_WORD_BASE,       // [1] FB write
-            SHADOW_WORD_BASE,   // [2] Shadow read
-            SHADOW_WORD_BASE,   // [3] Shadow write
-            ENSONIQ_WORD_BASE,  // [4] DOC read
-            ENSONIQ_WORD_BASE   // [5] GLU write
+            ENSONIQ_WORD_BASE,  // [0] DOC read
+            21'h000000,         // [1] picture, absolute
+            21'h000000,         // [2] picture, absolute
+            FB_WORD_BASE,       // [3] FB read
+            SHADOW_WORD_BASE,   // [4] Shadow read
+            SHADOW_WORD_BASE,   // [5] Shadow write
+            FB_WORD_BASE,       // [6] FB write
+            ENSONIQ_WORD_BASE   // [7] GLU write
         }),
         .CAS_LATENCY(2),
         .SETTING_REFRESH_TIMER_NANO_SEC(15000),
@@ -309,7 +313,6 @@ module top #(
     wire sw_sharp_shr_w = !dip_switches_n_w[0];
     wire sw_apple_speaker_w = !dip_switches_n_w[1];
     wire sw_slot_7_w = !dip_switches_n_w[2];
-    wire sw_gs_w = !dip_switches_n_w[3];
 
     IOBUF a2_bridge_d_iobuf[7:0] (
         .O  (a2_bridge_d_buf_w),
@@ -324,7 +327,10 @@ module top #(
     assign a2bus_control_if.ready = 1'b1;
     assign a2bus_control_if.reset_hold = 1'b0;
 
+    // FGX runs on a IIgs alone.  Taken for a II or IIe, the card would read
+    // fast-RAM traffic as screen data and switch settings.
     apple_bus #(
+        .GS_ONLY(1'b1),
         .CLOCK_SPEED_HZ(CLOCK_SPEED_HZ),
         .BUS_DATA_OUT_ENABLE(BUS_DATA_OUT_ENABLE),
         .IRQ_OUT_ENABLE(IRQ_OUT_ENABLE),
@@ -456,8 +462,7 @@ module top #(
 
     wire ssc_uart_rx;
     wire ssc_uart_tx;
-    assign ssc_uart_rx = uart_rx;
-    assign uart_tx = ssc_uart_tx;
+    assign ssc_uart_rx = 1'b1;          // the pins are the microcontroller's
 
     SuperSerial #(
         .CLOCK_SPEED_HZ(CLOCK_SPEED_HZ),
@@ -478,13 +483,30 @@ module top #(
         .uart_tx_o(ssc_uart_tx)
     );
 
+    // The microcontroller, on the UART pins (mcu/README.md)
+
+    wire [7:0] mcu_d_w;
+    wire mcu_rd_w;
+    card_mailbox card_mailbox (
+        .clk(clk_logic_w),
+        .rst_n(device_reset_n_w),
+        .system_reset_n_i(system_reset_n_w),
+        .access_i(c0b_extension_access_w),
+        .a2bus_if(a2bus_if),
+        .data_o(mcu_d_w),
+        .rd_en_o(mcu_rd_w),
+        .uart_tx_o(uart_tx),
+        .uart_rx_i(uart_rx)
+    );
+
     // Data output
 
     assign data_out_en_w = c0b_signature_rd_w ||
-        indexed_rd_w || sg_rd_w || mb_rd || ssc_rd;
+        indexed_rd_w || mcu_rd_w || sg_rd_w || mb_rd || ssc_rd;
 
     assign data_out_w = c0b_signature_rd_w ? c0b_signature_d_w :
         indexed_rd_w ? indexed_d_w :
+        mcu_rd_w ? mcu_d_w :
         sg_rd_w ? sg_d_w :
         ssc_rd ? ssc_d_w :
         mb_rd ? mb_d_w : 
@@ -688,7 +710,7 @@ module top #(
     end
 
     // The picture: FGX's console, or the IIgs's own screen while the console
-    // is off.  The console has SDRAM ports 0 and 1 and the mirror port 2.
+    // is off.
     // console_on_r follows the console's mode, and goes off only once its last
     // request is answered, so that its line fetch starts clean the next time.
     reg console_on_r;
@@ -704,6 +726,7 @@ module top #(
     wire [7:0] indexed_r_w;
     wire [7:0] indexed_g_w;
     wire [7:0] indexed_b_w;
+    wire [7:0] indexed_late_w;
 
     // "YYYYMMDDhhmmss" -> packed BCD: each ASCII digit's low nibble.
     function automatic logic [55:0] datetime_bcd(input logic [111:0] text);
@@ -714,8 +737,7 @@ module top #(
     indexed_framebuffer_720p #(
         .ENABLE(INDEXED_640X360_ENABLE),
         .BUILD_BCD(datetime_bcd(`BUILD_DATETIME)),
-        .PAGE0_WORD_BASE(21'h020000),
-        .PAGE1_WORD_BASE(21'h030000)
+        .PORT_BASE(FB_WORD_BASE)
     ) indexed_framebuffer (
         .clk(clk_logic_w),
         .clk_pixel(clk_pixel_w),
@@ -725,6 +747,8 @@ module top #(
         .a2bus_if(a2bus_if),
         .fb_write_port(mem_ports[FB_WRITE_PORT]),
         .fb_read_port(mem_ports[FB_READ_PORT]),
+        .layer0_port(mem_ports[LAYER0_PORT]),
+        .layer1_port(mem_ports[LAYER1_PORT]),
         .hdmi_cx(hdmi_x),
         .hdmi_cy(hdmi_y),
         .r_o(indexed_r_w),
@@ -734,6 +758,7 @@ module top #(
         .data_o(indexed_d_w),
         .rd_en_o(indexed_rd_w),
         .write_drops_o(indexed_write_drops_w),
+        .late_lines_o(indexed_late_w),
         .ports_idle_o(indexed_fb_ports_idle_w)
     );
 
@@ -793,7 +818,7 @@ module top #(
 
         .hex_values ({
             capture_drops_w, mirror_late_w, indexed_write_drops_w,
-            8'd0, 8'd0, 8'd0, 8'd0, 8'd0
+            indexed_late_w, 8'd0, 8'd0, 8'd0, 8'd0
         }),
 
         .debug_bits_0_i (8'd0),

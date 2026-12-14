@@ -1,16 +1,26 @@
 // FGX's display for 1280x720 HDMI: the 160x45 text console in 8x16 cells, or
-// 640x360 pixels at 2x.
+// a picture, with the text over it if a program asks and a pointer over all.
 //
-// Pixels are palette indices, four per 32-bit SDRAM word.  A text cell is one
-// word: character, foreground and background palette index, and flags.  A
-// line of either is 160 words.  The two share a 256-entry RGB444 palette and
-// the line fetch; a blitter fills and copies the pixels.
+// Everything is a palette index until the last stage, which looks it up in a
+// 256-entry RGB444 palette.  A text cell is one SDRAM word: character,
+// foreground and background palette index, and flags.  The picture (pages of
+// 640x360 at 2x or of 1280x720, tile layers, sprites) comes from card_layers;
+// a blitter fills and copies its pages.
 
 module indexed_framebuffer_720p #(
     parameter bit ENABLE = 1'b1,
-    // Relative to the framebuffer port's base address (FB_WORD_BASE).
-    parameter logic [20:0] PAGE0_WORD_BASE = 21'h020000,
-    parameter logic [20:0] PAGE1_WORD_BASE = 21'h030000,
+    // Word addresses: absolute, and the framebuffer ports' base.  card_layers
+    // reads the pictures by its own absolute copy of these.
+    parameter logic [20:0] PORT_BASE  = 21'h180000,
+    parameter logic [20:0] TEXT0_BASE = 21'h1D0000,
+    parameter logic [20:0] TEXT1_BASE = 21'h1D4000,
+    parameter logic [20:0] PAGE0_BASE = 21'h1A0000,
+    parameter logic [20:0] PAGE1_BASE = 21'h1B0000,
+    parameter logic [20:0] WIDE0_BASE = 21'h040000,
+    parameter logic [20:0] WIDE1_BASE = 21'h080000,
+    parameter logic [20:0] TILE_BASE  = 21'h0C0000,
+    parameter logic [20:0] MAP_A_BASE = 21'h0E0000,
+    parameter logic [20:0] MAP_B_BASE = 21'h0E0800,
     // Identity reported through the register file.
     parameter logic [55:0] BUILD_BCD = 56'h0
 ) (
@@ -23,6 +33,8 @@ module indexed_framebuffer_720p #(
     a2bus_if.slave a2bus_if,
     mem_port_if.client fb_write_port,
     mem_port_if.client fb_read_port,
+    mem_port_if.client layer0_port,         // absolute addresses
+    mem_port_if.client layer1_port,
 
     input  logic [10:0] hdmi_cx,
     input  logic [9:0] hdmi_cy,
@@ -34,6 +46,7 @@ module indexed_framebuffer_720p #(
     output logic [7:0] data_o,
     output logic rd_en_o,
     output logic [7:0] write_drops_o,
+    output logic [7:0] late_lines_o,
     output logic ports_idle_o
 );
 
@@ -48,26 +61,21 @@ module indexed_framebuffer_720p #(
     localparam logic [15:0] REG_DATA_ADDR     = 16'hC0BD;
     localparam logic [15:0] STATUS_ADDR      = 16'hC0BE;
 
-    localparam logic [2:0] MODE_INDEXED          = 3'b000;
-    localparam logic [2:0] MODE_INDEXED_AUTO     = 3'b100;
-    // Shown only while $010A is armed; see a2fpga_control_valid.sv, which
-    // refuses the formats not named here.
-    localparam logic [2:0] MODE_TEXT_160X45      = 3'b111;
+    // Format 111 is an extended one, shown only while $010A is armed: the
+    // text, or 1280x720 pixels.  a2fpga_control_valid.sv refuses the formats
+    // that do not exist; the rest, 000 and 100, are 640x360 pixels.
+    localparam logic [2:0] MODE_EXTENDED = 3'b111;
+    localparam logic [2:0] MODE_TEXT     = 3'b111;  // for the ring's grid
+    localparam logic [2:0] MODE_NO_TEXT  = 3'b000;
 
-    localparam logic [17:0] TEXT_LAST_BYTE    = 18'd28799;
-    localparam logic [17:0] INDEXED_LAST_BYTE = 18'd230399;
+    // Bytes $C0B2 can reach, less one.
+    localparam logic [19:0] TEXT_LAST_BYTE    = 20'd28799;
+    localparam logic [19:0] PAGE_LAST_BYTE    = 20'd230399;
+    localparam logic [19:0] WIDE_LAST_BYTE    = 20'd921599;
+    localparam logic [19:0] TILES_LAST_BYTE   = 20'd524287;
+    localparam logic [19:0] MAP_LAST_BYTE     = 20'd8191;
 
-    function automatic logic format_is_text(input logic [2:0] format);
-        return format == MODE_TEXT_160X45;
-    endfunction
-
-    function automatic logic [17:0] mode_last_byte(
-        input logic [2:0] format
-    );
-        return format_is_text(format) ? TEXT_LAST_BYTE : INDEXED_LAST_BYTE;
-    endfunction
-
-    // Rows and lines alike are 160 words.
+    // A text row is 160 words.
     function automatic logic [20:0] row_word_offset(input logic [8:0] row);
         return {5'd0, row, 7'd0} + {7'd0, row, 5'd0};
     endfunction
@@ -85,7 +93,8 @@ module indexed_framebuffer_720p #(
     // [4] draw page, [3] pixel pointer auto-increment,
     // [2:0] format. Indexed format 100 is the palette-auto-increment alias.
     logic [7:0] control_r;
-    logic [17:0] pixel_pointer_r;
+    logic wide_r;                   // format 111 is 1280x720, not text
+    logic [19:0] pixel_pointer_r;
     logic [7:0] pixel_data_r;
     logic blitter_command_mode_r;
     wire register_selected_w = ENABLE && access_enable_i && a2bus_if.phi0 &&
@@ -106,7 +115,7 @@ module indexed_framebuffer_720p #(
     wire register_read_w = register_selected_w &&
         a2bus_if.rw_n && a2bus_if.data_in_strobe;
 
-    wire text_format_control_w = format_is_text(control_r[2:0]);
+    wire text_format_control_w = control_r[2:0] == MODE_EXTENDED && !wide_r;
     wire indexed_format_control_w = !text_format_control_w;
     // $C0B0 write validation (a2fpga_control_valid.sv): every enabling write
     // needs auto-increment, and format 111 needs $010A armed.
@@ -117,6 +126,14 @@ module indexed_framebuffer_720p #(
         .ext_format_i(regfile_ext_format_w),
         .valid_o(control_write_valid_w)
     );
+
+    wire [7:0] next_control_w = control_write_valid_w ? a2bus_if.data : 8'h48;
+    wire next_wide_w = next_control_w[2:0] == MODE_EXTENDED &&
+        regfile_ext_format_w == 8'h09;
+    wire control_write_w = register_write_w && (a2bus_if.addr == CONTROL_ADDR);
+    wire format_change_w = control_write_w &&
+        {next_control_w[7], next_control_w[2:0], next_wide_w} !=
+        {control_r[7], control_r[2:0], wide_r};
 
     assign mode_enable_o = ENABLE && control_r[7];
     assign rd_en_o = register_selected_w && a2bus_if.rw_n;
@@ -162,8 +179,44 @@ module indexed_framebuffer_720p #(
     wire blitter_error_w;
     wire blitter_read_inflight_w;
     wire [3:0] blitter_packet_index_w;
-    wire [20:0] selected_draw_base_w = control_r[4] ?
-        PAGE1_WORD_BASE : PAGE0_WORD_BASE;
+    wire [2:0] text_over_w;
+    wire [1:0] stream_target_w;
+    // The text can be drawn on: in its own format, or over a picture.
+    wire text_open_w = text_format_control_w || text_over_w[0];
+    wire [2:0] text_mode_w = text_open_w ? MODE_TEXT : MODE_NO_TEXT;
+    wire text_draw_page_w = text_format_control_w ? control_r[4] :
+        text_over_w[2];
+    logic [20:0] text_draw_base_r;
+
+    // Where $C0B2 writes, registered: it settles long before the next write.
+    logic [20:0] stream_base_r;
+    logic [19:0] stream_last_r;
+    always_ff @(posedge clk) begin
+        text_draw_base_r <=
+            (text_draw_page_w ? TEXT1_BASE : TEXT0_BASE) - PORT_BASE;
+        if (text_format_control_w) begin
+            stream_base_r <= text_draw_base_r;
+            stream_last_r <= TEXT_LAST_BYTE;
+        end else begin
+            case (stream_target_w)
+                2'd0: begin
+                    stream_base_r <= (wide_r ?
+                        (control_r[4] ? WIDE1_BASE : WIDE0_BASE) :
+                        (control_r[4] ? PAGE1_BASE : PAGE0_BASE)) - PORT_BASE;
+                    stream_last_r <= wide_r ? WIDE_LAST_BYTE : PAGE_LAST_BYTE;
+                end
+                2'd1: begin
+                    stream_base_r <= TILE_BASE - PORT_BASE;
+                    stream_last_r <= TILES_LAST_BYTE;
+                end
+                default: begin
+                    stream_base_r <= (stream_target_w[0] ? MAP_B_BASE :
+                        MAP_A_BASE) - PORT_BASE;
+                    stream_last_r <= MAP_LAST_BYTE;
+                end
+            endcase
+        end
+    end
 
     // ---------------------------------------------------------------------
     // Register file: identity, console controls, single-cell writes, palette
@@ -192,12 +245,24 @@ module indexed_framebuffer_720p #(
     wire [383:0] row_map_w;
     wire [15:0] regfile_fill_count_w;
 
+    wire [11:0] pointer_x_w;
+    wire [11:0] pointer_y_w;
+    wire [1:0] pointer_ctl_w;
+    wire [39:0] scrolls_w;
+    wire [3:0] layers_w;
+    wire sprite_commit_w;
+    wire pointer_we_w;
+    wire sprite_we_w;
+    wire [10:0] ram_addr_w;
+    wire [7:0] ram_data_w;
+
     a2fpga_register_file #(
         .BUILD_BCD(BUILD_BCD)
     ) register_file (
         .clk_i(clk),
         .reset_n_i(rst_n),
         .clear_i(!a2bus_if.system_reset_n),
+        .format_reset_i(format_change_w),
         .access_i(ENABLE && access_enable_i),
         .write_i(register_write_w),
         .read_i(register_read_w),
@@ -224,13 +289,25 @@ module indexed_framebuffer_720p #(
         .ext_format_o(regfile_ext_format_w),
         .fill_start_o(regfile_fill_start_w),
         .fill_count_o(regfile_fill_count_w),
-        .row_map_o(row_map_w)
+        .row_map_o(row_map_w),
+        .text_over_o(text_over_w),
+        .stream_target_o(stream_target_w),
+        .pointer_x_o(pointer_x_w),
+        .pointer_y_o(pointer_y_w),
+        .pointer_ctl_o(pointer_ctl_w),
+        .scrolls_o(scrolls_w),
+        .layers_o(layers_w),
+        .sprite_commit_o(sprite_commit_w),
+        .pointer_we_o(pointer_we_w),
+        .sprite_we_o(sprite_we_w),
+        .ram_addr_o(ram_addr_w),
+        .ram_data_o(ram_data_w)
     );
 
     // Cell writes use the latest written scroll origin, so a row cleared
     // right after an origin change lands where the next frame shows it.
     enhanced_text_ring_row cell_ring (
-        .mode_i(control_r[2:0]),
+        .mode_i(text_mode_w),
         .row_i(regfile_cell_row_w),
         .origin_i(scroll_origin_w),
         .rows_o(draw_rows_w),
@@ -249,7 +326,7 @@ module indexed_framebuffer_720p #(
     always_ff @(posedge clk) begin
         cell_ring_row_r <= cell_ring_row_w;
         cell_memory_row_r <= map_row(row_map_w, cell_ring_row_r);
-        cell_word_address_r <= selected_draw_base_w +
+        cell_word_address_r <= text_draw_base_r +
             row_word_offset({1'b0, cell_memory_row_r}) +
             {13'd0, regfile_cell_col_w};
     end
@@ -274,7 +351,7 @@ module indexed_framebuffer_720p #(
     logic [20:0] fill_row_address_r;
 
     enhanced_text_ring_row fill_ring (
-        .mode_i(control_r[2:0]),
+        .mode_i(text_mode_w),
         .row_i(fill_row_w),
         .origin_i(scroll_origin_w),
         .rows_o(fill_rows_w),
@@ -285,7 +362,7 @@ module indexed_framebuffer_720p #(
     always_ff @(posedge clk) begin
         fill_ring_row_r <= fill_ring_row_w;
         fill_memory_row_r <= map_row(row_map_w, fill_ring_row_r);
-        fill_row_address_r <= selected_draw_base_w +
+        fill_row_address_r <= text_draw_base_r +
             row_word_offset({1'b0, fill_memory_row_r});
     end
 
@@ -293,7 +370,7 @@ module indexed_framebuffer_720p #(
         .clk_i(clk),
         .reset_n_i(rst_n),
         .abort_i(!a2bus_if.system_reset_n || !mode_enable_o ||
-                 !text_format_control_w),
+                 !text_open_w),
         .start_i(regfile_fill_start_w),
         .count_i(regfile_fill_count_w),
         .col_i(regfile_cell_col_w),
@@ -520,7 +597,7 @@ module indexed_framebuffer_720p #(
 
     wire stream_write_request_w = pixel_write_w &&
         !blitter_command_mode_r && control_r[7] &&
-        (pixel_pointer_r <= mode_last_byte(control_r[2:0]));
+        (pixel_pointer_r <= stream_last_r);
     wire framebuffer_write_request_w =
         stream_write_request_w || regfile_cell_we_w;
     wire cpu_wq_push_w = framebuffer_write_request_w && wq_room_w;
@@ -532,7 +609,7 @@ module indexed_framebuffer_720p #(
         fill_accept_w;
     wire [20:0] selected_word_addr_w =
         regfile_cell_we_w ? cell_word_address_r :
-        selected_draw_base_w + {5'd0, pixel_pointer_r[17:2]};
+        stream_base_r + {3'd0, pixel_pointer_r[19:2]};
     wire [31:0] selected_write_data_w =
         regfile_cell_we_w ? regfile_cell_data_w :
         {a2bus_if.data, a2bus_if.data,
@@ -550,8 +627,10 @@ module indexed_framebuffer_720p #(
         fill_accept_w ? 4'b1111 : selected_write_byte_enable_w;
 
     indexed_framebuffer_blitter #(
-        .PAGE0_WORD_BASE(PAGE0_WORD_BASE),
-        .PAGE1_WORD_BASE(PAGE1_WORD_BASE)
+        .PAGE0_WORD_BASE(PAGE0_BASE - PORT_BASE),
+        .PAGE1_WORD_BASE(PAGE1_BASE - PORT_BASE),
+        .WIDE0_WORD_BASE(WIDE0_BASE - PORT_BASE),
+        .WIDE1_WORD_BASE(WIDE1_BASE - PORT_BASE)
     ) indexed_framebuffer_blitter (
         .clk_i(clk),
         .reset_n_i(rst_n),
@@ -560,6 +639,7 @@ module indexed_framebuffer_720p #(
             mode_enable_o && indexed_format_control_w &&
             blitter_command_mode_r
         ),
+        .wide_i(wide_r),
         .packet_reset_i(blitter_packet_reset_w),
         .packet_write_i(blitter_packet_write_w),
         .packet_data_i(a2bus_if.data),
@@ -601,7 +681,8 @@ module indexed_framebuffer_720p #(
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             control_r <= 8'h48;
-            pixel_pointer_r <= 18'd0;
+            wide_r <= 1'b0;
+            pixel_pointer_r <= 20'd0;
             pixel_data_r <= 8'd0;
             blitter_command_mode_r <= 1'b0;
             palette_write_index_r <= 8'd0;
@@ -618,7 +699,8 @@ module indexed_framebuffer_720p #(
             // Discard queued upload data, but do not abandon an accepted
             // write: ownership cannot move until its ready response arrives.
             control_r <= 8'h48;
-            pixel_pointer_r <= 18'd0;
+            wide_r <= 1'b0;
+            pixel_pointer_r <= 20'd0;
             pixel_data_r <= 8'd0;
             blitter_command_mode_r <= 1'b0;
             if (write_active_r && !fb_write_port.ready) begin
@@ -636,17 +718,16 @@ module indexed_framebuffer_720p #(
             if (register_write_w) begin
                 case (a2bus_if.addr)
                     CONTROL_ADDR: begin
-                        control_r <= control_write_valid_w ?
-                            a2bus_if.data : 8'h48;
-                        if (format_is_text(a2bus_if.data[2:0]))
+                        control_r <= next_control_w;
+                        wide_r <= next_wide_w;
+                        if (format_change_w)
                             blitter_command_mode_r <= 1'b0;
                     end
                     PIXEL_DATA_ADDR: begin
                         pixel_data_r <= a2bus_if.data;
                         if (!blitter_command_mode_r && control_r[3] &&
-                            (pixel_pointer_r <
-                             mode_last_byte(control_r[2:0])))
-                            pixel_pointer_r <= pixel_pointer_r + 18'd1;
+                            (pixel_pointer_r < stream_last_r))
+                            pixel_pointer_r <= pixel_pointer_r + 20'd1;
                     end
                     POINTER_LO_ADDR:
                         pixel_pointer_r[7:0] <= a2bus_if.data;
@@ -654,13 +735,12 @@ module indexed_framebuffer_720p #(
                         pixel_pointer_r[15:8] <= a2bus_if.data;
                     POINTER_HI_ADDR: begin
                         if (text_format_control_w) begin
-                            pixel_pointer_r[17] <= 1'b0;
-                            pixel_pointer_r[16] <= a2bus_if.data[0];
+                            pixel_pointer_r[19:16] <= {3'b0, a2bus_if.data[0]};
                         end else if (a2bus_if.data[7]) begin
                             blitter_command_mode_r <= 1'b1;
                         end else begin
                             blitter_command_mode_r <= 1'b0;
-                            pixel_pointer_r[17:16] <= a2bus_if.data[1:0];
+                            pixel_pointer_r[19:16] <= a2bus_if.data[3:0];
                         end
                     end
                     STATUS_ADDR: begin
@@ -723,7 +803,7 @@ module indexed_framebuffer_720p #(
                 (blitter_command_mode_r ?
                  {1'b1, blitter_busy_w, blitter_error_w, 1'b0,
                   blitter_packet_index_w} :
-                 {6'd0, pixel_pointer_r[17:16]});
+                 {4'd0, pixel_pointer_r[19:16]});
             REG_INDEX_LO_ADDR,
             REG_INDEX_HI_ADDR,
             REG_DATA_ADDR: data_o = regfile_data_w;
@@ -804,10 +884,14 @@ module indexed_framebuffer_720p #(
     logic completed_even_generation_r;
     logic completed_odd_generation_r;
     logic [8:0] last_started_line_r;
-    logic [4:0] display_config_active_r;
+    // Test pattern, picture page, text page, text shown, a picture shown,
+    // 1280x720.
+    logic [5:0] display_config_active_r;
     logic display_config_toggle_r;
-    wire [4:0] requested_display_config_w = {
-        control_r[6], control_r[5], control_r[2:0]
+    wire [5:0] requested_display_config_w = {
+        control_r[6], control_r[5],
+        text_format_control_w ? control_r[5] : text_over_w[1],
+        text_open_w, !text_format_control_w, wide_r
     };
     wire display_config_pending_w =
         requested_display_config_w != display_config_active_r;
@@ -815,15 +899,12 @@ module indexed_framebuffer_720p #(
     // the rest of the frame keeps drawing with the old origin. Only during
     // VBL are new fetches held so the commit can find the fetcher idle.
     wire origin_pending_w = scroll_origin_w != scroll_origin_active_r;
-    wire display_test_active_w = display_config_active_r[4];
-    wire display_page_active_w = display_config_active_r[3];
-    wire [2:0] display_format_active_w =
-        display_config_active_r[2:0];
-    wire display_text_active_w =
-        format_is_text(display_format_active_w);
+    wire display_test_active_w = display_config_active_r[5];
+    wire display_text_page_w = display_config_active_r[3];
+    wire display_text_active_w = display_config_active_r[2];
     wire [7:0] fetch_ring_row_w;
     enhanced_text_ring_row fetch_ring (
-        .mode_i(display_format_active_w),
+        .mode_i(MODE_TEXT),
         .row_i(fetch_line_r[7:0]),
         .origin_i(scroll_origin_active_r),
         .rows_o(),
@@ -831,8 +912,11 @@ module indexed_framebuffer_720p #(
         .ring_row_o(fetch_ring_row_w)
     );
     wire hdmi_vblank_logic_w = cy_logic_r >= 10'd720;
+    // A new configuration is taken in the first lines of vertical blanking,
+    // before card_layers takes its part of it.
+    wire commit_lines_w = cy_logic_r[9:4] == 6'd45;
 
-    // The cursor crosses to the pixel clock once per frame: the shadow is
+    // The cursor and the pointer cross to the pixel clock once per frame: the shadow is
     // loaded at the start of vertical blank and then held for a whole frame,
     // so the pixel side can capture it any time after the toggle arrives.
     logic hdmi_vblank_logic_d_r;
@@ -843,10 +927,12 @@ module indexed_framebuffer_720p #(
             hdmi_vblank_logic_d_r <= 1'b0;
             cursor_shadow_r <= 19'd0;
             cursor_toggle_r <= 1'b0;
+            pointer_shadow_r <= 26'd0;
         end else begin
             hdmi_vblank_logic_d_r <= hdmi_vblank_logic_w;
             if (hdmi_vblank_logic_w && !hdmi_vblank_logic_d_r) begin
                 cursor_shadow_r <= {cursor_ctl_w, cursor_row_w, cursor_col_w};
+                pointer_shadow_r <= {pointer_ctl_w, pointer_y_w, pointer_x_w};
                 cursor_toggle_r <= ~cursor_toggle_r;
             end
         end
@@ -875,8 +961,7 @@ module indexed_framebuffer_720p #(
             scan_config_r <= 1'b0;
         end else begin
             scan_active_logic_r <= cy_logic_r < 10'd720;
-            scan_line_logic_r <= display_text_active_w ?
-                {3'd0, cy_logic_r[9:4]} : cy_logic_r[9:1];
+            scan_line_logic_r <= {3'd0, cy_logic_r[9:4]};
             scan_config_r <= display_config_toggle_r;
         end
     end
@@ -891,7 +976,7 @@ module indexed_framebuffer_720p #(
     wire [8:0] next_scan_line_w = scan_line_logic_r + 9'd1;
     wire next_line_needed_w = scan_active_logic_r &&
         !current_line_missing_w &&
-        (next_scan_line_w < (display_text_active_w ? 9'd45 : 9'd360)) &&
+        (next_scan_line_w < 9'd45) &&
         (last_started_line_r != next_scan_line_w);
     wire blank_line0_needed_w = !scan_active_logic_r &&
         ((completed_even_r != 9'd0) ||
@@ -899,14 +984,14 @@ module indexed_framebuffer_720p #(
         (last_started_line_r != 9'd0);
     wire [8:0] requested_line_w = blank_line0_needed_w ? 9'd0 :
         current_line_missing_w ? scan_line_logic_r : next_scan_line_w;
-    wire [20:0] selected_display_base_w = display_page_active_w ?
-        PAGE1_WORD_BASE : PAGE0_WORD_BASE;
+    wire [20:0] selected_display_base_w =
+        (display_text_page_w ? TEXT1_BASE : TEXT0_BASE) - PORT_BASE;
     wire fetch_start_w = port_enable_i && mode_enable_o &&
-        !display_test_active_w &&
+        !display_test_active_w && display_text_active_w &&
         (fetch_state_r == FETCH_IDLE) &&
         !blitter_read_inflight_w &&
         !display_config_pending_w && !scan_stale_w &&
-        !(origin_pending_w && hdmi_vblank_logic_w) &&
+        !(origin_pending_w && commit_lines_w) &&
         (blank_line0_needed_w || current_line_missing_w ||
          next_line_needed_w);
     wire fetch_issue_w = port_enable_i &&
@@ -925,11 +1010,10 @@ module indexed_framebuffer_720p #(
     assign fb_read_port.wr = 1'b0;
     assign fb_read_port.rd = fetch_issue_w || blitter_read_accept_w;
     assign fb_read_port.burst = 1'b0;
-    // The line fetch reads 8 words at a time, the blitter one.
-    assign fb_read_port.burst8 = fetch_issue_w;
+    assign fb_read_port.burst8 = 1'b1;
     assign ports_idle_o = (fetch_state_r != FETCH_WAIT) &&
         !fetch_issue_w && !write_active_r && (wq_count_r == 0) &&
-        !blitter_busy_w && !blitter_read_accept_w;
+        !blitter_busy_w && !blitter_read_accept_w && layers_idle_w;
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -945,14 +1029,12 @@ module indexed_framebuffer_720p #(
             last_started_line_r <= 9'h1FF;
             // Start on the built-in pattern so first enable never exposes an
             // uninitialized SDRAM row before the first VBL configuration.
-            display_config_active_r <= {
-                1'b1, 1'b0, MODE_INDEXED
-            };
+            display_config_active_r <= 6'b100010;
             scroll_origin_active_r <= 8'd0;
             fetch_memory_row_r <= 9'd0;
             display_config_toggle_r <= 1'b0;
         end else begin
-            if (hdmi_vblank_logic_w &&
+            if (commit_lines_w &&
                 (display_config_pending_w || origin_pending_w) &&
                 (fetch_state_r == FETCH_IDLE)) begin
                 display_config_active_r <= requested_display_config_w;
@@ -980,15 +1062,13 @@ module indexed_framebuffer_720p #(
                     end
                 end
                 FETCH_MAP: begin
-                    fetch_memory_row_r <= display_text_active_w ?
-                        {1'b0, fetch_ring_row_w} : fetch_line_r;
+                    fetch_memory_row_r <= {1'b0, fetch_ring_row_w};
                     fetch_state_r <= FETCH_ROW;
                 end
                 FETCH_ROW: begin
                     // A text row through the row map (register file $0400).
-                    if (display_text_active_w)
-                        fetch_memory_row_r <= {1'b0,
-                            map_row(row_map_w, fetch_memory_row_r[7:0])};
+                    fetch_memory_row_r <= {1'b0,
+                        map_row(row_map_w, fetch_memory_row_r[7:0])};
                     fetch_state_r <= FETCH_PREP;
                 end
                 FETCH_PREP: begin
@@ -1060,6 +1140,60 @@ module indexed_framebuffer_720p #(
     end
 
     // ---------------------------------------------------------------------
+    // The picture and the pointer
+    // ---------------------------------------------------------------------
+
+    wire layers_idle_w;
+    wire [7:0] picture_index_w;
+    card_layers #(
+        .PAGE0_BASE(PAGE0_BASE), .PAGE1_BASE(PAGE1_BASE),
+        .WIDE0_BASE(WIDE0_BASE), .WIDE1_BASE(WIDE1_BASE),
+        .TILE_BASE(TILE_BASE),
+        .MAP_A_BASE(MAP_A_BASE), .MAP_B_BASE(MAP_B_BASE)
+    ) card_layers (
+        .clk(clk),
+        .clk_pixel(clk_pixel),
+        .rst_n(rst_n),
+        .enable_i(port_enable_i && mode_enable_o && display_config_active_r[1]),
+        .wide_i(display_config_active_r[0]),
+        .page_i(display_config_active_r[4]),
+        .layers_i(layers_w),
+        .b_x_i(scrolls_w[9:0]),
+        .b_y_i(scrolls_w[19:10]),
+        .a_x_i(scrolls_w[29:20]),
+        .a_y_i(scrolls_w[39:30]),
+        .sprite_we_i(sprite_we_w),
+        .sprite_addr_i(ram_addr_w),
+        .sprite_data_i(ram_data_w),
+        .sprite_commit_i(sprite_commit_w),
+        .read0_if(layer0_port),
+        .read1_if(layer1_port),
+        .hdmi_cx(hdmi_cx),
+        .hdmi_cy(hdmi_cy),
+        .index_o(picture_index_w),
+        .late_lines_o(late_lines_o),
+        .idle_o(layers_idle_w)
+    );
+
+    logic [25:0] pointer_shadow_r;  // {shape, show, y, x}
+    logic [25:0] pointer_pixel_r;
+    wire [7:0] pointer_index_w;
+    card_pointer card_pointer (
+        .clk(clk),
+        .shape_we_i(pointer_we_w),
+        .shape_addr_i(ram_addr_w),
+        .shape_data_i(ram_data_w),
+        .clk_pixel(clk_pixel),
+        .show_i(pointer_pixel_r[24]),
+        .shape_i(pointer_pixel_r[25]),
+        .x_i(pointer_pixel_r[11:0]),
+        .y_i(pointer_pixel_r[23:12]),
+        .hdmi_cx(hdmi_cx),
+        .hdmi_cy(hdmi_cy),
+        .index_o(pointer_index_w)
+    );
+
+    // ---------------------------------------------------------------------
     // 74.25 MHz pixel pipeline and RGB444 palette
     // ---------------------------------------------------------------------
 
@@ -1096,7 +1230,7 @@ module indexed_framebuffer_720p #(
     wire cursor_enable_pixel_w = cursor_pixel_r[16];
     wire cursor_blink_pixel_w = cursor_pixel_r[17];
     wire cursor_underline_pixel_w = cursor_pixel_r[18];
-    logic [4:0] display_config_pixel_r;
+    logic [5:0] display_config_pixel_r;
     logic display_generation_pixel_r;
     logic [8:0] completed_even_sync1_r;
     logic [8:0] completed_even_sync2_r;
@@ -1107,7 +1241,6 @@ module indexed_framebuffer_720p #(
     logic completed_odd_generation_sync1_r;
     logic completed_odd_generation_sync2_r;
     logic [8:0] line_address_s1_r;
-    logic [1:0] byte_select_s1_r;
     logic [2:0] glyph_x_s1_r;
     logic [3:0] glyph_y_s1_r;
     logic cursor_here_s1_r;
@@ -1119,7 +1252,6 @@ module indexed_framebuffer_720p #(
     logic ready_s1_r;
 
     logic [31:0] line_word_s2_r;
-    logic [1:0] byte_select_s2_r;
     logic [2:0] glyph_x_s2_r;
     logic [3:0] glyph_y_s2_r;
     logic [7:0] test_index_s2_r;
@@ -1177,11 +1309,9 @@ module indexed_framebuffer_720p #(
     logic text_p0_r;
     logic test_p0_r;
 
-    wire display_test_pixel_w = display_config_pixel_r[4];
-    wire [2:0] display_format_pixel_w =
-        display_config_pixel_r[2:0];
-    wire display_text_pixel_w =
-        format_is_text(display_format_pixel_w);
+    wire display_test_pixel_w = display_config_pixel_r[5];
+    wire display_text_pixel_w = display_config_pixel_r[2];
+    wire display_picture_pixel_w = display_config_pixel_r[1];
     // Nine downstream pixel registers follow the coordinate input in this
     // module (lookahead, p0 through r_o), then DebugOverlay and the top-level
     // HDMI input register add two more. A wrapped +11 total-raster lookahead
@@ -1204,8 +1334,7 @@ module indexed_framebuffer_720p #(
     wire [7:0] text_cell_row_w = {2'b00, pixel_y_p0_r[9:4]};
 
     wire [8:0] source_y_pixel_w = pixel_y_p0_r[9:1];
-    wire [8:0] scan_line_pixel_w = text_p0_r ?
-        {1'b0, text_cell_row_w} : source_y_pixel_w;
+    wire [8:0] scan_line_pixel_w = {1'b0, text_cell_row_w};
     wire [8:0] completed_pixel_w = scan_line_pixel_w[0] ?
         completed_odd_sync2_r : completed_even_sync2_r;
     wire completed_generation_pixel_w = scan_line_pixel_w[0] ?
@@ -1214,18 +1343,6 @@ module indexed_framebuffer_720p #(
     wire requested_pixel_ready_w =
         (completed_pixel_w == scan_line_pixel_w) &&
         (completed_generation_pixel_w == display_generation_pixel_r);
-    function automatic [7:0] select_byte(
-        input [31:0] word,
-        input [1:0] select
-    );
-        case (select)
-            2'd0: return word[7:0];
-            2'd1: return word[15:8];
-            2'd2: return word[23:16];
-            default: return word[31:24];
-        endcase
-    endfunction
-
     // A raw code (flag bit 0) names any of the 256 glyphs.  The other is an
     // Apple screen code, with inverse and flashing characters drawn normally.
     function automatic [11:0] text_font16_address(
@@ -1284,7 +1401,10 @@ module indexed_framebuffer_720p #(
         .cursor_force_i(attr_cursor_force_s4_r),
         .glyph_on_o(glyph_pixel_s4_w)
     );
-    wire [7:0] composed_index_s4_w = text_s4_r ?
+    // Over a picture, a cell with flag bit 1 shows it behind the character.
+    logic clear_s4_r;
+    wire [7:0] composed_index_s4_w =
+        text_s4_r && (glyph_pixel_s4_w || !clear_s4_r) ?
         (glyph_pixel_s4_w ? foreground_s4_r : background_s4_r) :
         passthrough_index_s4_r;
 
@@ -1310,12 +1430,11 @@ module indexed_framebuffer_720p #(
             cursor_toggle_sync2_r <= 1'b0;
             cursor_toggle_seen_r <= 1'b0;
             cursor_pixel_r <= 19'd0;
+            pointer_pixel_r <= 26'd0;
             frame_count_pixel_r <= 6'd0;
             cursor_here_s1_r <= 1'b0;
             cursor_here_s2_r <= 1'b0;
-            display_config_pixel_r <= {
-                1'b1, 1'b0, MODE_INDEXED
-            };
+            display_config_pixel_r <= 6'b100010;
             display_generation_pixel_r <= 1'b0;
             completed_even_sync1_r <= 9'h1FF;
             completed_even_sync2_r <= 9'h1FF;
@@ -1326,7 +1445,6 @@ module indexed_framebuffer_720p #(
             completed_odd_generation_sync1_r <= 1'b0;
             completed_odd_generation_sync2_r <= 1'b0;
             line_address_s1_r <= 9'd0;
-            byte_select_s1_r <= 2'd0;
             glyph_x_s1_r <= 3'd0;
             glyph_y_s1_r <= 4'd0;
             test_index_s1_r <= 8'd0;
@@ -1335,7 +1453,6 @@ module indexed_framebuffer_720p #(
             active_s1_r <= 1'b0;
             ready_s1_r <= 1'b0;
             line_word_s2_r <= 32'd0;
-            byte_select_s2_r <= 2'd0;
             glyph_x_s2_r <= 3'd0;
             glyph_y_s2_r <= 4'd0;
             test_index_s2_r <= 8'd0;
@@ -1367,6 +1484,7 @@ module indexed_framebuffer_720p #(
             text_s4_r <= 1'b0;
             active_s4_r <= 1'b0;
             ready_s4_r <= 1'b0;
+            clear_s4_r <= 1'b0;
             pixel_index_s5_r <= 8'd0;
             active_s5_r <= 1'b0;
             ready_s5_r <= 1'b0;
@@ -1393,6 +1511,7 @@ module indexed_framebuffer_720p #(
             if (cursor_toggle_sync2_r != cursor_toggle_seen_r) begin
                 // One event per frame: also the blink time base.
                 cursor_pixel_r <= cursor_shadow_r;
+                pointer_pixel_r <= pointer_shadow_r;
                 cursor_toggle_seen_r <= cursor_toggle_sync2_r;
                 frame_count_pixel_r <= frame_count_pixel_r + 6'd1;
             end
@@ -1433,7 +1552,7 @@ module indexed_framebuffer_720p #(
 
             lookahead_cx_r <= lookahead_cx_w;
             lookahead_cy_r <= lookahead_cy_w;
-            lookahead_text_r <= format_is_text(display_format_pixel_w);
+            lookahead_text_r <= display_text_pixel_w;
             lookahead_test_r <= display_test_pixel_w;
             pixel_x_p0_r <= lookahead_cx_r;
             pixel_y_p0_r <= lookahead_cy_r;
@@ -1443,7 +1562,6 @@ module indexed_framebuffer_720p #(
             active_s1_r <= pixel_active_w;
             if (test_p0_r) begin
                 line_address_s1_r <= 9'd0;
-                byte_select_s1_r <= 2'd0;
                 glyph_x_s1_r <= 3'd0;
                 glyph_y_s1_r <= 4'd0;
                 text_s1_r <= 1'b0;
@@ -1457,30 +1575,27 @@ module indexed_framebuffer_720p #(
                 cursor_here_s1_r <= cursor_enable_pixel_w &&
                     (text_cell_column_w == cursor_col_pixel_w) &&
                     (text_cell_row_w == cursor_row_pixel_w);
-                byte_select_s1_r <= 2'd0;
                 glyph_x_s1_r <= pixel_x_p0_r[2:0];
                 glyph_y_s1_r <= pixel_y_p0_r[3:0];
-                text_s1_r <= 1'b1;
+                // Over a picture, a row that has not come yet shows it.
+                text_s1_r <= requested_pixel_ready_w;
                 test_s1_r <= 1'b0;
-                ready_s1_r <= requested_pixel_ready_w;
+                ready_s1_r <= requested_pixel_ready_w ||
+                    display_picture_pixel_w;
             end else begin
-                line_address_s1_r <= {
-                    source_y_pixel_w[0], pixel_x_p0_r[10:3]
-                };
-                byte_select_s1_r <= pixel_x_p0_r[2:1];
+                line_address_s1_r <= 9'd0;
                 glyph_x_s1_r <= 3'd0;
                 glyph_y_s1_r <= 4'd0;
                 text_s1_r <= 1'b0;
                 cursor_here_s1_r <= 1'b0;
                 test_s1_r <= 1'b0;
-                ready_s1_r <= requested_pixel_ready_w;
+                ready_s1_r <= 1'b1;
             end
             test_index_s1_r <= {
                 source_y_pixel_w[4:2], pixel_x_p0_r[8:4]
             };
 
             line_word_s2_r <= line_buffer[line_address_s1_r];
-            byte_select_s2_r <= byte_select_s1_r;
             glyph_x_s2_r <= glyph_x_s1_r;
             glyph_y_s2_r <= glyph_y_s1_r;
             cursor_here_s2_r <= cursor_here_s1_r;
@@ -1503,7 +1618,7 @@ module indexed_framebuffer_720p #(
             cursor_here_s3_r <= cursor_here_s2_r;
             passthrough_index_s3_r <= test_s2_r ?
                 test_index_s2_r :
-                select_byte(line_word_s2_r, byte_select_s2_r);
+                display_picture_pixel_w ? picture_index_w : 8'd0;
             text_s3_r <= text_s2_r;
             active_s3_r <= active_s2_r;
             ready_s3_r <= ready_s2_r;
@@ -1518,11 +1633,13 @@ module indexed_framebuffer_720p #(
             attr_cell_force_s4_r <= attr_cell_force_s3_w;
             attr_cursor_force_s4_r <= attr_cursor_force_s3_w;
             passthrough_index_s4_r <= passthrough_index_s3_r;
+            clear_s4_r <= display_picture_pixel_w && glyph_flags_s3_r[1];
             text_s4_r <= text_s3_r;
             active_s4_r <= active_s3_r;
             ready_s4_r <= ready_s3_r;
 
-            pixel_index_s5_r <= composed_index_s4_w;
+            pixel_index_s5_r <= pointer_index_w != 8'd0 ?
+                pointer_index_w : composed_index_s4_w;
             active_s5_r <= active_s4_r;
             ready_s5_r <= ready_s4_r;
 

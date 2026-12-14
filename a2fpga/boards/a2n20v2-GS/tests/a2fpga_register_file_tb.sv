@@ -40,6 +40,24 @@ module a2fpga_register_file_tb;
     wire fill_start;
     wire [15:0] fill_count;
     wire [383:0] row_map;
+    logic format_reset = 1'b0;
+    wire [2:0] text_over;
+    wire [1:0] stream_target;
+    wire [11:0] pointer_x, pointer_y;
+    wire [1:0] pointer_ctl;
+    wire [39:0] scrolls;
+    wire [3:0] layers;
+    wire sprite_commit, pointer_we, sprite_we;
+    wire [10:0] ram_addr;
+    wire [7:0] ram_data;
+    integer pointer_writes = 0, sprite_writes = 0, commits = 0;
+    logic [18:0] last_ram;
+    always @(posedge clk) begin
+        if (pointer_we) pointer_writes <= pointer_writes + 1;
+        if (sprite_we) sprite_writes <= sprite_writes + 1;
+        if (sprite_commit) commits <= commits + 1;
+        if (pointer_we || sprite_we) last_ram <= {ram_addr, ram_data};
+    end
     integer fill_starts = 0;
 
     integer failures = 0;
@@ -63,6 +81,7 @@ module a2fpga_register_file_tb;
         .clk_i(clk),
         .reset_n_i(reset_n),
         .clear_i(clear),
+        .format_reset_i(format_reset),
         .access_i(access),
         .write_i(write),
         .read_i(read),
@@ -89,7 +108,19 @@ module a2fpga_register_file_tb;
         .ext_format_o(ext_format),
         .fill_start_o(fill_start),
         .fill_count_o(fill_count),
-        .row_map_o(row_map)
+        .row_map_o(row_map),
+        .text_over_o(text_over),
+        .stream_target_o(stream_target),
+        .pointer_x_o(pointer_x),
+        .pointer_y_o(pointer_y),
+        .pointer_ctl_o(pointer_ctl),
+        .scrolls_o(scrolls),
+        .layers_o(layers),
+        .sprite_commit_o(sprite_commit),
+        .pointer_we_o(pointer_we),
+        .sprite_we_o(sprite_we),
+        .ram_addr_o(ram_addr),
+        .ram_data_o(ram_data)
     );
 
     always @(posedge clk) begin
@@ -176,7 +207,8 @@ module a2fpga_register_file_tb;
                 8'hDF, 8'h7C,                     // feature bitmap (default)
                 8'h01,                            // mode count
                 8'h06,                            // entry size
-                8'h00, 8'h00, 8'h00, 8'h00,       // reserved $11-$17
+                8'h3F,                            // second feature byte
+                8'h00, 8'h00, 8'h00,              // reserved $12-$17
                 8'h00, 8'h00, 8'h00,
                 // extended mode 8, 160x45 in 8x16 cells
                 8'h08, 8'd160, 8'd45, 8'd8, 8'd16, 8'h07,
@@ -467,9 +499,48 @@ module a2fpga_register_file_tb;
         end
     endtask
 
+    // The picture's registers: places wait for their commit, RAM writes name
+    // the byte, and a new format puts all but the pointer's shape away.
+    task automatic check_picture;
+        begin
+            check(layers === 4'b0001, "the bitmap is not shown at power-on");
+            set_index(16'h0120);
+            bus_write(16'hC0BD, 8'h34); bus_write(16'hC0BD, 8'h02);
+            bus_write(16'hC0BD, 8'hF0); bus_write(16'hC0BD, 8'hFF);
+            check(pointer_x === 12'd0, "the pointer moved before its commit");
+            bus_write(16'hC0BD, 8'h03);
+            @(negedge clk);
+            check({pointer_x, pointer_y, pointer_ctl} === {12'h234, 12'hFF0, 2'b11}, "the pointer's place");
+            set_index(16'h0140);
+            for (int k = 0; k < 8; k++) bus_write(16'hC0BD, 8'(k[0] ? 1 : 8'h10 + k));
+            check(scrolls === 40'd0, "the layers moved before their commit");
+            bus_write(16'hC0BD, 8'h0E);
+            @(negedge clk);
+            check(scrolls === {10'h116, 10'h114, 10'h112, 10'h110} && layers === 4'hE, "the layers' places");
+            bus_write(16'hC0BD, 8'h00);
+            set_index(16'h0BFE);
+            bus_write(16'hC0BD, 8'h5A); bus_write(16'hC0BD, 8'hA5);
+            repeat (2) @(negedge clk);
+            check(pointer_writes == 2 && sprite_writes == 0 && last_ram === {11'h3FF, 8'hA5}, "a pointer shape byte");
+            set_index(16'h37FF);
+            bus_write(16'hC0BD, 8'h3C); bus_write(16'hC0BD, 8'h3D);
+            repeat (2) @(negedge clk);
+            check(pointer_writes == 2 && sprite_writes == 1 && last_ram === {11'h7FF, 8'h3C}, "a sprite table byte");
+            check(commits == 1, "the sprite table's commit");
+            set_index(16'h010D); bus_write(16'hC0BD, 8'h05);
+            set_index(16'h0130); bus_write(16'hC0BD, 8'h02);
+            @(negedge clk);
+            check(text_over === 3'b101 && stream_target === 2'd2, "text over and the stream's target");
+            @(negedge clk) format_reset = 1'b1;
+            @(negedge clk) format_reset = 1'b0;
+            check({text_over, stream_target, pointer_ctl, scrolls, layers} === {3'd0, 2'd0, 2'd0, 40'd0, 4'd1}, "a new format did not put them away");
+        end
+    endtask
+
     initial begin
         repeat (2) @(negedge clk);
         reset_n = 1'b1;
+        check_picture();
 
         check_identity();
         check_palette();

@@ -132,6 +132,12 @@ The bitstream lands at `boards/a2n20v2-GS/impl/pnr/a2n20v2_gs.fs`, and
 `tools/flash.sh a2n20v2-GS` flashes it.  The registers FGX drives are
 documented in `boards/a2n20v2-GS/docs/GS_EXTENSIONS.md`.
 
+Two more things belong to the card.  `mcu/` is a program for its microcontroller,
+the Tang Nano 20K's BL616, which does crypto(4)'s work; **read `mcu/README.md` before
+you think of writing it, because that chip is also the USB programmer.**  Without it
+everything works but crypto(4), and ssh, which needs that.  `emulation/mame/` is the
+card for MAME.
+
 ## License
 
 This directory is not under FGX's BSD license.  Each file's header governs

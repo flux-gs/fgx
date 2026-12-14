@@ -10,11 +10,24 @@
 //     $0000-$00FF  read-only identity and capability table
 //     $0100-$0109  console: cursor, scroll origin, single-cell write port
 //     $010A        extended format: the extended mode an enabling write of
-//                  format 111 shows (8 = 160x45 in 8x16 cells); 0 refuses it
+//                  format 111 shows (8 = 160x45 in 8x16 cells, 9 = 1280x720
+//                  pixels); 0 refuses it
 //     $010B-$010C  cell fill count, low then high; writing the high byte
 //                  starts a fill (feature bit 13)
 //     $0400-$043F  row map: entry n is the memory row ring row n shows, so a
 //                  scroll region moves by rewriting entries (feature bit 14)
+//     $010D        text over the picture, in the pixel formats: show (bit 0),
+//                  page shown (1), page drawn on (2)
+//     $0120-$0124  pointer: x low, high, y low, high (signed, 1280x720), then
+//                  show (bit 0) and shape (1); the last takes all five
+//     $0130        what $C0B2 writes in the pixel formats: 0 the page, 1 the
+//                  tiles, 2 layer A's map, 3 layer B's map
+//     $0140-$0147  layer B's scroll x and y, then A's, low byte first
+//     $0148        layers shown: bitmap (bit 0), B (1), A (2), sprites (3);
+//                  writing it takes the scrolls too
+//     $0149        any write shows the sprite table as it now is
+//     $0800-$0FFF  the pointer's two shapes, 32x32, write-only
+//     $3000-$37FF  the sprite table, 8 bytes a sprite, write-only
 //     $0200-$03FF  palette, entry n at $0200+2n (GB) and $0201+2n (R, commits)
 //     $2000-$2FFF  the font, glyph*16 + row, write-only
 //
@@ -25,6 +38,9 @@
 // Writing CELL_FILL_HI ($010C) asks the parent to repeat the last stored cell
 // CELL_FILL cells on from (CELL_COL, CELL_ROW), across row ends; fill_start_o
 // pulses for one clock with the count on fill_count_o.
+// $010D-$0149 go back to their power-on values when the picture's format
+// changes (format_reset_i): a program sets them after $C0B0.
+//
 // The parent qualifies write_i/read_i as one-clock bus strobes, maps the
 // screen row onto the scroll ring, and decides when the window is open.
 
@@ -37,6 +53,7 @@ module a2fpga_register_file #(
     input  logic        clk_i,
     input  logic        reset_n_i,
     input  logic        clear_i,           // synchronous Apple Reset
+    input  logic        format_reset_i,    // the picture's format changed
     input  logic        access_i,
     input  logic        write_i,
     input  logic        read_i,
@@ -64,7 +81,19 @@ module a2fpga_register_file #(
     output logic [7:0]  ext_format_o,      // $010A
     output logic        fill_start_o,      // $010C written: start a fill
     output logic [15:0] fill_count_o,      //   of this many cells
-    output logic [383:0] row_map_o         // $0400-$043F, 6 bits each
+    output logic [383:0] row_map_o,        // $0400-$043F, 6 bits each
+    output logic [2:0]  text_over_o,       // $010D
+    output logic [1:0]  stream_target_o,   // $0130
+    output logic [11:0] pointer_x_o,
+    output logic [11:0] pointer_y_o,
+    output logic [1:0]  pointer_ctl_o,
+    output logic [39:0] scrolls_o,         // A's y and x, B's y and x
+    output logic [3:0]  layers_o,
+    output logic        sprite_commit_o,
+    output logic        pointer_we_o,      // one byte of a shape
+    output logic        sprite_we_o,       // or of the sprite table
+    output logic [10:0] ram_addr_o,
+    output logic [7:0]  ram_data_o
 );
 
     localparam logic [15:0] INDEX_LO_ADDR = 16'hC0B7;
@@ -82,6 +111,14 @@ module a2fpga_register_file #(
     localparam logic [15:0] REG_EXT_FORMAT    = 16'h010A;
     localparam logic [15:0] REG_FILL_LO       = 16'h010B;
     localparam logic [15:0] REG_FILL_HI       = 16'h010C;
+    localparam logic [15:0] REG_TEXT_OVER     = 16'h010D;
+    localparam logic [15:0] REG_POINTER_CTL   = 16'h0124;
+    localparam logic [15:0] REG_STREAM_TARGET = 16'h0130;
+    localparam logic [15:0] REG_LAYERS        = 16'h0148;
+    localparam logic [15:0] REG_SPRITES       = 16'h0149;
+    // Text over, pointer, 1280x720, tiles, sprites, the microcontroller's
+    // mailbox (card_mailbox.sv).
+    localparam logic [7:0]  FEATURES2         = 8'h3F;
     // The font, write-only: a write is a visible bitmap row with the
     // leftmost pixel in bit 7, the order bitmap fonts are kept in; the font
     // RAM stores rows active-low with the leftmost pixel in bit 0 (the IIgs
@@ -116,6 +153,7 @@ module a2fpga_register_file #(
             8'h0E: return FEATURES[15:8];
             8'h0F: return 8'd1;    // mode count
             8'h10: return 8'd6;    // mode entry size
+            8'h11: return FEATURES2;
             // mode, columns, rows, cell width, cell height, mode flags.
             // Mode 8 and up are extended: write the number to $010A, then
             // enable format 111.
@@ -149,6 +187,10 @@ module a2fpga_register_file #(
             REG_EXT_FORMAT:    reg_read_w = ext_format_o;
             REG_FILL_LO:       reg_read_w = fill_count_o[7:0];
             REG_FILL_HI:       reg_read_w = fill_count_o[15:8];
+            REG_TEXT_OVER:     reg_read_w = {5'd0, text_over_o};
+            REG_POINTER_CTL:   reg_read_w = {6'd0, pointer_ctl_o};
+            REG_STREAM_TARGET: reg_read_w = {6'd0, stream_target_o};
+            REG_LAYERS:        reg_read_w = {4'd0, layers_o};
             default:           reg_read_w = row_map_index_w ?
                 {2'b00, row_map_o[index_r[5:0]*6 +: 6]} :
                 (index_r[15:8] == 8'h00) ?
@@ -156,13 +198,21 @@ module a2fpga_register_file #(
         endcase
     end
 
+    // Registered: the index settles a whole bus cycle before it is read through.
+    logic [7:0] reg_read_r;
+    always_ff @(posedge clk_i) reg_read_r <= reg_read_w;
+
     always_comb begin
         case (addr_i)
             INDEX_LO_ADDR: data_o = index_r[7:0];
             INDEX_HI_ADDR: data_o = index_r[15:8];
-            default:       data_o = reg_read_w;
+            default:       data_o = reg_read_r;
         endcase
     end
+
+    // The pointer's place and the scrolls, until their commits.
+    logic [31:0] pointer_r;
+    logic [63:0] scrolls_r;
 
     wire data_write_w = access_i && write_i && (addr_i == DATA_ADDR);
     wire data_read_w = access_i && read_i && (addr_i == DATA_ADDR);
@@ -197,6 +247,20 @@ module a2fpga_register_file #(
             fill_start_o <= 1'b0;
             fill_count_o <= 16'd0;
             row_map_o <= identity_row_map();
+            text_over_o <= 3'd0;
+            stream_target_o <= 2'd0;
+            pointer_x_o <= 12'd0;
+            pointer_y_o <= 12'd0;
+            pointer_ctl_o <= 2'd0;
+            pointer_r <= 32'd0;
+            scrolls_o <= 40'd0;
+            scrolls_r <= 64'd0;
+            layers_o <= 4'b0001;
+            sprite_commit_o <= 1'b0;
+            pointer_we_o <= 1'b0;
+            sprite_we_o <= 1'b0;
+            ram_addr_o <= 11'd0;
+            ram_data_o <= 8'd0;
         end else if (clear_i) begin
             index_r <= 16'd0;
             cell_b0_r <= 8'd0;
@@ -222,12 +286,39 @@ module a2fpga_register_file #(
             fill_start_o <= 1'b0;
             fill_count_o <= 16'd0;
             row_map_o <= identity_row_map();
+            text_over_o <= 3'd0;
+            stream_target_o <= 2'd0;
+            pointer_x_o <= 12'd0;
+            pointer_y_o <= 12'd0;
+            pointer_ctl_o <= 2'd0;
+            pointer_r <= 32'd0;
+            scrolls_o <= 40'd0;
+            scrolls_r <= 64'd0;
+            layers_o <= 4'b0001;
+            sprite_commit_o <= 1'b0;
+            pointer_we_o <= 1'b0;
+            sprite_we_o <= 1'b0;
+            ram_addr_o <= 11'd0;
+            ram_data_o <= 8'd0;
         end else begin
             fill_start_o <= 1'b0;
             palette_we_o <= 1'b0;
             cell_we_o <= 1'b0;
             cell_drop_o <= 1'b0;
             font16_we_o <= 1'b0;
+            sprite_commit_o <= 1'b0;
+            pointer_we_o <= 1'b0;
+            sprite_we_o <= 1'b0;
+            ram_addr_o <= index_r[10:0];
+            ram_data_o <= data_i;
+            if (format_reset_i) begin
+                text_over_o <= 3'd0;
+                stream_target_o <= 2'd0;
+                pointer_ctl_o <= 2'd0;
+                scrolls_o <= 40'd0;
+                scrolls_r <= 64'd0;
+                layers_o <= 4'b0001;
+            end
 
             // Advance one clock after the commit so cell_col_o names the
             // committed cell while cell_we_o is high. Saturate so a long run
@@ -266,7 +357,26 @@ module a2fpga_register_file #(
                         cell_we_o <= cell_in_grid_w;
                         cell_drop_o <= !cell_in_grid_w;
                     end
+                    REG_TEXT_OVER:     text_over_o <= data_i[2:0];
+                    REG_STREAM_TARGET: stream_target_o <= data_i[1:0];
+                    REG_POINTER_CTL: begin
+                        pointer_x_o <= pointer_r[11:0];
+                        pointer_y_o <= pointer_r[27:16];
+                        pointer_ctl_o <= data_i[1:0];
+                    end
+                    REG_LAYERS: begin
+                        scrolls_o <= {scrolls_r[57:48], scrolls_r[41:32],
+                                      scrolls_r[25:16], scrolls_r[9:0]};
+                        layers_o <= data_i[3:0];
+                    end
+                    REG_SPRITES:       sprite_commit_o <= 1'b1;
                     default: begin
+                        pointer_we_o <= index_r[15:11] == 5'b0000_1;
+                        sprite_we_o <= index_r[15:11] == 5'b0011_0;
+                        if (index_r[15:2] == 14'h0048)
+                            pointer_r[8*index_r[1:0] +: 8] <= data_i;
+                        if (index_r[15:3] == 13'h0028)
+                            scrolls_r[8*index_r[2:0] +: 8] <= data_i;
                         if (row_map_index_w) begin
                             row_map_o[index_r[5:0]*6 +: 6] <= data_i[5:0];
                         end else if (index_r[15:9] == 7'b0000_001) begin

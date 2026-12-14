@@ -1,4 +1,5 @@
-// Card-side byte blitter for the private 640x360 indexed framebuffer.
+// The card's blitter: fills and copies rectangles of a picture page, 640x360
+// or 1280x720, four pixels at a time.
 //
 // Software loads a 13-byte little-endian parameter packet:
 //
@@ -10,20 +11,26 @@
 //   10-11 source y
 //   12    fill color or transparent key
 //
-// A command byte then starts fill, copy, or transparent copy. The caller
-// supplies the source and destination page bits with that command. Writes are
-// byte-enabled, while copy operations read one source word per pixel. The
-// surrounding framebuffer gives scanout reads priority and accepts generated
-// writes only when its queue has room.
+// A command byte then starts fill (1), copy (2) or transparent copy (3); its
+// bits 4 and 5 are the source and destination pages.  A rectangle that is
+// empty or leaves the page is refused.
+//
+// A copy reads a whole row into a row buffer, 8 words a read, then writes it,
+// so a rectangle may be moved over itself sideways; moved down its own page it
+// is taken from the bottom row up.  The surrounding framebuffer accepts writes
+// when its queue has room and reads when no line of text is being fetched.
 
 module indexed_framebuffer_blitter #(
-    parameter logic [20:0] PAGE0_WORD_BASE = 21'h020000,
-    parameter logic [20:0] PAGE1_WORD_BASE = 21'h030000
+    parameter logic [20:0] PAGE0_WORD_BASE = 21'h020000,    // 640x360
+    parameter logic [20:0] PAGE1_WORD_BASE = 21'h030000,
+    parameter logic [20:0] WIDE0_WORD_BASE = 21'h0C0000,    // 1280x720
+    parameter logic [20:0] WIDE1_WORD_BASE = 21'h100000
 ) (
     input  logic        clk_i,
     input  logic        reset_n_i,
     input  logic        system_reset_n_i,
     input  logic        command_enable_i,
+    input  logic        wide_i,
 
     input  logic        packet_reset_i,
     input  logic        packet_write_i,
@@ -38,7 +45,7 @@ module indexed_framebuffer_blitter #(
     output logic [3:0]  write_byte_enable_o,
     input  logic        write_accept_i,
 
-    output logic        read_request_o,
+    output logic        read_request_o,         // 8 words
     output logic [20:0] read_word_address_o,
     input  logic        read_accept_i,
     input  logic        read_ready_i,
@@ -55,352 +62,229 @@ module indexed_framebuffer_blitter #(
     localparam logic [3:0] COMMAND_TRANSPARENT = 4'h3;
     localparam logic [3:0] PACKET_BYTE_COUNT   = 4'd13;
 
-    localparam logic [2:0] STATE_IDLE       = 3'd0;
-    localparam logic [2:0] STATE_FILL_WRITE = 3'd1;
-    localparam logic [2:0] STATE_COPY_READ  = 3'd2;
-    localparam logic [2:0] STATE_COPY_WAIT  = 3'd3;
-    localparam logic [2:0] STATE_COPY_WRITE = 3'd4;
-    localparam logic [2:0] STATE_ABORT_WAIT = 3'd5;
+    typedef enum logic [3:0] {
+        IDLE, SETUP1, SETUP2, ROW, READ, READ_WAIT, FIRST, SECOND, WRITE, NEXT_ROW, ABORT_WAIT
+    } state_t;
+    state_t state_r;
 
-    logic [2:0] state_r;
-    logic error_r;
-    logic [3:0] packet_index_r;
+    logic [7:0]  packet_r [0:12];
+    logic [3:0]  packet_index_r;
+    logic        error_r;
+    wire  [15:0] to_x_w = {packet_r[1], packet_r[0]},   to_y_w = {packet_r[3], packet_r[2]};
+    wire  [15:0] width_w = {packet_r[5], packet_r[4]},  height_w = {packet_r[7], packet_r[6]};
+    wire  [15:0] from_x_w = {packet_r[9], packet_r[8]}, from_y_w = {packet_r[11], packet_r[10]};
 
-    logic [15:0] parameter_destination_x_r;
-    logic [15:0] parameter_destination_y_r;
-    logic [15:0] parameter_width_r;
-    logic [15:0] parameter_height_r;
-    logic [15:0] parameter_source_x_r;
-    logic [15:0] parameter_source_y_r;
-    logic [7:0] parameter_color_r;
+    // The bounds, registered: the packet is complete many clocks before the
+    // command arrives.
+    wire [16:0] columns_w = wide_i ? 17'd1280 : 17'd640;
+    wire [16:0] lines_w   = wide_i ? 17'd720 : 17'd360;
+    logic [16:0] to_right_r, to_bottom_r, from_right_r, from_bottom_r;
+    logic to_fits_r, from_fits_r;
+    always_ff @(posedge clk_i) begin
+        to_right_r    <= {1'b0, to_x_w} + {1'b0, width_w};
+        to_bottom_r   <= {1'b0, to_y_w} + {1'b0, height_w};
+        from_right_r  <= {1'b0, from_x_w} + {1'b0, width_w};
+        from_bottom_r <= {1'b0, from_y_w} + {1'b0, height_w};
+        to_fits_r     <= width_w != 16'd0 && height_w != 16'd0 &&
+                         to_right_r <= columns_w && to_bottom_r <= lines_w;
+        from_fits_r   <= from_right_r <= columns_w && from_bottom_r <= lines_w;
+    end
 
-    logic [9:0] active_width_r;
-    logic [8:0] active_height_r;
-    logic [9:0] column_r;
-    logic [8:0] row_r;
-    logic [17:0] source_byte_address_r;
-    logic [17:0] destination_byte_address_r;
-    logic [20:0] source_page_base_r;
-    logic [20:0] destination_page_base_r;
-    logic [7:0] color_key_r;
-    logic reverse_r;
-    logic transparent_r;
-    logic [7:0] copied_byte_r;
+    wire [3:0] opcode_w = command_data_i[3:0];
+    wire copy_w = opcode_w == COMMAND_COPY || opcode_w == COMMAND_TRANSPARENT;
+    wire command_valid_w = command_enable_i && state_r == IDLE &&
+        packet_index_r == PACKET_BYTE_COUNT &&
+        (opcode_w == COMMAND_FILL || copy_w) &&
+        to_fits_r && (!copy_w || from_fits_r);
 
-    function automatic logic [17:0] pixel_address(
-        input logic [15:0] x,
-        input logic [15:0] y
-    );
-        logic [25:0] expanded_y;
-        logic [25:0] result;
-        begin
-            expanded_y = {10'd0, y};
-            result = (expanded_y << 9) + (expanded_y << 7) +
-                {10'd0, x};
-            return result[17:0];
-        end
+    logic        fill_r, transparent_r, wide_r, upward_r;
+    logic [7:0]  color_r;
+    logic [1:0]  pages_r;                       // destination, source
+    logic [9:0]  rows_left_r;
+    logic [10:0] width_less_one_r;
+    logic [9:0]  from_row_r, to_row_r;
+    logic [10:0] from_x_r, to_x_r;
+    logic [19:0] from_r, to_r;                  // byte addresses of this row
+    logic [19:0] from_last_r, to_last_r;
+    logic [17:0] read_word_r, write_word_r;
+    logic [2:0]  beat_r;
+
+    function automatic logic [19:0] row_start(input logic [9:0] row, input logic wide);
+        logic [19:0] x1280;
+        x1280 = {row, 10'b0} + {2'b0, row, 8'b0};
+        return wide ? x1280 : {1'b0, x1280[19:1]};
     endfunction
+    wire [19:0] stride_w = wide_r ? 20'd1280 : 20'd640;
 
-    function automatic logic [7:0] select_byte(
-        input logic [31:0] word,
-        input logic [1:0] select
-    );
-        case (select)
-            2'd0: return word[7:0];
-            2'd1: return word[15:8];
-            2'd2: return word[23:16];
-            default: return word[31:24];
-        endcase
+    function automatic logic [20:0] page_base(input logic wide, input logic page);
+        return wide ? (page ? WIDE1_WORD_BASE : WIDE0_WORD_BASE)
+                    : (page ? PAGE1_WORD_BASE : PAGE0_WORD_BASE);
     endfunction
+    logic [20:0] from_base_r, to_base_r;
 
-    wire [16:0] destination_x_limit_w =
-        {1'b0, parameter_destination_x_r} +
-        {1'b0, parameter_width_r};
-    wire [16:0] destination_y_limit_w =
-        {1'b0, parameter_destination_y_r} +
-        {1'b0, parameter_height_r};
-    wire [16:0] source_x_limit_w =
-        {1'b0, parameter_source_x_r} +
-        {1'b0, parameter_width_r};
-    wire [16:0] source_y_limit_w =
-        {1'b0, parameter_source_y_r} +
-        {1'b0, parameter_height_r};
-    wire [3:0] requested_command_w = command_data_i[3:0];
-    wire command_is_copy_w =
-        (requested_command_w == COMMAND_COPY) ||
-        (requested_command_w == COMMAND_TRANSPARENT);
-    wire command_opcode_valid_w =
-        (requested_command_w == COMMAND_FILL) ||
-        command_is_copy_w;
-    wire destination_bounds_valid_w =
-        (parameter_width_r != 16'd0) &&
-        (parameter_height_r != 16'd0) &&
-        (destination_x_limit_w <= 17'd640) &&
-        (destination_y_limit_w <= 17'd360);
-    wire source_bounds_valid_w = !command_is_copy_w ||
-        ((source_x_limit_w <= 17'd640) &&
-         (source_y_limit_w <= 17'd360));
-    wire command_valid_w =
-        command_enable_i &&
-        (state_r == STATE_IDLE) &&
-        (packet_index_r == PACKET_BYTE_COUNT) &&
-        command_opcode_valid_w &&
-        destination_bounds_valid_w &&
-        source_bounds_valid_w;
+    // The row buffer, addressed by the low bits of the source word address.
+    logic [31:0] row_buffer [0:511] /* synthesis syn_ramstyle="block_ram" */;
+    logic [31:0] buffer_q_r, low_r;
+    logic [8:0]  buffer_at_r;
+    always_ff @(posedge clk_i) begin
+        if (state_r == READ_WAIT && read_ready_i)
+            row_buffer[{read_word_r[8:3], beat_r}] <= read_data_i;
+        buffer_q_r <= row_buffer[buffer_at_r];
+    end
 
-    wire [17:0] destination_first_address_w = pixel_address(
-        parameter_destination_x_r, parameter_destination_y_r
-    );
-    wire [17:0] source_first_address_w = pixel_address(
-        parameter_source_x_r, parameter_source_y_r
-    );
-    wire [15:0] final_destination_x_w =
-        parameter_destination_x_r + parameter_width_r - 16'd1;
-    wire [15:0] final_destination_y_w =
-        parameter_destination_y_r + parameter_height_r - 16'd1;
-    wire [15:0] final_source_x_w =
-        parameter_source_x_r + parameter_width_r - 16'd1;
-    wire [15:0] final_source_y_w =
-        parameter_source_y_r + parameter_height_r - 16'd1;
-    wire [17:0] destination_last_address_w = pixel_address(
-        final_destination_x_w, final_destination_y_w
-    );
-    wire [17:0] source_last_address_w = pixel_address(
-        final_source_x_w, final_source_y_w
-    );
-    wire reverse_command_w =
-        command_is_copy_w &&
-        (command_data_i[5] == command_data_i[4]) &&
-        (destination_first_address_w > source_first_address_w);
+    // Destination byte n comes from source byte n + (from - to).
+    wire [19:0] apart_w = from_r - to_r;
+    wire [63:0] pair_w = {buffer_q_r, low_r};
+    wire [31:0] moved_w = 32'(pair_w >> {apart_w[1:0], 3'b000});
+    wire [31:0] data_w = fill_r ? {4{color_r}} : moved_w;
+    logic [3:0] mask_w;
+    always_comb
+        for (int b = 0; b < 4; b++)
+            mask_w[b] = !(write_word_r == to_r[19:2] && 2'(b) < to_r[1:0]) &&
+                        !(write_word_r == to_last_r[19:2] && 2'(b) > to_last_r[1:0]) &&
+                        !(transparent_r && data_w[8*b +: 8] == color_r);
 
-    wire [17:0] row_step_w =
-        18'd641 - {8'd0, active_width_r};
-    wire current_pixel_is_last_w = reverse_r ?
-        ((column_r == 10'd0) && (row_r == 9'd0)) :
-        ((column_r == active_width_r - 10'd1) &&
-         (row_r == active_height_r - 9'd1));
-    wire current_row_is_last_pixel_w = reverse_r ?
-        (column_r == 10'd0) :
-        (column_r == active_width_r - 10'd1);
+    // A write waits in a register of its own, so the mask and the shifter do
+    // not reach the queue in the same clock.
+    logic pending_r;
+    wire  room_w = !pending_r || write_accept_i;
+    assign write_request_o = pending_r;
 
-    assign write_request_o =
-        (state_r == STATE_FILL_WRITE) ||
-        (state_r == STATE_COPY_WRITE);
-    assign write_word_address_o = destination_page_base_r +
-        {5'd0, destination_byte_address_r[17:2]};
-    assign write_data_o = (state_r == STATE_FILL_WRITE) ?
-        {color_key_r, color_key_r, color_key_r, color_key_r} :
-        {copied_byte_r, copied_byte_r, copied_byte_r, copied_byte_r};
-    assign write_byte_enable_o =
-        4'b0001 << destination_byte_address_r[1:0];
-
-    assign read_request_o = state_r == STATE_COPY_READ;
-    assign read_word_address_o = source_page_base_r +
-        {5'd0, source_byte_address_r[17:2]};
-    assign read_inflight_o =
-        (state_r == STATE_COPY_WAIT) ||
-        (state_r == STATE_ABORT_WAIT);
-
-    assign busy_o = state_r != STATE_IDLE;
+    assign read_request_o = state_r == READ;
+    assign read_word_address_o = from_base_r + {3'b0, read_word_r[17:3], 3'b0};
+    assign read_inflight_o = state_r == READ_WAIT || state_r == ABORT_WAIT;
+    assign busy_o = state_r != IDLE || pending_r;
     assign error_o = error_r;
     assign packet_index_o = packet_index_r;
 
-    task automatic advance_pixel;
-        begin
-            if (current_pixel_is_last_w) begin
-                state_r <= STATE_IDLE;
-            end else if (current_row_is_last_pixel_w) begin
-                if (reverse_r) begin
-                    column_r <= active_width_r - 10'd1;
-                    row_r <= row_r - 9'd1;
-                    source_byte_address_r <=
-                        source_byte_address_r - row_step_w;
-                    destination_byte_address_r <=
-                        destination_byte_address_r - row_step_w;
-                end else begin
-                    column_r <= 10'd0;
-                    row_r <= row_r + 9'd1;
-                    source_byte_address_r <=
-                        source_byte_address_r + row_step_w;
-                    destination_byte_address_r <=
-                        destination_byte_address_r + row_step_w;
-                end
-            end else if (reverse_r) begin
-                column_r <= column_r - 10'd1;
-                source_byte_address_r <= source_byte_address_r - 18'd1;
-                destination_byte_address_r <=
-                    destination_byte_address_r - 18'd1;
-            end else begin
-                column_r <= column_r + 10'd1;
-                source_byte_address_r <= source_byte_address_r + 18'd1;
-                destination_byte_address_r <=
-                    destination_byte_address_r + 18'd1;
-            end
-        end
-    endtask
-
     always_ff @(posedge clk_i or negedge reset_n_i) begin
         if (!reset_n_i) begin
-            state_r <= STATE_IDLE;
-            error_r <= 1'b0;
+            state_r <= IDLE;
             packet_index_r <= 4'd0;
-            parameter_destination_x_r <= 16'd0;
-            parameter_destination_y_r <= 16'd0;
-            parameter_width_r <= 16'd0;
-            parameter_height_r <= 16'd0;
-            parameter_source_x_r <= 16'd0;
-            parameter_source_y_r <= 16'd0;
-            parameter_color_r <= 8'd0;
-            active_width_r <= 10'd0;
-            active_height_r <= 9'd0;
-            column_r <= 10'd0;
-            row_r <= 9'd0;
-            source_byte_address_r <= 18'd0;
-            destination_byte_address_r <= 18'd0;
-            source_page_base_r <= PAGE0_WORD_BASE;
-            destination_page_base_r <= PAGE0_WORD_BASE;
-            color_key_r <= 8'd0;
-            reverse_r <= 1'b0;
-            transparent_r <= 1'b0;
-            copied_byte_r <= 8'd0;
+            error_r <= 1'b0;
+            pending_r <= 1'b0;
+            for (int i = 0; i < 13; i++) packet_r[i] <= 8'd0;
+            {fill_r, transparent_r, wide_r, upward_r, color_r, pages_r} <= '0;
+            {rows_left_r, width_less_one_r, from_row_r, to_row_r, from_x_r, to_x_r} <= '0;
+            {from_r, to_r, from_last_r, to_last_r, read_word_r, write_word_r, beat_r} <= '0;
+            from_base_r <= PAGE0_WORD_BASE;
+            to_base_r <= PAGE0_WORD_BASE;
+            buffer_at_r <= 9'd0;
+            low_r <= 32'd0;
+            write_word_address_o <= 21'd0;
+            write_data_o <= 32'd0;
+            write_byte_enable_o <= 4'd0;
         end else if (!system_reset_n_i) begin
+            // A read that is out must be let finish.
             packet_index_r <= 4'd0;
             error_r <= 1'b0;
-            if (state_r == STATE_COPY_WAIT)
-                state_r <= read_ready_i ? STATE_IDLE : STATE_ABORT_WAIT;
-            else if (state_r == STATE_ABORT_WAIT) begin
-                if (read_ready_i)
-                    state_r <= STATE_IDLE;
-            end else begin
-                state_r <= STATE_IDLE;
-            end
+            pending_r <= 1'b0;
+            if (read_inflight_o) begin
+                state_r <= ABORT_WAIT;
+                if (read_ready_i) begin
+                    beat_r <= beat_r + 3'd1;
+                    if (&beat_r) state_r <= IDLE;
+                end
+            end else
+                state_r <= IDLE;
         end else begin
-            if (error_clear_i)
-                error_r <= 1'b0;
-
-            if (packet_reset_i)
-                packet_index_r <= 4'd0;
-
+            if (error_clear_i) error_r <= 1'b0;
+            if (packet_reset_i) packet_index_r <= 4'd0;
             if (packet_write_i) begin
                 if (packet_index_r < PACKET_BYTE_COUNT) begin
-                    case (packet_index_r)
-                        4'd0:
-                            parameter_destination_x_r[7:0] <=
-                                packet_data_i;
-                        4'd1:
-                            parameter_destination_x_r[15:8] <=
-                                packet_data_i;
-                        4'd2:
-                            parameter_destination_y_r[7:0] <=
-                                packet_data_i;
-                        4'd3:
-                            parameter_destination_y_r[15:8] <=
-                                packet_data_i;
-                        4'd4:
-                            parameter_width_r[7:0] <= packet_data_i;
-                        4'd5:
-                            parameter_width_r[15:8] <= packet_data_i;
-                        4'd6:
-                            parameter_height_r[7:0] <= packet_data_i;
-                        4'd7:
-                            parameter_height_r[15:8] <= packet_data_i;
-                        4'd8:
-                            parameter_source_x_r[7:0] <= packet_data_i;
-                        4'd9:
-                            parameter_source_x_r[15:8] <= packet_data_i;
-                        4'd10:
-                            parameter_source_y_r[7:0] <= packet_data_i;
-                        4'd11:
-                            parameter_source_y_r[15:8] <= packet_data_i;
-                        4'd12:
-                            parameter_color_r <= packet_data_i;
-                        default: begin
-                        end
-                    endcase
+                    packet_r[packet_index_r] <= packet_data_i;
                     packet_index_r <= packet_index_r + 4'd1;
-                end else begin
+                end else
                     error_r <= 1'b1;
-                end
             end
-
-            if (command_write_i) begin
-                if (command_valid_w) begin
-                    active_width_r <= parameter_width_r[9:0];
-                    active_height_r <= parameter_height_r[8:0];
-                    source_page_base_r <= command_data_i[4] ?
-                        PAGE1_WORD_BASE : PAGE0_WORD_BASE;
-                    destination_page_base_r <= command_data_i[5] ?
-                        PAGE1_WORD_BASE : PAGE0_WORD_BASE;
-                    color_key_r <= parameter_color_r;
-                    reverse_r <= reverse_command_w;
-                    transparent_r <=
-                        requested_command_w == COMMAND_TRANSPARENT;
-                    if (reverse_command_w) begin
-                        column_r <= parameter_width_r[9:0] - 10'd1;
-                        row_r <= parameter_height_r[8:0] - 9'd1;
-                        source_byte_address_r <= source_last_address_w;
-                        destination_byte_address_r <=
-                            destination_last_address_w;
-                    end else begin
-                        column_r <= 10'd0;
-                        row_r <= 9'd0;
-                        source_byte_address_r <= source_first_address_w;
-                        destination_byte_address_r <=
-                            destination_first_address_w;
-                    end
-                    state_r <=
-                        (requested_command_w == COMMAND_FILL) ?
-                        STATE_FILL_WRITE : STATE_COPY_READ;
-                end else begin
-                    error_r <= 1'b1;
-                end
-            end
+            if (command_write_i && !command_valid_w) error_r <= 1'b1;
+            if (write_accept_i) pending_r <= 1'b0;
 
             case (state_r)
-                STATE_FILL_WRITE: begin
-                    if (write_accept_i)
-                        advance_pixel();
+                IDLE: if (command_write_i && command_valid_w) begin
+                    fill_r        <= !copy_w;
+                    transparent_r <= opcode_w == COMMAND_TRANSPARENT;
+                    wide_r        <= wide_i;
+                    color_r       <= packet_r[12];
+                    pages_r       <= command_data_i[5:4];
+                    // Down the same page: from the bottom row up.
+                    upward_r      <= copy_w && command_data_i[5] == command_data_i[4] &&
+                                     to_y_w[9:0] > from_y_w[9:0];
+                    width_less_one_r <= width_w[10:0] - 11'd1;
+                    rows_left_r   <= height_w[9:0] - 10'd1;
+                    from_x_r      <= from_x_w[10:0];
+                    to_x_r        <= to_x_w[10:0];
+                    from_row_r    <= from_y_w[9:0];
+                    to_row_r      <= to_y_w[9:0];
+                    state_r       <= SETUP1;
                 end
-
-                STATE_COPY_READ: begin
-                    if (read_accept_i)
-                        state_r <= STATE_COPY_WAIT;
+                SETUP1: begin
+                    if (upward_r) begin
+                        from_row_r <= from_row_r + rows_left_r;
+                        to_row_r   <= to_row_r + rows_left_r;
+                    end
+                    from_base_r <= page_base(wide_r, pages_r[0]);
+                    to_base_r   <= page_base(wide_r, pages_r[1]);
+                    state_r <= SETUP2;
                 end
-
-                STATE_COPY_WAIT: begin
-                    if (read_ready_i) begin
-                        copied_byte_r <= select_byte(
-                            read_data_i, source_byte_address_r[1:0]
-                        );
-                        if (transparent_r &&
-                            (select_byte(
-                                read_data_i,
-                                source_byte_address_r[1:0]
-                             ) == color_key_r)) begin
-                            advance_pixel();
-                            if (!current_pixel_is_last_w)
-                                state_r <= STATE_COPY_READ;
-                        end else begin
-                            state_r <= STATE_COPY_WRITE;
-                        end
+                SETUP2: begin
+                    from_r  <= row_start(from_row_r, wide_r) + {9'b0, from_x_r};
+                    to_r    <= row_start(to_row_r, wide_r) + {9'b0, to_x_r};
+                    state_r <= ROW;
+                end
+                ROW: begin
+                    from_last_r  <= from_r + {9'b0, width_less_one_r};
+                    to_last_r    <= to_r + {9'b0, width_less_one_r};
+                    read_word_r  <= {from_r[19:5], 3'b0};
+                    write_word_r <= to_r[19:2];
+                    beat_r       <= 3'd0;
+                    state_r      <= fill_r ? WRITE : READ;
+                end
+                READ: if (read_accept_i) state_r <= READ_WAIT;
+                READ_WAIT: if (read_ready_i) begin
+                    beat_r <= beat_r + 3'd1;
+                    if (&beat_r) begin
+                        read_word_r <= read_word_r + 18'd8;
+                        if (read_word_r[17:3] == from_last_r[19:5]) begin
+                            // The source word that holds the byte for the
+                            // destination word's first lane.
+                            buffer_at_r <= 9'(({to_r[19:2], 2'b00} + apart_w) >> 2);
+                            state_r     <= FIRST;
+                        end else
+                            state_r <= READ;
                     end
                 end
-
-                STATE_COPY_WRITE: begin
-                    if (write_accept_i) begin
-                        advance_pixel();
-                        if (!current_pixel_is_last_w)
-                            state_r <= STATE_COPY_READ;
-                    end
+                // Two words are needed for each written; the second serves
+                // again as the first of the next.
+                FIRST: begin
+                    buffer_at_r <= buffer_at_r + 9'd1;
+                    state_r     <= SECOND;
                 end
-
-                STATE_ABORT_WAIT: begin
-                    if (read_ready_i)
-                        state_r <= STATE_IDLE;
+                SECOND: begin
+                    low_r   <= buffer_q_r;
+                    state_r <= WRITE;
                 end
-
-                default: begin
+                WRITE: if (room_w) begin
+                    pending_r            <= mask_w != 4'd0;
+                    write_word_address_o <= to_base_r + {3'b0, write_word_r};
+                    write_data_o         <= data_w;
+                    write_byte_enable_o  <= mask_w;
+                    write_word_r         <= write_word_r + 18'd1;
+                    buffer_at_r          <= buffer_at_r + 9'd1;
+                    if (write_word_r == to_last_r[19:2]) state_r <= NEXT_ROW;
+                    else if (!fill_r) state_r <= SECOND;
                 end
+                NEXT_ROW: begin
+                    rows_left_r <= rows_left_r - 10'd1;
+                    from_r      <= upward_r ? from_r - stride_w : from_r + stride_w;
+                    to_r        <= upward_r ? to_r - stride_w : to_r + stride_w;
+                    state_r     <= rows_left_r == 10'd0 ? IDLE : ROW;
+                end
+                ABORT_WAIT: if (read_ready_i) begin
+                    beat_r <= beat_r + 3'd1;
+                    if (&beat_r) state_r <= IDLE;
+                end
+                default: state_r <= IDLE;
             endcase
         end
     end

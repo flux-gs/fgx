@@ -10,12 +10,13 @@
 //     hdl/video/enhanced_text_ring_row.sv hdl/video/enhanced_text_attributes.sv \
 //     hdl/video/enhanced_text_cell_fill.sv hdl/video/a2fpga_register_file.sv \
 //     hdl/video/a2fpga_control_valid.sv hdl/video/indexed_framebuffer_blitter.sv \
+//     hdl/video/card_layers.sv hdl/video/card_pointer.sv \
 //     hdl/video/indexed_framebuffer_720p.sv hdl/video/indexed_visible_select.sv \
 //     boards/a2n20v2-GS/tests/sdram_model.sv boards/a2n20v2-GS/tests/handover_tb.sv
-// cd hdl/video && /tmp/handover_tb/Vhandover_tb [+points=N]
+// cd hdl/video && /tmp/handover_tb/Vhandover_tb [+points=N] [+format=N]
 //
 // The console takes HDMI from the mirror and gives it back, at N points of a
-// frame: by $48, by an Apple reset, and by $48 with a cell fill under way.
+// frame, in the text format or (1) 640x360 with its layers or (2) 1280x720: by $48, by an Apple reset, and by $48 with a cell fill under way.
 // The modules are the card's own, with a copy of top.sv's console_on_r.  Each
 // picture must be whole again, by a hash of its pixels, in the second frame.
 
@@ -26,10 +27,10 @@ module handover_tb;
   logic half = 0; always @(posedge c108) begin half <= ~half; c54 <= ~half; end
   always #6.734 cpx = ~cpx;
 
-  mem_port_if #(.PORT_ADDR_WIDTH(21), .DATA_WIDTH(32), .DQM_WIDTH(4), .PORT_OUTPUT_WIDTH(32)) p[5:0](), s[5:0]();
+  mem_port_if #(.PORT_ADDR_WIDTH(21), .DATA_WIDTH(32), .DQM_WIDTH(4), .PORT_OUTPUT_WIDTH(32)) p[7:0](), s[7:0]();
   wire [31:0] dq; wire [10:0] sa; wire [3:0] dqm; wire [1:0] ba; wire ncs, nwe, nras, ncas, cke, sclk, initc;
-  sdram_ports #(.CLOCK_SPEED_MHZ(108), .NUM_PORTS(6), .PORT_ADDR_WIDTH(21), .PORT_OUTPUT_WIDTH(32),
-    .PORT_BASE_ADDR('{21'h180000, 21'h180000, 21'h0, 21'h0, 21'h10000, 21'h10000}), .CAS_LATENCY(2),
+  sdram_ports #(.CLOCK_SPEED_MHZ(108), .NUM_PORTS(8), .PORT_ADDR_WIDTH(21), .PORT_OUTPUT_WIDTH(32),
+    .PORT_BASE_ADDR('{21'h10000, 21'h0, 21'h0, 21'h180000, 21'h0, 21'h0, 21'h180000, 21'h10000}), .CAS_LATENCY(2),
     .SETTING_REFRESH_TIMER_NANO_SEC(15000), .SETTING_T_WR_MIN_WRITE_AUTO_PRECHARGE_RECOVERY_NANO_SEC(16),
     .SETTING_USE_FAST_INPUT_REGISTER(1), .BURST_LENGTH(2), .READ_BURST_LENGTH(8), .PORT_BURST_LENGTH(1),
     .DATA_WIDTH(32), .ROW_WIDTH(11), .COL_WIDTH(8), .PRECHARGE_BIT(10), .DQM_WIDTH(4)) sp(
@@ -38,15 +39,15 @@ module handover_tb;
     .SDRAM_nRAS(nras), .SDRAM_nCAS(ncas), .SDRAM_CKE(cke), .SDRAM_CLK(sclk));
   sdram_model #(.ROWS(2048), .REPORT(0)) model(.clk(c108), .cke(cke), .ncs(ncs), .nras(nras), .ncas(ncas),
     .nwe(nwe), .ba(ba), .a(sa), .dqm(dqm), .dq(dq));
-  for (genvar i = 0; i < 6; i++) begin : cdc
+  for (genvar i = 0; i < 8; i++) begin : cdc
     mem_port_cdc #(.PORT_ADDR_WIDTH(21), .DATA_WIDTH(32), .DQM_WIDTH(4), .PORT_OUTPUT_WIDTH(32))
       u(.clk_client(c54), .clk_sdram(c108), .rst_n(rst_n), .client(p[i]), .sdram(s[i]));
   end
-  for (genvar i = 0; i < 6; i++) if (i == 4 || i == 5) begin : idle
+  for (genvar i = 0; i < 8; i++) if (i == 0 || i == 7) begin : idle
     logic rq = 0, pend = 0; int gap = 0; logic [20:0] ad = 0;
     assign p[i].rd = rq, p[i].wr = 0, p[i].addr = ad, p[i].data = 0, p[i].byte_en = 4'hF, p[i].burst = 0, p[i].burst8 = 0;
     // The Ensoniq: a read in every 8 clocks of 7.16 MHz, a little over.
-    if (i == 4) always @(posedge c54) begin
+    if (i == 0) always @(posedge c54) begin
       rq <= 0; gap <= gap + 1;
       if (initc && !pend && gap > 52) begin rq <= 1; pend <= 1; ad <= 21'($urandom_range(0, 32767)); gap <= $urandom_range(0, 6); end
       if (p[i].ready) pend <= 0;
@@ -58,10 +59,10 @@ module handover_tb;
   assign a2.clk_logic = c54, a2.system_reset_n = sys_n, a2.device_reset_n = rst_n, a2.addr = addr, a2.data = data,
          a2.rw_n = !wr, a2.m2b0 = b0, a2.m2sel_n = !wr, a2.data_in_strobe = strobe, a2.phi1_posedge = p1, a2.phi0 = 1, a2.clk_pixel = c54;
   wire [7:0] dropped, late, r, g, b;
-  iigs_capture cap(.a2bus_if(a2), .a2mem_if(am), .mem_if(p[3]), .dropped_o(dropped));
+  iigs_capture cap(.a2bus_if(a2), .a2mem_if(am), .mem_if(p[5]), .dropped_o(dropped));
   logic [10:0] cx = 0; logic [9:0] cy = 0;
   always @(posedge cpx) if (cx == 1649) begin cx <= 0; cy <= cy == 749 ? 0 : cy + 1; end else cx <= cx + 1;
-  mirror_720p dut(.clk(c54), .clk_pixel(cpx), .rst_n(rst_n), .enable_i(!console_on_r), .sharp_i(1'b0), .a2mem_if(am), .mem_if(p[2]),
+  mirror_720p dut(.clk(c54), .clk_pixel(cpx), .rst_n(rst_n), .enable_i(!console_on_r), .sharp_i(1'b0), .a2mem_if(am), .mem_if(p[4]),
     .hdmi_cx(cx), .hdmi_cy(cy), .r_o(r), .g_o(g), .b_o(b), .late_lines_o(late));
 
   // What the SHR page holds, and what it held: a write is on its way for a while.
@@ -77,14 +78,14 @@ module handover_tb;
 
   int words = 0, wrong = 0, lines = 0, lt = 0, longest = 0; bit go = 0; logic [20:0] at = 0; int beat = 0; logic dprev = 0;
   always @(posedge c54) begin
-    if (p[2].rd) begin at <= p[2].addr; beat <= 0; end
-    if (p[2].ready) begin
+    if (p[4].rd) begin at <= p[4].addr; beat <= 0; end
+    if (p[4].ready) begin
       beat <= beat + 1;
       if (go && at >= SHR) begin
         automatic int w = (int'(at) - SHR + beat)*4; automatic bit ok = 1; words++;
         for (int k = 0; k < 4; k++)
-          if (p[2].q[8*k +: 8] !== tr[w + k] && !(p[2].q[8*k +: 8] === old[w + k] && now - when_[w + k] < 400)) ok = 0;
-        if (!ok) begin wrong++; if (wrong < 6) $display("word %0d is %h", w/4, p[2].q); end
+          if (p[4].q[8*k +: 8] !== tr[w + k] && !(p[4].q[8*k +: 8] === old[w + k] && now - when_[w + k] < 400)) ok = 0;
+        if (!ok) begin wrong++; if (wrong < 6) $display("word %0d is %h", w/4, p[4].q); end
       end
     end
     if (dut.ask_w) lt = 0; else lt++;
@@ -93,12 +94,12 @@ module handover_tb;
   end
 
 
-  wire [7:0] ir,ig,ib,ido,idrop; wire imode,ird,idle_w,vis; reg console_on_r;
+  wire [7:0] ir,ig,ib,ido,idrop,clate; wire imode,ird,idle_w,vis; reg console_on_r;
   wire want_w = sys_n && imode;
   always @(posedge c54 or negedge rst_n) if (!rst_n) console_on_r <= 0; else if (want_w || idle_w) console_on_r <= want_w;
-  indexed_framebuffer_720p #(.PAGE0_WORD_BASE(21'h020000), .PAGE1_WORD_BASE(21'h030000)) con(.clk(c54), .clk_pixel(cpx), .rst_n(rst_n),
-    .port_enable_i(console_on_r), .access_enable_i(1'b1), .a2bus_if(a2), .fb_write_port(p[1]), .fb_read_port(p[0]), .hdmi_cx(cx), .hdmi_cy(cy),
-    .r_o(ir), .g_o(ig), .b_o(ib), .mode_enable_o(imode), .data_o(ido), .rd_en_o(ird), .write_drops_o(idrop), .ports_idle_o(idle_w));
+  indexed_framebuffer_720p con(.clk(c54), .clk_pixel(cpx), .rst_n(rst_n),
+    .port_enable_i(console_on_r), .access_enable_i(1'b1), .a2bus_if(a2), .fb_write_port(p[6]), .fb_read_port(p[3]), .layer0_port(p[1]), .layer1_port(p[2]), .hdmi_cx(cx), .hdmi_cy(cy),
+    .r_o(ir), .g_o(ig), .b_o(ib), .mode_enable_o(imode), .data_o(ido), .rd_en_o(ird), .write_drops_o(idrop), .late_lines_o(clate), .ports_idle_o(idle_w));
   indexed_visible_select sel(.clk_pixel_i(cpx), .system_reset_n_i(sys_n), .indexed_port_selected_i(console_on_r), .indexed_mode_i(imode), .indexed_visible_o(vis));
   wire [23:0] out = vis ? {ir,ig,ib} : {r,g,b};
   longint h = 0, done = 0; int colors = 0; logic [23:0] last = 0;
@@ -110,8 +111,14 @@ module handover_tb;
   end
   task automatic frames(input int n); repeat (n) @(posedge cpx iff (cy == 725 && cx == 0)); endtask
   task automatic ri(input [15:0] i); bw(16'hC0B7, i[7:0], 0, 53); bw(16'hC0BC, i[15:8], 0, 53); endtask
+  int format = 0;
   task automatic consol(input bit fill);
-    ri(16'h010A); bw(16'hC0BD, 8, 0, 53); bw(16'hC0B0, 8'h8F, 0, 53);
+    if (format == 1) begin                // 640x360, both tile layers, a page copy under way
+      bw(16'hC0B0, 8'h88, 0, 53); ri(16'h0148); bw(16'hC0BD, 8'h0F, 0, 53); bw(16'hC0B6, 8'h80, 0, 53);
+      for (int k = 0; k < 13; k++) bw(16'hC0B2, k == 4 ? 8'h80 : k == 5 ? 8'h02 : k == 6 ? 8'h68 : k == 7 ? 8'h01 : 8'h00, 0, 53);
+      bw(16'hC0B6, 8'hF2, 0, 53); return; end
+    ri(16'h010A); bw(16'hC0BD, format == 2 ? 9 : 8, 0, 53); bw(16'hC0B0, 8'h8F, 0, 53);
+    if (format == 2) return;
     if (fill) begin
       for (int y = 0; y < 45; y++) begin ri(16'h0104); bw(16'hC0BD, 0, 0, 53); bw(16'hC0BD, 8'(y), 0, 53);
         for (int x = 0; x < 160; x++) begin bw(16'hC0BD, 8'(x*3+y), 0, 53); bw(16'hC0BD, 8'(x+16), 0, 53); bw(16'hC0BD, 8'(y+1), 0, 53); bw(16'hC0BD, 8'h05, 0, 53); end end
@@ -121,6 +128,7 @@ module handover_tb;
   initial begin repeat (20) @(posedge c54); rst_n = 1; end
   initial begin
     if (!$value$plusargs("points=%d", points)) points = 24;
+    void'($value$plusargs("format=%d", format));
     wait (initc); repeat (50) @(posedge c54); sys_n = 1; repeat (80000) @(posedge c54);
     for (int a = 'h400; a < 'h800; a++) bw(16'(a), 8'hA0 + 8'(a % 96), 0, 53);
     frames(3); hm = done; $display("mirror hash %h changes %0d", hm, colors);
@@ -138,6 +146,6 @@ module handover_tb;
       frames(1); frames(1); if (done !== hm) begin bad++; $display("point %0d kind %0d: mirror wrong, console_on %0d", k, k%3, console_on_r); end
       consol(k % 3 == 2); frames(3); if (done !== hc) begin bad++; $display("point %0d: console wrong", k); end
     end
-    $display("%s late %0d dropped %0d model %0d", bad ? "FAIL" : "PASS", late, dropped, model.errors); $finish;
+    if (clate != 0) bad++; $display("%s late %0d %0d dropped %0d model %0d", bad ? "FAIL" : "PASS", late, clate, dropped, model.errors); $finish;
   end
 endmodule

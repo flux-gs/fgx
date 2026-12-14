@@ -65,7 +65,9 @@ module a2fpga_control_valid_tb;
         expect_valid(8'hFF, 8'h08, 1'b0, "stray $FF while armed");
         expect_valid(8'hEF, 8'h08, 1'b0, "stray $EF while armed");
         expect_valid(8'h8F, 8'h07, 1'b0, "111 with an unknown extended mode");
-        expect_valid(8'h8F, 8'h09, 1'b0, "111 with mode 9");
+        expect_valid(8'h8F, 8'h09, 1'b1, "111 armed for 1280x720");
+        expect_valid(8'hEF, 8'h09, 1'b0, "stray $EF while armed for 1280x720");
+        expect_valid(8'h8F, 8'h0A, 1'b0, "111 with mode 10");
         expect_valid(8'h87, 8'h08, 1'b0, "111 armed without bit 3");
 
         if (failures == 0)

@@ -40,10 +40,8 @@ New files:
 - `boards/a2n20v2-GS/tests/audio_filter_tb.sv`
 - `boards/a2n20v2-GS/tests/audio_shift_lowpass_tb.sv`
 - `boards/a2n20v2-GS/tests/doc_mixer_saturation_tb.sv`
-- `boards/a2n20v2-GS/tests/indexed_framebuffer_blitter_tb.sv`
 - `boards/a2n20v2-GS/tests/shift_add_lowpass_tb.sv`
 - `hdl/sound/shift_add_lowpass.sv`
-- `hdl/video/indexed_framebuffer_blitter.sv`
 - `hdl/video/indexed_visible_select.sv`
 
 Changed from a2fpga_core:
@@ -68,7 +66,8 @@ Changed from a2fpga_core:
 FGX's console extensions, on top of Siris's: integer 3x vertical scaling,
 card detection, the register file, cell attributes, hardware scroll and
 cursor, 160x45 text in 8x16 cells and the font port, the cell fill and the
-row map; 8-word SDRAM reads; the HDMI mirror of the IIgs's text and SHR
+row map; the 720p indexed mode, the tile layers, sprites, text layer and pointer;
+the mailbox and the microcontroller's program behind it; 8-word SDRAM reads; the HDMI mirror of the IIgs's text and SHR
 screens; and the SDRAM model and benches that check them.
 
 The mirror stands on Ed Anuff's work: `iigs_capture.sv` takes its soft
@@ -80,19 +79,27 @@ New files:
 
 - `boards/a2n20v2-GS/tests/a2fpga_control_valid_tb.sv`
 - `boards/a2n20v2-GS/tests/a2fpga_register_file_tb.sv`
+- `boards/a2n20v2-GS/tests/card_layers_tb.sv`
+- `boards/a2n20v2-GS/tests/card_mailbox_tb.sv`
 - `boards/a2n20v2-GS/tests/enhanced_text_attributes_tb.sv`
 - `boards/a2n20v2-GS/tests/enhanced_text_cell_fill_tb.sv`
 - `boards/a2n20v2-GS/tests/golden/sdram_cmd_trace.txt`
 - `boards/a2n20v2-GS/tests/enhanced_text_ring_row_tb.sv`
 - `boards/a2n20v2-GS/tests/handover_tb.sv`
 - `boards/a2n20v2-GS/tests/iigs_capture_tb.sv`
-- `boards/a2n20v2-GS/tests/indexed_line_fetch_tb.sv`
+- `boards/a2n20v2-GS/tests/mailbox_core_tb.c`
+- `boards/a2n20v2-GS/tests/mailbox_core_tb.sv`
 - `boards/a2n20v2-GS/tests/mirror_720p_tb.sv`
 - `boards/a2n20v2-GS/tests/mirror_scroll_tb.sv`
+- `boards/a2n20v2-GS/tests/picture_tb.sv`
 - `boards/a2n20v2-GS/tests/sdram_burst_tb.sv`
 - `boards/a2n20v2-GS/tests/sdram_model.sv`
+- `hdl/mcu/card_mailbox.sv`
+- `hdl/mcu/card_uart.sv`
 - `hdl/video/a2fpga_control_valid.sv`
 - `hdl/video/a2fpga_register_file.sv`
+- `hdl/video/card_layers.sv`
+- `hdl/video/card_pointer.sv`
 - `hdl/video/enhanced_text_attributes.sv`
 - `hdl/video/enhanced_text_cell_fill.sv`
 - `hdl/video/enhanced_text_font16.hex`
@@ -101,9 +108,12 @@ New files:
 - `hdl/video/mirror_720p.sv`
 - `tools/check_sdram_capture.py`
 - `tools/gen_font16_init.py`
+- everything in `mcu/` but `mcu/monocypher/`, which is Monocypher 4.0.3 by Loup
+  Vaillant and contributors, unchanged (BSD 2-clause or CC0)
 
 Changed from a2fpga_core:
 
+- `hdl/bus/apple_bus.sv`
 - `hdl/memory/mem_if_cdc.sv`
 - `hdl/memory/mem_if_mux.sv`
 - `hdl/memory/mem_port_if.sv`
@@ -117,9 +127,12 @@ New files Siris wrote and FGX then changed:
 
 - `boards/a2n20v2-GS/docs/GS_EXTENSIONS.md`
 - `boards/a2n20v2-GS/tests/c0b_extension_guard_tb.sv`
+- `boards/a2n20v2-GS/tests/indexed_framebuffer_blitter_tb.sv`
+- `emulation/mame/`, the card's model in MAME, all of it
 - `hdl/bus/c0b_extension_guard.sv`
 - `hdl/video/framebuffer_aspect_map.sv`
 - `hdl/video/indexed_framebuffer_720p.sv`
+- `hdl/video/indexed_framebuffer_blitter.sv`
 
 Files of a2fpga_core both changed:
 
@@ -133,5 +146,7 @@ Files of a2fpga_core both changed:
 - `hdl/video/sdram_framebuffer.sv`
 
 In `docs/GS_EXTENSIONS.md`, the sections "Read-only detection",
-"Operating-system driver guide" and "Register file", and the paragraph on
-`$C0BF` being reserved, are FGX's; the rest is Siris's.
+"Operating-system driver guide", "Register file", "1280x720 mode", "Text and the
+pointer over a picture", "Tile layers and sprites" and "The microcontroller's
+mailbox", and the paragraph on `$C0BF` being reserved, are FGX's; the rest is
+Siris's.

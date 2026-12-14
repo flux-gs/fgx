@@ -33,6 +33,7 @@
 //
 
 module apple_bus #(
+    parameter bit GS_ONLY = 0,              // 1: always as in a IIgs, whatever DIP switch 4 says
     parameter bit IRQ_OUT_ENABLE = 1,
     parameter bit INH_OUT_ENABLE = 1,
     parameter bit BUS_DATA_OUT_ENABLE = 1,
@@ -144,7 +145,7 @@ module apple_bus #(
     assign a2bus_if.control_nmi_n = control_in_r[5];
     assign a2bus_if.control_reset_n = control_in_r[6];
 
-    wire sw_gs_w = !dip_switches_n_o[3];
+    wire sw_gs_w = GS_ONLY || !dip_switches_n_o[3];
     assign a2bus_if.sw_gs = sw_gs_w;
 
     assign a2bus_if.addr = addr_r;
