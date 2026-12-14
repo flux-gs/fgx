@@ -13,8 +13,8 @@
  *   status: 0 = matches found, 1 = no matches, 2 = error.
  *
  * The matcher is the reusable ed-style BRE engine in ../lib/regexp.c (the same
- * lineage vi/ex reuse).  grep's I/O loop is freopen(file,"r",stdin) +
- * getchar() -- the Phase 0 primitives.
+ * lineage vi/ex reuse).  grep's I/O loop is freopen(file,"r",stdin) and a
+ * block search of what stdin has buffered, with getchar() at each refill.
  *
  * FGX/fcc adaptations (no feature loss):
  *  - Lines are terminated by '\n' OR '\r' (FGX text is CR-terminated; other
@@ -189,6 +189,8 @@ execute(file)
 {
 	register char *p1;
 	register int   c;
+	register int   k;
+	char *src, *e, *e2;
 
 	if (file) {
 		if (freopen(file, "r", stdin) == NULL) {
@@ -202,17 +204,45 @@ execute(file)
 	for (;;) {
 		lnum++;
 		p1 = linebuf;
-		while ((c = getchar()) != '\n' && c != '\r') {
-			if (c == EOF) {
-				if (cflag) {
-					if (nfile > 1)
-						printf("%s:", file);
-					printf("%ld\n", tln);
+		/* One line into linebuf, as upstream's getchar() loop reads it:
+		   up to a newline or CR, which is dropped, or LBSIZE-1 bytes.
+		   What stdin has buffered is searched and copied as a block;
+		   getchar() makes every refill and reports the end. */
+		for (;;) {
+			k = stdin->_cnt;
+			if (k <= 0) {
+				if ((c = getchar()) == EOF) {
+					if (cflag) {
+						if (nfile > 1)
+							printf("%s:", file);
+						printf("%ld\n", tln);
+					}
+					return;
 				}
-				return;
+				if (c == '\n' || c == '\r')
+					break;
+				*p1++ = c;
+				if (p1 >= linebuf + LBSIZE - 1)
+					break;
+				continue;
 			}
-			*p1++ = c;
-			if (p1 >= linebuf + LBSIZE - 1)
+			c = linebuf + LBSIZE - 1 - p1;
+			if (k > c)
+				k = c;
+			src = stdin->_ptr;
+			if ((e = memchr(src, '\n', k)) != NULL)
+				k = e - src;
+			if ((e2 = memchr(src, '\r', k)) != NULL) {
+				e = e2;
+				k = e - src;
+			}
+			bcopy(src, p1, k);
+			p1 += k;
+			if (e != NULL)
+				k++;            /* the terminator is read too */
+			stdin->_ptr += k;
+			stdin->_cnt -= k;
+			if (e != NULL || p1 >= linebuf + LBSIZE - 1)
 				break;
 		}
 		*p1 = '\0';

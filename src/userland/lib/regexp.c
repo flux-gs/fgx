@@ -58,6 +58,8 @@ static char re_sccsid[] = "@(#)regex.c\t5.2 (Berkeley) 3/9/86";
 #define ESIZE   512
 #define NBRA    9
 
+#include <string.h>             /* strchr */
+
 /* ---- engine state (file-scope) ---- */
 char  expbuf[ESIZE];
 char *braslist[NBRA];
@@ -67,10 +69,12 @@ char *re_bol;                   /* beginning of the line being matched */
 int   re_wflag;                 /* caller: wrap the RE with \< ... \>   */
 char *re_toolong = "Regular expression too long";
 char *re_loc2;                  /* advance() sets this to the char past a match */
+int   re_braset;                /* advance() has stored a \( or \) position   */
 int   re_nbra;                  /* number of \( \) groups in the last re_comp   */
 
 /* ---- ANSI forward prototypes (tools/ansify.sh via cproto) ---- */
 char *re_comp(char *sp);
+void  re_braclr();
 int   re_exec(char *p1);
 int   re_amatch(char *s);
 int   advance(char *lp, char *ep);
@@ -223,6 +227,25 @@ re_comp(sp)
 }
 
 /*
+ * Upstream's loop that zeroes braslist and braelist before a match, run only
+ * when advance() has stored into them since the last time: they are all zero
+ * otherwise.
+ */
+void
+re_braclr()
+{
+	register int c;
+
+	if (re_braset == 0)
+		return;
+	for (c = 0; c < NBRA; c++) {
+		braslist[c] = 0;
+		braelist[c] = 0;
+	}
+	re_braset = 0;
+}
+
+/*
  * match the argument string against the compiled re
  */
 int
@@ -234,21 +257,17 @@ re_exec(p1)
 	int   rv;
 
 	re_bol = p1;
-	for (c = 0; c < NBRA; c++) {
-		braslist[c] = 0;
-		braelist[c] = 0;
-	}
+	re_braclr();
 	if (circf)
 		return (advance(p1, p2));
-	/* fast check for first character */
-	if (*p2 == CCHR) {
-		c = p2[1];
-		do {
-			if (*p1 != c)
-				continue;
+	/* fast check for first character: strchr finds each place the line
+	   holds it, which are the only places upstream's loop calls advance */
+	if (*p2 == CCHR && (c = p2[1] & 0377) != 0) {
+		while ((p1 = strchr(p1, c)) != NULL) {
 			if (rv = advance(p1, p2))
 				return (rv);
-		} while (*p1++);
+			p1++;
+		}
 		return (0);
 	}
 	/* regular algorithm */
@@ -272,10 +291,7 @@ re_amatch(s)
 	register int c;
 
 	re_bol = s;
-	for (c = 0; c < NBRA; c++) {
-		braslist[c] = 0;
-		braelist[c] = 0;
-	}
+	re_braclr();
 	return (advance(s, expbuf));
 }
 
@@ -328,10 +344,12 @@ advance(lp, ep)
 
 		case CBRA:
 			braslist[*ep++] = lp;
+			re_braset = 1;
 			continue;
 
 		case CKET:
 			braelist[*ep++] = lp;
+			re_braset = 1;
 			continue;
 
 		case CBRC:                      /* \< : beginning of word */
