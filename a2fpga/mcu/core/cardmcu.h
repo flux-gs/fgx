@@ -59,6 +59,7 @@ extern "C" {
 #define CARDMCU_UPPUT           0x92
 #define CARDMCU_UPSUM           0x93
 #define CARDMCU_UPGO            0x94
+#define CARDMCU_UPGOOD          0x95
 
 #define CARDMCU_FIRST           1       /* flags: pieces of one message */
 #define CARDMCU_LAST            2

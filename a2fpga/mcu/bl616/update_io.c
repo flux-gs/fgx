@@ -75,6 +75,9 @@ lost(void)
  * then start it, as Sipeed's program at 0 starts us: with the caches empty, at its
  * first instruction.  It sets up everything itself.
  *
+ * The first sector, with the header by which Sipeed's program knows ours, goes first
+ * and comes last: while the rest is half one and half the other there is none.
+ *
  * FROM HERE ON NOTHING MAY COME OUT OF THE FLASH but data that is asked for: no
  * code, no constant, no interrupt.  So it is all in RAM, calls only what is there
  * or in ROM (check_calls.py follows every call), and compares by hand, for
@@ -84,14 +87,15 @@ static void ATTR_TCM_SECTION __attribute__((noinline, noreturn))
 replace(uint32_t size)
 {
         volatile uint32_t *a = new_, *b = old_;
-        uint32_t at, i;
-        int done;
+        uint32_t at, i, sectors = (size + UPDATE_SECTOR - 1) / UPDATE_SECTOR, k;
+        int done, headless = 0;
 
         __asm volatile("csrci mstatus, 8");
         __asm volatile("csrw mtvec, %0" : : "r"((uintptr_t)&lost));
         do {
                 done = 1;
-                for (at = 0; at < size; at += UPDATE_SECTOR) {
+                for (k = sectors; k-- > 0;) {
+                        at = k * UPDATE_SECTOR;
                         if (bflb_flash_read(UPDATE_STAGE + at, (uint8_t *)new_,
                             UPDATE_SECTOR) != 0 ||
                             bflb_flash_read(UPDATE_OWN + at, (uint8_t *)old_,
@@ -104,6 +108,9 @@ replace(uint32_t size)
                         if (i == UPDATE_SECTOR / 4)
                                 continue;
                         done = 0;
+                        if (!headless)
+                                headless = bflb_flash_erase(UPDATE_OWN,
+                                    UPDATE_SECTOR) == 0;
                         if (bflb_flash_erase(UPDATE_OWN + at, UPDATE_SECTOR) == 0)
                                 bflb_flash_write(UPDATE_OWN + at,
                                     (uint8_t *)new_, UPDATE_SECTOR);
@@ -188,24 +195,32 @@ nap(void *ctx, uint32_t ms)
 
 static const struct gowin fpga = { 0, jtag_clock, now, nap };
 
-/* When nobody needs them they are the FPGA's to pull, as when we started. */
+/*
+ * Nobody touches them before they are needed.  After that they stay ours, as
+ * a2fpga_core leaves them: in Test-Logic-Reset with TMS up and TCK still.  Let go
+ * they would float, beside an FPGA that runs.
+ */
 static void
 pins(void *ctx, int on)
 {
         static const uint8_t out[] = { TCK, TDI, TMS };
+        static bool taken;
         struct bflb_device_s *gpio = bflb_device_get_by_name("gpio");
         unsigned i;
 
         (void)ctx;
-        if (on)
-                PIN_CLR = BIT(TCK) | BIT(TDI) | BIT(TMS);
-        else
-                for (i = 0; i < 6; i++)         /* to rest in Test-Logic-Reset */
-                        jtag_clock(0, 1, 1);
+        if (!on) {
+                for (i = 0; i < 6; i++)
+                        jtag_clock(0, 1, 0);
+                return;
+        }
+        if (taken)
+                return;
+        taken = true;
+        PIN_CLR = BIT(TCK) | BIT(TDI) | BIT(TMS);
         for (i = 0; i < sizeof out; i++)
-                bflb_gpio_init(gpio, out[i], on ?
-                    GPIO_OUTPUT | GPIO_PULLUP | GPIO_SMT_EN | GPIO_DRV_0 :
-                    GPIO_INPUT | GPIO_FLOAT | GPIO_SMT_EN);
+                bflb_gpio_init(gpio, out[i],
+                    GPIO_OUTPUT | GPIO_PULLUP | GPIO_SMT_EN | GPIO_DRV_0);
         bflb_gpio_init(gpio, TDO, GPIO_INPUT | GPIO_PULLUP | GPIO_SMT_EN);
 }
 

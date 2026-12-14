@@ -18,6 +18,7 @@ static struct fpga_model fpga;
 static uint8_t flash[FLASH], before[FLASH];
 static int strays, became;
 static long steps, cut;                 /* the power goes at the cut'th step */
+static long calls, fails;               /* the fails'th erase or write does not work */
 static jmp_buf power;
 static struct update up;
 
@@ -84,6 +85,8 @@ merase(void *ctx, uint32_t at, size_t n)
         if (at % UPDATE_SECTOR != 0 || n % UPDATE_SECTOR != 0 || n > 65536)
                 strays++;
         memset(blank, 0xff, sizeof blank);
+        if (++calls == fails)
+                return -1;
         if (step()) {
                 half(flash + at, n, blank);
                 longjmp(power, 1);
@@ -96,9 +99,12 @@ static int
 mwrite(void *ctx, uint32_t at, const uint8_t *p, size_t n)
 {
         size_t i;
-        int dies = step();
+        int dies;
 
         (void)ctx;
+        if (++calls == fails)
+                return -1;
+        dies = step();
         guard(at, n);
         strays += !update_may(at, n);
         if (dies)
@@ -145,6 +151,8 @@ static const struct update_io io = {
 static uint8_t oldp[UPDATE_AREA], newp[UPDATE_AREA], ours[UPDATE_AREA];
 static uint32_t newsize, oursize;
 
+static void le4(uint8_t *p, uint32_t v);
+
 static void
 program(uint8_t *p, uint32_t n, uint8_t mark)
 {
@@ -155,6 +163,8 @@ program(uint8_t *p, uint32_t n, uint8_t mark)
         memset(p, 0xff, 22);
         memcpy(p + 22, MODEL_HEAD, 10);
         memset(p + 32, mark, 32);
+        le4(p + 64, n);
+        le4(p + 68, model_sum(p, n));
 }
 
 static void
@@ -171,7 +181,7 @@ start(void)             /* a card as it is today, with everything else full */
         memset(flash + UPDATE_STAGE, 0xff, SETTINGS - UPDATE_STAGE);
         memset(flash + UPDATE_KEPT, 0xff, UPDATE_AREA);
         memcpy(before, flash, FLASH);
-        steps = cut = 0;
+        steps = cut = calls = fails = 0;
         became = 0;
         model_power(&fpga);
         update_init(&up, &io);
@@ -244,8 +254,19 @@ go(int kind, const uint8_t *file, uint32_t n)
 static int
 info(void)              /* state, and reason * 16; asked as FGX would */
 {
+        uint8_t q[8];
+
         if (ask2(CARDMCU_UPINFO, NULL, 0) != 0 || resplen != 44)
                 return -1;
+        if (resp[3] == UPDATE_TRIAL) {
+                memcpy(q, resp + 2, 8);
+                q[4] ^= 1;
+                CHECK(ask2(CARDMCU_UPGOOD, q, 8) == CARDMCU_EARGS);
+                q[4] ^= 1;
+                CHECK(ask2(CARDMCU_UPGOOD, q, 8) == 0 &&
+                    ask2(CARDMCU_UPGOOD, q, 8) == 0);
+                CHECK(ask2(CARDMCU_UPINFO, NULL, 0) == 0);
+        }
         return resp[3] | resp[4] << 4;
 }
 #define STATE(s, r)     ((s) | (r) << 4)
@@ -301,13 +322,18 @@ orders(void)
         CHECK(ask2(CARDMCU_ABOUT, NULL, 0) == 0 && resp[3] == 0x3f);
         CHECK(ask2(CARDMCU_UPLOOK, NULL, 0) == 0 && resplen == 9 &&
             memcmp(resp + 2, "\x1b\x08\0\0\1", 5) == 0);
-        CHECK(update_run(&up) == 0 && rest());
+        CHECK(update_run(&up) == 0 && rest() && resp[5] == 0);
 
         /* the rehearsal: down, kept, up, and nothing else */
         CHECK(go(UPDATE_TRY, NULL, 0) == 0 && info() == UPDATE_ORDERED);
         CHECK(update_run(&up) == 1 && info() == UPDATE_DONE);
         CHECK(is(oldp, UPDATE_AREA) && rest() && own());
-        CHECK(memcmp(flash + UPDATE_KEPT, oldp, UPDATE_AREA) == 0);
+        CHECK(memcmp(flash + UPDATE_KEPT, oldp, UPDATE_AREA) == 0 && resp[5] == 1);
+        /* a second one does not touch what is kept */
+        memset(flash + UPDATE_KEPT + 5000, 0x55, 10);
+        CHECK(go(UPDATE_TRY, NULL, 0) == 0 && update_run(&up) == 1 &&
+            info() == UPDATE_DONE && flash[UPDATE_KEPT + 5000] == 0x55);
+        start();
 
         /* a file, and its sum as cardflash asks for it */
         CHECK(upload(newp, newsize) == 0);
@@ -341,10 +367,12 @@ orders(void)
         /* a third program, that begins as the second did: what is kept now is
          * the second */
         newp[2000] ^= 0xff, newp[newsize - 1] ^= 0xff;
+        le4(newp + 68, model_sum(newp, newsize));
         CHECK(upload(newp, newsize) == 0);
         CHECK(go(UPDATE_FPGA, newp, newsize) == 0 && update_run(&up) == 1);
         CHECK(is(newp, newsize) && info() == UPDATE_DONE);
         newp[2000] ^= 0xff, newp[newsize - 1] ^= 0xff;
+        le4(newp + 68, model_sum(newp, newsize));
         CHECK(go(UPDATE_UNDO, NULL, 0) == 0 && update_run(&up) == 1);
         CHECK(is(newp, newsize) && info() == STATE(UPDATE_BACK, UPDATE_ASKED));
 
@@ -458,6 +486,98 @@ refuses(void)
             info() == STATE(UPDATE_BACK, UPDATE_ELOAD) && rest());
 }
 
+static void
+on(void)                /* the power comes back, and the FPGA loads */
+{
+        model_power(&fpga);
+        fpga.us += 3e6;
+        gowin_id(&gowin);
+        update_init(&up, &io);
+        update_run(&up);
+}
+
+/* What a fresh reader found. */
+static void
+found(void)
+{
+        static uint8_t macs[UPDATE_AREA];
+        volatile int kind, ok = 0, broken = 0;
+        volatile long at;
+
+        /* The card's own writing fails, for good; the card comes out, and another
+         * computer writes a program.  That one stays. */
+        program(macs, UPDATE_AREA, 'M');
+        for (kind = UPDATE_FPGA; kind <= UPDATE_UNDO; kind += 2) {
+                start();
+                CHECK(upload(newp, newsize) == 0);
+                CHECK(go(UPDATE_FPGA, newp, newsize) == 0);
+                if (kind == UPDATE_UNDO)
+                        fpga.spoil = 1 << 30;
+                else {
+                        steps = 0;
+                        cut = 2 * UPDATE_AREA / 4096 + 200;
+                        if (setjmp(power) == 0)
+                                update_run(&up);
+                        cut = 0;
+                }
+                if (kind == UPDATE_UNDO)
+                        update_run(&up);
+                CHECK(up.now.state == (kind == UPDATE_UNDO ? UPDATE_BACKING :
+                    UPDATE_WRITING) && !fpga.running);
+                fpga.spoil = 0;
+                memcpy(fpga.flash, macs, UPDATE_AREA);
+                on();
+                CHECK(is(macs, UPDATE_AREA));
+                fpga.us += 400e6;
+                update_run(&up);
+                CHECK(is(macs, UPDATE_AREA) && rest());
+        }
+
+        /* The power goes while the FPGA is written.  FGX has started without the
+         * card before that is made good, so nothing is heard: no reason to go back. */
+        start();
+        CHECK(upload(newp, newsize) == 0 && go(UPDATE_FPGA, newp, newsize) == 0);
+        cut = steps + UPDATE_AREA / 4096 + UPDATE_BLOCKS + 60;
+        if (setjmp(power) == 0)
+                update_run(&up);
+        cut = 0;
+        on();
+        CHECK(is(newp, newsize));
+        fpga.us += 400e6;
+        CHECK(update_run(&up) == 0 && is(newp, newsize));
+        on();                           /* the next time it is heard */
+        CHECK(is(newp, newsize) && info() == UPDATE_DONE && rest());
+
+        /* An erase or a write in the card's own flash does not work, and later the
+         * power goes. */
+        for (kind = UPDATE_TRY; kind <= UPDATE_UNDO; kind++) {
+                if (kind == UPDATE_OURS)
+                        continue;
+                for (at = 1; at < 60; at++) {
+                        start();
+                        CHECK(upload(newp, newsize) == 0);
+                        CHECK(go(UPDATE_FPGA, newp, newsize) == 0 &&
+                            update_run(&up) == 1 && info() == UPDATE_DONE);
+                        CHECK(upload(oldp, UPDATE_AREA) == 0);
+                        CHECK(go(kind, oldp, UPDATE_AREA) == 0);
+                        calls = steps = 0;
+                        fails = at;
+                        cut = at % 3 == 0 ? 0 : 20 + (long)(rnd() % 400);
+                        if (setjmp(power) == 0)
+                                update_run(&up);
+                        cut = fails = 0;
+                        if (at % 3 != 0)
+                                on();
+                        if (is(oldp, UPDATE_AREA) || is(newp, newsize))
+                                ok++;
+                        else if (broken++ == 0)
+                                printf("kind %d, call %ld fails: state %d reason %d\n",
+                                    kind, at, up.now.state, up.now.reason);
+                }
+        }
+        CHECK(broken == 0 && ok > 100 && rest());
+}
+
 /*
  * kind, with the power cut at each step, and now and then once more while that is
  * made good.  In the end the FPGA runs the old program or the new, whole.
@@ -506,14 +626,19 @@ cuts(int kind, int talks)
                 fpga.us += 3e6;
                 gowin_id(&gowin);
                 if (talks && fpga.running)
-                        update_alive(&up);
+                        info();
                 else if (!talks) {
                         fpga.us += 301e6;
                         update_run(&up);
+                        if (up.now.state == UPDATE_TRIAL) {
+                                on();           /* not timed until now */
+                                fpga.us += 301e6;
+                                update_run(&up);
+                        }
                 }
                 good = is(oldp, UPDATE_AREA) ? 1 : is(newp, newsize) ? 2 : 0;
                 olds += good == 1;
-                news += good == 2;
+                news += good == 2 && (talks || up.now.reason != UPDATE_EWHICH);
                 if (!good || !rest() || !own() || up.now.state == UPDATE_WRITING ||
                     up.now.state == UPDATE_BACKING ||
                     up.now.state == UPDATE_TRIAL) {
@@ -543,6 +668,7 @@ main(void)
         cardmcu_init(&mcu, "a test", NULL, NULL, 0);
         orders();
         refuses();
+        found();
         if (UPDATE_BLOCKS == 1) {
                 cuts(UPDATE_FPGA, 1);
                 cuts(UPDATE_FPGA, 0);

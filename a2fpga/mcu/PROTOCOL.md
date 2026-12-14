@@ -57,7 +57,7 @@ has data.
 | `$88` | `EDPUB` | seed (32) | public key (32) |
 | `$89` | `EDSIGN` | seed (32), message, 0-1948 bytes | signature (64) |
 | `$8A` | `EDCHECK` | public key (32), signature (64), message, 0-1948 bytes | none; status 5 if it is wrong |
-| `$90`-`$94` | | see "New programs for the card" | |
+| `$90`-`$95` | | see "New programs for the card" | |
 
 - alg: 1 SHA-1, 2 SHA-256, 3 SHA-512.  flags: 1 FIRST, 2 LAST; other bits are
   bad arguments.
@@ -141,11 +141,12 @@ where everything is in the flash.
 
 | Op | Name | Arguments | Answer |
 |---|---|---|---|
-| `$90` | `UPINFO` | none | kind, state, reason, 0, size (4), SHA-256 (32) of the last order |
+| `$90` | `UPINFO` | none | kind, state, reason, 1 if there is something in KEPT, size (4), SHA-256 (32) of the last order |
 | `$91` | `UPLOOK` | none | the FPGA's number (4), 1 if it runs a program |
 | `$92` | `UPPUT` | offset (4), 1 to 1,024 bytes | none |
 | `$93` | `UPSUM` | area, flags, offset (4), count (4), [hash state] | hash state, or the SHA-256 |
 | `$94` | `UPGO` | kind, size (4), SHA-256 (32) | none |
+| `$95` | `UPGOOD` | the first 8 bytes of `UPINFO`'s answer | none |
 
 - **`UPPUT`** puts a piece of a file into STAGE, 917,504 bytes of the BL616's flash.  The
   offset is a multiple of 1,024, and the pieces come in order.  A piece that begins
@@ -153,7 +154,7 @@ where everything is in the flash.
 - **`UPSUM`** is `DIGEST` over what is in the flash: area 0 is STAGE, 1 is KEPT, 2 the
   BL616's own program (256 KB).  At most 65,536 bytes at a time.
 - **`UPGO`** answers and then begins.  Kind 0 is a rehearsal: the FPGA goes down, its
-  program is read into KEPT, and it comes up.  1 writes STAGE into the FPGA's flash, 2
+  program is read, into KEPT if there is nothing yet, and it comes up.  1 writes STAGE into the FPGA's flash, 2
   writes it over the BL616's own program, 3 writes KEPT back into the FPGA's flash.
   Size and SHA-256 are of the file in STAGE, and 0 for the other two kinds.
 - While 0, 1 and 3 are done the FPGA is dead and the mailbox with it, for half a
@@ -164,7 +165,10 @@ where everything is in the flash.
 - reasons for 5 to 7: 0 it was asked for, 1 the file is not right, 2 the FPGA does not
   answer its JTAG pins or keeps its program, 3 its program could not be kept, 4 there
   is none to go back to, 5 it did not read back as written, 6 the FPGA did not load it,
-  7 no request came in 5 minutes, 8 the power went before it began, 9 the BL616's program
-  is not where it should be.
-- **Any good request ends a trial.**  Whoever has ordered a kind 1 asks `UPINFO` when
-  the card is back.
+  7 nobody said `UPGOOD` in 5 minutes, 8 the power went before it began, 9 the BL616's program
+  is not where it should be.  4 can have 10: the power went while the FPGA was
+  written, and yet it runs, so it has the old program or the new one.
+- **`UPGOOD`** ends a trial, in which the FPGA runs a new program: what it sends
+  back shows that the mailbox works both ways.  Whoever has ordered a kind 1 asks
+  `UPINFO` when the card is back, and says it if the state is 3.  Without it the old
+  program goes back after 5 minutes.

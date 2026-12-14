@@ -45,11 +45,32 @@ wrong(struct fpga_model *m, const char *what)
 /* How Gowin's tools begin a program for this FPGA. */
 #define MODEL_HEAD      "\xa5\xc3\x06\0\0\0\0\0\x08\x1b"
 
+/*
+ * The real one has a CRC over everything.  Here the program says at 64 how long it
+ * is, and at 68 what its bytes from 72 on add up to.
+ */
+static uint32_t
+model_sum(const uint8_t *p, uint32_t n)
+{
+        uint32_t s = 0, i;
+
+        for (i = 72; i < n; i++)
+                s = s * 31 + p[i];
+        return s;
+}
+
 static int
 model_good(const struct fpga_model *m)
 {
-        return memcmp(m->flash + 22, MODEL_HEAD, 10) == 0 && !m->no_load &&
-            !(m->refuse != 0 && m->flash[40] == m->refuse);
+        const uint8_t *p = m->flash;
+        uint32_t n = p[64] | (uint32_t)p[65] << 8 | (uint32_t)p[66] << 16 |
+            (uint32_t)p[67] << 24;
+        uint32_t s = p[68] | (uint32_t)p[69] << 8 | (uint32_t)p[70] << 16 |
+            (uint32_t)p[71] << 24;
+
+        return memcmp(p + 22, MODEL_HEAD, 10) == 0 && !m->no_load &&
+            n > 72 && n <= MODEL_FLASH && s == model_sum(p, n) &&
+            !(m->refuse != 0 && p[40] == m->refuse);
 }
 
 static void

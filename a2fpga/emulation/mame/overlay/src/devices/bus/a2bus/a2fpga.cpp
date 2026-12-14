@@ -17,6 +17,11 @@
     A2FPGA_MCU_LOSS=n in the environment every nth answer goes wrong: in turn
     it never comes, or it has one byte changed.
 
+    It takes new programs for the card's chips, as that code does, into two
+    arrays.  While the FPGA would be down the card is dark for 30 seconds: what
+    is read from it is noise.  A program with the bytes NOLOAD at 64 does not
+    load, and one with SILENT there does, and stays dark.
+
     TODO:
       * Cycle-level upload queue timing and dropped-write behavior
 
@@ -45,6 +50,7 @@ constexpr u32 EXTENSION_LOGIC_CLOCK = 54'000'000;
 constexpr u32 EXTENSION_UNLOCK_TIMEOUT_CYCLES = 4096;
 // The card's SDRAM, by byte (top.sv and card_layers.sv give words).
 constexpr u32 SDRAM_BYTES = 0x200000 * 4;
+constexpr u32 MCU_FLASH_BYTES = 0x400000;
 constexpr u32 TEXT_PAGE[2] = { 0x1d0000 * 4, 0x1d4000 * 4 };
 constexpr u32 PIXEL_PAGE[2] = { 0x1a0000 * 4, 0x1b0000 * 4 };
 constexpr u32 WIDE_PAGE[2] = { 0x040000 * 4, 0x080000 * 4 };
@@ -261,6 +267,13 @@ private:
 	u32 pixel_page(bool page) const { return m_wide ? WIDE_PAGE[page] : PIXEL_PAGE[page]; }
 	std::pair<u32, u32> stream_target() const;      // base, last byte
 
+	void power_on();
+	static a2bus_a2fpga_device &self(void *device) { return *static_cast<a2bus_a2fpga_device *>(device); }
+	bool fpga_marked(const char *mark) const { return !memcmp(&m_fpga_flash[64], mark, 6); }
+	TIMER_CALLBACK_MEMBER(update_tick);
+	TIMER_CALLBACK_MEMBER(light);
+	static const update_io UPDATE_IO;
+	update_io m_update_io = UPDATE_IO;      // with this card for its ctx
 	void mcu_send();
 	TIMER_CALLBACK_MEMBER(mcu_answered);
 	static int mcu_random(void *device, u8 *data, size_t length);
@@ -346,6 +359,14 @@ private:
 	u32 m_mcu_loss = 0;                     // A2FPGA_MCU_LOSS
 	u32 m_mcu_count = 0;
 
+	// New programs for the card: the microcontroller's flash and the FPGA's.
+	update m_update;
+	std::unique_ptr<u8[]> m_mcu_flash;
+	std::unique_ptr<u8[]> m_fpga_flash;
+	emu_timer *m_update_timer = nullptr;
+	emu_timer *m_light_timer = nullptr;
+	bool m_dark = false;
+
 	u8 m_doc_control = 0x0f;
 	u8 m_doc_data = 0;
 	u16 m_doc_address = 0;
@@ -415,8 +436,18 @@ void a2bus_a2fpga_device::device_add_mconfig(machine_config &config)
 void a2bus_a2fpga_device::device_start()
 {
 	m_sdram = make_unique_clear<u8[]>(SDRAM_BYTES);
-	cardmcu_init(&m_mcu, "MAME cardmcu 0.2",
+	cardmcu_init(&m_mcu, "MAME cardmcu 0.4",
 			&a2bus_a2fpga_device::mcu_random, this, 1'000'000);
+	m_mcu_flash = std::make_unique<u8[]>(MCU_FLASH_BYTES);
+	std::fill_n(m_mcu_flash.get(), MCU_FLASH_BYTES, 0xff);
+	m_fpga_flash = std::make_unique<u8[]>(UPDATE_AREA);
+	std::fill_n(m_fpga_flash.get(), UPDATE_AREA, 0xff);
+	memcpy(&m_fpga_flash[22], "\xa5\xc3\x06\0\0\0\0\0\x08\x1b", 10);
+	for (u32 n = 70; n < UPDATE_AREA; n++)
+		m_fpga_flash[n] = u8(n * 7 + (n >> 8));
+	m_update_io.ctx = this;
+	update_init(&m_update, &m_update_io);
+	m_mcu.up = &m_update;
 	if (const char *const loss = std::getenv("A2FPGA_MCU_LOSS"))
 		m_mcu_loss = std::strtoul(loss, nullptr, 10);
 	memory_region *const chars =
@@ -448,24 +479,18 @@ void a2bus_a2fpga_device::device_start()
 			{
 				return source_active_high ? u8(~value) : value;
 			});
-	// The font starts as the character set with every row doubled.
-	for (unsigned i = 0; i < m_text_font16.size(); i++)
-		m_text_font16[i] = m_character_set[((i >> 4) << 3) | ((i & 0x0f) >> 1)];
-
-	for (u16 index = 0; index < 256; index++)
-	{
-		const u8 value = index;
-		const u8 red = ((value >> 4) & 0x0e) | BIT(value, 7);
-		const u8 green = ((value >> 1) & 0x0e) | BIT(value, 4);
-		const u8 blue = ((value & 0x03) << 2) | (value & 0x03);
-		m_palette[index] = (red << 8) | (green << 4) | blue;
-	}
+	power_on();
 
 	m_guard_timer = timer_alloc(
 			FUNC(a2bus_a2fpga_device::guard_timeout), this);
 
 	m_mcu_timer = timer_alloc(
 			FUNC(a2bus_a2fpga_device::mcu_answered), this);
+	m_update_timer = timer_alloc(
+			FUNC(a2bus_a2fpga_device::update_tick), this);
+	m_update_timer->adjust(attotime::from_msec(200), 0, attotime::from_msec(200));
+	m_light_timer = timer_alloc(
+			FUNC(a2bus_a2fpga_device::light), this);
 
 	install_bus_observers();
 
@@ -550,6 +575,24 @@ void a2bus_a2fpga_device::device_start()
 	save_item(NAME(m_display_switches.store80));
 	save_item(NAME(m_display_switches.col80));
 	save_item(NAME(m_display_switches.altchar));
+}
+
+
+// What the FPGA's program begins with.
+void a2bus_a2fpga_device::power_on()
+{
+	// The font starts as the character set with every row doubled.
+	for (unsigned i = 0; i < m_text_font16.size(); i++)
+		m_text_font16[i] = m_character_set[((i >> 4) << 3) | ((i & 0x0f) >> 1)];
+
+	for (u16 index = 0; index < 256; index++)
+	{
+		const u8 value = index;
+		const u8 red = ((value >> 4) & 0x0e) | BIT(value, 7);
+		const u8 green = ((value >> 1) & 0x0e) | BIT(value, 4);
+		const u8 blue = ((value & 0x03) << 2) | (value & 0x03);
+		m_palette[index] = (red << 8) | (green << 4) | blue;
+	}
 }
 
 
@@ -878,6 +921,8 @@ void a2bus_a2fpga_device::fill_cells()
 
 u8 a2bus_a2fpga_device::read_c0nx(u8 offset)
 {
+	if (m_dark)
+		return machine().side_effects_disabled() ? 0xff : u8(machine().rand());
 	if (!m_extension_access)
 	{
 		const int signature = locked_signature(offset & 0x0f);
@@ -969,6 +1014,8 @@ u8 a2bus_a2fpga_device::read_c0nx(u8 offset)
 
 void a2bus_a2fpga_device::write_c0nx(u8 offset, u8 data)
 {
+	if (m_dark)
+		return;
 	const u8 register_index = offset & 0x0f;
 	if (!m_extension_access)
 	{
@@ -1234,6 +1281,93 @@ TIMER_CALLBACK_MEMBER(a2bus_a2fpga_device::mcu_answered)
 }
 
 
+// ---- new programs for the card ----
+
+// The microcontroller has nothing to answer.
+TIMER_CALLBACK_MEMBER(a2bus_a2fpga_device::update_tick)
+{
+	if (!m_mcu_busy)
+		update_run(&m_update);
+}
+
+
+TIMER_CALLBACK_MEMBER(a2bus_a2fpga_device::light)
+{
+	m_dark = false;
+	std::fill_n(m_sdram.get(), SDRAM_BYTES, 0);
+	power_on();
+	reset_registers();
+}
+
+
+// update.c's work is done in no time, and the card is dark afterwards for as long as
+// it would have taken.
+const update_io a2bus_a2fpga_device::UPDATE_IO = {
+	nullptr,
+	[](void *d) -> uint32_t { return self(d).machine().time().as_ticks(1000); },
+	[](void *, uint32_t) { },
+	[](void *d, uint32_t at, uint8_t *p, size_t n) -> int
+	{
+		std::copy_n(&self(d).m_mcu_flash[at], n, p);
+		return 0;
+	},
+	[](void *d, uint32_t at, size_t n) -> int
+	{
+		if (!update_may(at, n))
+			return -1;
+		std::fill_n(&self(d).m_mcu_flash[at], n, 0xff);
+		return 0;
+	},
+	[](void *d, uint32_t at, const uint8_t *p, size_t n) -> int
+	{
+		if (!update_may(at, n))
+			return -1;
+		for (size_t k = 0; k < n; k++)
+			self(d).m_mcu_flash[at + k] &= p[k];
+		return 0;
+	},
+	[](void *d, uint32_t size) -> int
+	{
+		std::copy_n(&self(d).m_mcu_flash[UPDATE_STAGE], size, &self(d).m_mcu_flash[UPDATE_OWN]);
+		return 0;
+	},
+	[](void *, int) { },
+	[](void *) -> uint32_t { return GOWIN_ID; },
+	[](void *d) -> int { return !self(d).fpga_marked("NOLOAD"); },
+	[](void *d) -> int
+	{
+		self(d).m_dark = true;
+		self(d).m_light_timer->adjust(attotime::never);
+		return 0;
+	},
+	[](void *d) -> int
+	{
+		if (self(d).fpga_marked("NOLOAD"))
+			return -1;
+		if (!self(d).fpga_marked("SILENT"))
+			self(d).m_light_timer->adjust(attotime::from_seconds(30));
+		return 0;
+	},
+	[](void *d) -> int { return self(d).fpga_marked("NOLOAD") ? -1 : 0; },
+	[](void *d, uint32_t at, uint8_t *p, size_t n) -> int
+	{
+		std::copy_n(&self(d).m_fpga_flash[at], n, p);
+		return 0;
+	},
+	[](void *d, uint32_t at) -> int
+	{
+		std::fill_n(&self(d).m_fpga_flash[at & ~0xffff], 0x10000, 0xff);
+		return 0;
+	},
+	[](void *d, uint32_t at, const uint8_t *p, size_t n) -> int
+	{
+		for (size_t k = 0; k < n; k++)
+			self(d).m_fpga_flash[at + k] &= p[k];
+		return 0;
+	},
+};
+
+
 // For trying programs out: these numbers can be guessed, unlike the card's.
 int a2bus_a2fpga_device::mcu_random(void *device, u8 *data, size_t length)
 {
@@ -1380,6 +1514,9 @@ u32 a2bus_a2fpga_device::screen_update(
 		const rectangle &cliprect)
 {
 	bitmap.fill(rgb_t::black(), cliprect);
+
+	if (m_dark)
+		return 0;
 
 	if (BIT(m_display_control, 7))
 	{

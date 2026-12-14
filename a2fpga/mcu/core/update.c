@@ -84,13 +84,15 @@ unpack(struct update_order *o, const uint8_t e[ENTRY])
 }
 
 /*
- * Write the order down as it is now.  An erase that is cut short may leave anything,
- * so the old entries are made worthless before it, the last, which counts, last.
+ * Write the order down as it is now; -1 if it does not stand there afterwards.  An
+ * erase that is cut short may leave anything, so the old entries are made worthless
+ * before it, the last, which counts, last.
  */
-static void
+static int
 say(struct update *u, int state, int reason)
 {
-        uint8_t e[ENTRY];
+        uint8_t e[ENTRY], is[ENTRY];
+        uint32_t at;
         unsigned i;
 
         u->now.state = (uint8_t)state;
@@ -99,11 +101,16 @@ say(struct update *u, int state, int reason)
                 memset(e, 0, ENTRY);
                 for (i = 0; i < u->entry; i++)
                         IO(u)->write(CTX(u), UPDATE_RECORD + i * ENTRY, e, ENTRY);
-                IO(u)->erase(CTX(u), UPDATE_RECORD, UPDATE_SECTOR);
-                u->entry = 0;
+                if (IO(u)->erase(CTX(u), UPDATE_RECORD, UPDATE_SECTOR) == 0)
+                        u->entry = 0;
+                else if (u->entry >= ENTRIES)
+                        return -1;
         }
         pack(e, &u->now);
-        IO(u)->write(CTX(u), UPDATE_RECORD + u->entry++ * ENTRY, e, ENTRY);
+        at = UPDATE_RECORD + u->entry++ * ENTRY;
+        return IO(u)->write(CTX(u), at, e, ENTRY) == 0 &&
+            IO(u)->read(CTX(u), at, is, ENTRY) == 0 &&
+            memcmp(e, is, ENTRY) == 0 ? 0 : -1;
 }
 
 void
@@ -120,12 +127,11 @@ update_init(struct update *u, const struct update_io *io)
                         break;
                 for (k = 0; k < ENTRY && e[k] == 0xff; k++)
                         ;
-                if (k == ENTRY)
-                        break;
-                if (unpack(&o, e) == 0)         /* one cut short is skipped */
-                        u->now = o;
+                if (k < ENTRY)
+                        u->entry = i + 1;
+                if (unpack(&o, e) == 0)         /* one cut short is skipped, */
+                        u->now = o;             /*   and one that is missing */
         }
-        u->entry = i;
         u->resume = u->now.state == UPDATE_ORDERED ||
             u->now.state == UPDATE_WRITING || u->now.state == UPDATE_TRIAL ||
             u->now.state == UPDATE_BACKING;
@@ -184,13 +190,20 @@ staged(struct update *u)
 }
 
 static int
-kept(struct update *u)
+keeper(struct update *u, struct update_order *o)
 {
-        struct update_order o;
         uint8_t e[ENTRY];
 
         return IO(u)->read(CTX(u), UPDATE_KEEPER, e, ENTRY) == 0 &&
-            unpack(&o, e) == 0 && sum_is(u, UPDATE_KEPT, UPDATE_AREA, o.sha);
+            unpack(o, e) == 0;
+}
+
+static int
+kept(struct update *u)
+{
+        struct update_order o;
+
+        return keeper(u, &o) && sum_is(u, UPDATE_KEPT, UPDATE_AREA, o.sha);
 }
 
 /* ---- the FPGA, which is down from here on ---- */
@@ -229,6 +242,31 @@ keep(struct update *u)
         sha_final(&s, o.sha);
         pack(e, &o);
         return IO(u)->write(CTX(u), UPDATE_KEEPER, e, ENTRY);
+}
+
+/*
+ * A rehearsal with something in KEPT already leaves that alone: it may be what
+ * somebody wants to go back to.  Is what comes over JTAG twice the same?
+ */
+static int
+steady(struct update *u)
+{
+        struct sha s;
+        uint8_t sum[2][32];
+        uint32_t at;
+        int i;
+
+        for (i = 0; i < 2; i++) {
+                sha_init(&s, SHA_256);
+                for (at = 0; at < UPDATE_AREA; at += UPDATE_SECTOR) {
+                        if (IO(u)->fpga_read(CTX(u), at, u->buf,
+                            UPDATE_SECTOR) != 0)
+                                return 0;
+                        sha_update(&s, u->buf, UPDATE_SECTOR);
+                }
+                sha_final(&s, sum[i]);
+        }
+        return memcmp(sum[0], sum[1], 32) == 0;
 }
 
 /* n bytes at from into its flash, and read them back; a second time if need be. */
@@ -273,7 +311,9 @@ load(struct update *u)
 
 /*
  * Back to what it ran before.  The FPGA may be up or down.  If this fails too,
- * the record still says BACKING, and the next power-up tries again.
+ * the record still says BACKING, and the next power-up tries again.  If BACKING
+ * cannot be written down, only an order has to wait: in the other cases the
+ * record has something that leads here too.
  */
 static void
 back(struct update *u, int why)
@@ -281,12 +321,13 @@ back(struct update *u, int why)
         if (!kept(u)) {
                 load(u);
                 say(u, UPDATE_FAILED, UPDATE_EKEPT);
-                return;
-        }
-        if (u->now.state != UPDATE_BACKING)
-                say(u, UPDATE_BACKING, why);
-        if (IO(u)->fpga_enter(CTX(u)) == 0 &&
-            burn(u, UPDATE_KEPT, UPDATE_AREA) == 0 && load(u) == 0)
+        } else if (u->now.state != UPDATE_BACKING &&
+            say(u, UPDATE_BACKING, why) != 0 && why == UPDATE_ASKED) {
+                load(u);
+                say(u, UPDATE_FAILED, UPDATE_EWRITE);
+        } else if (IO(u)->fpga_enter(CTX(u)) != 0) {
+                load(u);
+        } else if (burn(u, UPDATE_KEPT, UPDATE_AREA) == 0 && load(u) == 0)
                 say(u, UPDATE_BACK, why);
 }
 
@@ -301,12 +342,21 @@ renew(struct update *u)
         say(u, UPDATE_TRIAL, 0);
         if (load(u) != 0)
                 back(u, UPDATE_ELOAD);
+        u->timed = 1;
         u->since = IO(u)->ms(CTX(u));
 }
 
 /* ---- */
 
-/* The power has been off.  The FPGA has tried to load what its flash holds. */
+/*
+ * The power has been off, and the FPGA has tried to load what its flash holds.
+ *
+ * If it runs, that is whole, for it has a checksum, and it stays: it may be the new
+ * program or the old, or one that somebody put there by other means meanwhile.
+ *
+ * If we write it now, the IIgs has started without the card.  Nobody will speak
+ * to it until the next start, so that is no reason to go back.
+ */
 static void
 resume(struct update *u)
 {
@@ -325,18 +375,26 @@ resume(struct update *u)
         }
         IO(u)->pins(CTX(u), 1);
         runs = IO(u)->fpga_wait(CTX(u)) == 0;
-        u->since = IO(u)->ms(CTX(u));
-        if (IO(u)->fpga_id(CTX(u)) != GOWIN_ID)
+        if (runs && u->now.state == UPDATE_TRIAL) {
+                u->timed = 1;
+                u->since = IO(u)->ms(CTX(u));
+        } else if (runs && u->now.state == UPDATE_BACKING)
+                say(u, UPDATE_BACK, u->now.reason);
+        else if (runs)
+                say(u, UPDATE_DONE, UPDATE_EWHICH);
+        else if (IO(u)->fpga_id(CTX(u)) != GOWIN_ID)
                 ;                               /* the next power-up, then */
         else if (u->now.state == UPDATE_BACKING)
                 back(u, u->now.reason);
-        else if (u->now.state == UPDATE_TRIAL) {
-                if (!runs)
-                        back(u, UPDATE_ELOAD);
-        } else if (!staged(u))
+        else if (u->now.state == UPDATE_TRIAL)
+                back(u, UPDATE_ELOAD);
+        else if (!staged(u))
                 back(u, UPDATE_EFILE);
-        else if (IO(u)->fpga_enter(CTX(u)) == 0)
+        else if (IO(u)->fpga_enter(CTX(u)) == 0) {
                 renew(u);
+                u->timed = 0;
+        } else
+                load(u);
         IO(u)->pins(CTX(u), 0);
 }
 
@@ -344,6 +402,7 @@ resume(struct update *u)
 static void
 begin(struct update *u)
 {
+        struct update_order o;
         int kind = u->now.kind;
 
         say(u, UPDATE_ORDERED, 0);
@@ -356,8 +415,9 @@ begin(struct update *u)
                 return;
         }
         if (kind == UPDATE_OURS) {
-                say(u, UPDATE_WRITING, 0);
-                if (IO(u)->become(CTX(u), u->now.size) == 0)
+                if (say(u, UPDATE_WRITING, 0) != 0)
+                        say(u, UPDATE_FAILED, UPDATE_EWRITE);
+                else if (IO(u)->become(CTX(u), u->now.size) == 0)
                         resume(u);
                 else
                         say(u, UPDATE_FAILED, UPDATE_EPLACE);
@@ -372,7 +432,8 @@ begin(struct update *u)
                 say(u, UPDATE_FAILED, UPDATE_EFPGA);
         } else if (kind == UPDATE_UNDO) {
                 back(u, UPDATE_ASKED);
-        } else if (keep(u) != 0) {
+        } else if (kind == UPDATE_TRY && keeper(u, &o) ?
+            !steady(u) : keep(u) != 0) {
                 load(u);
                 say(u, UPDATE_FAILED, UPDATE_EKEEP);
         } else if (kind == UPDATE_TRY) {
@@ -380,10 +441,11 @@ begin(struct update *u)
                         say(u, UPDATE_DONE, 0);
                 else
                         say(u, UPDATE_FAILED, UPDATE_ELOAD);
-        } else {
-                say(u, UPDATE_WRITING, 0);
+        } else if (say(u, UPDATE_WRITING, 0) != 0) {
+                load(u);
+                say(u, UPDATE_FAILED, UPDATE_EWRITE);
+        } else
                 renew(u);
-        }
         IO(u)->pins(CTX(u), 0);
 }
 
@@ -401,7 +463,7 @@ update_run(struct update *u)
                 begin(u);
                 return 1;
         }
-        if (u->now.state == UPDATE_TRIAL &&
+        if (u->now.state == UPDATE_TRIAL && u->timed &&
             IO(u)->ms(CTX(u)) - u->since >= UPDATE_PATIENCE) {
                 IO(u)->pins(CTX(u), 1);
                 back(u, UPDATE_ESILENT);
@@ -409,13 +471,6 @@ update_run(struct update *u)
                 return 1;
         }
         return 0;
-}
-
-void
-update_alive(struct update *u)
-{
-        if (u->now.state == UPDATE_TRIAL && !u->resume)
-                say(u, UPDATE_DONE, 0);
 }
 
 /* ---- the requests ---- */
@@ -493,11 +548,25 @@ area_sum(struct update *u, const uint8_t *p, size_t n, uint8_t *out, size_t max,
         return CARDMCU_OK;
 }
 
+/* kind, state, reason, whether there is something in KEPT, size (4) */
+static void
+head(struct update *u, uint8_t out[8])
+{
+        const struct update_order *o = u->waiting ? &u->next : &u->now;
+        struct update_order k;
+
+        out[0] = o->kind;
+        out[1] = o->state;
+        out[2] = o->reason;
+        out[3] = (uint8_t)keeper(u, &k);
+        put4(out + 4, o->size);
+}
+
 int
 update_request(struct update *u, int op, const uint8_t *p, size_t n,
     uint8_t *out, size_t max, size_t *len)
 {
-        const struct update_order *o = &u->now;
+        uint8_t h[8];
 
         switch (op) {
         case CARDMCU_UPINFO:
@@ -505,15 +574,19 @@ update_request(struct update *u, int op, const uint8_t *p, size_t n,
                         return CARDMCU_EARGS;
                 if (max < 40)
                         return CARDMCU_EFAIL;
-                if (u->waiting)
-                        o = &u->next;
-                out[0] = o->kind;
-                out[1] = o->state;
-                out[2] = o->reason;
-                out[3] = 0;
-                put4(out + 4, o->size);
-                memcpy(out + 8, o->sha, 32);
+                head(u, out);
+                memcpy(out + 8, (u->waiting ? &u->next : &u->now)->sha, 32);
                 *len = 40;
+                return CARDMCU_OK;
+
+        case CARDMCU_UPGOOD:    /* what UPINFO's answer begins with (8) */
+                head(u, h);
+                if (h[1] == UPDATE_DONE)        /* it was sent again */
+                        h[1] = UPDATE_TRIAL;
+                if (n != 8 || h[1] != UPDATE_TRIAL || memcmp(h, p, 8) != 0)
+                        return CARDMCU_EARGS;
+                if (u->now.state == UPDATE_TRIAL)
+                        say(u, UPDATE_DONE, 0);
                 return CARDMCU_OK;
 
         case CARDMCU_UPLOOK:

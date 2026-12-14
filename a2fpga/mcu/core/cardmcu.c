@@ -351,8 +351,6 @@ request2(struct cardmcu *c, const uint8_t *req, size_t reqlen, uint8_t *resp,
         check = cardmcu_check(0xffff, req, reqlen - 2);
         if (req[reqlen - 2] != (check & 0xff) || req[reqlen - 1] != check >> 8)
                 return 0;
-        if (c->up != NULL)
-                update_alive(c->up);
         resp[0] = req[0];
         resp[1] = (uint8_t)run2(c, req[1], req + 2, reqlen - 4, resp + 2,
             respmax - 4, &len);

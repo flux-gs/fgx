@@ -9,7 +9,8 @@
  * is dead, and the mailbox with it, so nobody can be asked anything: what was
  * ordered and how far it has got is in a record in the flash, and after a power
  * cut the work goes on from there.  What the FPGA's flash held before is kept, and
- * goes back if the new program does not load, or nothing is heard from it.
+ * goes back if the new program does not load, or if nobody says UPGOOD: that takes
+ * an answer of ours to have come through the FPGA, and a request back.
  *
  * ../PROTOCOL.md has the requests.
  */
@@ -52,13 +53,13 @@ extern "C" {
 #define UPDATE_NONE     0
 #define UPDATE_ORDERED  1               /* nothing is changed yet */
 #define UPDATE_WRITING  2
-#define UPDATE_TRIAL    3               /* it runs; no request has come yet */
+#define UPDATE_TRIAL    3               /* it runs; nobody has said so yet */
 #define UPDATE_DONE     4
 #define UPDATE_FAILED   5               /* and nothing is changed */
 #define UPDATE_BACKING  6               /* the kept program is being written */
 #define UPDATE_BACK     7               /* it runs */
 
-/* reasons, for the last three */
+/* reasons, for the last three, and EWHICH with DONE */
 #define UPDATE_ASKED    0               /* UNDO */
 #define UPDATE_EFILE    1               /* not what it should be, or damaged */
 #define UPDATE_EFPGA    2               /* the FPGA does not answer, or let go */
@@ -66,9 +67,10 @@ extern "C" {
 #define UPDATE_EKEPT    4               /* there is none to go back to */
 #define UPDATE_EWRITE   5               /* it did not read back as written */
 #define UPDATE_ELOAD    6               /* the FPGA did not load it */
-#define UPDATE_ESILENT  7               /* no request came in 5 minutes */
+#define UPDATE_ESILENT  7               /* nobody said UPGOOD in 5 minutes */
 #define UPDATE_ECUT     8               /* the power went before it began */
 #define UPDATE_EPLACE   9               /* our own program is not at OWN */
+#define UPDATE_EWHICH   10              /* cut while writing, and yet it runs */
 
 #define UPDATE_PATIENCE (5 * 60 * 1000u)        /* ms */
 
@@ -87,7 +89,7 @@ struct update_io {
         int (*become)(void *ctx, uint32_t size);
 
         /* the FPGA: gowin.h */
-        void (*pins)(void *ctx, int on);        /* take them, or let go */
+        void (*pins)(void *ctx, int on);        /* take them, or leave them idle */
         uint32_t (*fpga_id)(void *ctx);
         int (*fpga_running)(void *ctx);
         int (*fpga_enter)(void *ctx);
@@ -111,7 +113,8 @@ struct update {
         int waiting;                    /*   and is not begun */
         int resume;                     /* a power cut to make good */
         unsigned entry;                 /* the record's next free one */
-        uint32_t since;                 /* of the trial */
+        int timed;                      /* the trial has an end */
+        uint32_t since;                 /*   and began then */
         uint8_t buf[UPDATE_SECTOR], back[UPDATE_SECTOR];
 };
 
@@ -124,9 +127,6 @@ int update_request(struct update *u, int op, const uint8_t *p, size_t n,
 
 /* Whether these bytes of the microcontroller's flash are update.c's to change. */
 int update_may(uint32_t at, size_t n);
-
-/* A good request has come: whatever the FPGA runs, it can talk. */
-void update_alive(struct update *u);
 
 /*
  * To be called whenever there is nothing to answer, and once at the start: it does
