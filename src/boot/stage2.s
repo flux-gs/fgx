@@ -94,7 +94,9 @@ PRESTAGED_ABS   EQU     HANDOFF_STAGE+8 ; _PreStaged_Banks zero-term array (bank
 MAX_PRESTAGED   EQU     15              ; matches DS 15 in memmap.s
 BOOTUNIT_ABS    EQU     PRESTAGED_ABS+MAX_PRESTAGED ; memmap.s's _BootUnit: 0 the
                                         ;   SmartPort disk, 1-4 the SD card's
-                                        ;   partition
+                                        ;   partition,
+BOOTUNIT_MARK   EQU     $A0             ;   with this, which a boot program that
+                                        ;   does not write it does not leave
 
 PASS_BLKS       EQU     68              ; 68 x 512 = 34 KB a pass
 PASS_PAGES      EQU     PASS_BLKS*2
@@ -336,25 +338,46 @@ Stage2_Entry
 ;-----------------------------------------------------------------------------
 ; BootFail - print a reason on the text screen, then stop.
 ;
-; Stage 2 already painted this screen blue (BORDER_COLOR/TBCOLOR at entry), so
-; COUT lands somewhere the user is looking.  There is no console and no kernel
-; yet -- the ROM's $FDED is the only output that exists this early.
+; Stage 2 already painted this screen blue (BORDER_COLOR/TBCOLOR at entry).  The
+; ROM clears it and its COUT is not used: here it prints every line over the one
+; before.  A message is lines of at most 40 characters for rows 0 to 7, which lie
+; $80 apart.
 ;
 ; In: A = message ptr low, Y = high (bank 0), emulation mode, MX %11.
 ; Does not return.  Reuses the path-walker's zero page: nothing runs after this.
 ;-----------------------------------------------------------------------------
 BootFail        MX      %11
+                PHY
+                PHA
                 PHK
                 PLB                             ; DBR = $00 for the string read
+                JSR     $FB2F                   ; INIT: text page 1
+                JSR     $FC58                   ; HOME
+                PLA
                 STA     ZP_PATH_LO
-                STY     ZP_PATH_HI
+                PLA
+                STA     ZP_PATH_HI
+                STZ     ZP_UPTR_LO
+                LDA     #$04
+                STA     ZP_UPTR_HI
                 LDY     #0
 @bf_L           LDA     (ZP_PATH_LO),Y
                 BEQ     @bf_stop
-                ORA     #$80                    ; COUT wants high ASCII
-                JSR     $FDED
                 INY
-                BNE     @bf_L
+                CMP     #$0D
+                BEQ     @bf_line
+                ORA     #$80                    ; normal, not flashing
+                STA     (ZP_UPTR_LO)
+                INC     ZP_UPTR_LO
+                BRA     @bf_L
+@bf_line        LDA     ZP_UPTR_LO
+                AND     #$80
+                CLC
+                ADC     #$80
+                STA     ZP_UPTR_LO
+                BCC     @bf_L
+                INC     ZP_UPTR_HI
+                BRA     @bf_L
 @bf_stop        BRA     @bf_stop
 
 MsgNoMem        ASC     0D,'FGX: not enough memory to start.',0D
@@ -505,6 +528,7 @@ MsgNoUnix       ASC     0D,'FGX: no /fgxunix on the boot volume.',0D,00
                 LDA     #$00
                 STAL    PRESTAGED_ABS,X
                 LDA     BootUnit                ; the root is on the same disk
+                ORA     #BOOTUNIT_MARK
                 STAL    BOOTUNIT_ABS
 
                 ; --- Stage the console font into (dynbank+1):KFAR_BOOT_FONT ---
@@ -2288,7 +2312,10 @@ _DoPass_MVN_op  MVN     $00,$02                 ; +1 = dst bank, patched per
 BlkRead         MX      %11
                 LDA     SdOn
                 BEQ     SPEntry
-                JMP     SdRead
+                JSR     SdRead
+                BCC     @bk_ok
+                JSR     SdRead                  ; once more
+@bk_ok          RTS
 SPEntry         JSR     $C500                   ; patched
                 DFB     SP_READ_BLOCK
                 DW      SPParams
@@ -2350,8 +2377,8 @@ SdInit          MX      %11
                 STA     SD_IDXLO
                 LDA     #4
                 STA     SD_DATA
-@si_end         BIT     SD_DATA
-                BMI     @si_end
+                JSR     SdWait
+                BCS     SdClose
                 LDA     #$00                    ; 96 clocks, not selected
                 JSR     SdCtl
                 LDY     #12
@@ -2468,8 +2495,8 @@ SdRead          MX      %11
                 STA     SD_DATA
                 LDA     #1                      ; read
                 STA     SD_DATA
-@sr_wait        BIT     SD_DATA                 ; its own clock ends this
-                BMI     @sr_wait
+                JSR     SdWait
+                BCS     @sr_bad
                 BVS     @sr_bad
                 PHP
                 SEI
@@ -2491,13 +2518,42 @@ SdRead          MX      %11
                 PLP
                 CLC
                 RTS
-@sr_bad         SEC
+@sr_bad         LDA     #$06                    ; let go of SD_PORT
+                STA     SD_IDXLO
+                LDA     #$05
+                STA     SD_IDXHI
+                LDA     #4
+                STA     SD_DATA
+                JSR     SdWait
+                SEC
+                RTS
+
+;--- SdWait: until the card's status, where the index is, is not "wait".  V is
+;    its error bit.  C=1: it was for 1.5 seconds.  Its own clock ends a wait
+;    sooner; this is for a card that does not answer at all. ---
+SdWait          LDA     #8
+                STA     SdCnt
+                LDX     #0
+                LDY     #0
+@wt_l           BIT     SD_DATA
+                BPL     @wt_ok
+                DEX
+                BNE     @wt_l
+                DEY
+                BNE     @wt_l
+                DEC     SdCnt
+                BNE     @wt_l
+                SEC
+                RTS
+@wt_ok          CLC
                 RTS
 
 ;--- SdCtl: A -> the control register.  SdCmd: the six bytes at SdCmds+X, and
 ;    the answer in A.  SdFF: what comes back for $FF.  SdFF4: four of them.  Y is
 ;    kept, but for SdCmd's. ---
 SdCtl           STZ     SD_IDXLO
+                LDX     #$05
+                STX     SD_IDXHI
                 STA     SD_DATA
                 RTS
 
@@ -2520,16 +2576,21 @@ SdFF4           JSR     SdFF
                 JSR     SdFF
 SdFF            LDA     #$FF
 SdRaw           PHA
+                LDA     #$05
+                STA     SD_IDXHI
                 LDA     #$01
                 STA     SD_IDXLO
                 PLA
                 STA     SD_DATA
                 LDA     #$07
                 STA     SD_IDXLO
+                STZ     SdBusy                  ; 256 looks; it takes 19 us
 @sw_busy        LDA     SD_DATA
                 AND     #$08
+                BEQ     @sw_there
+                DEC     SdBusy
                 BNE     @sw_busy
-                LDA     #$01
+@sw_there       LDA     #$01
                 STA     SD_IDXLO
                 LDA     SD_DATA                 ; N is its top bit
                 RTS
@@ -2547,12 +2608,20 @@ SdOn            DFB     $00                     ; BlkRead is SdRead
 BootUnit        DFB     $00
 SdStart         DS      4                       ; the partition's first sector
 SdCnt           DS      2
+SdBusy          DS      1
 
 ;------------------------------------------------------------------------------
 ; LoadError - unrecoverable stage-2 load failure; hang.
 ;------------------------------------------------------------------------------
 LoadError       MX      %11                     ; reached from emulation code
+                LDA     SdOn
+                BEQ     @hang
+                LDA     #<MsgSdBad
+                LDY     #>MsgSdBad
+                JMP     BootFail
 @hang           BRA     @hang
+MsgSdBad        ASC     0D,'FGX: cannot read /fgxunix, SD card.',0D
+                ASC     'Hold C at the start for the other disk.',00
 
 ;==============================================================================
 ; THE UFS READER (campaign 2.3).  Stage 2 reads the kernel banks, /ETC's two

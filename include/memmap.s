@@ -1715,8 +1715,8 @@ _PreStaged_Banks    DS  15                      ; $02FF08..$02FF16 — zero-
                                                 ; /fgxunix's segment table
 _BootUnit           DS  1                       ; $02FF17: the disk stage 2
                                                 ; loaded from, where the root
-                                                ; is: 0 /dev/sd0, 1-4 the SD
-                                                ; card's partition
+                                                ; is: $A0 /dev/sd0, $A1-$A4 the
+                                                ; SD card's partition
 KMem_BlkTramp_end   EQU *
 ; KGlobals overflow sentinel — relocated here ($02FF18, the fixed free spot just
 ; after the loader handoff).  KGlobals fills exactly to the kernel-bank top

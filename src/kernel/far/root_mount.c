@@ -186,10 +186,11 @@ root_mount()
     root_mnt.mnt_mounth = (struct vnode *)0;
 
     /* A BOOT PROGRAM OLDER THAN THE SD CARD SAYS NOTHING, and the byte then
-     * holds anything; and an SD card can be gone by now.  Either way the root
-     * is the SmartPort disk's. */
-    unit = kc_bootunit();
-    if (unit > 4)
+     * lacks the mark that comes with a unit (stage2.s, BOOTUNIT_MARK); and an
+     * SD card can be gone by now.  Either way the root is the SmartPort
+     * disk's. */
+    unit = kc_bootunit() - 0xA0;
+    if (unit < 0 || unit > 4)
         unit = 0;
 retry:
     onmmc[12] = 'a' + unit - 1;

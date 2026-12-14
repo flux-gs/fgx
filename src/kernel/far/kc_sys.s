@@ -440,8 +440,8 @@ _cfp1150        JSL     _FarSh_LogStr           ; leaves DBR = far, on purpose
                 RTL
 
 ;------------------------------------------------------------------------------
-; kc_bootunit() -> the disk the boot program loaded the kernel from: 0 for
-; /dev/sd0, 1 to 4 for that partition of the SD card (memmap.s, _BootUnit).
+; kc_bootunit() -> the disk the boot program loaded the kernel from: $A0 for
+; /dev/sd0, $A1 to $A4 for a partition of the SD card (memmap.s, _BootUnit).
 ;------------------------------------------------------------------------------
 kc_bootunit     MX      %00
 _cfp1151        LDAL    _BootUnit
