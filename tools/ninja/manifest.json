@@ -381,6 +381,9 @@
    "name": "reboot"
   },
   {
+   "name": "fdisk"
+  },
+  {
    "name": "reimage"
   },
   {
@@ -1910,6 +1913,10 @@
   {
    "src": "bin/screenblank.bin",
    "dst": "disk_src/usr/fgx/bin/screenblank"
+  },
+  {
+   "src": "bin/fdisk.bin",
+   "dst": "disk_src/sbin/fdisk"
   },
   {
    "src": "bin/reimage.bin",

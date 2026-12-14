@@ -1,0 +1,47 @@
+FDISK(8)             UNIX Programmer's Manual              FDISK(8)
+
+
+
+NAME
+     fdisk - the partitions of an SD card
+
+SYNOPSIS
+     /sbin/fdisk disk
+     /sbin/fdisk -a partition disk
+     /sbin/fdisk -i mb[,mb ...] disk
+
+DESCRIPTION
+     Fdisk prints the PC partition table in the first sector of a
+     disk, which for FGX is an SD card, /dev/mmc0: where each of up
+     to four partitions starts and how long it is, in sectors of
+     512 bytes, its type, and which one is active.
+
+     -a makes a partition the active one, 1 to 4 for a to d, and 0
+     makes none active.  The boot program starts FGX from the
+     active partition if it has a file system with /fgxunix on it;
+     see mmc(4).
+
+     -i writes a new table, with partitions of these sizes in
+     megabytes, one after the other.  It shows the table and asks
+     first.  WHAT WAS ON THE DISK IS GONE THEN: the old partitions
+     are, and so are their files.
+
+     The new table counts from the next use of the disk on.
+
+EXAMPLES
+     An SD card for FGX, and a copy of the system from a Mac on it:
+
+          fdisk -i 128 /dev/mmc0
+          reimage -d /dev/mmc0a host port
+          fsck /dev/mmc0a
+          fdisk -a 1 /dev/mmc0
+
+SEE ALSO
+     mmc(4), reimage(8)
+
+BUGS
+     It does not check the sizes against the disk's: dmesg(8) has
+     that.
+
+     There is no mkfs(8) here.  A partition larger than its file
+     system is fine.

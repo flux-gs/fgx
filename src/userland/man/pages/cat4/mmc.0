@@ -29,19 +29,20 @@ DESCRIPTION
      once, which fails, and once more.
 
 STARTING FROM IT
-     If one of the partitions is marked active, as fdisk calls it,
-     and has a file system with /fgxunix on it, the boot program
-     loads the kernel from there and the kernel takes it as its
-     root, and says "root on mmc0a".  The SmartPort disk only has
-     the first sectors to give.  To start from that disk instead,
-     hold down C while the machine starts, or take the SD card out.
+     If one of the partitions is active, see fdisk(8), and has a
+     file system with /fgxunix on it, the boot program loads the
+     kernel from there and the kernel takes it as its root, and says
+     "root on mmc0a".  The SmartPort disk only has the first sectors
+     to give.  To start from that disk instead, hold down C while the
+     machine starts, or take the SD card out.
 
-     This makes a copy of a system that is running from /dev/sd0
-     and has nothing much to do, on a card that has a partition of
-     32000 blocks of 1K or more:
+     This makes an SD card to start from, with a copy of the system
+     that is running from /dev/sd0 and has nothing much to do:
 
+          fdisk -i 128 /dev/mmc0
           sync; dd if=/dev/rsd0 of=/dev/mmc0a bs=16k
           fsck /dev/mmc0a
+          fdisk -a 1 /dev/mmc0
 
      fsck(8) and mount(8) -u take the root's device from the
      kernel, so /etc/fstab may name either disk.
@@ -61,7 +62,7 @@ DIAGNOSTICS
                             write refused, 7 busy too long.
 
 SEE ALSO
-     a2fcon(4), fsck(8), mount(8), reimage(8)
+     a2fcon(4), fdisk(8), fsck(8), mount(8), reimage(8)
 
 BUGS
      The SD card's write queue tells of an error after the fact, so
@@ -71,8 +72,7 @@ BUGS
      larger one a new /fgxunix may land past that, and it says that it
      cannot read it.
 
-     There is no raw device, and no program here that writes a
-     partition table.
+     There is no raw device.
 
      When the card's own programs are rewritten, cardflash(8), the
      SD card is gone for a minute.
