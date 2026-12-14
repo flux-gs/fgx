@@ -124,8 +124,11 @@ FILES
 
 DIAGNOSTICS
      cardmcu: /dev/crypto ready  There is a card, with firmware that
-     has the link.  Otherwise the module says nothing, and open(2)
-     fails.
+     has the link, and its microcontroller is there.
+     cardmcu: the microcontroller does not answer  It is not there,
+     or runs something else than FGX's program, such as the one the
+     board came with.  Requests fail with ENXIO until it is.
+     With no such card the module says nothing, and open(2) fails.
 
 ERRORS
      [EINVAL]   The request makes no sense.

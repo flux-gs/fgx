@@ -39,6 +39,7 @@
 ; The card, 8-bit, long: our data bank is ours.
 CM_DATA         EQU     $E0C0B1
 CM_STATUS       EQU     $E0C0B5         ; bit 7: a byte of the answer is there
+CM_HERE         EQU     $40             ; the far end says it is there
 CARD_INDEXLO    EQU     $E0C0B7         ; its register file
 CARD_INDEXHI    EQU     $E0C0BC
 CARD_REG        EQU     $E0C0BD
@@ -142,9 +143,17 @@ mod_init        MX      %00
                 LDX     #cr_ops
                 LDY     #{{CDF_FIXED+{DEVNODE_CRYPTO*4}}*256}+0
                 JSL     MOD_REGISTERCHARDEV
-                LDX     #regok_msg
-                BCS     @mi_log
                 LDX     #regfail_msg
+                BCC     @mi_log
+                LDX     #regok_msg
+                SEP     #$20                    ; is the far end there?
+                MX      %10
+                LDAL    CM_STATUS
+                AND     #CM_HERE
+                REP     #$20
+                MX      %00
+                BNE     @mi_log
+                LDX     #away_msg
 @mi_log         JSL     SYS_MODLOG
                 PLB
                 SEC
@@ -385,6 +394,7 @@ cr_ops          DFB     <cr_ok,>cr_ok,^cr_ok            ; d_open
 cr_name         ASC     'crypto',00
 
 regok_msg       ASC     '/dev/crypto ready',00
+away_msg        ASC     'the microcontroller does not answer',00
 regfail_msg     ASC     'chardev registration failed',00
 
 ; This module's own data.  MODBANK-OK marks a cell that is reached only between
