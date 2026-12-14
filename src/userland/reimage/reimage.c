@@ -52,6 +52,7 @@
 #define REQUEST "/etc/reimage"
 #define MANIFEST "/etc/manifest"
 #define DISK    "/dev/rsd0"
+#define ROOT    "/dev/sd0"      /* DISK, as the mount table names it */
 #define BLK     1024            /* the image is counted in these */
 #define RUN     16              /* most blocks in a run */
 #define MAGIC   "FGXIMG1\n"
@@ -539,6 +540,7 @@ main(argc, argv)
 {
     FILE *f;
     struct head h;
+    struct statfs fs;
     int ok, writing, some;
 
     if (argc == 5 && strcmp(argv[1], "-d") == 0) {
@@ -587,6 +589,12 @@ main(argc, argv)
         update();
     if (target != DISK)
         writing = 1;
+    else if (!writing && statfs("/", &fs) == 0 &&
+        strcmp(fs.f_mntfromname, ROOT) != 0) {
+        fprintf(stderr, "reimage: the system runs from %s, not %s: use -u, "
+            "or -d %s\n", fs.f_mntfromname, ROOT, DISK);
+        exit(1);
+    }
     if ((disk = open(target, writing ? O_RDWR : O_RDONLY)) < 0) {
         perror(target);
         exit(1);

@@ -34,7 +34,9 @@ DESCRIPTION
      name.new for you to look at.
 
      Without -u it writes the whole image over /dev/rsd0, less the
-     blocks that hold nothing.  It asks the server first, and
+     blocks that hold nothing.  A system that runs from another
+     disk, the SD card, refuses: -d /dev/rsd0 writes that one from
+     there, and -u the card.  It asks the server first, and
      changes nothing when it does not answer, when what it sends is
      not an image or when the image is larger than the disk.  Then
      it restarts the system.  /etc/rc starts it again as soon as
@@ -70,9 +72,6 @@ BUGS
      the whole image; -u says so and does nothing.
 
      The image's only check on the way is TCP's.
-
-     When the root is on the SD card the second form still writes
-     /dev/rsd0.  Use -u there.
 
      What -d reads back from the SD card comes from memory.  The card
      refuses a block that arrives damaged, and mmc(4) logs that: look
