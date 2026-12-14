@@ -424,11 +424,15 @@ _Ms_Delta       MX      %00
                 INX
                 INX
                 BRA     @me_step
-@me_have        LDY     ms_speeds+2,X
+@me_have        LDA     ms_speeds+2,X
+                STA     ms_fac
                 LDA     #0
-@me_mul         CLC
+@me_mul         LSR     ms_fac
+                BCC     @me_even
+                CLC
                 ADC     ms_val
-                DEY
+@me_even        ASL     ms_val
+                LDY     ms_fac
                 BNE     @me_mul
                 RTS
 
@@ -436,13 +440,13 @@ _Ms_Delta       MX      %00
 MS_TOP          EQU     $FFFF
 ms_speeds       DA      MS_TOP,1,0,0,0,0,0,0    ; MODBANK-OK.  1: the mouse's own
                 DA      MS_TOP,2,0,0,0,0,0,0    ; 2
-                DA      5,2,MS_TOP,4,0,0,0,0    ; 3
-                DA      2,2,6,4,MS_TOP,8,0,0    ; 4
-                DA      1,2,4,4,10,8,MS_TOP,12  ; 5, at the start
-                DA      1,2,3,5,8,10,MS_TOP,16  ; 6
-                DA      1,3,3,6,8,12,MS_TOP,20  ; 7
-                DA      1,3,3,8,7,16,MS_TOP,26  ; 8
-                DA      1,4,3,10,6,20,MS_TOP,32 ; 9
+                DA      1,2,4,4,10,8,MS_TOP,12  ; 3
+                DA      1,3,3,6,8,12,MS_TOP,20  ; 4
+                DA      1,4,3,10,6,20,MS_TOP,32 ; 5, at the start
+                DA      1,5,3,13,6,26,MS_TOP,40 ; 6
+                DA      1,6,3,16,5,32,MS_TOP,50 ; 7
+                DA      1,8,3,20,5,40,MS_TOP,64 ; 8
+                DA      1,10,3,25,5,50,MS_TOP,80 ; 9
 
 ;------------------------------------------------------------------------------
 ; _Ms_Time - `time' into ms_now: the seconds, and the fraction in 256ths, a
@@ -876,6 +880,7 @@ ms_selcoll      DS      2       ; MODBANK-OK.  SI_COLL: more than one does
 ms_xb           DS      1       ; MODBANK-OK.  the sample; the two are read as words
 ms_yb           DS      2       ; MODBANK-OK
 ms_row          DS      2       ; MODBANK-OK.  the speed's row of ms_speeds
+ms_fac          DS      2       ; MODBANK-OK.  its factor, shifted out
 ms_any          DS      2       ; MODBANK-OK.  something was queued
 ms_bit          DS      2       ; MODBANK-OK.  the button being delivered
 ms_val          DS      2       ; MODBANK-OK

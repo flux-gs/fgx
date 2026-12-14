@@ -104,7 +104,8 @@ int n, lo, hi;
 void follow()
 {
 	static Firm_event ev[16];
-	int n, i, v, x = 0, y = 0;
+	int n, i, v;
+	long x = 0, y = 0;	/* many quick ones pass an int */
 
 	while (mouse >= 0 && (n = read(mouse, (char *)ev, sizeof ev)) > 0)
 		for (i = 0; i < n / (int)sizeof ev[0]; i++) {
@@ -123,7 +124,10 @@ void follow()
 		take();
 	if (x || y) {
 		take();
-		at(clamp(mx + x, 0, 1272), clamp(my + y, 0, 712));
+		x += mx;
+		y += my;
+		at(x < 0 ? 0 : x > 1272 ? 1272 : (int)x,
+		    y < 0 ? 0 : y > 712 ? 712 : (int)y);
 		card_pointer(mx, my, ctl);
 	}
 }

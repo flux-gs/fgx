@@ -215,7 +215,7 @@ keep it, put this in `/etc/rc.local`:
 
     /usr/fgx/bin/mousespeed 7
 
-See `mousespeed(1)`.
+1 and 2 have no acceleration. See `mousespeed(1)`.
 
 ## Blanking the screen
 

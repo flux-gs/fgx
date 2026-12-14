@@ -1150,7 +1150,8 @@ void moved(void)
 void mice(void)
 {
 	static Firm_event ev[16];
-	int n, i, v, x = 0, y = 0;
+	int n, i, v;
+	long x = 0, y = 0;	/* many quick ones pass an int */
 
 	while ((n = read(mouse, (char *)ev, sizeof ev)) > 0)
 		for (i = 0; i < n / (int)sizeof ev[0]; i++) {
