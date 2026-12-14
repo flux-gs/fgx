@@ -11,8 +11,31 @@
  *   that can flush: a newline on a line-buffered stream, and the byte for
  *   which the buffer has no room.
  * - `_bufsiz = 0', where upstream assigns NULL, which is a pointer here.
+ * - An unbuffered stream borrows its buffer in a function of its own.  fcc
+ *   reaches the variables of a function with more than 255 bytes of them by
+ *   computing each address, and every other call paid for that.
  * The #include lines are the aggregate's (libc_c.c).
  */
+static
+fputsnbf(s, iop)
+char *s;
+register FILE *iop;
+{
+	register r;
+	char localbuf[BUFSIZ];
+
+	iop->_flag &= ~_IONBF;
+	iop->_ptr = iop->_base = localbuf;
+	iop->_bufsiz = BUFSIZ;
+	r = fputs(s, iop);
+	fflush(iop);
+	iop->_flag |= _IONBF;
+	iop->_base = NULL;
+	iop->_bufsiz = 0;
+	iop->_cnt = 0;
+	return(r);
+}
+
 fputs(s, iop)
 register char *s;
 register FILE *iop;
@@ -21,15 +44,9 @@ register FILE *iop;
 	register c;
 	register int n, k;
 	char *nl;
-	int unbuffered;
-	char localbuf[BUFSIZ];
 
-	unbuffered = iop->_flag & _IONBF;
-	if (unbuffered) {
-		iop->_flag &= ~_IONBF;
-		iop->_ptr = iop->_base = localbuf;
-		iop->_bufsiz = BUFSIZ;
-	}
+	if (iop->_flag & _IONBF)
+		return(fputsnbf(s, iop));
 
 	n = strlen(s);
 	while (n > 0) {
@@ -61,14 +78,6 @@ register FILE *iop;
 			n--;
 			r = putc(c, iop);
 		}
-	}
-
-	if (unbuffered) {
-		fflush(iop);
-		iop->_flag |= _IONBF;
-		iop->_base = NULL;
-		iop->_bufsiz = 0;
-		iop->_cnt = 0;
 	}
 
 	return(r);
