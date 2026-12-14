@@ -32,6 +32,7 @@
 
 void write_packet(void);
 void read_packet(void);
+unsigned int read_ahead(void);	/* FGX: bytes read in, not yet in a packet */
 void decrypt_packet(void);
 void encrypt_packet(void);
 

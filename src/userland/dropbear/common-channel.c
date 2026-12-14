@@ -825,6 +825,11 @@ void common_recv_msg_channel_data(struct Channel *channel, int fd,
 
 	/* Attempt to write the data immediately without having to put it in the circular buffer */
 	consumed = datalen;
+	if (read_ahead() && !channel->recv_close) {
+		/* FGX: more is in already; one write(2) for all of it */
+		consumed = 0;
+		res = DROPBEAR_SUCCESS;
+	} else
 	res = writechannel(channel, fd, cbuf, buf_getptr(ses.payload, datalen), &consumed);
 
 	datalen -= consumed;

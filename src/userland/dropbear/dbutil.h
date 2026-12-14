@@ -91,6 +91,10 @@ int constant_time_memcmp(const void* a, const void *b, size_t n);
 /* Returns a time in seconds that doesn't go backwards - does not correspond to
 a real-world clock */
 time_t monotonic_now(void);
+/* FGX: the session loop sets this to 1 once a turn; monotonic_now() then reads
+ * the clock once and answers the rest of the turn from that (2).  At 0, outside
+ * the loop, every call reads it. */
+extern int clock_turn;
 /* Higher resolution clock_gettime(CLOCK_MONOTONIC) wrapper */
 void gettime_wrapper(struct timespec *now);
 

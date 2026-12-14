@@ -205,7 +205,13 @@ void session_loop(void(*loophandler)(void)) {
 			dropbear_fd_set(ses.sock_out, &writefd);
 		}
 
+		/* FGX: packets already read in are waiting */
+		if (read_ahead()) {
+			timeout.tv_sec = 0;
+		}
+
 		val = select(ses.maxfd+1, &readfd, &writefd, NULL, &timeout);
+		clock_turn = 1;
 
 		if (ses.exitflag) {
 			dropbear_exit("Terminated by signal");
@@ -240,7 +246,7 @@ void session_loop(void(*loophandler)(void)) {
 
 		/* process session socket's incoming data */
 		if (ses.sock_in != -1) {
-			if (FD_ISSET(ses.sock_in, &readfd)) {
+			if (FD_ISSET(ses.sock_in, &readfd) || (read_ahead() && writequeue_has_space)) {
 				if (!ses.remoteident) {
 					/* blocking read of the version string */
 					read_session_identification();
@@ -253,6 +259,16 @@ void session_loop(void(*loophandler)(void)) {
 			 * will be ready for a new packet */
 			if (ses.payload != NULL) {
 				process_packet();
+			}
+
+			/* FGX: and the packets that came with it, in the same turn.
+			 * Before the login is done the loop handler must see each one. */
+			while (ses.authstate.authdone && ses.sock_in != -1 && read_ahead()
+					&& ses.writequeue_len <= 2*TRANS_MAX_PAYLOAD_LEN) {
+				read_packet();
+				if (ses.payload != NULL) {
+					process_packet();
+				}
 			}
 		}
 

@@ -800,9 +800,16 @@ void gettime_wrapper(struct timespec *now) {
 }
 
 /* second-resolution monotonic timestamp */
+int clock_turn;
+
 time_t monotonic_now() {
-	struct timespec ts;
-	gettime_wrapper(&ts);
+	static struct timespec ts;
+	if (clock_turn != 2) {
+		gettime_wrapper(&ts);
+		if (clock_turn) {
+			clock_turn = 2;
+		}
+	}
 	return ts.tv_sec;
 }
 

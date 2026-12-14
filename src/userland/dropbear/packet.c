@@ -144,6 +144,37 @@ void write_packet() {
 	TRACE2(("leave write_packet"))
 }
 
+/* FGX: what the socket had is taken in one read(2), and packets come out of
+ * it: a read each for a packet's length and its body is dear on this machine. */
+static unsigned char ahead[2048];
+static unsigned int ahead_pos, ahead_len;
+
+unsigned int read_ahead() {
+	return ahead_len - ahead_pos;
+}
+
+static int sock_read(unsigned char *p, unsigned int n) {
+	int got;
+
+	if (ahead_pos == ahead_len) {
+		if (n >= sizeof(ahead)) {
+			return read(ses.sock_in, p, n);
+		}
+		got = read(ses.sock_in, ahead, sizeof(ahead));
+		if (got <= 0) {
+			return got;
+		}
+		ahead_pos = 0;
+		ahead_len = got;
+	}
+	if (n > ahead_len - ahead_pos) {
+		n = ahead_len - ahead_pos;
+	}
+	memcpy(p, ahead + ahead_pos, n);
+	ahead_pos += n;
+	return n;
+}
+
 /* Non-blocking function reading available portion of a packet into the
  * ses's buffer, decrypting the length if encrypted, decrypting the
  * full portion if possible */
@@ -180,7 +211,7 @@ void read_packet() {
 		 */
 		len = 0;
 	} else {
-		len = read(ses.sock_in, buf_getptr(ses.readbuf, maxlen), maxlen);
+		len = sock_read(buf_getptr(ses.readbuf, maxlen), maxlen);
 
 		if (len == 0) {
 			ses.remoteclosed();
@@ -231,7 +262,7 @@ static int read_packet_init() {
 	maxlen = blocksize - ses.readbuf->pos;
 			
 	/* read the rest of the packet if possible */
-	slen = read(ses.sock_in, buf_getwriteptr(ses.readbuf, maxlen),
+	slen = sock_read(buf_getwriteptr(ses.readbuf, maxlen),
 			maxlen);
 	if (slen == 0) {
 		ses.remoteclosed();
@@ -535,6 +566,8 @@ void encrypt_packet() {
 	unsigned char mac_bytes[MAX_MAC_LEN];
 
 	time_t now;
+	static unsigned char pad_pool[240];
+	static unsigned int pad_left;
 	
 	TRACE2(("enter encrypt_packet()"))
 
@@ -618,7 +651,13 @@ void encrypt_packet() {
 	/* actual padding */
 	buf_setpos(writebuf, writebuf->len);
 	buf_incrlen(writebuf, padlen);
-	genrandom(buf_getptr(writebuf, padlen), padlen);
+	/* FGX: padding from a pool, not a read of /dev/random for each packet */
+	if (pad_left < padlen) {
+		genrandom(pad_pool, sizeof(pad_pool));
+		pad_left = sizeof(pad_pool);
+	}
+	pad_left -= padlen;
+	memcpy(buf_getptr(writebuf, padlen), pad_pool + pad_left, padlen);
 
 #if DROPBEAR_AEAD_MODE
 	if (ses.keys->trans.crypt_mode->aead_crypt) {
