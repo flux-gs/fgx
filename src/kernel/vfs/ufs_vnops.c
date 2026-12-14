@@ -104,6 +104,7 @@ extern void vgone();
  * at 1.11b and are why VFSCORE_COUNT moved from 9 to 11. */
 extern int  bread();
 extern int  bufroomy();
+extern int  bufout();
 extern int  bwrite();
 extern int  vflushbuf();
 extern struct buf *getblk();
@@ -449,6 +450,7 @@ int          *eofflagp;
  * stay in the cache; the loader and a large dd(1) or tar(1) record do not need
  * to pass through it. */
 #define UFS_DIRECTMIN   8192
+#define UFS_MMCMIN      4096
 
 int
 ufs_read(vp, uio, ioflag, cred)
@@ -465,6 +467,8 @@ char         *cred;
     int           n;
     int           type;
     int           error;
+    int           run;
+    unsigned      cnt;
     daddr_t       dblk;
     static struct buf dbuf;
 
@@ -496,38 +500,56 @@ char         *cred;
             return (0);
         if (diff < (off_t)n)
             n = (int)diff;
-        /* A WHOLE BLOCK OF A LARGE REQUEST GOES STRAIGHT TO THE CALLER when
-         * the cache has no room for it (bufroomy, vfs_bio.c): the pool is at
-         * its floor and no bank is to be had.  The device transfer is aimed
-         * at the caller's buffer through a buf header of this function's
-         * own, so the block is neither copied nor given a cache buffer.  With
-         * room, the block goes through the cache and is there for the next
-         * reader, which a program's file usually has.  Only a block the cache
-         * does not hold may go straight: a resident one can be newer than the
-         * disk.  A hole has nothing
-         * to transfer and takes the ordinary path, which zeroes it.  The
-         * header is static because the transfer never sleeps; ufs_bmap, which
-         * can, is finished before the header is filled. */
-        if (on == 0 && n == FS_BLKSIZE && uio->uio_resid >= UFS_DIRECTMIN
-            && type == IFREG && uio->uio_iov->iov_len >= FS_BLKSIZE
-            && bufroomy() == 0 && incore(vp, lbn) == 0) {
-            error = ufs_bmap(ip->i_devvp, ip->i_addr, lbn, &dblk);
-            if (error)
-                return (error);
-            if (dblk != (daddr_t)-1) {
+        /* THE WHOLE BLOCKS OF A LARGE REQUEST GO STRAIGHT TO THE CALLER, as
+         * many at once as follow one another on the disk, when the cache has
+         * no room for them (bufroomy, vfs_bio.c: the pool is at its floor and
+         * no bank is to be had) or the disk is the SD card, which gives a
+         * block in less time than the cache takes to find and copy one.
+         * The device transfer is aimed at the caller's buffer through a buf
+         * header of this function's own.  Anything else goes through the
+         * cache and is there for the next reader, which a program's file
+         * usually has.  Only blocks the cache does not hold may go straight:
+         * a resident one can be newer than the disk.  A hole has nothing to
+         * transfer and takes the ordinary path, which zeroes it.  The header
+         * is static because the transfer never sleeps; ufs_bmapx, which can,
+         * is finished before the header is filled. */
+        if (on == 0 && n == FS_BLKSIZE && type == IFREG
+            && uio->uio_resid >= UFS_MMCMIN
+            && uio->uio_iov->iov_len >= FS_BLKSIZE
+            && (major(ip->i_devvp->v_rdev) == MMC_MAJOR
+                || (uio->uio_resid >= UFS_DIRECTMIN && bufroomy() == 0))) {
+            run = uio->uio_iov->iov_len / FS_BLKSIZE;
+            if (diff < (off_t)uio->uio_iov->iov_len)
+                run = (unsigned)diff / FS_BLKSIZE;
+            /* a transfer stays in one bank */
+            n = (unsigned)(0 - (unsigned)uio->uio_iov->iov_base) / FS_BLKSIZE;
+            if (n < run && (unsigned)uio->uio_iov->iov_base != 0)
+                run = n;
+            n = FS_BLKSIZE;
+            if (run > 0)
+                run = bufout(vp, lbn, run);
+            if (run > 0) {
+                error = ufs_bmapx(ip->i_devvp, ip->i_addr, lbn, B_READ,
+                                  (struct inode *)0, &dblk, &run);
+                if (error)
+                    return (error);
+            }
+            if (run > 0) {
+                cnt = (unsigned)run * FS_BLKSIZE;
                 dbuf.b_flags = B_READ | B_BUSY;
                 dbuf.b_vp = (struct vnode *)0;
                 dbuf.b_error = 0;
                 dbuf.b_addr = uio->uio_iov->iov_base;
+                dbuf.b_bcount = cnt;
                 dbuf.b_blkno = dblk;
                 dbuf.b_dev = ip->i_devvp->v_rdev;
                 (*(ip->i_devvp->v_op->vn_strategy))(&dbuf);
                 if (dbuf.b_flags & B_ERROR)
                     return (dbuf.b_error);
-                uio->uio_iov->iov_base = &uio->uio_iov->iov_base[FS_BLKSIZE];
-                uio->uio_iov->iov_len -= FS_BLKSIZE;
-                uio->uio_resid -= FS_BLKSIZE;
-                uio->uio_offset += (off_t)FS_BLKSIZE;
+                uio->uio_iov->iov_base = &uio->uio_iov->iov_base[cnt];
+                uio->uio_iov->iov_len -= cnt;
+                uio->uio_resid -= cnt;
+                uio->uio_offset += (off_t)cnt;
                 continue;
             }
         }

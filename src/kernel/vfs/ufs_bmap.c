@@ -281,7 +281,9 @@ int            clear;
  *
  * In:  addr[NADDR] -- decoded, native byte order (read path only; ignored when
  *      ip is non-null).  rwflg is B_READ or B_WRITE.  ip must be non-null when
- *      rwflg is not B_READ.  freshp may be null.
+ *      rwflg is not B_READ.  freshp may be null.  On a READ, *freshp is how
+ *      many blocks from lbn on are wanted, and comes back as how many of them
+ *      follow one another on the disk, at least 1 unless lbn is a hole.
  * Out: 0 and *resultbno = the filesystem block, or -1 in it for a HOLE on a
  *      READ (a write never returns a hole -- it fills it);
  *      EFBIG for a negative or out-of-range logical block; EIO if an indirect
@@ -303,9 +305,16 @@ int           *freshp;
     int         i;
     int         j;
     int         error;
+    int         want;
+    register int *w;
+    register int  k;
 
-    if (freshp != (int *)0)
+    want = 0;
+    if (freshp != (int *)0) {
+        if (rwflg == B_READ)
+            want = *freshp;
         *freshp = 0;
+    }
     if (lbn < (daddr_t)0)
         return (EFBIG);
 
@@ -332,6 +341,12 @@ int           *freshp;
                 *freshp = 1;
         }
         *resultbno = nb;
+        if (want) {
+            i = (int)lbn;
+            for (k = 1; k < want && i + k < NDADDR && addr[i + k] == nb + k;)
+                k++;
+            *freshp = k;
+        }
         return (0);
     }
 
@@ -440,6 +455,16 @@ int           *freshp;
             continue;
         }
 
+        /* How many of the next ones follow it on the disk.  The halves are
+         * compared as they lie, the high one first; a run ends where its low
+         * half would carry, which costs a second transfer every 64 MB. */
+        if (want && j == NIADDR) {
+            w = (int *)&bp->b_addr[i * 4];
+            for (k = 1; k < want && i + k < NINDIR
+                && w[k + k + 1] == (int)nb + k && w[k + k] == w[0];)
+                k++;
+            *freshp = k;
+        }
         brelse(bp);
     }
 

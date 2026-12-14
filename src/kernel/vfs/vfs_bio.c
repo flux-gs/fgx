@@ -366,6 +366,25 @@ incore(vp, blkno)
     return (0);
 }
 
+/* How many of the n blocks from blkno on are not resident, up to the first
+ * that is: those may be read past the cache.  A vnode with no buffers, which
+ * is what a file that was never read through the cache has, is one test. */
+int
+bufout(vp, blkno, n)
+    struct vnode *vp;
+    daddr_t blkno;
+    int n;
+{
+    register int i;
+
+    if (vp->v_cleanblkhd == (struct buf *)0 &&
+        vp->v_dirtyblkhd == (struct buf *)0)
+        return (n);
+    for (i = 0; i < n && incore(vp, blkno + i) == 0; i++)
+        ;
+    return (i);
+}
+
 /* Take the oldest reclaimable buffer.  BQ_AGE first -- those are valid but not
  * worth keeping -- then BQ_LRU.  BQ_LOCKED is never a candidate: something
  * holds a live pointer into it.

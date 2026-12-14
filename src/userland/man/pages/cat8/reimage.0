@@ -74,6 +74,10 @@ BUGS
      When the root is on the SD card the second form still writes
      /dev/rsd0.  Use -u there.
 
+     What -d reads back from the SD card comes from memory.  The card
+     refuses a block that arrives damaged, and mmc(4) logs that: look
+     at dmesg(8), and run fsck(8) on the new disk.
+
      This command is FGX's; 2.11BSD has none like it.
 
 

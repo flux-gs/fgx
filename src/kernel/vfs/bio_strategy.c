@@ -28,10 +28,12 @@
  * synchronous at the hardware, so there is nothing to wait for.
  *
  *----------------------------------------------------------------------------
- * TWO TRANSFERS PER CALL.
+ * TWO TRANSFERS PER BLOCK.
  *
  * The filesystem block is FS_BLKSIZE (1024) and the device block is 512, so
- * every strategy call is two device transfers at 2*b_blkno and 2*b_blkno+1.
+ * a buffer is two device transfers at 2*b_blkno and 2*b_blkno+1.  b_bcount
+ * says how many blocks: one for every buffer of the cache, and as many as
+ * follow one another on the disk when ufs_read aims a transfer at its caller.
  * The block number is a 32-bit daddr_t and is handed over as two 16-bit halves
  * because that is the block layer's interface.
  *
@@ -75,8 +77,8 @@
  * to that. */
 extern int kc_blkio();
 
-/* The SD card, src/kernel/tty/mmc_io.s, which takes a whole file system block:
- *   kc_mmcio(unit, blkhi, blklo, addr, isread) -> 0 on success, else errno.
+/* The SD card, src/kernel/tty/mmc_io.s, which takes whole file system blocks:
+ *   kc_mmcio(unit, blkhi, blklo, addr, isread, nblk) -> 0, or an errno.
  * It spins as well. */
 extern int kc_mmcio();
 
@@ -140,13 +142,14 @@ bio_strategy(bp)
 
     if (major(bp->b_dev) == MMC_MAJOR) {
         rc = kc_mmcio(minor(bp->b_dev), (int)(bp->b_blkno >> 16),
-                      (int)bp->b_blkno, bp->b_addr, isread);
+                      (int)bp->b_blkno, bp->b_addr, isread,
+                      bp->b_bcount / FS_BLKSIZE);
         goto out;
     }
 
     dblk = bp->b_blkno * (daddr_t)DEVB_PER_FSB;
 
-    for (i = 0; i < DEVB_PER_FSB; i++) {
+    for (i = 0; i < bp->b_bcount / DEV_BLKSIZE; i++) {
         /* &bp->b_addr[n], not b_addr + n: the arena is in a different bank
          * from this code, and pointer arithmetic has dropped the bank byte in
          * this compiler before. */

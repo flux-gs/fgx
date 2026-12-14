@@ -25,8 +25,7 @@
  * is retried rather than reported by exiting, and the end is reboot(2) with
  * RB_NOSYNC from this process.
  *
- * -d has none of that either: nothing on the disk is open, or the kernel
- * refuses it.
+ * -d has none of that either: the disk must not be mounted.
  *
  * -u has none of that: it is an ordinary program on an ordinary file system.
  * It sends /etc/manifest and does what comes back, a line at a time; the lines

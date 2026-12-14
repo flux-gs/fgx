@@ -1111,10 +1111,10 @@ VFSCORE_Setvfsops       EQU     150         ; vfs_setvfsops(type, ops) -> errno
 ; kern_fsetattr.c, fills a vattr for VOP_SETATTR, and the fill must reach every field, so it is
 ; the one here rather than a copy.  APPENDED.
 VFSCORE_VattrNull       EQU     152         ; vattr_null(vap)
-; incore(vp, blkno) -> 1 when the block is resident.  ufs_read asks before it
-; reads a block straight into the caller's buffer, which it may do only for a
-; block the cache does not hold.  APPENDED.
-VFSCORE_Incore          EQU     154         ; incore(vp, blkno) -> 1 if resident
+; bufout(vp, blkno, n) -> how many of the n blocks from blkno on the cache does
+; not hold, up to the first that it does.  ufs_read asks before it reads blocks
+; straight into the caller's buffer, which it may do only for those.  APPENDED.
+VFSCORE_Bufout          EQU     154         ; bufout(vp, blkno, n) -> count
 
 ; The buffer cache's elastic half, vfs_bio.c: buftick(low) once a second from
 ; the far bank's idle flush, and bufreclaim() from Bank_Alloc's dry-pool chain

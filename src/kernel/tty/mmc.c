@@ -29,15 +29,11 @@
 #define R_FEAT2 0x0011          /* feature byte 2 */
 #define F2_SD   0x40            /*   it has the SD slot */
 #define R_CTL   0x0500          /* 1 select, 2-4 clock, 8 by bytes, 16 set up */
-#define R_CMD   0x0506
-#define   FINISH 4              /*   end what is going on */
-#define R_STAT  0x0507
-#define   WAIT  0x80
 
 #define C_READ  1               /* mmcask's */
 
 extern void mmcwr();            /* mmc_io.s */
-extern int  mmcrd(), mmcraw(), mmcword(), mmcask();
+extern int  mmcrd(), mmcraw(), mmcword(), mmcask(), mmcfinish();
 extern void kc_log();
 
 struct mmcpart {                /* mmc_io.s reads these */
@@ -48,6 +44,7 @@ struct mmcpart {                /* mmc_io.s reads these */
 int  mmcclk = 2;                /* 2: 27 MHz.  1, 13.5 MHz, after an error */
 static unsigned char mmcbuf[66] = { 0 };
 static char mmcmsg[48] = { 0 };
+static long mmcsaid = 0L;       /* the size in the last line logged */
 
 /* A command, and the first byte of its answer, or 255. */
 static int
@@ -124,6 +121,18 @@ unsigned char *b;
     return (*(long *)b);
 }
 
+/* mmcerror -- say it: 2.11BSD's harderr().  reason is the card's, $0508. */
+void
+mmcerror(reason, cmd)
+int reason, cmd;
+{
+    static char rmsg[] = "mmc0: read error 0";
+    static char wmsg[] = "mmc0: write error 0";
+
+    rmsg[17] = wmsg[18] = '0' + (reason & 7);
+    kc_log(cmd == 2 ? wmsg : rmsg);
+}
+
 /* mmcattach -- start the SD card.  0, or an errno.  The registers are open. */
 int
 mmcattach()
@@ -139,9 +148,8 @@ mmcattach()
         return (ENXIO);
     /* The card may be reading on from the last sector that was asked for, and
      * takes no bytes of ours before it has stopped. */
-    mmcwr(R_CMD, FINISH);
-    for (i = 0; i < 30000 && (mmcrd(R_STAT) & WAIT); i++)
-        ;
+    if ((c = mmcfinish()) != 0)
+        mmcerror(c, 2);
     mmcwr(R_CTL, 0);                    /* at least 74 clocks, not selected */
     for (i = 0; i < 12; i++)
         mmcraw(0xFF);
@@ -220,6 +228,8 @@ mmcattach()
     *p++ = 's'; *p++ = ' '; *p++ = '(';
     p = mmcnum(p, n >> 11);
     *p++ = 'M'; *p++ = 'B'; *p++ = ')'; *p = 0;
-    kc_log(mmcmsg);
+    if (n != mmcsaid)                   /* not at each start after an error */
+        kc_log(mmcmsg);
+    mmcsaid = n;
     return (0);
 }

@@ -279,7 +279,7 @@ vfscore_ops     DA      bread                   ; VFSCORE_Bread
                 DA      vfs_getvfsops           ; VFSCORE_Getvfsops
                 DA      vfs_setvfsops           ; VFSCORE_Setvfsops
                 DA      vattr_null              ; VFSCORE_VattrNull
-                DA      incore                  ; VFSCORE_Incore
+                DA      bufout                  ; VFSCORE_Bufout
                 ; The cache's banks (vfs_bio.c): the once-a-second tick and
                 ; the reclaim, both from the kernel.
                 DA      buftick                 ; VFSCORE_Buftick
@@ -306,7 +306,7 @@ vfscore_ops     DA      bread                   ; VFSCORE_Bread
                 PUT     ../common/kc_sys.s
 
 ;------------------------------------------------------------------------------
-; kc_mmcio(unit, blkhi, blklo, addr, isread) -> 0 on success, else errno.
+; kc_mmcio(unit, blkhi, blklo, addr, isread, nblk) -> 0 or an errno.
 ; The SD card's transfer is in the tty bank, the kernel's bank + 2
 ; (src/kernel/tty/mmc_io.s), and takes this call's frame as it is.
 ;------------------------------------------------------------------------------

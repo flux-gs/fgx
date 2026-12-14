@@ -25,6 +25,7 @@ MMC_PORT        EQU     $E0C0B2                 ; and $E0C0B3
 MMC_SIG         EQU     $E0C0B0                 ; "A2FG" while it is locked
 MMC_GUARD       EQU     $E0C0BE
 MMC_R_LBA       EQU     $0502                   ; 4 bytes, then the command,
+MMC_R_CMD       EQU     $0506
 MMC_R_STATUS    EQU     $0507                   ;   then this, which stays
 MMC_R_REASON    EQU     $0508
 MMC_ENXIO       EQU     6
@@ -42,21 +43,25 @@ _mmcLeft        DA      0                       ; sectors
 ;------------------------------------------------------------------------------
 ; _KTty_MmcIo - slot 72: bio_strategy's, for MMC_MAJOR.
 ;
-;   mmcio(unit, blkhi, blklo, addr, isread) -> 0 or an errno
+;   mmcio(unit, blkhi, blklo, addr, isread, nblk) -> 0 or an errno
 ;
-; One file system block, two sectors.  Entered as C calls C, with the caller's
+; nblk file system blocks, two sectors each, into a buffer that does not cross
+; a bank.  Entered as C calls C, with the caller's
 ; D; sets its own DBR.
 ;
 ; A WRITE'S ERROR MAY BE AN EARLIER WRITE'S: the card takes two sectors before
-; it has written them.  So after a write an error is reported and never tried
-; again, or the block that was lost would be lost without a word.  A read that
-; fails is tried once more with the SD card started afresh at half the speed.
+; it has written them.  So a write that fails is never tried again, or the block
+; that was lost would be lost without a word; and the first read after a write
+; waits for the writes to be finished, so that its own error is its own.  A read
+; that fails is tried once more with the SD card started afresh at half the
+; speed.  An error that stays is in the log.
 ;------------------------------------------------------------------------------
 _KTty_MmcIo     MX      %00
                 PHB
                 PHK
                 PLB
                 ; 5,S unit  7,S blkhi  9,S blklo  11,S addr  13,S bank  15,S isread
+                ; 17,S nblk
                 STZ     _mmcTries
 @mi_again       JSR     _Mmc_Open
                 BCS     @mi_nxio
@@ -82,7 +87,10 @@ _KTty_MmcIo     MX      %00
                 ROL
                 STA     _mmcLba+2
                 BCS     @mi_nxio
-                LDA     mmcpart+4,X             ; both of them inside it?
+                LDA     17,S
+                ASL
+                STA     _mmcLeft
+                LDA     mmcpart+4,X             ; all of them inside it?
                 SEC
                 SBC     _mmcLba
                 TAY
@@ -90,7 +98,7 @@ _KTty_MmcIo     MX      %00
                 SBC     _mmcLba+2
                 BCC     @mi_nxio
                 BNE     @mi_in
-                CPY     #2
+                CPY     _mmcLeft
                 BCS     @mi_in
 @mi_nxio        LDA     #MMC_ENXIO
                 JMP     @mi_err
@@ -103,14 +111,20 @@ _KTty_MmcIo     MX      %00
                 STA     _mmcLba+2
                 LDA     11,S
                 STA     _mmcBuf
-                LDA     #2
-                STA     _mmcLeft
                 LDY     #1
                 LDA     15,S
                 BNE     *+3
                 INY
                 STY     _mmcCmd
 
+                LSR     _mmcWrote               ; 2: a read after a write?
+                LDA     _mmcWrote
+                AND     _mmcCmd
+                STZ     _mmcWrote
+                BEQ     @mi_sector
+                JSR     _Mmc_Finish
+                BCC     @mi_sector
+                JMP     @mi_lost
 @mi_sector      JSR     _Mmc_Ask
                 BCS     @mi_bad
                 LDX     _mmcBuf
@@ -155,24 +169,39 @@ _KTty_MmcIo     MX      %00
                 LSR
                 BCS     @mi_ok
                 STZ     _mmcUp
+                STZ     _mmcWrote
+                JSR     _Mmc_Finish
+                BCS     @mi_lost
 @mi_ok          LDA     #0
 @mi_err         JSR     _Mmc_Close              ; keeps A
                 PLB
                 RTL
 
-@mi_bad         STZ     _mmcUp                  ; start it afresh at the next use
+@mi_bad         LDX     _mmcTries
+                BNE     @mi_eio
+                LDX     _mmcCmd
+                DEX
+                BNE     @mi_eio                 ; a write
+                INC     _mmcTries
+                STZ     _mmcUp                  ; start it afresh
                 LDA     #1
                 STA     mmcclk
-                LDA     _mmcTries
-                BNE     @mi_eio
-                LDA     _mmcCmd
-                ORA     _mmcWrote
-                AND     #2
-                BNE     @mi_eio
-                INC     _mmcTries
                 JSR     _Mmc_Close
                 JMP     @mi_again
-@mi_eio         STZ     _mmcWrote
+@mi_lost        LDX     #2                      ; a write's, whatever we were at
+                STX     _mmcCmd
+@mi_eio         STZ     _mmcUp
+                STZ     _mmcWrote
+                LDY     #1
+                STY     mmcclk
+                LDX     _mmcCmd
+                PHX                             ; mmcerror(reason, cmd)
+                PHA
+                PHK
+                PEA     @mi_said-1
+                JMP     mmcerror
+@mi_said        PLA
+                PLA
                 LDA     #MMC_EIO
                 BRA     @mi_err
 
@@ -234,7 +263,12 @@ _Mmc_Close      MX      %00
 
 ;------------------------------------------------------------------------------
 ; _Mmc_Ask - sector _mmcLba, command _mmcCmd, and wait until its 512 bytes can
-; go.  C=1: an error, A = the card's reason.  Clobbers A, X, Y.
+; go.  C=1: an error, A = the card's reason, and the card is told to finish: it
+; keeps $C0B2 and $C0B3 for the 512 bytes until then, and what a program streams
+; to the picture would be the sector.  Clobbers A, X, Y.
+;
+; _Mmc_Finish - everything written, and nothing going on.  C=1: an error, which
+; is a write's, A = its reason.
 ;
 ; A hundred looks at a time with interrupts off, about 0.2 ms.  The card gives
 ; up by itself after a quarter of a second (a read) or half of one (a write);
@@ -259,6 +293,42 @@ _Mmc_Ask        MX      %00
                 STAL    MMC_DATA
                 LDA     _mmcCmd
                 STAL    MMC_DATA
+                JSR     _Mmc_Wait
+                BCC     @ma_done
+                PHA
+                JSR     _Mmc_Stop
+                PLA
+                SEC
+@ma_done        REP     #$20
+                MX      %00
+                LDY     #0                      ; the carry goes past PLP in Y
+                BCC     @ma_plp
+                INY
+@ma_plp         PLP
+                CPY     #1
+                RTS
+
+_Mmc_Finish     MX      %00
+                PHP
+                SEI
+                SEP     #$20
+                MX      %10
+                JSR     _Mmc_Stop
+                JSR     _Mmc_Wait
+                BRA     @ma_done
+
+_Mmc_Stop       MX      %10
+                LDA     #<MMC_R_CMD
+                STAL    MMC_IDXLO
+                LDA     #>MMC_R_CMD
+                STAL    MMC_IDXHI
+                LDA     #4
+                STAL    MMC_DATA
+                RTS
+
+;--- MX %10, interrupts off, the index at the status, and the caller's P pushed
+;    last.  C=1: an error, A = the reason, its high byte 0. ---
+_Mmc_Wait       MX      %10
                 LDY     #5000
 @ma_look        LDX     #100
 @ma_l           LDAL    MMC_DATA
@@ -267,28 +337,28 @@ _Mmc_Ask        MX      %00
                 BNE     @ma_l
                 DEY
                 BEQ     @ma_dead
+                LDA     3,S                     ; the caller's P
+                AND     #$04
+                BNE     @ma_shut
                 CLI                             ; let one in
                 NOP
                 SEI
+@ma_shut
                 LDA     #<MMC_R_STATUS
                 STAL    MMC_IDXLO
                 LDA     #>MMC_R_STATUS
                 STAL    MMC_IDXHI
                 BRA     @ma_look
 @ma_got         AND     #$40
-                BNE     @ma_bad
-                PLP
-                MX      %00
                 CLC
-                RTS
-@ma_bad         MX      %10
+                BEQ     @ma_out
                 LDA     #<MMC_R_REASON
                 STAL    MMC_IDXLO
                 LDAL    MMC_DATA
-@ma_dead        PLP
-                MX      %00
-                AND     #$00FF
-                SEC
+@ma_dead        SEC
+@ma_out         XBA
+                LDA     #0
+                XBA
                 RTS
 
 ;------------------------------------------------------------------------------
@@ -296,6 +366,7 @@ _Mmc_Ask        MX      %00
 ;
 ; mmcwr(index, v)   mmcrd(index) -> its byte   mmcraw(v) -> the byte that came back
 ; mmcask(hi, lo, cmd) -> 0 or 1                mmcword() -> a word of the 512 bytes
+; mmcfinish() -> 0, or the reason a write failed
 ;------------------------------------------------------------------------------
 mmcwr           MX      %00
                 LDA     6,S
@@ -372,6 +443,11 @@ mmcask          LDA     4,S
                 LDA     #0
                 ROL
                 RTL
+
+mmcfinish       JSR     _Mmc_Finish
+                BCS     @mf_bad
+                LDA     #0
+@mf_bad         RTL
 
 mmcword         LDAL    MMC_PORT
                 RTL

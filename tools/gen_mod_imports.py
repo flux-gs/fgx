@@ -256,7 +256,7 @@ TABLES = {
         ('uiomove',  'VFSCORE_Uiomove',  10, 'uiomove(cp, n, uio) -> errno'),
         ('biodone',  'VFSCORE_Biodone',   4, 'biodone(bp)'),
         ('vgone',    'VFSCORE_Vgone',     4, 'vgone(vp)'),
-        ('incore',   'VFSCORE_Incore',    8, 'incore(vp, blkno) -> 1 if resident'),
+        ('bufout',   'VFSCORE_Bufout',   10, 'bufout(vp, blkno, n) -> how many of them are not resident'),
         ('bufroomy', 'VFSCORE_Bufroomy',  0, 'bufroomy() -> 1 when file blocks are worth caching'),
         # The device-vnode ops table goes the OTHER WAY.  spec_vnops.c lives in
         # THIS module since 2026-09-05, so vfs.mod's bdevvp and checkalias --
