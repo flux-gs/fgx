@@ -12,7 +12,8 @@
  * ARG_MAX is NCARGS, 5120 on 2.11BSD, which left 1K for arguments and 4K for
  * the environment; FGX's NCARGS is 768, where the subtraction goes negative
  * and every run ended "insufficient space for command".  Half of it keeps
- * room for the environment in the same spirit.
+ * room for the environment in the same spirit.  And exec(2) takes no more
+ * than MAXARG arguments, however short, so a batch holds no more either.
  */
 /*-
  * Copyright (c) 1990, 1993
@@ -81,6 +82,7 @@ extern int optind;
  */
 
 #define ARG_MAX NCARGS
+#define MAXARG  16              /* exec(2): LSARGV_MAX, far/loader.s */
 
 int tflag, rval;
 
@@ -138,6 +140,15 @@ main(argc, argv)
 
 	if (xflag && !nflag)
 		usage();
+
+	cnt = MAXARG - (argc > 0 ? argc : 1);
+	if (cnt <= 0)
+		err("insufficient space for command");
+	if (nargs > cnt) {
+		if (xflag)
+			err("insufficient space for arguments");
+		nargs = cnt;
+	}
 
 	/*
 	 * Allocate pointers for the utility name, the utility arguments,
