@@ -797,7 +797,7 @@ _ssGfx          DFB     $04,$B1,$20,$20,$20,$20,$F8,$F1 ; MODBANK-OK: _Ss_Cells 
 
 _ssSig          ASC     'GSVGA'                         ; MODBANK-OK: _Ss_Probe runs under mod_init's PHB/PHK/PLB
 _ssMsgNoCard    ASC     'sscon: no card in slot ',00
-_ssMsgA2f       ASC     'sscon: slot 3 has the A2FPGA card',00
+_ssMsgA2f       ASC     'sscon: the A2FPGA card is at $C0B0',00
 _ssMsgNoRoom    ASC     'sscon: no room in bank $E0 for the cells',00
 _ssMsgRefused   ASC     'sscon: the card refused Host Text',00
 _ssMsgUp        ASC     'sscon: 80x25 in slot ',00

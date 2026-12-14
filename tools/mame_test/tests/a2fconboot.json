@@ -27,8 +27,8 @@
  ],
  "expect": {
   "klog_contains": [
-   "module: a2fcon loaded\na2fcon: 160x45 in slot 3\nmodule: bsdnet loaded",
-   "sscon: slot 3 has the A2FPGA card"
+   "module: a2fcon loaded\na2fcon: 160x45 at $C0B0\nmodule: bsdnet loaded",
+   "sscon: the A2FPGA card is at $C0B0"
   ],
   "screen_contains": [
    "A2FDONE"

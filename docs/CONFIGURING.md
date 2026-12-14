@@ -128,7 +128,8 @@ ships turned on, for `fgxmon`):
 the image was built for -- slot 3, set by `sscon.slot` in `cfg/system.cfg`.
 Without a card it prints `sscon: no card in slot 3` and does nothing.
 
-**A2FPGA card.**  With the card in slot 3, `/etc/rc` puts the consoles on its
+**A2FPGA card.**  With the card in any slot, and no other card in slot 3,
+whose I/O addresses it uses, `/etc/rc` puts the consoles on its
 HDMI output before the disk check (`a2fcon(4)`).  To keep them on the IIgs's
 own screen, remove that `modload a2fcon` line.  The card then shows a copy of
 the IIgs's screen.

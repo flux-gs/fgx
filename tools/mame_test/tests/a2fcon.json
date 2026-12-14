@@ -31,7 +31,7 @@
  ],
  "expect": {
   "klog_contains": [
-   "a2fcon: 160x45 in slot 3"
+   "a2fcon: 160x45 at $C0B0"
   ],
   "screen_contains": [
    "GOTWINCH",

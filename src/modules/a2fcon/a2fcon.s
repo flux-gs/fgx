@@ -1,5 +1,9 @@
 ;==============================================================================
-; a2fcon.s - FGXM module: the console on an A2FPGA card in slot 3.
+; a2fcon.s - FGXM module: the console on an A2FPGA card, in any slot.
+;
+; The card answers at $C0B0-$C0BF, slot 3's I/O space, whatever slot it is in:
+; it decodes the address lines itself.  Nothing tells software which slot that
+; is, so the messages name the address.
 ;
 ; The card answers a constant signature, A2FG at $C0B0-$C0B3, while its
 ; register window is locked, so finding it writes nothing.  With the window
@@ -13,9 +17,9 @@
 ; a2fpga-ccc, boards/a2n20v2-GS/docs/GS_EXTENSIONS.md, "Operating-system
 ; driver guide".  Design: docs/history/plans/2026-12-10-a2fpga-console-design.md.
 ;
-; SECOND SIGHT SHARES SLOT 3.  sscon's probe writes to $C0B0, which would
-; turn this card's picture off once its window is open, so sscon leaves slot 3
-; alone once this module has the console (_kCardC0B0), and this one when sscon
+; SECOND SIGHT IN SLOT 3 HAS THE SAME ADDRESSES.  sscon's probe writes to
+; $C0B0, which would turn this card's picture off once its window is open, so
+; sscon leaves them alone once this module has the console (_kCardC0B0), and this one when sscon
 ; has one (_kVcCard).  /etc/rc loads this module first.
 ;
 ; DBR DISCIPLINE.  mod_init is entered with DBR = the kernel bank and
@@ -92,7 +96,7 @@ a2fcon_vtdir    ASC     'VTDR'                          ; no vtables
 ; mod_init - Mod_Load JSLs here with DBR = KERNEL bank and MX %00.
 ;
 ; Returns C=1 in every case.  Without the card, or with Second Sight's
-; console in slot 3, it says nothing: the module ships loaded on every
+; console at $C0B0, it says nothing: the module ships loaded on every
 ; machine.
 ;==============================================================================
 mod_init        MX      %00
@@ -110,7 +114,7 @@ mod_init        MX      %00
                 PHK
                 PLB                                     ; DBR = this bank
                 CMP     #0
-                BNE     @mi_out                         ; Second Sight has slot 3
+                BNE     @mi_out                         ; Second Sight is at $C0B0
                 JSR     _A2_Probe
                 BCC     @mi_out                         ; no card
                 JSR     _A2_Identify
@@ -127,7 +131,7 @@ mod_init        MX      %00
                 LDA     #_a2MsgTaken
                 JSR     _A2_LogLine
                 BRA     @mi_out
-@mi_up          ; "a2fcon: 160x45 in slot 3"
+@mi_up          ; "a2fcon: 160x45 at $C0B0"
                 LDA     #_a2MsgUp
                 LDX     #KSVC_LOGSTRNE
                 JSL     SYS_KCALL
@@ -1518,8 +1522,8 @@ _A2_Tables      MX      %00
 _a2Sig          ASC     'A2FG'                          ; MODBANK-OK: _A2_Probe and _A2_Identify under mod_init's bracket
 _a2MsgUp        ASC     'a2fcon: ',00
 _a2MsgX         ASC     'x',00
-_a2MsgSlot      ASC     ' in slot 3',00
-_a2MsgNoMode    ASC     'a2fcon: the card in slot 3 has no usable text mode or font port',00
+_a2MsgSlot      ASC     ' at $C0B0',00
+_a2MsgNoMode    ASC     'a2fcon: the card at $C0B0 has no usable text mode or font port',00
 _a2MsgTaken     ASC     'a2fcon: the console is already on another display',00
 
 ; The registration table (console_backend.s, Con_SetPrimary): seven routines,

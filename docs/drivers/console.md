@@ -341,7 +341,7 @@ on ttyv1-3.
   VC 3 is a fourth SHR console. Design notes:
   `docs/history/plans/2026-09-18-second-sight-console-plan.md`.
 - **The A2FPGA card: the primary display.** `/etc/rc.local` loads `a2fcon`
-  (a2fcon(4)). With the card in slot 3 it registers through
+  (a2fcon(4)). With a card that answers at `$C0B0` it registers through
   `KSVC_CONPRIMARY` (`Con_SetPrimary`, far slot 92), and every console then
   draws through it instead of the SHR, the one on screen only: a console not
   on screen is suspended (render state 3) as it is on the SHR. The table is
