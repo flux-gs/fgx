@@ -159,6 +159,7 @@ void session_loop(void(*loophandler)(void)) {
 	fd_set readfd, writefd;
 	struct timeval timeout;
 	int val;
+	unsigned int had;
 
 	/* main loop, select()s for all sockets in use */
 	for(;;) {
@@ -267,6 +268,7 @@ void session_loop(void(*loophandler)(void)) {
 
 		/* process pipes etc for the channels, ses.dataallowed == 0
 		 * during rekeying ) */
+		had = ses.chancount;
 		channelio(&readfd, &writefd);
 
 		/* process session socket's outgoing data */
@@ -274,6 +276,13 @@ void session_loop(void(*loophandler)(void)) {
 			if (!isempty(&ses.writequeue)) {
 				write_packet();
 			}
+		}
+
+		/* FGX: the last channel may have gone in channelio(), when what a
+		slow terminal had left to take was its last output.  The client ends
+		in its loop handler, and nothing more may come to wake the select. */
+		if (had && ses.chancount == 0) {
+			loophandler();
 		}
 
 	} /* for(;;) */
