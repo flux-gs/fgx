@@ -79,7 +79,8 @@ extern int kc_blkio();
 
 /* The SD card, src/kernel/tty/mmc_io.s, which takes whole file system blocks:
  *   kc_mmcio(unit, blkhi, blklo, addr, isread, nblk) -> 0, or an errno.
- * It spins as well. */
+ * It spins as well.  No blocks: what was written before is on the card when it
+ * returns, or there is an error in the log.  vflushbuf asks for that. */
 extern int kc_mmcio();
 
 /* In vfs_bio.c, which is compiled beside this file into the same bank. */

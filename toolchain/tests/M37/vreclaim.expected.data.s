@@ -20,6 +20,7 @@ _vreclaim_bufnogrow DS      1
 nbufbank        DS      2
 buf             DS      2200
 bufshrink_sl_skip DS      48
+vflushbuf_sl_none DS      50
 _vreclaim_trace DS      32
 _vreclaim_n_trace DA      $0000
 _vreclaim_fs_reclaim_fails DA      $0000

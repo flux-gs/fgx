@@ -995,6 +995,7 @@ vflushbuf(vp, flags)
 {
     register struct buf *bp;
     struct buf *nbp;
+    static struct buf none;
 
 loop:
     for (bp = vp->v_dirtyblkhd; bp; bp = nbp) {
@@ -1017,6 +1018,19 @@ loop:
                 return;                 /* one block, and the caller asks again */
             goto loop;
         }
+    }
+    /* THE SD CARD TAKES TWO SECTORS BEFORE IT HAS WRITTEN THEM, and says what
+     * became of them when it is asked the next thing.  No blocks is that
+     * question (mmc_io.s), so that a sync, an fsync and a close have an answer
+     * in the log. */
+    if ((flags & B_STEP) == 0 && vp->v_type == VBLK &&
+        major(vp->v_rdev) == MMC_MAJOR) {
+        none.b_flags = B_READ | B_BUSY;
+        none.b_vp = (struct vnode *)0;
+        none.b_bcount = 0;
+        none.b_blkno = 0;
+        none.b_dev = vp->v_rdev;
+        (*(vp->v_op->vn_strategy))(&none);
     }
     if ((flags & B_SYNC) == 0 || (flags & B_STEP))
         return;

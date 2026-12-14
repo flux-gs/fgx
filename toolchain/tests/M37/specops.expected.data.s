@@ -43,6 +43,7 @@ _specops_bufnogrow DS      1
 nbufbank        DS      2
 buf             DS      2200
 bufshrink_sl_skip DS      48
+vflushbuf_sl_none DS      50
 dead_vnodeops   FGX2_LONG_PTR _Fa;dead_lookup;0
                 FGX2_LONG_PTR _Fa;dead_badop;0
                 FGX2_LONG_PTR _Fa;dead_badop;0

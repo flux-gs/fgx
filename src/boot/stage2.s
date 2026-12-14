@@ -2529,9 +2529,9 @@ SdRead          MX      %11
                 RTS
 
 ;--- SdWait: until the card's status, where the index is, is not "wait".  V is
-;    its error bit.  C=1: it was for 1.5 seconds.  Its own clock ends a wait
+;    its error bit.  C=1: it was for two seconds or so.  Its own clock ends a wait
 ;    sooner; this is for a card that does not answer at all. ---
-SdWait          LDA     #8
+SdWait          LDA     #16
                 STA     SdCnt
                 LDX     #0
                 LDY     #0

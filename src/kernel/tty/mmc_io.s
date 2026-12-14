@@ -46,7 +46,8 @@ _mmcLeft        DA      0                       ; sectors
 ;   mmcio(unit, blkhi, blklo, addr, isread, nblk) -> 0 or an errno
 ;
 ; nblk file system blocks, two sectors each, into a buffer that does not cross
-; a bank.  Entered as C calls C, with the caller's
+; a bank; none of them: wait until everything that was written is on the SD card,
+; for a sync.  Entered as C calls C, with the caller's
 ; D; sets its own DBR.
 ;
 ; A WRITE'S ERROR MAY BE AN EARLIER WRITE'S: the card takes two sectors before
@@ -63,6 +64,24 @@ _KTty_MmcIo     MX      %00
                 ; 5,S unit  7,S blkhi  9,S blklo  11,S addr  13,S bank  15,S isread
                 ; 17,S nblk
                 STZ     _mmcTries
+                LDA     17,S
+                BNE     @mi_again
+                LDA     _mmcUp
+                BEQ     @mi_none
+                LDA     _mmcWrote
+                AND     #2
+                BEQ     @mi_none
+                JSR     _Mmc_Open
+                BCS     @mi_none
+                STZ     _mmcWrote
+                JSR     _Mmc_Finish
+                BCC     @mi_shut
+                JMP     @mi_lost
+@mi_shut        JSR     _Mmc_Close
+@mi_none        LDA     #0
+                PLB
+                RTL
+
 @mi_again       JSR     _Mmc_Open
                 BCS     @mi_nxio
                 LDA     _mmcUp
@@ -124,7 +143,11 @@ _KTty_MmcIo     MX      %00
                 BEQ     @mi_sector
                 JSR     _Mmc_Finish
                 BCC     @mi_sector
-                JMP     @mi_lost
+                LDX     #2                      ; a write's, and nobody is left
+                JSR     _Mmc_Say                ;   to tell: the log has it
+                STZ     _mmcUp
+                JSR     _Mmc_Close
+                JMP     @mi_again               ; _mmcWrote is 0 now
 @mi_sector      JSR     _Mmc_Ask
                 BCS     @mi_bad
                 LDX     _mmcBuf
@@ -195,15 +218,20 @@ _KTty_MmcIo     MX      %00
                 LDY     #1
                 STY     mmcclk
                 LDX     _mmcCmd
-                PHX                             ; mmcerror(reason, cmd)
-                PHA
-                PHK
-                PEA     @mi_said-1
-                JMP     mmcerror
-@mi_said        PLA
-                PLA
+                JSR     _Mmc_Say
                 LDA     #MMC_EIO
                 BRA     @mi_err
+
+;--- _Mmc_Say: mmcerror(A = reason, X = cmd), which returns RTL. ---
+_Mmc_Say        MX      %00
+                PHX
+                PHA
+                PHK
+                PEA     @ms_said-1
+                JMP     mmcerror
+@ms_said        PLA
+                PLA
+                RTS
 
 ;------------------------------------------------------------------------------
 ; _Mmc_Open - the card's registers, open.  C=1: there is no such card.

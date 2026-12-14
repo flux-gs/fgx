@@ -57,6 +57,7 @@ _biocache_bufnogrow DS      1
 nbufbank        DS      2
 buf             DS      2200
 bufshrink_sl_skip DS      48
+vflushbuf_sl_none DS      50
 fixarena        DS      45056
 vn              DS      492
 
