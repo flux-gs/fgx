@@ -166,7 +166,9 @@ def ufs_data_blocks(path, name):
 
     fgxfs is the independent implementation the campaign already trusts as its
     oracle; the extent comes from it rather than from a second reader written
-    here.  Its blocks_of() counts FILESYSTEM blocks, and fsbtodb(b) == b << 1.
+    here.  bmap() and not blocks_of(), which lists the indirect block of a file
+    past four blocks among its data and leaves a hole out.  They count
+    FILESYSTEM blocks, and fsbtodb(b) == b << 1.
     """
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import fgxfs
@@ -179,7 +181,8 @@ def ufs_data_blocks(path, name):
             raise BakeError("%s is not a regular file" % name)
         # A zero is a HOLE and is baked as one: stage 1 zero-fills it.  Both
         # filesystems omit an all-zero block, and stage 2's own tail is one.
-        return [x for b in vol.blocks_of(dp)
+        nblocks = (dp.size + fgxfs.DEV_BSIZE - 1) // fgxfs.DEV_BSIZE
+        return [x for b in (vol.bmap(dp, i) for i in range(nblocks))
                 for x in ((b * 2, b * 2 + 1) if b else (0, 0))]
     finally:
         vol.close()
@@ -413,7 +416,7 @@ def _ufs_arm():
     payload = os.path.join(d, "boot")
     try:
         with open(payload, "wb") as f:
-            f.write(bytes(range(256)) * 10)          # 2560 bytes, 3 fs blocks
+            f.write(bytes((i * i >> 4) & 255 for i in range(4500)))
         fgxfs.mkfs(img, 4096)
         # Through the CLI rather than the writer's internals: this arm is about
         # the extent a real volume hands out, not about fgxfs's API.
@@ -428,22 +431,14 @@ def _ufs_arm():
             f.seek(0)
             f.write(sec)
         blocks = bake(img, "/boot", ufs=True)
-        vol = fgxfs.Volume(img)
-        try:
-            want = []
-            for b in vol.blocks_of(vol.namei("/boot")):
-                want.extend((b * 2, b * 2 + 1))
-        finally:
-            vol.close()
-        if blocks != want:
-            print("  FAIL  ufs arm: baked %r, inode says %r" % (blocks, want))
+        # The fifth block is reached through the indirect one, which is not
+        # among the file's data.
+        verify(img, "/boot", blocks, payload)
+        if len(blocks) != 10:
+            print("  FAIL  ufs arm: baked %r for five blocks" % (blocks,))
             return False
-        if want == list(range(want[0], want[0] + len(want))):
-            print("  FAIL  ufs arm: the volume handed out a CONSECUTIVE run, "
-                  "so this arm cannot show that a list is needed")
-            return False
-        print("  ok    ufs arm: /boot bakes to %r off a real fgxfs volume "
-              "(non-consecutive, which is the point)" % (blocks,))
+        print("  ok    ufs arm: /boot bakes to %r off a real fgxfs volume"
+              % (blocks,))
         return True
     finally:
         import shutil
