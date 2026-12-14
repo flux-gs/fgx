@@ -50,6 +50,7 @@ _Net_TtDrain    MX      %00
                 PEA     @ret-1
                 JMP     kc_ttdrain
 @ret            PHA
+                JSR     Scr_Tick
                 LDX     #0
 @seat           LDA     |_drainVec+2,X
                 BEQ     @next                   ; nobody's

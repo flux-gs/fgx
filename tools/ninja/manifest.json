@@ -384,6 +384,9 @@
    "name": "reimage"
   },
   {
+   "name": "screenblank"
+  },
+  {
    "name": "adjkerntz"
   },
   {
@@ -1899,6 +1902,10 @@
   {
    "src": "bin/reboot.bin",
    "dst": "disk_src/sbin/reboot"
+  },
+  {
+   "src": "bin/screenblank.bin",
+   "dst": "disk_src/usr/fgx/bin/screenblank"
   },
   {
    "src": "bin/reimage.bin",

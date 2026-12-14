@@ -928,6 +928,10 @@ _kQuantum       DA   QUANTUM_TICKS      ; P1 countdown to the next forced
                                         ; resched, in VBL ticks; BAKED initial
                                         ; value (DS-zero would first-DEC to
                                         ; $FFFF = an 18-minute first quantum)
+_kScrBlank      DS   2                  ; 1 = the screen is blanked (tty/scrblank.s)
+_kBlankTime     DA   600                ; seconds without a key or the mouse
+                                        ;   before it is, 0 = never: sysctl(3)'s
+                                        ;   KERN_BLANKTIME
 _kLboltDue      DS   2                  ; lbolt wake is DUE: the heartbeat sets
                                         ; it, _Lbolt_Wake (sched.s) clears it
                                         ; and does the wakeup on kernel DP

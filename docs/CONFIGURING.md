@@ -206,6 +206,16 @@ When you build the image yourself, it can carry your zone from the start: put
 the zone's name in `.fgx_tz` at the top of the source tree, or set `FGX_TZ`, and
 rebuild.  See [BUILDING.md](BUILDING.md).
 
+## Blanking the screen
+
+The screen goes black when nobody has typed or moved the mouse for ten minutes,
+on the console and on the desktop. Any key brings it back, and does nothing else;
+so does the mouse. To change the time, in seconds, put this in `/etc/rc.local`:
+
+    /usr/fgx/bin/screenblank -d 300
+
+`-d 0` is never. See `screenblank(1)`.
+
 ## Updating a machine over the network
 
 A machine on the network can take a newer image onto the disk it is running

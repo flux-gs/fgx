@@ -20,6 +20,7 @@
 #include <sys/ioctl.h>
 #include <sys/resource.h>
 #include <sys/socket.h>
+#include <sys/sysctl.h>
 #include <sys/time.h>
 #include <sys/un.h>
 #include <machine/vuid_event.h>
@@ -1486,6 +1487,34 @@ void begin(void)
 	paint(&all, 0);
 }
 
+static void bye(int sig)
+{
+	quitting = 1;
+}
+
+/* The screen goes black as the console's does, after as long: screenblank(1).
+ * Only the colors do, so the programs draw on. */
+static int dark;
+
+static void blank(int on)
+{
+	dark = on;
+	if (on)
+		memset((char *)card_buf, 0, 512);
+	card_palette(on);
+}
+
+static int idle(long t)
+{
+	int mib[2], secs;
+	unsigned len = sizeof secs;
+
+	mib[0] = CTL_KERN;
+	mib[1] = KERN_BLANKTIME;
+	return sysctl(mib, 2, (char *)&secs, &len, (char *)0, 0) == 0 &&
+	    secs != 0 && t >= (unsigned)secs * 60L;
+}
+
 int main(int argc, char **argv)
 {
 	struct sockaddr_un sa;
@@ -1494,6 +1523,7 @@ int main(int argc, char **argv)
 	fd_set fds;
 	char keys[64];
 	int n, i, still, on = 1;
+	long there = ticks();		/* when somebody last was */
 
 	if (card_open("windowserver") < 0)	/* first: another's socket is not ours */
 		return 1;
@@ -1507,6 +1537,8 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	signal(SIGPIPE, SIG_IGN);
+	signal(SIGTERM, bye);		/* the colors have to go back */
+	signal(SIGHUP, bye);
 	setpriority(PRIO_PROCESS, 0, -10);	/* the pointer waits for nobody */
 	ioctl(0, TIOCGETP, (char *)&tty);
 	tty.sg_flags |= RAW;
@@ -1542,7 +1574,20 @@ int main(int argc, char **argv)
 			begin();
 		if (n < 0)
 			continue;
-		if (mouse >= 0 && FD_ISSET(mouse, &fds))
+		on = mouse >= 0 && FD_ISSET(mouse, &fds);
+		if (on || FD_ISSET(0, &fds)) {
+			there = ticks();
+			if (dark) {		/* what it is does not matter */
+				if (on)
+					read(mouse, card_buf, sizeof card_buf);
+				else
+					read(0, keys, sizeof keys);
+				blank(0);
+				continue;
+			}
+		} else if (!dark && ticks() - there > 600 && idle(ticks() - there))
+			blank(1);
+		if (on)
 			mice();
 		if (FD_ISSET(0, &fds) && (n = read(0, keys, sizeof keys)) > 0)
 			typed(keys, n);

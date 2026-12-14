@@ -89,6 +89,7 @@ MOD_REGISTERCHARDEV EQU MOD_JT_BASE+$62
                 PUT     ../../../include/chardev.s     ; CDF_FIXED
                 PUT     ../../../include/devnodes.s    ; DEVNODE_CDA
                 PUT     ../../../include/a2fpga.s      ; A2F_CTL
+                PUT     ../../../include/ktty.s        ; KTTY_TOUCH
 KSVC_LOGSTRNE   EQU     2               ; A = bank-rel string, no EOL
 KSVC_LOGDEC16   EQU     3               ; A = value, as decimal
 KSVC_LOGEOL     EQU     5
@@ -554,10 +555,15 @@ cda_restall     MX      %00
                 STAL    A2F_CTL
 @ra_noCard      LDAL    KFGX_ANCHOR             ; ask the kernel to repaint the
                 STA:    @ra_req+3               ;   console at its next safe point
+                CLC
+                ADC     #2
+                STA:    @ra_touch+3
                 LDA     #1
 @ra_req         STAL    _kConRestoreReq         ; bank byte: the live kernel's
                 REP     #$20
                 MX      %00
+@ra_touch       JSL     KTTY_TOUCH              ; somebody chose Quit: bank byte,
+                                                ;   the tty bank's
                 PLB
                 PLA
                 PLP

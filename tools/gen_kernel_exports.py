@@ -48,6 +48,8 @@ MANIFESTS = {
     # gen_far_bankpatch.py finds it).  parse_listing resolves any label
     # definition, code included, so ordinary routine labels work here.
     'far': [
+        ('_kScrBlank',      '_kScrBlank',      0, 'abs24'),  # the idle screen's state and time
+        ('_kBlankTime',     '_kBlankTime',     0, 'abs24'),
         ('_FarSh_Fs_Open',  '_FarSh_Fs_Open',  0, 'abs24'),
         ('_FarSh_Fs_Read',  '_FarSh_Fs_Read',  0, 'abs24'),
         ('_FarSh_Fs_Close', '_FarSh_Fs_Close', 0, 'abs24'),
@@ -148,6 +150,9 @@ MANIFESTS = {
     # row in a generated table that no build step can tell from a live one.
     'tty': [
         ('_FarSh_LogStr',   '_FarSh_LogStr',   0, 'abs24'),
+        ('_kScrBlank',      '_kScrBlank',      0, 'abs24'),  # scrblank.s
+        ('_kBlankTime',     '_kBlankTime',     0, 'abs24'),
+        ('_kYieldReq',      '_kYieldReq',      0, 'abs24'),
         ('_kTtyOutAny',     '_kTtyOutAny',     0, 'abs24'),
         ('_FarSh_KernDP',   '_FarSh_KernDP',   0, 'abs24'),
         ('_FarSh_Wakeup',   '_FarSh_Wakeup',   0, 'abs24'),

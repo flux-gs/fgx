@@ -71,6 +71,7 @@
 #define CTL_KERN         1      /* "high kernel": proc, limits */
 #define KERN_SECURELVL   9      /* int: system security level */
 #define KERN_NICE       26      /* a process's nice value (FGX) */
+#define KERN_BLANKTIME  27      /* int: seconds until the screen blanks (FGX) */
 #define CTL_HW           6      /* generic cpu/io */
 #define HW_MACHINE       1      /* string: machine class */
 #define HW_MODEL         2      /* string: specific machine model */
@@ -98,6 +99,7 @@ extern int kc_freekb();
 extern int kc_romver();
 extern int kc_cpuspeed();
 extern int kc_prio();
+extern int kc_blanktime();
 
 /* sysctl_rdint, sysctl_rdlong and sysctl_rdstring, kern_sysctl.c: a read-only
  * leaf of each type.  Each is upstream's four steps in upstream's order --
@@ -309,7 +311,8 @@ int *blk;
     /* __sysctl's `default:' arm, and kern_sysctl's "all sysctl names at this
      * level are terminal" (:192) folded into it -- with one leaf there is no
      * node below CTL_KERN for a third component to mean anything in. */
-    if (blk[0] != CTL_KERN || blk[1] != KERN_SECURELVL || namelen != 2)
+    if (blk[0] != CTL_KERN || namelen != 2 ||
+        (blk[1] != KERN_SECURELVL && blk[1] != KERN_BLANKTIME))
         return (ENOTSUP);
 
     /* sysctl_int, kern_sysctl.c, which every int leaf goes through:
@@ -328,6 +331,11 @@ int *blk;
     if ((flags & SYSCTL_NEWP) && blk[5] != 2)
         return (EINVAL);
     newval = blk[6];
+    if (blk[1] == KERN_BLANKTIME) {
+        blk[4] = 2;
+        blk[6] = kc_blanktime(flags & SYSCTL_NEWP, newval);
+        return (0);
+    }
     level  = vfs_getsecurelevel();
     blk[4] = 2;                         /* sizeof(int) on this machine */
     blk[6] = level;

@@ -242,10 +242,10 @@ void card_pointer(int x, int y, int ctl)
  * without the card these addresses are another's, or nobody's. */
 int card_here(void)
 {
-	int n;
+	int n, v;
 
-	for (n = 0; n < 16; n++)
-		if ((card_rd(0) & 0x88) != 0x88)
+	for (n = 0; n < 16; n++)	/* or $48, with the screen blanked */
+		if (((v = card_rd(0)) & 0x88) != 0x88 && v != 0x48)
 			return -1;
 	if (card_get(0) != 'A' || card_get(1) != '2' || card_get(2) != 'F' ||
 	    card_get(3) != 'G')

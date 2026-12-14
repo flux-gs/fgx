@@ -415,11 +415,15 @@
                 JMP     Tty_WinSzChg            ; 70
                 DFB     0
 
-                ; --- slots 71.. unassigned, stride 4 (3-byte JMP + 1 pad).
+                ; --- slot 71: a key or the mouse, scrblank.s. ---
+                JMP     _KTty_Touch             ; 71
+                DFB     0
+
+                ; --- slots 72.. unassigned, stride 4 (3-byte JMP + 1 pad).
                 ; Growing KTTY_SLOT_COUNT is on the terms include/ktty.s states:
                 ; it moves where the bank's code starts and renumbers nothing --
                 ; slot n is KTTY_SLOT0 + 4n and KTTY_SLOT0 is fixed. ---
-                LUP     KTTY_SLOT_COUNT-71
+                LUP     KTTY_SLOT_COUNT-72
                 JMP     _Ktty_StubHalt
                 DFB     0
                 --^
@@ -1333,7 +1337,12 @@ _kttyScrHi
 ; through; X and Y are fcc's to clobber, as for any C call.
 ;------------------------------------------------------------------------------
 _Ktty_IrqTtyinput MX    %00
-                PLA                             ; the caller's return: PCL, PCH
+                LDA     4,S                     ; the line
+                JSR     Scr_Key
+                BCC     @kit_take
+                LDA     #0                      ; it only brought the screen
+                RTL                             ;   back: taken
+@kit_take       PLA                             ; the caller's return: PCL, PCH
                 STA     _kttyIrqRet
                 SEP     #$20
                 MX      %10
@@ -1400,6 +1409,7 @@ _kttyScrSave    DS      _kttyScrHi-_kttyScrLo+1
                 PUT     kern_time.data.s
                 PUT     ld_hooks.s
                 PUT     net_hooks.s
+                PUT     scrblank.s
 
 ;--- The shared-text table: a tenant for this bank's room, like the clock.
                 PUT     text.s

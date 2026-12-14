@@ -1706,7 +1706,26 @@ _fw_Con_GetKey           PHB
 _fw_Con_RenderAll        PHB
                 PHK
                 PLB
+_cfp1146        LDAL    _kScrBlank
+                BEQ     @ra_draw
+                STA     |_scrAway
+                LDA     #3                      ; as if a program had the screen
+                BRA     @ra_state
+@ra_draw        LDA     |_scrAway
+                BEQ     @ra_all
+                STZ     |_scrAway
+                LDA     #0
+@ra_state       SEP     #$20
+                MX      %10
+                STA     |CON_VT_STATE+VT_RENDER_STATE
+                REP     #$20
+                MX      %00
+                BNE     @ra_done
                 JSR     Con_RenderAll
+                JSR     Con_ShowCursor          ; where the text has got to
+                BRA     @ra_done
+@ra_all         JSR     Con_RenderAll
+@ra_done
                 PLB
                 RTL
 _fw_Con_SwitchVC         PHB
@@ -1764,18 +1783,57 @@ _fw__Con_InitSCBs        PHB
                 ; Every caller of this slot is the console taking the screen
                 ; back (a released claim, an exit, the desk accessory menu
                 ; closed): a card that is the primary display shows the
-                ; console again.
+                ; console again.  A blanked one (tty/scrblank.s) does not, and
+                ; HDMI has the IIgs's own screen, which is black below.
                 REP     #$30
-                LDA     #1
+_cfp1144        LDAL    _kScrBlank
+                EOR     #1
                 JSR     Con_CardVideo
                 PLB
                 RTL
 _fw__Con_InstallPalettes PHB
                 PHK
                 PLB
+_cfp1145        LDAL    _kScrBlank
+                BNE     @ip_black
                 JSR     _Con_InstallPalettes
+                LDA     |_scrBorder             ; the border as it was, unless
+                BEQ     @ip_done                ;   it has a color again
+                STZ     |_scrBorder
+                SEP     #$20
+                MX      %10
+                XBA
+                LDAL    $E0C034
+                BIT     #$0F
+                BNE     @ip_set
+                XBA
+                ORAL    $E0C034
+                STAL    $E0C034
+@ip_set         REP     #$20
+                MX      %00
+@ip_done        PLB
+                RTL
+@ip_black       LDX     #510                    ; all 16 palettes
+                LDA     #0
+@ip_zero        STAL    $019E00,X
+                DEX
+                DEX
+                BPL     @ip_zero
+                SEP     #$20
+                MX      %10
+                LDAL    $E0C034                 ; the low half is the border,
+                AND     #$0F                    ;   the high the clock's
+                BEQ     @ip_was
+                STA     |_scrBorder
+                LDAL    $E0C034
+                AND     #$F0
+                STAL    $E0C034
+@ip_was         REP     #$20
+                MX      %00
                 PLB
                 RTL
+_scrBorder      DS      2                       ; its color, while it is black
+_scrAway        DS      2                       ; the console is not being drawn
 ; The font loader reads through the program loader's cells and can sleep in a
 ; read, so it holds an exec area for its duration (exarea.s).
 _fw_Con_LoadFontFromFile PHB

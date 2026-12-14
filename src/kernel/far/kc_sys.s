@@ -130,6 +130,22 @@ _cfp1112        LDAL    CPUSpeedMHz
                 RTL
 
 ;------------------------------------------------------------------------------
+; kc_blanktime(set, seconds) -> seconds until an idle screen blanks, as it was
+; (tty/scrblank.s); with set not 0 it is now seconds.
+;
+; In (fcc):  4,S set   6,S seconds
+;------------------------------------------------------------------------------
+kc_blanktime    MX      %00
+_cfp1147        LDAL    _kBlankTime
+                TAX
+                LDA     4,S
+                BEQ     @kb_ret
+                LDA     6,S
+_cfp1148        STAL    _kBlankTime
+@kb_ret         TXA
+                RTL
+
+;------------------------------------------------------------------------------
 ; kc_prio(pid, level) -> the process's scheduling level, 0 (runs first) to 7, as
 ; it was; -1 when there is no such process.  A level of -1 only asks.  A pid is
 ; its slot's number, so the row is found without a search.

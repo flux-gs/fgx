@@ -1278,6 +1278,7 @@ _Kern_Halt      MX      %00
                 STA     _conStrPtr
                 JSR     Kern_LogStr
 @kh_loop        WAI
+                JSR     _Con_DrainRestore       ; a key brings a blanked screen back
                 BRA     @kh_loop
 
 _kern_halt_done DA      0

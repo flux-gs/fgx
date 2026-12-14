@@ -125,12 +125,16 @@ KTTY_PIPE           EQU     KTTY_SLOT0+4*69
 ; 0 when it was already so.  TIOCSWINSZ's compare and store; the core sends the
 ; SIGWINCH (ttyv.s _Tty_SetWinSzSig).
 KTTY_WINSZ_CHG      EQU     KTTY_SLOT0+4*70
+; Slot 71: _KTty_Touch -- a key or the mouse: the screen does not go blank for a
+; while, or comes back (tty/scrblank.s).  Sets its own DBR.  Safe from an
+; interrupt.  Clobbers A.
+KTTY_TOUCH          EQU     KTTY_SLOT0+4*71
 PIPEOP_SYS          EQU     0               ; _Sys_Pipe
 PIPEOP_READ         EQU     2               ; _Pipe_Read, fd in _pipeThunkFd
 PIPEOP_WRITE        EQU     4               ; _Pipe_Write, fd in _pipeThunkFd
 PIPEOP_TEARDOWN     EQU     6               ; _Pipe_Teardown
 PIPEOP_IOCTL        EQU     8               ; _IoOp_Pipe, on the _Sys_Ioctl* cells
-KTTY_SLOT_COUNT     EQU     72              ; reserved from the start, so adding
+KTTY_SLOT_COUNT     EQU     80              ; reserved from the start, so adding
                                             ;   an export is never a layout change.
                                             ;   32 -> 40 on 2026-08-26 when slot
                                             ;   32 was assigned: the reservation

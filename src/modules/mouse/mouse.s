@@ -106,6 +106,9 @@ mod_init        MX      %00
                 PHK
                 PLB                             ; DBR = our bank
                 STA     ms_kbank
+                CLC
+                ADC     #2                      ; the tty bank, before the first
+                STA     |ms_there+3             ;   interrupt can want it
                 PHK
                 PLA
                 LDX     #2
@@ -209,7 +212,18 @@ ms_poll         MX      %00
                 STA     ms_xb
                 LDAL    MOUSEDATA
                 STA     ms_yb
-                LDA     ms_ready
+                AND     ms_xb                   ; a button that is down reads 0
+                BPL     @mp_there
+                LDA     ms_xb
+                ORA     ms_yb
+                AND     #$7F
+                BEQ     @mp_still
+@mp_there       REP     #$20
+                MX      %00
+                JSR     ms_there
+                SEP     #$20
+                MX      %10
+@mp_still       LDA     ms_ready
                 BNE     @mp_take
 @mp_none        REP     #$20
                 MX      %00
@@ -300,6 +314,12 @@ _Ms_Deliver     MX      %00
                 STAL    KFGX_YIELD_MIRROR
                 PLB
 @md_none        RTS
+
+;------------------------------------------------------------------------------
+; ms_there - the screen stays on, or comes back (src/kernel/tty/scrblank.s).
+;------------------------------------------------------------------------------
+ms_there        JSL     KTTY_TOUCH              ; the bank byte is mod_init's
+                RTS
 
 ;------------------------------------------------------------------------------
 ; ms_soft - EV_WAKEUP (event_var.h), performed: the drain calls this.  The
