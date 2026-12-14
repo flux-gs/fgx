@@ -23,11 +23,14 @@
 #include "monocypher.h"
 #include "monocypher-ed25519.h"
 #include "sha.h"
+#include "update.h"
 
 extern int	cm_ioctl(int, caddr_t);
 extern void	cm_attach(void);
 extern u_char	cm_buf[];
 extern u_int	cm_crc;
+
+#define CMD_DIGEST	0x83
 
 static int	checks, bad;
 #define CHECK(x) (checks++, (x) ? 0 : (bad++, \
@@ -163,6 +166,8 @@ void	cm_copy(caddr_t to, caddr_t from, u_int n) { if (n) memcpy(to, from, n); }
 long	cm_now(void) { return now; }
 void	cm_yield(void) { now++; }
 void	kc_sleepr(char *chan) { (void)chan; now += 60; }
+static int uid;
+int	kc_curuid(void) { return uid; }
 int	kc_sleepi(char *chan) { (void)chan; now += 60; return signaled; }
 void	kc_wakeup(char *chan) { (void)chan; CHECK(!"nobody waits"); }
 
@@ -514,6 +519,80 @@ test_length(void)
 	extra = 0;
 }
 
+static int
+no_flash(void *ctx, uint32_t at, uint8_t *p, size_t n)
+{
+	(void)ctx, (void)at, (void)p, (void)n;
+	return -1;
+}
+
+static int
+no_write(void *ctx, uint32_t at, const uint8_t *p, size_t n)
+{
+	(void)ctx, (void)at, (void)p, (void)n;
+	return 0;
+}
+
+/* CIOCCARD, with one that has an update.c and one that has not. */
+static void
+test_card(void)
+{
+	static struct update up;
+	static const struct update_io io = { .read = no_flash, .write = no_write };
+	u_char q[64], a[64];
+	struct card_op c;
+	int was;
+
+	memset(&c, 0, sizeof c);
+	c.co_op = CO_ABOUT;
+	c.co_ans = (caddr_t)a;
+	c.co_max = sizeof a;
+	uid = 100;
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == EPERM);
+	uid = 0;
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == 0 && c.co_max > 3 && a[0] == 2 &&
+	    a[1] == 0x1f);
+	c.co_max = 2;				/* no room: nothing is written */
+	a[0] = 99;
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == EINVAL && a[0] == 99);
+	c.co_op = CMD_DIGEST;			/* that is CIOCCRYPT's */
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == EINVAL);
+	c.co_op = CO_INFO;
+	c.co_max = sizeof a;
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == EINVAL);
+
+	up.io = &io;				/* INFO and GO touch nothing */
+	mcu.up = &up;
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == 0 && c.co_max == 40 && a[1] == 0);
+	c.co_len = CARDMCU_MAXPAYLOAD - 3;
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == EINVAL);
+	memset(q, 0, sizeof q);
+	c.co_op = CO_GO;
+	c.co_arg = (caddr_t)q;
+	c.co_len = 37;
+	c.co_max = 0;
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == 0 && c.co_max == 0 && up.waiting);
+	was = requests;				/* unanswered, it goes once */
+	spoil = 1;
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == ENXIO && requests == was + 1);
+	spoil = 0;
+	up.waiting = 0;				/* a new program on trial, at boot */
+	up.now.kind = 1;
+	up.now.state = UPDATE_TRIAL;
+	up.now.size = 70000;
+	was = requests;
+	cm_attach();
+	CHECK(up.now.state == UPDATE_DONE && requests == was + 2);
+	was = requests;
+	cm_attach();
+	CHECK(requests == was + 1);
+	mcu.up = NULL;
+	c.co_op = CO_ABOUT;
+	c.co_len = 0;
+	c.co_max = sizeof a;
+	CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == 0);
+}
+
 int
 main(void)
 {
@@ -529,6 +608,9 @@ main(void)
 	cm_attach();
 	CHECK(SEAL6 == ENXIO && now < 2 && requests == 0);
 	there = 1;
+	cm_attach();				/* and with one it is asked */
+	CHECK(requests == 1);
+	test_card();
 	test_failures();
 	test_refused();
 	test_length();

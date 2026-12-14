@@ -1,0 +1,2 @@
+# cardflash(8) translation units after cardflash.c.
+src/userland/card/card.c

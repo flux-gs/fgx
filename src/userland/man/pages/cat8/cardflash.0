@@ -1,0 +1,78 @@
+CARDFLASH(8)         UNIX Programmer's Manual         CARDFLASH(8)
+
+NAME
+     cardflash - new programs for the A2FPGA card
+
+SYNOPSIS
+     /sbin/cardflash
+     /sbin/cardflash [-y] file
+     /sbin/cardflash [-y] -t
+     /sbin/cardflash [-y] -b
+
+DESCRIPTION
+     The A2FPGA card runs two programs: one in its FPGA, which makes
+     the picture, and one in its microcontroller, which does the work
+     of crypto(4).  Cardflash puts a newer one of either into the card
+     without the card leaving the machine.
+
+     With no argument it says what the microcontroller runs, whether
+     the FPGA answers it, and how the last update went.
+
+     File is a program for either; cardflash sees which.  It is sent
+     to the card, which keeps it in a flash memory of its own, and
+     when all of it is there its SHA-256 is compared.  So far nothing
+     is changed.  Then cardflash asks whether to go ahead; -y
+     answers for you.
+
+     A program for the FPGA: everything that is running is stopped,
+     and the card goes dark for a minute or two.  The card reads the
+     program that the FPGA has and keeps it, writes the new one, reads
+     it back, and starts the FPGA with it.  Then the machine restarts.
+     Say cardflash again to see how it went.
+
+     The old program goes back by itself if the FPGA does not start
+     with the new one, or if nothing is heard from it for five
+     minutes.  If the new one starts but is no good, -b puts the old
+     one back.  The IIgs's own screen works whatever the card does.
+
+     A program for the microcontroller: it copies it over its own
+     and starts it.  That takes some seconds, the picture stays, and
+     the machine does not restart.
+
+     -t is a rehearsal: the FPGA goes down, its program is read, and
+     kept if the card has none yet, and it comes up again as it was.
+     Nothing of the FPGA's is written.
+
+     When a file for the FPGA is the program that the card has kept,
+     cardflash says so.
+
+IF THE POWER FAILS
+     While a file is sent, or before the FPGA is written, nothing is
+     changed.  While the FPGA is written, the card goes on by itself
+     when the power is back, and is dark until it is done; restart
+     FGX then, for it has started without the card.  In the
+     seconds in which the microcontroller writes its own program,
+     there is no way back from here: the card has to come out and be
+     written by another computer.
+
+FILES
+     /dev/crypto            the way to the microcontroller
+
+     The card's source, in a2fpga in FGX's source tree, has the
+     programs; a2fpga/tools/fs2bin.py makes a .bin file of the .fs
+     file that Gowin's tools write.
+
+DIAGNOSTICS
+     it cannot write the card; version 0.4 and later can
+                            The microcontroller's program is older.
+                            It has to be written by another computer
+                            one last time.
+
+SEE ALSO
+     a2fcon(4), crypto(4), reimage(8)
+
+BUGS
+     Over ssh(1) the connection ends when the card goes dark, since
+     its encryption is the card's.  The update goes on.
+
+     This command is FGX's; 2.11BSD has none like it.

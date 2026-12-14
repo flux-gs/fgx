@@ -216,6 +216,20 @@ so does the mouse. To change the time, in seconds, put this in `/etc/rc.local`:
 
 `-d 0` is never. See `screenblank(1)`.
 
+## Updating the A2FPGA card
+
+The card's two programs can be replaced from FGX, with the card in its slot, once
+its microcontroller runs version 0.4 or later of its own. As root:
+
+    /sbin/cardflash            # what the card runs, and how the last update went
+    /sbin/cardflash file.bin   # send a program and install it
+
+For the FPGA's program everything that is running stops, the card goes dark for a
+minute or two, and the machine restarts. Leave the power on. If the new program
+does not start, the card puts the old one back by itself, and `cardflash -b` does
+so at any time. `cardflash -t` tries the whole way without writing anything to the
+FPGA. See `cardflash(8)`.
+
 ## Updating a machine over the network
 
 A machine on the network can take a newer image onto the disk it is running

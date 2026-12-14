@@ -69,7 +69,8 @@ extern int	cm_in();
 extern void	cm_copy();
 extern long	cm_now();
 extern void	cm_yield();
-extern int	kc_sleepi();		/* ../common/kc_sys.s */
+extern int	kc_curuid();		/* ../common/kc_sys.s */
+extern int	kc_sleepi();
 extern void	kc_sleepr();
 extern void	kc_wakeup();
 extern void	bzero();
@@ -189,7 +190,7 @@ int quiet;
 	long t;
 
 	cm_hdr[0]++;
-	for (tries = cm_deaf ? 1 : CM_TRIES;;) {
+	for (tries = cm_deaf || cm_hdr[1] == CO_GO ? 1 : CM_TRIES;;) {
 		if ((e = cm_here(quiet)) != 0)
 			return e;
 		cm_copy((caddr_t)cm_buf, (caddr_t)cm_hdr, cm_hn);
@@ -437,6 +438,36 @@ struct crypt_kop *k;
 	return e;
 }
 
+/*
+ * CIOCCARD.  The test is suser()'s, 2.11BSD usr/sys/sys/ufs_fio.c, less its note
+ * that the privilege was used.
+ */
+static int
+cm_card(c)
+struct card_op *c;
+{
+	int e;
+
+	if (kc_curuid() != 0)
+		return EPERM;
+	if ((c->co_op != CO_ABOUT && (c->co_op & ~0x0F) != CO_INFO) ||
+	    c->co_len > CM_MAX - 4)
+		return EINVAL;
+	if ((e = cm_lock(0)) != 0)
+		return e;
+	cm_hdr[1] = c->co_op;
+	cm_hn = 2;
+	cm_seg(c->co_arg, c->co_len);
+	if ((e = cm_ask(0)) == 0 && cm_n > c->co_max)
+		e = EINVAL;
+	if (e == 0) {
+		cm_copy(c->co_ans, (caddr_t)&cm_buf[2], cm_n);
+		c->co_max = cm_n;
+	}
+	cm_unlock();
+	return e;
+}
+
 /* cryptof_ioctl.  -> errno. */
 int
 cm_ioctl(cmd, data)
@@ -452,6 +483,8 @@ caddr_t data;
 		e = cm_key((struct crypt_kop *)data);
 		((struct crypt_kop *)data)->crk_status = e;
 		return e;
+	case CIOCCARD:
+		return cm_card((struct card_op *)data);
 	case CIOCASYMFEAT:
 		if ((e = cm_lock(0)) != 0)
 			return e;
@@ -469,10 +502,29 @@ caddr_t data;
 	return ENOTTY;
 }
 
-/* At load: with no far end there is nobody to wait for. */
+/*
+ * At load: with no far end there is nobody to wait for.  With one, is the card on trial
+ * with a new program of its own (cardflash(8))?  Then it wants to hear that it works,
+ * with the first of what it has just said, or the old one goes back in five minutes.
+ * cardflash says so itself; this is for a machine that was switched off meanwhile.
+ */
 void
 cm_attach()
 {
+	u_char head[8];
+
 	cm_away = 1;
 	cm_since = cm_now() - CM_GONE;
+	if (!(cm_stat() & CM_HERE))
+		return;
+	cm_deaf = 1;				/* one try */
+	cm_ns = 0;
+	cm_hdr[1] = CO_INFO;
+	cm_hn = 2;
+	if (cm_ask(0) != 0 || cm_n != 40 || cm_buf[3] != CO_TRIAL)
+		return;
+	cm_copy((caddr_t)head, (caddr_t)&cm_buf[2], sizeof head);
+	cm_hdr[1] = CO_GOOD;
+	cm_seg((caddr_t)head, sizeof head);
+	cm_ask(0);
 }

@@ -153,9 +153,29 @@ struct crypt_kop {
 
 #define CRK_MAXSIGN		1948	/* bytes of message */
 
+/*
+ * FGX: a request to the card's microcontroller as it is, for cardflash(8) and the
+ * super-user.  a2fpga/mcu/PROTOCOL.md has them; only CO_ABOUT and $90 to $9F pass.
+ */
+struct card_op {
+	u_short	co_op;
+	u_short	co_len;			/* bytes at co_arg, to 2,044 */
+	u_short	co_max;			/* room at co_ans; on return, bytes there */
+	caddr_t	co_arg, co_ans;
+};
+#define CO_ABOUT	0x81
+#define CO_INFO		0x90
+#define CO_LOOK		0x91
+#define CO_PUT		0x92
+#define CO_SUM		0x93
+#define CO_GO		0x94		/* sent once, for it may be at work */
+#define CO_GOOD		0x95
+#define CO_TRIAL	3		/* CO_INFO's second byte: say CO_GOOD */
+
 /* The low 16 bits of upstream's _IOWR and _IOR. */
 #define CIOCCRYPT	0x6367		/* _IOWR('c', 103, struct crypt_op) */
 #define CIOCKEY		0x6368		/* _IOWR('c', 104, struct crypt_kop) */
 #define CIOCASYMFEAT	0x6369		/* _IOR('c', 105, u_long) */
+#define CIOCCARD	0x636A		/* _IOWR('c', 106, struct card_op) */
 
 #endif /* _CRYPTO_CRYPTO_H_ */

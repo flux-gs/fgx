@@ -12,6 +12,7 @@ SYNOPSIS
      ioctl(fd, CIOCCRYPT, &op);     struct crypt_op op;
      ioctl(fd, CIOCKEY, &kop);      struct crypt_kop kop;
      ioctl(fd, CIOCASYMFEAT, &can); unsigned long can;
+     ioctl(fd, CIOCCARD, &op);      struct card_op op;
 
 DESCRIPTION
      The microcontroller on the A2FPGA card does the work.  Any
@@ -108,6 +109,12 @@ DESCRIPTION
      each: CRF_X25519 and so on.  That it answers at all says that
      the card is there and working.
 
+     CIOCCARD is for cardflash(8), and only the super-user's: one
+     request to the microcontroller as it is, co_len bytes at co_arg,
+     and its answer, at most co_max bytes, at co_ans.  co_max becomes
+     the answer's size.  a2fpga/mcu/PROTOCOL.md in FGX's source tree
+     has the requests; CO_ABOUT and those from $90 to $9F pass.
+
      select(2) always reports the device ready.  read(2) and write(2)
      fail.
 
@@ -135,7 +142,7 @@ ERRORS
      MAC that was to be made; iv is then of no use.
 
 SEE ALSO
-     a2fcon(4), random(4), cardcrypt(1)
+     a2fcon(4), random(4), cardcrypt(1), cardflash(8)
 
 HISTORY
      The names are those of NetBSD 4's sys/opencrypto/cryptodev.h,
