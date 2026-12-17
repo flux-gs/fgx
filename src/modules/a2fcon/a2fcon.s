@@ -14,8 +14,8 @@
 ; the card has it, 80x45 in 8x8 cells doubled where it does not.
 ;
 ; The card's driver guide is the authority for every sequence here:
-; a2fpga-ccc, boards/a2n20v2-GS/docs/GS_EXTENSIONS.md, "Operating-system
-; driver guide".  Design: docs/history/plans/2026-12-10-a2fpga-console-design.md.
+; a2fpga/boards/a2n20v2-GS/docs/GS_EXTENSIONS.md, "Operating-system driver
+; guide".
 ;
 ; SECOND SIGHT IN SLOT 3 HAS THE SAME ADDRESSES.  sscon's probe writes to
 ; $C0B0, which would turn this card's picture off once its window is open, so

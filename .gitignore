@@ -270,8 +270,9 @@ RESUME-*.md
 DIARY-*.md
 # The session handoff prompt and its saved copies.
 prompt.txt*
-# Scratch working directories kept beside the history (local only).
-docs/history/wip-*/
+# Plans, notes and history stay local.  docs/ is for documentation of the
+# system as it is; the files of docs/history already tracked stay tracked.
+docs/history/
 
 # Crash/scratch logs (e.g. crash.log) — runtime artifacts, never source.
 *.log

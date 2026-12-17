@@ -1,7 +1,7 @@
 ;==============================================================================
 ; a2fpga.s - the A2FPGA card's registers: slot 3's I/O space, whichever slot
-; the card is in.  The card's driver guide is the authority: a2fpga-ccc,
-; boards/a2n20v2-GS/docs/GS_EXTENSIONS.md, "Operating-system driver guide".
+; the card is in.  The card's driver guide is the authority:
+; a2fpga/boards/a2n20v2-GS/docs/GS_EXTENSIONS.md, "Operating-system driver guide".
 ;
 ; Every multi-access sequence (the unlock key, an index then its data, the
 ; four bytes of a cell, a glyph's eight rows) runs with interrupts off, with

@@ -2,7 +2,6 @@
  * the menu that start everything else.  Log Out gives the console back.
  *
  * FGX-Provenance: none.  Original FGX code.
- * Design: docs/history/plans/2026-12-13-fgx-workspace-design.md
  */
 #include <errno.h>
 #include <stdio.h>

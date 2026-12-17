@@ -59,11 +59,11 @@ BUGS
      card's picture off, so each of the two leaves the addresses
      alone when the other has a console there.  Only one card is the console at a time.
 
-     FGX: the gateware must have the register-file font port
-     (a2fpga-ccc 4eb271e or later); without it the module logs
-     that the card has no usable text mode or font port and the
-     SHR stays the console.  The 160x45 mode needs a2fpga-ccc
-     7f2626d or later.
+     FGX: the card must run FGX's firmware, a2fpga/ in the
+     source tree, which has the register-file font port and the
+     160x45 mode.  Without the font port the module logs that the
+     card has no usable text mode or font port and the SHR stays
+     the console.
 
      FGX: at 160 columns a console's cell arrays, 8,000
      characters, hold 50 rows, 45 of them on screen, so it keeps

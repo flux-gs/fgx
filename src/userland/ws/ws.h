@@ -2,7 +2,6 @@
  * and the calls that say it (wslib.c).
  *
  * FGX-Provenance: none.  Original FGX code.
- * Design: docs/history/plans/2026-12-13-fgx-workspace-design.md
  *
  * A message is an int of its length in bytes, an int of what it is, the window,
  * and its arguments.  Both ends are this machine, so they go as they are.

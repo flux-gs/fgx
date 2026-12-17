@@ -1,7 +1,6 @@
 /* windowserver -- windows on the A2FPGA card, for the programs that ask.
  *
  * FGX-Provenance: none.  Original FGX code.
- * Design: docs/history/plans/2026-12-13-fgx-workspace-design.md
  *
  * Page 0 of the card is the screen.  Page 1 holds the letters, in its last 96
  * rows, and while a window is dragged the screen without that window in the

@@ -357,9 +357,7 @@ on ttyv1-3.
   `_kCardC0B0` is the card's console mode for the code that shows the IIgs's
   own video meanwhile: `Con_CardVideo` (far slot 94) for a `SYS_SCREEN_CTL`
   claim and the console's screen restore, and `cda.mod`'s SaveAll and
-  RestAll patches for the Desk Manager's menu. Design and plan:
-  `docs/history/plans/2026-12-10-a2fpga-console-design.md`,
-  `docs/history/plans/2026-12-10-a2fpga-console-phase1-plan.md`.
+  RestAll patches for the Desk Manager's menu.
 
 ---
 
