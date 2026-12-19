@@ -130,11 +130,11 @@ _FarPatchTbl
                 DA      _kfp958+3
                 DA      _kfp1107+3
                 DA      _kfp961+3
-                DA      _kfp013+3
                 DA      _kfp350+3
                 DA      _kfp107+3
                 DA      _kfp108+3
                 DA      _kfp109+3
+                DA      _kfp013+3
                 DA      _kfp966+3
                 DA      _kfp916+3
                 DA      _kfp801+3

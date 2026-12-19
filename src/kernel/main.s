@@ -1452,11 +1452,26 @@ _KMem_WriteCanaries
 
 
 ;==============================================================================
-; Safety fallback: if _Shell ever RTSes, park here.
+; _Halt - where every panic ends, its message logged.  Never returns.
+;
+; What was logged while the screen was blank (tty/scrblank.s) or a program had
+; it (SYS_SCREEN_CTL) is in the console's text only, and nothing runs after this
+; that would draw it: so the console takes the screen back here.  The message
+; comes first, so that it is in the log whatever becomes of the drawing.
 ;==============================================================================
-_Halt
-                WAI
-                BRA     _Halt
+_Halt           REP     #$30
+                MX      %00
+                PHK
+                PLB
+                LDA     _kScrBlank
+                ORA     _screenOwner
+                BEQ     @ht_wait                ; the console is on the screen
+                LDAL    KFGX_CUR_KDP
+                TCD
+                STZ     _kScrBlank
+                JSR     _Scr_Release
+@ht_wait        WAI
+                BRA     @ht_wait
 
 ;==============================================================================
 ; _AllocDevTable - Kmalloc(32 * DEV_SIZE = 512, M_KERN), populate
