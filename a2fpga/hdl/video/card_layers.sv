@@ -9,6 +9,11 @@
 //   layer A     a second map of the same tiles
 //   sprites     the rest; of two that meet, the lower number is in front
 //
+// A sprite's mode says what its pixels do to what is already there: cover it,
+// darken it (a shadow), average with it, or cover it in another hue.  Indices
+// are taken as 16 hues of 16 shades, hue in the high nibble.  Painting back to
+// front, what is already there is what lies under the sprite.
+//
 // Index 0 in a tile is see-through; where nothing is painted the line holds 0.
 // All but the 1280x720 page are 640x360, shown twice as large, so a line has
 // 2,400 clocks; the 1280x720 page has 1,200, and is shown alone.
@@ -42,7 +47,8 @@ module card_layers #(
 
     // The sprite table, 8 bytes a sprite: x and y (16 bits each, signed); tile
     // low; tile bits 10:8, behind A (4), flip down (5), flip across (6), show
-    // (7); width and height in tiles less one, 2 bits each; unused.
+    // (7); width and height in tiles less one, 2 bits each; the mode (1:0:
+    // 0 cover, 1 shadow, 2 average, 3 recolour) and the recolouring hue (7:4).
     input  logic        sprite_we_i,
     input  logic [10:0] sprite_addr_i,
     input  logic [7:0]  sprite_data_i,
@@ -171,7 +177,10 @@ module card_layers #(
     // Which sprites cross a row, found while the row before it is painted.  An
     // entry of the list is one tile's row: 64 to a line, the lowest-numbered
     // sprites first.
+    typedef enum logic [1:0] {M_COVER, M_SHADOW, M_AVERAGE, M_RECOLOUR} mode_t;
     typedef struct packed {
+        logic [3:0]  hue;
+        mode_t       mode;
         logic        behind;
         logic        flip;
         logic [10:0] tile;
@@ -201,7 +210,7 @@ module card_layers #(
                                11'(within_r[5:4] * stride_w);
     wire        scan_bank_w = scan_row_r[0];
     strip_t     strip_w;
-    assign strip_w = '{behind: shape_r[12], flip: shape_r[14], tile: strip_tile_w,
+    assign strip_w = '{hue: shape_r[31:28], mode: mode_t'(shape_r[25:24]), behind: shape_r[12], flip: shape_r[14], tile: strip_tile_w,
                        row: within_r[3:0], x: place_r[11:0] + {6'b0, strip_r, 4'b0}};
     // On screen at all?  x is 16 bits; a strip is worth keeping from -15 to 639.
     wire signed [16:0] strip_x_w = $signed({place_r[15], place_r[15:0]}) +
@@ -284,6 +293,8 @@ module card_layers #(
     kind_t       want_kind_r;
     logic [20:0] want_addr_r;           // a multiple of 8
     logic        want_half_r, want_flip_r;  // a tile's row is half of a read
+    mode_t       want_mode_r;
+    logic [3:0]  want_hue_r;
     logic signed [11:0] want_x_r;
     wire         taken_w;
     wire         free_w = !want_r || taken_w;
@@ -317,6 +328,8 @@ module card_layers #(
             want_addr_r   <= 21'd0;
             want_half_r   <= 1'b0;
             want_flip_r   <= 1'b0;
+            want_mode_r   <= M_COVER;
+            want_hue_r    <= 4'd0;
             want_x_r      <= 12'd0;
             late_lines_o  <= 8'd0;
         end else begin
@@ -328,6 +341,7 @@ module card_layers #(
                     want_kind_r <= PIXELS;
                     want_addr_r <= bitmap_r;
                     want_flip_r <= 1'b0;
+                    want_mode_r <= M_COVER;
                     want_x_r    <= {1'b0, count_reads_r, 5'b0};
                     bitmap_r    <= bitmap_r + 21'd8;
                     count_reads_r <= count_reads_r + 6'd1;
@@ -383,6 +397,7 @@ module card_layers #(
                     want_addr_r <= tile_addr(map_entry_w[10:0], map_row_w);
                     want_half_r <= map_row_w[0];
                     want_flip_r <= map_entry_w[14];
+                    want_mode_r <= M_COVER;
                     want_x_r    <= {2'b0, count_reads_r, 4'b0} - {8'b0, scroll_x_r[3:0]};
                     count_reads_r <= count_reads_r + 6'd1;
                     if (count_reads_r == 6'd40) state_r <= L_DONE;
@@ -402,6 +417,8 @@ module card_layers #(
                     want_addr_r <= tile_addr(strip_q_r.tile, strip_q_r.row);
                     want_half_r <= strip_q_r.row[0];
                     want_flip_r <= strip_q_r.flip;
+                    want_mode_r <= strip_q_r.mode;
+                    want_hue_r  <= strip_q_r.hue;
                     want_x_r    <= strip_q_r.x;
                     left_r      <= left_r - 7'd1;
                     state_r     <= left_r == 7'd1 ? L_DONE : L_LIST;
@@ -439,6 +456,8 @@ module card_layers #(
     slot_t       slot_r [0:3];
     kind_t       kind_r [0:3];
     logic [3:0]  half_r, flip_r;
+    mode_t       mode_r [0:3];
+    logic [3:0]  hue_r [0:3];
     logic signed [11:0] x_r [0:3];
     logic [1:0]  fill_r, paint_r;       // the next slot to fill, and to paint
     logic [1:0]  out_r;                 // per port: a read is out
@@ -474,6 +493,8 @@ module card_layers #(
             for (int i = 0; i < 4; i++) begin
                 slot_r[i] <= EMPTY;
                 kind_r[i] <= PIXELS;
+                mode_r[i] <= M_COVER;
+                hue_r[i]  <= 4'd0;
                 x_r[i]    <= 12'd0;
             end
             {half_r, flip_r} <= 8'b0;
@@ -499,6 +520,8 @@ module card_layers #(
                 kind_r[fill_r] <= want_kind_r;
                 half_r[fill_r] <= want_half_r;
                 flip_r[fill_r] <= want_flip_r;
+                mode_r[fill_r] <= want_mode_r;
+                hue_r[fill_r]  <= want_hue_r;
                 x_r[fill_r]    <= want_x_r;
                 addr_r[fill_port_w] <= want_addr_r;
                 rd_r[fill_port_w]   <= 1'b1;
@@ -537,6 +560,8 @@ module card_layers #(
         if (paint_w && kind_r[paint_r] == MAP) map_words[{x_r[paint_r][4:3], word_r}] <= read_w;
 
     logic        put1_r, solid1_r;
+    mode_t       mode1_r;
+    logic [3:0]  hue1_r;
     logic [31:0] four1_r;
     logic signed [11:0] x1_r;
     always_ff @(posedge clk or negedge rst_n) begin
@@ -546,6 +571,8 @@ module card_layers #(
     end
     always_ff @(posedge clk) begin
         solid1_r <= !tile_w || state_r == L_CLEAR;
+        mode1_r  <= state_r == L_CLEAR ? M_COVER : mode_r[paint_r];
+        hue1_r   <= hue_r[paint_r];
         four1_r  <= state_r == L_CLEAR ? 32'd0 :
                     tile_w && flip_r[paint_r] ?
                         {read_w[7:0], read_w[15:8], read_w[23:16], read_w[31:24]} : read_w;
@@ -553,12 +580,17 @@ module card_layers #(
                     x_r[paint_r] + {7'b0, word_r, 2'b0};
     end
 
-    // Stage 2: each of the four goes to the RAM for its column.
+    // Stage 2: each of the four is placed in the RAM for its column, and what
+    // is there now is read from a copy of the line buffer.
     logic [3:0]  we2_r;
     logic [7:0]  pixel2_r [0:3];
     logic [8:0]  at2_r [0:3];
+    mode_t       mode2_r;
+    logic [3:0]  hue2_r;
     wire signed [9:0] group_w = x1_r[11:2];
     always_ff @(posedge clk) begin
+        mode2_r <= mode1_r;
+        hue2_r  <= hue1_r;
         for (int c = 0; c < 4; c++) begin
             automatic logic [1:0] n = 2'(c) - x1_r[1:0];
             automatic logic signed [9:0] at = group_w + $signed({9'b0, 2'(c) < x1_r[1:0]});
@@ -568,17 +600,62 @@ module card_layers #(
                            (solid1_r || four1_r[8*n +: 8] != 8'd0);
         end
     end
-    logic put2_r;
+    logic put2_r, put3_r;
     always_ff @(posedge clk or negedge rst_n)
-        if (!rst_n) put2_r <= 1'b0; else put2_r <= put1_r;
-    assign painted_w = !put1_r && !put2_r;
+        if (!rst_n) {put2_r, put3_r} <= 2'b0; else {put2_r, put3_r} <= {put1_r, put2_r};
+    assign painted_w = !put1_r && !put2_r && !put3_r;
+
+    // Stage 3: the pixel as the mode makes it, written to both copies.  The
+    // copy's read sees every write but the one made in the same clock, which
+    // is taken from the register beside it.
+    logic [7:0] under0 [0:1023], under1 [0:1023], under2 [0:1023], under3 [0:1023];
+    logic [7:0]  under3_q [0:3];
+    logic [3:0]  we3_r;
+    logic [7:0]  pixel3_r [0:3];
+    logic [8:0]  at3_r [0:3];
+    mode_t       mode3_r;
+    logic [3:0]  hue3_r;
+    logic [3:0]  wrote_r;               // the last clock's writes, per column
+    logic [8:0]  wrote_at_r [0:3];
+    logic [7:0]  wrote_px_r [0:3];
+    always_ff @(posedge clk) begin
+        under3_q[0] <= under0[{now_r[0], at2_r[0]}];
+        under3_q[1] <= under1[{now_r[0], at2_r[1]}];
+        under3_q[2] <= under2[{now_r[0], at2_r[2]}];
+        under3_q[3] <= under3[{now_r[0], at2_r[3]}];
+        we3_r    <= we2_r;
+        pixel3_r <= pixel2_r;
+        at3_r    <= at2_r;
+        mode3_r  <= mode2_r;
+        hue3_r   <= hue2_r;
+    end
+    logic [7:0] out3_w [0:3];
+    always_comb
+        for (int c = 0; c < 4; c++) begin
+            automatic logic [7:0] u = wrote_r[c] && wrote_at_r[c] == at3_r[c] ? wrote_px_r[c] : under3_q[c];
+            automatic logic [7:0] p = pixel3_r[c];
+            automatic logic [4:0] sum = {1'b0, u[3:0]} + {1'b0, p[3:0]};
+            case (mode3_r)
+                M_SHADOW:   out3_w[c] = {u[7:4], 1'b0, u[3:1]};
+                M_AVERAGE:  out3_w[c] = {p[7:4], sum[4:1]};
+                M_RECOLOUR: out3_w[c] = {hue3_r, p[3:0]};
+                default:    out3_w[c] = p;
+            endcase
+        end
+    always_ff @(posedge clk) begin
+        wrote_r <= we3_r;
+        for (int c = 0; c < 4; c++) begin
+            wrote_at_r[c] <= at3_r[c];
+            wrote_px_r[c] <= out3_w[c];
+        end
+    end
 
     logic [7:0] buffer0 [0:1023], buffer1 [0:1023], buffer2 [0:1023], buffer3 [0:1023];
     always_ff @(posedge clk) begin
-        if (we2_r[0]) buffer0[{now_r[0], at2_r[0]}] <= pixel2_r[0];
-        if (we2_r[1]) buffer1[{now_r[0], at2_r[1]}] <= pixel2_r[1];
-        if (we2_r[2]) buffer2[{now_r[0], at2_r[2]}] <= pixel2_r[2];
-        if (we2_r[3]) buffer3[{now_r[0], at2_r[3]}] <= pixel2_r[3];
+        if (we3_r[0]) begin buffer0[{now_r[0], at3_r[0]}] <= out3_w[0]; under0[{now_r[0], at3_r[0]}] <= out3_w[0]; end
+        if (we3_r[1]) begin buffer1[{now_r[0], at3_r[1]}] <= out3_w[1]; under1[{now_r[0], at3_r[1]}] <= out3_w[1]; end
+        if (we3_r[2]) begin buffer2[{now_r[0], at3_r[2]}] <= out3_w[2]; under2[{now_r[0], at3_r[2]}] <= out3_w[2]; end
+        if (we3_r[3]) begin buffer3[{now_r[0], at3_r[3]}] <= out3_w[3]; under3[{now_r[0], at3_r[3]}] <= out3_w[3]; end
     end
 
     // ------------------------------------------------------------------

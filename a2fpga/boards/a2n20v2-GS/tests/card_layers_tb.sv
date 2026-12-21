@@ -55,31 +55,40 @@ module card_layers_tb;
     if (e % 2048 == 0) return 0;
     return tile_px(e % 2048, (e & 'h4000) != 0 ? 15 - x%16 : x%16, (e & 'h8000) != 0 ? 15 - y%16 : y%16);
   endfunction
-  function automatic logic [7:0] sprite_px(input int x, input int y, input bit behind);
-    for (int s = 0; s < 256; s++) begin
+  // The sprites over c, back to front, each by its mode (descriptor byte 7).
+  function automatic logic [7:0] sprites_over(input logic [7:0] c, input int x, input int y, input bit behind);
+    for (int s = 255; s >= 0; s--) begin
       automatic int sx = $signed({tab[s*8 + 1], tab[s*8]}), sy = $signed({tab[s*8 + 3], tab[s*8 + 2]});
-      automatic int f, w, h, u, v; logic [7:0] c;
+      automatic int f, w, h, u, v, m; logic [7:0] p; logic [4:0] sum;
       sx = (sx << 16) >>> 16; sy = (sy << 16) >>> 16;
       f = int'(tab[s*8 + 5]); w = int'(tab[s*8 + 6]) % 4 + 1; h = int'(tab[s*8 + 6]) / 4 % 4 + 1;
       u = x - sx; v = y - sy;
       if ((f & 128) == 0 || ((f & 16) != 0) != behind || u < 0 || v < 0 || u >= w*16 || v >= h*16) continue;
       if ((f & 64) != 0) u = w*16 - 1 - u;
       if ((f & 32) != 0) v = h*16 - 1 - v;
-      c = tile_px((int'(tab[s*8 + 4]) + (f & 7)*256 + v/16*w + u/16) % 2048, u % 16, v % 16);
-      if (c != 0) return c;
+      p = tile_px((int'(tab[s*8 + 4]) + (f & 7)*256 + v/16*w + u/16) % 2048, u % 16, v % 16);
+      if (p == 0) continue;
+      m = int'(tab[s*8 + 7]) % 4; sum = {1'b0, c[3:0]} + {1'b0, p[3:0]};
+      case (m)
+        1: c = {c[7:4], 1'b0, c[3:1]};
+        2: c = {p[7:4], sum[4:1]};
+        3: c = {tab[s*8 + 7][7:4], p[3:0]};
+        default: c = p;
+      endcase
     end
-    return 0;
+    return c;
   endfunction
   bit sprites_fit = 1;
   function automatic logic [7:0] want(input int x, input int y);
-    logic [7:0] c;
+    logic [7:0] c, l;
     if (wide) return byte_at((page ? 'h080000 : 'h040000) + y*320, x);
     x /= 2; y /= 2;
-    if (layers[3]) begin c = sprite_px(x, y, 0); if (c != 0) return c; end
-    if (layers[2]) begin c = layer_px('h0E0000, x + int'(ax), y + int'(ay)); if (c != 0) return c; end
-    if (layers[3]) begin c = sprite_px(x, y, 1); if (c != 0) return c; end
-    if (layers[1]) begin c = layer_px('h0E0800, x + int'(bx), y + int'(by)); if (c != 0) return c; end
-    return layers[0] ? byte_at((page ? 'h1B0000 : 'h1A0000) + y*160, x) : 8'd0;
+    c = layers[0] ? byte_at((page ? 'h1B0000 : 'h1A0000) + y*160, x) : 8'd0;
+    if (layers[1]) begin l = layer_px('h0E0800, x + int'(bx), y + int'(by)); if (l != 0) c = l; end
+    if (layers[3]) c = sprites_over(c, x, y, 1);
+    if (layers[2]) begin l = layer_px('h0E0000, x + int'(ax), y + int'(ay)); if (l != 0) c = l; end
+    if (layers[3]) c = sprites_over(c, x, y, 0);
+    return c;
   endfunction
 
   int wrong = 0; bit cmp = 0;
@@ -103,6 +112,7 @@ module card_layers_tb;
   task automatic one(input int s, input int x, input int y, input int tile, input int flags, input int w, input int h);
     {tab[s*8 + 1], tab[s*8]} = 16'(x); {tab[s*8 + 3], tab[s*8 + 2]} = 16'(y);
     tab[s*8 + 4] = 8'(tile); tab[s*8 + 5] = 8'(128 + flags + tile/256); tab[s*8 + 6] = 8'(w - 1 + (h - 1)*4);
+    tab[s*8 + 7] = 0;
   endtask
 
   initial begin
@@ -128,6 +138,28 @@ module card_layers_tb;
     // 64 strips on every row: 16 sprites of 4 tiles across.
     for (int s = 0; s < 256; s++) one(s, (s % 16)*37 + 3, (s/16)*64 + (s & 1)*0, $urandom % 2048, int'($urandom & 'h70), 4, 4);
     sprites(1); check("64 strips on every line, both layers and the bitmap");
+    // Modes: shadows, averages and recolourings over each other, over the
+    // layers, and side by side on one line (each reads what the last wrote).
+    for (int s = 0; s < 256; s++) begin
+      // At most 2 rows of 16 sprites, 2 tiles wide, meet a line: 64 strips.
+      one(s, (s % 16)*29 + (s / 16)*3, (s/16)*12, $urandom % 2048, int'($urandom & 'h70), 1 + s % 2, 1);
+      tab[s*8 + 7] = 8'(($urandom & 'hF0) | s % 4);
+    end
+    sprites(1); check("sprites in all four modes, overlapping");
+    for (int s = 0; s < 256; s++) begin
+      one(s, s*2, 80 + s % 3, $urandom % 2048, 0, 1, 1); tab[s*8 + 7] = 8'(1 + s % 2);
+      if (s >= 64) tab[s*8 + 5] = 0;
+    end
+    sprites(1); check("shadows and averages 2 pixels apart on one line");
+    // Strips painted on consecutive clocks where one starts where the last
+    // one's final four pixels are: each reads what the clock before wrote.
+    // The highest number is painted first, so sprite s is 12 to the right of
+    // s + 1.  (Run with +wait=1 for the painter never to wait for a read.)
+    for (int s = 0; s < 256; s++) begin
+      one(s, 20 + 12*(47 - s), 150 + s % 2, $urandom % 2048, 0, 1, 1); tab[s*8 + 7] = 8'(1 + s % 3);
+      if (s >= 48) tab[s*8 + 5] = 0;
+    end
+    sprites(1); check("modes on strips 12 apart, back to back");
     // Too many on a line: the first are whole and nothing is late.
     for (int s = 0; s < 256; s++) one(s, s, 100, 7, 0, 4, 4);
     sprites(1); longest = 0; blank(); blank(); if (late != 0) begin errors++; $display("bad: too many sprites made %0d lines late", late); end else $display("ok   1,024 strips on a line: longest %0d", longest);

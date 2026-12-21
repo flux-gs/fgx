@@ -395,9 +395,24 @@ A sprite is 1 to 4 tiles each way, the tiles one after another in rows:
 | 4 | First tile, bits 7:0 |
 | 5 | Bits 2:0 first tile bits 10:8; 4 behind layer A; 5 flip down; 6 flip across; 7 show |
 | 6 | Bits 1:0 width less one, 3:2 height less one, in tiles |
-| 7 | Not used |
+| 7 | Mode: bits 1:0 how its pixels are put down (below); bits 7:4 a hue for mode 3 |
 
-Where two meet the lower number is in front. A line can show 64 tile rows of
+Where two meet the lower number is in front.
+
+A sprite's mode treats an index as 16 hues of 16 shades, the hue in the high
+four bits. Only its see-through pixels (index 0) are skipped; each other pixel
+does this to the one under it, which is what the bitmap, the layers and the
+sprites behind have already made:
+
+| Mode | The pixel shown |
+|---:|---|
+| 0 | The sprite's pixel (as before; a table written with 0 here is unchanged) |
+| 1 | Shadow: the one under, its shade halved: `(under & $F0) \| (under & $0F) / 2` |
+| 2 | Average: the sprite's hue, the mean of the two shades: `(spr & $F0) \| ((spr & $0F) + (under & $0F)) / 2` |
+| 3 | Recolour: the hue in bits 7:4, the sprite's shade: `(byte7 & $F0) \| (spr & $0F)` |
+
+These are OpenTyrian's darken, blend and filter blitters, so a palette laid out
+as 16 ramps of 16 makes them shadows, translucency and hit flashes. A line can show 64 tile rows of
 sprites; past that the highest numbers are left out. The table is written a byte
 at a time and shown whole: the card copies it during the next vertical blank
 after a write to `$0149`, so wait for that blank to begin and to end before

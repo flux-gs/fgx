@@ -259,7 +259,7 @@ private:
 	void draw_picture_line(int line, u8 *output);
 	void draw_layer_line(int line, u32 map, u16 scroll_x, u16 scroll_y, u8 *output);
 	void draw_sprite_line(int line, bool behind, u8 *output);
-	void draw_tile_row(unsigned tile, unsigned row, bool flip, int x, u8 *output);
+	void draw_tile_row(unsigned tile, unsigned row, bool flip, int x, u8 *output, u8 mode = 0);
 	void draw_console_line(int y, u8 *output);
 	void draw_pointer_line(int y, u8 *output);
 	void render_mirror(bitmap_rgb32 &bitmap, const rectangle &cliprect);
@@ -1872,15 +1872,27 @@ void a2bus_a2fpga_device::draw_picture_line(int line, u8 *output)
 }
 
 
+// A sprite's mode (descriptor byte 7) says what each of its pixels does to
+// the one under it: bits 1:0 are 0 cover, 1 shadow (halve the shade), 2
+// average the shades in the sprite's hue, 3 the sprite's shade in the hue of
+// bits 7:4.  An index is 16 hues of 16 shades, hue in the high nibble.
 void a2bus_a2fpga_device::draw_tile_row(
-		unsigned tile, unsigned row, bool flip, int x, u8 *output)
+		unsigned tile, unsigned row, bool flip, int x, u8 *output, u8 mode)
 {
 	const u8 *const pixels = &m_sdram[TILES + (tile & 0x7ff) * 256 + row * 16];
 	for (int n = 0; n < 16; n++, x++)
 	{
 		const u8 pixel = pixels[flip ? (15 - n) : n];
-		if (pixel && (x >= 0) && (x < 640))
-			output[x] = pixel;
+		if (!pixel || (x < 0) || (x >= 640))
+			continue;
+		const u8 under = output[x];
+		switch (mode & 3)
+		{
+		case 1: output[x] = (under & 0xf0) | ((under & 0x0f) >> 1); break;
+		case 2: output[x] = (pixel & 0xf0) | (((pixel & 0x0f) + (under & 0x0f)) >> 1); break;
+		case 3: output[x] = (mode & 0xf0) | (pixel & 0x0f); break;
+		default: output[x] = pixel; break;
+		}
 	}
 }
 
@@ -1903,7 +1915,7 @@ void a2bus_a2fpga_device::draw_layer_line(
 // The first 64 tile rows of sprites on the line, the lowest numbers in front.
 void a2bus_a2fpga_device::draw_sprite_line(int line, bool behind, u8 *output)
 {
-	struct strip { unsigned tile, row; bool flip, behind; int x; };
+	struct strip { unsigned tile, row; bool flip, behind; int x; u8 mode; };
 	std::array<strip, SPRITE_STRIPS> strips;
 	unsigned count = 0;
 	for (unsigned n = 0; n < 256; n++)
@@ -1924,13 +1936,13 @@ void a2bus_a2fpga_device::draw_sprite_line(int line, bool behind, u8 *output)
 				strips[count++] = {
 						sprite[4] + (flags & 7) * 256U + (row >> 4) * width +
 							(BIT(flags, 6) ? (width - 1 - column) : column),
-						unsigned(row & 15), bool(BIT(flags, 6)), bool(BIT(flags, 4)), at };
+						unsigned(row & 15), bool(BIT(flags, 6)), bool(BIT(flags, 4)), at, sprite[7] };
 		}
 	}
 	while (count--)
 		if (strips[count].behind == behind)
 			draw_tile_row(strips[count].tile, strips[count].row,
-					strips[count].flip, strips[count].x, output);
+					strips[count].flip, strips[count].x, output, strips[count].mode);
 }
 
 
