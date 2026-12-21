@@ -42,11 +42,14 @@ module a2fpga_register_file_tb;
     wire [383:0] row_map;
     logic format_reset = 1'b0;
     wire [2:0] text_over;
-    wire [1:0] stream_target;
+    wire [2:0] stream_target;
     wire [11:0] pointer_x, pointer_y;
     wire [1:0] pointer_ctl;
     wire [39:0] scrolls;
-    wire [3:0] layers;
+    wire [4:0] layers;
+    wire [39:0] window;
+    wire [71:0] cell_at;
+    wire [1:0] cells;
     wire sprite_commit, pointer_we, sprite_we;
     wire [10:0] ram_addr;
     wire [7:0] ram_data;
@@ -116,6 +119,9 @@ module a2fpga_register_file_tb;
         .pointer_ctl_o(pointer_ctl),
         .scrolls_o(scrolls),
         .layers_o(layers),
+        .window_o(window),
+        .cell_at_o(cell_at),
+        .cells_o(cells),
         .sprite_commit_o(sprite_commit),
         .pointer_we_o(pointer_we),
         .sprite_we_o(sprite_we),
@@ -207,7 +213,7 @@ module a2fpga_register_file_tb;
                 8'hDF, 8'h7C,                     // feature bitmap (default)
                 8'h01,                            // mode count
                 8'h06,                            // entry size
-                8'h7F,                            // second feature byte
+                8'hFF,                            // second feature byte
                 8'h00, 8'h00, 8'h00,              // reserved $12-$17
                 8'h00, 8'h00, 8'h00,
                 // extended mode 8, 160x45 in 8x16 cells
@@ -503,7 +509,7 @@ module a2fpga_register_file_tb;
     // the byte, and a new format puts all but the pointer's shape away.
     task automatic check_picture;
         begin
-            check(layers === 4'b0001, "the bitmap is not shown at power-on");
+            check(layers === 5'b00001, "the bitmap is not shown at power-on");
             set_index(16'h0120);
             bus_write(16'hC0BD, 8'h34); bus_write(16'hC0BD, 8'h02);
             bus_write(16'hC0BD, 8'hF0); bus_write(16'hC0BD, 8'hFF);
@@ -514,9 +520,9 @@ module a2fpga_register_file_tb;
             set_index(16'h0140);
             for (int k = 0; k < 8; k++) bus_write(16'hC0BD, 8'(k[0] ? 1 : 8'h10 + k));
             check(scrolls === 40'd0, "the layers moved before their commit");
-            bus_write(16'hC0BD, 8'h0E);
+            bus_write(16'hC0BD, 8'h1E);
             @(negedge clk);
-            check(scrolls === {10'h116, 10'h114, 10'h112, 10'h110} && layers === 4'hE, "the layers' places");
+            check(scrolls === {10'h116, 10'h114, 10'h112, 10'h110} && layers === 5'h1E, "the layers' places");
             bus_write(16'hC0BD, 8'h00);
             set_index(16'h0BFE);
             bus_write(16'hC0BD, 8'h5A); bus_write(16'hC0BD, 8'hA5);
@@ -527,13 +533,24 @@ module a2fpga_register_file_tb;
             repeat (2) @(negedge clk);
             check(pointer_writes == 2 && sprite_writes == 1 && last_ram === {11'h7FF, 8'h3C}, "a sprite table byte");
             check(commits == 1, "the sprite table's commit");
-            set_index(16'h010D); bus_write(16'hC0BD, 8'h05);
-            set_index(16'h0130); bus_write(16'hC0BD, 8'h02);
+            set_index(16'h0150);
+            for (int k = 0; k < 4; k++) begin bus_write(16'hC0BD, 8'(8'h21 + k)); bus_write(16'hC0BD, 8'(k)); end
+            for (int k = 0; k < 3; k++) begin
+                bus_write(16'hC0BD, 8'(20 + k)); bus_write(16'hC0BD, 8'(9 + k));
+                bus_write(16'hC0BD, 8'(8'h70 + k)); bus_write(16'hC0BD, 8'((24 + k)*8 + k + 1));
+            end
+            check({window, cell_at, cells} === 114'd0, "the cells moved before their commit");
+            bus_write(16'hC0BD, 8'h03);
             @(negedge clk);
-            check(text_over === 3'b101 && stream_target === 2'd2, "text over and the stream's target");
+            check(window === {10'h324, 10'h223, 10'h122, 10'h021} && cells === 2'b11, "the cells' window");
+            check(cell_at === {5'd26, 10'h372, 4'd11, 5'd22, 5'd25, 10'h271, 4'd10, 5'd21, 5'd24, 10'h170, 4'd9, 5'd20}, "where the cells start");
+            set_index(16'h010D); bus_write(16'hC0BD, 8'h05);
+            set_index(16'h0130); bus_write(16'hC0BD, 8'h05);
+            @(negedge clk);
+            check(text_over === 3'b101 && stream_target === 3'd5, "text over and the stream's target");
             @(negedge clk) format_reset = 1'b1;
             @(negedge clk) format_reset = 1'b0;
-            check({text_over, stream_target, pointer_ctl, scrolls, layers} === {3'd0, 2'd0, 2'd0, 40'd0, 4'd1}, "a new format did not put them away");
+            check({text_over, stream_target, pointer_ctl, scrolls, layers, window, cell_at, cells} === {3'd0, 3'd0, 2'd0, 40'd0, 5'd1, 114'd0}, "a new format did not put them away");
         end
     endtask
 

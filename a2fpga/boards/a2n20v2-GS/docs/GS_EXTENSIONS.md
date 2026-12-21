@@ -237,7 +237,7 @@ not advance the index but returns status in the high byte.
 | `$000D-$000E` | R | Feature bitmap, low byte first (below) |
 | `$000F` | R | Number of text modes |
 | `$0010` | R | Bytes per mode-table entry, `$06` |
-| `$0011` | R | Second feature byte: 0 text over pixels, 1 pointer, 2 1280x720, 3 tile layers, 4 sprites, 5 microcontroller mailbox, 6 SD card |
+| `$0011` | R | Second feature byte: 0 text over pixels, 1 pointer, 2 1280x720, 3 tile layers, 4 sprites, 5 microcontroller mailbox, 6 SD card, 7 cells |
 | `$0012-$0017` | R | Reserved, `$00` |
 | `$0018+6n` | R | Mode entry n: mode number, columns, rows, cell width, cell height, mode flags |
 | other `$00xx` | R | `$00` |
@@ -253,10 +253,13 @@ not advance the index but returns status in the high byte.
 | `$010C` | R/W | `CELL_FILL` bits 15:8; writing it starts a fill (below) |
 | `$010D` | R/W | `TEXT_OVER`, in the pixel formats: bit 0 shows the text page over the picture, bit 1 is the text page shown, bit 2 the one drawn on |
 | `$0120-$0124` | W | Pointer: x low, x high, y low, y high, then `POINTER_CTL` (R/W): bit 0 show, bit 1 shape. Writing the last takes all five |
-| `$0130` | R/W | `STREAM_TARGET`, what `$C0B2` writes in the pixel formats: 0 the draw page, 1 the tiles, 2 layer A's map, 3 layer B's map |
+| `$0130` | R/W | `STREAM_TARGET`, what `$C0B2` writes in the pixel formats: 0 the draw page, 1 the tiles, 2 layer A's map, 3 layer B's map, 4 the cell layers' maps, 5 the cells, 6 tiles 2,048 to 4,095 |
 | `$0140-$0147` | W | Layer B's scroll x and y, then layer A's, each low byte then high; `$0148` takes them |
-| `$0148` | R/W | `LAYERS`: bit 0 bitmap, 1 layer B, 2 layer A, 3 sprites |
+| `$0148` | R/W | `LAYERS`: bit 0 bitmap, 1 layer B, 2 layer A, 3 sprites, 4 layer C (with cells) |
 | `$0149` | W | Any value shows the sprite table as it now is |
+| `$0150-$0157` | W | The cells' window: left, right, top, bottom, each low byte then high; right and bottom are the first pixel outside |
+| `$0158-$0163` | W | Where layers B, A and C start, 4 bytes each (below) |
+| `$0164` | R/W | `CELLS`: bit 0 layers of 24x28 cells, 1 layer A averages. Writing it takes `$0150-$0163` |
 | `$0800-$0FFF` | W | The pointer's two shapes: `shape*1024 + row*32 + column` |
 | `$3000-$37FF` | W | The sprite table, 8 bytes a sprite |
 | `$0200+2n` | W | Palette entry n, packed RGB444 bits 7:0 (`GB`) |
@@ -325,6 +328,9 @@ Word addresses in the card's SDRAM, two of everything that has two pages:
 | `$040000`, `$080000` | 1280x720 pages, 230,400 words |
 | `$0C0000` | 2,048 tiles of 64 words |
 | `$0E0000`, `$0E0800` | Layer A's and layer B's maps, 2,048 words |
+| `$0E2000` | The cell layers' maps, B, A and C, 8,192 words each |
+| `$100000` | 1,024 cells of 256 words |
+| `$140000` | Tiles 2,048 to 4,095, for sprites |
 
 ### 640x360 indexed mode
 
@@ -360,7 +366,7 @@ either format, signed, so it can be part off an edge. It is also shown over the
 text format.
 
 **A change of format puts all of this away**: `$010D`, `POINTER_CTL`, `$0130` and
-`$0140-$0148` go back to their power-on values when a write to `$C0B0` changes
+`$0140-$0164` go back to their power-on values when a write to `$C0B0` changes
 its bits 7 or 2-0, or between the two extended formats. Set them after it. The
 pointer's shapes, the sprite table, the tiles and the maps are kept.
 
@@ -393,8 +399,8 @@ A sprite is 1 to 4 tiles each way, the tiles one after another in rows:
 | 0-1 | x, signed, in 640x360 pixels |
 | 2-3 | y, signed |
 | 4 | First tile, bits 7:0 |
-| 5 | Bits 2:0 first tile bits 10:8; 4 behind layer A; 5 flip down; 6 flip across; 7 show |
-| 6 | Bits 1:0 width less one, 3:2 height less one, in tiles |
+| 5 | Bits 2:0 first tile bits 10:8; 3 behind layer C, with cells; 4 behind layer A; 3 and 4 both behind layer B; 5 flip down; 6 flip across; 7 show |
+| 6 | Bits 1:0 width less one, 3:2 height less one, in tiles; 4 first tile bit 11 |
 | 7 | Mode: bits 1:0 how its pixels are put down (below); bits 7:4 a hue for mode 3 |
 
 Where two meet the lower number is in front.
@@ -419,6 +425,41 @@ after a write to `$0149`, so wait for that blank to begin and to end before
 changing the table again.
 
 The layers, scrolls, sprite table and pointer change at vertical blank.
+
+Only sprites can use tiles 2,048 to 4,095, which are at stream address
+`(n-2048)*256` with `STREAM_TARGET` 6. A sprite of several tiles must not cross
+from tile 2,047 to 2,048. Every tile a sprite uses must have been written,
+if only with zeros: tile 2,048 is not empty of itself, as tile 0 is.
+
+### Layers of cells
+
+With `CELLS` bit 0 set the layers are made of 24x28 cells in place of tiles, and
+there are three. They are painted, back to front: the bitmap, sprites behind B,
+layer B, sprites behind A, layer A, sprites behind C, layer C, the other sprites.
+The layers and the sprites show only inside the window; the bitmap shows
+everywhere.
+
+A cell is 28 rows of 32 bytes, of which the first 24 are its pixels, index 0
+see-through. Cell n is at stream address `n*1024` with `STREAM_TARGET` 5. There
+are 1,024; cell 0 is empty.
+
+A layer's map is 1,024 rows of 16 entries of two bytes, low byte first, the cell
+in bits 9:0. With `STREAM_TARGET` 4, entry `(column,row)` is at
+`32768*k + 32*row + 2*column`, where k is 0 for layer B, 1 for A and 2 for C. A
+whole level fits, so that to scroll is to say where the window starts:
+
+| Byte | |
+|---:|---|
+| 0 | Pixel across in the first cell, 0-23 |
+| 1 | The first cell's column |
+| 2 | The first cell's row, bits 7:0 |
+| 3 | Bits 1:0 the row's bits 9:8; bits 7:3 the pixel down in the first cell, 0-27 |
+
+`CELLS` bit 1 makes layer A average with what is under it, as a sprite of mode 2
+does.
+
+These are OpenTyrian's backgrounds, and a line has the clocks for all three with
+64 tile rows of sprites over them.
 
 #### Card-side indexed blitter
 
