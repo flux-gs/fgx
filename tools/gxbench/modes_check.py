@@ -12,6 +12,7 @@ hues of 16 shades:
   1 shadow    (under & 0xF0) | (under & 0x0F) / 2        blit_sprite2_darken
   2 average   (spr & 0xF0) | ((spr & 0x0F) + (under & 0x0F)) / 2   _blend
   3 recolour  (byte7 & 0xF0) | (spr & 0x0F)               blit_sprite2_filter
+              and | 8 if byte7 & 8, | 1 if byte7 & 4 (gxbench m sets neither)
 """
 import sys
 from PIL import Image
@@ -62,7 +63,7 @@ def expected():
                 elif mode == 2:
                     c = (p & 0xF0) | (((p & 0x0F) + (under & 0x0F)) >> 1)
                 else:
-                    c = (b7 & 0xF0) | (p & 0x0F)
+                    c = (b7 & 0xF0) | (p & 0x0F) | (b7 & 8) | (b7 >> 2 & 1)
                 pic[y][x] = c
     return pic
 

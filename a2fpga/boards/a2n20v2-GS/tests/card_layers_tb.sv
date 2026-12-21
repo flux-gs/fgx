@@ -82,7 +82,7 @@ module card_layers_tb;
       case (m)
         1: c = {c[7:4], 1'b0, c[3:1]};
         2: c = {p[7:4], sum[4:1]};
-        3: c = {tab[s*8 + 7][7:4], p[3:0]};
+        3: c = {tab[s*8 + 7][7:4], p[3:0] | {tab[s*8 + 7][3], 2'b00, tab[s*8 + 7][2]}};
         default: c = p;
       endcase
     end
@@ -165,7 +165,7 @@ module card_layers_tb;
     for (int s = 0; s < 256; s++) begin
       // At most 2 rows of 16 sprites, 2 tiles wide, meet a line: 64 strips.
       one(s, (s % 16)*29 + (s / 16)*3, (s/16)*12, $urandom % 4096, int'($urandom & 'h70), 1 + s % 2, 1);
-      tab[s*8 + 7] = 8'(($urandom & 'hF0) | s % 4);
+      tab[s*8 + 7] = 8'(($urandom & 'hFC) | s % 4);
     end
     sprites(1); check("sprites in all four modes, overlapping");
     for (int s = 0; s < 256; s++) begin
@@ -178,7 +178,7 @@ module card_layers_tb;
     // The highest number is painted first, so sprite s is 12 to the right of
     // s + 1.  (Run with +wait=1 for the painter never to wait for a read.)
     for (int s = 0; s < 256; s++) begin
-      one(s, 20 + 12*(47 - s), 150 + s % 2, $urandom % 4096, 0, 1, 1); tab[s*8 + 7] = 8'(1 + s % 3);
+      one(s, 20 + 12*(47 - s), 150 + s % 2, $urandom % 4096, 0, 1, 1); tab[s*8 + 7] = 8'(($urandom & 'hFC) | (1 + s % 3));
       if (s >= 48) tab[s*8 + 5] = 0;
     end
     sprites(1); check("modes on strips 12 apart, back to back");
@@ -193,7 +193,7 @@ module card_layers_tb;
     layers = 5'b11111;
     for (int s = 0; s < 256; s++) begin
       one(s, 175 + (s % 16)*18, 80 + (s/16)*12, $urandom % 4096, int'($urandom & 'h78), 2, 1);
-      tab[s*8 + 7] = 8'(($urandom & 'hF0) | ($urandom % 4));
+      tab[s*8 + 7] = 8'(($urandom & 'hFC) | ($urandom % 4));
     end
     sprites(1); check("cells with sprites at all four depths, clipped");
     aver = 1; for (int s = 0; s < 256; s++) one(s, 180 + (s % 16)*17, (s/16)*64, $urandom % 4096, int'($urandom & 'h78), 4, 4);

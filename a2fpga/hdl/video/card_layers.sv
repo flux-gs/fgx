@@ -62,7 +62,8 @@ module card_layers #(
     // low; tile bits 10:8, behind C (3), behind A (4), behind B (both), flip
     // down (5), flip across (6), show (7); width and height in tiles less one, 2
     // bits each, tile bit 11 (4); the mode (1:0: 0 cover, 1 shadow, 2 average, 3
-    // recolour) and the recolouring hue (7:4).
+    // recolour), what recolouring adds to the shade (3: 8, 2: 1; ORed in) and
+    // its hue (7:4).
     input  logic        sprite_we_i,
     input  logic [10:0] sprite_addr_i,
     input  logic [7:0]  sprite_data_i,
@@ -205,6 +206,7 @@ module card_layers #(
     typedef enum logic [1:0] {BEHIND_A, BEHIND_C, FRONT, BEHIND_B} depth_t;
     typedef struct packed {
         logic [3:0]  hue;
+        logic [1:0]  bright;
         mode_t       mode;
         depth_t      depth;
         logic        flip;
@@ -241,7 +243,7 @@ module card_layers #(
     wire depth_t depth_w = cells_r && shape_r[12:11] == 2'b11 ? BEHIND_B :
                             shape_r[12] ? BEHIND_A : cells_r && shape_r[11] ? BEHIND_C : FRONT;
     strip_t     strip_w;
-    assign strip_w = '{hue: shape_r[31:28], mode: mode_t'(shape_r[25:24]), depth: depth_w, flip: shape_r[14], tile: strip_tile_w,
+    assign strip_w = '{hue: shape_r[31:28], bright: shape_r[27:26], mode: mode_t'(shape_r[25:24]), depth: depth_w, flip: shape_r[14], tile: strip_tile_w,
                        row: within_r[3:0], x: place_r[10:0] + {5'b0, strip_r, 4'b0}};
     // On screen (in the window) at all?  x is 16 bits; a strip is worth keeping
     // from 15 before the left edge.
@@ -345,6 +347,7 @@ module card_layers #(
     logic        want_half_r, want_flip_r;  // a tile's row is half of a read
     mode_t       want_mode_r;
     logic [3:0]  want_hue_r;
+    logic [1:0]  want_bright_r;
     logic signed [11:0] want_x_r;
     wire         taken_w;
     wire         free_w = !want_r || taken_w;
@@ -387,6 +390,7 @@ module card_layers #(
             want_flip_r   <= 1'b0;
             want_mode_r   <= M_COVER;
             want_hue_r    <= 4'd0;
+            want_bright_r <= 2'd0;
             want_x_r      <= 12'd0;
             late_lines_o  <= 8'd0;
         end else begin
@@ -501,6 +505,7 @@ module card_layers #(
                     want_flip_r <= strip_q_r.flip;
                     want_mode_r <= strip_q_r.mode;
                     want_hue_r  <= strip_q_r.hue;
+                    want_bright_r <= strip_q_r.bright;
                     want_x_r    <= {strip_q_r.x[10], strip_q_r.x};
                     left_r      <= left_r - 7'd1;
                     state_r     <= left_r == 7'd1 ? L_DONE : L_LIST;
@@ -550,6 +555,7 @@ module card_layers #(
     logic [3:0]  half_r, flip_r;
     mode_t       mode_r [0:3];
     logic [3:0]  hue_r [0:3];
+    logic [1:0]  bright_r [0:3];
     logic signed [11:0] x_r [0:3];
     logic [1:0]  fill_r, paint_r;       // the next slot to fill, and to paint
     logic [1:0]  out_r;                 // per port: a read is out
@@ -587,6 +593,7 @@ module card_layers #(
                 kind_r[i] <= PIXELS;
                 mode_r[i] <= M_COVER;
                 hue_r[i]  <= 4'd0;
+                bright_r[i] <= 2'd0;
                 x_r[i]    <= 12'd0;
             end
             {half_r, flip_r} <= 8'b0;
@@ -614,6 +621,7 @@ module card_layers #(
                 flip_r[fill_r] <= want_flip_r;
                 mode_r[fill_r] <= want_mode_r;
                 hue_r[fill_r]  <= want_hue_r;
+                bright_r[fill_r] <= want_bright_r;
                 x_r[fill_r]    <= want_x_r;
                 addr_r[fill_port_w] <= want_addr_r;
                 rd_r[fill_port_w]   <= 1'b1;
@@ -655,6 +663,7 @@ module card_layers #(
     logic        put1_r, solid1_r, clip1_r;
     mode_t       mode1_r;
     logic [3:0]  hue1_r;
+    logic [1:0]  bright1_r;
     logic [31:0] four1_r;
     logic signed [11:0] x1_r;
     always_ff @(posedge clk or negedge rst_n) begin
@@ -667,6 +676,7 @@ module card_layers #(
         clip1_r  <= cells_r && (tile_w || cell_w) && state_r != L_CLEAR;
         mode1_r  <= state_r == L_CLEAR ? M_COVER : mode_r[paint_r];
         hue1_r   <= hue_r[paint_r];
+        bright1_r <= bright_r[paint_r];
         four1_r  <= state_r == L_CLEAR ? 32'd0 :
                     tile_w && flip_r[paint_r] ?
                         {read_w[7:0], read_w[15:8], read_w[23:16], read_w[31:24]} : read_w;
@@ -681,10 +691,12 @@ module card_layers #(
     logic [8:0]  at2_r [0:3];
     mode_t       mode2_r;
     logic [3:0]  hue2_r;
+    logic [1:0]  bright2_r;
     wire signed [9:0] group_w = x1_r[11:2];
     always_ff @(posedge clk) begin
         mode2_r <= mode1_r;
         hue2_r  <= hue1_r;
+        bright2_r <= bright1_r;
         for (int c = 0; c < 4; c++) begin
             automatic logic [1:0] n = 2'(c) - x1_r[1:0];
             automatic logic signed [9:0] at = group_w + $signed({9'b0, 2'(c) < x1_r[1:0]});
@@ -711,6 +723,7 @@ module card_layers #(
     logic [8:0]  at3_r [0:3];
     mode_t       mode3_r;
     logic [3:0]  hue3_r;
+    logic [1:0]  bright3_r;
     logic [3:0]  wrote_r;               // the last clock's writes, per column
     logic [8:0]  wrote_at_r [0:3];
     logic [7:0]  wrote_px_r [0:3];
@@ -724,6 +737,7 @@ module card_layers #(
         at3_r    <= at2_r;
         mode3_r  <= mode2_r;
         hue3_r   <= hue2_r;
+        bright3_r <= bright2_r;
     end
     logic [7:0] out3_w [0:3];
     always_comb
@@ -734,7 +748,7 @@ module card_layers #(
             case (mode3_r)
                 M_SHADOW:   out3_w[c] = {u[7:4], 1'b0, u[3:1]};
                 M_AVERAGE:  out3_w[c] = {p[7:4], sum[4:1]};
-                M_RECOLOUR: out3_w[c] = {hue3_r, p[3:0]};
+                M_RECOLOUR: out3_w[c] = {hue3_r, p[3:0] | {bright3_r[1], 2'b00, bright3_r[0]}};
                 default:    out3_w[c] = p;
             endcase
         end

@@ -1932,7 +1932,7 @@ void a2bus_a2fpga_device::draw_picture_line(int line, u8 *output)
 // A sprite's mode (descriptor byte 7) says what each of its pixels does to
 // the one under it: bits 1:0 are 0 cover, 1 shadow (halve the shade), 2
 // average the shades in the sprite's hue, 3 the sprite's shade in the hue of
-// bits 7:4.  An index is 16 hues of 16 shades, hue in the high nibble.
+// bits 7:4, with 8 (bit 3) and 1 (bit 2) ORed into the shade.  An index is 16 hues of 16 shades, hue in the high nibble.
 void a2bus_a2fpga_device::draw_tile_row(
 		unsigned tile, unsigned row, bool flip, int x, u8 *output, u8 mode)
 {
@@ -1953,7 +1953,7 @@ void a2bus_a2fpga_device::draw_pixels(
 		{
 		case 1: output[x] = (under & 0xf0) | ((under & 0x0f) >> 1); break;
 		case 2: output[x] = (pixel & 0xf0) | (((pixel & 0x0f) + (under & 0x0f)) >> 1); break;
-		case 3: output[x] = (mode & 0xf0) | (pixel & 0x0f); break;
+		case 3: output[x] = (mode & 0xf0) | (pixel & 0x0f) | (mode & 8) | BIT(mode, 2); break;
 		default: output[x] = pixel; break;
 		}
 	}

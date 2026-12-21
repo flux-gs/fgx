@@ -401,7 +401,7 @@ A sprite is 1 to 4 tiles each way, the tiles one after another in rows:
 | 4 | First tile, bits 7:0 |
 | 5 | Bits 2:0 first tile bits 10:8; 3 behind layer C, with cells; 4 behind layer A; 3 and 4 both behind layer B; 5 flip down; 6 flip across; 7 show |
 | 6 | Bits 1:0 width less one, 3:2 height less one, in tiles; 4 first tile bit 11 |
-| 7 | Mode: bits 1:0 how its pixels are put down (below); bits 7:4 a hue for mode 3 |
+| 7 | Mode: bits 1:0 how its pixels are put down (below); for mode 3, bits 7:4 a hue, and bits 3 and 2 what to OR into the shade (8 and 1) |
 
 Where two meet the lower number is in front.
 
@@ -415,7 +415,7 @@ sprites behind have already made:
 | 0 | The sprite's pixel (as before; a table written with 0 here is unchanged) |
 | 1 | Shadow: the one under, its shade halved: `(under & $F0) \| (under & $0F) / 2` |
 | 2 | Average: the sprite's hue, the mean of the two shades: `(spr & $F0) \| ((spr & $0F) + (under & $0F)) / 2` |
-| 3 | Recolour: the hue in bits 7:4, the sprite's shade: `(byte7 & $F0) \| (spr & $0F)` |
+| 3 | Recolour: the hue in bits 7:4, the sprite's shade: `(byte7 & $F0) \| (spr & $0F)`, with 8 ORed in if bit 3 is set and 1 if bit 2 is. The first gateware with modes ignores bits 3:2 |
 
 These are OpenTyrian's darken, blend and filter blitters, so a palette laid out
 as 16 ramps of 16 makes them shadows, translucency and hit flashes. A line can show 64 tile rows of
