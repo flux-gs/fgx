@@ -1,0 +1,29 @@
+{
+ "name": "gxframe",
+ "description": "gxbench Phase 0D: the combined frame loop, one cost added at a time. Rows in /root/gxbench.csv.",
+ "command": "sh /root/gxframe.sh",
+ "timeout_s": 900,
+ "console_cols": 160,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ]
+ },
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/gxframe.sh",
+   "prodos_dir": "/FGX/ROOT",
+   "name": "gxframe.sh"
+  }
+ ]
+}

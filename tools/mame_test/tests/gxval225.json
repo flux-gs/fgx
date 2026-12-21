@@ -1,0 +1,23 @@
+{
+ "name": "gxval225",
+ "description": "gxbench count check: x stream8 225 4096 under bus_count; the 225 run less the 25 run should be 200 x 4099 card writes.",
+ "command": "/usr/fgx/bin/gxbench x stream8 225 4096 2>>/root/err.log",
+ "timeout_s": 40,
+ "console_cols": 160,
+ "bus_count": true,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ]
+ }
+}

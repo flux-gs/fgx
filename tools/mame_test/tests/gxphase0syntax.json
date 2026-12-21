@@ -1,0 +1,23 @@
+{
+ "name": "gxphase0syntax",
+ "description": "tools/gxbench/phase0.sh parses under FGX's /bin/sh.",
+ "command": "sh -n /root/phase0.sh > /root/syn.log 2>&1 && echo SYNTAX_OK >> /root/syn.log; sync",
+ "timeout_s": 60,
+ "stage_files": [
+  {
+   "host": "tools/gxbench/phase0.sh",
+   "prodos_dir": "/FGX/ROOT",
+   "name": "phase0.sh"
+  }
+ ],
+ "exit_on_prompt": {
+  "sentinel": "fgx#",
+  "count_delta": 1
+ },
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ]
+ }
+}

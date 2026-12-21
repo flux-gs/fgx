@@ -1,0 +1,36 @@
+{
+ "name": "gxxfer",
+ "description": "gxbench Phase 0B: card transfer costs. Rows in /root/gxbench.csv; bus_count totals in dump.json cross-check the counted accesses.",
+ "command": "sh /root/gxxfer.sh",
+ "timeout_s": 420,
+ "console_cols": 160,
+ "bus_count": true,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ]
+ },
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/gxxfer.sh",
+   "prodos_dir": "/FGX/ROOT",
+   "name": "gxxfer.sh"
+  }
+ ],
+ "watch_addrs": [
+  {
+   "name": "marker",
+   "addr_hex": "E0077B"
+  }
+ ]
+}
