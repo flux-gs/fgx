@@ -2054,7 +2054,10 @@ emit_store_local_elem(Local *lc, int off, int es, LocalType vtype)
             return;
         }
     }
-    int far = slot_needs_far(lc, off);
+    /* A long's high word is at off+2: gating on the low word alone left a
+     * long whose low word sat at 255 storing its high word to an
+     * un-assemblable `STA 257,S' (OpenTyrian setupMenu's size_t array). */
+    int far = slot_needs_far(lc, off + (es == 4 ? 2 : 0));
     if (es == 1) {                                  /* byte: 8-bit store */
         if (far) {
             emit_far_slot_fp(lc, off, 1);           /* A(byte) preserved */
@@ -3880,10 +3883,13 @@ emit_air_tail(Local *lc, int idx_snap, int consumed)
                    lc->type == LT_VOID_PTR);
     int n_dims = lc->n_dims;
     if (consumed < n_dims) {
-        /* Partial decay: 2D → row pointer.  3D+ partial unsupported. */
-        if (n_dims != 2 || consumed != 1)
-            die(g_cur.line, g_cur.col,
-                "3D+ partial decay not supported (use full chain)");
+        /* Partial decay: the run names a sub-array, which decays to a
+         * pointer to its first element (K&R A.7.1).  walk_cio has scaled
+         * every consumed subscript by its own level's stride, so A is the
+         * sub-array's byte offset at ANY depth -- `menuInt[i][j]' of a
+         * char[15][11][18] (OpenTyrian's helptext.c) as much as a 2-D row.
+         * The value is the element pointer, which is what such a run is
+         * passed as (strcpy, memcpy, a char* parameter). */
         /* A = row offset; add base to get row addr, homed in an FPR
          * (P3-2.7).  The bank is RE-STAGED from its authoritative source
          * — the old carrier handoff trusted _fcc_ptr+2 to survive the
@@ -4079,9 +4085,7 @@ emit_airg_tail(Global *gv, int consumed)
     int is_byte = (gv->type == LT_CHAR_ARRAY);
     int n_dims = gv->n_dims;
     if (consumed < n_dims) {
-        if (n_dims != 2 || consumed != 1)
-            die(g_cur.line, g_cur.col,
-                "3D+ partial decay not supported (use full chain)");
+        /* (Any depth: see emit_air_tail.) */
         /* Partial decay: return long-pointer to row.  Address = &gv
          * + A (offset).  The N-D array lives in the DATA segment, so the
          * row pointer's bank is the runtime DATA bank.  Single-bank FGX1

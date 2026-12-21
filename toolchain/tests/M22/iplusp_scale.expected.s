@@ -19,36 +19,18 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #arr
-                PHA
-                LDA     #3
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #40
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
+                STA     arr+6
                 LDA     #3
                 STA     _fcc_img0
                 ASL
                 CLC
                 ADC     #arr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
@@ -73,13 +55,10 @@ _iplusp_scale_L0
                 LDA     _fcc_img1
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #arr
                 STA     _fcc_fpr1
                 PLA
@@ -130,13 +109,10 @@ _iplusp_scale_L1
                 CLC
                 ADC     #larr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     9,S   ; fccstk d=0 b=9
                 LDA     _fcc_fpr0
@@ -175,25 +151,19 @@ _iplusp_scale_L2
                 CLC
                 ADC     #arr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #2
                 ASL
                 CLC
                 ADC     #arr
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
                 BNE     _iplusp_scale_L5

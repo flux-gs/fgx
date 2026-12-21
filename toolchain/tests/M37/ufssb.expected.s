@@ -58,12 +58,7 @@ _ufssb_sb_u32_stkok        TCS
                 STA     _fcc_img1
                 LDA     _fcc_fpr0
                 STA     _fcc_img0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -85,12 +80,7 @@ _ufssb_sb_u32_stkok        TCS
                 PLA
                 LDA     [_fcc_ptr]
                 STA     [_fcc_fpr0]
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -130,15 +120,13 @@ _ufssb_sb_u32_STKGUARD    EQU     0
 _ufssb_sb_u16            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_ufssb_sb_u16_FRAMESIZE
                 DO      _ufssb_sb_u16_STKGUARD
                 BCC     _ufssb_sb_u16_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _ufssb_sb_u16_stkok
 _ufssb_sb_u16_stkovf       JMP     _fcc_stkoflow
                 FIN
-_ufssb_sb_u16_stkok        TCS
+_ufssb_sb_u16_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+_ufssb_sb_u16_FRAMESIZE/256
@@ -178,10 +166,6 @@ _ufssb_sb_u16_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 TAY
-                TSC
-                CLC
-                ADC     #_ufssb_sb_u16_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -521,15 +505,13 @@ _ufssb_sb_p32_STKGUARD    EQU     0
 _ufssb_sb_p16            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_ufssb_sb_p16_FRAMESIZE
                 DO      _ufssb_sb_p16_STKGUARD
                 BCC     _ufssb_sb_p16_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _ufssb_sb_p16_stkok
 _ufssb_sb_p16_stkovf       JMP     _fcc_stkoflow
                 FIN
-_ufssb_sb_p16_stkok        TCS
+_ufssb_sb_p16_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+_ufssb_sb_p16_FRAMESIZE/256
@@ -676,10 +658,6 @@ _ufssb_sb_p16_stkok        TCS
                 PLA
                 TYA
                 TAY
-                TSC
-                CLC
-                ADC     #_ufssb_sb_p16_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -772,8 +750,7 @@ ufs_sbdecode_stkok        TCS
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
-                LDA     #2
-                PHA
+                PEA     2
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -797,8 +774,7 @@ ufs_sbdecode_stkok        TCS
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -817,8 +793,7 @@ ufs_sbdecode_stkok        TCS
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
-                LDA     #208
-                PHA
+                PEA     208
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -837,8 +812,7 @@ ufs_sbdecode_stkok        TCS
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
-                LDA     #414
-                PHA
+                PEA     414
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -862,8 +836,7 @@ ufs_sbdecode_stkok        TCS
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
-                LDA     #418
-                PHA
+                PEA     418
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -887,8 +860,7 @@ ufs_sbdecode_stkok        TCS
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
-                LDA     #422
-                PHA
+                PEA     422
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -907,8 +879,7 @@ ufs_sbdecode_stkok        TCS
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
-                LDA     #424
-                PHA
+                PEA     424
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -927,8 +898,7 @@ ufs_sbdecode_stkok        TCS
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
-                LDA     #426
-                PHA
+                PEA     426
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -947,8 +917,7 @@ ufs_sbdecode_stkok        TCS
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
-                LDA     #440
-                PHA
+                PEA     440
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -967,8 +936,7 @@ ufs_sbdecode_stkok        TCS
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
-                LDA     #442
-                PHA
+                PEA     442
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -987,8 +955,7 @@ ufs_sbdecode_stkok        TCS
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
-                LDA     #444
-                PHA
+                PEA     444
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -1101,11 +1068,9 @@ _ufssb_L4
                 ASL
                 CLC
                 ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #8
                 PHA
+                PEA     8
                 LDA     _fcc_img20
                 ASL
                 ASL
@@ -1161,11 +1126,9 @@ _ufssb_L8
                 ASL
                 CLC
                 ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #210
                 PHA
+                PEA     210
                 LDA     _fcc_img20
                 ASL
                 STA     _fcc_tmp_b
@@ -1293,13 +1256,9 @@ ufs_sbencode_stkok        TCS
                 STA     _fcc_long_hi
                 LDY     #2
                 LDA     [_fcc_img16],Y
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #2
-                PHA
+                PEA     2
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
@@ -1311,8 +1270,7 @@ ufs_sbencode_stkok        TCS
                 LDY     #6
                 LDA     [_fcc_img16],Y
                 PHA
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
@@ -1324,8 +1282,7 @@ ufs_sbencode_stkok        TCS
                 LDY     #208
                 LDA     [_fcc_img16],Y
                 PHA
-                LDA     #208
-                PHA
+                PEA     208
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
@@ -1339,13 +1296,9 @@ ufs_sbencode_stkok        TCS
                 STA     _fcc_long_hi
                 LDY     #410
                 LDA     [_fcc_img16],Y
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #414
-                PHA
+                PEA     414
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
@@ -1359,13 +1312,9 @@ ufs_sbencode_stkok        TCS
                 STA     _fcc_long_hi
                 LDY     #414
                 LDA     [_fcc_img16],Y
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #418
-                PHA
+                PEA     418
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
@@ -1377,8 +1326,7 @@ ufs_sbencode_stkok        TCS
                 LDY     #418
                 LDA     [_fcc_img16],Y
                 PHA
-                LDA     #422
-                PHA
+                PEA     422
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
@@ -1390,8 +1338,7 @@ ufs_sbencode_stkok        TCS
                 LDY     #420
                 LDA     [_fcc_img16],Y
                 PHA
-                LDA     #424
-                PHA
+                PEA     424
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
@@ -1403,8 +1350,7 @@ ufs_sbencode_stkok        TCS
                 LDY     #422
                 LDA     [_fcc_img16],Y
                 PHA
-                LDA     #426
-                PHA
+                PEA     426
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
@@ -1416,8 +1362,7 @@ ufs_sbencode_stkok        TCS
                 LDY     #424
                 LDA     [_fcc_img16],Y
                 PHA
-                LDA     #440
-                PHA
+                PEA     440
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
@@ -1429,8 +1374,7 @@ ufs_sbencode_stkok        TCS
                 LDY     #426
                 LDA     [_fcc_img16],Y
                 PHA
-                LDA     #442
-                PHA
+                PEA     442
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
@@ -1442,8 +1386,7 @@ ufs_sbencode_stkok        TCS
                 LDY     #428
                 LDA     [_fcc_img16],Y
                 PHA
-                LDA     #444
-                PHA
+                PEA     444
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
@@ -1614,13 +1557,9 @@ _ufssb_L12
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     _fcc_img20
                 ASL
                 ASL
@@ -1668,8 +1607,7 @@ _ufssb_L16
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDA     #210
-                PHA
+                PEA     210
                 LDA     _fcc_img20
                 ASL
                 STA     _fcc_tmp_b
@@ -1764,12 +1702,7 @@ ufs_dget32_stkok        TCS
                 STA     _fcc_img1
                 LDA     _fcc_fpr0
                 STA     _fcc_img0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -1791,12 +1724,7 @@ ufs_dget32_stkok        TCS
                 PLA
                 LDA     [_fcc_ptr]
                 STA     [_fcc_fpr0]
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -1836,15 +1764,13 @@ ufs_dget32_STKGUARD    EQU     0
 ufs_dput32            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #ufs_dput32_FRAMESIZE
                 DO      ufs_dput32_STKGUARD
                 BCC     ufs_dput32_stkovf
                 CMP     _fcc_stkfloor
                 BCS     ufs_dput32_stkok
 ufs_dput32_stkovf       JMP     _fcc_stkoflow
                 FIN
-ufs_dput32_stkok        TCS
+ufs_dput32_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      14+ufs_dput32_FRAMESIZE/256
@@ -1868,10 +1794,7 @@ ufs_dput32_stkok        TCS
                 ELSE
                 LDA     12+ufs_dput32_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 FIN
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      14+ufs_dput32_FRAMESIZE/256
                 TSC
@@ -1905,19 +1828,14 @@ ufs_dput32_stkok        TCS
                 ELSE
                 LDA     12+ufs_dput32_FRAMESIZE,S   ; fccstk d=6 b=6 fs
                 FIN
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _ufssb_sb_p32
                 TSC
                 CLC
                 ADC     #10
                 TCS
                 TAY
-                TSC
-                CLC
-                ADC     #ufs_dput32_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1928,15 +1846,13 @@ ufs_dput32_STKGUARD    EQU     0
 ufs_dput16            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #ufs_dput16_FRAMESIZE
                 DO      ufs_dput16_STKGUARD
                 BCC     ufs_dput16_stkovf
                 CMP     _fcc_stkfloor
                 BCS     ufs_dput16_stkok
 ufs_dput16_stkovf       JMP     _fcc_stkoflow
                 FIN
-ufs_dput16_stkok        TCS
+ufs_dput16_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      12+ufs_dput16_FRAMESIZE/256
@@ -1982,19 +1898,14 @@ ufs_dput16_stkok        TCS
                 ELSE
                 LDA     10+ufs_dput16_FRAMESIZE,S   ; fccstk d=4 b=6 fs
                 FIN
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _ufssb_sb_p16
                 PLY
                 PLY
                 PLY
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #ufs_dput16_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -2005,15 +1916,13 @@ ufs_dput16_STKGUARD    EQU     0
 ufs_dget16            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #ufs_dget16_FRAMESIZE
                 DO      ufs_dget16_STKGUARD
                 BCC     ufs_dget16_stkovf
                 CMP     _fcc_stkfloor
                 BCS     ufs_dget16_stkok
 ufs_dget16_stkovf       JMP     _fcc_stkoflow
                 FIN
-ufs_dget16_stkok        TCS
+ufs_dget16_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+ufs_dget16_FRAMESIZE/256
@@ -2053,10 +1962,6 @@ ufs_dget16_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 TAY
-                TSC
-                CLC
-                ADC     #ufs_dget16_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -2172,11 +2077,9 @@ _ufssb_L20
                 ASL
                 CLC
                 ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #2
                 PHA
+                PEA     2
                 LDA     _fcc_img20
                 ASL
                 ASL
@@ -2336,13 +2239,9 @@ _ufssb_L24
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #2
-                PHA
+                PEA     2
                 LDA     _fcc_img20
                 ASL
                 ASL
@@ -2388,15 +2287,13 @@ ufs_fblkencode_STKGUARD    EQU     0
 ufs_sbvalid            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #ufs_sbvalid_FRAMESIZE
                 DO      ufs_sbvalid_STKGUARD
                 BCC     ufs_sbvalid_stkovf
                 CMP     _fcc_stkfloor
                 BCS     ufs_sbvalid_stkok
 ufs_sbvalid_stkovf       JMP     _fcc_stkoflow
                 FIN
-ufs_sbvalid_stkok        TCS
+ufs_sbvalid_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+ufs_sbvalid_FRAMESIZE/256
@@ -2442,10 +2339,6 @@ _ufssb_L26
                 BPL     _ufssb_L25
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #ufs_sbvalid_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -2473,10 +2366,6 @@ _ufssb_L28
                 BMI     _ufssb_L27
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #ufs_sbvalid_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -2485,10 +2374,7 @@ _ufssb_L27
                 LDA     [_fcc_img0]
                 LDX     #0
                 STX     _fcc_long_hi
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
@@ -2516,10 +2402,6 @@ _ufssb_L30
                 BMI     _ufssb_L29
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #ufs_sbvalid_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -2550,10 +2432,6 @@ _ufssb_L33
 _ufssb_L32
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #ufs_sbvalid_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -2584,10 +2462,6 @@ _ufssb_L36
 _ufssb_L35
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #ufs_sbvalid_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -2598,10 +2472,7 @@ _ufssb_L34
                 STA     _fcc_long_hi
                 LDY     #414
                 LDA     [_fcc_img0],Y
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
@@ -2631,10 +2502,6 @@ _ufssb_L38
                 BPL     _ufssb_L37
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #ufs_sbvalid_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -2680,10 +2547,7 @@ _ufssb_L40
                 STA     _fcc_long_hi
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      16+ufs_sbvalid_FRAMESIZE/256
                 TSC
@@ -2725,10 +2589,6 @@ _ufssb_L41
                 BPL     _ufssb_L39
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #ufs_sbvalid_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -2736,10 +2596,6 @@ _ufssb_L41
 _ufssb_L39
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #ufs_sbvalid_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -2761,26 +2617,17 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ufssb_real_sb
                 STA     _fcc_fpr0
                 PLA
@@ -2990,23 +2837,14 @@ _ufssb_L53
 _ufssb_L52
                 LDA     #0
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL ufs_sbvalid
                 PLY
                 PLY
@@ -3027,23 +2865,14 @@ _ufssb_L52
 _ufssb_L54
                 LDA     #7942
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL ufs_sbvalid
                 PLY
                 PLY
@@ -3064,23 +2893,14 @@ _ufssb_L54
 _ufssb_L55
                 LDA     #100
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL ufs_sbvalid
                 PLY
                 PLY

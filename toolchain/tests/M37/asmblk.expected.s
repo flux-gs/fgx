@@ -28,10 +28,6 @@ main_stkok        TCS
 ;__ASM_END
                 LDA     gv
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

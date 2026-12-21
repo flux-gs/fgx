@@ -22,10 +22,7 @@ getpart_stkok        TCS
                 LDA     getpart_sl_p+2
                 STA     _fcc_long_hi
                 LDA     getpart_sl_p+0
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     getpart_sl_p+6
                 STA     _fcc_long_hi
@@ -40,10 +37,6 @@ getpart_stkok        TCS
                 TYA
                 JSR     _fcc_long_add
                 TAY
-                TSC
-                CLC
-                ADC     #getpart_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -54,15 +47,13 @@ getpart_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     main_sl_t+2
@@ -73,10 +64,6 @@ main_stkok        TCS
                 BEQ     _slocal_struct_init_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -90,10 +77,6 @@ _slocal_struct_init_L0
                 BEQ     _slocal_struct_init_L1
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -105,10 +88,6 @@ _slocal_struct_init_L1
                 BEQ     _slocal_struct_init_L2
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -116,10 +95,6 @@ _slocal_struct_init_L1
 _slocal_struct_init_L2
                 LDA     #42
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

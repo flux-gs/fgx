@@ -19,16 +19,13 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     #65535
                 STA     a
                 TAY
-                LDA     #0
-                STA     a+2
+                STZ     a+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$FFFF
                 STA     b
                 TAY
@@ -38,17 +35,14 @@ main_stkok        TCS
                 LDA     #65535
                 STA     c
                 TAY
-                LDA     #0
-                STA     c+2
+                STZ     c+2
                 TYA
                 LDA     #32768
                 STA     d
                 TAY
-                LDA     #0
-                STA     d+2
+                STZ     d+2
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$7FFF
                 STA     e
                 TAY

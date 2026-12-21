@@ -8,15 +8,13 @@
 fwdb            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #fwdb_FRAMESIZE
                 DO      fwdb_STKGUARD
                 BCC     fwdb_stkovf
                 CMP     _fcc_stkfloor
                 BCS     fwdb_stkok
 fwdb_stkovf       JMP     _fcc_stkoflow
                 FIN
-fwdb_stkok        TCS
+fwdb_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      12+fwdb_FRAMESIZE/256
@@ -69,10 +67,6 @@ fwdb_stkok        TCS
                 PLY
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #fwdb_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -83,15 +77,13 @@ fwdb_STKGUARD    EQU     0
 nar            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #nar_FRAMESIZE
                 DO      nar_STKGUARD
                 BCC     nar_stkovf
                 CMP     _fcc_stkfloor
                 BCS     nar_stkok
 nar_stkovf       JMP     _fcc_stkoflow
                 FIN
-nar_stkok        TCS
+nar_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+nar_FRAMESIZE/256
@@ -105,10 +97,6 @@ nar_stkok        TCS
                 LDA     8+nar_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 TAY
-                TSC
-                CLC
-                ADC     #nar_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -138,8 +126,7 @@ main_stkok        TCS
                 LDA     _fcc_long_hi
                 STA     3,S   ; fccstk d=0 b=3
                 TYA
-                LDA     #5
-                PHA
+                PEA     5
                 LDA     5,S   ; fccstk d=2 b=3
                 STA     _fcc_long_hi
                 LDA     3,S   ; fccstk d=2 b=1
@@ -166,13 +153,10 @@ _sigsfwd_L0
                 LDA     #0
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #str
                 STA     _fcc_fpr0
                 PLA
@@ -181,10 +165,7 @@ _sigsfwd_L0
                 LDA     11,S   ; fccstk d=8 b=3
                 STA     _fcc_long_hi
                 LDA     9,S   ; fccstk d=8 b=1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL fwd
                 TAY
@@ -212,13 +193,10 @@ _sigsfwd_L1
                 LDA     #0
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #str
                 STA     _fcc_fpr0
                 PLA
@@ -227,10 +205,7 @@ _sigsfwd_L1
                 LDA     11,S   ; fccstk d=8 b=3
                 STA     _fcc_long_hi
                 LDA     9,S   ; fccstk d=8 b=1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL fwdb
                 TAY
@@ -254,15 +229,13 @@ main_STKGUARD    EQU     0
 fwd            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #fwd_FRAMESIZE
                 DO      fwd_STKGUARD
                 BCC     fwd_stkovf
                 CMP     _fcc_stkfloor
                 BCS     fwd_stkok
 fwd_stkovf       JMP     _fcc_stkoflow
                 FIN
-fwd_stkok        TCS
+fwd_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      12+fwd_FRAMESIZE/256
@@ -315,10 +288,6 @@ fwd_stkok        TCS
                 PLY
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #fwd_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -329,15 +298,13 @@ fwd_STKGUARD    EQU     0
 chk            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #chk_FRAMESIZE
                 DO      chk_STKGUARD
                 BCC     chk_stkovf
                 CMP     _fcc_stkfloor
                 BCS     chk_stkok
 chk_stkovf       JMP     _fcc_stkoflow
                 FIN
-chk_stkok        TCS
+chk_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+chk_FRAMESIZE/256
@@ -393,13 +360,10 @@ chk_stkok        TCS
                 FIN
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #str
                 STA     _fcc_fpr1
                 PLA
@@ -419,10 +383,6 @@ _sigsfwd_L2
                 LDA     #7
 _sigsfwd_L3
                 TAY
-                TSC
-                CLC
-                ADC     #chk_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

@@ -19,23 +19,8 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #gv
-                PHA
-                LDA     #0
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #40
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
+                STA     gv+0
                 LDA     #1
                 BEQ     _dblparen_lv_L0
                 LDA     #gv
@@ -49,16 +34,13 @@ main_stkok        TCS
                 TYA
                 PHA
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_ptr]
-                CLC
-                ADC     #2
+                INC
+                INC
                 TAY
                 LDA     1,S
                 TAX

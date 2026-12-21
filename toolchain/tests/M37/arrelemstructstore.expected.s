@@ -31,18 +31,15 @@ _arrelemstructstore_seed_stkok        TCS
                 TYA
                 LDA     #17476
                 STA     g_src+6
-                LDA     #0
-                STA     g_zero+0
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     g_zero+0
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 STA     g_zero+2
                 TAY
                 LDA     _fcc_long_hi
                 STA     g_zero+4
                 TYA
-                LDA     #0
-                STA     g_zero+6
+                STZ     g_zero+6
                 LDA     #0
                 STA     _fcc_img0
 _arrelemstructstore_L0
@@ -68,32 +65,12 @@ _arrelemstructstore_L3
                 CLC
                 ADC     #gt
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #49374
                 STA     [_fcc_fpr0]
-                LDA     _fcc_img0
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     #gt
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #10
@@ -110,13 +87,10 @@ _arrelemstructstore_L3
                 CLC
                 ADC     #gt
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -135,13 +109,10 @@ _arrelemstructstore_L3
                 CLC
                 ADC     #gt
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #4
@@ -181,13 +152,10 @@ _arrelemstructstore_L3
                 CLC
                 ADC     #gt
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #8
@@ -216,10 +184,8 @@ _arrelemstructstore_L2
                 TYA
                 LDA     #26214
                 STA     gt+44
-                LDA     #0
-                STA     g_dst+0
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     g_dst+0
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 STA     g_dst+2
                 TAY
@@ -243,15 +209,13 @@ _arrelemstructstore_seed_STKGUARD    EQU     0
 _arrelemstructstore_landed            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_arrelemstructstore_landed_FRAMESIZE
                 DO      _arrelemstructstore_landed_STKGUARD
                 BCC     _arrelemstructstore_landed_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _arrelemstructstore_landed_stkok
 _arrelemstructstore_landed_stkovf       JMP     _fcc_stkoflow
                 FIN
-_arrelemstructstore_landed_stkok        TCS
+_arrelemstructstore_landed_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_arrelemstructstore_landed_FRAMESIZE/256
@@ -285,10 +249,6 @@ _arrelemstructstore_landed_stkok        TCS
                 BEQ     _arrelemstructstore_L4
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #_arrelemstructstore_landed_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -315,10 +275,6 @@ _arrelemstructstore_L4
 _arrelemstructstore_L6
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #_arrelemstructstore_landed_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -335,10 +291,6 @@ _arrelemstructstore_L5
                 BEQ     _arrelemstructstore_L7
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #_arrelemstructstore_landed_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -346,10 +298,6 @@ _arrelemstructstore_L5
 _arrelemstructstore_L7
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #_arrelemstructstore_landed_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -372,13 +320,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gt
                 STA     _fcc_fpr0
                 PLA
@@ -398,24 +343,18 @@ main_stkok        TCS
                 CLC
                 ADC     #gt
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #g_src
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
@@ -429,13 +368,10 @@ _arrelemstructstore_L8
                 DEY
                 BPL     _arrelemstructstore_L8
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gt+14
                 STA     _fcc_fpr0
                 PLA
@@ -449,13 +385,10 @@ _arrelemstructstore_L8
                 LDA     #1
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gt+14
                 STA     _fcc_fpr0
                 PLA
@@ -541,12 +474,8 @@ _arrelemstructstore_L13
                 FGX2_FARCALL _arrelemstructstore_seed
                 LDA     #2
                 STA     1,S   ; fccstk d=0 b=1
-                SEP     #$20
-                MX      %10
                 LDA     gp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gp
                 STA     _fcc_fpr0
                 LDA     1,S   ; fccstk d=0 b=1
@@ -561,13 +490,10 @@ _arrelemstructstore_L13
                 CLC
                 ADC     #2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #g_src
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
@@ -581,13 +507,10 @@ _arrelemstructstore_L14
                 DEY
                 BPL     _arrelemstructstore_L14
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gt+26
                 STA     _fcc_fpr0
                 PLA
@@ -601,13 +524,10 @@ _arrelemstructstore_L14
                 LDA     #10
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gt+26
                 STA     _fcc_fpr0
                 PLA
@@ -678,13 +598,10 @@ _arrelemstructstore_L18
                 FGX2_FARCALL _arrelemstructstore_seed
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #g_dst
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
@@ -699,13 +616,10 @@ _arrelemstructstore_L18
                 CLC
                 ADC     #gt
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr1
                 CLC
                 ADC     #2
@@ -798,25 +712,19 @@ _arrelemstructstore_L24
                 CLC
                 ADC     #gt
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #2
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gt+2
                 STA     _fcc_fpr1
                 PLA
@@ -953,24 +861,18 @@ _arrelemstructstore_L33
                 CLC
                 ADC     #gt
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #g_zero
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier

@@ -8,15 +8,13 @@
 sl_ten            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #sl_ten_FRAMESIZE
                 DO      sl_ten_STKGUARD
                 BCC     sl_ten_stkovf
                 CMP     _fcc_stkfloor
                 BCS     sl_ten_stkok
 sl_ten_stkovf       JMP     _fcc_stkoflow
                 FIN
-sl_ten_stkok        TCS
+sl_ten_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+sl_ten_FRAMESIZE/256
@@ -33,10 +31,6 @@ sl_ten_stkok        TCS
                 CLC
                 ADC     #10
                 TAY
-                TSC
-                CLC
-                ADC     #sl_ten_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -47,15 +41,13 @@ sl_ten_STKGUARD    EQU     0
 sl_twelve            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #sl_twelve_FRAMESIZE
                 DO      sl_twelve_STKGUARD
                 BCC     sl_twelve_stkovf
                 CMP     _fcc_stkfloor
                 BCS     sl_twelve_stkok
 sl_twelve_stkovf       JMP     _fcc_stkoflow
                 FIN
-sl_twelve_stkok        TCS
+sl_twelve_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+sl_twelve_FRAMESIZE/256
@@ -72,10 +64,6 @@ sl_twelve_stkok        TCS
                 CLC
                 ADC     #12
                 TAY
-                TSC
-                CLC
-                ADC     #sl_twelve_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -86,15 +74,13 @@ sl_twelve_STKGUARD    EQU     0
 sl_twenty            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #sl_twenty_FRAMESIZE
                 DO      sl_twenty_STKGUARD
                 BCC     sl_twenty_stkovf
                 CMP     _fcc_stkfloor
                 BCS     sl_twenty_stkok
 sl_twenty_stkovf       JMP     _fcc_stkoflow
                 FIN
-sl_twenty_stkok        TCS
+sl_twenty_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+sl_twenty_FRAMESIZE/256
@@ -111,10 +97,6 @@ sl_twenty_stkok        TCS
                 CLC
                 ADC     #20
                 TAY
-                TSC
-                CLC
-                ADC     #sl_twenty_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -177,9 +159,8 @@ sl_run_stkok        TCS
                 REP     #$20
                 MX      %00
                 LDA:    sl_run_sl_two,X
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     #0
                 PHA
                 LDA     3,S
@@ -210,10 +191,6 @@ _slfnptrarr_L1
                 LDA     #$FFFF
 _slfnptrarr_L2
                 TAY
-                TSC
-                CLC
-                ADC     #sl_run_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -240,9 +217,8 @@ _slfnptrarr_L0
                 REP     #$20
                 MX      %00
                 LDA:    sl_run_sl_func,X
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     #0
                 PHA
                 LDA     3,S
@@ -269,10 +245,6 @@ _slfnptrarr_L4
                 TCS
                 TYA
                 TAY
-                TSC
-                CLC
-                ADC     #sl_run_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

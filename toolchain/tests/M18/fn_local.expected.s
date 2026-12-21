@@ -8,15 +8,13 @@
 double_it            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #double_it_FRAMESIZE
                 DO      double_it_STKGUARD
                 BCC     double_it_stkovf
                 CMP     _fcc_stkfloor
                 BCS     double_it_stkok
 double_it_stkovf       JMP     _fcc_stkoflow
                 FIN
-double_it_stkok        TCS
+double_it_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+double_it_FRAMESIZE/256
@@ -31,10 +29,6 @@ double_it_stkok        TCS
                 FIN
                 ASL
                 TAY
-                TSC
-                CLC
-                ADC     #double_it_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -56,20 +50,15 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
                 LDA     _fn_local_FA0+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fn_local_FA0
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     #21
-                PHA
+                PEA     21
                 LDA     _fcc_fpr0
                 PHK
                 PEA     _fn_local_L1-1

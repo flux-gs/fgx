@@ -42,13 +42,10 @@ main_stkok        TCS
                 STA     _fcc_img5
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #garr
                 STA     _fcc_fpr0
                 PLA
@@ -340,8 +337,7 @@ _signext_L16
                 STA     27,S   ; fccstk d=0 b=27
                 STA     _fcc_img8
                 TAY
-                LDA     #0
-                STA     _fcc_img9
+                STZ     _fcc_img9
                 TYA
                 LDA     _fcc_img9
                 STA     _fcc_long_hi

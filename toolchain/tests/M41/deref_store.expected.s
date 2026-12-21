@@ -8,15 +8,13 @@
 _deref_store_half            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_deref_store_half_FRAMESIZE
                 DO      _deref_store_half_STKGUARD
                 BCC     _deref_store_half_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _deref_store_half_stkok
 _deref_store_half_stkovf       JMP     _fcc_stkoflow
                 FIN
-_deref_store_half_stkok        TCS
+_deref_store_half_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      12+_deref_store_half_FRAMESIZE/256
@@ -92,10 +90,6 @@ _deref_store_half_stkok        TCS
                 TYA
                 FGX2_FARCALL _fcc_ddiv
                 TAY
-                TSC
-                CLC
-                ADC     #_deref_store_half_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -121,10 +115,8 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #16376
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 TAY
@@ -135,12 +127,8 @@ main_stkok        TCS
                 LDA     _fcc_q3
                 STA     7,S   ; fccstk d=0 b=7
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     _deref_store_dpp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _deref_store_dpp
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -188,12 +176,9 @@ main_stkok        TCS
                 PHA
                 LDA     #16376
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -223,12 +208,8 @@ main_stkok        TCS
                 TCS
                 BRL     main_bandx
 _deref_store_L0
-                SEP     #$20
-                MX      %10
                 LDA     _deref_store_dp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _deref_store_dp
                 STA     _fcc_fpr0
                 LDA     #1
@@ -240,10 +221,8 @@ _deref_store_L0
                 STA     _fcc_fpr0
                 LDA     #16386
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 LDY     #0
                 STA     [_fcc_fpr0],Y
@@ -276,12 +255,9 @@ _deref_store_L0
                 PHA
                 LDA     #16386
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -312,12 +288,8 @@ _deref_store_L0
                 TCS
                 BRL     main_bandx
 _deref_store_L1
-                SEP     #$20
-                MX      %10
                 LDA     _deref_store_dpp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _deref_store_dpp
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -349,12 +321,9 @@ _deref_store_L1
                 PHA
                 LDA     #16352
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -410,12 +379,9 @@ _deref_store_L1
                 PHA
                 LDA     #16384
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -446,12 +412,8 @@ _deref_store_L1
                 TCS
                 BRL     main_bandx
 _deref_store_L2
-                SEP     #$20
-                MX      %10
                 LDA     _deref_store_dpp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _deref_store_dpp
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -463,10 +425,8 @@ _deref_store_L2
                 STA     _fcc_fpr0
                 LDA     #16392
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 LDY     #0
                 STA     [_fcc_fpr0],Y
@@ -537,12 +497,9 @@ _deref_store_L2
                 PHA
                 LDA     #16400
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -583,12 +540,9 @@ _deref_store_L2
                 PHA
                 LDA     #16392
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -619,12 +573,8 @@ _deref_store_L4
                 TCS
                 BRL     main_bandx
 _deref_store_L3
-                SEP     #$20
-                MX      %10
                 LDA     _deref_store_dp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _deref_store_dp
                 STA     _fcc_fpr0
                 LDA     #2
@@ -633,15 +583,12 @@ _deref_store_L3
                 ASL
                 CLC
                 ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     #16404
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 TAY
                 LDA     _fcc_q3
@@ -694,12 +641,9 @@ _deref_store_L3
                 PHA
                 LDA     #16388
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -731,13 +675,10 @@ _deref_store_L3
                 BRL     main_bandx
 _deref_store_L5
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_deref_store_dp
                 STA     _fcc_fpr0
                 PLA
@@ -751,15 +692,12 @@ _deref_store_L5
                 LDA     [_fcc_img16],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     #16418
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 TAY
                 LDA     _fcc_q3
@@ -812,12 +750,9 @@ _deref_store_L5
                 PHA
                 LDA     #16402
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -897,12 +832,9 @@ _deref_store_L6
                 PHA
                 LDA     #16412
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -933,8 +865,7 @@ _deref_store_L6
                 TCS
                 BRL     main_bandx
 _deref_store_L7
-                LDA     #0
-                STA     _fcc_q3
+                STZ     _fcc_q3
                 LDA     #18
                 STA     _fcc_q2
                 LDA     #13398
@@ -949,12 +880,8 @@ _deref_store_L7
                 LDA     _fcc_q3
                 STA     23,S   ; fccstk d=0 b=23
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     _deref_store_qpp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _deref_store_qpp
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -1000,8 +927,7 @@ _deref_store_L7
                 PHA
                 TYA
                 PHA
-                LDA     #0
-                STA     _fcc_q3
+                STZ     _fcc_q3
                 LDA     #18
                 STA     _fcc_q2
                 LDA     #13398
@@ -1037,12 +963,8 @@ _deref_store_L7
                 TCS
                 BRL     main_bandx
 _deref_store_L8
-                SEP     #$20
-                MX      %10
                 LDA     _deref_store_qp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _deref_store_qp
                 STA     _fcc_fpr0
                 LDA     #1
@@ -1122,8 +1044,7 @@ _deref_store_L8
                 PHA
                 TYA
                 PHA
-                LDA     #0
-                STA     _fcc_q3
+                STZ     _fcc_q3
                 LDA     #18
                 STA     _fcc_q2
                 LDA     #13398
@@ -1159,12 +1080,8 @@ _deref_store_L8
                 TCS
                 BRL     main_bandx
 _deref_store_L9
-                SEP     #$20
-                MX      %10
                 LDA     _deref_store_ipp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _deref_store_ipp
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -1196,12 +1113,8 @@ _deref_store_L11
                 TCS
                 BRL     main_bandx
 _deref_store_L10
-                SEP     #$20
-                MX      %10
                 LDA     _deref_store_ip+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _deref_store_ip
                 STA     _fcc_fpr0
                 LDA     #1
@@ -1231,12 +1144,8 @@ _deref_store_L13
                 TCS
                 BRL     main_bandx
 _deref_store_L12
-                SEP     #$20
-                MX      %10
                 LDA     _deref_store_lp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _deref_store_lp
                 STA     _fcc_fpr0
                 LDA     #1
@@ -1279,12 +1188,8 @@ _deref_store_L15
                 TCS
                 BRL     main_bandx
 _deref_store_L14
-                SEP     #$20
-                MX      %10
                 LDA     _deref_store_fp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _deref_store_fp
                 STA     _fcc_fpr0
                 LDA     #1
@@ -1310,15 +1215,11 @@ _deref_store_L14
                 LDA     33,S   ; fccstk d=0 b=33
                 STA     _fcc_long_hi
                 LDA     31,S   ; fccstk d=0 b=31
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$3F00
                 STA     _fcc_long_hi
-                LDA     #$0000
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 PLA
@@ -1336,15 +1237,11 @@ _deref_store_L14
                 LDA:    _deref_store_fv+2,X
                 STA     _fcc_long_hi
                 LDA:    _deref_store_fv,X
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$3F00
                 STA     _fcc_long_hi
-                LDA     #$0000
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 PLA
@@ -1364,12 +1261,8 @@ _deref_store_L17
                 TCS
                 BRL     main_bandx
 _deref_store_L16
-                SEP     #$20
-                MX      %10
                 LDA     _deref_store_fp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _deref_store_fp
                 STA     _fcc_fpr0
                 LDA     #1
@@ -1377,15 +1270,12 @@ _deref_store_L16
                 ASL
                 CLC
                 ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     #16392
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 TAY
                 LDA     _fcc_q3
@@ -1429,15 +1319,11 @@ _deref_store_L16
                 LDA:    _deref_store_fv+2,X
                 STA     _fcc_long_hi
                 LDA:    _deref_store_fv,X
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$3FC0
                 STA     _fcc_long_hi
-                LDA     #$0000
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 PLA

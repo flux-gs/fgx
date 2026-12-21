@@ -53,13 +53,10 @@ _commast_L0
                 LDA     #1
                 STA     _rawmode
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_tty
                 STA     _fcc_fpr0
                 PLA
@@ -104,13 +101,10 @@ _commast_L1
                 LDA     #0
                 STA     _rawmode
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_tty
                 STA     _fcc_fpr0
                 PLA
@@ -143,13 +137,10 @@ _commast_L2
                 LDA     #6
                 STA     gwin+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gwin
                 STA     _fcc_fpr0
                 PLA
@@ -204,20 +195,16 @@ main_STKGUARD    EQU     0
 xstty            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #xstty_FRAMESIZE
                 DO      xstty_STKGUARD
                 BCC     xstty_stkovf
                 CMP     _fcc_stkfloor
                 BCS     xstty_stkok
 xstty_stkovf       JMP     _fcc_stkoflow
                 FIN
-xstty_stkok        TCS
+xstty_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     nxstty
-                INC
-                STA     nxstty
+                INC     nxstty
                 DO      10+xstty_FRAMESIZE/256
                 TSC
                 CLC
@@ -253,10 +240,6 @@ xstty_stkok        TCS
                 LDA     6+xstty_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAY
-                TSC
-                CLC
-                ADC     #xstty_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

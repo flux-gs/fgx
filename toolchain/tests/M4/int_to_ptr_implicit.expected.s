@@ -31,12 +31,8 @@ pick_stkok        TCS
                 FIN
                 CMP     #0
                 BNE     _int_to_ptr_implicit_L0
-                SEP     #$20
-                MX      %10
                 LDA     cmdadr+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     cmdadr
                 STA     _fcc_fpr0
                 BRA     _int_to_ptr_implicit_L1
@@ -93,8 +89,10 @@ bump_stkok        TCS
                 LDA     6+bump_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAX
+                STZ     _fcc_tmp_b
+                TXA
                 CLC
-                ADC     #0
+                ADC     _fcc_tmp_b
                 STA     _fcc_img0
                 TAY
                 JSR     _fcc_bank_for_int
@@ -133,13 +131,10 @@ main_stkok        TCS
                 LDA     #0
                 STA     guard
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g
                 STA     _fcc_fpr0
                 PLA
@@ -245,13 +240,10 @@ _int_to_ptr_implicit_L5
                 LDA     #0
                 STA     guard
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #guard
                 STA     _fcc_fpr0
                 PLA

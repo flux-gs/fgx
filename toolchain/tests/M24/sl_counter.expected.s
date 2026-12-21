@@ -8,15 +8,13 @@
 next_id            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #next_id_FRAMESIZE
                 DO      next_id_STKGUARD
                 BCC     next_id_stkovf
                 CMP     _fcc_stkfloor
                 BCS     next_id_stkok
 next_id_stkovf       JMP     _fcc_stkoflow
                 FIN
-next_id_stkok        TCS
+next_id_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     next_id_sl_c
@@ -24,10 +22,6 @@ next_id_stkok        TCS
                 INC
                 STA     next_id_sl_c
                 TAY
-                TSC
-                CLC
-                ADC     #next_id_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -38,25 +32,19 @@ next_id_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 FGX2_FARCALL next_id
                 FGX2_FARCALL next_id
                 FGX2_FARCALL next_id
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

@@ -22,17 +22,13 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #420
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_statbig_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL creat
                 PLY
                 PLY
@@ -65,13 +61,10 @@ _statbig_L4
                 LDA     #500
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #blk
                 STA     _fcc_fpr0
                 PLA
@@ -92,29 +85,19 @@ _statbig_L3
                 PHA
                 FGX2_FARCALL close
                 PLY
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_statbig_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL stat
                 PLY
                 PLY
@@ -122,17 +105,13 @@ _statbig_L3
                 PLY
                 CMP     #0
                 BEQ     _statbig_L5
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_statbig_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL unlink
                 PLY
                 PLY
@@ -152,17 +131,13 @@ _statbig_L5
                 LDA     _fcc_long_hi
                 STA     7,S   ; fccstk d=0 b=7
                 TYA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_statbig_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL unlink
                 PLY
                 PLY

@@ -24,10 +24,7 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #16
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL malloc
                 PLY
@@ -102,10 +99,7 @@ _realloc_grow_L2
 _realloc_grow_L3
                 LDA     #200
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img16
                 PEI     _fcc_img17
@@ -276,10 +270,7 @@ _realloc_grow_L16
 _realloc_grow_L17
                 LDA     #8
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img16
                 PEI     _fcc_img17
@@ -359,10 +350,7 @@ _realloc_grow_L23
                 PLY
                 LDA     #32
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #0
                 STA     _fcc_fpr0

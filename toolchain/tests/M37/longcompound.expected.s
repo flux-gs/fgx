@@ -117,10 +117,7 @@ _longcompound_L2
                 LDA     g+2
                 STA     _fcc_long_hi
                 LDA     g
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     h+2
                 STA     _fcc_long_hi
@@ -211,10 +208,7 @@ _longcompound_L6
                 LDA     _fcc_img1
                 STA     _fcc_long_hi
                 LDA     _fcc_img0
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img1
                 STA     _fcc_long_hi

@@ -8,15 +8,13 @@
 double_it            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #double_it_FRAMESIZE
                 DO      double_it_STKGUARD
                 BCC     double_it_stkovf
                 CMP     _fcc_stkfloor
                 BCS     double_it_stkok
 double_it_stkovf       JMP     _fcc_stkoflow
                 FIN
-double_it_stkok        TCS
+double_it_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+double_it_FRAMESIZE/256
@@ -31,10 +29,6 @@ double_it_stkok        TCS
                 FIN
                 ASL
                 TAY
-                TSC
-                CLC
-                ADC     #double_it_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -45,15 +39,13 @@ double_it_STKGUARD    EQU     0
 triple_it            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #triple_it_FRAMESIZE
                 DO      triple_it_STKGUARD
                 BCC     triple_it_stkovf
                 CMP     _fcc_stkfloor
                 BCS     triple_it_stkok
 triple_it_stkovf       JMP     _fcc_stkoflow
                 FIN
-triple_it_stkok        TCS
+triple_it_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+triple_it_FRAMESIZE/256
@@ -71,10 +63,6 @@ triple_it_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #triple_it_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -98,12 +86,8 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #6
                 PHA
-                SEP     #$20
-                MX      %10
                 LDA     gh+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gh
                 STA     _fcc_fpr0
                 PHK
@@ -123,12 +107,8 @@ _g_fp_init_L0
                 PHA
                 LDA     #10
                 PHA
-                SEP     #$20
-                MX      %10
                 LDA     gh2+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gh2
                 STA     _fcc_fpr0
                 PHK
@@ -150,10 +130,6 @@ _g_fp_init_L1
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

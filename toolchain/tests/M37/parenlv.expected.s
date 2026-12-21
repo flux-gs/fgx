@@ -19,15 +19,8 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
-                LDA     #0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_img0
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -63,12 +56,7 @@ main_stkok        TCS
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr1+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4

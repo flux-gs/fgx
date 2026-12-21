@@ -25,8 +25,7 @@ _predef_line_file_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA:    name,X
                 AND     #$00FF
                 CMP     #0
@@ -35,8 +34,7 @@ _predef_line_file_L1
                 INC     _fcc_img0
                 BRA     _predef_line_file_L0
 _predef_line_file_L2
-                LDA     #0
-                STA     _fcc_img1
+                STZ     _fcc_img1
                 LDA     #17
                 CMP     #17
                 BNE     _predef_line_file_L3

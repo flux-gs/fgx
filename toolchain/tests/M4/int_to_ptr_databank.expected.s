@@ -8,15 +8,13 @@
 reconstitute            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #reconstitute_FRAMESIZE
                 DO      reconstitute_STKGUARD
                 BCC     reconstitute_stkovf
                 CMP     _fcc_stkfloor
                 BCS     reconstitute_stkok
 reconstitute_stkovf       JMP     _fcc_stkoflow
                 FIN
-reconstitute_stkok        TCS
+reconstitute_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+reconstitute_FRAMESIZE/256
@@ -34,10 +32,6 @@ reconstitute_stkok        TCS
                 STA     _fcc_fpr0+2
                 LDA     _fcc_fpr0
                 TAY
-                TSC
-                CLC
-                ADC     #reconstitute_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -60,13 +54,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g
                 STA     _fcc_fpr0
                 PLA

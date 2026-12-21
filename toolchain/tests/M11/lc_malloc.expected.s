@@ -21,10 +21,7 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #8
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL malloc
                 PLY
@@ -37,17 +34,13 @@ main_stkok        TCS
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     _lc_malloc_L0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_lc_malloc_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL printf
                 PLY
                 PLY
@@ -154,10 +147,7 @@ _lc_malloc_L0
                 TYA
                 LDA     #8
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL malloc
                 PLY
@@ -170,17 +160,13 @@ _lc_malloc_L0
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     _lc_malloc_L1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_lc_malloc_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL printf
                 PLY
                 PLY
@@ -292,17 +278,13 @@ _lc_malloc_L3
                 PHA
                 LDA     11,S   ; fccstk d=2 b=9
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_lc_malloc_S2
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL printf
                 PLY
                 PLY
@@ -329,20 +311,15 @@ _lc_malloc_L2
                 LDA     11,S   ; fccstk d=8 b=3
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=8 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_lc_malloc_S3
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL printf
                 TSC
                 CLC
@@ -351,32 +328,26 @@ _lc_malloc_L2
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL free
                 PLY
                 PLY
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL free
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_lc_malloc_S4
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL printf
                 PLY
                 PLY

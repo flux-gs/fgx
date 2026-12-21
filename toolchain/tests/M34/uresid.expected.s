@@ -8,25 +8,18 @@
 mk40k            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #mk40k_FRAMESIZE
                 DO      mk40k_STKGUARD
                 BCC     mk40k_stkovf
                 CMP     _fcc_stkfloor
                 BCS     mk40k_stkok
 mk40k_stkovf       JMP     _fcc_stkoflow
                 FIN
-mk40k_stkok        TCS
+mk40k_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$9C40
                 TAY
-                TSC
-                CLC
-                ADC     #mk40k_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -58,12 +51,8 @@ main_stkok        TCS
                 STA     5,S   ; fccstk d=0 b=5
                 LDA     _uresid_FA1
                 STA     3,S   ; fccstk d=0 b=3
-                SEP     #$20
-                MX      %10
                 LDA     gfp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gfp
                 STA     _fcc_fpr0
                 PHK
@@ -119,8 +108,7 @@ _uresid_L4
                 STA     1,S   ; fccstk d=0 b=1
                 FGX2_FARCALL mk40k
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$9C40
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
@@ -128,10 +116,7 @@ _uresid_L4
                 PLA
                 LDX     #0
                 STX     _fcc_long_hi
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_long_b_lo
                 LDX     _fcc_long_b_hi
@@ -156,18 +141,14 @@ _uresid_L6
                 ADC     #10
                 STA     1,S   ; fccstk d=0 b=1
 _uresid_L5
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$9C40
                 STA     gu
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gu
                 STA     _fcc_fpr0
                 PLA
@@ -186,8 +167,7 @@ _uresid_L5
                 CLC
                 ADC     gu
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$C350
                 STA     gu
                 LDA     9,S   ; fccstk d=0 b=9

@@ -22,13 +22,10 @@ main_stkok        TCS
                 LDA     #449
                 STA     _fcc_img1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #ga
                 STA     _fcc_fpr0
                 PLA
@@ -37,13 +34,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     _fcc_img4
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gs
                 STA     _fcc_fpr0
                 PLA
@@ -51,10 +45,8 @@ main_stkok        TCS
                 STA     _fcc_img7
                 LDA     _fcc_fpr0
                 STA     _fcc_img6
-                LDA     #0
-                STA     _fcc_img2
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img2
+                STZ     _fcc_img0
                 LDA     _fcc_img1
                 STA     _fcc_img3
                 AND     #$00FF
@@ -88,13 +80,10 @@ _charasgval_L2
                 CLC
                 ADC     #ga
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_img1
                 SEP     #$20
                 MX      %10
@@ -174,15 +163,13 @@ _charasgval_L8
                 TAX
                 CMP     #193
                 BNE     _charasgval_L9
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    ga,X
                 AND     #$00FF
                 TAX
                 CMP     #193
                 BNE     _charasgval_L9
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    ga,X
                 AND     #$00FF
                 TAX
@@ -190,8 +177,8 @@ _charasgval_L8
                 BNE     _charasgval_L9
                 LDA     _fcc_img2
                 TAX
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_img2
 _charasgval_L9
                 LDA     _fcc_img2

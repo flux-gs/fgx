@@ -44,9 +44,8 @@ _seekrw_filesize_stkok        TCS
                 ELSE
                 LDA     10+_seekrw_filesize_FRAMESIZE,S   ; fccstk d=4 b=6 fs
                 FIN
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL open
                 PLY
                 PLY
@@ -66,15 +65,10 @@ _seekrw_filesize_stkok        TCS
                 TYA
                 RTL
 _seekrw_L0
-                LDA     #2
-                PHA
+                PEA     2
+                STZ     _fcc_long_hi
                 LDA     #$0000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     7,S   ; fccstk d=6 b=1
                 PHA
@@ -154,8 +148,7 @@ _seekrw_L2
                 INC     _fcc_img16
                 BRA     _seekrw_L1
 _seekrw_L3
-                LDA     #420
-                PHA
+                PEA     420
                 LDA     #1537
                 PHA
                 DO      12+_seekrw_mk35_FRAMESIZE/256
@@ -179,9 +172,8 @@ _seekrw_L3
                 ELSE
                 LDA     10+_seekrw_mk35_FRAMESIZE,S   ; fccstk d=4 b=6 fs
                 FIN
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL open
                 PLY
                 PLY
@@ -201,13 +193,10 @@ _seekrw_L5
                 LDA     #35
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -257,21 +246,16 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     #420
-                PHA
+                PEA     420
                 LDA     #1537
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_seekrw_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL open
                 PLY
                 PLY
@@ -290,13 +274,9 @@ main_stkok        TCS
 _seekrw_L6
                 LDA     #0
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0020
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     9,S   ; fccstk d=6 b=3
                 PHA
@@ -307,17 +287,13 @@ _seekrw_L6
                 PLY
                 LDA     #3
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_seekrw_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     9,S   ; fccstk d=6 b=3
                 PHA
                 FGX2_FARCALL write
@@ -333,17 +309,13 @@ _seekrw_L6
                 PHA
                 LDA     #0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_seekrw_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL open
                 PLY
                 PLY
@@ -353,13 +325,10 @@ _seekrw_L6
                 LDA     #64
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -379,8 +348,7 @@ _seekrw_L6
                 PLY
                 LDA     #1
                 STA     11,S   ; fccstk d=0 b=11
-                LDA     #0
-                STA     _fcc_img16
+                STZ     _fcc_img16
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_img0
 _seekrw_L7
@@ -394,8 +362,7 @@ _seekrw_L7
                 EOR     #$8000
 _seekrw_L10
                 BPL     _seekrw_L9
-                LDA     _fcc_img16
-                TAX
+                LDX     _fcc_img16
                 LDA:    buf,X
                 AND     #$00FF
                 CMP     #0
@@ -415,15 +382,13 @@ _seekrw_L9
                 BNE     _seekrw_L12
                 LDA     11,S   ; fccstk d=0 b=11
                 BEQ     _seekrw_L12
-                LDA     #32
-                TAX
+                LDX     #32
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #88
                 BNE     _seekrw_L12
-                LDA     #34
-                TAX
+                LDX     #34
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
@@ -431,21 +396,16 @@ _seekrw_L9
                 BNE     _seekrw_L12
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
-                CLC
-                ADC     #1
+                INC
                 STA     1,S   ; fccstk d=0 b=1
 _seekrw_L12
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_seekrw_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _seekrw_mk35
                 PLY
                 PLY
@@ -453,17 +413,13 @@ _seekrw_L12
                 PHA
                 LDA     #1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_seekrw_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL open
                 PLY
                 PLY
@@ -472,13 +428,9 @@ _seekrw_L12
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     #0
                 PHA
+                STZ     _fcc_long_hi
                 LDA     #$0000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     9,S   ; fccstk d=6 b=3
                 PHA
@@ -489,17 +441,13 @@ _seekrw_L12
                 PLY
                 LDA     #8
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_seekrw_S2
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     9,S   ; fccstk d=6 b=3
                 PHA
                 FGX2_FARCALL write
@@ -511,17 +459,13 @@ _seekrw_L12
                 PHA
                 FGX2_FARCALL close
                 PLY
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_seekrw_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _seekrw_filesize
                 PLY
                 PLY
@@ -530,17 +474,13 @@ _seekrw_L12
                 PHA
                 LDA     #0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_seekrw_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL open
                 PLY
                 PLY
@@ -550,13 +490,10 @@ _seekrw_L12
                 LDA     #64
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -577,22 +514,19 @@ _seekrw_L12
                 TAX
                 CMP     #35
                 BNE     _seekrw_L13
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #48
                 BNE     _seekrw_L13
-                LDA     #7
-                TAX
+                LDX     #7
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #55
                 BNE     _seekrw_L13
-                LDA     #8
-                TAX
+                LDX     #8
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
@@ -600,21 +534,17 @@ _seekrw_L12
                 BNE     _seekrw_L13
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     1,S   ; fccstk d=0 b=1
 _seekrw_L13
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_seekrw_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _seekrw_mk35
                 PLY
                 PLY
@@ -622,17 +552,13 @@ _seekrw_L13
                 PHA
                 LDA     #2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_seekrw_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL open
                 PLY
                 PLY
@@ -642,13 +568,10 @@ _seekrw_L13
                 LDA     #8
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -664,13 +587,9 @@ _seekrw_L13
                 STA     _fcc_img16
                 LDA     #0
                 PHA
+                STZ     _fcc_long_hi
                 LDA     #$0000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     9,S   ; fccstk d=6 b=3
                 PHA
@@ -685,17 +604,13 @@ _seekrw_L13
                 BNE     _seekrw_L14
                 LDA     #8
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_seekrw_S3
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     9,S   ; fccstk d=6 b=3
                 PHA
                 FGX2_FARCALL write
@@ -717,17 +632,13 @@ _seekrw_L15
                 PHA
                 FGX2_FARCALL close
                 PLY
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_seekrw_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _seekrw_filesize
                 PLY
                 PLY
@@ -736,17 +647,13 @@ _seekrw_L15
                 PHA
                 LDA     #0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_seekrw_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL open
                 PLY
                 PLY
@@ -756,13 +663,10 @@ _seekrw_L15
                 LDA     #64
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -786,22 +690,19 @@ _seekrw_L15
                 TAX
                 CMP     #35
                 BNE     _seekrw_L16
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #56
                 BNE     _seekrw_L16
-                LDA     #7
-                TAX
+                LDX     #7
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #102
                 BNE     _seekrw_L16
-                LDA     #8
-                TAX
+                LDX     #8
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
@@ -813,17 +714,13 @@ _seekrw_L15
                 ADC     #4
                 STA     1,S   ; fccstk d=0 b=1
 _seekrw_L16
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_seekrw_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _seekrw_mk35
                 PLY
                 PLY
@@ -831,17 +728,13 @@ _seekrw_L16
                 PHA
                 LDA     #2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_seekrw_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL open
                 PLY
                 PLY
@@ -851,13 +744,10 @@ _seekrw_L16
                 LDA     #16
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -871,16 +761,11 @@ _seekrw_L16
                 PLY
                 PLY
                 STA     _fcc_img16
-                LDA     #1
-                PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                PEA     1
+                STZ     _fcc_long_hi
                 LDA     #$0008
                 JSR     _fcc_long_neg
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     9,S   ; fccstk d=6 b=3
                 PHA
@@ -900,17 +785,13 @@ _seekrw_L16
                 BNE     _seekrw_L17
                 LDA     #8
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_seekrw_S4
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     9,S   ; fccstk d=6 b=3
                 PHA
                 FGX2_FARCALL write
@@ -928,16 +809,11 @@ _seekrw_L17
                 LDA     #0
                 STA     _fcc_img16
 _seekrw_L18
-                LDA     #1
-                PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                PEA     1
+                STZ     _fcc_long_hi
                 LDA     #$0010
                 JSR     _fcc_long_neg
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     9,S   ; fccstk d=6 b=3
                 PHA
@@ -951,17 +827,13 @@ _seekrw_L18
                 BNE     _seekrw_L20
                 LDA     #8
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_seekrw_S2
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     9,S   ; fccstk d=6 b=3
                 PHA
                 FGX2_FARCALL write
@@ -980,17 +852,13 @@ _seekrw_L19
                 PHA
                 FGX2_FARCALL close
                 PLY
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_seekrw_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _seekrw_filesize
                 PLY
                 PLY
@@ -999,17 +867,13 @@ _seekrw_L19
                 PHA
                 LDA     #0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_seekrw_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL open
                 PLY
                 PLY
@@ -1019,13 +883,10 @@ _seekrw_L19
                 LDA     #64
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -1048,36 +909,31 @@ _seekrw_L19
                 TAX
                 CMP     #35
                 BNE     _seekrw_L21
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #48
                 BNE     _seekrw_L21
-                LDA     #7
-                TAX
+                LDX     #7
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #55
                 BNE     _seekrw_L21
-                LDA     #8
-                TAX
+                LDX     #8
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #73
                 BNE     _seekrw_L21
-                LDA     #15
-                TAX
+                LDX     #15
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #80
                 BNE     _seekrw_L21
-                LDA     #16
-                TAX
+                LDX     #16
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
@@ -1089,17 +945,13 @@ _seekrw_L19
                 ADC     #8
                 STA     1,S   ; fccstk d=0 b=1
 _seekrw_L21
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_seekrw_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL unlink
                 PLY
                 PLY

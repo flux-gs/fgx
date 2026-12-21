@@ -596,6 +596,7 @@ funcs_declare(const char *name, int name_len, int n_params,
      * a `void msg();` header decl still marks the msg() definition variadic. */
     int carry_variadic_expl = 0;
     int carry_ret_unsigned  = 0;
+    int carry_static        = 0;
     g_fn_redecl_defined = 0;
     g_fn_kept_proto = 0;
     int empty_parens_decl = g_declare_empty_parens;
@@ -642,6 +643,14 @@ funcs_declare(const char *name, int name_len, int n_params,
                  * deleted with it. */
                 carry_variadic_expl = g_funcs[i].is_variadic_expl;
                 carry_ret_unsigned  = g_funcs[i].ret_unsigned;   /* A-1 */
+                /* Linkage survives a redeclaration: after `static int f(void);'
+                 * a plain `int f(void) { ... }' is still internal (C99 6.2.2p5:
+                 * no storage class means `extern', and `extern' takes the
+                 * linkage of the prior visible declaration).  Resetting it here
+                 * left the callers on the static name and exported the
+                 * definition under the plain one: an unresolved symbol at link
+                 * (OpenTyrian config.c's decryptSaveData). */
+                carry_static        = g_funcs[i].is_static;
                 g_funcs[i].name = lex_intern_ident(name, name_len);
                 g_funcs[i].n_params = n_params;
                 g_funcs[i].return_type = LT_INT;
@@ -654,7 +663,7 @@ funcs_declare(const char *name, int name_len, int n_params,
                 g_funcs[i].is_variadic = 0;
                 g_funcs[i].is_variadic_expl = carry_variadic_expl;
                 g_funcs[i].is_extern   = 0;
-                g_funcs[i].is_static   = 0;
+                g_funcs[i].is_static   = carry_static;
                 g_funcs[i].is_from_sigs = 0;
                 g_funcs[i].n_fixed     = -1;
                 g_funcs[i].fn_sig_id   = -1;

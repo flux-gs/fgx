@@ -21,13 +21,10 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #3
                 STA     idx
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_strsub_S0
                 STA     _fcc_fpr0
                 LDA     idx
@@ -37,13 +34,10 @@ main_stkok        TCS
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 STA     1,S   ; fccstk d=0 b=1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_strsub_S0
                 STA     _fcc_fpr0
                 LDA     #0
@@ -83,13 +77,10 @@ _strsub_L0
                 TYA
                 RTL
 _strsub_L1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_strsub_S1
                 STA     _fcc_fpr0
                 LDA     #2
@@ -112,13 +103,10 @@ _strsub_L1
                 TYA
                 RTL
 _strsub_L2
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_strsub_S2
                 STA     _fcc_fpr0
                 LDA     idx
@@ -141,13 +129,10 @@ _strsub_L2
                 TYA
                 RTL
 _strsub_L3
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_strsub_S0
                 STA     _fcc_fpr0
                 LDA     idx

@@ -8,36 +8,27 @@
 lookup            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #lookup_FRAMESIZE
                 DO      lookup_STKGUARD
                 BCC     lookup_stkovf
                 CMP     _fcc_stkfloor
                 BCS     lookup_stkok
 lookup_stkovf       JMP     _fcc_stkoflow
                 FIN
-lookup_stkok        TCS
+lookup_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     calls
                 INC
                 STA     calls
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #root
                 STA     _fcc_fpr0
                 PLA
                 TAY
-                TSC
-                CLC
-                ADC     #lookup_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -48,36 +39,27 @@ lookup_STKGUARD    EQU     0
 ivec            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #ivec_FRAMESIZE
                 DO      ivec_STKGUARD
                 BCC     ivec_stkovf
                 CMP     _fcc_stkfloor
                 BCS     ivec_stkok
 ivec_stkovf       JMP     _fcc_stkoflow
                 FIN
-ivec_stkok        TCS
+ivec_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     calls
                 INC
                 STA     calls
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vec
                 STA     _fcc_fpr0
                 PLA
                 TAY
-                TSC
-                CLC
-                ADC     #ivec_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -101,8 +83,7 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #10
                 STA     root+8
-                LDA     #0
-                STA     calls
+                STZ     calls
                 LDA     #1
                 PHA
                 FGX2_FARCALL lookup
@@ -255,23 +236,8 @@ _callchain_incdec_L5
                 TYA
                 RTL
 _callchain_incdec_L6
-                LDA     #vec
-                PHA
-                LDA     #2
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #5
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
+                STA     vec+4
                 LDA     #0
                 STA     calls
                 FGX2_FARCALL ivec
@@ -400,24 +366,8 @@ _callchain_incdec_L11
                 TYA
                 RTL
 _callchain_incdec_L12
-                LDA     #vec
-                PHA
-                LDA     #1
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #20
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
-                LDA     vec+2
+                STA     vec+2
                 INC
                 STA     vec+2
                 STA     1,S   ; fccstk d=0 b=1
@@ -453,9 +403,7 @@ _callchain_incdec_L13
                 TYA
                 RTL
 _callchain_incdec_L14
-                LDA     vec+2
-                INC
-                STA     vec+2
+                INC     vec+2
                 LDA     #1
                 ASL
                 TAX
@@ -480,13 +428,10 @@ _callchain_incdec_L15
                 CLC
                 ADC     #sub
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #100
                 STA     [_fcc_fpr0]
                 LDA     #1
@@ -495,32 +440,22 @@ _callchain_incdec_L15
                 CLC
                 ADC     #sub
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #200
                 STA     [_fcc_fpr0]
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #sub
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     root+4
                 TAY

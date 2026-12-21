@@ -19,52 +19,19 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #gbuf
-                PHA
-                LDA     #10
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #7
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     gbuf+10
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #main_sl_sb
-                PHA
-                LDA     #10
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #9
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     main_sl_sb+10
                 REP     #$20
                 MX      %00
-                PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -76,8 +43,7 @@ main_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     #5
                 STA     [_fcc_fpr0]
-                LDA     #10
-                TAX
+                LDX     #10
                 LDA:    gbuf,X
                 AND     #$00FF
                 TAX
@@ -94,8 +60,7 @@ main_stkok        TCS
                 TYA
                 RTL
 _arrdimexpr_L0
-                LDA     #10
-                TAX
+                LDX     #10
                 LDA:    main_sl_sb,X
                 AND     #$00FF
                 TAX
@@ -112,12 +77,7 @@ _arrdimexpr_L0
                 TYA
                 RTL
 _arrdimexpr_L1
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0

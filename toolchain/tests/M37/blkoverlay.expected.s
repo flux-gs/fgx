@@ -63,7 +63,10 @@ _blkoverlay_L0
                 DEC
                 STA     _fcc_img1
                 LDA     _fcc_tmp_b
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -159,10 +162,7 @@ _blkoverlay_L12
                 EOR     #$8000
 _blkoverlay_L15
                 BPL     _blkoverlay_L14
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -178,12 +178,7 @@ _blkoverlay_L15
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -197,18 +192,12 @@ _blkoverlay_L13
 _blkoverlay_L14
                 LDA     #2048
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL bo_sum
                 PLY
                 PLY
@@ -239,10 +228,7 @@ _blkoverlay_L16
                 EOR     #$8000
 _blkoverlay_L19
                 BPL     _blkoverlay_L18
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -258,12 +244,7 @@ _blkoverlay_L19
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -277,18 +258,12 @@ _blkoverlay_L17
 _blkoverlay_L18
                 LDA     #2048
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL bo_sum
                 PLY
                 PLY
@@ -305,10 +280,7 @@ _blkoverlay_L18
                 TCS
                 BRL     bo_pick_bandx
 _blkoverlay_L6
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -324,12 +296,7 @@ _blkoverlay_L6
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -337,12 +304,7 @@ _blkoverlay_L6
                 REP     #$20
                 MX      %00
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -366,10 +328,7 @@ _blkoverlay_L6
                 TCS
                 BRL     bo_pick_bandx
 _blkoverlay_L7
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -385,12 +344,7 @@ _blkoverlay_L7
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -398,12 +352,7 @@ _blkoverlay_L7
                 REP     #$20
                 MX      %00
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -427,10 +376,7 @@ _blkoverlay_L7
                 TCS
                 BRL     bo_pick_bandx
 _blkoverlay_L8
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -446,12 +392,7 @@ _blkoverlay_L8
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -459,12 +400,7 @@ _blkoverlay_L8
                 REP     #$20
                 MX      %00
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -488,10 +424,7 @@ _blkoverlay_L8
                 TCS
                 BRL     bo_pick_bandx
 _blkoverlay_L9
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -507,12 +440,7 @@ _blkoverlay_L9
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -520,12 +448,7 @@ _blkoverlay_L9
                 REP     #$20
                 MX      %00
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -549,10 +472,7 @@ _blkoverlay_L9
                 TCS
                 BRL     bo_pick_bandx
 _blkoverlay_L10
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -568,12 +488,7 @@ _blkoverlay_L10
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -581,12 +496,7 @@ _blkoverlay_L10
                 REP     #$20
                 MX      %00
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -610,10 +520,7 @@ _blkoverlay_L10
                 TCS
                 BRA     bo_pick_bandx
 _blkoverlay_L11
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -629,12 +536,7 @@ _blkoverlay_L11
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -642,12 +544,7 @@ _blkoverlay_L11
                 REP     #$20
                 MX      %00
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -718,10 +615,7 @@ _blkoverlay_L20
                 EOR     #$8000
 _blkoverlay_L23
                 BPL     _blkoverlay_L22
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -737,12 +631,7 @@ _blkoverlay_L23
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -768,10 +657,7 @@ _blkoverlay_L24
                 EOR     #$8000
 _blkoverlay_L27
                 BPL     _blkoverlay_L26
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #68
@@ -787,12 +673,7 @@ _blkoverlay_L27
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -806,18 +687,12 @@ _blkoverlay_L25
 _blkoverlay_L26
                 LDA     #64
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #68
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL bo_sum
                 PLY
                 PLY
@@ -842,10 +717,7 @@ _blkoverlay_L28
                 EOR     #$8000
 _blkoverlay_L31
                 BPL     _blkoverlay_L30
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #68
@@ -861,12 +733,7 @@ _blkoverlay_L31
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -882,18 +749,12 @@ _blkoverlay_L30
                 BEQ     _blkoverlay_L32
                 LDA     #32
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #68
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL bo_sum
                 PLY
                 PLY
@@ -911,18 +772,12 @@ _blkoverlay_L33
                 BEQ     _blkoverlay_L34
                 LDA     #64
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL bo_sum
                 PLY
                 PLY

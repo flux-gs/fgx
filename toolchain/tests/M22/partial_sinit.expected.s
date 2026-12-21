@@ -8,15 +8,13 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #0
@@ -26,13 +24,10 @@ main_stkok        TCS
                 CLC
                 ADC     #tbl
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 PHA
                 LDY     #2
@@ -51,10 +46,6 @@ main_stkok        TCS
                 BEQ     _partial_sinit_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -67,13 +58,10 @@ _partial_sinit_L0
                 CLC
                 ADC     #tbl
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
                 TAX
@@ -81,10 +69,6 @@ _partial_sinit_L0
                 BEQ     _partial_sinit_L1
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -97,13 +81,10 @@ _partial_sinit_L1
                 CLC
                 ADC     #tbl
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #6
                 LDA     [_fcc_fpr0],Y
                 TAX
@@ -111,10 +92,6 @@ _partial_sinit_L1
                 BEQ     _partial_sinit_L2
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -127,13 +104,10 @@ _partial_sinit_L2
                 CLC
                 ADC     #tbl
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 PHA
                 LDY     #2
@@ -147,10 +121,6 @@ _partial_sinit_L2
                 BEQ     _partial_sinit_L3
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -163,50 +133,25 @@ _partial_sinit_L3
                 CLC
                 ADC     #tbl
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
                 BEQ     _partial_sinit_L4
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _partial_sinit_L4
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #tbl
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #6
                 LDA     [_fcc_fpr0],Y
                 BEQ     _partial_sinit_L5
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -214,10 +159,6 @@ _partial_sinit_L4
 _partial_sinit_L5
                 LDA     #42
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

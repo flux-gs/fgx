@@ -20,13 +20,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pidx_mutidx_d
                 STA     _fcc_fpr0
                 PLA
@@ -35,13 +32,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pidx_mutidx_d
                 STA     _fcc_fpr0
                 PLA
@@ -49,57 +43,12 @@ main_stkok        TCS
                 STA     _fcc_img1
                 LDA     _fcc_fpr0
                 STA     _fcc_img0
-                LDA     #_pidx_mutidx_d
-                PHA
-                LDA     #0
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #7
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
-                LDA     #_pidx_mutidx_d
-                PHA
-                LDA     #1
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
+                STA     _pidx_mutidx_d+0
                 LDA     #8
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
-                LDA     #_pidx_mutidx_d
-                PHA
-                LDA     #2
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
+                STA     _pidx_mutidx_d+2
                 LDA     #9
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
+                STA     _pidx_mutidx_d+4
                 LDA     1,S   ; fccstk d=0 b=1
                 PHA
                 LDA     5,S   ; fccstk d=2 b=3

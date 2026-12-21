@@ -21,12 +21,7 @@ vsum_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TSC
                 CLC
                 ADC     #6+vsum_FRAMESIZE
@@ -82,7 +77,10 @@ _vasum_L0
                 STA     6+vsum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 LDA     _fcc_tmp_b
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -250,12 +248,11 @@ _vasum_L3
                 BNE     _vasum_L4
                 LDA     _fcc_img0
                 TAX
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_img0
 _vasum_L4
-                LDA     #0
-                STA     _fcc_fpr0
+                STZ     _fcc_fpr0
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img2
@@ -277,42 +274,30 @@ vsum_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_vasum_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     #$0005
                 STA     _fcc_long_hi
                 LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #12
-                PHA
-                LDA     #11
-                PHA
-                LDA     #12
-                PHA
+                PEA     12
+                PEA     11
+                PEA     12
                 LDA     #3
                 PHA
                 FGX2_FARCALL vsum
@@ -323,10 +308,6 @@ main_stkok        TCS
                 TCS
                 TYA
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

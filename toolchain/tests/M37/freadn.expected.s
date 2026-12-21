@@ -64,28 +64,20 @@ _freadn_L1
                 INC     _fcc_img18
                 BRA     _freadn_L0
 _freadn_L2
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_freadn_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_freadn_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL fopen
                 PLY
                 PLY
@@ -102,18 +94,14 @@ _freadn_L2
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
-                LDA     #3
-                PHA
+                PEA     3
                 LDA     #12
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #rec
                 STA     _fcc_fpr0
                 PLA
@@ -141,28 +129,20 @@ _freadn_L4
                 FGX2_FARCALL fclose
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_freadn_S2
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_freadn_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL fopen
                 PLY
                 PLY
@@ -174,18 +154,14 @@ _freadn_L4
                 STA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
-                LDA     #2
-                PHA
+                PEA     2
                 LDA     #12
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #in
                 STA     _fcc_fpr0
                 PLA
@@ -202,15 +178,13 @@ _freadn_L4
                 TAX
                 CMP     #2
                 BNE     _freadn_L5
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    in,X
                 AND     #$00FF
                 TAX
                 CMP     #97
                 BNE     _freadn_L5
-                LDA     #23
-                TAX
+                LDX     #23
                 LDA:    in,X
                 AND     #$00FF
                 PHA
@@ -231,18 +205,14 @@ _freadn_L5
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
-                LDA     #2
-                PHA
+                PEA     2
                 LDA     #12
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #in
                 STA     _fcc_fpr0
                 PLA
@@ -268,18 +238,14 @@ _freadn_L6
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
-                LDA     #1
-                PHA
+                PEA     1
                 LDA     #12
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #in
                 STA     _fcc_fpr0
                 PLA
@@ -306,28 +272,20 @@ _freadn_L7
                 FGX2_FARCALL fclose
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_freadn_S2
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_freadn_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL fopen
                 PLY
                 PLY
@@ -339,18 +297,14 @@ _freadn_L7
                 STA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
-                LDA     #36
-                PHA
+                PEA     36
                 LDA     #1
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #in
                 STA     _fcc_fpr0
                 PLA
@@ -379,28 +333,20 @@ _freadn_L8
                 FGX2_FARCALL fclose
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_freadn_S2
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_freadn_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL fopen
                 PLY
                 PLY
@@ -419,18 +365,14 @@ _freadn_L8
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
-                LDA     #2
-                PHA
+                PEA     2
                 LDA     #4
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #in
                 STA     _fcc_fpr0
                 PLA
@@ -452,15 +394,13 @@ _freadn_L8
                 TAX
                 CMP     #2
                 BNE     _freadn_L9
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    in,X
                 AND     #$00FF
                 TAX
                 CMP     #98
                 BNE     _freadn_L9
-                LDA     #7
-                TAX
+                LDX     #7
                 LDA:    in,X
                 AND     #$00FF
                 PHA
@@ -484,17 +424,13 @@ _freadn_L9
                 FGX2_FARCALL fclose
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_freadn_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL unlink
                 PLY
                 PLY

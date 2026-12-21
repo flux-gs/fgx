@@ -8,54 +8,37 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #99
-                PHA
-                LDA     #88
-                PHA
-                LDA     #77
-                PHA
-                LDA     #66
-                PHA
-                LDA     #55
-                PHA
-                LDA     #44
-                PHA
-                LDA     #33
-                PHA
-                LDA     #22
-                PHA
+                PEA     99
+                PEA     88
+                PEA     77
+                PEA     66
+                PEA     55
+                PEA     44
+                PEA     33
+                PEA     22
                 LDA     #11
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_sprintf9_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -66,8 +49,7 @@ main_stkok        TCS
                 CLC
                 ADC     #26
                 TCS
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
@@ -75,17 +57,12 @@ main_stkok        TCS
                 BEQ     _sprintf9_L0
                 LDA     #10
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _sprintf9_L0
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
@@ -93,17 +70,12 @@ _sprintf9_L0
                 BEQ     _sprintf9_L1
                 LDA     #11
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _sprintf9_L1
-                LDA     #12
-                TAX
+                LDX     #12
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
@@ -111,17 +83,12 @@ _sprintf9_L1
                 BEQ     _sprintf9_L2
                 LDA     #12
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _sprintf9_L2
-                LDA     #24
-                TAX
+                LDX     #24
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
@@ -129,17 +96,12 @@ _sprintf9_L2
                 BEQ     _sprintf9_L3
                 LDA     #13
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _sprintf9_L3
-                LDA     #25
-                TAX
+                LDX     #25
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
@@ -147,26 +109,17 @@ _sprintf9_L3
                 BEQ     _sprintf9_L4
                 LDA     #14
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _sprintf9_L4
-                LDA     #26
-                TAX
+                LDX     #26
                 LDA:    buf,X
                 AND     #$00FF
                 BEQ     _sprintf9_L5
                 LDA     #15
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -174,10 +127,6 @@ _sprintf9_L4
 _sprintf9_L5
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

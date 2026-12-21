@@ -8,15 +8,13 @@
 add20            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #add20_FRAMESIZE
                 DO      add20_STKGUARD
                 BCC     add20_stkovf
                 CMP     _fcc_stkfloor
                 BCS     add20_stkok
 add20_stkovf       JMP     _fcc_stkoflow
                 FIN
-add20_stkok        TCS
+add20_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+add20_FRAMESIZE/256
@@ -33,10 +31,6 @@ add20_stkok        TCS
                 CLC
                 ADC     #20
                 TAY
-                TSC
-                CLC
-                ADC     #add20_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -62,13 +56,8 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #7
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     _fnptr_member_chain_FA0
-                SEP     #$20
-                MX      %10
                 LDA     _fnptr_member_chain_FA0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fnptr_member_chain_FA0
                 STA     _fcc_tmp_b
                 STA     3,S   ; fccstk d=0 b=3
@@ -76,12 +65,7 @@ main_stkok        TCS
                 STA     5,S   ; fccstk d=0 b=5
                 LDA     #9
                 STA     7,S   ; fccstk d=0 b=7
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -102,11 +86,9 @@ main_stkok        TCS
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #1
                 PHA
+                PEA     1
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -143,11 +125,9 @@ _fnptr_member_chain_L1
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #1
                 PHA
+                PEA     1
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -189,8 +169,7 @@ _fnptr_member_chain_L2
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #1
-                PHA
+                PEA     1
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S

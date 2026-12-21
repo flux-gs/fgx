@@ -8,15 +8,13 @@
 bump            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #bump_FRAMESIZE
                 DO      bump_STKGUARD
                 BCC     bump_stkovf
                 CMP     _fcc_stkfloor
                 BCS     bump_stkok
 bump_stkovf       JMP     _fcc_stkoflow
                 FIN
-bump_stkok        TCS
+bump_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     g
@@ -24,10 +22,6 @@ bump_stkok        TCS
                 INC
                 STA     g
                 TAY
-                TSC
-                CLC
-                ADC     #bump_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -38,15 +32,13 @@ bump_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #40
@@ -55,10 +47,6 @@ main_stkok        TCS
                 FGX2_FARCALL bump
                 LDA     g
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

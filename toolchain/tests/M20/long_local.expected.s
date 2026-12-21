@@ -27,8 +27,7 @@ main_stkok        TCS
                 LDA     _fcc_long_hi
                 STA     _fcc_img3
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$C350
                 STA     _fcc_img4
                 TAY
@@ -38,10 +37,7 @@ main_stkok        TCS
                 LDA     _fcc_img3
                 STA     _fcc_long_hi
                 LDA     _fcc_img2
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img5
                 STA     _fcc_long_hi

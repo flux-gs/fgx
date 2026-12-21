@@ -23,8 +23,7 @@ main_stkok        TCS
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     #0
                 PHA
-                LDA     #2
-                PHA
+                PEA     2
                 LDA     #2
                 PHA
                 FGX2_FARCALL socket
@@ -43,13 +42,10 @@ _sockops_L0
                 LDA     #16
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #sa
                 STA     _fcc_fpr0
                 PLA
@@ -73,13 +69,10 @@ _sockops_L1
                 LDA     #16
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #sa
                 STA     _fcc_fpr0
                 PLA
@@ -105,13 +98,10 @@ _sockops_L2
                 LDA     #4
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -139,13 +129,10 @@ _sockops_L3
                 LDA     #8
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -171,13 +158,10 @@ _sockops_L4
                 LDA     #4
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -207,13 +191,10 @@ _sockops_L5
                 LDA     #16
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #sa
                 STA     _fcc_fpr0
                 PLA
@@ -224,13 +205,10 @@ _sockops_L5
                 LDA     #4
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -259,13 +237,10 @@ _sockops_L6
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #sa
                 STA     _fcc_fpr0
                 PLA
@@ -276,13 +251,10 @@ _sockops_L6
                 LDA     #8
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -305,8 +277,7 @@ _sockops_L6
                 ADC     #4
                 STA     3,S   ; fccstk d=0 b=3
 _sockops_L7
-                LDA     #1
-                PHA
+                PEA     1
                 LDA     #99
                 PHA
                 FGX2_FARCALL listen
@@ -323,13 +294,10 @@ _sockops_L8
                 LDA     #0
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #mh
                 STA     _fcc_fpr0
                 PLA
@@ -353,13 +321,10 @@ _sockops_L9
                 LDA     #0
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #mh
                 STA     _fcc_fpr0
                 PLA

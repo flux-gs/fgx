@@ -8,15 +8,13 @@
 _inline_spec_twice            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_inline_spec_twice_FRAMESIZE
                 DO      _inline_spec_twice_STKGUARD
                 BCC     _inline_spec_twice_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _inline_spec_twice_stkok
 _inline_spec_twice_stkovf       JMP     _fcc_stkoflow
                 FIN
-_inline_spec_twice_stkok        TCS
+_inline_spec_twice_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_inline_spec_twice_FRAMESIZE/256
@@ -31,10 +29,6 @@ _inline_spec_twice_stkok        TCS
                 FIN
                 ASL
                 TAY
-                TSC
-                CLC
-                ADC     #_inline_spec_twice_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -45,15 +39,13 @@ _inline_spec_twice_STKGUARD    EQU     0
 thrice            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #thrice_FRAMESIZE
                 DO      thrice_STKGUARD
                 BCC     thrice_stkovf
                 CMP     _fcc_stkfloor
                 BCS     thrice_stkok
 thrice_stkovf       JMP     _fcc_stkoflow
                 FIN
-thrice_stkok        TCS
+thrice_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+thrice_FRAMESIZE/256
@@ -71,10 +63,6 @@ thrice_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #thrice_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -85,15 +73,13 @@ thrice_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #9
@@ -110,10 +96,6 @@ main_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

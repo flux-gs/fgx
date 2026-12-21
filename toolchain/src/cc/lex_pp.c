@@ -336,7 +336,27 @@ lex_float_lit(size_t num_start)
  * recursive body evaluation capped at depth 16 (beyond -> 0). */
 typedef struct { const Tok *t; int n; int i; } EvCur;
 
-static long ev_bin(EvCur *c, int min_prec);
+/* C99 6.10.1p4: "all signed integer types and all unsigned integer types act
+ * as if they have the same representation as, respectively, the types
+ * intmax_t and uintmax_t".  A value is 64 bits and carries whether it is
+ * unsigned; an operator with one unsigned operand works unsigned (the usual
+ * arithmetic conversions), and a comparison or logical operator yields a
+ * signed 0 or 1.  The evaluator was `long' with 32-bit literals, so
+ * `UINTPTR_MAX >= UINT64_MAX' compared 4294967295 with a truncated
+ * 18446744073709551615 and came out TRUE -- OpenTyrian's swar.h then chose
+ * a uint64_t lane type and divided by 0xFF in 64 bits on every SWAR8(). */
+typedef struct { unsigned long long v; int u; } PPV;
+
+static PPV ev_bin(EvCur *c, int min_prec);
+
+static PPV
+ppv(unsigned long long v, int u)
+{
+    PPV r;
+    r.v = v;
+    r.u = u;
+    return r;
+}
 
 static const Tok *
 ev_peek(EvCur *c)
@@ -344,7 +364,7 @@ ev_peek(EvCur *c)
     return (c->i < c->n) ? &c->t[c->i] : NULL;
 }
 
-static long
+static PPV
 pp_eval_toks(const Tok *t, int n)
 {
     EvCur c;
@@ -352,28 +372,39 @@ pp_eval_toks(const Tok *t, int n)
     return ev_bin(&c, 0);
 }
 
-static long
+static PPV
 ev_atom(EvCur *c)
 {
     const Tok *tk = ev_peek(c);
-    if (!tk) return 0;
+    if (!tk) return ppv(0, 0);
     if (tk->kind == TOK_LPAREN) {
         c->i++;
-        long v = ev_bin(c, 0);
+        PPV v = ev_bin(c, 0);
         tk = ev_peek(c);
         if (tk && tk->kind == TOK_RPAREN) c->i++;
         return v;
     }
-    if (tk->kind == TOK_INT_LIT || tk->kind == TOK_CHAR_LIT) {
+    if (tk->kind == TOK_INT_LIT) {
+        unsigned long long v = ((unsigned long long)(tk->value_hi & 0xFFFFu) << 16) |
+                               (tk->value & 0xFFFFu);
         c->i++;
-        return (long)(((unsigned long)tk->value_hi << 16) | tk->value);
+        if (tk->is_llong)
+            v |= ((unsigned long long)(tk->value2 & 0xFFFFu) << 32) |
+                 ((unsigned long long)(tk->value3 & 0xFFFFu) << 48);
+        /* unsigned by its suffix, or because intmax_t cannot hold it */
+        return ppv(v, tk->is_unsigned || v > 0x7FFFFFFFFFFFFFFFULL);
+    }
+    if (tk->kind == TOK_CHAR_LIT) {
+        c->i++;
+        return ppv((unsigned long long)(long long)(long)
+                   (((unsigned long)tk->value_hi << 16) | tk->value), 0);
     }
     if (tk->kind == TOK_FLOAT_LIT) {
         unsigned int bits = ((unsigned)tk->value_hi << 16) | tk->value;
         float f;
         c->i++;
         memcpy(&f, &bits, 4);
-        return (long)f;
+        return ppv((unsigned long long)(long long)f, 0);
     }
     if (tk->kind == TOK_IDENT) {
         c->i++;
@@ -390,13 +421,13 @@ ev_atom(EvCur *c)
                 op = ev_peek(c);
                 if (op && op->kind == TOK_RPAREN) c->i++;
             }
-            return v;
+            return ppv((unsigned long long)v, 0);
         }
         {
             int midx = pp_macro_lookup(tk->id_ptr, tk->id_len);
             if (midx >= 0 && !g_pp_macros[midx].is_funclike &&
                 g_pp_macros[midx].n_body_toks > 0 && g_pp_eval_depth < 16) {
-                long v;
+                PPV v;
                 g_pp_eval_depth++;
                 v = pp_eval_toks(g_pp_macros[midx].body_toks,
                                  g_pp_macros[midx].n_body_toks);
@@ -404,22 +435,23 @@ ev_atom(EvCur *c)
                 return v;
             }
         }
-        return 0;   /* undefined / funclike / empty-bodied identifier */
+        return ppv(0, 0);   /* undefined / funclike / empty-bodied identifier */
     }
-    return 0;       /* non-atom token: NOT consumed (mirrors the char atom;
-                     * ev_bin's operator probe on the same token stops the
-                     * parse, so garbage evaluates 0 instead of looping) */
+    return ppv(0, 0);       /* non-atom token: NOT consumed (mirrors the char atom;
+                             * ev_bin's operator probe on the same token stops the
+                             * parse, so garbage evaluates 0 instead of looping) */
 }
 
-static long
+static PPV
 ev_unary(EvCur *c)
 {
     const Tok *tk = ev_peek(c);
-    if (!tk) return 0;
-    if (tk->kind == TOK_BANG)  { c->i++; return !ev_unary(c); }
-    if (tk->kind == TOK_TILDE) { c->i++; return ~ev_unary(c); }
-    if (tk->kind == TOK_MINUS) { c->i++; return -ev_unary(c); }
-    if (tk->kind == TOK_PLUS)  { c->i++; return  ev_unary(c); }
+    PPV v;
+    if (!tk) return ppv(0, 0);
+    if (tk->kind == TOK_BANG)  { c->i++; v = ev_unary(c); return ppv(v.v == 0, 0); }
+    if (tk->kind == TOK_TILDE) { c->i++; v = ev_unary(c); return ppv(~v.v, v.u); }
+    if (tk->kind == TOK_MINUS) { c->i++; v = ev_unary(c); return ppv(0ULL - v.v, v.u); }
+    if (tk->kind == TOK_PLUS)  { c->i++; return ev_unary(c); }
     return ev_atom(c);
 }
 
@@ -467,10 +499,54 @@ pp_apply_op(int op, long a, long b)
     return 0;
 }
 
-static long
+/* One binary operator on intmax_t/uintmax_t values.  Arithmetic is done in
+ * unsigned 64 bits (wraps, as the target would; no host overflow), and only
+ * where signedness changes the answer -- comparison, division, right shift --
+ * does a signed pair go through long long.  A shift takes its type from the
+ * LEFT operand alone (6.5.7). */
+static PPV
+ev_apply(int op, PPV a, PPV b)
+{
+    int u = a.u || b.u;
+    long long sa = (long long)a.v, sb = (long long)b.v;
+    unsigned sh = (unsigned)(b.v & 63u);
+    switch (op) {
+        case 'O': return ppv(a.v || b.v, 0);
+        case 'A': return ppv(a.v && b.v, 0);
+        case '|': return ppv(a.v | b.v, u);
+        case '^': return ppv(a.v ^ b.v, u);
+        case '&': return ppv(a.v & b.v, u);
+        case 'E': return ppv(a.v == b.v, 0);
+        case 'N': return ppv(a.v != b.v, 0);
+        case 'l': return ppv(u ? a.v <= b.v : sa <= sb, 0);
+        case 'g': return ppv(u ? a.v >= b.v : sa >= sb, 0);
+        case '<': return ppv(u ? a.v <  b.v : sa <  sb, 0);
+        case '>': return ppv(u ? a.v >  b.v : sa >  sb, 0);
+        case 'L': return ppv(b.v >= 64 ? 0 : a.v << sh, a.u);
+        case 'R':
+            if (a.u) return ppv(b.v >= 64 ? 0 : a.v >> sh, 1);
+            return ppv((unsigned long long)(b.v >= 64 ? (sa < 0 ? -1 : 0) : sa >> sh), 0);
+        case '+': return ppv(a.v + b.v, u);
+        case '-': return ppv(a.v - b.v, u);
+        case '*': return ppv(a.v * b.v, u);
+        case '/':
+            if (b.v == 0) return ppv(0, u);
+            if (u) return ppv(a.v / b.v, 1);
+            if (sb == -1) return ppv(0ULL - a.v, 0);
+            return ppv((unsigned long long)(sa / sb), 0);
+        case '%':
+            if (b.v == 0) return ppv(0, u);
+            if (u) return ppv(a.v % b.v, 1);
+            if (sb == -1) return ppv(0, 0);
+            return ppv((unsigned long long)(sa % sb), 0);
+    }
+    return ppv(0, 0);
+}
+
+static PPV
 ev_bin(EvCur *c, int min_prec)
 {
-    long lhs = ev_unary(c);
+    PPV lhs = ev_unary(c);
     for (;;) {
         const Tok *tk = ev_peek(c);
         int op, prec;
@@ -479,8 +555,8 @@ ev_bin(EvCur *c, int min_prec)
         if (prec == 0 || prec < min_prec) break;
         c->i++;
         {
-            long rhs = ev_bin(c, prec + 1);   /* left-assoc via prec+1 */
-            lhs = pp_apply_op(op, lhs, rhs);
+            PPV rhs = ev_bin(c, prec + 1);   /* left-assoc via prec+1 */
+            lhs = ev_apply(op, lhs, rhs);
         }
     }
     return lhs;
@@ -495,11 +571,11 @@ pp_eval_expr_text(const char *s)
 {
     int n = 0;
     Tok *t = pp_tokenize_text(s, (int)strlen(s), &n);
-    long v;
+    PPV v;
     g_pp_eval_depth = 0;
     v = pp_eval_toks(t, n);
     free(t);
-    return v;
+    return v.v != 0;
 }
 
 static void
@@ -2838,7 +2914,10 @@ lex_row_subscript(void)
     gv = lc ? NULL : globals_lookup(g_cur.id_ptr, g_cur.id_len);
     if (lc == NULL && gv == NULL)
         return;
-    if ((lc ? lc->type : gv->type) != LT_STRUCT_PTR)
+    /* ...and an ARRAY of rows, `Palette palettes[23]' (parse_declarator's
+     * array of a struct-array typedef): its subscript selects a row too. */
+    if ((lc ? lc->type : gv->type) != LT_STRUCT_PTR &&
+        (lc ? lc->type : gv->type) != LT_STRUCT_ARRAY)
         return;
     sid = lc ? lc->struct_id : gv->struct_id;
     if (sid < 0 || !g_structs[sid].is_row)
@@ -2863,15 +2942,314 @@ lex_row_subscript(void)
     lex_insert_toks(i + 1, ins, 2);
 }
 
+/* `(*p)[i]', p a pointer to a row: `*p' IS the row, and the subscript is
+ * the row's, so the run is `p->__row[i]' -- the same lvalue (K&R A.7.3.3:
+ * `E1->MOS' is `(*E1).MOS'), in the arrow form every lvalue, value and `&'
+ * path already takes.  g_cur is the `(' just loaded; it and the `*' become
+ * TOK_SKIP, the `)' the `->', and `__row' goes in after it.  Returns 1 when
+ * it rewrote (g_cur must be reloaded). */
+static int lex_type_word(int i);
+
+static int
+lex_row_deref(void)
+{
+    const Tok *nm = &g_toks[g_tok_idx + 1];
+    Local  *lc;
+    Global *gv;
+    int     sid;
+    Tok     ins;
+
+    if (g_toks[g_tok_idx].kind != TOK_STAR || nm->kind != TOK_IDENT ||
+        g_toks[g_tok_idx + 2].kind != TOK_RPAREN ||
+        g_toks[g_tok_idx + 3].kind != TOK_LBRACKET)
+        return 0;
+    /* NOT A DECLARATOR: `extern int (*ip)[7]; int (*ip)[7];' declares the
+     * pointer again, and its `(*ip)[7]' is a declarator after its type --
+     * a type word, or a struct/union/enum tag.  (A redeclaration after a `,'
+     * in a list is not told apart here; it fails to parse, loudly.) */
+    if (g_tok_idx >= 2) {
+        int pv = g_tok_idx - 2;
+        TokKind pk = g_toks[pv].kind;
+        if (lex_type_word(pv))
+            return 0;
+        if (pk == TOK_IDENT && pv >= 1 &&
+            (g_toks[pv - 1].kind == TOK_STRUCT_KW ||
+             g_toks[pv - 1].kind == TOK_UNION_KW ||
+             g_toks[pv - 1].kind == TOK_ENUM_KW))
+            return 0;
+    }
+    lc = locals_lookup(nm->id_ptr, nm->id_len);
+    gv = lc ? NULL : globals_lookup(nm->id_ptr, nm->id_len);
+    if (lc == NULL && gv == NULL)
+        return 0;
+    if ((lc ? lc->type : gv->type) != LT_STRUCT_PTR)
+        return 0;
+    sid = lc ? lc->struct_id : gv->struct_id;
+    if (sid < 0 || !g_structs[sid].is_row)
+        return 0;
+    g_toks[g_tok_idx - 1].kind = TOK_SKIP;     /* the `(' */
+    g_toks[g_tok_idx].kind     = TOK_SKIP;     /* the `*' */
+    g_toks[g_tok_idx + 2].kind = TOK_ARROW;    /* the `)' */
+    ins = g_toks[g_tok_idx + 2];
+    ins.kind   = TOK_IDENT;
+    ins.id_ptr = lex_intern_ident("__row", 5);
+    ins.id_len = 5;
+    lex_insert_toks(g_tok_idx + 3, &ins, 1);
+    g_tok_idx--;                               /* back onto the skipped `(' */
+    return 1;
+}
+
+/* `a->m', a an ARRAY of structures: the array is converted to a pointer to
+ * its first element (K&R A.7.1, p.161), and `E->m' is `(*E).m' (A.7.3.3),
+ * so it is `a[0].m'.  OpenTyrian writes `player->old_x' for its two-element
+ * player array.  The name is rewritten in the stream to the subscript form,
+ * which every value, lvalue, `&' and sizeof path takes: `[0]' goes in before
+ * the arrow and the arrow becomes a dot.  g_cur is the NAME and the next
+ * token its `->'. */
+static void
+lex_array_arrow(void)
+{
+    Local  *lc;
+    Global *gv;
+    Tok     ins[3];
+
+    if (g_tok_idx >= 2) {
+        const Tok *pv = &g_toks[g_tok_idx - 2];
+        if (pv->kind == TOK_DOT || pv->kind == TOK_ARROW)
+            return;                    /* a member of that name, not the array */
+    }
+    lc = locals_lookup(g_cur.id_ptr, g_cur.id_len);
+    gv = lc ? NULL : globals_lookup(g_cur.id_ptr, g_cur.id_len);
+    if (lc == NULL && gv == NULL)
+        return;
+    if ((lc ? lc->type : gv->type) != LT_STRUCT_ARRAY)
+        return;
+    if ((lc ? lc->n_dims : gv->n_dims) > 1)
+        return;
+    ins[0] = g_toks[g_tok_idx];
+    ins[0].kind = TOK_LBRACKET;
+    ins[1] = g_toks[g_tok_idx];
+    ins[1].kind = TOK_INT_LIT;
+    ins[1].value = 0; ins[1].value_hi = 0; ins[1].value2 = 0; ins[1].value3 = 0;
+    ins[1].is_long = 0; ins[1].is_llong = 0; ins[1].is_dbl = 0;
+    ins[1].is_unsigned = 0;
+    ins[2] = g_toks[g_tok_idx];
+    ins[2].kind = TOK_RBRACKET;
+    g_toks[g_tok_idx].kind = TOK_DOT;           /* the `->' */
+    lex_insert_toks(g_tok_idx, ins, 3);
+}
+
+/* COMPOUND LITERALS (C99 6.5.2.5), `(T){ init }', by desugaring the statement
+ * that holds them.  At block scope a compound literal is an unnamed automatic
+ * object initialized by its list, so
+ *
+ *     return (File) { f, errno, f == NULL };
+ *
+ * is the statement
+ *
+ *     { File __cl0 = { f, errno, f == NULL }; return __cl0; }
+ *
+ * -- the object declared (and initialized) just before the statement, and
+ * the statement wrapped in a block so it stays ONE statement where it was
+ * the body of an `if'.  The declaration paths already take every initializer
+ * this needs, runtime values included (locals, arrays, `T x[] = {...}').
+ *
+ * Taken only for an expression statement or a `return', whose expression is
+ * evaluated once, right after the hoisted initializer: that is the
+ * literal's own evaluation moved to the start of the full expression, which
+ * is visible only to an initializer that depends on an earlier operand's
+ * side effect.  A literal in a condition or a loop head is left alone (and
+ * fails to parse, as before).  g_cur is the statement's first token.
+ * Returns 1 when it rewrote; the caller re-reads the statement. */
+static int
+lex_type_word(int i)
+{
+    TokKind k = g_toks[i].kind;
+    if (k == TOK_INT_KW || k == TOK_CHAR_KW || k == TOK_LONG_KW ||
+        k == TOK_VOID_KW || k == TOK_FLOAT_KW || k == TOK_STRUCT_KW ||
+        k == TOK_UNION_KW || k == TOK_ENUM_KW)
+        return 1;
+    if (k == TOK_IDENT &&
+        (typedefs_lookup(g_toks[i].id_ptr, g_toks[i].id_len) >= 0 ||
+         is_type_modifier_ident(g_toks[i].id_ptr, g_toks[i].id_len)))
+        return 1;
+    return 0;
+}
+
+int
+lex_compound_literal_stmt(void)
+{
+    enum { MAXCL = 8 };
+    int s = g_tok_idx - 1;               /* the statement's first token */
+    int lit_open[MAXCL], lit_rp[MAXCL], lit_lb[MAXCL], lit_rb[MAXCL];
+    int n = 0, pd = 0, i, e = -1;
+    static int seq = 0;
+
+    if (s < 0) return 0;
+    switch (g_cur.kind) {
+    case TOK_RETURN_KW: case TOK_LPAREN: case TOK_STAR:
+    case TOK_PLUSPLUS: case TOK_MINUSMINUS:
+        break;
+    case TOK_IDENT:
+        if (lex_type_word(s) || g_toks[s + 1].kind == TOK_COLON)
+            return 0;                    /* a declaration, or a label */
+        break;
+    default:
+        return 0;
+    }
+    for (i = s; ; i++) {
+        TokKind k = g_toks[i].kind;
+        if (k == TOK_EOF || k == TOK_LBRACE || k == TOK_RBRACE)
+            return 0;                    /* not one simple statement */
+        if (k == TOK_SEMI && pd == 0) { e = i; break; }
+        if (k == TOK_LPAREN && lex_type_word(i + 1)) {
+            int j = i + 1, tag = 0;
+            while (lex_type_word(j) ||
+                   (tag && g_toks[j].kind == TOK_IDENT)) {
+                tag = (g_toks[j].kind == TOK_STRUCT_KW ||
+                       g_toks[j].kind == TOK_UNION_KW ||
+                       g_toks[j].kind == TOK_ENUM_KW);
+                j++;
+            }
+            while (g_toks[j].kind == TOK_STAR) j++;
+            while (g_toks[j].kind == TOK_LBRACKET) {
+                while (g_toks[j].kind != TOK_RBRACKET &&
+                       g_toks[j].kind != TOK_EOF) j++;
+                j++;
+            }
+            if (g_toks[j].kind == TOK_RPAREN &&
+                g_toks[j + 1].kind == TOK_LBRACE) {
+                int m = j + 1, bd = 0;
+                for (;; m++) {
+                    if (g_toks[m].kind == TOK_EOF) return 0;
+                    if (g_toks[m].kind == TOK_LBRACE) bd++;
+                    else if (g_toks[m].kind == TOK_RBRACE && --bd == 0) break;
+                }
+                if (n >= MAXCL) return 0;
+                lit_open[n] = i; lit_rp[n] = j; lit_lb[n] = j + 1;
+                lit_rb[n] = m; n++;
+                i = m;                   /* past the literal */
+                continue;
+            }
+        }
+        if (k == TOK_LPAREN || k == TOK_LBRACKET) pd++;
+        else if (k == TOK_RPAREN || k == TOK_RBRACKET) pd--;
+    }
+    if (n == 0) return 0;
+
+    /* The hoisted declarations: `{ T __clN [dims] = { ... }; ...'. */
+    int cap = 2, ni = 0;
+    for (int c = 0; c < n; c++) cap += (lit_rb[c] - lit_open[c]) + 4;
+    Tok *pre = (Tok *)malloc((size_t)cap * sizeof(Tok));
+    if (!pre) die(g_cur.line, g_cur.col, "out of memory (compound literal)");
+    Tok tmpl = g_toks[s];
+    pre[ni] = tmpl; pre[ni++].kind = TOK_LBRACE;
+    const char *names[MAXCL];
+    for (int c = 0; c < n; c++) {
+        char nm[32];
+        int nl = snprintf(nm, sizeof nm, "__cl%d", seq++);
+        names[c] = lex_intern_ident(nm, nl);
+        int j = lit_open[c] + 1;
+        while (j < lit_rp[c] && g_toks[j].kind != TOK_LBRACKET)
+            pre[ni++] = g_toks[j++];             /* the type */
+        pre[ni] = tmpl; pre[ni].kind = TOK_IDENT;
+        pre[ni].id_ptr = names[c]; pre[ni].id_len = nl; ni++;
+        while (j < lit_rp[c])
+            pre[ni++] = g_toks[j++];             /* its dimensions */
+        pre[ni] = tmpl; pre[ni++].kind = TOK_EQ;
+        for (j = lit_lb[c]; j <= lit_rb[c]; j++)
+            pre[ni++] = g_toks[j];               /* the initializer */
+        pre[ni] = tmpl; pre[ni++].kind = TOK_SEMI;
+    }
+    /* Each literal becomes its object's name. */
+    for (int c = 0; c < n; c++) {
+        Tok nmt = g_toks[lit_open[c]];
+        nmt.kind = TOK_IDENT;
+        nmt.id_ptr = names[c];
+        nmt.id_len = (int)strlen(names[c]);
+        g_toks[lit_open[c]] = nmt;
+        for (int j = lit_open[c] + 1; j <= lit_rb[c]; j++)
+            g_toks[j].kind = TOK_SKIP;
+    }
+    Tok close = g_toks[e];
+    close.kind = TOK_RBRACE;
+    lex_insert_toks(e + 1, &close, 1);
+    lex_insert_toks(s, pre, ni);
+    free(pre);
+    g_tok_idx = s;
+    next_tok();
+    return 1;
+}
+
+/* `*(*p)', `*((*p))' with p a pointer to a row: `*p' IS the row, an array,
+ * and `*' of an array is its first element (K&R A.7.1, A.7.4.3) -- the
+ * `sizeof *(x)' of COUNTOF(x) once x is `(*x_p)' (the far-object macro).  It
+ * is `p->__row[0]'.  g_cur is the outer `*'; it and the inner one become
+ * TOK_SKIP and `-> __row [ 0 ]' goes in after the name.  Returns 1 when it
+ * rewrote (g_cur must be reloaded). */
+static int
+lex_row_first(void)
+{
+    int i = g_tok_idx, k = 0;
+    Local  *lc;
+    Global *gv;
+    int     sid;
+    Tok     ins[5];
+
+    if (g_tok_idx >= 2 && lex_type_word(g_tok_idx - 2))
+        return 0;                              /* a declarator's `*' */
+    while (g_toks[i].kind == TOK_LPAREN) { k++; i++; }
+    if (k == 0 || g_toks[i].kind != TOK_STAR ||
+        g_toks[i + 1].kind != TOK_IDENT)
+        return 0;
+    for (int j = 0; j < k; j++)
+        if (g_toks[i + 2 + j].kind != TOK_RPAREN)
+            return 0;
+    if (g_toks[i + 2 + k].kind == TOK_LBRACKET)
+        return 0;                              /* `(*p)[i]': lex_row_deref */
+    const Tok *nm = &g_toks[i + 1];
+    lc = locals_lookup(nm->id_ptr, nm->id_len);
+    gv = lc ? NULL : globals_lookup(nm->id_ptr, nm->id_len);
+    if (lc == NULL && gv == NULL)
+        return 0;
+    if ((lc ? lc->type : gv->type) != LT_STRUCT_PTR)
+        return 0;
+    sid = lc ? lc->struct_id : gv->struct_id;
+    if (sid < 0 || !g_structs[sid].is_row)
+        return 0;
+    g_toks[g_tok_idx - 1].kind = TOK_SKIP;     /* the outer `*' */
+    g_toks[i].kind = TOK_SKIP;                 /* the inner `*' */
+    for (int j = 0; j < 5; j++) ins[j] = g_toks[i + 1];
+    ins[0].kind = TOK_ARROW;
+    ins[1].kind = TOK_IDENT;
+    ins[1].id_ptr = lex_intern_ident("__row", 5);
+    ins[1].id_len = 5;
+    ins[2].kind = TOK_LBRACKET;
+    ins[3].kind = TOK_INT_LIT;
+    ins[3].value = 0; ins[3].value_hi = 0; ins[3].value2 = 0; ins[3].value3 = 0;
+    ins[3].is_long = 0; ins[3].is_llong = 0; ins[3].is_dbl = 0;
+    ins[3].is_unsigned = 0;
+    ins[4].kind = TOK_RBRACKET;
+    lex_insert_toks(i + 2, ins, 5);
+    g_tok_idx--;                               /* back onto the skipped `*' */
+    return 1;
+}
+
 void
 next_tok(void)
 {
     while (g_toks[g_tok_idx].kind == TOK_SKIP) g_tok_idx++;
     g_cur = g_toks[g_tok_idx];
     if (g_cur.kind != TOK_EOF) g_tok_idx++;   /* EOF is sticky */
+    if (g_cur.kind == TOK_IDENT && g_toks[g_tok_idx].kind == TOK_ARROW)
+        lex_array_arrow();
     if (g_n_row_structs && g_cur.kind == TOK_IDENT &&
         g_toks[g_tok_idx].kind == TOK_LBRACKET)
         lex_row_subscript();
+    else if (g_n_row_structs && g_cur.kind == TOK_LPAREN && lex_row_deref())
+        next_tok();
+    else if (g_n_row_structs && g_cur.kind == TOK_STAR && lex_row_first())
+        next_tok();
 }
 
 /* Returns the token AFTER g_cur without consuming it; idempotent. */

@@ -8,15 +8,13 @@
 adv            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #adv_FRAMESIZE
                 DO      adv_STKGUARD
                 BCC     adv_stkovf
                 CMP     _fcc_stkfloor
                 BCS     adv_stkok
 adv_stkovf       JMP     _fcc_stkoflow
                 FIN
-adv_stkok        TCS
+adv_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+adv_FRAMESIZE/256
@@ -86,10 +84,6 @@ adv_stkok        TCS
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 TAY
-                TSC
-                CLC
-                ADC     #adv_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -100,15 +94,13 @@ adv_STKGUARD    EQU     0
 back            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #back_FRAMESIZE
                 DO      back_STKGUARD
                 BCC     back_stkovf
                 CMP     _fcc_stkfloor
                 BCS     back_stkok
 back_stkovf       JMP     _fcc_stkoflow
                 FIN
-back_stkok        TCS
+back_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+back_FRAMESIZE/256
@@ -178,10 +170,6 @@ back_stkok        TCS
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 TAY
-                TSC
-                CLC
-                ADC     #back_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -203,94 +191,35 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #buf
-                PHA
-                LDA     #0
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #5
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     buf+0
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #buf
-                PHA
-                LDA     #1
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #10
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     buf+1
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #buf
-                PHA
-                LDA     #2
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #15
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     buf+2
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #buf
-                PHA
-                LDA     #3
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #20
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     buf+3
                 REP     #$20
                 MX      %00
-                PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -298,50 +227,32 @@ main_stkok        TCS
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL adv
                 PLY
                 PLY
                 STA     5,S   ; fccstk d=0 b=5
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL adv
                 PLY
                 PLY
                 STA     7,S   ; fccstk d=0 b=7
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL back
                 PLY
                 PLY

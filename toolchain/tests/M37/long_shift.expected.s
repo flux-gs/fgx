@@ -19,8 +19,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 STA     a
                 TAY
@@ -52,17 +51,12 @@ main_stkok        TCS
 _long_shift_L1
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_shift_L0
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 STA     a
                 TAY
@@ -122,17 +116,12 @@ _long_shift_L0
 _long_shift_L3
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_shift_L2
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$1234
                 STA     a
                 TAY
@@ -170,17 +159,12 @@ _long_shift_L2
 _long_shift_L5
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_shift_L4
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$8000
                 STA     a
                 TAY
@@ -212,17 +196,12 @@ _long_shift_L4
 _long_shift_L7
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_shift_L6
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 JSR     _fcc_long_neg
                 STA     a
@@ -255,17 +234,12 @@ _long_shift_L6
 _long_shift_L9
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_shift_L8
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 STA     a
                 TAY
@@ -295,17 +269,12 @@ _long_shift_L8
 _long_shift_L11
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_shift_L10
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$1234
                 STA     a
                 TAY
@@ -335,17 +304,12 @@ _long_shift_L10
 _long_shift_L13
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_shift_L12
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 STA     a
                 TAY
@@ -376,17 +340,12 @@ _long_shift_L12
 _long_shift_L15
                 LDA     #8
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_shift_L14
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 STA     a
                 TAY
@@ -431,10 +390,6 @@ _long_shift_L14
 _long_shift_L17
                 LDA     #9
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -483,10 +438,6 @@ _long_shift_L16
 _long_shift_L19
                 LDA     #10
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -529,10 +480,6 @@ _long_shift_L18
 _long_shift_L21
                 LDA     #11
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -575,10 +522,6 @@ _long_shift_L20
 _long_shift_L23
                 LDA     #12
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -620,10 +563,6 @@ _long_shift_L22
 _long_shift_L25
                 LDA     #13
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -661,10 +600,6 @@ _long_shift_L24
 _long_shift_L27
                 LDA     #14
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -706,10 +641,6 @@ _long_shift_L26
 _long_shift_L29
                 LDA     #15
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -762,10 +693,6 @@ _long_shift_L28
 _long_shift_L31
                 LDA     #16
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -819,10 +746,6 @@ _long_shift_L32
 _long_shift_L34
                 LDA     #17
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -865,17 +788,12 @@ _long_shift_L35
 _long_shift_L37
                 LDA     #18
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_shift_L36
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 JSR     _fcc_long_neg
                 STA     a
@@ -917,17 +835,12 @@ _long_shift_L38
 _long_shift_L40
                 LDA     #19
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_shift_L39
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0002
                 JSR     _fcc_long_neg
                 STA     a
@@ -969,17 +882,12 @@ _long_shift_L41
 _long_shift_L43
                 LDA     #20
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_shift_L42
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0400
                 JSR     _fcc_long_neg
                 STA     a
@@ -1039,17 +947,12 @@ _long_shift_L44
 _long_shift_L46
                 LDA     #21
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_shift_L45
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0401
                 JSR     _fcc_long_neg
                 STA     a
@@ -1109,10 +1012,6 @@ _long_shift_L47
 _long_shift_L49
                 LDA     #22
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1156,10 +1055,6 @@ _long_shift_L50
 _long_shift_L52
                 LDA     #23
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1203,10 +1098,6 @@ _long_shift_L53
 _long_shift_L55
                 LDA     #24
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1249,17 +1140,12 @@ _long_shift_L54
 _long_shift_L57
                 LDA     #25
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_shift_L56
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$8000
                 JSR     _fcc_long_neg
                 STA     a
@@ -1295,10 +1181,6 @@ _long_shift_L56
 _long_shift_L59
                 LDA     #26
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1342,17 +1224,12 @@ _long_shift_L60
 _long_shift_L62
                 LDA     #27
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_shift_L61
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0003
                 STA     a
                 TAY
@@ -1384,17 +1261,12 @@ _long_shift_L61
 _long_shift_L64
                 LDA     #28
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_shift_L63
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$8000
                 STA     a
                 TAY
@@ -1426,17 +1298,12 @@ _long_shift_L63
 _long_shift_L66
                 LDA     #29
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_shift_L65
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0003
                 JSR     _fcc_long_neg
                 STA     a
@@ -1469,17 +1336,12 @@ _long_shift_L65
 _long_shift_L68
                 LDA     #30
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_shift_L67
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0005
                 STA     a
                 TAY
@@ -1509,17 +1371,12 @@ _long_shift_L67
 _long_shift_L70
                 LDA     #31
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_shift_L69
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0007
                 STA     a
                 TAY
@@ -1549,17 +1406,12 @@ _long_shift_L69
 _long_shift_L72
                 LDA     #32
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_shift_L71
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0064
                 STA     a
                 TAY
@@ -1594,10 +1446,6 @@ _long_shift_L71
 _long_shift_L74
                 LDA     #33
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1634,10 +1482,6 @@ _long_shift_L73
 _long_shift_L76
                 LDA     #34
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1674,17 +1518,12 @@ _long_shift_L75
 _long_shift_L78
                 LDA     #35
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _long_shift_L77
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 STA     a
                 TAY
@@ -1722,10 +1561,6 @@ _long_shift_L77
 _long_shift_L80
                 LDA     #36
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1733,10 +1568,6 @@ _long_shift_L80
 _long_shift_L79
                 LDA     #42
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

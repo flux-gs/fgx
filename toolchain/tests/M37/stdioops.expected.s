@@ -23,28 +23,20 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     5,S   ; fccstk d=0 b=5
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_stdioops_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_stdioops_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL fopen
                 PLY
                 PLY
@@ -67,17 +59,13 @@ _stdioops_L0
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_stdioops_S2
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL fputs
                 PLY
                 PLY
@@ -115,28 +103,20 @@ _stdioops_L2
                 FGX2_FARCALL fclose
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_stdioops_S3
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_stdioops_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL fopen
                 PLY
                 PLY
@@ -149,25 +129,18 @@ _stdioops_L2
                 LDA     _fcc_img17
                 AND     #$00FF
                 ORA     _fcc_img16
-                BNE     *+5
-                BRL     _stdioops_L3
+                BEQ     _stdioops_L3
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
                 LDA     #32
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL fgets
                 TAY
                 TSC
@@ -179,12 +152,7 @@ _stdioops_L2
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BEQ     _stdioops_L3
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -198,12 +166,7 @@ _stdioops_L2
                 AND     #$00FF
                 CMP     #104
                 BNE     _stdioops_L3
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -265,8 +228,7 @@ _stdioops_L6
                 LDA     [_fcc_img16],Y
                 AND     #16
                 TAX
-                LDA     #0
-                STA     _fcc_tmp_b
+                STZ     _fcc_tmp_b
                 TXA
                 JSR     _fcc_ne16
                 CMP     #0
@@ -281,10 +243,7 @@ _stdioops_L7
                 PHA
                 LDA     #1
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img16
                 PEI     _fcc_img17
@@ -302,8 +261,7 @@ _stdioops_L7
                 LDA     [_fcc_img16],Y
                 AND     #16
                 TAX
-                LDA     #0
-                STA     _fcc_tmp_b
+                STZ     _fcc_tmp_b
                 TXA
                 JSR     _fcc_ne16
                 CMP     #0
@@ -344,28 +302,20 @@ _stdioops_L8
                 FGX2_FARCALL fclose
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_stdioops_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_stdioops_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL fopen
                 PLY
                 PLY
@@ -377,17 +327,13 @@ _stdioops_L8
                 STA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_stdioops_S4
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL fputs
                 PLY
                 PLY
@@ -399,28 +345,20 @@ _stdioops_L8
                 FGX2_FARCALL fclose
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_stdioops_S3
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_stdioops_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL fopen
                 PLY
                 PLY
@@ -432,22 +370,15 @@ _stdioops_L8
                 STA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
-                LDA     #32
-                PHA
+                PEA     32
                 LDA     #1
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL fread
                 TAY
                 TSC
@@ -465,28 +396,20 @@ _stdioops_L8
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
 _stdioops_L9
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_stdioops_S5
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_stdioops_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL fopen
                 PLY
                 PLY
@@ -508,17 +431,13 @@ _stdioops_L10
                 FGX2_FARCALL fclose
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_stdioops_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL unlink
                 PLY
                 PLY

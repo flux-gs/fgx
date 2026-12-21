@@ -8,15 +8,13 @@
 _chainincdec_setup            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_chainincdec_setup_FRAMESIZE
                 DO      _chainincdec_setup_STKGUARD
                 BCC     _chainincdec_setup_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _chainincdec_setup_stkok
 _chainincdec_setup_stkovf       JMP     _fcc_stkoflow
                 FIN
-_chainincdec_setup_stkok        TCS
+_chainincdec_setup_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #1
@@ -40,22 +38,15 @@ _chainincdec_setup_stkok        TCS
                 LDA     #2
                 STA     L+10
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #L
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     M+0
                 TAY
@@ -66,8 +57,7 @@ _chainincdec_setup_stkok        TCS
                 STA     M+4
                 LDA     #20
                 STA     M+6
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0007
                 STA     M+8
                 TAY
@@ -83,22 +73,15 @@ _chainincdec_setup_stkok        TCS
                 LDA     #4
                 STA     M+14
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #M
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     T+0
                 TAY
@@ -106,22 +89,15 @@ _chainincdec_setup_stkok        TCS
                 STA     T+2
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #L
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     T+4
                 TAY
@@ -132,8 +108,7 @@ _chainincdec_setup_stkok        TCS
                 STA     T+8
                 LDA     #30
                 STA     T+10
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0009
                 STA     T+12
                 TAY
@@ -149,10 +124,6 @@ _chainincdec_setup_stkok        TCS
                 LDA     #6
                 STA     T+18
                 TAY
-                TSC
-                CLC
-                ADC     #_chainincdec_setup_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -181,13 +152,10 @@ main_stkok        TCS
                 INC     _fcc_fb
                 FGX2_FARCALL _chainincdec_setup
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #T
                 STA     _fcc_fpr0
                 PLA
@@ -384,8 +352,7 @@ _chainincdec_L8
                 TCS
                 BRL     main_bandx
 _chainincdec_L7
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$FFFF
                 STA     L+4
                 TAY
@@ -718,13 +685,10 @@ _chainincdec_L22
                 BRL     main_bandx
 _chainincdec_L23
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #M
                 STA     _fcc_fpr0
                 PLA
@@ -756,8 +720,7 @@ _chainincdec_L23
                 TCS
                 BRL     main_bandx
 _chainincdec_L24
-                LDA     #0
-                STA     L+2
+                STZ     L+2
                 LDA     #0
                 STA     _fcc_img20
 _chainincdec_L25
@@ -842,8 +805,7 @@ _chainincdec_L30
                 STA     _fcc_fpr0
                 LDA     #0
                 STA     [_fcc_fpr0]
-                LDA     #0
-                STA     L+2
+                STZ     L+2
                 LDA     M+6
                 INC
                 STA     M+6

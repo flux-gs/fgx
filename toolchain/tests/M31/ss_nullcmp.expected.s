@@ -22,13 +22,10 @@ main_stkok        TCS
                 LDA     #0
                 STA     _fcc_img0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gbuf
                 STA     _fcc_fpr0
                 PLA
@@ -46,8 +43,7 @@ main_stkok        TCS
                 BNE     _ss_nullcmp_L0
                 LDA     _fcc_img0
                 TAX
-                CLC
-                ADC     #1
+                INC
                 STA     _fcc_img0
 _ss_nullcmp_L0
                 LDA     gp+2

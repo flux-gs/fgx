@@ -8,37 +8,21 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #gbuf
-                PHA
-                LDA     #0
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #42
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     gbuf+0
                 REP     #$20
                 MX      %00
-                PLA
                 LDA     #0
                 ASL
                 ASL
@@ -48,13 +32,10 @@ main_stkok        TCS
                 CLC
                 ADC     #opts
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #6
                 LDA     [_fcc_fpr0],Y
                 PHA
@@ -65,13 +46,10 @@ main_stkok        TCS
                 PLA
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gbuf
                 STA     _fcc_fpr1
                 PLA
@@ -88,10 +66,6 @@ main_stkok        TCS
 _cfield_gaddr_L1
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -105,13 +79,10 @@ _cfield_gaddr_L0
                 CLC
                 ADC     #opts
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #6
                 LDA     [_fcc_fpr0],Y
                 PHA
@@ -127,10 +98,6 @@ _cfield_gaddr_L0
                 BEQ     _cfield_gaddr_L2
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -145,13 +112,10 @@ _cfield_gaddr_L2
                 CLC
                 ADC     #opts
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 PHA
                 LDY     #2
@@ -170,10 +134,6 @@ _cfield_gaddr_L2
                 BEQ     _cfield_gaddr_L3
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -188,13 +148,10 @@ _cfield_gaddr_L3
                 CLC
                 ADC     #opts
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #6
                 LDA     [_fcc_fpr0],Y
                 PHA
@@ -211,10 +168,6 @@ _cfield_gaddr_L3
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

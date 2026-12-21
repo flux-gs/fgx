@@ -19,12 +19,8 @@ store_stkovf       JMP     _fcc_stkoflow
 store_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
                 LDA     dol+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     dol
                 INC
                 INC
@@ -47,12 +43,8 @@ store_stkok        TCS
                 STA     _fcc_img3
                 LDA     _fcc_fpr0
                 STA     _fcc_img2
-                SEP     #$20
-                MX      %10
                 LDA     dot+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     dot
                 CLC
                 ADC     #2
@@ -224,15 +216,13 @@ parse_STKGUARD    EQU     0
 consume            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #consume_FRAMESIZE
                 DO      consume_STKGUARD
                 BCC     consume_stkovf
                 CMP     _fcc_stkfloor
                 BCS     consume_stkok
 consume_stkovf       JMP     _fcc_stkoflow
                 FIN
-consume_stkok        TCS
+consume_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+consume_FRAMESIZE/256
@@ -246,10 +236,6 @@ consume_stkok        TCS
                 LDA     6+consume_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAY
-                TSC
-                CLC
-                ADC     #consume_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -276,10 +262,7 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #64
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL malloc
                 PLY
@@ -355,12 +338,8 @@ _gptr_heap_L6
 _gptr_heap_L5
                 LDA     #0
                 STA     _fcc_img18
-                SEP     #$20
-                MX      %10
                 LDA     addr1+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     addr1
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2

@@ -8,15 +8,13 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     args_argc
@@ -66,13 +64,10 @@ main_stkok        TCS
                 FIN
                 LDA     #23130
                 STA     guard
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #env
                 TAX
                 FGX2_FARCALL setjmp
@@ -84,22 +79,15 @@ main_stkok        TCS
                 BEQ     _jmpbuf_width_L1
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _jmpbuf_width_L1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #env
                 PHA
                 LDA     #7
@@ -107,10 +95,6 @@ _jmpbuf_width_L1
                 FGX2_FARCALL longjmp
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -122,10 +106,6 @@ _jmpbuf_width_L0
                 BEQ     _jmpbuf_width_L2
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -133,10 +113,6 @@ _jmpbuf_width_L0
 _jmpbuf_width_L2
                 LDA     #42
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

@@ -19,8 +19,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     braced+0
                 CMP     #4369
                 BNE     _struct_chararray_init_L0

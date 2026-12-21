@@ -8,15 +8,13 @@
 sum2            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #sum2_FRAMESIZE
                 DO      sum2_STKGUARD
                 BCC     sum2_stkovf
                 CMP     _fcc_stkfloor
                 BCS     sum2_stkok
 sum2_stkovf       JMP     _fcc_stkoflow
                 FIN
-sum2_stkok        TCS
+sum2_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+sum2_FRAMESIZE/256
@@ -45,10 +43,6 @@ sum2_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #sum2_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -91,9 +85,8 @@ call2_stkok        TCS
                 ELSE
                 LDA     6+call2_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 DO      16+call2_FRAMESIZE/256
                 TSC
                 CLC
@@ -140,10 +133,6 @@ _fn_param_knr_L0
                 TCS
                 TYA
                 TAY
-                TSC
-                CLC
-                ADC     #call2_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -154,41 +143,29 @@ call2_STKGUARD    EQU     1
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #2
-                PHA
+                PEA     2
                 LDA     #40
                 PHA
-                SEP     #$20
-                MX      %10
                 LDA     _fn_param_knr_FA1+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fn_param_knr_FA1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL call2
                 PLY
                 PLY
                 PLY
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

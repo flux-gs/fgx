@@ -33,12 +33,7 @@ _float_promote_vsum_stkok        TCS
                 LDA     _fcc_q3
                 STA     11,S   ; fccstk d=0 b=11
                 TYA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TSC
                 CLC
                 ADC     #6+_float_promote_vsum_FRAMESIZE
@@ -94,7 +89,10 @@ _float_promote_L0
                 STA     6+_float_promote_vsum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 LDA     _fcc_tmp_b
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -191,8 +189,7 @@ _float_promote_L2
                 TYA
                 BRL     _float_promote_L0
 _float_promote_L1
-                LDA     #0
-                STA     _fcc_fpr0
+                STZ     _fcc_fpr0
                 STZ     _fcc_fpr0+2
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_q3
@@ -302,12 +299,7 @@ _float_promote_twice_stkok        TCS
                 STA     8+_float_promote_twice_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 TYA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TSC
                 CLC
                 ADC     #6+_float_promote_twice_FRAMESIZE
@@ -360,15 +352,13 @@ _float_promote_twice_STKGUARD    EQU     0
 _float_promote_mix            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_float_promote_mix_FRAMESIZE
                 DO      _float_promote_mix_STKGUARD
                 BCC     _float_promote_mix_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _float_promote_mix_stkok
 _float_promote_mix_stkovf       JMP     _fcc_stkoflow
                 FIN
-_float_promote_mix_stkok        TCS
+_float_promote_mix_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      14+_float_promote_mix_FRAMESIZE/256
@@ -496,10 +486,7 @@ _float_promote_mix_stkok        TCS
                 STX     _fcc_long_b_hi
                 PLA
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_long_b_lo
                 LDX     _fcc_long_b_hi
@@ -513,10 +500,7 @@ _float_promote_mix_stkok        TCS
                 STA     _fcc_long_hi
                 TYA
                 JSR     _fcc_long_add
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      22+_float_promote_mix_FRAMESIZE/256
                 TSC
@@ -549,10 +533,6 @@ _float_promote_mix_stkok        TCS
                 TYA
                 JSR     _fcc_long_add
                 TAY
-                TSC
-                CLC
-                ADC     #_float_promote_mix_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -662,12 +642,9 @@ main_stkok        TCS
                 PHA
                 LDA     #16392
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -704,10 +681,7 @@ _float_promote_L4
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_long_hi
@@ -721,10 +695,7 @@ _float_promote_L4
                 STA     _fcc_long_hi
                 TYA
                 JSR     _fcc_fadd
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_long_hi
@@ -738,10 +709,7 @@ _float_promote_L4
                 STA     _fcc_long_hi
                 TYA
                 JSR     _fcc_fadd
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_long_hi
@@ -795,15 +763,11 @@ _float_promote_L4
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_long_hi
                 LDA     13,S   ; fccstk d=0 b=13
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$4080
                 STA     _fcc_long_hi
-                LDA     #$0000
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 PLA
@@ -843,15 +807,11 @@ _float_promote_L5
                 PLY
                 PLY
                 PLY
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$4020
                 STA     _fcc_long_hi
-                LDA     #$0000
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 PLA
@@ -890,15 +850,11 @@ _float_promote_L6
                 PLY
                 PLY
                 PLY
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$40C0
                 STA     _fcc_long_hi
-                LDA     #$0000
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 PLA
@@ -1005,15 +961,11 @@ _float_promote_L11
                 PLY
                 PLY
                 PLY
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$4080
                 STA     _fcc_long_hi
-                LDA     #$0000
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 PLA
@@ -1051,15 +1003,13 @@ main_STKGUARD    EQU     1
 half            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #half_FRAMESIZE
                 DO      half_STKGUARD
                 BCC     half_stkovf
                 CMP     _fcc_stkfloor
                 BCS     half_stkok
 half_stkovf       JMP     _fcc_stkoflow
                 FIN
-half_stkok        TCS
+half_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      12+half_FRAMESIZE/256
@@ -1172,10 +1122,6 @@ half_stkok        TCS
                 JSR     _fcc_fdiv
                 FGX2_FARCALL _fcc_dfromf
                 TAY
-                TSC
-                CLC
-                ADC     #half_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

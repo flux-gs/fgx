@@ -8,15 +8,13 @@
 got            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #got_FRAMESIZE
                 DO      got_STKGUARD
                 BCC     got_stkovf
                 CMP     _fcc_stkfloor
                 BCS     got_stkok
 got_stkovf       JMP     _fcc_stkoflow
                 FIN
-got_stkok        TCS
+got_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      12+got_FRAMESIZE/256
@@ -109,10 +107,6 @@ _fnptrwiden_L0
                 LDA     #0
 _fnptrwiden_L1
                 TAY
-                TSC
-                CLC
-                ADC     #got_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -123,15 +117,13 @@ got_STKGUARD    EQU     0
 rnd            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #rnd_FRAMESIZE
                 DO      rnd_STKGUARD
                 BCC     rnd_stkovf
                 CMP     _fcc_stkfloor
                 BCS     rnd_stkok
 rnd_stkovf       JMP     _fcc_stkoflow
                 FIN
-rnd_stkok        TCS
+rnd_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+rnd_FRAMESIZE/256
@@ -145,10 +137,6 @@ rnd_stkok        TCS
                 LDA     6+rnd_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAY
-                TSC
-                CLC
-                ADC     #rnd_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -174,12 +162,8 @@ main_stkok        TCS
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #0
                 STA     3,S   ; fccstk d=0 b=3
-                SEP     #$20
-                MX      %10
                 LDA     op+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     op
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -188,39 +172,27 @@ main_stkok        TCS
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_fnptrwiden_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     9,S   ; fccstk d=8 b=1
                 LDX     #0
                 STX     _fcc_long_hi
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_fnptrwiden_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     13,S
                 STA     _fcc_fpr0
                 LDA     15,S
@@ -250,36 +222,25 @@ _fnptrwiden_L3
                 ADC     #20
                 STA     3,S   ; fccstk d=0 b=3
 _fnptrwiden_L2
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_fnptrwiden_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     5,S   ; fccstk d=4 b=1
                 LDX     #0
                 STX     _fcc_long_hi
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_fnptrwiden_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     o+2
                 STA     _fcc_fpr0+2
                 LDA     o+0
@@ -305,40 +266,29 @@ _fnptrwiden_L5
                 TYA
                 BEQ     _fnptrwiden_L4
                 LDA     3,S   ; fccstk d=0 b=3
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     3,S   ; fccstk d=0 b=3
 _fnptrwiden_L4
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_fnptrwiden_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     5,S   ; fccstk d=4 b=1
                 LDX     #0
                 STX     _fcc_long_hi
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_fnptrwiden_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL got
                 TAY
                 TSC
@@ -353,8 +303,7 @@ _fnptrwiden_L4
                 ADC     #10
                 STA     3,S   ; fccstk d=0 b=3
 _fnptrwiden_L6
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0007
                 PHA
                 FGX2_FARCALL rnd

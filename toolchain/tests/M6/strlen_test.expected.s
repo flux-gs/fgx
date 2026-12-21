@@ -36,8 +36,7 @@ _strlen_test_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
@@ -161,9 +160,7 @@ _strlen_test_L3
                 BEQ     _strlen_test_L4
                 LDA     _fcc_img2
                 STA     _fcc_ptr+2
-                LDA     _fcc_img1
-                INC
-                STA     _fcc_img1
+                INC     _fcc_img1
                 LDA     _fcc_img0
                 TAX
                 CLC
@@ -200,22 +197,17 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #8
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL clearbuf
                 PLY
                 PLY
                 PLY
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -231,12 +223,7 @@ main_stkok        TCS
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -244,6 +231,7 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -259,12 +247,7 @@ main_stkok        TCS
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -272,6 +255,7 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -287,12 +271,7 @@ main_stkok        TCS
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -300,18 +279,12 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL strlen_
                 PLY
                 PLY

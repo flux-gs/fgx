@@ -20,13 +20,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_arrowdotchain_ob
                 STA     _fcc_fpr0
                 PLA
@@ -58,13 +55,10 @@ main_stkok        TCS
                 STA     _arrowdotchain_detached+2
                 LDA     _fcc_img0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #_arrowdotchain_detached
                 STA     _fcc_fpr1
                 PLA
@@ -85,13 +79,10 @@ main_stkok        TCS
                 CLC
                 ADC     #_arrowdotchain_md+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #26208
                 STA     [_fcc_fpr0]
                 LDA     #1
@@ -99,13 +90,10 @@ main_stkok        TCS
                 CLC
                 ADC     #_arrowdotchain_md+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #26209
                 STA     [_fcc_fpr0]
                 LDA     #2
@@ -113,13 +101,10 @@ main_stkok        TCS
                 CLC
                 ADC     #_arrowdotchain_md+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #26210
                 STA     [_fcc_fpr0]
                 LDA     #3
@@ -127,24 +112,18 @@ main_stkok        TCS
                 CLC
                 ADC     #_arrowdotchain_md+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #26211
                 STA     [_fcc_fpr0]
                 LDA     _fcc_img0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #_arrowdotchain_md
                 STA     _fcc_fpr1
                 PLA
@@ -160,22 +139,15 @@ main_stkok        TCS
                 MX      %00
                 LDA     _fcc_fpr1+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_arrowdotchain_ob
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     _arrowdotchain_bx+0
                 TAY
@@ -268,13 +240,10 @@ _arrowdotchain_L2
                 RTL
 _arrowdotchain_L3
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_arrowdotchain_ob
                 STA     _fcc_fpr0
                 PLA

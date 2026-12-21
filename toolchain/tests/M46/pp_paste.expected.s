@@ -8,15 +8,13 @@
 _pp_paste_same            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_pp_paste_same_FRAMESIZE
                 DO      _pp_paste_same_STKGUARD
                 BCC     _pp_paste_same_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _pp_paste_same_stkok
 _pp_paste_same_stkovf       JMP     _fcc_stkoflow
                 FIN
-_pp_paste_same_stkok        TCS
+_pp_paste_same_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_pp_paste_same_FRAMESIZE/256
@@ -116,10 +114,6 @@ _pp_paste_L1
                 PLA
                 JSR     _fcc_eq16
                 TAY
-                TSC
-                CLC
-                ADC     #_pp_paste_same_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -149,28 +143,20 @@ main_stkok        TCS
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #3
                 STA     cat3_obj
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pp_paste_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pp_paste_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _pp_paste_same
                 PLY
                 PLY
@@ -189,28 +175,20 @@ main_stkok        TCS
                 TYA
                 RTL
 _pp_paste_L2
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pp_paste_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pp_paste_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _pp_paste_same
                 PLY
                 PLY
@@ -229,28 +207,20 @@ _pp_paste_L2
                 TYA
                 RTL
 _pp_paste_L3
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pp_paste_S2
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pp_paste_S2
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _pp_paste_same
                 PLY
                 PLY

@@ -95,13 +95,10 @@ _addrlongelem_L1
                 BRA     _addrlongelem_L0
 _addrlongelem_L2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_addrlongelem_al+8
                 STA     _fcc_fpr0
                 PLA
@@ -253,13 +250,10 @@ _addrlongelem_L10
                 STA:    $0002,X
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_addrlongelem_al+16
                 STA     _fcc_fpr0
                 PLA
@@ -324,13 +318,10 @@ _addrlongelem_L14
                 CLC
                 ADC     #_addrlongelem_al
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     _fcc_fpr0
@@ -363,20 +354,17 @@ _addrlongelem_L16
                 TYA
                 RTL
 _addrlongelem_L15
-                LDA     #0
-                STA     _fcc_img1
+                STZ     _fcc_img1
+                LDA     _fcc_img1
                 ASL
                 ASL
                 CLC
                 ADC     #_addrlongelem_al
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     _fcc_fpr0
@@ -410,13 +398,10 @@ _addrlongelem_L18
                 RTL
 _addrlongelem_L17
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_addrlongelem_al
                 STA     _fcc_fpr0
                 PLA
@@ -453,13 +438,10 @@ _addrlongelem_L20
                 RTL
 _addrlongelem_L19
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_addrlongelem_ai+4
                 STA     _fcc_fpr0
                 PLA

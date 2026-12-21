@@ -19,8 +19,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img1
+                STZ     _fcc_img1
                 LDA     #rows
                 PHA
                 LDA     #0
@@ -33,22 +32,15 @@ main_stkok        TCS
                 TYA
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #row
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -63,22 +55,15 @@ main_stkok        TCS
                 MX      %00
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #rows
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     B+0
                 TAY
@@ -127,14 +112,12 @@ _dot_member_store_incdec_L1
                 INC     _fcc_img0
                 BRA     _dot_member_store_incdec_L0
 _dot_member_store_incdec_L2
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    row,X
                 AND     #$00FF
                 CMP     #1
                 BNE     _dot_member_store_incdec_L4
-                LDA     #3
-                TAX
+                LDX     #3
                 LDA:    row,X
                 AND     #$00FF
                 CMP     #4
@@ -149,13 +132,10 @@ _dot_member_store_incdec_L4
                 CLC
                 ADC     #B+4
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #5
                 STA     [_fcc_fpr0]
                 LDA     B+6
@@ -184,17 +164,13 @@ _dot_member_store_incdec_L6
                 LDA     #65535
                 STA     B+12
                 TAY
-                LDA     #0
-                STA     B+14
+                STZ     B+14
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #B+12
                 STA     _fcc_fpr0
                 PLA

@@ -25,10 +25,8 @@ main_stkok        TCS
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     #16390
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_dtof
                 STA     F
@@ -40,8 +38,7 @@ main_stkok        TCS
                 STA     _fcc_q3
                 LDA     #5896
                 STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_dtof
                 STA     FH
@@ -49,24 +46,14 @@ main_stkok        TCS
                 LDA     _fcc_long_hi
                 STA     FH+2
                 TYA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
                 STA     GP
                 LDA     _fcc_fpr0+2
                 STA     GP+2
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -84,8 +71,7 @@ main_stkok        TCS
                 BNE     _fconv_store_L0
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
-                CLC
-                ADC     #1
+                INC
                 STA     1,S   ; fccstk d=0 b=1
 _fconv_store_L0
                 LDA     #GA
@@ -121,12 +107,8 @@ _fconv_store_L0
                 ADC     #2
                 STA     1,S   ; fccstk d=0 b=1
 _fconv_store_L1
-                SEP     #$20
-                MX      %10
                 LDA     GP+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     GP
                 STA     _fcc_fpr0
                 LDA     F+2
@@ -144,12 +126,8 @@ _fconv_store_L1
                 LDA     _fcc_long_hi
                 STA     GS+6
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     GP+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     GP
                 STA     _fcc_fpr0
                 LDY     #2
@@ -183,12 +161,8 @@ _fconv_store_L2
                 LDA     _fcc_long_hi
                 STA     GL+2
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     GP+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     GP
                 STA     _fcc_fpr0
                 LDA     GL+2
@@ -202,12 +176,8 @@ _fconv_store_L2
                 LDY     #10
                 STA     [_fcc_fpr0],Y
                 TXA
-                SEP     #$20
-                MX      %10
                 LDA     GP+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     GP
                 STA     _fcc_fpr0
                 LDY     #10
@@ -247,12 +217,9 @@ _fconv_store_L3
                 PHA
                 LDA     #16376
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -303,12 +270,9 @@ _fconv_store_L4
                 PHA
                 LDA     #16376
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -356,22 +320,15 @@ _fconv_store_L5
                 LDA     _fcc_long_hi
                 STA     7,S   ; fccstk d=0 b=7
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     PL+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     PL
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$0001
                 STA     _fcc_long_hi
@@ -409,20 +366,15 @@ _fconv_store_L5
                 ADC     #64
                 STA     1,S   ; fccstk d=0 b=1
 _fconv_store_L6
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0003
                 STA     5,S   ; fccstk d=0 b=5
                 TAY
                 LDA     _fcc_long_hi
                 STA     7,S   ; fccstk d=0 b=7
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     PL+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     PL
                 STA     _fcc_fpr0
                 LDA     F+2

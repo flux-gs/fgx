@@ -33,10 +33,7 @@ _ss_array_L0
                 EOR     #$8000
 _ss_array_L3
                 BPL     _ss_array_L2
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -57,12 +54,7 @@ _ss_array_L3
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 PLA
@@ -84,10 +76,7 @@ _ss_array_L4
                 EOR     #$8000
 _ss_array_L7
                 BPL     _ss_array_L6
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -106,12 +95,7 @@ _ss_array_L7
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -123,8 +107,7 @@ _ss_array_L5
                 INC     _fcc_img0
                 BRA     _ss_array_L4
 _ss_array_L6
-                LDA     #0
-                STA     _fcc_img1
+                STZ     _fcc_img1
                 LDA     #0
                 STA     _fcc_img0
 _ss_array_L8
@@ -141,12 +124,7 @@ _ss_array_L11
                 BPL     _ss_array_L10
                 LDA     _fcc_img1
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -163,12 +141,7 @@ _ss_array_L11
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8

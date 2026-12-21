@@ -8,15 +8,13 @@
 add            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #add_FRAMESIZE
                 DO      add_STKGUARD
                 BCC     add_stkovf
                 CMP     _fcc_stkfloor
                 BCS     add_stkok
 add_stkovf       JMP     _fcc_stkoflow
                 FIN
-add_stkok        TCS
+add_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+add_FRAMESIZE/256
@@ -45,10 +43,6 @@ add_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #add_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -59,15 +53,13 @@ add_STKGUARD    EQU     0
 sub            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #sub_FRAMESIZE
                 DO      sub_STKGUARD
                 BCC     sub_stkovf
                 CMP     _fcc_stkfloor
                 BCS     sub_stkok
 sub_stkovf       JMP     _fcc_stkoflow
                 FIN
-sub_stkok        TCS
+sub_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+sub_FRAMESIZE/256
@@ -96,10 +88,6 @@ sub_stkok        TCS
                 SEC
                 SBC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #sub_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -110,19 +98,16 @@ sub_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #8
-                PHA
+                PEA     8
                 LDA     #20
                 PHA
                 FGX2_FARCALL sub
@@ -135,10 +120,6 @@ main_stkok        TCS
                 PLY
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

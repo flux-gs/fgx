@@ -33,10 +33,7 @@ _init_nested_local_L0
                 EOR     #$8000
 _init_nested_local_L3
                 BPL     _init_nested_local_L2
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -53,12 +50,7 @@ _init_nested_local_L3
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 PLA
@@ -66,12 +58,7 @@ _init_nested_local_L1
                 INC     _fcc_img0
                 BRA     _init_nested_local_L0
 _init_nested_local_L2
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -189,17 +176,11 @@ check_stkok        TCS
                 STA     39,S   ; fccstk d=0 b=39
                 LDA     #0
                 STA     41,S   ; fccstk d=0 b=41
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     3,S   ; fccstk d=0 b=3
                 CMP     #1
                 BNE     _init_nested_local_L5
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -211,12 +192,7 @@ check_stkok        TCS
                 LDA     [_fcc_fpr0]
                 CMP     #3
                 BNE     _init_nested_local_L5
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -228,12 +204,7 @@ check_stkok        TCS
                 LDA     [_fcc_fpr0]
                 CMP     #4
                 BNE     _init_nested_local_L5
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -249,12 +220,7 @@ check_stkok        TCS
 _init_nested_local_L5
                 INC     _fcc_img0
 _init_nested_local_L4
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #12
@@ -264,12 +230,7 @@ _init_nested_local_L4
                 LDA     [_fcc_fpr0]
                 CMP     #2
                 BNE     _init_nested_local_L7
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #12
@@ -281,12 +242,7 @@ _init_nested_local_L4
                 LDA     [_fcc_fpr0]
                 CMP     #4
                 BNE     _init_nested_local_L7
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #12
@@ -306,12 +262,7 @@ _init_nested_local_L6
                 LDA     23,S   ; fccstk d=0 b=23
                 CMP     #9
                 BNE     _init_nested_local_L9
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #22
@@ -321,12 +272,7 @@ _init_nested_local_L6
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 BNE     _init_nested_local_L9
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #22
@@ -338,12 +284,7 @@ _init_nested_local_L6
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 BNE     _init_nested_local_L9
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #22
@@ -352,12 +293,7 @@ _init_nested_local_L6
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 BNE     _init_nested_local_L9
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #22
@@ -371,12 +307,7 @@ _init_nested_local_L6
 _init_nested_local_L9
                 INC     _fcc_img0
 _init_nested_local_L8
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #32
@@ -389,12 +320,7 @@ _init_nested_local_L8
                 TAX
                 CMP     #98
                 BNE     _init_nested_local_L11
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #32
@@ -406,12 +332,7 @@ _init_nested_local_L8
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 BNE     _init_nested_local_L11
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #32
@@ -422,12 +343,7 @@ _init_nested_local_L8
                 TAX
                 CMP     #6
                 BNE     _init_nested_local_L11
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #32

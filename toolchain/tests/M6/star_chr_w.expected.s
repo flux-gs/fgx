@@ -8,15 +8,13 @@
 poke            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #poke_FRAMESIZE
                 DO      poke_STKGUARD
                 BCC     poke_stkovf
                 CMP     _fcc_stkfloor
                 BCS     poke_stkok
 poke_stkovf       JMP     _fcc_stkoflow
                 FIN
-poke_stkok        TCS
+poke_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+poke_FRAMESIZE/256
@@ -49,10 +47,6 @@ poke_stkok        TCS
                 MX      %00
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #poke_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -76,18 +70,12 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL poke
                 PLY
                 PLY

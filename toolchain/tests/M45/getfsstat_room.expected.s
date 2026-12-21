@@ -64,13 +64,10 @@ _getfsstat_room_L2
                 LDA     #100
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gbuf
                 STA     _fcc_fpr0
                 PLA
@@ -95,8 +92,7 @@ _getfsstat_room_L4
                 EOR     #$8000
 _getfsstat_room_L7
                 BPL     _getfsstat_room_L6
-                LDA     _fcc_img16
-                TAX
+                LDX     _fcc_img16
                 LDA:    gbuf,X
                 AND     #$00FF
                 PHA

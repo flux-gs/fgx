@@ -8,15 +8,13 @@
 _array_param_sum            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_array_param_sum_FRAMESIZE
                 DO      _array_param_sum_STKGUARD
                 BCC     _array_param_sum_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _array_param_sum_stkok
 _array_param_sum_stkovf       JMP     _fcc_stkoflow
                 FIN
-_array_param_sum_stkok        TCS
+_array_param_sum_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+_array_param_sum_FRAMESIZE/256
@@ -83,10 +81,6 @@ _array_param_sum_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #_array_param_sum_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -97,15 +91,13 @@ _array_param_sum_STKGUARD    EQU     0
 _array_param_pick            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_array_param_pick_FRAMESIZE
                 DO      _array_param_pick_STKGUARD
                 BCC     _array_param_pick_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _array_param_pick_stkok
 _array_param_pick_stkovf       JMP     _fcc_stkoflow
                 FIN
-_array_param_pick_stkok        TCS
+_array_param_pick_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+_array_param_pick_FRAMESIZE/256
@@ -162,10 +154,6 @@ _array_param_pick_stkok        TCS
                 SEC
                 SBC     #48
                 TAY
-                TSC
-                CLC
-                ADC     #_array_param_pick_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -176,51 +164,19 @@ _array_param_pick_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #arr
-                PHA
-                LDA     #0
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #20
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
-                LDA     #arr
-                PHA
-                LDA     #1
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
+                STA     arr+0
                 LDA     #15
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
+                STA     arr+2
                 LDA     #strs
                 PHA
                 LDA     #0
@@ -232,21 +188,14 @@ main_stkok        TCS
                 PLA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_array_param_S0
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -271,21 +220,14 @@ main_stkok        TCS
                 PLA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_array_param_S1
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -300,13 +242,10 @@ main_stkok        TCS
                 MX      %00
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #arr
                 STA     _fcc_fpr0
                 PLA
@@ -319,13 +258,10 @@ main_stkok        TCS
                 LDA     #0
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #strs
                 STA     _fcc_fpr0
                 PLA
@@ -340,10 +276,6 @@ main_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

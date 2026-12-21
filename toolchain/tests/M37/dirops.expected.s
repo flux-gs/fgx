@@ -180,17 +180,13 @@ main_stkok        TCS
                 STA     _fcc_img22
                 LDA     #0
                 STA     21,S   ; fccstk d=0 b=21
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_dirops_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL opendir
                 PLY
                 PLY
@@ -210,17 +206,13 @@ main_stkok        TCS
                 TCS
                 BRL     main_bandx
 _dirops_L2
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_dirops_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL opendir
                 PLY
                 PLY
@@ -314,25 +306,21 @@ _dirops_L7
                 LDA     #0
                 STA     _fcc_img22
 _dirops_L9
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_dirops_S2
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
+                STA     _fcc_fpr0
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL nameis
                 PLY
                 PLY
@@ -343,25 +331,21 @@ _dirops_L9
                 LDA     #1
                 STA     15,S   ; fccstk d=0 b=15
 _dirops_L10
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_dirops_S3
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
+                STA     _fcc_fpr0
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL nameis
                 PLY
                 PLY
@@ -416,17 +400,13 @@ _dirops_L15
                 PLY
                 CMP     #0
                 BNE     _dirops_L16
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_dirops_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL opendir
                 PLY
                 PLY
@@ -458,7 +438,10 @@ _dirops_L15
                 STA     _fcc_fpr0
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b

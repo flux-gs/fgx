@@ -52,16 +52,14 @@ _pidx_char_csum_stkok        TCS
                 LDA     8+_pidx_char_csum_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 STA     _fcc_img4
-                LDA     #0
-                STA     _fcc_img1
+                STZ     _fcc_img1
                 LDA     #0
                 STA     _fcc_img0
 _pidx_char_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img2
                 STA     _fcc_tmp_b
                 TXA
@@ -112,107 +110,36 @@ _pidx_char_csum_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #_pidx_char_buf
-                PHA
-                LDA     #0
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #65
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     _pidx_char_buf+0
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #_pidx_char_buf
-                PHA
-                LDA     #1
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #66
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     _pidx_char_buf+1
+                STZ     _pidx_char_buf+2
+                STZ     _pidx_char_buf+3
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #_pidx_char_buf
-                PHA
-                LDA     #2
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
-                LDA     #0
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                SEP     #$20
-                MX      %10
-                STA:    $0000,X
-                REP     #$20
-                MX      %00
-                PLA
-                LDA     #_pidx_char_buf
-                PHA
-                LDA     #3
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
-                LDA     #0
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                SEP     #$20
-                MX      %10
-                STA:    $0000,X
-                REP     #$20
-                MX      %00
-                PLA
                 LDA     #2
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pidx_char_buf
                 STA     _fcc_fpr0
                 PLA
@@ -223,10 +150,6 @@ main_stkok        TCS
                 PLY
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

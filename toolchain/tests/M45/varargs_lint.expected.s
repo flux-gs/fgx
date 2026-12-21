@@ -30,12 +30,7 @@ sum_stkok        TCS
                 LDA     6+sum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 STA     _fcc_img1
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TSC
                 CLC
                 ADC     #8+sum_FRAMESIZE
@@ -61,7 +56,10 @@ _varargs_lint_L0
                 DEC
                 STA     _fcc_img1
                 LDA     _fcc_tmp_b
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -102,23 +100,18 @@ sum_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #7
-                PHA
-                LDA     #15
-                PHA
-                LDA     #20
-                PHA
+                PEA     7
+                PEA     15
+                PEA     20
                 LDA     #3
                 PHA
                 FGX2_FARCALL sum
@@ -127,10 +120,6 @@ main_stkok        TCS
                 PLY
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

@@ -8,15 +8,13 @@
 pick            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #pick_FRAMESIZE
                 DO      pick_STKGUARD
                 BCC     pick_stkovf
                 CMP     _fcc_stkfloor
                 BCS     pick_stkok
 pick_stkovf       JMP     _fcc_stkoflow
                 FIN
-pick_stkok        TCS
+pick_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+pick_FRAMESIZE/256
@@ -72,10 +70,6 @@ _typespecorder_L0
                 FIN
 _typespecorder_L1
                 TAY
-                TSC
-                CLC
-                ADC     #pick_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -86,15 +80,13 @@ pick_STKGUARD    EQU     0
 mask            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #mask_FRAMESIZE
                 DO      mask_STKGUARD
                 BCC     mask_stkovf
                 CMP     _fcc_stkfloor
                 BCS     mask_stkok
 mask_stkovf       JMP     _fcc_stkoflow
                 FIN
-mask_stkok        TCS
+mask_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+mask_FRAMESIZE/256
@@ -110,10 +102,6 @@ mask_stkok        TCS
                 TAX
                 AND     #255
                 TAY
-                TSC
-                CLC
-                ADC     #mask_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -124,15 +112,13 @@ mask_STKGUARD    EQU     0
 big            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #big_FRAMESIZE
                 DO      big_STKGUARD
                 BCC     big_stkovf
                 CMP     _fcc_stkfloor
                 BCS     big_stkok
 big_stkovf       JMP     _fcc_stkoflow
                 FIN
-big_stkok        TCS
+big_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+big_FRAMESIZE/256
@@ -159,10 +145,6 @@ big_stkok        TCS
                 AND     #15
                 STZ     _fcc_long_hi
                 TAY
-                TSC
-                CLC
-                ADC     #big_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -187,8 +169,7 @@ main_stkok        TCS
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
-                LDA     #40
-                PHA
+                PEA     40
                 LDA     #20
                 PHA
                 FGX2_FARCALL pick
@@ -210,13 +191,9 @@ main_stkok        TCS
                 ADC     _fcc_tmp_b
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0024
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL big
                 PLY

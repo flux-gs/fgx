@@ -258,8 +258,7 @@ _long_truth_L22
                 TCS
                 BRL     main_bandx
 _long_truth_L20
-                LDA     #0
-                STA     _fcc_img18
+                STZ     _fcc_img18
                 LDA     lt_hi+2
                 STA     _fcc_long_hi
                 LDA     lt_hi
@@ -278,8 +277,7 @@ _long_truth_L23
                 ORA     _fcc_long_hi
                 BEQ     _long_truth_L24
                 INC     _fcc_img18
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 STA     _fcc_img16
                 TAY
@@ -300,8 +298,7 @@ _long_truth_L24
                 TCS
                 BRL     main_bandx
 _long_truth_L25
-                LDA     #0
-                STA     _fcc_img18
+                STZ     _fcc_img18
                 LDA     lt_hi+2
                 STA     _fcc_long_hi
                 LDA     lt_hi
@@ -321,8 +318,7 @@ _long_truth_L26
                 BEQ     _long_truth_L28
                 INC     _fcc_img18
 _long_truth_L27
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 STA     _fcc_img16
                 TAY
@@ -343,8 +339,7 @@ _long_truth_L28
                 TCS
                 BRL     main_bandx
 _long_truth_L29
-                LDA     #0
-                STA     _fcc_img18
+                STZ     _fcc_img18
                 LDA     lt_hi+2
                 STA     _fcc_long_hi
                 LDA     lt_hi
@@ -358,8 +353,7 @@ _long_truth_L30
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 INC     _fcc_img18
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 STA     _fcc_img16
                 TAY
@@ -386,8 +380,7 @@ _long_truth_L32
                 TCS
                 BRL     main_bandx
 _long_truth_L33
-                LDA     #0
-                STA     _fcc_img18
+                STZ     _fcc_img18
                 LDA     lt_zero+2
                 STA     _fcc_long_hi
                 LDA     lt_zero
@@ -447,14 +440,10 @@ _long_truth_L38
                 PHA
                 TYA
                 PHA
-                LDA     #0
-                STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q3
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -656,25 +645,19 @@ main_STKGUARD    EQU     0
 lt_ret            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #lt_ret_FRAMESIZE
                 DO      lt_ret_STKGUARD
                 BCC     lt_ret_stkovf
                 CMP     _fcc_stkfloor
                 BCS     lt_ret_stkok
 lt_ret_stkovf       JMP     _fcc_stkoflow
                 FIN
-lt_ret_stkok        TCS
+lt_ret_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$0000
                 TAY
-                TSC
-                CLC
-                ADC     #lt_ret_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

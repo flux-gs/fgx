@@ -25,17 +25,13 @@ main_stkok        TCS
                 STA     5,S   ; fccstk d=0 b=5
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pwdops_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL getpwnam
                 PLY
                 PLY
@@ -71,17 +67,13 @@ _pwdops_L1
                 AND     #$00FF
                 ORA     _fcc_img16
                 BEQ     _pwdops_L2
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pwdops_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDY     #24
                 LDA     [_fcc_img16],Y
                 PHA
@@ -90,9 +82,8 @@ _pwdops_L1
                 LDA     [_fcc_img16],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL strcmp
                 PLY
                 PLY
@@ -110,17 +101,13 @@ _pwdops_L2
                 AND     #$00FF
                 ORA     _fcc_img16
                 BEQ     _pwdops_L3
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pwdops_S2
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDY     #28
                 LDA     [_fcc_img16],Y
                 PHA
@@ -129,9 +116,8 @@ _pwdops_L2
                 LDA     [_fcc_img16],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL strcmp
                 PLY
                 PLY
@@ -157,26 +143,21 @@ _pwdops_L3
                 AND     #$00FF
                 ORA     _fcc_img16
                 BEQ     _pwdops_L4
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pwdops_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     [_fcc_img16]
                 PHA
                 LDY     #2
                 LDA     [_fcc_img16],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL strcmp
                 PLY
                 PLY
@@ -190,17 +171,13 @@ _pwdops_L3
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
 _pwdops_L4
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pwdops_S3
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL getpwnam
                 PLY
                 PLY

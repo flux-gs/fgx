@@ -74,12 +74,9 @@ ul_fixed_to_double_stkok        TCS
                 PHA
                 LDA     #16880
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -196,15 +193,13 @@ ul_fixed_to_double_STKGUARD    EQU     0
 _ntp_model_stamp            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_ntp_model_stamp_FRAMESIZE
                 DO      _ntp_model_stamp_STKGUARD
                 BCC     _ntp_model_stamp_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _ntp_model_stamp_stkok
 _ntp_model_stamp_stkovf       JMP     _fcc_stkoflow
                 FIN
-_ntp_model_stamp_stkok        TCS
+_ntp_model_stamp_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+_ntp_model_stamp_FRAMESIZE/256
@@ -477,10 +472,6 @@ _ntp_model_stamp_stkok        TCS
                 STA     [_fcc_fpr0],Y
                 TXA
                 TAY
-                TSC
-                CLC
-                ADC     #_ntp_model_stamp_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -491,15 +482,13 @@ _ntp_model_stamp_STKGUARD    EQU     0
 _ntp_model_mag            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_ntp_model_mag_FRAMESIZE
                 DO      _ntp_model_mag_STKGUARD
                 BCC     _ntp_model_mag_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _ntp_model_mag_stkok
 _ntp_model_mag_stkovf       JMP     _fcc_stkoflow
                 FIN
-_ntp_model_mag_stkok        TCS
+_ntp_model_mag_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      12+_ntp_model_mag_FRAMESIZE/256
@@ -674,10 +663,6 @@ _ntp_model_L0
                 FIN
 _ntp_model_L1
                 TAY
-                TSC
-                CLC
-                ADC     #_ntp_model_mag_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -733,10 +718,8 @@ _ntp_model_L5
                 PHA
                 TYA
                 PHA
-                LDA     #0
-                STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
+                STZ     _fcc_q3
+                STZ     _fcc_q2
                 LDA     #5
                 STA     _fcc_long_hi
                 LDA     #42320
@@ -783,10 +766,8 @@ _ntp_model_L5
                 PHA
                 TYA
                 PHA
-                LDA     #0
-                STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
+                STZ     _fcc_q3
+                STZ     _fcc_q2
                 LDA     #61
                 STA     _fcc_long_hi
                 LDA     #2341
@@ -849,18 +830,12 @@ _ntp_model_L5
                 PHA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _ntp_model_stamp
                 TAY
                 TSC
@@ -884,10 +859,8 @@ _ntp_model_L5
                 PHA
                 TYA
                 PHA
-                LDA     #0
-                STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
+                STZ     _fcc_q3
+                STZ     _fcc_q2
                 LDA     #1374
                 STA     _fcc_long_hi
                 LDA     #54036
@@ -917,18 +890,12 @@ _ntp_model_L5
                 PHA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _ntp_model_stamp
                 TAY
                 TSC
@@ -952,10 +919,8 @@ _ntp_model_L5
                 PHA
                 TYA
                 PHA
-                LDA     #0
-                STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
+                STZ     _fcc_q3
+                STZ     _fcc_q2
                 LDA     #1374
                 STA     _fcc_long_hi
                 LDA     #64036
@@ -985,18 +950,12 @@ _ntp_model_L5
                 PHA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #16
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _ntp_model_stamp
                 TAY
                 TSC
@@ -1020,10 +979,8 @@ _ntp_model_L5
                 PHA
                 TYA
                 PHA
-                LDA     #0
-                STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
+                STZ     _fcc_q3
+                STZ     _fcc_q2
                 LDA     #3
                 STA     _fcc_long_hi
                 LDA     #14392
@@ -1053,18 +1010,12 @@ _ntp_model_L5
                 PHA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _ntp_model_stamp
                 TAY
                 TSC
@@ -1072,18 +1023,12 @@ _ntp_model_L5
                 ADC     #12
                 TCS
                 TYA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL ul_fixed_to_double
                 PLY
                 PLY
@@ -1096,18 +1041,12 @@ _ntp_model_L5
                 LDA     _fcc_q3
                 STA     39,S   ; fccstk d=0 b=39
                 TYA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL ul_fixed_to_double
                 PLY
                 PLY
@@ -1120,18 +1059,12 @@ _ntp_model_L5
                 LDA     _fcc_q3
                 STA     47,S   ; fccstk d=0 b=47
                 TYA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #16
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL ul_fixed_to_double
                 PLY
                 PLY
@@ -1144,18 +1077,12 @@ _ntp_model_L5
                 LDA     _fcc_q3
                 STA     55,S   ; fccstk d=0 b=55
                 TYA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #24
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL ul_fixed_to_double
                 PLY
                 PLY
@@ -1416,12 +1343,9 @@ _ntp_model_L5
                 PHA
                 LDA     #16384
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -1568,10 +1492,8 @@ _ntp_model_L6
                 STA     _fcc_q3
                 LDA     #32768
                 STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -1702,10 +1624,7 @@ _ntp_model_L7
                 LDA     _fcc_img17
                 STA     _fcc_long_hi
                 LDA     _fcc_img16
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     23,S   ; fccstk d=4 b=19
                 STA     _fcc_long_hi

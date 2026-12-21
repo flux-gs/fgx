@@ -23,25 +23,18 @@ main_stkok        TCS
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #$FFD6
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pfsign_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -52,50 +45,43 @@ main_stkok        TCS
                 CLC
                 ADC     #10
                 TCS
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #32
                 BNE     _pfsign_L0
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #32
                 BNE     _pfsign_L0
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #32
                 BNE     _pfsign_L0
-                LDA     #3
-                TAX
+                LDX     #3
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #45
                 BNE     _pfsign_L0
-                LDA     #4
-                TAX
+                LDX     #4
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #52
                 BNE     _pfsign_L0
-                LDA     #5
-                TAX
+                LDX     #5
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #50
                 BNE     _pfsign_L0
-                LDA     #6
-                TAX
+                LDX     #6
                 LDA:    buf,X
                 AND     #$00FF
                 BNE     _pfsign_L0
@@ -107,25 +93,18 @@ main_stkok        TCS
 _pfsign_L0
                 LDA     #$FFD6
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pfsign_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -136,43 +115,37 @@ _pfsign_L0
                 CLC
                 ADC     #10
                 TCS
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #45
                 BNE     _pfsign_L1
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #48
                 BNE     _pfsign_L1
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #48
                 BNE     _pfsign_L1
-                LDA     #3
-                TAX
+                LDX     #3
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #48
                 BNE     _pfsign_L1
-                LDA     #4
-                TAX
+                LDX     #4
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #52
                 BNE     _pfsign_L1
-                LDA     #5
-                TAX
+                LDX     #5
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
@@ -186,25 +159,18 @@ _pfsign_L0
 _pfsign_L1
                 LDA     #$FFD6
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pfsign_S2
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -215,43 +181,37 @@ _pfsign_L1
                 CLC
                 ADC     #10
                 TCS
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #45
                 BNE     _pfsign_L2
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #52
                 BNE     _pfsign_L2
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #50
                 BNE     _pfsign_L2
-                LDA     #3
-                TAX
+                LDX     #3
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #32
                 BNE     _pfsign_L2
-                LDA     #5
-                TAX
+                LDX     #5
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #32
                 BNE     _pfsign_L2
-                LDA     #6
-                TAX
+                LDX     #6
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
@@ -267,30 +227,20 @@ _pfsign_L2
                 STA     _fcc_long_hi
                 LDA     #$1170
                 JSR     _fcc_long_neg
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_pfsign_S3
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -301,29 +251,25 @@ _pfsign_L2
                 CLC
                 ADC     #12
                 TCS
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #32
                 BNE     _pfsign_L3
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #32
                 BNE     _pfsign_L3
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #45
                 BNE     _pfsign_L3
-                LDA     #3
-                TAX
+                LDX     #3
                 LDA:    buf,X
                 AND     #$00FF
                 TAX

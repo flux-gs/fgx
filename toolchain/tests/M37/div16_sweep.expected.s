@@ -8,15 +8,13 @@
 refu            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #refu_FRAMESIZE
                 DO      refu_STKGUARD
                 BCC     refu_stkovf
                 CMP     _fcc_stkfloor
                 BCS     refu_stkok
 refu_stkovf       JMP     _fcc_stkoflow
                 FIN
-refu_stkok        TCS
+refu_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+refu_FRAMESIZE/256
@@ -47,8 +45,7 @@ _div16_sweep_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     ur
-                TAX
+                LDX     ur
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
                 TXA
@@ -66,10 +63,6 @@ _div16_sweep_L0
 _div16_sweep_L1
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #refu_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -100,8 +93,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img22
+                STZ     _fcc_img22
                 LDA     #0
                 STA     _fcc_img16
 _div16_sweep_L2
@@ -167,8 +159,7 @@ _div16_sweep_L10
                 FGX2_FARCALL refu
                 PLY
                 PLY
-                LDA     _fcc_img23
-                TAX
+                LDX     _fcc_img23
                 LDA     _fcc_img20
                 STA     _fcc_tmp_b
                 TXA
@@ -181,8 +172,7 @@ _div16_sweep_L10
                 BEQ     _div16_sweep_L11
                 INC     _fcc_img22
 _div16_sweep_L11
-                LDA     _fcc_img23
-                TAX
+                LDX     _fcc_img23
                 LDA     _fcc_img20
                 STA     _fcc_tmp_b
                 TXA
@@ -245,8 +235,7 @@ _div16_sweep_L20
                 STA     _fcc_img18
                 LDA     _fcc_img21
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$8000
                 JSR     _fcc_long_neg
                 STA     _fcc_long_b_lo
@@ -254,10 +243,7 @@ _div16_sweep_L20
                 STX     _fcc_long_b_hi
                 PLA
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_long_b_lo
                 LDX     _fcc_long_b_hi
@@ -280,22 +266,19 @@ _div16_sweep_L20
                 BNE     _div16_sweep_L21
                 BRL     _div16_sweep_L18
 _div16_sweep_L21
-                LDA     _fcc_img21
-                TAX
+                LDX     _fcc_img21
                 LDA     _fcc_img18
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_divs16
                 STA     _fcc_img24
-                LDA     _fcc_img21
-                TAX
+                LDX     _fcc_img21
                 LDA     _fcc_img18
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_mods16
                 STA     _fcc_img19
-                LDA     _fcc_img24
-                TAX
+                LDX     _fcc_img24
                 LDA     _fcc_img18
                 STA     _fcc_tmp_b
                 TXA
@@ -315,15 +298,13 @@ _div16_sweep_L22
                 BEQ     _div16_sweep_L23
                 LDA     _fcc_img19
                 TAX
-                LDA     #0
-                STA     _fcc_tmp_b
+                STZ     _fcc_tmp_b
                 TXA
                 JSR     _fcc_lts16
                 PHA
                 LDA     _fcc_img21
                 TAX
-                LDA     #0
-                STA     _fcc_tmp_b
+                STZ     _fcc_tmp_b
                 TXA
                 JSR     _fcc_lts16
                 STA     _fcc_tmp_b

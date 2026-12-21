@@ -22,13 +22,10 @@ main_stkok        TCS
                 LDA     #65528
                 STA     cell
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #cell
                 STA     _fcc_fpr0
                 PLA
@@ -105,25 +102,18 @@ _uderef_L2
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_uderef_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -134,22 +124,19 @@ _uderef_L2
                 CLC
                 ADC     #10
                 TCS
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #54
                 BNE     _uderef_L5
-                LDA     #4
-                TAX
+                LDX     #4
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #56
                 BNE     _uderef_L5
-                LDA     #5
-                TAX
+                LDX     #5
                 LDA:    buf,X
                 AND     #$00FF
                 BEQ     _uderef_L4

@@ -170,15 +170,13 @@ count_STKGUARD    EQU     0
 first            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #first_FRAMESIZE
                 DO      first_STKGUARD
                 BCC     first_stkovf
                 CMP     _fcc_stkfloor
                 BCS     first_stkok
 first_stkovf       JMP     _fcc_stkoflow
                 FIN
-first_stkok        TCS
+first_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+first_FRAMESIZE/256
@@ -211,10 +209,6 @@ first_stkok        TCS
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 TAY
-                TSC
-                CLC
-                ADC     #first_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -225,25 +219,20 @@ first_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #table
                 STA     _fcc_fpr0
                 PLA
@@ -254,13 +243,10 @@ main_stkok        TCS
                 PLY
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #table
                 STA     _fcc_fpr0
                 PLA
@@ -275,13 +261,10 @@ main_stkok        TCS
                 ADC     _fcc_tmp_b
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #tag
                 STA     _fcc_fpr0
                 PLA
@@ -295,10 +278,6 @@ main_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

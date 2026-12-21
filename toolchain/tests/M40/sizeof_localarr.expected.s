@@ -27,7 +27,8 @@ main_stkok        TCS
                 TAX
                 CMP     #5
                 BNE     _sizeof_localarr_L1
-                LDA     #5
+                PEA     5
+                PLA
                 CMP     #5
                 BEQ     _sizeof_localarr_L0
 _sizeof_localarr_L1
@@ -65,7 +66,8 @@ _sizeof_localarr_L2
                 TAX
                 CMP     #4
                 BNE     _sizeof_localarr_L4
-                LDA     #16
+                PEA     16
+                PLA
                 CMP     #16
                 BEQ     _sizeof_localarr_L3
 _sizeof_localarr_L4

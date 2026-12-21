@@ -8,23 +8,17 @@
 fi_seven            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #fi_seven_FRAMESIZE
                 DO      fi_seven_STKGUARD
                 BCC     fi_seven_stkovf
                 CMP     _fcc_stkfloor
                 BCS     fi_seven_stkok
 fi_seven_stkovf       JMP     _fcc_stkoflow
                 FIN
-fi_seven_stkok        TCS
+fi_seven_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #fi_seven_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -35,15 +29,13 @@ fi_seven_STKGUARD    EQU     0
 fi_nine            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #fi_nine_FRAMESIZE
                 DO      fi_nine_STKGUARD
                 BCC     fi_nine_stkovf
                 CMP     _fcc_stkfloor
                 BCS     fi_nine_stkok
 fi_nine_stkovf       JMP     _fcc_stkoflow
                 FIN
-fi_nine_stkok        TCS
+fi_nine_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+fi_nine_FRAMESIZE/256
@@ -60,10 +52,6 @@ fi_nine_stkok        TCS
                 CLC
                 ADC     #9
                 TAY
-                TSC
-                CLC
-                ADC     #fi_nine_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -99,13 +87,10 @@ main_stkok        TCS
                 CLC
                 ADC     #fi_tab
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
                 PHA
@@ -114,9 +99,8 @@ main_stkok        TCS
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     1,S
                 STA     _fcc_fpr0
                 LDA     3,S
@@ -155,13 +139,10 @@ _fnptrinitcast_L1
                 CLC
                 ADC     #fi_tab
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #8
                 LDA     [_fcc_fpr0],Y
                 PHA
@@ -170,11 +151,9 @@ _fnptrinitcast_L1
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #5
                 PHA
+                PEA     5
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -219,13 +198,10 @@ _fnptrinitcast_L0
                 CLC
                 ADC     #fi_tab
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
                 PHA
@@ -251,13 +227,10 @@ _fnptrinitcast_L0
                 CLC
                 ADC     #fi_tab
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #8
                 LDA     [_fcc_fpr0],Y
                 PHA
@@ -266,9 +239,8 @@ _fnptrinitcast_L0
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     1,S
                 STA     _fcc_fpr0
                 LDA     3,S
@@ -311,13 +283,10 @@ _fnptrinitcast_L3
                 CLC
                 ADC     #fi_tab
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #12
                 LDA     [_fcc_fpr0],Y
                 TAX
@@ -335,13 +304,10 @@ _fnptrinitcast_L3
                 CLC
                 ADC     #fi_tab
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #12
                 LDA     [_fcc_fpr0],Y
                 TAX
@@ -359,13 +325,10 @@ _fnptrinitcast_L3
                 CLC
                 ADC     #fi_tab
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 PHA
                 LDY     #2

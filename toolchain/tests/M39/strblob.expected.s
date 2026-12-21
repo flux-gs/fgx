@@ -25,8 +25,7 @@ _strblob_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA:    _strblob_big,X
                 AND     #$00FF
                 CMP     #0
@@ -49,15 +48,13 @@ _strblob_L1
                 TYA
                 RTL
 _strblob_L2
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    _strblob_big,X
                 AND     #$00FF
                 TAX
                 CMP     #65
                 BNE     _strblob_L4
-                LDA     #61
-                TAX
+                LDX     #61
                 LDA:    _strblob_big,X
                 AND     #$00FF
                 TAX
@@ -75,8 +72,7 @@ _strblob_L4
                 TYA
                 RTL
 _strblob_L3
-                LDA     #62
-                TAX
+                LDX     #62
                 LDA:    _strblob_big,X
                 AND     #$00FF
                 TAX
@@ -93,8 +89,7 @@ _strblob_L3
                 TYA
                 RTL
 _strblob_L5
-                LDA     #2108
-                TAX
+                LDX     #2108
                 LDA:    _strblob_big,X
                 AND     #$00FF
                 TAX
@@ -111,8 +106,7 @@ _strblob_L5
                 TYA
                 RTL
 _strblob_L6
-                LDA     #2109
-                TAX
+                LDX     #2109
                 LDA:    _strblob_big,X
                 AND     #$00FF
                 BEQ     _strblob_L7

@@ -20,13 +20,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #box
                 STA     _fcc_fpr0
                 PLA
@@ -34,16 +31,12 @@ main_stkok        TCS
                 STA     t
                 LDA     _fcc_fpr0+2
                 STA     t+2
-                SEP     #$20
-                MX      %10
-                LDA     t+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     t
                 STA     _fcc_fpr0
                 LDA     #42
                 STA     [_fcc_fpr0]
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -60,15 +53,11 @@ main_stkok        TCS
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -81,12 +70,7 @@ main_stkok        TCS
                 PLA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -101,21 +85,12 @@ main_stkok        TCS
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     t+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     t
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]

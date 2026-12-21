@@ -19,14 +19,12 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     #$FE70
                 STA     _fcc_img1
                 LDA     #200
                 STA     _fcc_img2
-                LDA     _fcc_img1
-                TAX
+                LDX     _fcc_img1
                 LDA     _fcc_img2
                 AND     #$00FF
                 STA     _fcc_tmp_b
@@ -113,13 +111,10 @@ _uchar_compound_L3
                 REP     #$20
                 MX      %00
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #GC
                 STA     _fcc_fpr0
                 PLA
@@ -127,12 +122,7 @@ _uchar_compound_L3
                 STA     PC
                 LDA     _fcc_fpr0+2
                 STA     PC+2
-                SEP     #$20
-                MX      %10
-                LDA     PC+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     PC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -192,8 +182,7 @@ _uchar_compound_L5
                 ADC     #64
                 STA     _fcc_img0
 _uchar_compound_L6
-                LDA     #$FFFF
-                TAX
+                LDX     #$FFFF
                 LDA     _fcc_img2
                 AND     #$00FF
                 STA     _fcc_tmp_b

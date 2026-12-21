@@ -31,9 +31,8 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 LDA:    names,X
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL strlen
                 PLY
                 PLY
@@ -50,9 +49,8 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 LDA:    names,X
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL strlen
                 PLY
                 PLY
@@ -73,9 +71,8 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 LDA:    names,X
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL strlen
                 PLY
                 PLY

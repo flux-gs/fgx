@@ -19,8 +19,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     _struct_init_leaves_zru+2
                 STA     _fcc_long_hi
                 LDA     _struct_init_leaves_zru+0
@@ -163,13 +162,10 @@ _struct_init_leaves_L4
                 LDA     _struct_init_leaves_nulv+0
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #nv
                 STA     _fcc_fpr1
                 PLA
@@ -188,13 +184,10 @@ _struct_init_leaves_L4
                 LDA     _struct_init_leaves_nulv+4
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #nm
                 STA     _fcc_fpr1
                 PLA

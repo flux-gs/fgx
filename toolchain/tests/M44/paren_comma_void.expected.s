@@ -8,15 +8,13 @@
 set            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #set_FRAMESIZE
                 DO      set_STKGUARD
                 BCC     set_stkovf
                 CMP     _fcc_stkfloor
                 BCS     set_stkok
 set_stkovf       JMP     _fcc_stkoflow
                 FIN
-set_stkok        TCS
+set_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+set_FRAMESIZE/256
@@ -31,10 +29,6 @@ set_stkok        TCS
                 FIN
                 STA     g
                 TAY
-                TSC
-                CLC
-                ADC     #set_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

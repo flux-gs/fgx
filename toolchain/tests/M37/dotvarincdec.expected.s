@@ -8,15 +8,13 @@
 clear            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #clear_FRAMESIZE
                 DO      clear_STKGUARD
                 BCC     clear_stkovf
                 CMP     _fcc_stkfloor
                 BCS     clear_stkok
 clear_stkovf       JMP     _fcc_stkoflow
                 FIN
-clear_stkok        TCS
+clear_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #65
@@ -46,22 +44,15 @@ clear_stkok        TCS
                 LDA     #65
                 STA     gp+0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+2
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     gp+2
                 TAY
@@ -80,16 +71,10 @@ clear_stkok        TCS
                 STA     gn+6
                 LDA     #7
                 STA     clocks+0
-                LDA     #0
-                STA     clocks+2
-                LDA     #0
-                STA     clocks+4
+                STZ     clocks+2
+                STZ     clocks+4
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #clear_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -118,13 +103,10 @@ main_stkok        TCS
                 LDA     #0
                 STA     19,S   ; fccstk d=0 b=19
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gi
                 STA     _fcc_fpr0
                 PLA
@@ -133,13 +115,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gc
                 STA     _fcc_fpr0
                 PLA
@@ -148,13 +127,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
                 FGX2_FARCALL clear
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #gi
                 INC
                 INC
@@ -187,13 +163,10 @@ main_stkok        TCS
                 STA     19,S   ; fccstk d=0 b=19
 _dotvarincdec_L0
                 FGX2_FARCALL clear
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #gi
                 INC
                 INC
@@ -252,13 +225,10 @@ _dotvarincdec_L1
                 STA     19,S   ; fccstk d=0 b=19
 _dotvarincdec_L2
                 FGX2_FARCALL clear
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #gc
                 INC
                 STA     _fcc_ptr
@@ -333,12 +303,7 @@ _dotvarincdec_L4
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     #99
                 STA     5,S   ; fccstk d=0 b=5
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -383,10 +348,9 @@ _dotvarincdec_L5
                 SEP     #$20
                 MX      %10
                 STA     9,S   ; fccstk d=0 b=9
-                LDA     #0
-                STA     _fcc_ptr+2
                 REP     #$20
                 MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #6
@@ -428,13 +392,10 @@ _dotvarincdec_L5
                 STA     19,S   ; fccstk d=0 b=19
 _dotvarincdec_L6
                 FGX2_FARCALL clear
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #clocks
                 STA     _fcc_ptr
                 LDA     [_fcc_ptr]
@@ -534,13 +495,10 @@ _dotvarincdec_L8
                 STA     19,S   ; fccstk d=0 b=19
 _dotvarincdec_L9
                 FGX2_FARCALL clear
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #gp
                 INC
                 INC
@@ -562,13 +520,10 @@ _dotvarincdec_L9
                 MX      %00
                 LDA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+2
                 STA     _fcc_fpr1
                 PLA
@@ -587,13 +542,10 @@ _dotvarincdec_L9
                 LDA     gp+2
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+3
                 STA     _fcc_fpr1
                 PLA
@@ -622,53 +574,22 @@ _dotvarincdec_L9
                 STA     19,S   ; fccstk d=0 b=19
 _dotvarincdec_L10
                 FGX2_FARCALL clear
-                LDA     #buf
-                PHA
-                LDA     #2
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #33
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     buf+2
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #buf
-                PHA
-                LDA     #3
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #34
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     buf+3
                 REP     #$20
                 MX      %00
-                PLA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #gp
                 INC
                 INC
@@ -714,13 +635,10 @@ _dotvarincdec_L10
                 STA     19,S   ; fccstk d=0 b=19
 _dotvarincdec_L11
                 FGX2_FARCALL clear
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #gn
                 INC
                 INC
@@ -757,55 +675,24 @@ _dotvarincdec_L11
                 STA     19,S   ; fccstk d=0 b=19
 _dotvarincdec_L12
                 FGX2_FARCALL clear
-                LDA     #buf
-                PHA
-                LDA     #0
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #49
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     buf+0
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #buf
-                PHA
-                LDA     #1
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #50
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     buf+1
                 REP     #$20
                 MX      %00
-                PLA
                 LDA     #256
                 STA     gi+0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #gi
                 INC
                 INC
@@ -827,15 +714,13 @@ _dotvarincdec_L12
                 TAX
                 CMP     #256
                 BNE     _dotvarincdec_L13
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
                 CMP     #49
                 BNE     _dotvarincdec_L13
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    buf,X
                 AND     #$00FF
                 TAX

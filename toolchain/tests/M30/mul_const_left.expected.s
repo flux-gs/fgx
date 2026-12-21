@@ -8,15 +8,13 @@
 _mul_const_left_iv            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_mul_const_left_iv_FRAMESIZE
                 DO      _mul_const_left_iv_STKGUARD
                 BCC     _mul_const_left_iv_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _mul_const_left_iv_stkok
 _mul_const_left_iv_stkovf       JMP     _fcc_stkoflow
                 FIN
-_mul_const_left_iv_stkok        TCS
+_mul_const_left_iv_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_mul_const_left_iv_FRAMESIZE/256
@@ -30,10 +28,6 @@ _mul_const_left_iv_stkok        TCS
                 LDA     6+_mul_const_left_iv_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAY
-                TSC
-                CLC
-                ADC     #_mul_const_left_iv_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -44,15 +38,13 @@ _mul_const_left_iv_STKGUARD    EQU     0
 _mul_const_left_uv            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_mul_const_left_uv_FRAMESIZE
                 DO      _mul_const_left_uv_STKGUARD
                 BCC     _mul_const_left_uv_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _mul_const_left_uv_stkok
 _mul_const_left_uv_stkovf       JMP     _fcc_stkoflow
                 FIN
-_mul_const_left_uv_stkok        TCS
+_mul_const_left_uv_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_mul_const_left_uv_FRAMESIZE/256
@@ -66,10 +58,6 @@ _mul_const_left_uv_stkok        TCS
                 LDA     6+_mul_const_left_uv_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAY
-                TSC
-                CLC
-                ADC     #_mul_const_left_uv_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -80,15 +68,13 @@ _mul_const_left_uv_STKGUARD    EQU     0
 _mul_const_left_lv            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_mul_const_left_lv_FRAMESIZE
                 DO      _mul_const_left_lv_STKGUARD
                 BCC     _mul_const_left_lv_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _mul_const_left_lv_stkok
 _mul_const_left_lv_stkovf       JMP     _fcc_stkoflow
                 FIN
-_mul_const_left_lv_stkok        TCS
+_mul_const_left_lv_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+_mul_const_left_lv_FRAMESIZE/256
@@ -113,10 +99,6 @@ _mul_const_left_lv_stkok        TCS
                 LDA     6+_mul_const_left_lv_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAY
-                TSC
-                CLC
-                ADC     #_mul_const_left_lv_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -153,8 +135,7 @@ main_stkok        TCS
                 FGX2_FARCALL _mul_const_left_iv
                 PLY
                 STA     5,S   ; fccstk d=0 b=5
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$9C40
                 PHA
                 FGX2_FARCALL _mul_const_left_uv
@@ -169,10 +150,7 @@ main_stkok        TCS
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$86A0
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_const_left_lv
                 PLY
@@ -265,8 +243,7 @@ _mul_const_left_L3
                 TYA
                 RTL
 _mul_const_left_L4
-                LDA     #16
-                TAX
+                LDX     #16
                 LDA     1,S   ; fccstk d=0 b=1
                 ASL
                 ASL

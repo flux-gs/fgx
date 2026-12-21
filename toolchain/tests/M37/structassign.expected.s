@@ -43,13 +43,10 @@ _structassign_L3
                 CLC
                 ADC     #src+4
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #$1111
                 STA     _fcc_long_hi
                 LDA     #$0000
@@ -81,25 +78,19 @@ _structassign_L1
 _structassign_L2
                 LDA     #43981
                 STA     src+32
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #dst
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr0+2
                 LDA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #src
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
@@ -162,21 +153,15 @@ _structassign_L10
                 CLC
                 ADC     #dst+4
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$1111
                 STA     _fcc_long_hi
@@ -224,7 +209,7 @@ _structassign_L12
 _structassign_L11
 _structassign_L8
                 INC     _fcc_img0
-                BRL     _structassign_L7
+                BRA     _structassign_L7
 _structassign_L9
                 LDA     dst+32
                 TAX
@@ -300,15 +285,11 @@ _structassign_L20
                 CLC
                 ADC     #dst+4
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 STA     [_fcc_fpr0]
                 TAX
@@ -320,18 +301,14 @@ _structassign_L18
                 INC     _fcc_img0
                 BRA     _structassign_L17
 _structassign_L19
-                LDA     #0
-                STA     dst+0
+                STZ     dst+0
                 LDA     #0
                 STA     dst+32
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #src
                 STA     _fcc_fpr0
                 PLA
@@ -340,13 +317,10 @@ _structassign_L19
                 LDA     _fcc_fpr0+2
                 STA     sp+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #dst
                 STA     _fcc_fpr0
                 PLA
@@ -354,20 +328,11 @@ _structassign_L19
                 STA     dp
                 LDA     _fcc_fpr0+2
                 STA     dp+2
-                SEP     #$20
-                MX      %10
-                LDA     dp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     dp
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     sp+2
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     sp
                 STA     _fcc_fpr1
                 LDY     #32
@@ -377,12 +342,8 @@ _structassign_L21
                 DEY
                 DEY
                 BPL     _structassign_L21
-                SEP     #$20
-                MX      %10
                 LDA     dp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     dp
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -400,12 +361,8 @@ _structassign_L21
                 TYA
                 RTL
 _structassign_L22
-                SEP     #$20
-                MX      %10
                 LDA     dp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     dp
                 CLC
                 ADC     #4
@@ -441,12 +398,8 @@ _structassign_L24
                 TYA
                 RTL
 _structassign_L23
-                SEP     #$20
-                MX      %10
                 LDA     dp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     dp
                 STA     _fcc_fpr0
                 LDY     #32
@@ -487,41 +440,29 @@ _structassign_L25
                 SEP     #$20
                 MX      %10
                 STA     osrc+2
-                REP     #$20
-                MX      %00
-                LDA     #0
-                SEP     #$20
-                MX      %10
-                STA     odst+0
-                REP     #$20
-                MX      %00
-                LDA     #0
-                SEP     #$20
-                MX      %10
-                STA     odst+1
+                STZ     odst+0
+                STZ     odst+1
                 REP     #$20
                 MX      %00
                 LDA     #0
                 SEP     #$20
                 MX      %10
                 STA     odst+2
+                REP     #$20
+                MX      %00
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #odst
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr0+2
                 LDA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #osrc
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier

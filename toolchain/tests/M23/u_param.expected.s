@@ -8,15 +8,13 @@
 big            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #big_FRAMESIZE
                 DO      big_STKGUARD
                 BCC     big_stkovf
                 CMP     _fcc_stkfloor
                 BCS     big_stkok
 big_stkovf       JMP     _fcc_stkoflow
                 FIN
-big_stkok        TCS
+big_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+big_FRAMESIZE/256
@@ -35,10 +33,6 @@ big_stkok        TCS
                 TXA
                 JSR     _fcc_gtu16
                 TAY
-                TSC
-                CLC
-                ADC     #big_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -49,28 +43,21 @@ big_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$9C40
                 PHA
                 FGX2_FARCALL big
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

@@ -8,15 +8,13 @@
 scale            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #scale_FRAMESIZE
                 DO      scale_STKGUARD
                 BCC     scale_stkovf
                 CMP     _fcc_stkfloor
                 BCS     scale_stkok
 scale_stkovf       JMP     _fcc_stkoflow
                 FIN
-scale_stkok        TCS
+scale_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      12+scale_FRAMESIZE/256
@@ -138,10 +136,6 @@ scale_stkok        TCS
                 JSR     _fcc_fmul
                 JSR     _fcc_ftoi
                 TAY
-                TSC
-                CLC
-                ADC     #scale_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -152,15 +146,13 @@ scale_STKGUARD    EQU     0
 dpar            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #dpar_FRAMESIZE
                 DO      dpar_STKGUARD
                 BCC     dpar_stkovf
                 CMP     _fcc_stkfloor
                 BCS     dpar_stkok
 dpar_stkovf       JMP     _fcc_stkoflow
                 FIN
-dpar_stkok        TCS
+dpar_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      12+dpar_FRAMESIZE/256
@@ -277,10 +269,6 @@ dpar_stkok        TCS
                 FGX2_FARCALL _fcc_dadd
                 FGX2_FARCALL _fcc_dtol
                 TAY
-                TSC
-                CLC
-                ADC     #dpar_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -291,25 +279,20 @@ dpar_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     #16388
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 TAY
                 LDA     _fcc_q3
@@ -332,23 +315,16 @@ main_stkok        TCS
                 BEQ     _f_knr_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _f_knr_L0
-                LDA     #84
-                PHA
+                PEA     84
                 LDA     #16352
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 TAY
                 LDA     _fcc_q3
@@ -371,10 +347,6 @@ _f_knr_L0
                 BEQ     _f_knr_L1
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -382,10 +354,8 @@ _f_knr_L0
 _f_knr_L1
                 LDA     #16392
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 TAY
                 LDA     _fcc_q3
@@ -406,10 +376,6 @@ _f_knr_L1
                 BEQ     _f_knr_L2
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -417,10 +383,6 @@ _f_knr_L1
 _f_knr_L2
                 LDA     #42
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

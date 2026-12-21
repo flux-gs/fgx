@@ -155,6 +155,7 @@ typedef struct {
     Tok cur;    /* g_cur */
 } LexPeek;
 void lex_peek_save(LexPeek *p);
+int  lex_compound_literal_stmt(void);
 void lex_peek_restore(const LexPeek *p);
 /* Whole-TU token vector: g_cur == the last consumed token; g_tok_idx == index
  * of the NEXT token to consume (so peek_tok() == g_toks[g_tok_idx]). */
@@ -427,7 +428,9 @@ typedef struct {
     int        is_func;       /* names a FUNCTION type, `typedef T f(params)':
                                * fn_sig_id is its signature, and the name is
                                * usable only behind a `*' */
-    int        n_elems;
+    int        n_elems;       /* an array typedef: ALL its elements */
+    int        n_dims;        /* an array typedef: its dimensions (1 = `T[N]') */
+    int        dims[MAX_DIMS];
     int        is_unsigned;   /* apple/fgx#399.  base_type is a TWORD and a
                                * TWORD has no room for signedness, so without
                                * this `typedef unsigned int u_int' recorded
@@ -550,6 +553,7 @@ struct TypeSpec_s {
     int       is_unsigned;/* A-1: 'unsigned' qualifier seen (int/char/long) */
     int       is_register;/* 'register' storage class seen */
     int       ary_n;      /* an array typedef's element count; 0 = sizeless */
+    int       ary_td;     /* with ary_n: the typedef's index (its dims), or -1 */
 };
 
 /* Declarator — the result of the ONE recursive declarator parser
@@ -627,6 +631,8 @@ extern int         g_far_calls;
 extern int         g_pile;      /* T5-C C3: shared-libc pile TU */
 extern int         g_sections;  /* --sections: mark units for fgx_gc */
 extern int         g_signed_char; /* --signed-char: sign-extend non-unsigned chars */
+extern int         g_explicit_schar; /* --explicit-signed-char: only `signed char' is */
+extern int         g_saw_signed_kw;  /* the current type spec wrote `signed' */
 extern int         g_fltused;   /* this TU generated floating point code */
 /* apple/fgx#88: this TU is linked into a SINGLE-BANK image whose runtime bank
  * is not known at assembly (the far kernel bank).  Narrower than --pile on

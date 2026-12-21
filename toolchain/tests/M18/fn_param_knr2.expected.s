@@ -8,15 +8,13 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #0
@@ -24,38 +22,25 @@ main_stkok        TCS
                 STZ     _fcc_fpr0+2
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_fn_param_knr2_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_fn_param_knr2_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
                 LDA     _fn_param_knr2_FA0+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fn_param_knr2_FA0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL call
                 TAY
                 TSC
@@ -64,10 +49,6 @@ main_stkok        TCS
                 TCS
                 TYA
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -78,15 +59,13 @@ main_STKGUARD    EQU     0
 use            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #use_FRAMESIZE
                 DO      use_STKGUARD
                 BCC     use_stkovf
                 CMP     _fcc_stkfloor
                 BCS     use_stkok
 use_stkovf       JMP     _fcc_stkoflow
                 FIN
-use_stkok        TCS
+use_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+use_FRAMESIZE/256
@@ -203,10 +182,6 @@ use_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #use_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -231,12 +206,7 @@ call_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img16
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TSC
                 CLC
                 ADC     #10+call_FRAMESIZE
@@ -310,15 +280,9 @@ _fn_param_knr2_L3
                 ELSE
                 LDA     6+call_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                PHA
+                STZ     _fcc_ptr+2
                 TSC
                 CLC
                 ADC     #14+call_FRAMESIZE

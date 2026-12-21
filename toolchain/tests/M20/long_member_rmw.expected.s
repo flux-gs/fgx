@@ -19,12 +19,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -33,8 +28,7 @@ main_stkok        TCS
                 STA     _fcc_img1
                 LDA     _fcc_fpr0
                 STA     _fcc_img0
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$FFFF
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     _fcc_long_hi
@@ -115,8 +109,7 @@ _long_member_rmw_L2
                 LDA     #0
 _long_member_rmw_L3
                 STA     23,S   ; fccstk d=0 b=23
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0014
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     _fcc_long_hi
@@ -182,8 +175,7 @@ _long_member_rmw_L4
                 LDA     #0
 _long_member_rmw_L5
                 STA     25,S   ; fccstk d=0 b=25
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0029
                 STA     5,S   ; fccstk d=0 b=5
                 LDA     _fcc_long_hi

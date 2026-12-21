@@ -22,7 +22,13 @@
                 MX      %00
 
 ; --- M1 binop scratch (8-bit and 16-bit helpers) ---
-_fcc_tmp_b      DA      0
+; Userland's _fcc_tmp_b is a direct-page cell (fcc_runtime.s: $76), one byte
+; shorter at each of its thousands of uses.  This word is the KERNEL's: kernel
+; and module C run on FGX_DP_KERNELC, whose context-switch save band is
+; generated to start at $98, so gen_fcc_dp.py maps _fcc_tmp_b here for them
+; instead.  The word stays in every program's data so that no offset after it
+; moves.
+_fcc_tmp_w      DA      0
 
 ; --- apple/fgx#12: the task DATA BANK, cached as a 16-bit value (bank in the
 ;     low byte, high byte 0 so no masking is needed at the use site).
@@ -128,11 +134,18 @@ __asm_w2        DA      0        ; third word lane (c_time's 3-word RTC frame)
 
 ; --- long long: the accumulator's and the second operand's two high words ---
 ; A long long is a long with two more words: w0 in A and w1 in _fcc_long_hi
-; (DP) as for a long, w2/w3 here, because direct page is full from $98 up.  The
-; second operand extends _fcc_long_b_lo/_hi the same way.  Nothing holds them
+; (DP) as for a long, w2/w3 in _fcc_q2/_fcc_q3.  The second operand extends
+; _fcc_long_b_lo/_hi the same way with _fcc_qb2/_fcc_qb3.  Nothing holds them
 ; across a call or a loop back-edge, which is where a signal handler can run
 ; (docs/history/plans/2026-09-23-fcc-long-long-plan.md).
-_fcc_q2         DA      0
-_fcc_q3         DA      0
-_fcc_qb2        DA      0
-_fcc_qb3        DA      0
+;
+; In userland the four are direct-page cells ($6E-$75, fcc_runtime.s).  As
+; data they were libc.so's, so in a dynamic program every use was an import
+; site for the binder to patch, five bytes of table each: OpenTyrian's doubles
+; made 3,488 of them, 17 KB.  These words are the KERNEL's copies, as for
+; _fcc_tmp_w above (gen_fcc_dp.py maps the names here for kernel and module C),
+; and they stay in every program's data so that no offset moves.
+_fcc_q2w        DA      0
+_fcc_q3w        DA      0
+_fcc_qb2w       DA      0
+_fcc_qb3w       DA      0

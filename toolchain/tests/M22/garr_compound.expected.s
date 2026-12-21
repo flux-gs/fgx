@@ -21,23 +21,8 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #1
                 STA     _fcc_img0
-                LDA     #gv
-                PHA
-                LDA     #0
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #40
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
+                STA     gv+0
                 LDA     #gv
                 PHA
                 LDA     #0
@@ -49,13 +34,10 @@ main_stkok        TCS
                 TYA
                 PHA
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_ptr]
                 INC
                 INC
@@ -93,13 +75,10 @@ main_stkok        TCS
                 TYA
                 PHA
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_ptr]
                 AND     #6
                 TAY
@@ -108,26 +87,12 @@ main_stkok        TCS
                 TYA
                 STA:    $0000,X
                 PLA
-                LDA     #gbm
-                PHA
-                LDA     #0
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #240
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     gbm+0
                 REP     #$20
                 MX      %00
-                PLA
                 LDA     #gbm
                 PHA
                 LDA     #0
@@ -138,13 +103,10 @@ main_stkok        TCS
                 TYA
                 PHA
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 ORA     #15
@@ -158,26 +120,12 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
-                LDA     #gbm
-                PHA
-                LDA     #2
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #200
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     gbm+2
                 REP     #$20
                 MX      %00
-                PLA
                 LDA     #gbm
                 PHA
                 LDA     #2
@@ -188,13 +136,10 @@ main_stkok        TCS
                 TYA
                 PHA
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 SEC
@@ -227,8 +172,7 @@ main_stkok        TCS
                 TYA
                 RTL
 _garr_compound_L0
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    gbm,X
                 AND     #$00FF
                 TAX
@@ -245,8 +189,7 @@ _garr_compound_L0
                 TYA
                 RTL
 _garr_compound_L1
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    gbm,X
                 AND     #$00FF
                 TAX

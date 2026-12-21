@@ -69,12 +69,8 @@ fill_stkok        TCS
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                SEP     #$20
-                MX      %10
                 LDA     two+2
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     two
                 STA     _fcc_fpr1
                 STA     [_fcc_img18]
@@ -129,10 +125,8 @@ fill_stkok        TCS
                 STA     _fcc_img22
                 LDA     #16388
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 LDY     #0
                 STA     [_fcc_img22],Y
@@ -259,8 +253,7 @@ fill_stkok        TCS
                 BEQ     _addr_member_elem_L0
 _addr_member_elem_L1
                 LDA     21,S   ; fccstk d=0 b=21
-                CLC
-                ADC     #1
+                INC
                 STA     21,S   ; fccstk d=0 b=21
 _addr_member_elem_L0
                 LDA     _fcc_img17
@@ -316,8 +309,7 @@ _addr_member_elem_L0
 _addr_member_elem_L4
 _addr_member_elem_L3
                 LDA     21,S   ; fccstk d=0 b=21
-                CLC
-                ADC     #1
+                INC
                 STA     21,S   ; fccstk d=0 b=21
 _addr_member_elem_L2
                 LDA     _fcc_img17
@@ -350,12 +342,9 @@ _addr_member_elem_L2
                 PHA
                 LDA     #16388
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -376,8 +365,7 @@ _addr_member_elem_L2
                 LDA     #0
                 BRA     *+5
                 LDA     #1
-                BEQ     *+5
-                BRL     _addr_member_elem_L6
+                BNE     _addr_member_elem_L6
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
@@ -404,14 +392,10 @@ _addr_member_elem_L2
                 PHA
                 TYA
                 PHA
-                LDA     #0
-                STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q3
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -435,8 +419,7 @@ _addr_member_elem_L2
                 BEQ     _addr_member_elem_L5
 _addr_member_elem_L6
                 LDA     21,S   ; fccstk d=0 b=21
-                CLC
-                ADC     #1
+                INC
                 STA     21,S   ; fccstk d=0 b=21
 _addr_member_elem_L5
                 LDA     _fcc_img17
@@ -472,8 +455,7 @@ _addr_member_elem_L5
                 BEQ     _addr_member_elem_L7
 _addr_member_elem_L8
                 LDA     21,S   ; fccstk d=0 b=21
-                CLC
-                ADC     #1
+                INC
                 STA     21,S   ; fccstk d=0 b=21
 _addr_member_elem_L7
                 LDA     _fcc_img17
@@ -504,8 +486,7 @@ _addr_member_elem_L7
                 BEQ     _addr_member_elem_L9
 _addr_member_elem_L10
                 LDA     21,S   ; fccstk d=0 b=21
-                CLC
-                ADC     #1
+                INC
                 STA     21,S   ; fccstk d=0 b=21
 _addr_member_elem_L9
                 LDA     21,S   ; fccstk d=0 b=21
@@ -572,23 +553,16 @@ main_stkok        TCS
                 CLC
                 ADC     #c+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                SEP     #$20
-                MX      %10
                 LDA     one+2
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     one
                 STA     _fcc_fpr1
                 STA     [_fcc_img16]
@@ -605,13 +579,10 @@ main_stkok        TCS
                 CLC
                 ADC     #c+14
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
@@ -632,23 +603,18 @@ main_stkok        TCS
                 CLC
                 ADC     #c+26
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img21
                 LDA     _fcc_fpr0
                 STA     _fcc_img20
                 LDA     #16352
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 LDY     #0
                 STA     [_fcc_img20],Y
@@ -669,13 +635,10 @@ main_stkok        TCS
                 CLC
                 ADC     #c+50
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img23
                 LDA     _fcc_fpr0
@@ -683,13 +646,10 @@ main_stkok        TCS
                 LDA     #5
                 STA     [_fcc_img22]
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #c+64
                 STA     _fcc_fpr0
                 PLA
@@ -723,8 +683,7 @@ main_stkok        TCS
                 BEQ     _addr_member_elem_L11
 _addr_member_elem_L12
                 LDA     25,S   ; fccstk d=0 b=25
-                CLC
-                ADC     #1
+                INC
                 STA     25,S   ; fccstk d=0 b=25
 _addr_member_elem_L11
                 LDA     c+20
@@ -776,12 +735,9 @@ _addr_member_elem_L13
                 PHA
                 LDA     #16352
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -820,14 +776,10 @@ _addr_member_elem_L13
                 PHA
                 TYA
                 PHA
-                LDA     #0
-                STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q3
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -851,8 +803,7 @@ _addr_member_elem_L13
                 BEQ     _addr_member_elem_L16
 _addr_member_elem_L17
                 LDA     25,S   ; fccstk d=0 b=25
-                CLC
-                ADC     #1
+                INC
                 STA     25,S   ; fccstk d=0 b=25
 _addr_member_elem_L16
                 LDA     c+54
@@ -862,8 +813,7 @@ _addr_member_elem_L16
                 BEQ     _addr_member_elem_L18
 _addr_member_elem_L19
                 LDA     25,S   ; fccstk d=0 b=25
-                CLC
-                ADC     #1
+                INC
                 STA     25,S   ; fccstk d=0 b=25
 _addr_member_elem_L18
                 LDA     c+64
@@ -875,8 +825,7 @@ _addr_member_elem_L18
                 BEQ     _addr_member_elem_L20
 _addr_member_elem_L21
                 LDA     25,S   ; fccstk d=0 b=25
-                CLC
-                ADC     #1
+                INC
                 STA     25,S   ; fccstk d=0 b=25
 _addr_member_elem_L20
                 LDA     #1
@@ -885,13 +834,10 @@ _addr_member_elem_L20
                 CLC
                 ADC     #c+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 STA     _fcc_long_hi
@@ -904,10 +850,7 @@ _addr_member_elem_L20
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_long_hi
                 LDA     9,S   ; fccstk d=0 b=9
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #1
                 ASL
@@ -915,13 +858,10 @@ _addr_member_elem_L20
                 CLC
                 ADC     #c+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 STA     _fcc_long_hi
@@ -960,12 +900,7 @@ _addr_member_elem_L24
 _addr_member_elem_L27
                 BMI     *+5
                 BRL     _addr_member_elem_L26
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #28
@@ -978,8 +913,7 @@ _addr_member_elem_L27
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 STA     [_fcc_fpr0]
@@ -991,12 +925,8 @@ _addr_member_elem_L27
                 REP     #$20
                 MX      %00
                 LDA     _fcc_fpr1+2
-                SEP     #$20
-                MX      %10
-                LDA     #0
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #28
@@ -1017,12 +947,7 @@ _addr_member_elem_L27
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #28
@@ -1036,12 +961,9 @@ _addr_member_elem_L27
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q3
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 LDY     #0
                 STA     [_fcc_fpr0],Y
@@ -1056,12 +978,7 @@ _addr_member_elem_L27
                 LDY     #6
                 STA     [_fcc_fpr0],Y
                 TXA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #28
@@ -1076,12 +993,7 @@ _addr_member_elem_L27
                 STA     _fcc_fpr0
                 LDA     #0
                 STA     [_fcc_fpr0]
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #28
@@ -1116,12 +1028,7 @@ _addr_member_elem_L28
                 EOR     #$8000
 _addr_member_elem_L31
                 BPL     _addr_member_elem_L30
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #28
@@ -1135,12 +1042,7 @@ _addr_member_elem_L31
                 STA     _fcc_fpr0
                 LDA     #0
                 STA     [_fcc_fpr0]
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #28
@@ -1160,12 +1062,7 @@ _addr_member_elem_L29
                 INC     _fcc_img24
                 BRA     _addr_member_elem_L28
 _addr_member_elem_L30
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #28
@@ -1182,12 +1079,8 @@ _addr_member_elem_L30
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                SEP     #$20
-                MX      %10
                 LDA     two+2
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     two
                 STA     _fcc_fpr1
                 STA     [_fcc_img16]
@@ -1196,10 +1089,9 @@ _addr_member_elem_L30
                 LDA     _fcc_fpr1+2
                 LDY     #2
                 STA     [_fcc_img16],Y
-                LDA     #0
-                STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #28
@@ -1214,12 +1106,7 @@ _addr_member_elem_L30
                 STA     21,S   ; fccstk d=0 b=21
                 LDA     #4
                 STA     [_fcc_fpr0]
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #28
@@ -1245,17 +1132,12 @@ _addr_member_elem_L30
                 REP     #$20
                 MX      %00
                 BNE     _addr_member_elem_L33
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #28
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
@@ -1268,12 +1150,7 @@ _addr_member_elem_L30
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     _addr_member_elem_L33
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #28
@@ -1286,12 +1163,7 @@ _addr_member_elem_L30
                 TAX
                 CMP     #4
                 BNE     _addr_member_elem_L33
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #28
@@ -1304,21 +1176,17 @@ _addr_member_elem_L30
                 BEQ     _addr_member_elem_L32
 _addr_member_elem_L33
                 LDA     25,S   ; fccstk d=0 b=25
-                CLC
-                ADC     #1
+                INC
                 STA     25,S   ; fccstk d=0 b=25
 _addr_member_elem_L32
                 LDA     #0
                 STA     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #c+10
                 STA     _fcc_fpr0
                 PLA
@@ -1337,13 +1205,10 @@ _addr_member_elem_L32
                 CLC
                 ADC     #c+14
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #0
                 JSR     _fcc_long_from_int
                 STA     [_fcc_fpr0]
@@ -1352,21 +1217,15 @@ _addr_member_elem_L32
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #0
-                STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q3
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #c+42
                 STA     _fcc_fpr0
                 PLA
@@ -1389,25 +1248,19 @@ _addr_member_elem_L32
                 CLC
                 ADC     #c+50
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #0
                 STA     [_fcc_fpr0]
                 LDA     #0
                 STA     c+64
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #c
                 STA     _fcc_fpr0
                 PLA
@@ -1417,16 +1270,11 @@ _addr_member_elem_L32
                 STA     cp+2
                 LDA     25,S   ; fccstk d=0 b=25
                 PHA
-                SEP     #$20
-                MX      %10
                 LDA     cp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     cp
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL fill
                 PLY
                 PLY

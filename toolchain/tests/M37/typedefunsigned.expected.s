@@ -19,12 +19,13 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
+                STZ     _fcc_long_hi
                 LDA     #$8589
                 STA     _fcc_img0
+                STZ     _fcc_long_hi
                 LDA     #$8589
                 STA     _fcc_img1
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$5DC4
                 STA     _fcc_img4
                 TAY
@@ -34,10 +35,7 @@ main_stkok        TCS
                 LDA     _fcc_img0
                 LDX     #0
                 STX     _fcc_long_hi
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img5
                 STA     _fcc_long_hi
@@ -55,10 +53,7 @@ main_stkok        TCS
                 LDA     _fcc_img1
                 LDX     #0
                 STX     _fcc_long_hi
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img5
                 STA     _fcc_long_hi
@@ -90,10 +85,7 @@ _typedefunsigned_L0
                 LDA     _fcc_img0
                 LDX     #0
                 STX     _fcc_long_hi
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img5
                 STA     _fcc_long_hi
@@ -124,19 +116,16 @@ _typedefunsigned_L2
                 TYA
                 RTL
 _typedefunsigned_L1
+                STZ     _fcc_long_hi
                 LDA     #$8589
                 STA     gt
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$8589
                 STA     gd
                 LDA     gt
                 LDX     #0
                 STX     _fcc_long_hi
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img5
                 STA     _fcc_long_hi
@@ -154,10 +143,7 @@ _typedefunsigned_L1
                 LDA     gd
                 LDX     #0
                 STX     _fcc_long_hi
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img5
                 STA     _fcc_long_hi
@@ -189,10 +175,7 @@ _typedefunsigned_L3
                 LDA     gt
                 LDX     #0
                 STX     _fcc_long_hi
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img5
                 STA     _fcc_long_hi
@@ -223,21 +206,19 @@ _typedefunsigned_L5
                 TYA
                 RTL
 _typedefunsigned_L4
+                STZ     _fcc_long_hi
                 LDA     #$9C40
                 STA     _fcc_img0
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$9C40
                 STA     _fcc_img1
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     #10
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_gtu16
                 PHA
-                LDA     _fcc_img1
-                TAX
+                LDX     _fcc_img1
                 LDA     #10
                 STA     _fcc_tmp_b
                 TXA
@@ -274,10 +255,10 @@ _typedefunsigned_L6
                 TYA
                 RTL
 _typedefunsigned_L7
+                STZ     _fcc_long_hi
                 LDA     #$9C40
                 STA     _fcc_img0
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$9C40
                 STA     _fcc_img1
                 LDA     _fcc_img0
@@ -371,8 +352,7 @@ _typedefunsigned_L10
                 TYA
                 RTL
 _typedefunsigned_L11
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$9C40
                 STA     _fcc_img4
                 TAY
@@ -399,19 +379,16 @@ _typedefunsigned_L11
                 TYA
                 RTL
 _typedefunsigned_L12
+                STZ     _fcc_long_hi
                 LDA     #$9C40
                 STA     _fcc_img2
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$9C40
                 STA     7,S   ; fccstk d=0 b=7
                 LDA     _fcc_img2
                 LDX     #0
                 STX     _fcc_long_hi
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
                 LDX     #0

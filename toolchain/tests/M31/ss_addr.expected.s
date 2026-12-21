@@ -8,15 +8,13 @@
 set            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #set_FRAMESIZE
                 DO      set_STKGUARD
                 BCC     set_stkovf
                 CMP     _fcc_stkfloor
                 BCS     set_stkok
 set_stkovf       JMP     _fcc_stkoflow
                 FIN
-set_stkok        TCS
+set_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+set_FRAMESIZE/256
@@ -44,10 +42,6 @@ set_stkok        TCS
                 LDA     #42
                 STA     [_fcc_fpr0]
                 TAY
-                TSC
-                CLC
-                ADC     #set_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -71,18 +65,12 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL set
                 PLY
                 PLY

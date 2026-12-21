@@ -57,13 +57,9 @@ main_stkok        TCS
                 LDA:    $0002,X
                 STA     _fcc_long_hi
                 LDA:    $0000,X
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$C350
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
@@ -213,8 +209,7 @@ _f_acompound_L2
                 PLA
                 TYA
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$3039
                 TAY
                 LDA     1,S
@@ -240,13 +235,9 @@ _f_acompound_L2
                 LDA:    $0002,X
                 STA     _fcc_long_hi
                 LDA:    $0000,X
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0005
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
@@ -293,10 +284,7 @@ _f_acompound_L5
                 TYA
                 RTL
 _f_acompound_L4
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -316,12 +304,7 @@ _f_acompound_L4
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 LDA     _fcc_ptr
@@ -331,6 +314,7 @@ _f_acompound_L4
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -347,12 +331,7 @@ _f_acompound_L4
                 LDA     1,S
                 TAX
                 STX     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 PHA
                 LDA     _fcc_ptr
@@ -362,10 +341,7 @@ _f_acompound_L4
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_hi
                 PLA
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$0001
                 STA     _fcc_long_hi
@@ -385,12 +361,7 @@ _f_acompound_L4
                 TYA
                 STX     _fcc_ptr
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 PLA
                 STA     [_fcc_ptr]
                 LDA     _fcc_ptr
@@ -400,6 +371,7 @@ _f_acompound_L4
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -411,12 +383,7 @@ _f_acompound_L4
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_b_lo
                 LDA     _fcc_ptr
@@ -447,10 +414,7 @@ _f_acompound_L7
                 TYA
                 RTL
 _f_acompound_L6
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -470,12 +434,7 @@ _f_acompound_L6
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 LDA     _fcc_ptr
@@ -485,6 +444,7 @@ _f_acompound_L6
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -501,12 +461,7 @@ _f_acompound_L6
                 LDA     1,S
                 TAX
                 STX     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 PHA
                 LDA     _fcc_ptr
@@ -538,12 +493,7 @@ _f_acompound_L6
                 TYA
                 STX     _fcc_ptr
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 PLA
                 STA     [_fcc_ptr]
                 LDA     _fcc_ptr
@@ -553,6 +503,7 @@ _f_acompound_L6
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -564,12 +515,7 @@ _f_acompound_L6
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_b_lo
                 LDA     _fcc_ptr
@@ -613,10 +559,8 @@ _f_acompound_L8
                 PHA
                 LDA     #16376
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_dtof
                 TAY
@@ -631,13 +575,10 @@ _f_acompound_L8
                 STA     _fcc_long_hi
                 LDA     fg
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fg
                 STA     _fcc_fpr0
                 PLA
@@ -661,12 +602,9 @@ _f_acompound_L8
                 PHA
                 LDA     #16384
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -725,12 +663,9 @@ _f_acompound_L8
                 PHA
                 LDA     #16384
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -775,10 +710,8 @@ _f_acompound_L10
                 PHA
                 LDA     #16420
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_dtof
                 TAY
@@ -793,13 +726,10 @@ _f_acompound_L10
                 STA     _fcc_long_hi
                 LDA     fg+4
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fg+4
                 STA     _fcc_fpr0
                 PLA
@@ -823,12 +753,9 @@ _f_acompound_L10
                 PHA
                 LDA     #16388
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -890,12 +817,7 @@ _f_acompound_L10
                 TYA
                 RTL
 _f_acompound_L11
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #14
@@ -911,21 +833,14 @@ _f_acompound_L11
                 PHA
                 LDA     #16384
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_dtof
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 LDA     _fcc_ptr
@@ -935,12 +850,7 @@ _f_acompound_L11
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #14
@@ -969,12 +879,9 @@ _f_acompound_L11
                 PHA
                 LDA     #16392
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -1014,6 +921,7 @@ _f_acompound_L11
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #14
@@ -1025,12 +933,7 @@ _f_acompound_L11
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_b_lo
                 LDA     _fcc_ptr
@@ -1055,12 +958,7 @@ _f_acompound_L11
                 TYA
                 RTL
 _f_acompound_L12
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #14
@@ -1076,21 +974,14 @@ _f_acompound_L12
                 PHA
                 LDA     #16404
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_dtof
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 LDA     _fcc_ptr
@@ -1100,6 +991,7 @@ _f_acompound_L12
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #14
@@ -1116,12 +1008,7 @@ _f_acompound_L12
                 LDA     1,S
                 TAX
                 STX     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 PHA
                 LDA     _fcc_ptr
@@ -1153,12 +1040,7 @@ _f_acompound_L12
                 TYA
                 STX     _fcc_ptr
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 PLA
                 STA     [_fcc_ptr]
                 LDA     _fcc_ptr
@@ -1168,6 +1050,7 @@ _f_acompound_L12
                 LDA     _fcc_long_hi
                 STA     [_fcc_ptr]
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #14
@@ -1179,12 +1062,7 @@ _f_acompound_L12
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 STA     _fcc_long_b_lo
                 LDA     _fcc_ptr

@@ -8,15 +8,13 @@
 double_it            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #double_it_FRAMESIZE
                 DO      double_it_STKGUARD
                 BCC     double_it_stkovf
                 CMP     _fcc_stkfloor
                 BCS     double_it_stkok
 double_it_stkovf       JMP     _fcc_stkoflow
                 FIN
-double_it_stkok        TCS
+double_it_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+double_it_FRAMESIZE/256
@@ -31,10 +29,6 @@ double_it_stkok        TCS
                 FIN
                 ASL
                 TAY
-                TSC
-                CLC
-                ADC     #double_it_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -45,15 +39,13 @@ double_it_STKGUARD    EQU     0
 triple_it            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #triple_it_FRAMESIZE
                 DO      triple_it_STKGUARD
                 BCC     triple_it_stkovf
                 CMP     _fcc_stkfloor
                 BCS     triple_it_stkok
 triple_it_stkovf       JMP     _fcc_stkoflow
                 FIN
-triple_it_stkok        TCS
+triple_it_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+triple_it_FRAMESIZE/256
@@ -71,10 +63,6 @@ triple_it_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #triple_it_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -104,8 +92,7 @@ main_stkok        TCS
                 STA     7,S   ; fccstk d=0 b=7
                 LDA     _fp_local_init_FA1
                 STA     5,S   ; fccstk d=0 b=5
-                LDA     #6
-                PHA
+                PEA     6
                 LDA     5,S   ; fccstk d=2 b=3
                 STA     _fcc_fpr0+2
                 LDA     3,S   ; fccstk d=2 b=1
@@ -125,8 +112,7 @@ main_stkok        TCS
 _fp_local_init_L2
                 PLY
                 PHA
-                LDA     #10
-                PHA
+                PEA     10
                 LDA     11,S   ; fccstk d=4 b=7
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=4 b=5

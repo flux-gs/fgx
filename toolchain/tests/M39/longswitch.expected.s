@@ -8,15 +8,13 @@
 _longswitch_pick            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_longswitch_pick_FRAMESIZE
                 DO      _longswitch_pick_STKGUARD
                 BCC     _longswitch_pick_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _longswitch_pick_stkok
 _longswitch_pick_stkovf       JMP     _fcc_stkoflow
                 FIN
-_longswitch_pick_stkok        TCS
+_longswitch_pick_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+_longswitch_pick_FRAMESIZE/256
@@ -79,10 +77,6 @@ _longswitch_L11
 _longswitch_L1
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #_longswitch_pick_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -90,10 +84,6 @@ _longswitch_L1
 _longswitch_L2
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #_longswitch_pick_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -101,10 +91,6 @@ _longswitch_L2
 _longswitch_L3
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #_longswitch_pick_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -112,10 +98,6 @@ _longswitch_L3
 _longswitch_L4
                 LDA     #8
                 TAY
-                TSC
-                CLC
-                ADC     #_longswitch_pick_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -123,10 +105,6 @@ _longswitch_L4
 _longswitch_L5
                 LDA     #16
                 TAY
-                TSC
-                CLC
-                ADC     #_longswitch_pick_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -134,10 +112,6 @@ _longswitch_L5
 _longswitch_L6
                 LDA     #32
                 TAY
-                TSC
-                CLC
-                ADC     #_longswitch_pick_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -145,10 +119,6 @@ _longswitch_L6
 _longswitch_L0
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #_longswitch_pick_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -196,18 +166,14 @@ main_stkok        TCS
                 ASL
                 ASL
                 STA     _fcc_long_hi
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA     _fcc_long_hi
                 ORA     #77
                 STA     _fcc_long_hi
                 TXA
                 ORA     #25856
                 ORA     #109
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _longswitch_pick
                 PLY
@@ -237,18 +203,14 @@ _longswitch_L12
                 ASL
                 ASL
                 STA     _fcc_long_hi
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA     _fcc_long_hi
                 ORA     #77
                 STA     _fcc_long_hi
                 TXA
                 ORA     #25856
                 ORA     #109
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _longswitch_pick
                 PLY
@@ -278,18 +240,14 @@ _longswitch_L13
                 ASL
                 ASL
                 STA     _fcc_long_hi
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA     _fcc_long_hi
                 ORA     #116
                 STA     _fcc_long_hi
                 TXA
                 ORA     #27392
                 ORA     #115
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _longswitch_pick
                 PLY
@@ -310,10 +268,7 @@ _longswitch_L13
 _longswitch_L14
                 LDA     #5
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _longswitch_pick
                 PLY
@@ -335,10 +290,7 @@ _longswitch_L15
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _longswitch_pick
                 PLY
@@ -368,18 +320,14 @@ _longswitch_L16
                 ASL
                 ASL
                 STA     _fcc_long_hi
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA     _fcc_long_hi
                 ORA     #78
                 STA     _fcc_long_hi
                 TXA
                 ORA     #19968
                 ORA     #79
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _longswitch_pick
                 PLY
@@ -401,10 +349,7 @@ _longswitch_L17
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_long_hi
                 LDA     5,S   ; fccstk d=0 b=5
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _longswitch_pick
                 PLY

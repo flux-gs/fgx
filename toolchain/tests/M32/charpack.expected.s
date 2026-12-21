@@ -8,23 +8,17 @@
 fret            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #fret_FRAMESIZE
                 DO      fret_STKGUARD
                 BCC     fret_stkovf
                 CMP     _fcc_stkfloor
                 BCS     fret_stkok
 fret_stkovf       JMP     _fcc_stkoflow
                 FIN
-fret_stkok        TCS
+fret_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #fret_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -35,15 +29,13 @@ fret_STKGUARD    EQU     0
 take            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #take_FRAMESIZE
                 DO      take_STKGUARD
                 BCC     take_stkovf
                 CMP     _fcc_stkfloor
                 BCS     take_stkok
 take_stkovf       JMP     _fcc_stkoflow
                 FIN
-take_stkok        TCS
+take_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+take_FRAMESIZE/256
@@ -80,10 +72,6 @@ take_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #take_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -340,29 +328,14 @@ _charpack_L12
                 CLC
                 ADC     #garr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #1
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
-                REP     #$20
-                MX      %00
-                LDA     #0
-                ASL
-                CLC
-                ADC     #garr
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
                 LDA     #2
@@ -377,29 +350,14 @@ _charpack_L12
                 CLC
                 ADC     #garr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #3
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
-                REP     #$20
-                MX      %00
-                LDA     #1
-                ASL
-                CLC
-                ADC     #garr
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
                 LDA     #4
@@ -414,13 +372,10 @@ _charpack_L12
                 CLC
                 ADC     #garr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #5
                 SEP     #$20
                 MX      %10
@@ -432,13 +387,10 @@ _charpack_L12
                 CLC
                 ADC     #garr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #1
                 LDA     [_fcc_fpr0],Y
                 AND     #$00FF
@@ -450,13 +402,10 @@ _charpack_L12
                 CLC
                 ADC     #garr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 TAX
@@ -467,13 +416,10 @@ _charpack_L12
                 CLC
                 ADC     #garr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 TAX
@@ -491,24 +437,14 @@ _charpack_L15
                 TYA
                 RTL
 _charpack_L14
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 INC
                 INC
                 INC
                 INC
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr1+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -534,18 +470,14 @@ _charpack_L16
                 SEP     #$20
                 MX      %10
                 STA     3,S   ; fccstk d=0 b=3
+                REP     #$20
+                MX      %00
                 LDA     _charpack_FA17+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _charpack_FA17
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     _fcc_tmp_b
                 STA     5,S   ; fccstk d=0 b=5
@@ -599,12 +531,7 @@ _charpack_L19
                 TYA
                 RTL
 _charpack_L20
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0

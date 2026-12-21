@@ -19,12 +19,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -33,12 +28,7 @@ main_stkok        TCS
                 STA     _fcc_img1
                 LDA     _fcc_fpr0
                 STA     _fcc_img0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr1+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -51,18 +41,15 @@ main_stkok        TCS
                 STA     [_fcc_img0],Y
                 REP     #$20
                 MX      %00
-                LDA     [_fcc_img0]
-                INC
-                STA     [_fcc_img0]
-                LDA     [_fcc_img0]
-                INC
-                STA     [_fcc_img0]
-                SEP     #$20
-                MX      %10
-                LDA     #0
+                LDA     _fcc_fpr1+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                LDA     [_fcc_img0]
+                INC
+                STA     [_fcc_img0]
+                LDA     [_fcc_img0]
+                INC
+                STA     [_fcc_img0]
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -71,12 +58,7 @@ main_stkok        TCS
                 STA     19,S   ; fccstk d=0 b=19
                 LDA     _fcc_fpr0
                 STA     17,S   ; fccstk d=0 b=17
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #16
@@ -93,6 +75,7 @@ main_stkok        TCS
                 LDY     #2
                 PLA
                 STA     _fcc_fpr0
+                STZ     _fcc_fpr1+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -105,12 +88,7 @@ main_stkok        TCS
                 STA     _fcc_fpr0+2
                 LDA     19,S   ; fccstk d=2 b=17
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr1+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0

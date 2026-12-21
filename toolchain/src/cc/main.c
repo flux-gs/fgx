@@ -50,6 +50,175 @@ count_fgx2_rows(const char *text)
     return n;
 }
 
+/* DEAD STATIC FUNCTIONS ARE NOT EMITTED.  A `static' function has internal
+ * linkage (K&R A.11.2), so nothing outside this translation unit can name it:
+ * one that no code or data of the unit reaches is dead, and C compilers have
+ * always dropped it.  fcc wrote every one, and the header idiom of `static
+ * inline' helpers made that a fifth of OpenTyrian's code -- file.h's eleven
+ * readers instantiated in every unit that includes it, most of them unused.
+ *
+ * The text is cut into function blocks (from the FGX_SECT / FGX2_EXPORT line
+ * that opens one to the line that opens the next); every non-static block,
+ * the text before the first block, and the data stream (function-address
+ * cells, initialized fn-ptr tables) are roots; a static block is live when a
+ * live block names it, which settles transitively.  Names are matched as whole
+ * identifier tokens, `;' included as a separator (Merlin macro arguments). */
+static int
+pr_is_ident(int c)
+{
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+           (c >= '0' && c <= '9') || c == '_';
+}
+
+/* Does `text' [lo, hi) contain `name' as a whole token?  */
+static int
+pr_names(const char *text, size_t lo, size_t hi, const char *name, size_t nl)
+{
+    size_t i = lo;
+    while (i + nl <= hi) {
+        const char *q = memchr(text + i, name[0], hi - i - nl + 1);
+        if (!q) return 0;
+        i = (size_t)(q - text);
+        if (memcmp(text + i, name, nl) == 0 &&
+            (i == 0 || !pr_is_ident((unsigned char)text[i - 1])) &&
+            (i + nl >= hi || !pr_is_ident((unsigned char)text[i + nl])))
+            return 1;
+        i++;
+    }
+    return 0;
+}
+
+static char *
+prune_dead_statics(char *text)
+{
+    enum { MAXB = 4096 };
+    static size_t start[MAXB + 1];
+    static int    fidx[MAXB];       /* g_funcs index of a static block, or -1 */
+    static char   live[MAXB];
+    static char   own_line[MAXB];   /* the block's header line extent, skipped */
+    int nb = 0, i, j, changed, removed = 0;
+    size_t len = strlen(text), pos = 0;
+    char *data = NULL;
+    size_t data_len = 0;
+
+    /* 1. block starts: an FGX_SECT line, or an FGX2_EXPORT line whose
+     *    function was not already opened by the FGX_SECT just above it. */
+    while (pos < len) {
+        size_t eol = pos;
+        while (eol < len && text[eol] != '\n') eol++;
+        const char *l = text + pos;
+        while (l < text + eol && (*l == ' ' || *l == '\t')) l++;
+        int sect = (strncmp(l, "FGX_SECT ", 9) == 0);
+        int exp  = (strncmp(l, "FGX2_EXPORT ", 12) == 0);
+        if (sect || exp) {
+            int opened_by_sect = 0;
+            if (exp && nb > 0) {
+                /* the previous line was this block's FGX_SECT */
+                const char *pl = text + start[nb - 1];
+                while (*pl == ' ' || *pl == '\t') pl++;
+                if (strncmp(pl, "FGX_SECT ", 9) == 0) {
+                    const char *e = pl;
+                    while (*e && *e != '\n') e++;
+                    if (e + 1 == text + pos) opened_by_sect = 1;
+                }
+            }
+            if (!opened_by_sect) {
+                if (nb >= MAXB) return text;      /* too many: prune nothing */
+                start[nb++] = pos;
+            }
+        }
+        pos = eol + 1;
+    }
+    if (nb == 0) return text;
+    start[nb] = len;
+    (void)own_line;
+
+    /* 2. which blocks are statics, by the label after the export */
+    for (i = 0; i < nb; i++) {
+        fidx[i] = -1;
+        live[i] = 1;
+        for (j = 0; j < g_n_funcs; j++) {
+            Func *fn = &g_funcs[j];
+            if (!fn->is_static || fn->is_extern) continue;
+            const char *nm = fname(fn);
+            size_t nl = strlen(nm);
+            /* the block opens with `FGX_SECT nm' or `FGX2_EXPORT nm' */
+            const char *l = text + start[i];
+            while (*l == ' ' || *l == '\t') l++;
+            const char *a = strchr(l, ' ');
+            if (!a) continue;
+            while (*a == ' ') a++;
+            if (strncmp(a, nm, nl) == 0 && !pr_is_ident((unsigned char)a[nl])) {
+                fidx[i] = j;
+                live[i] = 0;
+                break;
+            }
+        }
+    }
+
+    /* 3. the data stream, as written so far */
+    if (g_data_out) fflush(g_data_out);
+    if (g_data_seg_path && strcmp(g_data_seg_path, "/dev/null") != 0) {
+        FILE *df = fopen(g_data_seg_path, "r");
+        if (df) {
+            fseek(df, 0, SEEK_END);
+            long n = ftell(df);
+            fseek(df, 0, SEEK_SET);
+            if (n > 0 && (data = malloc((size_t)n + 1)) != NULL) {
+                data_len = fread(data, 1, (size_t)n, df);
+                data[data_len] = '\0';
+            }
+            fclose(df);
+        }
+    }
+    /* roots for statics: the data stream and the text before the first block */
+    for (i = 0; i < nb; i++) {
+        if (live[i]) continue;
+        const char *nm = fname(&g_funcs[fidx[i]]);
+        size_t nl = strlen(nm);
+        if ((data && pr_names(data, 0, data_len, nm, nl)) ||
+            pr_names(text, 0, start[0], nm, nl))
+            live[i] = 1;
+    }
+    free(data);
+
+    /* 4. close over references from live blocks (a block naming itself, a
+     *    recursive call or its own labels, does not keep it) */
+    do {
+        changed = 0;
+        for (i = 0; i < nb; i++) {
+            if (live[i]) continue;
+            const char *nm = fname(&g_funcs[fidx[i]]);
+            size_t nl = strlen(nm);
+            for (j = 0; j < nb; j++) {
+                if (!live[j] || j == i) continue;
+                if (pr_names(text, start[j], start[j + 1], nm, nl)) {
+                    live[i] = 1;
+                    changed = 1;
+                    break;
+                }
+            }
+        }
+    } while (changed);
+
+    /* 5. drop the dead blocks */
+    for (i = 0; i < nb; i++) if (!live[i]) removed++;
+    if (removed == 0) return text;
+    char *out = malloc(len + 1);
+    if (!out) return text;
+    size_t w = 0;
+    memcpy(out, text, start[0]);
+    w = start[0];
+    for (i = 0; i < nb; i++) {
+        if (!live[i]) continue;
+        memcpy(out + w, text + start[i], start[i + 1] - start[i]);
+        w += start[i + 1] - start[i];
+    }
+    out[w] = '\0';
+    free(text);
+    return out;
+}
+
 /* --sections, data half: rewrite the finished data segment with each data
  * item in FGX_SECT <label> ... FGX_ENDS.  An item is what fcc writes for one
  * global, static, string or relocation cell: a column-1 label and its
@@ -163,7 +332,8 @@ usage(void)
                     "       [-MD] [-MF <depfile>]   emit a make/ninja depfile\n"
                     "       [--libso] [--emit-blocks <file>]   libc.so library mode\n"
                     "       [--libso-name <name>]   a library's name (block cells _<name>_blk_)\n"
-                    "       [--signed-char]   char not declared unsigned is -128..127\n");
+                    "       [--signed-char]   char not declared unsigned is -128..127\n"
+                    "       [--explicit-signed-char]  only a char declared signed is -128..127\n");
     exit(1);
 }
 
@@ -549,6 +719,14 @@ main(int argc, char **argv)
             g_sections = 1;
         } else if (strcmp(argv[i], "--signed-char") == 0) {
             g_signed_char = 1;
+        } else if (strcmp(argv[i], "--explicit-signed-char") == 0) {
+            /* C 6.2.5: `signed char' is signed whatever plain char is.  The
+             * --signed-char machinery with plain char marked unsigned: only
+             * an object or cast DECLARED signed is sign-extended, so a
+             * program whose signed bytes are `signed char' (OpenTyrian's
+             * Sint8) pays for those and not for every string byte. */
+            g_signed_char = 1;
+            g_explicit_schar = 1;
         } else if (strcmp(argv[i], "--pile") == 0) {
             g_pile = 1;                /* T5-C C3: shared-libc pile TU */
         } else if (strcmp(argv[i], "--kernel-bank") == 0) {
@@ -865,6 +1043,12 @@ main(int argc, char **argv)
     {
         /* FCC_NO_PEEPHOLE=1: emit the raw pre-peephole text (debugging aid —
          * pairs with FCC_NO_REGALLOC for the IR pass). */
+        /* Programs only: a libc.so names its functions in a block table
+         * written apart from this text, and kernel and pile code is reached
+         * from hand-written assembly the unit cannot see. */
+        if (!getenv("FCC_KEEP_DEAD_STATICS") && !g_libso && !g_pile &&
+            !g_kernel_bank && !g_module_bank)
+            asm_buf = prune_dead_statics(asm_buf);
         char *optimized = getenv("FCC_NO_PEEPHOLE")
                               ? strdup(asm_buf) : peephole_optimize(asm_buf);
         FILE *dst;

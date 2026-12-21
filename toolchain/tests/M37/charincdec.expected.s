@@ -8,15 +8,13 @@
 clear            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #clear_FRAMESIZE
                 DO      clear_STKGUARD
                 BCC     clear_stkovf
                 CMP     _fcc_stkfloor
                 BCS     clear_stkok
 clear_stkovf       JMP     _fcc_stkoflow
                 FIN
-clear_stkok        TCS
+clear_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #65
@@ -75,86 +73,30 @@ clear_stkok        TCS
                 STA     go+4
                 REP     #$20
                 MX      %00
-                LDA     #carr
-                PHA
-                LDA     #0
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #113
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     carr+0
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #carr
-                PHA
-                LDA     #1
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #4
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     carr+1
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #carr
-                PHA
-                LDA     #2
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #115
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     carr+2
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #carr
-                PHA
-                LDA     #3
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #116
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     carr+3
                 REP     #$20
                 MX      %00
-                PLA
                 LDA     #4
                 SEP     #$20
                 MX      %10
@@ -163,10 +105,6 @@ clear_stkok        TCS
                 MX      %00
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #clear_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -195,13 +133,10 @@ main_stkok        TCS
                 LDA     #0
                 STA     9,S   ; fccstk d=0 b=9
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gs
                 STA     _fcc_fpr0
                 PLA
@@ -210,13 +145,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gq
                 STA     _fcc_fpr0
                 PLA
@@ -225,10 +157,9 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
                 FGX2_FARCALL clear
-                LDA     #0
                 SEP     #$20
                 MX      %10
-                STA     gs+1
+                STZ     gs+1
                 REP     #$20
                 MX      %00
                 LDA     #0
@@ -278,13 +209,10 @@ _charincdec_L0
                 STA     9,S   ; fccstk d=0 b=9
 _charincdec_L1
                 FGX2_FARCALL clear
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #gs
                 INC
                 STA     _fcc_ptr
@@ -404,13 +332,10 @@ _charincdec_L4
                 CLC
                 ADC     #carr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 INC
@@ -424,29 +349,25 @@ _charincdec_L4
                 TAX
                 CMP     #5
                 BNE     _charincdec_L5
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    carr,X
                 AND     #$00FF
                 TAX
                 CMP     #5
                 BNE     _charincdec_L5
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    carr,X
                 AND     #$00FF
                 TAX
                 CMP     #113
                 BNE     _charincdec_L5
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    carr,X
                 AND     #$00FF
                 TAX
                 CMP     #115
                 BNE     _charincdec_L5
-                LDA     #3
-                TAX
+                LDX     #3
                 LDA:    carr,X
                 AND     #$00FF
                 TAX
@@ -551,11 +472,12 @@ _charincdec_L8
                 SEP     #$20
                 MX      %10
                 STA     gs+1
+                REP     #$20
+                MX      %00
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #gs
                 INC
                 STA     _fcc_ptr
@@ -593,10 +515,9 @@ _charincdec_L8
                 STA     9,S   ; fccstk d=0 b=9
 _charincdec_L9
                 FGX2_FARCALL clear
-                LDA     #0
                 SEP     #$20
                 MX      %10
-                STA     gs+1
+                STZ     gs+1
                 REP     #$20
                 MX      %00
                 LDA     gs+1
@@ -638,11 +559,12 @@ _charincdec_L10
                 SEP     #$20
                 MX      %10
                 STA     gs+1
+                REP     #$20
+                MX      %00
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #gs
                 INC
                 STA     _fcc_ptr
@@ -684,11 +606,12 @@ _charincdec_L11
                 SEP     #$20
                 MX      %10
                 STA     go+2
+                REP     #$20
+                MX      %00
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #go
                 INC
                 INC
@@ -760,11 +683,12 @@ _charincdec_L13
                 SEP     #$20
                 MX      %10
                 STA     gs+1
+                REP     #$20
+                MX      %00
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #gs
                 INC
                 STA     _fcc_ptr

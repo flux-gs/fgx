@@ -8,15 +8,13 @@
 one            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #one_FRAMESIZE
                 DO      one_STKGUARD
                 BCC     one_stkovf
                 CMP     _fcc_stkfloor
                 BCS     one_stkok
 one_stkovf       JMP     _fcc_stkoflow
                 FIN
-one_stkok        TCS
+one_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+one_FRAMESIZE/256
@@ -162,10 +160,6 @@ _struct_copy_effects_L0
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #one_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -188,13 +182,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #v
                 STA     _fcc_fpr0
                 PLA
@@ -208,18 +199,14 @@ main_stkok        TCS
                 STA     15,S   ; fccstk d=0 b=15
                 LDA     #0
                 STA     17,S   ; fccstk d=0 b=17
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     #1
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #v
                 STA     _fcc_fpr0
                 PLA
@@ -240,31 +227,14 @@ main_stkok        TCS
                 CLC
                 ADC     #v
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #13
                 BNE     _struct_copy_effects_L1
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #v
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #6
                 LDA     [_fcc_fpr0],Y
                 TAX
@@ -287,13 +257,10 @@ _struct_copy_effects_L1
                 CLC
                 ADC     #v
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     15,S   ; fccstk d=0 b=15
                 DEC
                 STA     15,S   ; fccstk d=0 b=15
@@ -303,13 +270,10 @@ _struct_copy_effects_L1
                 CLC
                 ADC     #v
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr1
                 LDY     #6
 _struct_copy_effects_L2
@@ -333,13 +297,10 @@ _struct_copy_effects_L2
                 CLC
                 ADC     #v
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
                 TAX
@@ -351,12 +312,7 @@ _struct_copy_effects_L2
                 ADC     #10
                 STA     17,S   ; fccstk d=0 b=17
 _struct_copy_effects_L3
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -395,13 +351,10 @@ _struct_copy_effects_L4
                 CLC
                 ADC     #v
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
                 BNE     _struct_copy_effects_L5
@@ -436,12 +389,7 @@ _struct_copy_effects_L5
                 CLC
                 ADC     #8
                 STA     1,S   ; fccstk d=0 b=1
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -467,13 +415,10 @@ _struct_copy_effects_L6
                 CLC
                 ADC     #v
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
                 BNE     _struct_copy_effects_L7
@@ -491,13 +436,10 @@ _struct_copy_effects_L6
                 CLC
                 ADC     #v
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 TAX
@@ -509,12 +451,7 @@ _struct_copy_effects_L6
                 ADC     #10
                 STA     17,S   ; fccstk d=0 b=17
 _struct_copy_effects_L7
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -532,13 +469,10 @@ _struct_copy_effects_L7
                 CLC
                 ADC     #v
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr1
                 LDY     #6
 _struct_copy_effects_L8
@@ -557,8 +491,8 @@ _struct_copy_effects_L8
                 BNE     _struct_copy_effects_L9
                 LDA     17,S   ; fccstk d=0 b=17
                 TAX
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     17,S   ; fccstk d=0 b=17
 _struct_copy_effects_L9
                 LDA     17,S   ; fccstk d=0 b=17

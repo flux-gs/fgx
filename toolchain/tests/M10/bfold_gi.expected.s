@@ -19,8 +19,7 @@ _bfold_gi_imgfold_stkovf       JMP     _fcc_stkoflow
 _bfold_gi_imgfold_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img1
+                STZ     _fcc_img1
                 LDA     #7
                 STA     _fcc_img2
                 LDA     #0

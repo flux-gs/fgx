@@ -8,33 +8,24 @@
 getmsg            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #getmsg_FRAMESIZE
                 DO      getmsg_STKGUARD
                 BCC     getmsg_stkovf
                 CMP     _fcc_stkfloor
                 BCS     getmsg_stkok
 getmsg_stkovf       JMP     _fcc_stkoflow
                 FIN
-getmsg_stkok        TCS
+getmsg_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ret_typedef_msg
                 STA     _fcc_fpr0
                 PLA
                 TAY
-                TSC
-                CLC
-                ADC     #getmsg_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -45,33 +36,24 @@ getmsg_STKGUARD    EQU     0
 getbox            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #getbox_FRAMESIZE
                 DO      getbox_STKGUARD
                 BCC     getbox_stkovf
                 CMP     _fcc_stkfloor
                 BCS     getbox_stkok
 getbox_stkovf       JMP     _fcc_stkoflow
                 FIN
-getbox_stkok        TCS
+getbox_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ret_typedef_box
                 STA     _fcc_fpr0
                 PLA
                 TAY
-                TSC
-                CLC
-                ADC     #getbox_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -82,37 +64,21 @@ getbox_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #_ret_typedef_msg
-                PHA
-                LDA     #0
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #40
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     _ret_typedef_msg+0
                 REP     #$20
                 MX      %00
-                PLA
                 LDA     #2
                 STA     _ret_typedef_box+0
                 FGX2_FARCALL getmsg
@@ -130,10 +96,6 @@ main_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

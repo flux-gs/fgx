@@ -22,13 +22,10 @@ main_stkok        TCS
                 LDA     #0
                 STA     _fcc_img0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #a
                 STA     _fcc_fpr0
                 PLA
@@ -37,13 +34,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     _fcc_img3
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #b
                 STA     _fcc_fpr0
                 PLA
@@ -62,13 +56,10 @@ main_stkok        TCS
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #b
                 STA     _fcc_fpr1
                 PLA
@@ -84,6 +75,7 @@ main_stkok        TCS
                 LDA     #10
                 LDY     #16
                 STA     [_fcc_img1],Y
+                STZ     _fcc_long_hi
                 LDA     #$C350
                 LDY     #18
                 STA     [_fcc_img1],Y
@@ -98,13 +90,10 @@ main_stkok        TCS
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #c
                 STA     _fcc_fpr1
                 PLA
@@ -118,13 +107,10 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #c
                 STA     _fcc_fpr0
                 PLA
@@ -147,22 +133,15 @@ main_stkok        TCS
                 TYA
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #d
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -178,13 +157,10 @@ main_stkok        TCS
                 PLA
                 LDA     _fcc_img3
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #ptrs
                 STA     _fcc_fpr1
                 PLA
@@ -200,13 +176,10 @@ main_stkok        TCS
                 MX      %00
                 LDA     _fcc_fpr1+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #d
                 STA     _fcc_fpr0
                 PLA
@@ -217,8 +190,7 @@ main_stkok        TCS
                 LDA     #20
                 LDY     #16
                 STA     [_fcc_img1],Y
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$C350
                 LDY     #18
                 STA     [_fcc_img1],Y
@@ -267,8 +239,11 @@ main_stkok        TCS
                 CMP     _fcc_tmp_b
                 BCS     _chain_index_arrow_read_L0
                 LDA     _fcc_img0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
                 CLC
-                ADC     #0
+                ADC     _fcc_tmp_b
                 STA     _fcc_img0
                 BRA     _chain_index_arrow_read_L1
 _chain_index_arrow_read_L0
@@ -363,8 +338,10 @@ _chain_index_arrow_read_L1
                 BCS     _chain_index_arrow_read_L2
                 LDA     _fcc_img0
                 TAX
+                STZ     _fcc_tmp_b
+                TXA
                 CLC
-                ADC     #0
+                ADC     _fcc_tmp_b
                 STA     _fcc_img0
                 BRA     _chain_index_arrow_read_L3
 _chain_index_arrow_read_L2

@@ -8,15 +8,13 @@
 fill            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #fill_FRAMESIZE
                 DO      fill_STKGUARD
                 BCC     fill_stkovf
                 CMP     _fcc_stkfloor
                 BCS     fill_stkok
 fill_stkovf       JMP     _fcc_stkoflow
                 FIN
-fill_stkok        TCS
+fill_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #tab
@@ -52,12 +50,8 @@ fill_stkok        TCS
                 LDA     8+fill_FRAMESIZE,S   ; fccstk d=2 b=6 fs
                 FIN
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -104,12 +98,8 @@ fill_stkok        TCS
                 LDA     12+fill_FRAMESIZE,S   ; fccstk d=2 b=10 fs
                 FIN
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -124,21 +114,14 @@ fill_stkok        TCS
                 MX      %00
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #tab
                 STA     _fcc_fpr0
                 PLA
                 TAY
-                TSC
-                CLC
-                ADC     #fill_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -162,28 +145,20 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ret_charpp_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ret_charpp_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL fill
                 PLY
                 PLY

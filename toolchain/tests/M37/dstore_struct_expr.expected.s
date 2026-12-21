@@ -19,8 +19,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     #4369
                 STA     src+0
                 LDA     #8738
@@ -34,13 +33,10 @@ main_stkok        TCS
                 LDA     #30583
                 STA     after+4
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #dst
                 STA     _fcc_fpr0
                 PLA
@@ -52,13 +48,10 @@ main_stkok        TCS
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #src
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
@@ -105,13 +98,10 @@ _dstore_struct_expr_L1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #zero
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
@@ -147,13 +137,10 @@ _dstore_struct_expr_L3
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img1
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #src
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier

@@ -29,13 +29,10 @@ main_stkok        TCS
                 CLC
                 ADC     #_addr_dot_hops_ptr_arr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #1
                 LDY     #16
                 STA     [_fcc_fpr0],Y
@@ -48,13 +45,10 @@ main_stkok        TCS
                 CLC
                 ADC     #_addr_dot_hops_ptr_arr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #10
                 LDY     #16
                 STA     [_fcc_fpr0],Y
@@ -68,33 +62,23 @@ main_stkok        TCS
                 CLC
                 ADC     #_addr_dot_hops_ptr_arr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #30
                 LDY     #16
                 STA     [_fcc_fpr0],Y
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_addr_dot_hops_ptr_arr
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     _fcc_tmp_b
                 STA     3,S   ; fccstk d=0 b=3
@@ -102,34 +86,22 @@ main_stkok        TCS
                 STA     5,S   ; fccstk d=0 b=5
                 LDA     _fcc_tmp_b
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_addr_dot_hops_ptr_arr
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     _addr_dot_hops_ptr_G+2
                 TAY
                 LDA     _fcc_ptr+2
                 STA     _addr_dot_hops_ptr_G+4
                 TYA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0

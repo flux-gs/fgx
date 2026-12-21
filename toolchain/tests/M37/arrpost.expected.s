@@ -23,70 +23,35 @@ main_stkok        TCS
                 STA     _fcc_img1
                 LDA     #10
                 STA     _fcc_img0
-                LDA     #w
-                PHA
-                LDA     #1
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #4
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
+                STA     w+2
                 LDA     _fcc_img1
                 ASL
                 CLC
                 ADC     #w
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
                 INC
                 STA     [_fcc_fpr0]
-                LDA     #b
-                PHA
-                LDA     #2
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #9
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     b+2
                 REP     #$20
                 MX      %00
-                PLA
                 LDA     #2
                 CLC
                 ADC     #b
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 STA     _fcc_tmp_b
@@ -107,8 +72,7 @@ main_stkok        TCS
                 ADC     #16
                 STA     _fcc_img0
 _arrpost_L0
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    b,X
                 AND     #$00FF
                 CMP     #8

@@ -57,10 +57,7 @@ _ss_recurse_L0
                 EOR     #$8000
 _ss_recurse_L3
                 BPL     _ss_recurse_L2
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -77,12 +74,7 @@ _ss_recurse_L3
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -97,7 +89,10 @@ _ss_recurse_L2
                 LDA     _fcc_img0
                 STA     5,S   ; fccstk d=0 b=5
                 LDA     1,S   ; fccstk d=0 b=1
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -112,8 +107,7 @@ _ss_recurse_L5
                 PHA
                 LDA     3,S   ; fccstk d=2 b=1
                 TAX
-                SEC
-                SBC     #1
+                DEC
                 PHA
                 FGX2_FARCALL rec
                 PLY
@@ -124,12 +118,7 @@ _ss_recurse_L4
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
 _ss_recurse_L6
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -161,12 +150,7 @@ _ss_recurse_L6
 _ss_recurse_L7
                 LDA     7,S   ; fccstk d=0 b=7
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -197,29 +181,22 @@ rec_STKGUARD    EQU     1
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #9
-                PHA
+                PEA     9
                 LDA     #3
                 PHA
                 FGX2_FARCALL rec
                 PLY
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

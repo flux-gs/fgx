@@ -19,26 +19,21 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     c
                 AND     #$00FF
-                AND     #$00FF
-                EOR     #$0080
-                SEC
-                SBC     #$0080
+                JSR     _fcc_sx8
+                CMP     #0
                 BPL     _signed_char_L0
                 LDA     _fcc_img0
+                TAX
                 CLC
                 ADC     #10
                 STA     _fcc_img0
 _signed_char_L0
                 LDA     c
                 AND     #$00FF
-                AND     #$00FF
-                EOR     #$0080
-                SEC
-                SBC     #$0080
+                JSR     _fcc_sx8
                 CMP     #$FFF0
                 BNE     _signed_char_L1
                 LDA     _fcc_img0
@@ -48,8 +43,10 @@ _signed_char_L0
 _signed_char_L1
                 LDA     u
                 AND     #$00FF
-                AND     #$00FF
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -60,7 +57,6 @@ _signed_char_L3
                 BPL     _signed_char_L2
                 LDA     u
                 AND     #$00FF
-                AND     #$00FF
                 CMP     #240
                 BNE     _signed_char_L2
                 LDA     _fcc_img0
@@ -68,17 +64,14 @@ _signed_char_L3
                 ADC     #10
                 STA     _fcc_img0
 _signed_char_L2
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
-                AND     #$00FF
-                EOR     #$0080
-                SEC
-                SBC     #$0080
+                JSR     _fcc_sx8
                 CMP     #$FF80
                 BNE     _signed_char_L4
                 LDA     _fcc_img0
+                TAX
                 CLC
                 ADC     #5
                 STA     _fcc_img0
@@ -86,10 +79,7 @@ _signed_char_L4
                 LDA     #255
                 STA     1,S   ; fccstk d=0 b=1
                 AND     #$00FF
-                AND     #$00FF
-                EOR     #$0080
-                SEC
-                SBC     #$0080
+                JSR     _fcc_sx8
                 CMP     #$FFFF
                 BNE     _signed_char_L5
                 LDA     _fcc_img0
@@ -103,7 +93,6 @@ _signed_char_L5
                 STA     u
                 REP     #$20
                 MX      %00
-                AND     #$00FF
                 AND     #$00FF
                 TAX
                 CMP     #255

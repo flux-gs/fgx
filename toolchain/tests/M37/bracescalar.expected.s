@@ -31,13 +31,10 @@ f_stkok        TCS
                 FIN
                 INC
                 STA     1,S   ; fccstk d=0 b=1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_bracescalar_S1
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
@@ -89,12 +86,8 @@ main_stkok        TCS
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #0
                 STA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     gp+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     gp
                 CLC
                 ADC     _fcc_tmp_b
@@ -105,12 +98,8 @@ main_stkok        TCS
                 BNE     _bracescalar_L0
                 LDA     #4
                 STA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     gp+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     gp
                 CLC
                 ADC     _fcc_tmp_b
@@ -121,12 +110,8 @@ main_stkok        TCS
                 BNE     _bracescalar_L0
                 LDA     #5
                 STA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     gp+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     gp
                 CLC
                 ADC     _fcc_tmp_b

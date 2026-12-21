@@ -8,15 +8,13 @@
 _ternary_ptrint_iv            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_ternary_ptrint_iv_FRAMESIZE
                 DO      _ternary_ptrint_iv_STKGUARD
                 BCC     _ternary_ptrint_iv_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _ternary_ptrint_iv_stkok
 _ternary_ptrint_iv_stkovf       JMP     _fcc_stkoflow
                 FIN
-_ternary_ptrint_iv_stkok        TCS
+_ternary_ptrint_iv_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_ternary_ptrint_iv_FRAMESIZE/256
@@ -30,10 +28,6 @@ _ternary_ptrint_iv_stkok        TCS
                 LDA     6+_ternary_ptrint_iv_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAY
-                TSC
-                CLC
-                ADC     #_ternary_ptrint_iv_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -57,10 +51,7 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #5
                 STA     11,S   ; fccstk d=0 b=11
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -76,12 +67,7 @@ main_stkok        TCS
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -89,6 +75,7 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -104,12 +91,7 @@ main_stkok        TCS
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -117,12 +99,7 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -140,22 +117,13 @@ main_stkok        TCS
                 PLA
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -177,12 +145,7 @@ main_stkok        TCS
                 TAX
                 CMP     #1
                 BNE     _ternary_ptrint_L0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -248,12 +211,7 @@ _ternary_ptrint_L3
                 TAX
                 CMP     #1
                 BNE     _ternary_ptrint_L4
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -313,12 +271,7 @@ _ternary_ptrint_L7
                 LDA     _fcc_fpr0
                 BRA     _ternary_ptrint_L9
 _ternary_ptrint_L8
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -355,12 +308,7 @@ _ternary_ptrint_L10
                 LDA     _fcc_fpr0
                 BRA     _ternary_ptrint_L12
 _ternary_ptrint_L11
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -402,12 +350,8 @@ _ternary_ptrint_L13
                 STA     9,S   ; fccstk d=0 b=9
                 CMP     #0
                 BNE     _ternary_ptrint_L14
-                SEP     #$20
-                MX      %10
                 LDA     _ternary_ptrint_cmd+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _ternary_ptrint_cmd
                 STA     _fcc_fpr0
                 BRA     _ternary_ptrint_L15
@@ -481,12 +425,8 @@ _ternary_ptrint_L19
                 STA     9,S   ; fccstk d=0 b=9
                 CMP     #0
                 BNE     _ternary_ptrint_L20
-                SEP     #$20
-                MX      %10
                 LDA     _ternary_ptrint_cmd+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _ternary_ptrint_cmd
                 STA     _fcc_fpr0
                 BRA     _ternary_ptrint_L21
@@ -560,12 +500,8 @@ _ternary_ptrint_L25
                 STA     9,S   ; fccstk d=0 b=9
                 CMP     #0
                 BNE     _ternary_ptrint_L26
-                SEP     #$20
-                MX      %10
                 LDA     _ternary_ptrint_cmd+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _ternary_ptrint_cmd
                 STA     _fcc_fpr0
                 BRA     _ternary_ptrint_L27

@@ -8,15 +8,13 @@
 _mul_var_iv            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_mul_var_iv_FRAMESIZE
                 DO      _mul_var_iv_STKGUARD
                 BCC     _mul_var_iv_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _mul_var_iv_stkok
 _mul_var_iv_stkovf       JMP     _fcc_stkoflow
                 FIN
-_mul_var_iv_stkok        TCS
+_mul_var_iv_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_mul_var_iv_FRAMESIZE/256
@@ -30,10 +28,6 @@ _mul_var_iv_stkok        TCS
                 LDA     6+_mul_var_iv_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAY
-                TSC
-                CLC
-                ADC     #_mul_var_iv_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -44,15 +38,13 @@ _mul_var_iv_STKGUARD    EQU     0
 _mul_var_uv            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_mul_var_uv_FRAMESIZE
                 DO      _mul_var_uv_STKGUARD
                 BCC     _mul_var_uv_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _mul_var_uv_stkok
 _mul_var_uv_stkovf       JMP     _fcc_stkoflow
                 FIN
-_mul_var_uv_stkok        TCS
+_mul_var_uv_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_mul_var_uv_FRAMESIZE/256
@@ -66,10 +58,6 @@ _mul_var_uv_stkok        TCS
                 LDA     6+_mul_var_uv_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAY
-                TSC
-                CLC
-                ADC     #_mul_var_uv_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -80,15 +68,13 @@ _mul_var_uv_STKGUARD    EQU     0
 _mul_var_lv            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_mul_var_lv_FRAMESIZE
                 DO      _mul_var_lv_STKGUARD
                 BCC     _mul_var_lv_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _mul_var_lv_stkok
 _mul_var_lv_stkovf       JMP     _fcc_stkoflow
                 FIN
-_mul_var_lv_stkok        TCS
+_mul_var_lv_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+_mul_var_lv_FRAMESIZE/256
@@ -113,10 +99,6 @@ _mul_var_lv_stkok        TCS
                 LDA     6+_mul_var_lv_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAY
-                TSC
-                CLC
-                ADC     #_mul_var_lv_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -154,10 +136,6 @@ main_stkok        TCS
                 BEQ     _mul_var_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -179,10 +157,6 @@ _mul_var_L0
                 BEQ     _mul_var_L1
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -204,10 +178,6 @@ _mul_var_L1
                 BEQ     _mul_var_L2
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -229,10 +199,6 @@ _mul_var_L2
                 BEQ     _mul_var_L3
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -255,10 +221,6 @@ _mul_var_L3
                 BEQ     _mul_var_L4
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -281,10 +243,6 @@ _mul_var_L4
                 BEQ     _mul_var_L5
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -306,10 +264,6 @@ _mul_var_L5
                 BEQ     _mul_var_L6
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -331,10 +285,6 @@ _mul_var_L6
                 BEQ     _mul_var_L7
                 LDA     #8
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -357,10 +307,6 @@ _mul_var_L7
                 BEQ     _mul_var_L8
                 LDA     #9
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -371,8 +317,7 @@ _mul_var_L8
                 FGX2_FARCALL _mul_var_uv
                 PLY
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$D431
                 PHA
                 FGX2_FARCALL _mul_var_uv
@@ -385,17 +330,12 @@ _mul_var_L8
                 BEQ     _mul_var_L9
                 LDA     #10
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _mul_var_L9
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$D431
                 PHA
                 FGX2_FARCALL _mul_var_uv
@@ -413,10 +353,6 @@ _mul_var_L9
                 BEQ     _mul_var_L10
                 LDA     #11
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -438,10 +374,6 @@ _mul_var_L10
                 BEQ     _mul_var_L11
                 LDA     #12
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -463,10 +395,6 @@ _mul_var_L11
                 BEQ     _mul_var_L12
                 LDA     #13
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -489,10 +417,6 @@ _mul_var_L12
                 BEQ     _mul_var_L13
                 LDA     #14
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -515,10 +439,6 @@ _mul_var_L13
                 BEQ     _mul_var_L14
                 LDA     #15
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -541,24 +461,18 @@ _mul_var_L14
                 BEQ     _mul_var_L15
                 LDA     #16
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _mul_var_L15
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$9C40
                 PHA
                 FGX2_FARCALL _mul_var_uv
                 PLY
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$9C40
                 PHA
                 FGX2_FARCALL _mul_var_uv
@@ -571,38 +485,24 @@ _mul_var_L15
                 BEQ     _mul_var_L16
                 LDA     #17
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _mul_var_L16
+                STZ     _fcc_long_hi
                 LDA     #$0000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
                 PLY
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$E240
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
@@ -628,10 +528,6 @@ _mul_var_L16
 _mul_var_L18
                 LDA     #18
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -640,26 +536,16 @@ _mul_var_L17
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$E240
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
                 PLY
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
+                STZ     _fcc_long_hi
                 LDA     #$0000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
@@ -685,23 +571,15 @@ _mul_var_L17
 _mul_var_L20
                 LDA     #19
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _mul_var_L19
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 JSR     _fcc_long_neg
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
@@ -711,14 +589,10 @@ _mul_var_L19
                 PHA
                 TYA
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 JSR     _fcc_long_neg
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
@@ -744,10 +618,6 @@ _mul_var_L19
 _mul_var_L22
                 LDA     #20
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -756,26 +626,17 @@ _mul_var_L21
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$86A0
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
                 PLY
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$86A0
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
@@ -801,10 +662,6 @@ _mul_var_L21
 _mul_var_L24
                 LDA     #21
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -814,26 +671,16 @@ _mul_var_L23
                 STA     _fcc_long_hi
                 LDA     #$1170
                 JSR     _fcc_long_neg
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
                 PLY
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0003
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
@@ -859,22 +706,14 @@ _mul_var_L23
 _mul_var_L26
                 LDA     #22
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _mul_var_L25
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0003
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
@@ -888,10 +727,7 @@ _mul_var_L25
                 STA     _fcc_long_hi
                 LDA     #$1170
                 JSR     _fcc_long_neg
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
@@ -917,10 +753,6 @@ _mul_var_L25
 _mul_var_L28
                 LDA     #23
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -929,26 +761,17 @@ _mul_var_L27
                 LDA     #$1234
                 STA     _fcc_long_hi
                 LDA     #$5678
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
                 PLY
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$0123
                 STA     _fcc_long_hi
                 LDA     #$4567
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
@@ -974,10 +797,6 @@ _mul_var_L27
 _mul_var_L30
                 LDA     #24
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -986,26 +805,17 @@ _mul_var_L29
                 LDA     #$0123
                 STA     _fcc_long_hi
                 LDA     #$4567
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
                 PLY
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$1234
                 STA     _fcc_long_hi
                 LDA     #$5678
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
@@ -1031,10 +841,6 @@ _mul_var_L29
 _mul_var_L32
                 LDA     #25
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1043,26 +849,17 @@ _mul_var_L31
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
                 PLY
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
@@ -1088,38 +885,24 @@ _mul_var_L31
 _mul_var_L34
                 LDA     #26
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _mul_var_L33
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
                 PLY
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$7FFF
                 STA     _fcc_long_hi
                 LDA     #$FFFF
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
@@ -1145,39 +928,24 @@ _mul_var_L33
 _mul_var_L36
                 LDA     #27
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _mul_var_L35
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$B505
                 JSR     _fcc_long_neg
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
                 PLY
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$B505
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
@@ -1203,10 +971,6 @@ _mul_var_L35
 _mul_var_L38
                 LDA     #28
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1215,26 +979,17 @@ _mul_var_L37
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
                 PLY
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$86A0
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL _mul_var_lv
                 PLY
@@ -1260,10 +1015,6 @@ _mul_var_L37
 _mul_var_L40
                 LDA     #29
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1271,10 +1022,6 @@ _mul_var_L40
 _mul_var_L39
                 LDA     #42
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

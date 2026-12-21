@@ -8,15 +8,13 @@
 add            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #add_FRAMESIZE
                 DO      add_STKGUARD
                 BCC     add_stkovf
                 CMP     _fcc_stkfloor
                 BCS     add_stkok
 add_stkovf       JMP     _fcc_stkoflow
                 FIN
-add_stkok        TCS
+add_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+add_FRAMESIZE/256
@@ -45,10 +43,6 @@ add_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #add_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -71,22 +65,15 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #theops
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     pack+2
                 TAY
@@ -103,13 +90,10 @@ main_stkok        TCS
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #10
                 PHA
-                LDA     #30
-                PHA
+                PEA     10
+                PEA     30
                 LDA     5,S
                 STA     _fcc_fpr0
                 LDA     7,S
@@ -144,13 +128,10 @@ _fnptr_chain_call_L0
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #1
                 PHA
-                LDA     #1
-                PHA
+                PEA     1
+                PEA     1
                 LDA     5,S
                 STA     _fcc_fpr0
                 LDA     7,S
@@ -179,10 +160,6 @@ _fnptr_chain_call_L1
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

@@ -8,23 +8,18 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     gbefore
-                LDA     #0
-                STA     gafter
-                LDA     #0
-                STA     gbody
+                STZ     gbefore
+                STZ     gafter
+                STZ     gbody
                 LDA     gbefore
                 TAX
                 CLC
@@ -46,8 +41,7 @@ _macro_for_step_L0
 _macro_for_step_L3
                 BPL     _macro_for_step_L2
                 LDA     gbody
-                CLC
-                ADC     #1
+                INC
                 STA     gbody
 _macro_for_step_L1
                 LDA     gafter
@@ -65,10 +59,6 @@ _macro_for_step_L2
                 BEQ     _macro_for_step_L4
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -80,10 +70,6 @@ _macro_for_step_L4
                 BEQ     _macro_for_step_L5
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -95,10 +81,6 @@ _macro_for_step_L5
                 BEQ     _macro_for_step_L6
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -106,10 +88,6 @@ _macro_for_step_L5
 _macro_for_step_L6
                 LDA     #42
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

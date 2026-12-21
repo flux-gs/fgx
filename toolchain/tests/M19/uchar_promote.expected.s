@@ -19,8 +19,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     #$FFFF
                 STA     _fcc_img1
                 LDA     #200
@@ -31,26 +30,12 @@ main_stkok        TCS
                 MX      %00
                 LDA     #200
                 STA     _fcc_img2
-                LDA     #A
-                PHA
-                LDA     #1
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #200
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     A+1
                 REP     #$20
                 MX      %00
-                PLA
                 LDA     #200
                 SEP     #$20
                 MX      %10
@@ -66,8 +51,7 @@ main_stkok        TCS
 _uchar_promote_L1
                 BMI     _uchar_promote_L0
                 LDA     _fcc_img0
-                CLC
-                ADC     #1
+                INC
                 STA     _fcc_img0
 _uchar_promote_L0
                 LDA     _fcc_img2
@@ -102,8 +86,7 @@ _uchar_promote_L2
                 ADC     #4
                 STA     _fcc_img0
 _uchar_promote_L4
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    A,X
                 AND     #$00FF
                 TAX

@@ -19,10 +19,9 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
-                LDA     #0
-                STA     inline
+                STZ     _fcc_img0
+                STZ     inline
+                LDA     inline
                 BNE     _inline_ident_L0
                 LDA     _fcc_img0
                 CLC

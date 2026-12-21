@@ -34,10 +34,7 @@ _p33_setjmp_local_L0
                 EOR     #$8000
 _p33_setjmp_local_L3
                 BPL     _p33_setjmp_local_L2
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -54,12 +51,7 @@ _p33_setjmp_local_L3
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 STA     [_fcc_ptr]
                 PLA
@@ -69,12 +61,7 @@ _p33_setjmp_local_L1
 _p33_setjmp_local_L2
                 LDA     marker
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -91,13 +78,10 @@ _p33_setjmp_local_L2
                 CLC
                 ADC     _fcc_tmp_b
                 STA     marker
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #env
                 PHA
                 LDA     #1
@@ -131,12 +115,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -147,13 +126,10 @@ main_stkok        TCS
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     #314
                 STA     1,S   ; fccstk d=0 b=1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #env
                 TAX
                 FGX2_FARCALL setjmp
@@ -226,12 +202,7 @@ _p33_setjmp_local_L7
                 TYA
                 RTL
 _p33_setjmp_local_L8
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0

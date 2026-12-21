@@ -151,10 +151,7 @@ _longginc_L4
                 BCS     _longginc_L6
                 DEC     _fcc_long_hi
 _longginc_L6
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     fe+2
                 STA     _fcc_long_hi
@@ -168,10 +165,7 @@ _longginc_L6
                 STA     _fcc_long_hi
                 TYA
                 JSR     _fcc_long_add
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     ct+2
                 STA     _fcc_long_hi

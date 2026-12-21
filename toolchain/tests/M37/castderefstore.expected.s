@@ -8,15 +8,13 @@
 _castderefstore_store            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_castderefstore_store_FRAMESIZE
                 DO      _castderefstore_store_STKGUARD
                 BCC     _castderefstore_store_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _castderefstore_store_stkok
 _castderefstore_store_stkovf       JMP     _fcc_stkoflow
                 FIN
-_castderefstore_store_stkok        TCS
+_castderefstore_store_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+_castderefstore_store_FRAMESIZE/256
@@ -88,10 +86,6 @@ _castderefstore_store_stkok        TCS
                 LDY     #10
                 LDA     [_fcc_fpr0],Y
                 TAY
-                TSC
-                CLC
-                ADC     #_castderefstore_store_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -116,24 +110,18 @@ main_stkok        TCS
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #a
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #head
                 STA     _fcc_fpr1
                 PLA
@@ -149,24 +137,18 @@ main_stkok        TCS
                 LDA     #99
                 STA     head+10
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #hold+2
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #a
                 STA     _fcc_fpr1
                 PLA
@@ -180,13 +162,10 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #hold
                 STA     _fcc_fpr0
                 PLA
@@ -250,13 +229,10 @@ _castderefstore_L1
                 STA     1,S   ; fccstk d=0 b=1
 _castderefstore_L2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #hold
                 STA     _fcc_fpr0
                 PLA
@@ -299,13 +275,10 @@ _castderefstore_L3
                 STA     1,S   ; fccstk d=0 b=1
 _castderefstore_L4
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #raw
                 STA     _fcc_fpr0
                 PLA
@@ -325,8 +298,7 @@ _castderefstore_L4
                 TAX
                 CMP     #4
                 BNE     _castderefstore_L5
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    raw,X
                 AND     #$00FF
                 BNE     _castderefstore_L5
@@ -341,13 +313,10 @@ _castderefstore_L5
                 LDA     hold+2
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #a
                 STA     _fcc_fpr1
                 PLA
@@ -366,13 +335,10 @@ _castderefstore_L5
                 LDA     a
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #head
                 STA     _fcc_fpr1
                 PLA

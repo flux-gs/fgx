@@ -28,24 +28,11 @@ main_stkok        TCS
                 STA     9,S   ; fccstk d=0 b=9
                 LDA     #1
                 STA     11,S   ; fccstk d=0 b=11
-                LDA     #argv_tab
                 PHA
-                LDA     #0
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
-                PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nm
                 STA     _fcc_fpr0
                 PLA
@@ -53,35 +40,10 @@ main_stkok        TCS
                 AND     #$00FF
                 STA     _fcc_long_hi
                 LDA     _fcc_fpr0
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
-                LDA     #argv_tab
-                PHA
-                LDA     #1
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
+                STA     argv_tab+0
                 LDA     #0
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STA     argv_tab+2
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #16
@@ -137,8 +99,7 @@ _wait3ops_L1
                 INC     _fcc_img18
                 BRA     _wait3ops_L0
 _wait3ops_L2
-                LDA     #0
-                STA     _fcc_img18
+                STZ     _fcc_img18
                 LDA     9,S   ; fccstk d=0 b=9
                 STA     _fcc_img0
 _wait3ops_L4
@@ -185,26 +146,20 @@ _wait3ops_L9
                 LDA     #4660
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #argv_tab
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nm
                 STA     _fcc_fpr0
                 PLA
@@ -216,7 +171,10 @@ _wait3ops_L9
                 PLY
                 PLY
                 STA     3,S   ; fccstk d=0 b=3
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -231,32 +189,20 @@ _wait3ops_L11
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
 _wait3ops_L10
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #16
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     #0
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL wait3
                 TAY
                 TSC

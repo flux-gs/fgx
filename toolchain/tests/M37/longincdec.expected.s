@@ -19,8 +19,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     #3
                 STA     _fcc_img1
                 TAY
@@ -128,8 +127,7 @@ _longincdec_L8
                 TYA
                 RTL
 _longincdec_L7
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$FFFF
                 STA     _fcc_img1
                 TAY
@@ -265,8 +263,7 @@ _longincdec_L14
                 TYA
                 RTL
 _longincdec_L13
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 JSR     _fcc_long_neg
                 STA     _fcc_img1

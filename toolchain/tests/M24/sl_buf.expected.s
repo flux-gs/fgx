@@ -8,53 +8,30 @@
 getbuf            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #getbuf_FRAMESIZE
                 DO      getbuf_STKGUARD
                 BCC     getbuf_stkovf
                 CMP     _fcc_stkfloor
                 BCS     getbuf_stkok
 getbuf_stkovf       JMP     _fcc_stkoflow
                 FIN
-getbuf_stkok        TCS
+getbuf_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #getbuf_sl_buf
-                PHA
-                LDA     #0
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #65
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     getbuf_sl_buf+0
                 REP     #$20
                 MX      %00
-                PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #getbuf_sl_buf
                 STA     _fcc_fpr0
                 PLA
                 TAY
-                TSC
-                CLC
-                ADC     #getbuf_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

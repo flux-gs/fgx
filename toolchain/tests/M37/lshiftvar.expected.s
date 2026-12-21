@@ -36,8 +36,7 @@ _lshiftvar_L0
 _lshiftvar_L3
                 BPL     *+5
                 BRL     _lshiftvar_L2
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 TAY
                 LDA     _fcc_long_hi
@@ -276,7 +275,10 @@ _lshiftvar_L17
                 DEC
                 STA     _fcc_img2
                 LDA     _fcc_tmp_b
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -303,10 +305,7 @@ _lshiftvar_L18
                 LDA     _fcc_img13
                 STA     _fcc_long_hi
                 LDA     _fcc_img12
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img9
                 STA     _fcc_long_hi
@@ -342,8 +341,7 @@ _lshiftvar_L14
                 INC     _fcc_img0
                 BRL     _lshiftvar_L13
 _lshiftvar_L15
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0ABC
                 STA     _fcc_img6
                 TAY
@@ -391,8 +389,7 @@ _lshiftvar_L25
                 LDA     _fcc_long_hi
                 STA     _fcc_img15
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0ABC
                 STA     _fcc_img10
                 TAY
@@ -410,7 +407,10 @@ _lshiftvar_L26
                 DEC
                 STA     _fcc_img3
                 LDA     _fcc_tmp_b
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -434,10 +434,7 @@ _lshiftvar_L27
                 LDA     _fcc_img15
                 STA     _fcc_long_hi
                 LDA     _fcc_img14
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img11
                 STA     _fcc_long_hi

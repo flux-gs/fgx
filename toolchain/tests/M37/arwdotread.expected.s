@@ -20,13 +20,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #nd
                 STA     _fcc_fpr0
                 PLA
@@ -34,27 +31,19 @@ main_stkok        TCS
                 STA     _fcc_img4
                 LDA     _fcc_fpr0
                 STA     _fcc_img3
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     #44
                 STA     rb+8
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #rb
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     ra+4
                 TAY
@@ -62,22 +51,15 @@ main_stkok        TCS
                 STA     ra+6
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #ra
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     nd+0
                 TAY
@@ -105,13 +87,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #rb
                 STA     _fcc_fpr1
                 PLA

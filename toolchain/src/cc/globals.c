@@ -93,6 +93,12 @@ int g_sections = 0;
  * (and K&R's PDP-11) sign-extend, and code that writes `signed char' or
  * tests a char for < 0 depends on it. */
 int g_signed_char = 0;
+/* --explicit-signed-char: only a char DECLARED signed is -128..127; a plain
+ * char stays 0..255, as an unsigned char.  Sets g_signed_char too. */
+int g_explicit_schar = 0;
+/* parse_type_spec_base / consume_trailing_specifiers: the `signed' keyword
+ * was among the current type's specifiers. */
+int g_saw_signed_kw = 0;
 /* This translation unit passes a floating value where no parameter is
  * declared for it, as a printf call does: main.c then marks its output with
  * `]__lc_fltused'.  In a static link (fgx_static) the marker keeps libc's

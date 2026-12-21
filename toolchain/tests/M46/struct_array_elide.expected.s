@@ -19,8 +19,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     #3
                 CMP     #3
                 BEQ     _struct_array_elide_L0
@@ -35,13 +34,10 @@ _struct_array_elide_L0
                 CLC
                 ADC     #a
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #6
                 LDA     [_fcc_fpr0],Y
                 CMP     #10
@@ -53,30 +49,13 @@ _struct_array_elide_L0
                 CLC
                 ADC     #a
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
                 BNE     _struct_array_elide_L2
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #a
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 PHA
                 LDY     #2
@@ -104,13 +83,10 @@ _struct_array_elide_L1
                 CLC
                 ADC     #a
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 PHA
                 LDY     #2
@@ -129,13 +105,10 @@ _struct_array_elide_L1
                 CLC
                 ADC     #a
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 PHA
                 LDY     #2
@@ -157,13 +130,10 @@ _struct_array_elide_L1
                 CLC
                 ADC     #a
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
                 BEQ     _struct_array_elide_L3
@@ -186,13 +156,10 @@ _struct_array_elide_L5
                 CLC
                 ADC     #b
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 PHA
                 LDY     #2
@@ -215,31 +182,14 @@ _struct_array_elide_L5
                 CLC
                 ADC     #b
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
                 CMP     #3
                 BNE     _struct_array_elide_L7
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #b
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #6
                 LDA     [_fcc_fpr0],Y
                 CMP     #4
@@ -256,13 +206,10 @@ _struct_array_elide_L6
                 CLC
                 ADC     #b
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 PHA
                 LDY     #2
@@ -285,13 +232,10 @@ _struct_array_elide_L6
                 CLC
                 ADC     #b
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #6
                 LDA     [_fcc_fpr0],Y
                 TAX

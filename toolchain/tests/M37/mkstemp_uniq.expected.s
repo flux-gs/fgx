@@ -152,15 +152,13 @@ sameis_STKGUARD    EQU     0
 hasx            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #hasx_FRAMESIZE
                 DO      hasx_STKGUARD
                 BCC     hasx_stkovf
                 CMP     _fcc_stkfloor
                 BCS     hasx_stkok
 hasx_stkovf       JMP     _fcc_stkoflow
                 FIN
-hasx_stkok        TCS
+hasx_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+hasx_FRAMESIZE/256
@@ -199,10 +197,6 @@ _mkstemp_uniq_L2
                 BNE     _mkstemp_uniq_L4
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #hasx_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -218,10 +212,6 @@ _mkstemp_uniq_L4
 _mkstemp_uniq_L3
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #hasx_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -245,92 +235,60 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     13,S   ; fccstk d=0 b=13
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_mkstemp_uniq_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                PHA
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #14
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL strcpy
                 PLY
                 PLY
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_mkstemp_uniq_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                PHA
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #38
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL strcpy
                 PLY
                 PLY
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #14
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL mkstemp
                 PLY
                 PLY
                 STA     9,S   ; fccstk d=0 b=9
                 CMP     #0
                 BMI     _mkstemp_uniq_L5
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #14
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL hasx
                 PLY
                 PLY
@@ -347,17 +305,13 @@ _mkstemp_uniq_L5
                 BRL     _mkstemp_uniq_L6
                 LDA     #4
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_mkstemp_uniq_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     15,S   ; fccstk d=6 b=9
                 PHA
                 FGX2_FARCALL write
@@ -371,13 +325,9 @@ _mkstemp_uniq_L5
                 BRL     _mkstemp_uniq_L7
                 LDA     #0
                 PHA
+                STZ     _fcc_long_hi
                 LDA     #$0000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     15,S   ; fccstk d=6 b=9
                 PHA
@@ -391,25 +341,18 @@ _mkstemp_uniq_L5
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BEQ     *+5
-                BRL     _mkstemp_uniq_L7
+                BNE     _mkstemp_uniq_L7
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _mkstemp_uniq_L7
                 LDA     #4
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     15,S   ; fccstk d=6 b=9
                 PHA
                 FGX2_FARCALL read
@@ -420,12 +363,7 @@ _mkstemp_uniq_L5
                 TAX
                 CMP     #4
                 BNE     _mkstemp_uniq_L7
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -440,12 +378,7 @@ _mkstemp_uniq_L5
                 TAX
                 CMP     #110
                 BNE     _mkstemp_uniq_L7
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -467,48 +400,30 @@ _mkstemp_uniq_L5
                 STA     13,S   ; fccstk d=0 b=13
 _mkstemp_uniq_L7
 _mkstemp_uniq_L6
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #38
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL mkstemp
                 PLY
                 PLY
                 STA     11,S   ; fccstk d=0 b=11
                 CMP     #0
                 BMI     _mkstemp_uniq_L8
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #38
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                PHA
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #14
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL sameis
                 PLY
                 PLY
@@ -528,18 +443,12 @@ _mkstemp_uniq_L8
                 PHA
                 FGX2_FARCALL close
                 PLY
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #14
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL unlink
                 PLY
                 PLY
@@ -550,18 +459,12 @@ _mkstemp_uniq_L9
                 PHA
                 FGX2_FARCALL close
                 PLY
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #38
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL unlink
                 PLY
                 PLY

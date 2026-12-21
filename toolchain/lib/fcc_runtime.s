@@ -29,7 +29,14 @@
 ; bank @ +2, pad @ +3.
 ;
 ; DP map in fcc-compiled binaries (all offsets within the task's DP page):
-;   $10-$77   free (userland task DP page; kernel DP is a different page)
+;   $10-$6D   free (userland task DP page; kernel DP is a different page)
+;   $6E-$75   _fcc_q2 _fcc_q3 _fcc_qb2 _fcc_qb3  (the long long / double
+;                                          carrier's high words.  USERLAND
+;                                          ONLY: kernel C keeps them in data
+;                                          words, _fcc_q2w.. -- gen_fcc_dp.py)
+;   $76-$77   _fcc_tmp_b                  (binop RHS scratch.  USERLAND ONLY:
+;                                          kernel C keeps it in a data word,
+;                                          _fcc_tmp_w -- gen_fcc_dp.py)
 ;   $78-$97   _fcc_img16.._fcc_img31      (the CALLEE-SAVED band: a function
 ;                                          that calls others promotes its loop-
 ;                                          hot locals here, PEIs the caller's
@@ -175,6 +182,11 @@ _fcc_img28      EQU     $90
 _fcc_img29      EQU     $92
 _fcc_img30      EQU     $94
 _fcc_img31      EQU     $96
+_fcc_q2         EQU     $6E
+_fcc_q3         EQU     $70
+_fcc_qb2        EQU     $72
+_fcc_qb3        EQU     $74
+_fcc_tmp_b      EQU     $76
 _fcc_ptr        EQU     $E8
 _fcc_long_hi    EQU     $EC
 _fcc_long_b_lo  EQU     $EE
@@ -684,6 +696,22 @@ _fcc_bank_for_int   MX  %00
 _fcc_bank_from_carrier  MX  %00
                 LDA     _fcc_ptr+2
                 AND     #$00FF
+                RTS
+;------------------------------------------------------------------------------
+; _fcc_sx8 - --signed-char: A's low byte, as a signed char, sign-extended to
+; 16 bits: -128..127 by (v ^ $80) - $80.  N and Z are the result's, as the
+; inline sequence left them (RTS changes no flag).
+;
+; A JSR for SIZE, as _fcc_bank_from_carrier is: the inline AND/EOR/SEC/SBC was
+; ten bytes at every signed char value, and OpenTyrian's 472 of them (its
+; Sint8 and JE_shortint) left no code bank room for the binder's tables.
+; Caller MX %00.
+;------------------------------------------------------------------------------
+_fcc_sx8        MX      %00
+                AND     #$00FF
+                EOR     #$0080
+                SEC
+                SBC     #$0080
                 RTS
 
 ;------------------------------------------------------------------------------

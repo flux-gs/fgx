@@ -30,8 +30,7 @@ compute_stkok        TCS
                 LDA     14+compute_FRAMESIZE,S   ; fccstk d=0 b=14 fs
                 FIN
                 STA     _fcc_img1
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 STA     _fcc_img2
                 TAY
@@ -44,8 +43,7 @@ _long_param_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
@@ -58,10 +56,7 @@ _long_param_L3
                 LDA     _fcc_img3
                 STA     _fcc_long_hi
                 LDA     _fcc_img2
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      12+compute_FRAMESIZE/256
                 TSC
@@ -93,10 +88,7 @@ _long_param_L3
                 STA     _fcc_long_hi
                 TYA
                 JSR     _fcc_long_add
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      16+compute_FRAMESIZE/256
                 TSC
@@ -170,23 +162,16 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #1
-                PHA
+                PEA     1
                 LDA     #$0003
                 STA     _fcc_long_hi
                 LDA     #$0D40
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$86A0
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL compute
                 TAY

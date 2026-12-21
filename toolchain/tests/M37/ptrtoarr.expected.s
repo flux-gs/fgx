@@ -22,13 +22,10 @@ main_stkok        TCS
                 LDA     #0
                 STA     _fcc_img0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #ftab
                 STA     _fcc_fpr0
                 PLA
@@ -37,13 +34,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0+2
                 STA     _ptrtoarr_x_tab+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #atab
                 STA     _fcc_fpr0
                 PLA
@@ -52,13 +46,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0+2
                 STA     _ptrtoarr_x_atab+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #itab
                 STA     _fcc_fpr0
                 PLA
@@ -66,12 +57,8 @@ main_stkok        TCS
                 STA     _ptrtoarr_ip
                 LDA     _fcc_fpr0+2
                 STA     _ptrtoarr_ip+2
-                SEP     #$20
-                MX      %10
                 LDA     _ptrtoarr_x_tab+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _ptrtoarr_x_tab
                 CLC
                 ADC     #16
@@ -82,10 +69,10 @@ main_stkok        TCS
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
-                LDA     _ptrtoarr_x_tab+2
-                STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
+                LDA     _ptrtoarr_x_tab+2
+                STA     _fcc_fpr0+2
                 LDA     _ptrtoarr_x_tab
                 CLC
                 ADC     #7
@@ -126,12 +113,8 @@ main_stkok        TCS
                 AND     #$00FF
                 CMP     #1
                 BNE     _ptrtoarr_L0
-                SEP     #$20
-                MX      %10
                 LDA     _ptrtoarr_x_tab+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _ptrtoarr_x_tab
                 STA     _fcc_fpr0
                 LDA     #2
@@ -168,12 +151,8 @@ _ptrtoarr_L0
                 ADC     #6
                 STA     _fcc_img0
 _ptrtoarr_L1
-                SEP     #$20
-                MX      %10
                 LDA     _ptrtoarr_x_atab+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _ptrtoarr_x_atab
                 CLC
                 ADC     #32
@@ -181,13 +160,10 @@ _ptrtoarr_L1
                 ADC     #12
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #s1
                 STA     _fcc_fpr1
                 PLA
@@ -198,10 +174,10 @@ _ptrtoarr_L1
                 LDA     _fcc_fpr1+2
                 LDY     #2
                 STA     [_fcc_fpr0],Y
-                LDA     _ptrtoarr_x_atab+2
-                STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
+                LDA     _ptrtoarr_x_atab+2
+                STA     _fcc_fpr0+2
                 LDA     _ptrtoarr_x_atab
                 STA     _fcc_fpr0
                 LDA     #1
@@ -255,13 +231,10 @@ _ptrtoarr_L1
                 LDA:    atab,X
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #s1
                 STA     _fcc_fpr1
                 PLA
@@ -288,12 +261,8 @@ _ptrtoarr_L1
                 AND     #$00FF
                 CMP     #110
                 BNE     _ptrtoarr_L2
-                SEP     #$20
-                MX      %10
                 LDA     _ptrtoarr_x_atab+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _ptrtoarr_x_atab
                 STA     _fcc_fpr0
                 LDA     #0
@@ -353,12 +322,8 @@ _ptrtoarr_L2
                 TYA
                 STA:    $0000,X
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _ptrtoarr_ip+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _ptrtoarr_ip
                 CLC
                 ADC     #16
@@ -367,12 +332,8 @@ _ptrtoarr_L2
                 STA     _fcc_fpr0
                 LDA     #1234
                 STA     [_fcc_fpr0]
-                SEP     #$20
-                MX      %10
                 LDA     _ptrtoarr_ip+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _ptrtoarr_ip
                 CLC
                 ADC     #8
@@ -418,12 +379,8 @@ _ptrtoarr_L2
                 ADC     #6
                 STA     _fcc_img0
 _ptrtoarr_L3
-                SEP     #$20
-                MX      %10
                 LDA     _ptrtoarr_ip+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _ptrtoarr_ip
                 CLC
                 ADC     #8
@@ -438,12 +395,8 @@ _ptrtoarr_L3
                 STA     _fcc_img5
                 LDA     #7
                 STA     [_fcc_img5]
-                SEP     #$20
-                MX      %10
                 LDA     _ptrtoarr_ip+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _ptrtoarr_ip
                 STA     _fcc_fpr0
                 LDA     #1
@@ -481,12 +434,8 @@ _ptrtoarr_L3
                 ADC     #6
                 STA     _fcc_img0
 _ptrtoarr_L4
-                SEP     #$20
-                MX      %10
                 LDA     _ptrtoarr_ip+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _ptrtoarr_ip
                 SEC
                 SBC     #8
@@ -495,12 +444,8 @@ _ptrtoarr_L4
                 LDA     _fcc_ptr+2
                 STA     _ptrtoarr_ip+2
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     _ptrtoarr_ip+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _ptrtoarr_ip
                 STA     _fcc_fpr0
                 LDA     #1
@@ -541,13 +486,10 @@ _ptrtoarr_L4
                 CLC
                 ADC     #itab
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_img1
                 CMP     _fcc_fpr1
                 BNE     _ptrtoarr_L5
@@ -563,12 +505,8 @@ _ptrtoarr_L4
                 ADC     #6
                 STA     _fcc_img0
 _ptrtoarr_L5
-                SEP     #$20
-                MX      %10
                 LDA     _ptrtoarr_x_tab+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _ptrtoarr_x_tab
                 CLC
                 ADC     #8
@@ -581,10 +519,10 @@ _ptrtoarr_L5
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
-                LDA     _ptrtoarr_x_tab+2
-                STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
+                LDA     _ptrtoarr_x_tab+2
+                STA     _fcc_fpr0+2
                 LDA     _ptrtoarr_x_tab
                 CLC
                 ADC     #8
@@ -617,13 +555,10 @@ _ptrtoarr_L5
                 BNE     _ptrtoarr_L6
                 LDA     _ptrtoarr_x_tab
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #ftab
                 STA     _fcc_fpr1
                 PLA

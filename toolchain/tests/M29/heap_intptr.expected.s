@@ -21,10 +21,7 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #64
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL malloc
                 PLY

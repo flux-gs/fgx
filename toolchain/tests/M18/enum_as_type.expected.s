@@ -8,15 +8,13 @@
 _enum_as_type_take_enum            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_enum_as_type_take_enum_FRAMESIZE
                 DO      _enum_as_type_take_enum_STKGUARD
                 BCC     _enum_as_type_take_enum_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _enum_as_type_take_enum_stkok
 _enum_as_type_take_enum_stkovf       JMP     _fcc_stkoflow
                 FIN
-_enum_as_type_take_enum_stkok        TCS
+_enum_as_type_take_enum_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_enum_as_type_take_enum_FRAMESIZE/256
@@ -30,10 +28,6 @@ _enum_as_type_take_enum_stkok        TCS
                 LDA     6+_enum_as_type_take_enum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAY
-                TSC
-                CLC
-                ADC     #_enum_as_type_take_enum_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -44,15 +38,13 @@ _enum_as_type_take_enum_STKGUARD    EQU     0
 _enum_as_type_take_enum_ptr            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_enum_as_type_take_enum_ptr_FRAMESIZE
                 DO      _enum_as_type_take_enum_ptr_STKGUARD
                 BCC     _enum_as_type_take_enum_ptr_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _enum_as_type_take_enum_ptr_stkok
 _enum_as_type_take_enum_ptr_stkovf       JMP     _fcc_stkoflow
                 FIN
-_enum_as_type_take_enum_ptr_stkok        TCS
+_enum_as_type_take_enum_ptr_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_enum_as_type_take_enum_ptr_FRAMESIZE/256
@@ -79,10 +71,6 @@ _enum_as_type_take_enum_ptr_stkok        TCS
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 TAY
-                TSC
-                CLC
-                ADC     #_enum_as_type_take_enum_ptr_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -126,18 +114,12 @@ main_stkok        TCS
                 ADC     _fcc_tmp_b
                 STA     3,S   ; fccstk d=0 b=3
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _enum_as_type_take_enum_ptr
                 PLY
                 PLY

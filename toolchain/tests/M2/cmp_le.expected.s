@@ -19,17 +19,12 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #5
-                TAX
+                LDX     #5
                 LDA     #5
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_les16
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

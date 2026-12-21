@@ -35,12 +35,7 @@ _p33_fcc_fp_dbl_L0
                 EOR     #$8000
 _p33_fcc_fp_dbl_L3
                 BPL     _p33_fcc_fp_dbl_L2
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -61,8 +56,7 @@ _p33_fcc_fp_dbl_L1
                 INC     _fcc_img0
                 BRA     _p33_fcc_fp_dbl_L0
 _p33_fcc_fp_dbl_L2
-                LDA     #100
-                PHA
+                PEA     100
                 TSC
                 CLC
                 ADC     #527
@@ -70,8 +64,7 @@ _p33_fcc_fp_dbl_L2
                 STZ     _fcc_fp+2
                 PLA
                 STA     [_fcc_fp]
-                LDA     #200
-                PHA
+                PEA     200
                 TSC
                 CLC
                 ADC     #529
@@ -228,12 +221,7 @@ _p33_fcc_fp_dbl_L7
 _p33_fcc_fp_dbl_L6
                 LDA     3,S   ; fccstk d=0 b=3
                 BNE     _p33_fcc_fp_dbl_L9
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 INC
                 INC
@@ -243,12 +231,7 @@ _p33_fcc_fp_dbl_L6
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 BNE     _p33_fcc_fp_dbl_L9
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 INC
                 INC

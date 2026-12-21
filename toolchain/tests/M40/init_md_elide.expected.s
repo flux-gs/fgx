@@ -8,15 +8,13 @@
 _init_md_elide_sl            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_init_md_elide_sl_FRAMESIZE
                 DO      _init_md_elide_sl_STKGUARD
                 BCC     _init_md_elide_sl_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _init_md_elide_sl_stkok
 _init_md_elide_sl_stkovf       JMP     _fcc_stkoflow
                 FIN
-_init_md_elide_sl_stkok        TCS
+_init_md_elide_sl_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #0
@@ -69,10 +67,6 @@ _init_md_elide_sl_stkok        TCS
 _init_md_elide_L1
                 LDA     #13
                 TAY
-                TSC
-                CLC
-                ADC     #_init_md_elide_sl_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -129,10 +123,6 @@ _init_md_elide_L0
 _init_md_elide_L3
                 LDA     #14
                 TAY
-                TSC
-                CLC
-                ADC     #_init_md_elide_sl_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -187,10 +177,6 @@ _init_md_elide_L2
 _init_md_elide_L5
                 LDA     #15
                 TAY
-                TSC
-                CLC
-                ADC     #_init_md_elide_sl_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -232,10 +218,6 @@ _init_md_elide_L4
 _init_md_elide_L7
                 LDA     #16
                 TAY
-                TSC
-                CLC
-                ADC     #_init_md_elide_sl_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -243,10 +225,6 @@ _init_md_elide_L7
 _init_md_elide_L6
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #_init_md_elide_sl_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -298,12 +276,9 @@ main_stkok        TCS
                 PHA
                 LDA     #16368
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -356,12 +331,9 @@ main_stkok        TCS
                 PHA
                 LDA     #16404
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -412,12 +384,9 @@ main_stkok        TCS
                 PHA
                 LDA     #16384
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -481,12 +450,9 @@ _init_md_elide_L8
                 PHA
                 LDA     #16412
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -537,14 +503,10 @@ _init_md_elide_L8
                 PHA
                 TYA
                 PHA
-                LDA     #0
-                STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q3
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -565,8 +527,7 @@ _init_md_elide_L8
                 LDA     #0
                 BRA     *+5
                 LDA     #1
-                BEQ     *+5
-                BRL     _init_md_elide_L11
+                BNE     _init_md_elide_L11
                 LDA     #3
                 ASL
                 CLC
@@ -595,14 +556,10 @@ _init_md_elide_L8
                 PHA
                 TYA
                 PHA
-                LDA     #0
-                STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q3
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2

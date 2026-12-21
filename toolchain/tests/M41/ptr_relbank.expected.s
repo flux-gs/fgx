@@ -49,8 +49,7 @@ main_stkok        TCS
                 STA     _fcc_img4
                 LDA     _fcc_fpr0
                 STA     _fcc_img3
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     _fcc_img1
                 CMP     _fcc_img3
                 SEP     #$20

@@ -43,8 +43,7 @@ _glptrsub_L3
                 PLA
                 TYA
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 TAY
                 LDA     1,S
@@ -59,13 +58,10 @@ _glptrsub_L1
                 BRA     _glptrsub_L0
 _glptrsub_L2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #larr
                 STA     _fcc_fpr0
                 PLA
@@ -73,12 +69,7 @@ _glptrsub_L2
                 STA     lp
                 LDA     _fcc_fpr0+2
                 STA     lp+2
-                SEP     #$20
-                MX      %10
-                LDA     lp+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     lp
                 PHA
                 LDA     #3
@@ -94,8 +85,7 @@ _glptrsub_L2
                 PHA
                 TYA
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0064
                 STA     _fcc_tmp_b
                 LDA     1,S
@@ -109,12 +99,8 @@ _glptrsub_L2
                 STA     [_fcc_ptr],Y
                 PLA
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     lp+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     lp
                 PHA
                 LDA     #7
@@ -130,8 +116,7 @@ _glptrsub_L2
                 PHA
                 TYA
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$3039
                 STA     _fcc_tmp_b
                 LDA     1,S
@@ -212,8 +197,7 @@ _glptrsub_L6
                 PLA
                 TYA
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$002A
                 TAY
                 LDA     1,S
@@ -227,12 +211,8 @@ _glptrsub_L6
                 ASL
                 ASL
                 STA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     lp+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     lp
                 CLC
                 ADC     _fcc_tmp_b
@@ -266,12 +246,8 @@ _glptrsub_L8
                 ASL
                 ASL
                 STA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     lp+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     lp
                 CLC
                 ADC     _fcc_tmp_b
@@ -305,12 +281,8 @@ _glptrsub_L10
                 ASL
                 ASL
                 STA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     lp+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     lp
                 CLC
                 ADC     _fcc_tmp_b
@@ -345,12 +317,8 @@ _glptrsub_L12
                 ASL
                 TAX
                 STA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     lp+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     lp
                 CLC
                 ADC     _fcc_tmp_b

@@ -8,23 +8,17 @@
 g            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #g_FRAMESIZE
                 DO      g_STKGUARD
                 BCC     g_stkovf
                 CMP     _fcc_stkfloor
                 BCS     g_stkok
 g_stkovf       JMP     _fcc_stkoflow
                 FIN
-g_stkok        TCS
+g_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #g_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -49,13 +43,10 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img16
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes3
                 CLC
                 ADC     #0
@@ -66,13 +57,10 @@ _libso_shapes3_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes3
                 CLC
                 ADC     #0
@@ -87,13 +75,10 @@ _libso_shapes3_L3
                 BPL     _libso_shapes3_L2
                 LDA     _fcc_img16
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes3
                 CLC
                 ADC     #0
@@ -105,13 +90,10 @@ _libso_shapes3_L3
                 ADC     _fcc_tmp_b
                 STA     _fcc_img16
 _libso_shapes3_L1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes3
                 CLC
                 ADC     #0
@@ -128,13 +110,10 @@ _libso_shapes3_L4
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes3
                 CLC
                 ADC     #0
@@ -149,13 +128,10 @@ _libso_shapes3_L7
                 BPL     _libso_shapes3_L6
                 INC     _fcc_img16
 _libso_shapes3_L5
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes3
                 CLC
                 ADC     #0
@@ -168,13 +144,10 @@ _libso_shapes3_L5
                 LDA     _fcc_tmp_b
                 BRA     _libso_shapes3_L4
 _libso_shapes3_L6
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes3
                 INC
                 INC
@@ -183,13 +156,10 @@ _libso_shapes3_L6
                 STA     _fcc_fpr0
                 LDA     #1
                 STA     [_fcc_fpr0]
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes3
                 INC
                 INC
@@ -199,26 +169,20 @@ _libso_shapes3_L6
                 LDA     [_fcc_fpr0]
                 INC
                 STA     [_fcc_fpr0]
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes3
                 CLC
                 ADC     #0
                 STA     _fcc_fpr0
                 LDA     #9
                 STA     [_fcc_fpr0]
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes3
                 CLC
                 ADC     #0
@@ -226,25 +190,18 @@ _libso_shapes3_L6
                 LDA     [_fcc_fpr0]
                 INC
                 STA     [_fcc_fpr0]
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes3
                 CLC
                 ADC     #6
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _libso_shapes3_FA8+2
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _libso_shapes3_FA8
                 STA     _fcc_fpr1
                 STA     [_fcc_fpr0]
@@ -256,23 +213,16 @@ _libso_shapes3_L6
                 REP     #$20
                 MX      %00
                 LDA     _fcc_fpr1+2
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes3
                 CLC
                 ADC     #14
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _libso_shapes3_FA9+2
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _libso_shapes3_FA9
                 STA     _fcc_fpr1
                 STA     [_fcc_fpr0]
@@ -292,13 +242,10 @@ _libso_shapes3_L6
                 CMP     #5
                 BEQ     *+5
                 BRL     _libso_shapes3_L10
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes3
                 CLC
                 ADC     #0
@@ -308,13 +255,10 @@ _libso_shapes3_L6
                 CMP     #10
                 BEQ     *+5
                 BRL     _libso_shapes3_L10
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes3
                 INC
                 INC
@@ -326,13 +270,10 @@ _libso_shapes3_L6
                 CMP     #2
                 BEQ     *+5
                 BRL     _libso_shapes3_L10
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes3
                 CLC
                 ADC     #6
@@ -345,9 +286,8 @@ _libso_shapes3_L6
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     1,S
                 STA     _fcc_fpr0
                 LDA     3,S
@@ -375,13 +315,10 @@ _libso_shapes3_L12
                 CMP     #5
                 BEQ     *+5
                 BRL     _libso_shapes3_L10
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes3
                 CLC
                 ADC     #6
@@ -394,9 +331,8 @@ _libso_shapes3_L12
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     1,S
                 STA     _fcc_fpr0
                 LDA     3,S
@@ -423,13 +359,10 @@ _libso_shapes3_L13
                 TAX
                 CMP     #5
                 BNE     _libso_shapes3_L10
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_shapes3
                 CLC
                 ADC     #14
@@ -440,9 +373,8 @@ _libso_shapes3_L13
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     1,S
                 STA     _fcc_fpr0
                 LDA     3,S

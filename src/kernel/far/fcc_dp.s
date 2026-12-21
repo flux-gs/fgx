@@ -55,6 +55,11 @@ _fcc_img28      EQU     $90
 _fcc_img29      EQU     $92
 _fcc_img30      EQU     $94
 _fcc_img31      EQU     $96
+_fcc_q2         EQU     _fcc_q2w
+_fcc_q3         EQU     _fcc_q3w
+_fcc_qb2        EQU     _fcc_qb2w
+_fcc_qb3        EQU     _fcc_qb3w
+_fcc_tmp_b      EQU     _fcc_tmp_w
 _fcc_ptr        EQU     $E8
 _fcc_long_hi    EQU     $EC
 _fcc_long_b_lo  EQU     $EE

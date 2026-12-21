@@ -20,13 +20,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -69,8 +66,7 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
@@ -87,8 +83,7 @@ main_stkok        TCS
                 TYA
                 RTL
 _pdref_store_L0
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
@@ -105,8 +100,7 @@ _pdref_store_L0
                 TYA
                 RTL
 _pdref_store_L1
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
@@ -131,13 +125,10 @@ _pdref_store_L2
                 CLC
                 ADC     #buf
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
                 BNE     _pdref_store_L4
@@ -160,13 +151,11 @@ _pdref_store_L4
                 TYA
                 RTL
 _pdref_store_L3
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
                 PHA
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    buf,X
                 AND     #$00FF
                 STA     _fcc_tmp_b
@@ -174,8 +163,7 @@ _pdref_store_L3
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    buf,X
                 AND     #$00FF
                 STA     _fcc_tmp_b

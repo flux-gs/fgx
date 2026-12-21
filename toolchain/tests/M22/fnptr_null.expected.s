@@ -8,15 +8,13 @@
 add40            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #add40_FRAMESIZE
                 DO      add40_STKGUARD
                 BCC     add40_stkovf
                 CMP     _fcc_stkfloor
                 BCS     add40_stkok
 add40_stkovf       JMP     _fcc_stkoflow
                 FIN
-add40_stkok        TCS
+add40_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+add40_FRAMESIZE/256
@@ -33,10 +31,6 @@ add40_stkok        TCS
                 CLC
                 ADC     #40
                 TAY
-                TSC
-                CLC
-                ADC     #add40_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -67,13 +61,10 @@ main_stkok        TCS
                 CLC
                 ADC     #tbl
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
                 PHA
@@ -96,13 +87,10 @@ main_stkok        TCS
                 CLC
                 ADC     #tbl
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #8
                 LDA     [_fcc_fpr0],Y
                 PHA
@@ -124,13 +112,10 @@ main_stkok        TCS
                 CLC
                 ADC     #tbl
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #8
                 LDA     [_fcc_fpr0],Y
                 PHA
@@ -147,10 +132,6 @@ main_stkok        TCS
 _fnptr_null_L1
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -164,13 +145,10 @@ _fnptr_null_L0
                 CLC
                 ADC     #tbl
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
                 PHA
@@ -179,11 +157,9 @@ _fnptr_null_L0
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                LDA     #2
                 PHA
+                PEA     2
                 LDA     3,S
                 STA     _fcc_fpr0
                 LDA     5,S
@@ -208,10 +184,6 @@ _fnptr_null_L2
                 TCS
                 TYA
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

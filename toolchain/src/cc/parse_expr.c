@@ -8,6 +8,9 @@
 /* Reload the stashed callee into an FPR, call through it, then drop the
  * args + the stash while preserving the return value in A.  Mirrors the
  * original inline sequence with the stash width folded in. */
+static Field *elem_synth_leaf_r(LocalType type, int off, int sid, int uns,
+                                 const Field *bits, int n_dims, int row_stride);
+
 static void
 call_stashed_fnptr(int total_arg_bytes, int line, int col)
 {
@@ -151,8 +154,17 @@ ast_const_int(int n, long *out)
         if (!ast_const_int(g_ast[n].a, &a)) return 0;
         *out = !a;                       return 1;
     case N_CAST:
-        /* Only a cast to an integral type wide enough not to narrow.  A
-         * `(char)' cast has a truncation rule of its own and no caller here. */
+        /* A cast to int or long truncates as ast_const_trunc does.  A cast
+         * to char keeps the low byte (K&R A.6.2): folded where the answer
+         * does not hang on plain char's signedness -- an unsigned char, or
+         * a byte of 0..127.  OpenTyrian's SWAR8(c) is `(uint8_t)(c) * K',
+         * and without this every SWAR8 of a constant was a _fcc_long_mul. */
+        if (g_ast[n].type == LT_CHAR && g_ast[n].val_hi == 0) {
+            if (!ast_const_int(g_ast[n].a, &a)) return 0;
+            a &= 0xFFL;
+            if (!g_ast[n].is_unsigned && a > 0x7F) return 0;
+            *out = a;                    return 1;
+        }
         if (g_ast[n].type != LT_INT && g_ast[n].type != LT_LONG) return 0;
         if (!ast_const_int(g_ast[n].a, &a)) return 0;
         *out = ast_const_trunc(n, a);    return 1;
@@ -675,7 +687,8 @@ divs_pow2_inlineable(unsigned k)
     return (k >= 2 && (k & (k - 1)) == 0 && k <= 4096u);
 }
 
-/* An int `*', `/' or `%' whose operands are both constants is the constant.
+/* An int or long `*', `/' or `%' whose operands are both constants is the
+ * constant.
  * The bare-literal arms of build_mul_expr fold a literal against a literal;
  * this catches the rest -- `BLKSIZE / sizeof (short)', and the array-count
  * idiom `sizeof a / sizeof a[0]', each of which was a division at run time on
@@ -692,11 +705,23 @@ ast_fold_mul(int n)
     long a, b, v;
     int c;
 
-    if (g_ast[n].kind != N_BINOP || g_ast[n].type != LT_INT)
+    if (g_ast[n].kind != N_BINOP ||
+        (g_ast[n].type != LT_INT && g_ast[n].type != LT_LONG))
         return n;
     if (!ast_const_int(g_ast[n].a, &a) || !ast_const_int(g_ast[n].b, &b) ||
         a < 0 || b < 0 || !ast_const_int(n, &v))
         return n;
+    if (g_ast[n].type == LT_LONG) {
+        /* A long result is a long literal.  `(uint32_t)~(uint32_t)0 / 0xFF'
+         * -- OpenTyrian's SWAR8 lane replicator -- was a _fcc_long_divu on
+         * every call, in the background blitter's inner loops. */
+        c = ast_new(N_LIT_LONG, g_ast[n].line, g_ast[n].col);
+        g_ast[c].val = (unsigned)((unsigned long)v & 0xFFFFuL);
+        g_ast[c].val_hi = (unsigned)(((unsigned long)v >> 16) & 0xFFFFuL);
+        g_ast[c].type = LT_LONG;
+        g_ast[c].is_unsigned = g_ast[n].is_unsigned;
+        return c;
+    }
     c = ast_new(N_LIT_INT, g_ast[n].line, g_ast[n].col);
     g_ast[c].val = (unsigned)((unsigned long)v & 0xFFFFuL);
     g_ast[c].val_hi = 0;
@@ -895,11 +920,92 @@ sizeof_is_constant_token(void)
            g_cur.kind == TOK_FLOAT_LIT;
 }
 
+/* At NAME: does its suffix run go member, subscript, member -- `p->arr[1].b'?
+ * The bare-name arm below walks members only, so such a run is sized as an
+ * expression, which the walker types whole (sizeof_node_size). */
+static int
+sizeof_member_then_index(void)
+{
+    int i = g_tok_idx - 1, member = 0;
+    if (g_toks[i].kind != TOK_IDENT)
+        return 0;
+    for (i++;;) {
+        TokKind k = g_toks[i].kind;
+        if ((k == TOK_DOT || k == TOK_ARROW) && g_toks[i + 1].kind == TOK_IDENT) {
+            member = 1;
+            i += 2;
+        } else if (k == TOK_LBRACKET) {
+            int d = 1;
+            for (i++; d && g_toks[i].kind != TOK_EOF; i++) {
+                if (g_toks[i].kind == TOK_LBRACKET) d++;
+                else if (g_toks[i].kind == TOK_RBRACKET) d--;
+            }
+            /* a member, a subscript, then a member again: the arm below
+             * cannot go on past the subscript.  `p->m[0]' (a row, maybe of a
+             * 2-D member) it sizes itself. */
+            if (member && (g_toks[i].kind == TOK_DOT ||
+                           g_toks[i].kind == TOK_ARROW))
+                return 1;
+        } else
+            return 0;
+    }
+}
+
+/* `sizeof *a' / `sizeof **a' for a MULTI-DIMENSIONAL array a: each `*'
+ * takes one dimension off the front (C99 6.5.3.2: `*' on an array of T is
+ * the first T), so the operand is a sub-array of total / dims[0]*..*dims[d-1]
+ * bytes.  The type word carries no rank -- char[6][21] is LT_CHAR_ARRAY with
+ * the dimensions beside it -- so DECREF went straight to char and answered 1,
+ * and COUNTOF(x) = sizeof x / sizeof *x became the byte count (OpenTyrian's
+ * JE_loadHelpText then ran each table loop 13-31 times too far and wrote
+ * across the data bank).  Returns -1 where this does not apply: not an
+ * array of rank >= 2, or as many stars as dimensions (the element, which
+ * the DECREF path already sizes). */
+static int
+sizeof_deref_subarray(int total, int n_dims, const int *dims, int derefs)
+{
+    int d;
+    long div = 1;
+
+    if (n_dims < 2 || derefs >= n_dims || total <= 0)
+        return -1;
+    for (d = 0; d < derefs; d++) {
+        if (dims[d] <= 0)
+            return -1;
+        div *= dims[d];
+    }
+    return (int)(total / div);
+}
+
 /* The bytes an expression's value occupies, from its AST type. */
 static int
 sizeof_node_size(int e)
 {
     LocalType t = g_ast[e].type;
+
+    /* `*(a)', `**(a)' on a MULTI-DIMENSIONAL array a: one dimension off the
+     * front per `*' (sizeof_deref_subarray).  The parenthesized form comes
+     * here as N_DEREF_GENERAL over the array's N_VAR_LOAD -- OpenTyrian's
+     * COUNTOF is `sizeof(x) / sizeof *(x)' -- where DECREF of the flat array
+     * type answered the element's 1. */
+    if (g_ast[e].kind == N_DEREF_GENERAL) {
+        int q = e, derefs = 0;
+        while (q >= 0 && g_ast[q].kind == N_DEREF_GENERAL) {
+            derefs++;
+            q = g_ast[q].a;
+        }
+        if (q >= 0 && g_ast[q].kind == N_VAR_LOAD) {
+            const Local  *vl = g_ast[q].sym_lc;
+            const Global *vg = g_ast[q].sym_gv;
+            int sub = vl ? sizeof_deref_subarray(vl->array_bytes, vl->n_dims,
+                                                 vl->dims, derefs)
+                    : vg ? sizeof_deref_subarray((int)vg->n_bytes, vg->n_dims,
+                                                 vg->dims, derefs)
+                    : -1;
+            if (sub > 0)
+                return sub;
+        }
+    }
 
     /* `*E' has the type E points to (K&R A.7.4.3); the node's own type is
      * what a load leaves in A, which narrows a struct or a short. */
@@ -908,6 +1014,20 @@ sizeof_node_size(int e)
     else if (g_ast[e].kind == N_DEREF_FAST)
         t = DECREF(g_ast[e].sym_lc->type);
 
+    /* An ARRAY member reached through a computed pointer -- `((T *)0)->buf',
+     * the COUNTOF(((T *)NULL)->buf) idiom -- is the whole array (A.7.4.8:
+     * "When applied to an array, the result is the total number of bytes in
+     * the array"); the node's own type is the pointer it decays to as a value,
+     * which made it 4. */
+    if (g_ast[e].kind == N_ARROW_CHAIN && g_ast[e].n_kids > 0) {
+        const Field *lf = g_ast_fields[g_ast[e].kid0 + g_ast[e].n_kids - 1];
+        if (ISARY(lf->type) && lf->byte_size > 0)
+            return lf->byte_size;
+    }
+    if (g_ast[e].kind == N_ADDR_LV_E && g_ast[e].a >= 0 &&
+        g_ast[g_ast[e].a].kind == N_LV_CHAIN && g_ast[g_ast[e].a].sym_f2 &&
+        g_ast[g_ast[e].a].sym_f2->byte_size > 0)
+        return g_ast[g_ast[e].a].sym_f2->byte_size;
     if (ISPTR(t))
         return 4;
     if (t == LT_STRUCT)
@@ -1010,7 +1130,8 @@ sizeof_operand_size(void)
             for (int k = 0; k < grp; k++) next_tok();
             int is_type = cur_begins_type();
             if (!is_type && (sizeof_paren_has_operator() ||
-                             sizeof_is_constant_token())) {
+                             sizeof_is_constant_token() ||
+                             sizeof_member_then_index())) {
                 /* K&R A.7.4.8: "The operand is either an expression, which
                  * is not evaluated, or a parenthesized type name."  The
                  * expression is built -- for its type -- and never walked,
@@ -1088,9 +1209,14 @@ sizeof_operand_size(void)
                     die(g_cur.line, g_cur.col, "sizeof: undeclared identifier");
                 LocalType pty = plc ? plc->type : pgv->type;
                 int       psid = plc ? plc->struct_id : pgv->struct_id;
+                int       psub = plc
+                    ? sizeof_deref_subarray(plc->array_bytes, plc->n_dims, plc->dims, derefs)
+                    : sizeof_deref_subarray((int)pgv->n_bytes, pgv->n_dims, pgv->dims, derefs);
                 for (int d = 0; d < derefs; d++) pty = DECREF(pty);
                 next_tok();
-                if (pty == LT_STRUCT)
+                if (psub > 0)
+                    sz = psub;
+                else if (pty == LT_STRUCT)
                     sz = (g_structs[psid].total_size + 1) & ~1;
                 else if (ISPTR(pty))
                     sz = 4;
@@ -1184,9 +1310,14 @@ sizeof_operand_size(void)
                 die(g_cur.line, g_cur.col, "sizeof: undeclared identifier");
             LocalType sty = slc ? slc->type : sgv->type;
             int       ssid = slc ? slc->struct_id : sgv->struct_id;
+            int       ssub = slc
+                ? sizeof_deref_subarray(slc->array_bytes, slc->n_dims, slc->dims, derefs)
+                : sizeof_deref_subarray((int)sgv->n_bytes, sgv->n_dims, sgv->dims, derefs);
             for (int d = 0; d < derefs; d++) sty = DECREF(sty);
             next_tok();
-            if (sty == LT_STRUCT)
+            if (ssub > 0)
+                sz = ssub;
+            else if (sty == LT_STRUCT)
                 sz = (g_structs[ssid].total_size + 1) & ~1;
             else if (ISPTR(sty))
                 sz = 4;
@@ -1483,6 +1614,13 @@ build_unary(void)
         int n = ast_new(N_SIZEOF, op_line, op_col);
         g_ast[n].val = (unsigned)sz;
         g_ast[n].type = LT_INT;
+        /* UNSIGNED: sizeof yields a size_t (K&R A.7.4.8, "an unsigned
+         * integral type"; <stddef.h> makes it unsigned long here).  As a
+         * signed int, a size of 32 KB or more was sign-extended when it met
+         * a size_t -- `malloc(sizeof(weapons))' for a 62400-byte table asked
+         * for 0xFFFFF3C0 bytes and got NULL.  An object is at most one bank,
+         * so 16 unsigned bits hold every size and widen correctly. */
+        g_ast[n].is_unsigned = 1;
         return n;
     }
     if (g_cur.kind == TOK_PLUSPLUS || g_cur.kind == TOK_MINUSMINUS) {
@@ -1552,7 +1690,17 @@ build_unary(void)
             LexPeek star_pk;
             lex_peek_save(&star_pk);
             next_tok();                                /* consume '*' */
-            if (g_cur.kind == TOK_IDENT) {
+            /* ONLY A BARE `*IDENT': a postfix operator after the name belongs
+             * to the operand of '*' (K&R A.7.3 binds postfix tighter than
+             * unary), so `++*pp->lives' bumps the char pp->lives points at.
+             * This arm used to take `*pp' alone and store `*pp + 1' over the
+             * struct -- silently, since what followed parsed as a stray chain.
+             * Those operands go to the general arm below. */
+            TokKind after_id = g_toks[g_tok_idx].kind;   /* token after IDENT */
+            if (g_cur.kind == TOK_IDENT &&
+                after_id != TOK_ARROW && after_id != TOK_DOT &&
+                after_id != TOK_LBRACKET && after_id != TOK_LPAREN &&
+                after_id != TOK_PLUSPLUS && after_id != TOK_MINUSMINUS) {
                 Local  *dlc = locals_lookup(g_cur.id_ptr, g_cur.id_len);
                 Global *dgv = (dlc == NULL) ? globals_lookup(g_cur.id_ptr, g_cur.id_len) : NULL;
                 LocalType pt = dlc ? dlc->type : (dgv ? dgv->type : LT_INT);
@@ -2564,6 +2712,50 @@ build_unary(void)
             /* `&tab[i]->m' and `&tab[i][j]', tab an array of pointers: the
              * element is a value the run goes on from.  K&R A.7.3: postfix
              * expressions "group left to right". */
+            /* `&a[i].m.v[j].f' -- a struct array whose run goes on through a
+             * member to ANOTHER subscript.  The arms below take one subscript
+             * and then a member run without subscripts, so the second '[' was
+             * left unread ("expected ';'").  The run is one postfix-expression
+             * (K&R A.7.3) and A.7.4.2 takes the address of any lvalue, so the
+             * uniform walker builds it.  Only when a '[' follows the first
+             * subscript's member run: every shape that compiled before keeps
+             * its arm and its code.  OpenTyrian's mainint.c:
+             * `player[p].lives = &player[p].items.weapon[p].power;'. */
+            if (at == LT_STRUCT_ARRAY && (lc ? lc->n_dims : gv->n_dims) <= 1) {
+                int ti = g_tok_idx - 1, depth = 0;     /* at the '[' */
+                do {
+                    if (g_toks[ti].kind == TOK_LBRACKET) depth++;
+                    else if (g_toks[ti].kind == TOK_RBRACKET) depth--;
+                    ti++;
+                } while (depth > 0 && ti < g_n_toks);
+                int later_index = 0, hops = 0;
+                while (ti + 1 < g_n_toks &&
+                       (g_toks[ti].kind == TOK_DOT ||
+                        g_toks[ti].kind == TOK_ARROW) &&
+                       g_toks[ti + 1].kind == TOK_IDENT) {
+                    ti += 2; hops++;
+                    if (g_toks[ti].kind == TOK_LBRACKET) { later_index = 1; break; }
+                }
+                /* `&a[i].arr[j]' (one hop, nothing after) is the array-field
+                 * arm's own shape and keeps it. */
+                if (later_index && hops < 2) {
+                    int d2 = 0;
+                    do {
+                        if (g_toks[ti].kind == TOK_LBRACKET) d2++;
+                        else if (g_toks[ti].kind == TOK_RBRACKET) d2--;
+                        ti++;
+                    } while (d2 > 0 && ti < g_n_toks);
+                    if (g_toks[ti].kind != TOK_DOT &&
+                        g_toks[ti].kind != TOK_ARROW &&
+                        g_toks[ti].kind != TOK_LBRACKET)
+                        later_index = 0;
+                }
+                if (later_index) {
+                    int an = addr_of_run(lc, gv, at, sid, op_line, op_col);
+                    while (amp_paren-- > 0) expect(TOK_RPAREN, "')'");
+                    return an;
+                }
+            }
             if (is_ptr_array(at) && (lc ? lc->n_dims : gv->n_dims) <= 1) {
                 int ti = g_tok_idx - 1, depth = 0;     /* at the '[' */
                 do {
@@ -4162,11 +4354,15 @@ build_primary_ast(void)
         next_tok();
         int saw_mod = 0;
         int saw_unsigned = 0;
+        int saw_signed = 0;     /* --explicit-signed-char */
         while (g_cur.kind == TOK_IDENT &&
                is_type_modifier_ident(g_cur.id_ptr, g_cur.id_len)) {
             if (g_cur.id_len == 8 &&
                 memcmp(g_cur.id_ptr, "unsigned", 8) == 0)
                 saw_unsigned = 1;
+            if (g_cur.id_len == 6 &&
+                memcmp(g_cur.id_ptr, "signed", 6) == 0)
+                saw_signed = 1;
             saw_mod = 1;
             next_tok();
         }
@@ -4243,8 +4439,15 @@ build_primary_ast(void)
                 next_tok();
             }
             if (!from_typedef && (bt == LT_INT || bt == LT_CHAR ||
-                                  bt == LT_LONG || bt == LT_LLONG))
+                                  bt == LT_LONG || bt == LT_LLONG)) {
+                g_saw_signed_kw = saw_signed;
                 consume_trailing_specifiers(&bt, &saw_unsigned);
+                /* --explicit-signed-char: `(char)' and `(char *)' name a
+                 * plain char, which is the unsigned kind (parse_type_spec). */
+                if (g_explicit_schar && bt == LT_CHAR && !saw_unsigned &&
+                    !g_saw_signed_kw)
+                    saw_unsigned = 1;
+            }
             /* `T (**)(params)', a pointer to a function pointer, is an
              * ordinary pointer cast: parse_declarator takes it below and
              * keeps its signature. */
@@ -5106,6 +5309,8 @@ build_struct_elem_access(Local *lc, Global *gv, LocalType atype, int asid,
     g_ast[base].flags = (atype == LT_STRUCT_PTR) ? AF_BASE_LOAD : 0;
     g_ast[base].type = LT_STRUCT_PTR;
     g_ast[base].struct_id = asid;
+    LexPeek pk_elem;                   /* at the element's suffix run */
+    lex_peek_save(&pk_elem);
     if (g_cur.kind != TOK_DOT) {
         /* The whole element, a struct value -- which this compiler carries
          * as its address (apple/fgx#259), so the element's address node IS
@@ -5154,9 +5359,26 @@ build_struct_elem_access(Local *lc, Global *gv, LocalType atype, int asid,
             if (f2->type == LT_STRUCT && g_cur.kind == TOK_DOT) continue;
             break;
         }
-        f = elem_synth_leaf(f2->type, cum, f2->struct_id, f2->is_unsigned, f2);
-        f->n_dims = f2->n_dims;            /* the rank rides the fold too */
-        f->row_stride = f2->row_stride;
+        /* the rank rides the fold too */
+        f = elem_synth_leaf_r(f2->type, cum, f2->struct_id, f2->is_unsigned,
+                              f2, f2->n_dims, f2->row_stride);
+    }
+    /* A RANK-2 member of any other element type subscripted --
+     * `joystick[c].assignment[s][i].type', a 2-D array of structs (OpenTyrian
+     * game_menu.c).  The arms below take the member as a flat array: the
+     * decay arm typed it a plain element pointer, so `[s]' stepped one
+     * element where K&R A.8.6.2 steps a row ("arrays are stored by rows"),
+     * and the second subscript met a struct.  The uniform walker steps
+     * member rows (its M19b re-seeding); the run is re-read through it from
+     * the element's address, the computed-base form it already takes. */
+    if (g_cur.kind == TOK_LBRACKET && f->n_dims == 2 && f->row_stride > 0 &&
+        f->type != LT_CHAR_ARRAY && f->type != LT_INT_ARRAY) {
+        lex_peek_restore(&pk_elem);
+        g_ast[base].type = LT_STRUCT;
+        int head = ast_new(N_LV_CHAIN, line, col);
+        g_ast[head].c = base;          /* the element's address */
+        build_lvalue_suffixes(head, LT_STRUCT, asid);
+        return lv_chain_value(head, line, col);
     }
     /* arr[i].field[j] rvalue when field is a char/int array */
     if (g_cur.kind == TOK_LBRACKET &&
@@ -5489,25 +5711,49 @@ build_dot_access(Local *lc, Global *gv, int cur_sid, int line, int col)
  * cumulative offset lets the existing node serve any depth.  For a single dot
  * the offset equals the real field's, so the emitted code is byte-identical.
  * A small persistent pool: each such chain node keeps its own Field. */
-static Field g_elem_synth[256];
+/* The pool lives for the translation unit, not one function, and a big file
+ * (OpenTyrian's tyrian2.c) folds far more than 256 such chains -- but nearly
+ * all of them are the same few leaves: a leaf is never written once made, so
+ * an identical one is shared rather than added. */
+#define ELEM_SYNTH_MAX 1024
+static Field g_elem_synth[ELEM_SYNTH_MAX];
 static int   g_n_elem_synth = 0;
-Field *
-elem_synth_leaf(LocalType type, int off, int sid, int uns, const Field *bits)
+
+static Field *
+elem_synth_leaf_r(LocalType type, int off, int sid, int uns, const Field *bits,
+                  int n_dims, int row_stride)
 {
-    if (g_n_elem_synth >= 256)
+    int bf = bits ? bits->is_bit_field : 0;
+    int bo = bits ? bits->bit_offset : 0;
+    int bw = bits ? bits->bit_width : 0;
+    for (int i = 0; i < g_n_elem_synth; i++) {
+        Field *e = &g_elem_synth[i];
+        if (e->type == type && e->byte_offset == off && e->struct_id == sid &&
+            e->is_unsigned == uns && e->is_bit_field == bf &&
+            e->bit_offset == bo && e->bit_width == bw &&
+            e->n_dims == n_dims && e->row_stride == row_stride)
+            return e;
+    }
+    if (g_n_elem_synth >= ELEM_SYNTH_MAX)
         die(g_cur.line, g_cur.col,
-            "too many indexed-member '.' chains in one function");
+            "too many distinct indexed-member '.' chains in one file");
     Field *f = &g_elem_synth[g_n_elem_synth++];
     f->name = "(elem)"; f->type = type; f->struct_id = sid;
     f->fn_sig_id = -1; f->n_elems = 1; f->byte_offset = off;
     f->byte_size = 0; f->is_unsigned = uns;
     /* A bit-field leaf keeps its place in the containing word, which the
      * cumulative byte offset addresses (`p->arr[i].hl'). */
-    f->is_bit_field = bits ? bits->is_bit_field : 0;
-    f->bit_offset   = bits ? bits->bit_offset : 0;
-    f->bit_width    = bits ? bits->bit_width : 0;
-    f->n_dims = 1; f->row_stride = 0;      /* callers carry a rank-2 leaf's */
+    f->is_bit_field = bf;
+    f->bit_offset   = bo;
+    f->bit_width    = bw;
+    f->n_dims = n_dims; f->row_stride = row_stride;
     return f;
+}
+
+Field *
+elem_synth_leaf(LocalType type, int off, int sid, int uns, const Field *bits)
+{
+    return elem_synth_leaf_r(type, off, sid, uns, bits, 1, 0);
 }
 
 /* Peek (token-vector scan, no consume), g_cur at a '[': is this the ONLY
@@ -5859,6 +6105,14 @@ build_arrow_access(Local *lc, Global *gv, int cur_sid, int line, int col)
             if (f2->type == LT_STRUCT && g_cur.kind == TOK_DOT) continue;
             break;
         }
+        /* AN ARRAY LEAF DECAYS (K&R A.7.1), it is not loaded: `p->shapes[2].sh'
+         * with sh a char[64] is the address of sh[0].  N_ELEM_FIELD read the
+         * leaf as a scalar -- the first word of the array -- silently, which
+         * OpenTyrian's `ref[0][x] = megaData1.shapes[x].sh' hit once megaData1
+         * is reached through a pointer.  The walker run decays it, as it does
+         * the struct-value leaf above. */
+        if (ISARY(f2->type))
+            return arrow_run_value(&pk_base, lc, gv, cur_sid, line, col);
         int n = ast_new(N_ELEM_FIELD, line, col);
         g_ast[n].a = base;
         g_ast[n].sym_f2 = elem_synth_leaf(f2->type, cum2, f2->struct_id,
@@ -6172,7 +6426,7 @@ build_mul_expr(void)
                                 g_ast[n].val = sh;
                             }
                             g_ast[n].type = LT_LONG;
-                            g_ast[n].is_unsigned = lhs_u;
+                            g_ast[n].is_unsigned = promoted_unsigned(lhs_type, lhs_u);
                             lhs = n;
                             continue;
                         }
@@ -6191,7 +6445,7 @@ build_mul_expr(void)
                                         : N_MUL_CONST_LIBCALL, op_line, op_col);
                     g_ast[n].a = lhs; g_ast[n].op = op; g_ast[n].val = k;
                     g_ast[n].type = LT_INT;
-                    g_ast[n].is_unsigned = lhs_u;  /* preserve signedness */
+                    g_ast[n].is_unsigned = promoted_unsigned(lhs_type, lhs_u);
                     lhs = n;
                     continue;
                 }
@@ -6223,7 +6477,7 @@ build_mul_expr(void)
                             g_ast[cn].val = sh;
                         }
                         g_ast[cn].type = LT_LONG;
-                        g_ast[cn].is_unsigned = lhs_u;
+                        g_ast[cn].is_unsigned = promoted_unsigned(lhs_type, lhs_u);
                         lhs = cn;
                         continue;
                     }
@@ -6395,7 +6649,7 @@ build_shift_expr(void)
                  * operand" -- so a long stays a long through the identity. */
                 g_ast[n].type = (lhs_type == LT_LONG || lhs_type == LT_LLONG)
                               ? lhs_type : LT_INT;
-                g_ast[n].is_unsigned = lhs_u;
+                g_ast[n].is_unsigned = promoted_unsigned(lhs_type, lhs_u);
                 lhs = n;
                 continue;
             }
@@ -6413,7 +6667,7 @@ build_shift_expr(void)
                 next_tok();
                 int n = ast_new(N_SHIFT_INLINE, op_line, op_col);
                 g_ast[n].a = lhs; g_ast[n].op = op; g_ast[n].val = k;
-                g_ast[n].type = LT_INT; g_ast[n].is_unsigned = lhs_u;
+                g_ast[n].type = LT_INT; g_ast[n].is_unsigned = promoted_unsigned(lhs_type, lhs_u);
                 lhs = n;
                 continue;
             }
@@ -6438,7 +6692,7 @@ build_shift_expr(void)
                 g_ast[cn].a = lhs; g_ast[cn].op = op;
                 g_ast[cn].val = (unsigned)kc;
                 g_ast[cn].type = (lhs_type == LT_LONG) ? LT_LONG : LT_INT;
-                g_ast[cn].is_unsigned = lhs_u;
+                g_ast[cn].is_unsigned = promoted_unsigned(lhs_type, lhs_u);
                 lhs = cn;
                 continue;
             }
@@ -6688,7 +6942,10 @@ build_ternary(void)
     if (g_cur.kind == TOK_QMARK) {
         int op_line = g_cur.line, op_col = g_cur.col;
         next_tok();
-        int then_n = build_ternary();          /* right-associative */
+        /* K&R A.7.16 / C99 6.5.15: the middle operand is a full expression,
+         * so `c ? s = malloc(n) : buf' and `c ? a, b : d' parse; for a plain
+         * conditional it builds the same tree as before. */
+        int then_n = ast_build_comma();
         expect(TOK_COLON, "':' in ternary");
         int else_n = build_ternary();
         int n = ast_new(N_TERNARY, op_line, op_col);
@@ -7038,9 +7295,13 @@ peek_chain_dot_bridges(void)
 {
     int i = g_tok_idx - 1;                    /* at the current suffix token */
     int seen_dot = 0, seen_arrow = 0, seen_index = 0, bridges = 0;
+    int dot_after_index = 0;
     for (;;) {
         TokKind k = g_toks[i].kind;
-        if (k == TOK_DOT)   { seen_dot = 1; i += 2; continue; }
+        if (k == TOK_DOT)   {
+            if (seen_index) dot_after_index = 1;
+            seen_dot = 1; i += 2; continue;
+        }
         if (k == TOK_ARROW) {
             if (seen_dot) bridges = 1;
             /* An ARROW that RESUMES the chain past a subscript
@@ -7079,6 +7340,11 @@ peek_chain_dot_bridges(void)
              * attempt narrowed this gate to dot-then-ARROW and left the
              * dot-then-index case unreachable. */
             if (seen_dot && !seen_arrow) bridges = 1;
+            /* A subscript, a member, then ANOTHER subscript -- `p->row[i].b[3]'
+             * (OpenTyrian's `weapons[i].b[3]' once weapons is reached through
+             * a pointer to its array) -- the arrow path stops after the member.
+             * The same one postfix production (K&R A.7.3); the walker. */
+            if (dot_after_index) bridges = 1;
             seen_index = 1;
             int d = 1; i++;
             while (d && g_toks[i].kind != TOK_EOF) {
@@ -8046,13 +8312,13 @@ walk_expr(int n)
         }
         if (is_char) {
             /* An assignment's value may still be the whole right-hand
-             * side: reduce it to the char first. */
-            ir_emitf("                AND     #$00FF\n");
-            if (!uns) {
-                ir_emitf("                EOR     #$0080\n");
-                ir_emitf("                SEC\n");
-                ir_emitf("                SBC     #$0080\n");
-            }
+             * side: reduce it to the char first.  A signed one is
+             * reduced and extended in _fcc_sx8, three bytes a site
+             * where the inline sequence was ten. */
+            if (!uns)
+                ir_emitf("                JSR     _fcc_sx8\n");
+            else
+                ir_emitf("                AND     #$00FF\n");
         }
     }
     g_expr_const_int = cast_operand_is_const(n);
@@ -8086,6 +8352,18 @@ emit_addr_field_index(int k, int idx_ast, int elemsize)
 }
 
 
+/* A shortcut node's INSTRUCTIONS may stay unsigned when its operand is a
+ * zero-extended unsigned char, even though the node's TYPE is the promoted,
+ * signed int (K&R A.6.1).  The operand is 0..255, so unsigned and signed `/',
+ * `%' and `>>' give the same value, and the unsigned forms are the shorter. */
+static int
+shortcut_unsigned_code(int n)
+{
+    int a = g_ast[n].a;
+    return g_ast[n].is_unsigned ||
+           (a >= 0 && g_ast[a].type == LT_CHAR && g_ast[a].is_unsigned);
+}
+
 static void
 walk_expr_body(int n)
 {
@@ -8094,10 +8372,10 @@ walk_expr_body(int n)
     case N_MUL_INLINE_CONST:
         walk_val(g_ast[n].a);
         if (g_ast[n].op == TOK_STAR) emit_inline_mul_const(g_ast[n].val);
-        else if (g_ast[n].op == TOK_SLASH && !g_ast[n].is_unsigned &&
+        else if (g_ast[n].op == TOK_SLASH && !shortcut_unsigned_code(n) &&
                  g_ast[n].val != 1)
             emit_inline_divs_pow2(g_ast[n].val);
-        else if (g_ast[n].op == TOK_PERCENT && !g_ast[n].is_unsigned &&
+        else if (g_ast[n].op == TOK_PERCENT && !shortcut_unsigned_code(n) &&
                  g_ast[n].val != 1)
             emit_inline_mods_pow2(g_ast[n].val);
         else emit_inline_divmod_pow2(g_ast[n].op, g_ast[n].val);
@@ -8113,9 +8391,9 @@ walk_expr_body(int n)
          * here now and must not be divided unsigned. */
         ir_emitf("                JSR     %s\n",
                 g_ast[n].op == TOK_STAR  ? "_fcc_mul16"  :
-                g_ast[n].op == TOK_SLASH ? (g_ast[n].is_unsigned ? "_fcc_divu16"
+                g_ast[n].op == TOK_SLASH ? (shortcut_unsigned_code(n) ? "_fcc_divu16"
                                                                  : "_fcc_divs16")
-                                         : (g_ast[n].is_unsigned ? "_fcc_modu16"
+                                         : (shortcut_unsigned_code(n) ? "_fcc_modu16"
                                                                  : "_fcc_mods16"));
         g_expr_type = LT_INT;
         g_expr_unsigned = g_ast[n].is_unsigned;
@@ -8275,7 +8553,8 @@ walk_expr_body(int n)
                 emit_inline_long_shr(g_ast[n].is_unsigned, g_ast[n].val);
             g_expr_unsigned = g_ast[n].is_unsigned;
         } else {
-            emit_inline_shift(g_ast[n].op, g_ast[n].is_unsigned, g_ast[n].val);
+            emit_inline_shift(g_ast[n].op, shortcut_unsigned_code(n), g_ast[n].val);
+            g_expr_unsigned = g_ast[n].is_unsigned;
         }
         break;
     case N_LOGIC_AND: {
@@ -8342,6 +8621,7 @@ walk_expr_body(int n)
     case N_SIZEOF:
         ir_emitf("                LDA     #%d\n", (int)g_ast[n].val);
         g_expr_type = LT_INT;
+        g_expr_unsigned = 1;    /* a size_t: widens with zeros (build_unary) */
         break;
     case N_PREINC_MEMBER:
         if (g_ast[n].sym_f->type == LT_LONG ||
@@ -8810,7 +9090,11 @@ walk_expr_body(int n)
         break;
     case N_LIT_LONG:
         emit_load_lit_long(g_ast[n].val, g_ast[n].val_hi);
-        g_expr_unsigned = 0;           /* primary entry reset */
+        /* An unsigned long constant (a U suffix, or a hex/octal one past
+         * LONG_MAX) is unsigned here as N_LIT_INT's is: this was 0, so
+         * `(float)0xffffffffUL' went through _fcc_ltof and came out -1.0 --
+         * OpenTyrian's MT_RAND_MAX, which made mt_rand_1() return -u. */
+        g_expr_unsigned = g_ast[n].is_unsigned;
         break;
     case N_LIT_FLOAT:
         if (g_ast[n].type == LT_DOUBLE) {

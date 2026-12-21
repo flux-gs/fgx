@@ -8,87 +8,46 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #dst
-                PHA
-                LDA     #0
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #120
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     dst+0
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #dst
-                PHA
-                LDA     #1
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #0
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     dst+1
                 REP     #$20
                 MX      %00
-                PLA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_sigsown_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     #_sigsown_S0
-                STA     _fcc_fpr0
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                LDA     #_sigsown_S0
+                PEI     _fcc_fpr0+2
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
                 LDA     #dst
                 STA     _fcc_fpr0
                 PLA
@@ -102,10 +61,6 @@ main_stkok        TCS
                 TCS
                 TYA
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -116,15 +71,13 @@ main_STKGUARD    EQU     0
 fill            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #fill_FRAMESIZE
                 DO      fill_STKGUARD
                 BCC     fill_stkovf
                 CMP     _fcc_stkfloor
                 BCS     fill_stkok
 fill_stkovf       JMP     _fcc_stkoflow
                 FIN
-fill_stkok        TCS
+fill_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+fill_FRAMESIZE/256
@@ -225,10 +178,6 @@ fill_stkok        TCS
                 BNE     _sigsown_L0
                 LDA     #42
                 TAY
-                TSC
-                CLC
-                ADC     #fill_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -236,10 +185,6 @@ fill_stkok        TCS
 _sigsown_L0
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #fill_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

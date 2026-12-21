@@ -26,10 +26,8 @@ main_stkok        TCS
                 LDA     _fcc_long_hi
                 STA     _fcc_img6
                 TYA
-                LDA     #0
-                STA     _fcc_img0
-                LDA     #0
-                STA     _fcc_img2
+                STZ     _fcc_img0
+                STZ     _fcc_img2
                 LDA     #0
                 STA     _fcc_img1
 _longopk_L0
@@ -66,8 +64,7 @@ _longopk_L3
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0020
                 STA     _fcc_img9
                 TAY
@@ -77,10 +74,7 @@ _longopk_L3
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -102,10 +96,7 @@ _longopk_L3
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -134,10 +125,7 @@ _longopk_L4
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -165,8 +153,7 @@ _longopk_L4
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0020
                 STA     _fcc_img9
                 TAY
@@ -176,10 +163,7 @@ _longopk_L4
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -201,10 +185,7 @@ _longopk_L4
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -233,10 +214,7 @@ _longopk_L6
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -264,8 +242,7 @@ _longopk_L6
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0020
                 STA     _fcc_img9
                 TAY
@@ -275,10 +252,7 @@ _longopk_L6
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -300,10 +274,7 @@ _longopk_L6
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -332,10 +303,7 @@ _longopk_L8
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -367,8 +335,7 @@ _longopk_L10
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0020
                 STA     _fcc_img9
                 TAY
@@ -378,10 +345,7 @@ _longopk_L10
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -403,10 +367,7 @@ _longopk_L10
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -435,10 +396,7 @@ _longopk_L11
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -470,8 +428,7 @@ _longopk_L13
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0020
                 STA     _fcc_img9
                 TAY
@@ -481,10 +438,7 @@ _longopk_L13
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -506,10 +460,7 @@ _longopk_L13
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -538,10 +489,7 @@ _longopk_L14
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -570,8 +518,7 @@ _longopk_L14
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$FFDF
                 STA     _fcc_img9
                 TAY
@@ -581,10 +528,7 @@ _longopk_L14
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -606,10 +550,7 @@ _longopk_L14
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -638,10 +579,7 @@ _longopk_L16
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -669,8 +607,7 @@ _longopk_L16
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$FFDF
                 STA     _fcc_img9
                 TAY
@@ -680,10 +617,7 @@ _longopk_L16
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -705,10 +639,7 @@ _longopk_L16
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -737,10 +668,7 @@ _longopk_L18
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -768,8 +696,7 @@ _longopk_L18
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$FFDF
                 STA     _fcc_img9
                 TAY
@@ -779,10 +706,7 @@ _longopk_L18
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -804,10 +728,7 @@ _longopk_L18
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -836,10 +757,7 @@ _longopk_L20
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -871,8 +789,7 @@ _longopk_L22
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$FFDF
                 STA     _fcc_img9
                 TAY
@@ -882,10 +799,7 @@ _longopk_L22
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -907,10 +821,7 @@ _longopk_L22
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -939,10 +850,7 @@ _longopk_L23
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -974,8 +882,7 @@ _longopk_L25
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$FFDF
                 STA     _fcc_img9
                 TAY
@@ -985,10 +892,7 @@ _longopk_L25
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -1010,10 +914,7 @@ _longopk_L25
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -1042,10 +943,7 @@ _longopk_L26
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -1084,10 +982,7 @@ _longopk_L26
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -1109,10 +1004,7 @@ _longopk_L26
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -1141,10 +1033,7 @@ _longopk_L28
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -1165,8 +1054,7 @@ _longopk_L28
                 TYA
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
-                LDA     _fcc_img7
-                TAX
+                LDX     _fcc_img7
                 LDA     _fcc_long_hi
                 ORA     #65535
                 STA     _fcc_long_hi
@@ -1187,10 +1075,7 @@ _longopk_L28
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -1212,10 +1097,7 @@ _longopk_L28
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -1244,10 +1126,7 @@ _longopk_L30
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -1268,8 +1147,7 @@ _longopk_L30
                 TYA
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
-                LDA     _fcc_img7
-                TAX
+                LDX     _fcc_img7
                 LDA     _fcc_long_hi
                 EOR     #65535
                 STA     _fcc_long_hi
@@ -1290,10 +1168,7 @@ _longopk_L30
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -1315,10 +1190,7 @@ _longopk_L30
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -1347,10 +1219,7 @@ _longopk_L32
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -1395,10 +1264,7 @@ _longopk_L32
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -1420,10 +1286,7 @@ _longopk_L32
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -1452,10 +1315,7 @@ _longopk_L34
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -1500,10 +1360,7 @@ _longopk_L34
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -1525,10 +1382,7 @@ _longopk_L34
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -1557,10 +1411,7 @@ _longopk_L36
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -1599,10 +1450,7 @@ _longopk_L36
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -1624,10 +1472,7 @@ _longopk_L36
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -1656,10 +1501,7 @@ _longopk_L38
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -1703,10 +1545,7 @@ _longopk_L38
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -1728,10 +1567,7 @@ _longopk_L38
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -1760,10 +1596,7 @@ _longopk_L40
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -1807,10 +1640,7 @@ _longopk_L40
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -1832,10 +1662,7 @@ _longopk_L40
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -1864,10 +1691,7 @@ _longopk_L42
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -1912,10 +1736,7 @@ _longopk_L42
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -1937,10 +1758,7 @@ _longopk_L42
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -1969,10 +1787,7 @@ _longopk_L44
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -2017,10 +1832,7 @@ _longopk_L44
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -2042,10 +1854,7 @@ _longopk_L44
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -2074,10 +1883,7 @@ _longopk_L46
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -2121,10 +1927,7 @@ _longopk_L46
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -2146,10 +1949,7 @@ _longopk_L46
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -2178,10 +1978,7 @@ _longopk_L48
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -2225,10 +2022,7 @@ _longopk_L48
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -2250,10 +2044,7 @@ _longopk_L48
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -2282,10 +2073,7 @@ _longopk_L50
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -2329,10 +2117,7 @@ _longopk_L50
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -2354,10 +2139,7 @@ _longopk_L50
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -2386,10 +2168,7 @@ _longopk_L52
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -2434,10 +2213,7 @@ _longopk_L52
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -2459,10 +2235,7 @@ _longopk_L52
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -2491,10 +2264,7 @@ _longopk_L54
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -2539,10 +2309,7 @@ _longopk_L54
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -2564,10 +2331,7 @@ _longopk_L54
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -2596,10 +2360,7 @@ _longopk_L56
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -2628,8 +2389,7 @@ _longopk_L56
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 STA     _fcc_img9
                 TAY
@@ -2639,10 +2399,7 @@ _longopk_L56
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -2664,10 +2421,7 @@ _longopk_L56
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -2696,10 +2450,7 @@ _longopk_L58
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -2726,8 +2477,7 @@ _longopk_L58
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 STA     _fcc_img9
                 TAY
@@ -2737,10 +2487,7 @@ _longopk_L58
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -2762,10 +2509,7 @@ _longopk_L58
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -2794,10 +2538,7 @@ _longopk_L60
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -2824,8 +2565,7 @@ _longopk_L60
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 STA     _fcc_img9
                 TAY
@@ -2835,10 +2575,7 @@ _longopk_L60
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -2860,10 +2597,7 @@ _longopk_L60
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -2892,10 +2626,7 @@ _longopk_L62
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -2922,8 +2653,7 @@ _longopk_L62
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 STA     _fcc_img9
                 TAY
@@ -2933,10 +2663,7 @@ _longopk_L62
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -2958,10 +2685,7 @@ _longopk_L62
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -2990,10 +2714,7 @@ _longopk_L64
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -3020,8 +2741,7 @@ _longopk_L64
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 STA     _fcc_img9
                 TAY
@@ -3031,10 +2751,7 @@ _longopk_L64
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -3056,10 +2773,7 @@ _longopk_L64
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -3088,10 +2802,7 @@ _longopk_L66
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -3120,8 +2831,7 @@ _longopk_L66
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 STA     _fcc_img9
                 TAY
@@ -3131,10 +2841,7 @@ _longopk_L66
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -3156,10 +2863,7 @@ _longopk_L66
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -3188,10 +2892,7 @@ _longopk_L68
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -3219,8 +2920,7 @@ _longopk_L68
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 STA     _fcc_img9
                 TAY
@@ -3230,10 +2930,7 @@ _longopk_L68
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -3255,10 +2952,7 @@ _longopk_L68
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -3287,10 +2981,7 @@ _longopk_L70
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -3318,8 +3009,7 @@ _longopk_L70
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 STA     _fcc_img9
                 TAY
@@ -3329,10 +3019,7 @@ _longopk_L70
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -3354,10 +3041,7 @@ _longopk_L70
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -3386,10 +3070,7 @@ _longopk_L72
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -3421,8 +3102,7 @@ _longopk_L74
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 STA     _fcc_img9
                 TAY
@@ -3432,10 +3112,7 @@ _longopk_L74
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -3457,10 +3134,7 @@ _longopk_L74
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -3489,10 +3163,7 @@ _longopk_L75
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -3524,8 +3195,7 @@ _longopk_L77
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 STA     _fcc_img9
                 TAY
@@ -3535,10 +3205,7 @@ _longopk_L77
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -3560,10 +3227,7 @@ _longopk_L77
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -3592,10 +3256,7 @@ _longopk_L78
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -3623,8 +3284,7 @@ _longopk_L78
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$FFFF
                 STA     _fcc_img9
                 TAY
@@ -3634,10 +3294,7 @@ _longopk_L78
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -3659,10 +3316,7 @@ _longopk_L78
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -3691,10 +3345,7 @@ _longopk_L80
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -3722,8 +3373,7 @@ _longopk_L80
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$FFFF
                 STA     _fcc_img9
                 TAY
@@ -3733,10 +3383,7 @@ _longopk_L80
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -3758,10 +3405,7 @@ _longopk_L80
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -3790,10 +3434,7 @@ _longopk_L82
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -3821,8 +3462,7 @@ _longopk_L82
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$FFFF
                 STA     _fcc_img9
                 TAY
@@ -3832,10 +3472,7 @@ _longopk_L82
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -3857,10 +3494,7 @@ _longopk_L82
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -3889,10 +3523,7 @@ _longopk_L84
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -3924,8 +3555,7 @@ _longopk_L86
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$FFFF
                 STA     _fcc_img9
                 TAY
@@ -3935,10 +3565,7 @@ _longopk_L86
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -3960,10 +3587,7 @@ _longopk_L86
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -3992,10 +3616,7 @@ _longopk_L87
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -4027,8 +3648,7 @@ _longopk_L89
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$FFFF
                 STA     _fcc_img9
                 TAY
@@ -4038,10 +3658,7 @@ _longopk_L89
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -4063,10 +3680,7 @@ _longopk_L89
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -4095,10 +3709,7 @@ _longopk_L90
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -4142,10 +3753,7 @@ _longopk_L90
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -4167,10 +3775,7 @@ _longopk_L90
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -4199,10 +3804,7 @@ _longopk_L92
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -4223,8 +3825,7 @@ _longopk_L92
                 TYA
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
-                LDA     _fcc_img7
-                TAX
+                LDX     _fcc_img7
                 LDA     _fcc_long_hi
                 ORA     #1
                 STA     _fcc_long_hi
@@ -4245,10 +3846,7 @@ _longopk_L92
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -4270,10 +3868,7 @@ _longopk_L92
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -4302,10 +3897,7 @@ _longopk_L94
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -4326,8 +3918,7 @@ _longopk_L94
                 TYA
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
-                LDA     _fcc_img7
-                TAX
+                LDX     _fcc_img7
                 LDA     _fcc_long_hi
                 EOR     #1
                 STA     _fcc_long_hi
@@ -4348,10 +3939,7 @@ _longopk_L94
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -4373,10 +3961,7 @@ _longopk_L94
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -4405,10 +3990,7 @@ _longopk_L96
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -4453,10 +4035,7 @@ _longopk_L96
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -4478,10 +4057,7 @@ _longopk_L96
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -4510,10 +4086,7 @@ _longopk_L98
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -4558,10 +4131,7 @@ _longopk_L98
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -4583,10 +4153,7 @@ _longopk_L98
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -4615,10 +4182,7 @@ _longopk_L100
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -4662,10 +4226,7 @@ _longopk_L100
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -4687,10 +4248,7 @@ _longopk_L100
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -4719,10 +4277,7 @@ _longopk_L102
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -4766,10 +4321,7 @@ _longopk_L102
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -4791,10 +4343,7 @@ _longopk_L102
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -4823,10 +4372,7 @@ _longopk_L104
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -4870,10 +4416,7 @@ _longopk_L104
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -4895,10 +4438,7 @@ _longopk_L104
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -4927,10 +4467,7 @@ _longopk_L106
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -4975,10 +4512,7 @@ _longopk_L106
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -5000,10 +4534,7 @@ _longopk_L106
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -5032,10 +4563,7 @@ _longopk_L108
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -5080,10 +4608,7 @@ _longopk_L108
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -5105,10 +4630,7 @@ _longopk_L108
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -5137,10 +4659,7 @@ _longopk_L110
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -5178,10 +4697,7 @@ _longopk_L110
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -5203,10 +4719,7 @@ _longopk_L110
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -5235,10 +4748,7 @@ _longopk_L112
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -5281,10 +4791,7 @@ _longopk_L112
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -5306,10 +4813,7 @@ _longopk_L112
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -5338,10 +4842,7 @@ _longopk_L114
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -5384,10 +4885,7 @@ _longopk_L114
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -5409,10 +4907,7 @@ _longopk_L114
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -5441,10 +4936,7 @@ _longopk_L116
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -5488,10 +4980,7 @@ _longopk_L116
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -5513,10 +5002,7 @@ _longopk_L116
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -5545,10 +5031,7 @@ _longopk_L118
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -5592,10 +5075,7 @@ _longopk_L118
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -5617,10 +5097,7 @@ _longopk_L118
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -5649,10 +5126,7 @@ _longopk_L120
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -5689,10 +5163,7 @@ _longopk_L120
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -5714,10 +5185,7 @@ _longopk_L120
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -5746,10 +5214,7 @@ _longopk_L122
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -5792,10 +5257,7 @@ _longopk_L122
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -5817,10 +5279,7 @@ _longopk_L122
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -5849,10 +5308,7 @@ _longopk_L124
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -5895,10 +5351,7 @@ _longopk_L124
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -5920,10 +5373,7 @@ _longopk_L124
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -5952,10 +5402,7 @@ _longopk_L126
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -5999,10 +5446,7 @@ _longopk_L126
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -6024,10 +5468,7 @@ _longopk_L126
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -6056,10 +5497,7 @@ _longopk_L128
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -6103,10 +5541,7 @@ _longopk_L128
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -6128,10 +5563,7 @@ _longopk_L128
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -6160,10 +5592,7 @@ _longopk_L130
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -6194,16 +5623,12 @@ _longopk_L130
                 LDA     #65535
                 STA     _fcc_img9
                 TAY
-                LDA     #0
-                STA     _fcc_img10
+                STZ     _fcc_img10
                 TYA
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -6225,10 +5650,7 @@ _longopk_L130
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -6257,10 +5679,7 @@ _longopk_L132
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -6291,16 +5710,12 @@ _longopk_L132
                 LDA     #65535
                 STA     _fcc_img9
                 TAY
-                LDA     #0
-                STA     _fcc_img10
+                STZ     _fcc_img10
                 TYA
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -6322,10 +5737,7 @@ _longopk_L132
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -6354,10 +5766,7 @@ _longopk_L134
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -6388,16 +5797,12 @@ _longopk_L134
                 LDA     #65535
                 STA     _fcc_img9
                 TAY
-                LDA     #0
-                STA     _fcc_img10
+                STZ     _fcc_img10
                 TYA
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -6419,10 +5824,7 @@ _longopk_L134
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -6451,10 +5853,7 @@ _longopk_L136
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -6489,16 +5888,12 @@ _longopk_L138
                 LDA     #65535
                 STA     _fcc_img9
                 TAY
-                LDA     #0
-                STA     _fcc_img10
+                STZ     _fcc_img10
                 TYA
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -6520,10 +5915,7 @@ _longopk_L138
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -6552,10 +5944,7 @@ _longopk_L139
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -6590,16 +5979,12 @@ _longopk_L141
                 LDA     #65535
                 STA     _fcc_img9
                 TAY
-                LDA     #0
-                STA     _fcc_img10
+                STZ     _fcc_img10
                 TYA
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -6621,10 +6006,7 @@ _longopk_L141
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -6653,10 +6035,7 @@ _longopk_L142
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -6695,10 +6074,7 @@ _longopk_L142
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -6720,10 +6096,7 @@ _longopk_L142
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -6752,10 +6125,7 @@ _longopk_L144
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -6793,10 +6163,7 @@ _longopk_L144
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -6818,10 +6185,7 @@ _longopk_L144
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -6850,10 +6214,7 @@ _longopk_L146
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -6891,10 +6252,7 @@ _longopk_L146
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -6916,10 +6274,7 @@ _longopk_L146
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -6948,10 +6303,7 @@ _longopk_L148
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -6993,10 +6345,7 @@ _longopk_L150
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -7018,10 +6367,7 @@ _longopk_L150
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -7050,10 +6396,7 @@ _longopk_L151
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -7095,10 +6438,7 @@ _longopk_L153
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -7120,10 +6460,7 @@ _longopk_L153
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -7152,10 +6489,7 @@ _longopk_L154
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -7184,8 +6518,7 @@ _longopk_L154
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$8000
                 STA     _fcc_img9
                 TAY
@@ -7195,10 +6528,7 @@ _longopk_L154
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -7220,10 +6550,7 @@ _longopk_L154
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -7252,10 +6579,7 @@ _longopk_L156
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -7283,8 +6607,7 @@ _longopk_L156
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$8000
                 STA     _fcc_img9
                 TAY
@@ -7294,10 +6617,7 @@ _longopk_L156
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -7319,10 +6639,7 @@ _longopk_L156
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -7351,10 +6668,7 @@ _longopk_L158
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -7382,8 +6696,7 @@ _longopk_L158
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$8000
                 STA     _fcc_img9
                 TAY
@@ -7393,10 +6706,7 @@ _longopk_L158
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -7418,10 +6728,7 @@ _longopk_L158
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -7450,10 +6757,7 @@ _longopk_L160
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -7485,8 +6789,7 @@ _longopk_L162
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$8000
                 STA     _fcc_img9
                 TAY
@@ -7496,10 +6799,7 @@ _longopk_L162
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -7521,10 +6821,7 @@ _longopk_L162
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -7553,10 +6850,7 @@ _longopk_L163
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -7588,8 +6882,7 @@ _longopk_L165
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$8000
                 STA     _fcc_img9
                 TAY
@@ -7599,10 +6892,7 @@ _longopk_L165
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -7624,10 +6914,7 @@ _longopk_L165
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -7656,10 +6943,7 @@ _longopk_L166
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -7680,8 +6964,7 @@ _longopk_L166
                 TYA
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
-                LDA     _fcc_img7
-                TAX
+                LDX     _fcc_img7
                 LDA     _fcc_long_hi
                 AND     #32767
                 STA     _fcc_long_hi
@@ -7702,10 +6985,7 @@ _longopk_L166
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -7727,10 +7007,7 @@ _longopk_L166
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -7759,10 +7036,7 @@ _longopk_L168
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -7806,10 +7080,7 @@ _longopk_L168
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -7831,10 +7102,7 @@ _longopk_L168
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -7863,10 +7131,7 @@ _longopk_L170
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -7910,10 +7175,7 @@ _longopk_L170
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -7935,10 +7197,7 @@ _longopk_L170
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -7967,10 +7226,7 @@ _longopk_L172
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -8015,10 +7271,7 @@ _longopk_L172
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -8040,10 +7293,7 @@ _longopk_L172
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -8072,10 +7322,7 @@ _longopk_L174
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
@@ -8120,10 +7367,7 @@ _longopk_L174
                 LDA     _fcc_img8
                 STA     _fcc_long_hi
                 LDA     _fcc_img7
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img10
                 STA     _fcc_long_hi
@@ -8145,10 +7389,7 @@ _longopk_L174
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img12
                 STA     _fcc_long_hi
@@ -8177,10 +7418,7 @@ _longopk_L176
                 LDX     #0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_mul
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi

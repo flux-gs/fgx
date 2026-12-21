@@ -8,15 +8,13 @@
 onint            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #onint_FRAMESIZE
                 DO      onint_STKGUARD
                 BCC     onint_stkovf
                 CMP     _fcc_stkfloor
                 BCS     onint_stkok
 onint_stkovf       JMP     _fcc_stkoflow
                 FIN
-onint_stkok        TCS
+onint_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     hits
@@ -24,10 +22,6 @@ onint_stkok        TCS
                 INC
                 STA     hits
                 TAY
-                TSC
-                CLC
-                ADC     #onint_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -52,13 +46,10 @@ main_stkok        TCS
                 LDA     #0
                 STA     5,S   ; fccstk d=0 b=5
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #sgbuf
                 STA     _fcc_fpr0
                 PLA
@@ -79,13 +70,10 @@ main_stkok        TCS
                 STA     5,S   ; fccstk d=0 b=5
 _ttyops_L0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #sgbuf
                 STA     _fcc_fpr0
                 PLA
@@ -106,20 +94,16 @@ _ttyops_L0
                 STA     5,S   ; fccstk d=0 b=5
 _ttyops_L1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #sgbuf
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     #29704
-                PHA
+                PEA     29704
                 LDA     #99
                 PHA
                 FGX2_FARCALL ioctl
@@ -135,16 +119,11 @@ _ttyops_L1
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
 _ttyops_L2
-                SEP     #$20
-                MX      %10
                 LDA     _ttyops_FA4+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _ttyops_FA4
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     #2
                 PHA
                 FGX2_FARCALL signal

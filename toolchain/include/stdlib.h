@@ -38,7 +38,7 @@ void  srand(int seed);
 long  random(void);
 void  srandom(int seed);
 void  qsort(void *base, int n, int size, int (*cmp)(void *, void *));
-void *calloc(int n, int size);
+void *calloc(unsigned n, unsigned size);   /* 32-bit product; see calloc.c */
 int   getuid(void);
 int   geteuid(void);
 int   getgid(void);

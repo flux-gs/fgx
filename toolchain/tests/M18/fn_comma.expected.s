@@ -8,23 +8,17 @@
 add10            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #add10_FRAMESIZE
                 DO      add10_STKGUARD
                 BCC     add10_stkovf
                 CMP     _fcc_stkfloor
                 BCS     add10_stkok
 add10_stkovf       JMP     _fcc_stkoflow
                 FIN
-add10_stkok        TCS
+add10_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #10
                 TAY
-                TSC
-                CLC
-                ADC     #add10_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -35,23 +29,17 @@ add10_STKGUARD    EQU     0
 add32            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #add32_FRAMESIZE
                 DO      add32_STKGUARD
                 BCC     add32_stkovf
                 CMP     _fcc_stkfloor
                 BCS     add32_stkok
 add32_stkovf       JMP     _fcc_stkoflow
                 FIN
-add32_stkok        TCS
+add32_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #32
                 TAY
-                TSC
-                CLC
-                ADC     #add32_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

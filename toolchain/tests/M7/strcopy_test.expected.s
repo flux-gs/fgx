@@ -8,15 +8,13 @@
 copy            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #copy_FRAMESIZE
                 DO      copy_STKGUARD
                 BCC     copy_stkovf
                 CMP     _fcc_stkfloor
                 BCS     copy_stkok
 copy_stkovf       JMP     _fcc_stkoflow
                 FIN
-copy_stkok        TCS
+copy_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      10+copy_FRAMESIZE/256
@@ -81,9 +79,7 @@ _strcopy_test_L0
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     _fcc_img2
-                INC
-                STA     _fcc_img2
+                INC     _fcc_img2
                 LDA     _fcc_img1
                 STA     _fcc_ptr+2
                 LDA     _fcc_img0
@@ -103,10 +99,6 @@ _strcopy_test_L1
                 REP     #$20
                 MX      %00
                 TAY
-                TSC
-                CLC
-                ADC     #copy_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -213,35 +205,25 @@ strlen__STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
                 LDA     g_greet+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     g_greet
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_buf
                 STA     _fcc_fpr0
                 PLA
@@ -253,13 +235,10 @@ main_stkok        TCS
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_buf
                 STA     _fcc_fpr0
                 PLA
@@ -278,10 +257,6 @@ main_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

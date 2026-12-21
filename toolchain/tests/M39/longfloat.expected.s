@@ -30,10 +30,7 @@ main_stkok        TCS
                 LDA     _fcc_img3
                 STA     _fcc_long_hi
                 LDA     _fcc_img2
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _longfloat_half+2
                 STA     _fcc_long_hi
@@ -47,10 +44,7 @@ main_stkok        TCS
                 STA     _fcc_long_hi
                 TYA
                 JSR     _fcc_ltof
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_long_b_lo
                 LDX     _fcc_long_b_hi

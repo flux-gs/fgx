@@ -8,15 +8,13 @@
 deref2            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #deref2_FRAMESIZE
                 DO      deref2_STKGUARD
                 BCC     deref2_stkovf
                 CMP     _fcc_stkfloor
                 BCS     deref2_stkok
 deref2_stkovf       JMP     _fcc_stkoflow
                 FIN
-deref2_stkok        TCS
+deref2_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+deref2_FRAMESIZE/256
@@ -61,10 +59,6 @@ deref2_stkok        TCS
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 TAY
-                TSC
-                CLC
-                ADC     #deref2_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -75,25 +69,20 @@ deref2_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g
                 STA     _fcc_fpr0
                 PLA
@@ -103,10 +92,6 @@ main_stkok        TCS
                 PLY
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

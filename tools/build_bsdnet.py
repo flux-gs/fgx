@@ -41,6 +41,11 @@ HDR = 40
 INC = ("config", "macros", "kernel", "dpmap", "modules", "kernelc", "ktty")
 RT_CODE = ("src/kernel/far/fcc_rt.s", "src/kernel/far/fcc_ktrap.s")
 RT_DATA = "toolchain/lib/fcc_runtime_data.s"
+# `_fcc_X EQU _fcc_Y' rows of the generated kernel DP map: a register name
+# kernel C keeps in a data word instead (tools/gen_fcc_dp.py DATA_ALIASES).
+DP_ALIASES = dict(re.findall(r"^(_fcc_\w+)\s+EQU\s+(_fcc_\w+)\s*$",
+                             open(os.path.join(ROOT, "src/kernel/far/fcc_dp.s")).read(),
+                             re.M))
 ALWAYS_D = ("src/kernel/libc/alloc_state.s",)
 LABEL = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\b")
 WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -385,6 +390,10 @@ mod_init        MX      %00
         for p in rtcode:
             refs |= operands(p)
         refs |= {"bn_banks", "bn_links"}
+        # fcc_dp.s maps some register names onto data words for kernel C
+        # (`_fcc_tmp_b EQU _fcc_tmp_w', tools/gen_fcc_dp.py): code naming
+        # the register needs the word's EQU too.
+        refs |= {DP_ALIASES[r] for r in refs if r in DP_ALIASES}
         eq = ""
         base = org(m) & 0xFF0000
         for name in sorted((dlabels | {"bn_banks", "bn_links"}) & refs):

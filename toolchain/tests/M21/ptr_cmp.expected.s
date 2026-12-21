@@ -21,12 +21,8 @@ pcount_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img0
-                SEP     #$20
-                MX      %10
                 LDA     lo+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     lo
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
@@ -72,15 +68,13 @@ pcount_STKGUARD    EQU     0
 icmp            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #icmp_FRAMESIZE
                 DO      icmp_STKGUARD
                 BCC     icmp_stkovf
                 CMP     _fcc_stkfloor
                 BCS     icmp_stkok
 icmp_stkovf       JMP     _fcc_stkoflow
                 FIN
-icmp_stkok        TCS
+icmp_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+icmp_FRAMESIZE/256
@@ -108,10 +102,6 @@ icmp_stkok        TCS
                 TXA
                 JSR     _fcc_les16
                 TAY
-                TSC
-                CLC
-                ADC     #icmp_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -134,13 +124,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #arr
                 STA     _fcc_fpr0
                 PLA
@@ -149,13 +136,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0+2
                 STA     lo+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #arr+6
                 STA     _fcc_fpr0
                 PLA
@@ -239,8 +223,7 @@ _ptr_cmp_L5
                 TYA
                 RTL
 _ptr_cmp_L6
-                LDA     #5
-                PHA
+                PEA     5
                 LDA     #3
                 PHA
                 FGX2_FARCALL icmp

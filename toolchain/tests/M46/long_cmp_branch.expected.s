@@ -42,10 +42,7 @@ lsel_stkok        TCS
                 ELSE
                 LDA     6+lsel_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      16+lsel_FRAMESIZE/256
                 TSC
@@ -108,10 +105,7 @@ _long_cmp_branch_L0
                 ELSE
                 LDA     6+lsel_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      16+lsel_FRAMESIZE/256
                 TSC
@@ -176,10 +170,7 @@ _long_cmp_branch_L2
                 ELSE
                 LDA     6+lsel_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      16+lsel_FRAMESIZE/256
                 TSC
@@ -244,10 +235,7 @@ _long_cmp_branch_L4
                 ELSE
                 LDA     6+lsel_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      16+lsel_FRAMESIZE/256
                 TSC
@@ -310,10 +298,7 @@ _long_cmp_branch_L6
                 ELSE
                 LDA     6+lsel_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      16+lsel_FRAMESIZE/256
                 TSC
@@ -374,10 +359,7 @@ _long_cmp_branch_L8
                 ELSE
                 LDA     6+lsel_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      16+lsel_FRAMESIZE/256
                 TSC
@@ -469,10 +451,7 @@ usel_stkok        TCS
                 ELSE
                 LDA     6+usel_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      16+usel_FRAMESIZE/256
                 TSC
@@ -532,10 +511,7 @@ _long_cmp_branch_L11
                 ELSE
                 LDA     6+usel_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      16+usel_FRAMESIZE/256
                 TSC
@@ -597,10 +573,7 @@ _long_cmp_branch_L12
                 ELSE
                 LDA     6+usel_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      16+usel_FRAMESIZE/256
                 TSC
@@ -662,10 +635,7 @@ _long_cmp_branch_L13
                 ELSE
                 LDA     6+usel_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      16+usel_FRAMESIZE/256
                 TSC
@@ -725,10 +695,7 @@ _long_cmp_branch_L14
                 ELSE
                 LDA     6+usel_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      16+usel_FRAMESIZE/256
                 TSC
@@ -789,10 +756,7 @@ _long_cmp_branch_L15
                 ELSE
                 LDA     6+usel_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      16+usel_FRAMESIZE/256
                 TSC
@@ -1010,15 +974,13 @@ psel_STKGUARD    EQU     0
 nest            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #nest_FRAMESIZE
                 DO      nest_STKGUARD
                 BCC     nest_stkovf
                 CMP     _fcc_stkfloor
                 BCS     nest_stkok
 nest_stkovf       JMP     _fcc_stkoflow
                 FIN
-nest_stkok        TCS
+nest_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+nest_FRAMESIZE/256
@@ -1042,10 +1004,7 @@ nest_stkok        TCS
                 ELSE
                 LDA     6+nest_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      16+nest_FRAMESIZE/256
                 TSC
@@ -1068,10 +1027,7 @@ nest_stkok        TCS
                 ELSE
                 LDA     14+nest_FRAMESIZE,S   ; fccstk d=4 b=10 fs
                 FIN
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      24+nest_FRAMESIZE/256
                 TSC
@@ -1175,10 +1131,6 @@ _long_cmp_branch_L29
                 BPL     _long_cmp_branch_L25
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #nest_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1186,10 +1138,6 @@ _long_cmp_branch_L29
 _long_cmp_branch_L25
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #nest_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1307,21 +1255,13 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0002
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL lsel
                 PLY
@@ -1342,21 +1282,13 @@ main_stkok        TCS
                 TYA
                 RTL
 _long_cmp_branch_L32
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0002
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL lsel
                 PLY
@@ -1377,21 +1309,13 @@ _long_cmp_branch_L32
                 TYA
                 RTL
 _long_cmp_branch_L33
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0005
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0005
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL lsel
                 PLY
@@ -1412,22 +1336,17 @@ _long_cmp_branch_L33
                 TYA
                 RTL
 _long_cmp_branch_L34
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 TAY
                 LDA     _fcc_long_hi
                 PHA
                 TYA
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 JSR     _fcc_long_neg
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL lsel
                 PLY
@@ -1448,22 +1367,17 @@ _long_cmp_branch_L34
                 TYA
                 RTL
 _long_cmp_branch_L35
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 TAY
                 LDA     _fcc_long_hi
                 PHA
                 TYA
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 JSR     _fcc_long_neg
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL usel
                 PLY
@@ -1484,21 +1398,14 @@ _long_cmp_branch_L35
                 TYA
                 RTL
 _long_cmp_branch_L36
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$FFFF
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL lsel
                 PLY
@@ -1522,18 +1429,11 @@ _long_cmp_branch_L37
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$FFFF
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL lsel
                 PLY
@@ -1557,18 +1457,12 @@ _long_cmp_branch_L38
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$0002
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$0001
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL lsel
                 PLY
@@ -1592,18 +1486,12 @@ _long_cmp_branch_L39
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$0002
                 STA     _fcc_long_hi
                 LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL lsel
                 PLY
@@ -1649,18 +1537,12 @@ _long_cmp_branch_L41
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_long_hi
                 LDA     5,S   ; fccstk d=0 b=5
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_long_hi
                 LDA     5,S   ; fccstk d=4 b=1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL lsel
                 PLY
@@ -1684,18 +1566,12 @@ _long_cmp_branch_L42
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
                 STA     _fcc_long_hi
                 LDA     9,S   ; fccstk d=4 b=5
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL lsel
                 PLY
@@ -1719,18 +1595,12 @@ _long_cmp_branch_L43
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
                 STA     _fcc_long_hi
                 LDA     9,S   ; fccstk d=4 b=5
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL usel
                 PLY
@@ -1754,18 +1624,12 @@ _long_cmp_branch_L44
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_long_hi
                 LDA     5,S   ; fccstk d=0 b=5
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
                 STA     _fcc_long_hi
                 LDA     9,S   ; fccstk d=4 b=5
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL lsel
                 PLY
@@ -1787,26 +1651,20 @@ _long_cmp_branch_L44
                 RTL
 _long_cmp_branch_L45
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+2
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+1
                 STA     _fcc_fpr0
                 PLA
@@ -1832,26 +1690,20 @@ _long_cmp_branch_L45
                 RTL
 _long_cmp_branch_L46
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+2
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+2
                 STA     _fcc_fpr0
                 PLA
@@ -1877,26 +1729,20 @@ _long_cmp_branch_L46
                 RTL
 _long_cmp_branch_L47
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+2
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+3
                 STA     _fcc_fpr0
                 PLA
@@ -2011,29 +1857,17 @@ _long_cmp_branch_L49
                 TYA
                 RTL
 _long_cmp_branch_L50
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0004
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0003
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0005
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL nest
                 TAY
@@ -2056,29 +1890,17 @@ _long_cmp_branch_L50
                 TYA
                 RTL
 _long_cmp_branch_L51
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0004
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0003
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0004
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL nest
                 TAY
@@ -2099,29 +1921,17 @@ _long_cmp_branch_L51
                 TYA
                 RTL
 _long_cmp_branch_L52
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0002
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0006
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0004
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL nest
                 TAY
@@ -2143,26 +1953,20 @@ _long_cmp_branch_L52
                 RTL
 _long_cmp_branch_L53
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+5
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -2188,26 +1992,20 @@ _long_cmp_branch_L53
                 RTL
 _long_cmp_branch_L54
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+5
                 STA     _fcc_fpr0
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+5
                 STA     _fcc_fpr0
                 PLA
@@ -2365,8 +2163,7 @@ _long_cmp_branch_L62
 _long_cmp_branch_L64
                 LDA     #$FFFF
                 STA     9,S   ; fccstk d=0 b=9
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 STA     5,S   ; fccstk d=0 b=5
                 TAY
@@ -2383,10 +2180,7 @@ _long_cmp_branch_L64
                 STX     _fcc_long_b_hi
                 PLA
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_long_b_lo
                 LDX     _fcc_long_b_hi
@@ -2417,6 +2211,7 @@ _long_cmp_branch_L66
                 TYA
                 RTL
 _long_cmp_branch_L65
+                STZ     _fcc_long_hi
                 LDA     #$FFFF
                 STA     11,S   ; fccstk d=0 b=11
                 PHA
@@ -2429,10 +2224,7 @@ _long_cmp_branch_L65
                 PLA
                 LDX     #0
                 STX     _fcc_long_hi
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_long_b_lo
                 LDX     _fcc_long_b_hi

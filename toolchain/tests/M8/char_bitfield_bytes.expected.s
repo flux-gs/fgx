@@ -19,12 +19,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -33,8 +28,7 @@ main_stkok        TCS
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     #20
                 CMP     #20
                 BEQ     _char_bitfield_bytes_L0
@@ -144,13 +138,10 @@ _char_bitfield_bytes_L3
                 CLC
                 ADC     #gh
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 CMP     #70
@@ -209,12 +200,7 @@ _char_bitfield_bytes_L5
                 AND     #$00FF
                 CMP     #17
                 BNE     _char_bitfield_bytes_L8
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0

@@ -21,8 +21,7 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #17
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     #34
-                PHA
+                PEA     34
                 TSC
                 CLC
                 ADC     #261
@@ -30,8 +29,7 @@ main_stkok        TCS
                 STZ     _fcc_fp+2
                 PLA
                 STA     [_fcc_fp]
-                LDA     #51
-                PHA
+                PEA     51
                 TSC
                 CLC
                 ADC     #263
@@ -39,12 +37,7 @@ main_stkok        TCS
                 STZ     _fcc_fp+2
                 PLA
                 STA     [_fcc_fp]
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -59,10 +52,9 @@ main_stkok        TCS
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
-                LDA     #0
-                STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -134,12 +126,7 @@ _p33_farfield_L1
                 TYA
                 RTL
 _p33_farfield_L2
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -162,12 +149,7 @@ _p33_farfield_L2
                 TYA
                 RTL
 _p33_farfield_L3
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0

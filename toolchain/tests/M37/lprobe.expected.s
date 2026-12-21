@@ -21,13 +21,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #hstore
                 STA     _fcc_fpr0
                 PLA
@@ -36,13 +33,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0+2
                 STA     htab+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #cstore
                 STA     _fcc_fpr0
                 PLA
@@ -64,12 +58,8 @@ _lprobe_L0
                 EOR     #$8000
 _lprobe_L3
                 BPL     _lprobe_L2
-                SEP     #$20
-                MX      %10
                 LDA     htab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     htab
                 PHA
                 LDA     _fcc_img16
@@ -85,8 +75,7 @@ _lprobe_L3
                 PHA
                 TYA
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 JSR     _fcc_long_neg
                 STA     _fcc_tmp_b
@@ -101,12 +90,8 @@ _lprobe_L3
                 STA     [_fcc_ptr],Y
                 PLA
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     codetab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     codetab
                 PHA
                 LDA     _fcc_img16
@@ -151,12 +136,8 @@ _lprobe_L2
                 LDA     _fcc_long_hi
                 STA     13,S   ; fccstk d=0 b=13
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     htab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     htab
                 PHA
                 LDA     #200
@@ -187,12 +168,8 @@ _lprobe_L2
                 STA     [_fcc_ptr],Y
                 PLA
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     codetab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     codetab
                 PHA
                 LDA     #200
@@ -228,10 +205,7 @@ _lprobe_L2
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_long_hi
                 LDA     5,S   ; fccstk d=0 b=5
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_long_hi
@@ -300,10 +274,7 @@ _lprobe_L6
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     11,S   ; fccstk d=4 b=7
                 STA     _fcc_long_hi
@@ -347,18 +318,12 @@ _lprobe_L7
                 LDA     13,S   ; fccstk d=0 b=13
                 STA     _fcc_long_hi
                 LDA     11,S   ; fccstk d=0 b=11
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     7,S   ; fccstk d=4 b=3
                 STA     _fcc_long_hi
                 LDA     5,S   ; fccstk d=4 b=1
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL htabof_eq
                 PLY
@@ -373,12 +338,8 @@ _lprobe_L7
                 LDA     1,S   ; fccstk d=0 b=1
                 ASL
                 STA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     codetab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     codetab
                 CLC
                 ADC     _fcc_tmp_b
@@ -399,12 +360,8 @@ _lprobe_L10
                 ASL
                 ASL
                 STA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     htab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     htab
                 CLC
                 ADC     _fcc_tmp_b
@@ -413,10 +370,7 @@ _lprobe_L10
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_ptr]
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     17,S   ; fccstk d=4 b=13
                 STA     _fcc_long_hi
@@ -447,12 +401,8 @@ _lprobe_L11
                 ASL
                 ASL
                 STA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     htab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     htab
                 CLC
                 ADC     _fcc_tmp_b
@@ -482,12 +432,8 @@ _lprobe_L14
                 TCS
                 BRL     main_bandx
 _lprobe_L13
-                SEP     #$20
-                MX      %10
                 LDA     htab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     htab
                 PHA
                 LDA     3,S   ; fccstk d=2 b=1
@@ -518,12 +464,8 @@ _lprobe_L13
                 STA     [_fcc_ptr],Y
                 PLA
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     codetab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     codetab
                 PHA
                 LDA     5,S   ; fccstk d=2 b=3
@@ -573,10 +515,7 @@ _lprobe_L15
                 LDA:    hstore+2,X
                 STA     _fcc_long_hi
                 LDA:    hstore,X
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     17,S   ; fccstk d=4 b=13
                 STA     _fcc_long_hi
@@ -630,15 +569,13 @@ main_STKGUARD    EQU     0
 htabof_eq            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #htabof_eq_FRAMESIZE
                 DO      htabof_eq_STKGUARD
                 BCC     htabof_eq_stkovf
                 CMP     _fcc_stkfloor
                 BCS     htabof_eq_stkok
 htabof_eq_stkovf       JMP     _fcc_stkoflow
                 FIN
-htabof_eq_stkok        TCS
+htabof_eq_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+htabof_eq_FRAMESIZE/256
@@ -664,12 +601,8 @@ htabof_eq_stkok        TCS
                 ASL
                 ASL
                 STA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     htab+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     htab
                 CLC
                 ADC     _fcc_tmp_b
@@ -678,10 +611,7 @@ htabof_eq_stkok        TCS
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_ptr]
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      16+htabof_eq_FRAMESIZE/256
                 TSC
@@ -714,10 +644,6 @@ htabof_eq_stkok        TCS
                 TYA
                 JSR     _fcc_long_eq
                 TAY
-                TSC
-                CLC
-                ADC     #htabof_eq_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

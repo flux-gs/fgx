@@ -8,15 +8,13 @@
 _structsrcdeep_fill            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_structsrcdeep_fill_FRAMESIZE
                 DO      _structsrcdeep_fill_STKGUARD
                 BCC     _structsrcdeep_fill_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _structsrcdeep_fill_stkok
 _structsrcdeep_fill_stkovf       JMP     _fcc_stkoflow
                 FIN
-_structsrcdeep_fill_stkok        TCS
+_structsrcdeep_fill_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_structsrcdeep_fill_FRAMESIZE/256
@@ -113,10 +111,6 @@ _structsrcdeep_fill_stkok        TCS
                 MX      %00
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #_structsrcdeep_fill_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -127,15 +121,13 @@ _structsrcdeep_fill_STKGUARD    EQU     0
 _structsrcdeep_same            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_structsrcdeep_same_FRAMESIZE
                 DO      _structsrcdeep_same_STKGUARD
                 BCC     _structsrcdeep_same_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _structsrcdeep_same_stkok
 _structsrcdeep_same_stkovf       JMP     _fcc_stkoflow
                 FIN
-_structsrcdeep_same_stkok        TCS
+_structsrcdeep_same_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_structsrcdeep_same_FRAMESIZE/256
@@ -181,10 +173,6 @@ _structsrcdeep_same_stkok        TCS
                 BEQ     _structsrcdeep_L0
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #_structsrcdeep_same_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -215,10 +203,6 @@ _structsrcdeep_L0
                 BEQ     _structsrcdeep_L1
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #_structsrcdeep_same_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -252,10 +236,6 @@ _structsrcdeep_L1
                 BEQ     _structsrcdeep_L2
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #_structsrcdeep_same_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -289,10 +269,6 @@ _structsrcdeep_L2
                 BEQ     _structsrcdeep_L3
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #_structsrcdeep_same_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -300,10 +276,6 @@ _structsrcdeep_L2
 _structsrcdeep_L3
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #_structsrcdeep_same_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -333,13 +305,10 @@ main_stkok        TCS
                 LDA     #0
                 STA     17,S   ; fccstk d=0 b=17
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gt
                 STA     _fcc_fpr0
                 PLA
@@ -348,13 +317,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gh
                 STA     _fcc_fpr0
                 PLA
@@ -363,22 +329,15 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gt
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     gh+0
                 TAY
@@ -394,13 +353,10 @@ main_stkok        TCS
                 LDA     #100
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gt+4
                 STA     _fcc_fpr0
                 PLA
@@ -413,13 +369,10 @@ main_stkok        TCS
                 LDA     #200
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gt+12
                 STA     _fcc_fpr0
                 PLA
@@ -442,8 +395,7 @@ _structsrcdeep_L4
                 BVC     _structsrcdeep_L7
                 EOR     #$8000
 _structsrcdeep_L7
-                BMI     *+5
-                BRL     _structsrcdeep_L6
+                BPL     _structsrcdeep_L6
                 LDA     _fcc_img20
                 STA     _fcc_tmp_b
                 ASL
@@ -454,34 +406,14 @@ _structsrcdeep_L7
                 CLC
                 ADC     #gt+18
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #13056
                 CLC
                 ADC     _fcc_img20
                 STA     [_fcc_fpr0]
-                LDA     _fcc_img20
-                STA     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #gt+18
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #8
@@ -490,8 +422,7 @@ _structsrcdeep_L7
                 CLC
                 ADC     _fcc_img20
                 STA     [_fcc_fpr0]
-                LDA     #300
-                PHA
+                PEA     300
                 LDA     _fcc_img20
                 STA     _fcc_tmp_b
                 ASL
@@ -514,19 +445,15 @@ _structsrcdeep_L7
                 CLC
                 ADC     #gt+18
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #2
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _structsrcdeep_fill
                 PLY
                 PLY
@@ -542,13 +469,10 @@ _structsrcdeep_L6
                 LDA     #400
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gh+6
                 STA     _fcc_fpr0
                 PLA
@@ -560,28 +484,17 @@ _structsrcdeep_L6
                 PLY
                 LDA     #0
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _structsrcdeep_fill
                 PLY
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -603,18 +516,12 @@ _structsrcdeep_L8
                 BPL     _structsrcdeep_L8
                 LDA     #100
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _structsrcdeep_same
                 PLY
                 PLY
@@ -629,28 +536,17 @@ _structsrcdeep_L8
 _structsrcdeep_L9
                 LDA     #0
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _structsrcdeep_fill
                 PLY
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -659,13 +555,10 @@ _structsrcdeep_L9
                 STA     _fcc_fpr0+2
                 LDA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gt+4
                 STA     _fcc_fpr1
                 PLA
@@ -678,18 +571,12 @@ _structsrcdeep_L10
                 BPL     _structsrcdeep_L10
                 LDA     #100
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _structsrcdeep_same
                 PLY
                 PLY
@@ -704,12 +591,7 @@ _structsrcdeep_L10
 _structsrcdeep_L11
                 LDA     #2
                 STA     _fcc_img20
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #18
@@ -749,20 +631,15 @@ _structsrcdeep_L12
                 BNE     _structsrcdeep_L13
                 LDA     #320
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #18
-                INC
-                INC
                 STA     _fcc_fpr0
+                INC
+                INC
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _structsrcdeep_same
                 PLY
                 PLY
@@ -777,12 +654,7 @@ _structsrcdeep_L12
 _structsrcdeep_L13
                 LDA     #0
                 STA     _fcc_img20
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #18
@@ -822,20 +694,15 @@ _structsrcdeep_L14
                 BNE     _structsrcdeep_L15
                 LDA     #300
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #18
-                INC
-                INC
                 STA     _fcc_fpr0
+                INC
+                INC
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _structsrcdeep_same
                 PLY
                 PLY
@@ -852,28 +719,17 @@ _structsrcdeep_L15
                 STA     _fcc_img20
                 LDA     #0
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _structsrcdeep_fill
                 PLY
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -907,18 +763,12 @@ _structsrcdeep_L16
                 BPL     _structsrcdeep_L16
                 LDA     #310
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _structsrcdeep_same
                 PLY
                 PLY
@@ -935,12 +785,7 @@ _structsrcdeep_L17
                 STA     19,S   ; fccstk d=0 b=19
                 LDA     #0
                 STA     27,S   ; fccstk d=0 b=27
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #18
@@ -973,20 +818,15 @@ _structsrcdeep_L18
                 BNE     _structsrcdeep_L19
                 LDA     #100
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #18
-                INC
-                INC
                 STA     _fcc_fpr0
+                INC
+                INC
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _structsrcdeep_same
                 PLY
                 PLY
@@ -1002,24 +842,18 @@ _structsrcdeep_L19
                 LDA     #0
                 STA     gt+12
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gt+12
                 STA     _fcc_fpr0
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gh+6
                 STA     _fcc_fpr1
                 PLA
@@ -1033,13 +867,10 @@ _structsrcdeep_L20
                 LDA     #400
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gt+12
                 STA     _fcc_fpr0
                 PLA
@@ -1054,13 +885,10 @@ _structsrcdeep_L20
                 LDA     #400
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gh+6
                 STA     _fcc_fpr0
                 PLA

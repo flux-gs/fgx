@@ -8,36 +8,27 @@
 hf            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #hf_FRAMESIZE
                 DO      hf_STKGUARD
                 BCC     hf_stkovf
                 CMP     _fcc_stkfloor
                 BCS     hf_stkok
 hf_stkovf       JMP     _fcc_stkoflow
                 FIN
-hf_stkok        TCS
+hf_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     calls
                 INC
                 STA     calls
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #hroot
                 STA     _fcc_fpr0
                 PLA
                 TAY
-                TSC
-                CLC
-                ADC     #hf_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -48,36 +39,27 @@ hf_STKGUARD    EQU     0
 pvec            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #pvec_FRAMESIZE
                 DO      pvec_STKGUARD
                 BCC     pvec_stkovf
                 CMP     _fcc_stkfloor
                 BCS     pvec_stkok
 pvec_stkovf       JMP     _fcc_stkoflow
                 FIN
-pvec_stkok        TCS
+pvec_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     calls
                 INC
                 STA     calls
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #pvv
                 STA     _fcc_fpr0
                 PLA
                 TAY
-                TSC
-                CLC
-                ADC     #pvec_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -88,36 +70,27 @@ pvec_STKGUARD    EQU     0
 ivec            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #ivec_FRAMESIZE
                 DO      ivec_STKGUARD
                 BCC     ivec_stkovf
                 CMP     _fcc_stkfloor
                 BCS     ivec_stkok
 ivec_stkovf       JMP     _fcc_stkoflow
                 FIN
-ivec_stkok        TCS
+ivec_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     calls
                 INC
                 STA     calls
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #ivv
                 STA     _fcc_fpr0
                 PLA
                 TAY
-                TSC
-                CLC
-                ADC     #ivec_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -149,13 +122,10 @@ main_stkok        TCS
                 CLC
                 ADC     #blk
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #10
                 STA     [_fcc_fpr0]
                 LDA     #1
@@ -165,13 +135,10 @@ main_stkok        TCS
                 CLC
                 ADC     #blk
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #11
                 STA     [_fcc_fpr0]
                 LDA     #2
@@ -182,32 +149,22 @@ main_stkok        TCS
                 CLC
                 ADC     #blk
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #12
                 STA     [_fcc_fpr0]
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #other
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     hroot+6
                 TAY
@@ -217,22 +174,15 @@ main_stkok        TCS
                 LDA     #2
                 STA     5,S   ; fccstk d=0 b=5
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #blk
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     hroot+2
                 TAY
@@ -272,22 +222,15 @@ main_stkok        TCS
                 BRL     main_bandx
 _callchain_ptr_compound_L0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #blk
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     hroot+2
                 TAY
@@ -329,22 +272,15 @@ _callchain_ptr_compound_L0
                 BRL     main_bandx
 _callchain_ptr_compound_L1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #blk+12
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     hroot+2
                 TAY
@@ -384,22 +320,15 @@ _callchain_ptr_compound_L1
                 BRL     main_bandx
 _callchain_ptr_compound_L2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #blk+12
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     hroot+2
                 TAY
@@ -441,22 +370,15 @@ _callchain_ptr_compound_L2
                 BRL     main_bandx
 _callchain_ptr_compound_L3
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #blk
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     other+2
                 TAY
@@ -503,22 +425,15 @@ _callchain_ptr_compound_L3
                 BRL     main_bandx
 _callchain_ptr_compound_L4
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #blk
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     other+2
                 TAY
@@ -567,22 +482,15 @@ _callchain_ptr_compound_L4
                 BRL     main_bandx
 _callchain_ptr_compound_L5
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #blk
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     hroot+2
                 TAY
@@ -614,22 +522,15 @@ _callchain_ptr_compound_L5
                 BRL     main_bandx
 _callchain_ptr_compound_L6
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #blk+6
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     hroot+2
                 TAY
@@ -661,22 +562,15 @@ _callchain_ptr_compound_L6
                 BRL     main_bandx
 _callchain_ptr_compound_L7
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #blk
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     hroot+2
                 TAY
@@ -739,22 +633,15 @@ _callchain_ptr_compound_L8
                 BRL     main_bandx
 _callchain_ptr_compound_L9
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #blk+12
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     hroot+2
                 TAY
@@ -805,22 +692,15 @@ _callchain_ptr_compound_L10
                 LDA     #0
                 STA     calls
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #blk
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     hroot+2
                 TAY
@@ -855,23 +735,8 @@ _callchain_ptr_compound_L10
                 TCS
                 BRL     main_bandx
 _callchain_ptr_compound_L11
-                LDA     #ivv
-                PHA
-                LDA     #1
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #50
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
+                STA     ivv+2
                 LDA     #0
                 STA     calls
                 FGX2_FARCALL ivec
@@ -945,22 +810,15 @@ _callchain_ptr_compound_L14
                 TYA
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #blk
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -1041,22 +899,15 @@ _callchain_ptr_compound_L16
                 TYA
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #blk+12
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -1125,22 +976,15 @@ _callchain_ptr_compound_L17
                 TYA
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #blk
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S

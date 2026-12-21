@@ -8,15 +8,13 @@
 sig_handler            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #sig_handler_FRAMESIZE
                 DO      sig_handler_STKGUARD
                 BCC     sig_handler_stkovf
                 CMP     _fcc_stkfloor
                 BCS     sig_handler_stkok
 sig_handler_stkovf       JMP     _fcc_stkoflow
                 FIN
-sig_handler_stkok        TCS
+sig_handler_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #16896
@@ -37,10 +35,6 @@ sig_handler_stkok        TCS
                 ADC     _fcc_tmp_b
                 STA     sig_flag
                 TAY
-                TSC
-                CLC
-                ADC     #sig_handler_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -101,16 +95,11 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
                 LDA     _sigdbr_FA1+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _sigdbr_FA1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     #2
                 PHA
                 FGX2_FARCALL signal

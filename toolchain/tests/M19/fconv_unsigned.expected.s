@@ -22,10 +22,6 @@ ret_u_stkok        TCS
                 LDA     U
                 JSR     _fcc_utof
                 TAY
-                TSC
-                CLC
-                ADC     #ret_u_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -36,15 +32,13 @@ ret_u_STKGUARD    EQU     0
 arg_f            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #arg_f_FRAMESIZE
                 DO      arg_f_STKGUARD
                 BCC     arg_f_stkovf
                 CMP     _fcc_stkfloor
                 BCS     arg_f_stkok
 arg_f_stkovf       JMP     _fcc_stkoflow
                 FIN
-arg_f_stkok        TCS
+arg_f_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+arg_f_FRAMESIZE/256
@@ -69,10 +63,6 @@ arg_f_stkok        TCS
                 LDA     6+arg_f_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAY
-                TSC
-                CLC
-                ADC     #arg_f_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -96,6 +86,7 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
+                STZ     _fcc_long_hi
                 LDA     #$9C40
                 STA     U
                 LDA     #$B2D0
@@ -145,8 +136,8 @@ _fconv_unsigned_L0
                 CMP     _fcc_long_b_hi
                 BNE     _fconv_unsigned_L1
                 LDA     1,S   ; fccstk d=0 b=1
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     1,S   ; fccstk d=0 b=1
 _fconv_unsigned_L1
                 LDA     U
@@ -164,12 +155,9 @@ _fconv_unsigned_L1
                 PHA
                 LDA     #16352
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -247,8 +235,7 @@ _fconv_unsigned_L3
                 STA     _fcc_q2
                 LDA     #40960
                 STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -291,8 +278,7 @@ _fconv_unsigned_L3
                 STA     _fcc_q2
                 LDA     #57344
                 STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -325,8 +311,7 @@ _fconv_unsigned_L4
                 STA     _fcc_q3
                 LDA     #34816
                 STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_dtof
                 STA     F
@@ -340,8 +325,7 @@ _fconv_unsigned_L4
                 JSR     _fcc_ftoi
                 STA     7,S   ; fccstk d=0 b=7
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$9C40
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
@@ -349,10 +333,7 @@ _fconv_unsigned_L4
                 PLA
                 LDX     #0
                 STX     _fcc_long_hi
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_long_b_lo
                 LDX     _fcc_long_b_hi
@@ -418,10 +399,7 @@ _fconv_unsigned_L5
 _fconv_unsigned_L6
                 LDA     U
                 JSR     _fcc_utof
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 FGX2_FARCALL arg_f
                 PLY

@@ -8,15 +8,13 @@
 _libso_calls_helper            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_libso_calls_helper_FRAMESIZE
                 DO      _libso_calls_helper_STKGUARD
                 BCC     _libso_calls_helper_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _libso_calls_helper_stkok
 _libso_calls_helper_stkovf       JMP     _fcc_stkoflow
                 FIN
-_libso_calls_helper_stkok        TCS
+_libso_calls_helper_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_libso_calls_helper_FRAMESIZE/256
@@ -32,10 +30,6 @@ _libso_calls_helper_stkok        TCS
                 TAX
                 INC
                 TAY
-                TSC
-                CLC
-                ADC     #_libso_calls_helper_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -91,13 +85,10 @@ main_stkok        TCS
                 LDA     _fcc_q3
                 STA     15,S   ; fccstk d=0 b=15
                 TYA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _libc_blk_libso_calls
                 CLC
                 ADC     #0
@@ -199,23 +190,17 @@ main_STKGUARD    EQU     0
 ext            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #ext_FRAMESIZE
                 DO      ext_STKGUARD
                 BCC     ext_stkovf
                 CMP     _fcc_stkfloor
                 BCS     ext_stkok
 ext_stkovf       JMP     _fcc_stkoflow
                 FIN
-ext_stkok        TCS
+ext_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #ext_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

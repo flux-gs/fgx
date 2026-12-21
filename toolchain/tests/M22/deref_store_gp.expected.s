@@ -20,13 +20,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -34,12 +31,7 @@ main_stkok        TCS
                 STA     gp
                 LDA     _fcc_fpr0+2
                 STA     gp+2
-                SEP     #$20
-                MX      %10
-                LDA     gp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gp
                 STA     _fcc_fpr0
                 INC
@@ -66,8 +58,7 @@ main_stkok        TCS
                 TYA
                 RTL
 _deref_store_gp_L0
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
@@ -88,13 +79,10 @@ _deref_store_gp_L1
                 CLC
                 ADC     #buf
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     gp
                 CMP     _fcc_fpr1
                 BNE     _deref_store_gp_L3
@@ -117,12 +105,8 @@ _deref_store_gp_L3
                 TYA
                 RTL
 _deref_store_gp_L2
-                SEP     #$20
-                MX      %10
                 LDA     gp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gp
                 STA     _fcc_fpr0
                 INC
@@ -148,8 +132,7 @@ _deref_store_gp_L2
                 TYA
                 RTL
 _deref_store_gp_L4
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
@@ -167,13 +150,10 @@ _deref_store_gp_L4
                 RTL
 _deref_store_gp_L5
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #ibuf
                 STA     _fcc_fpr0
                 PLA
@@ -181,12 +161,7 @@ _deref_store_gp_L5
                 STA     ip
                 LDA     _fcc_fpr0+2
                 STA     ip+2
-                SEP     #$20
-                MX      %10
-                LDA     ip+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     ip
                 STA     _fcc_fpr0
                 INC
@@ -231,13 +206,10 @@ _deref_store_gp_L7
                 CLC
                 ADC     #ibuf
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     ip
                 CMP     _fcc_fpr1
                 BNE     _deref_store_gp_L9

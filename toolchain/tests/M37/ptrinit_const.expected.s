@@ -19,8 +19,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     shr+2
                 AND     #$00FF
                 STA     _fcc_long_hi
@@ -39,12 +38,8 @@ main_stkok        TCS
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     nul+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     nul
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
@@ -58,8 +53,7 @@ main_stkok        TCS
                 TYA
                 LDA     _fcc_img2
                 STA     _fcc_long_hi
-                LDA     _fcc_img1
-                TAX
+                LDX     _fcc_img1
                 LDA     _fcc_long_hi
                 AND     #255
                 STA     _fcc_long_hi
@@ -80,8 +74,7 @@ main_stkok        TCS
 _ptrinit_const_L0
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
-                LDA     _fcc_img3
-                TAX
+                LDX     _fcc_img3
                 LDA     _fcc_long_hi
                 AND     #255
                 STA     _fcc_long_hi

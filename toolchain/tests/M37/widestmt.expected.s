@@ -19,8 +19,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     #ga
                 PHA
                 LDA     #0
@@ -62,18 +61,12 @@ main_stkok        TCS
                 LDA     ga+2
                 STA     _fcc_long_hi
                 LDA     ga
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img4
                 STA     _fcc_long_hi
                 LDA     _fcc_img3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img6
                 STA     _fcc_long_hi
@@ -97,13 +90,10 @@ main_stkok        TCS
                 TYA
                 JSR     _fcc_long_add
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #ga
                 STA     _fcc_fpr0
                 PLA
@@ -179,13 +169,10 @@ _widestmt_L0
                 STA:    $0002,X
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gl
                 STA     _fcc_fpr0
                 PLA
@@ -197,10 +184,7 @@ _widestmt_L0
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$0001
                 STA     _fcc_long_hi
@@ -300,13 +284,10 @@ _widestmt_L2
                 LDA     1,S   ; fccstk d=0 b=1
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #gl+4
                 STA     _fcc_fpr1
                 PLA
@@ -343,13 +324,10 @@ _widestmt_L2
                 STA     _fcc_img0
 _widestmt_L3
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf
                 STA     _fcc_fpr0
                 PLA
@@ -357,34 +335,17 @@ _widestmt_L3
                 STA     cp
                 LDA     _fcc_fpr0+2
                 STA     cp+2
-                LDA     #buf
-                PHA
-                LDA     #1
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #90
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     buf+1
                 REP     #$20
                 MX      %00
-                PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #cp
                 STA     _fcc_fpr0
                 PLA
@@ -395,12 +356,8 @@ _widestmt_L3
                 LDA     [_fcc_img1]
                 INC
                 STA     [_fcc_img1]
-                SEP     #$20
-                MX      %10
                 LDA     cp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     cp
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]

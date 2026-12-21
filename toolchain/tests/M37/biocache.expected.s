@@ -8,25 +8,19 @@
 kc_sleep            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #kc_sleep_FRAMESIZE
                 DO      kc_sleep_STKGUARD
                 BCC     kc_sleep_stkovf
                 CMP     _fcc_stkfloor
                 BCS     kc_sleep_stkok
 kc_sleep_stkovf       JMP     _fcc_stkoflow
                 FIN
-kc_sleep_stkok        TCS
+kc_sleep_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     _biocache_stub_slept
                 INC
                 STA     _biocache_stub_slept
                 TAY
-                TSC
-                CLC
-                ADC     #kc_sleep_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -37,22 +31,16 @@ kc_sleep_STKGUARD    EQU     0
 kc_wakeup            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #kc_wakeup_FRAMESIZE
                 DO      kc_wakeup_STKGUARD
                 BCC     kc_wakeup_stkovf
                 CMP     _fcc_stkfloor
                 BCS     kc_wakeup_stkok
 kc_wakeup_stkovf       JMP     _fcc_stkoflow
                 FIN
-kc_wakeup_stkok        TCS
+kc_wakeup_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 TAY
-                TSC
-                CLC
-                ADC     #kc_wakeup_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -63,25 +51,19 @@ kc_wakeup_STKGUARD    EQU     0
 kc_panic            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #kc_panic_FRAMESIZE
                 DO      kc_panic_STKGUARD
                 BCC     kc_panic_stkovf
                 CMP     _fcc_stkfloor
                 BCS     kc_panic_stkok
 kc_panic_stkovf       JMP     _fcc_stkoflow
                 FIN
-kc_panic_stkok        TCS
+kc_panic_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     _biocache_stub_panic
                 INC
                 STA     _biocache_stub_panic
                 TAY
-                TSC
-                CLC
-                ADC     #kc_panic_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -104,7 +86,10 @@ kc_cachegrant_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     _biocache_fake_allow
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -139,10 +124,8 @@ _biocache_L2
                 BVC     _biocache_L5
                 EOR     #$8000
 _biocache_L5
-                BMI     *+5
-                BRL     _biocache_L4
-                LDA     _fcc_img0
-                TAX
+                BPL     _biocache_L4
+                LDX     _fcc_img0
                 LDA:    _biocache_fake_held,X
                 AND     #$00FF
                 CMP     #0
@@ -167,12 +150,8 @@ _biocache_L5
                 REP     #$20
                 MX      %00
                 PLA
-                LDA     _biocache_fake_allow
-                DEC
-                STA     _biocache_fake_allow
-                LDA     _biocache_fake_grants
-                INC
-                STA     _biocache_fake_grants
+                DEC     _biocache_fake_allow
+                INC     _biocache_fake_grants
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
                 ASL
@@ -198,13 +177,10 @@ _biocache_L5
                 CLC
                 ADC     #_biocache_fakebank
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 TSC
@@ -311,13 +287,10 @@ _biocache_L10
                 CLC
                 ADC     #_biocache_fakebank
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
                 BNE     _biocache_L11
@@ -328,8 +301,7 @@ _biocache_L10
                 REP     #$20
                 MX      %00
                 BNE     _biocache_L11
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA:    _biocache_fake_held,X
                 AND     #$00FF
                 CMP     #0
@@ -461,14 +433,12 @@ _biocache_L13
                 CLC
                 ADC     #bio_strategy_FRAMESIZE-4
                 TCS
-                BRL     bio_strategy_bandx
+                BRA     bio_strategy_bandx
 _biocache_L12
                 LDA     [_fcc_img16]
                 AND     #1
                 BEQ     _biocache_L15
-                LDA     _biocache_fake_reads
-                INC
-                STA     _biocache_fake_reads
+                INC     _biocache_fake_reads
                 LDY     #24
                 LDA     [_fcc_img16],Y
                 PHA
@@ -493,9 +463,7 @@ _biocache_L12
                 MX      %00
                 BRA     _biocache_L16
 _biocache_L15
-                LDA     _biocache_fake_writes
-                INC
-                STA     _biocache_fake_writes
+                INC     _biocache_fake_writes
                 LDA     #_biocache_fake_disk
                 PHA
                 LDA     3,S   ; fccstk d=2 b=1
@@ -557,23 +525,17 @@ bio_strategy_STKGUARD    EQU     0
 _biocache_fake_nop            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_biocache_fake_nop_FRAMESIZE
                 DO      _biocache_fake_nop_STKGUARD
                 BCC     _biocache_fake_nop_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _biocache_fake_nop_stkok
 _biocache_fake_nop_stkovf       JMP     _fcc_stkoflow
                 FIN
-_biocache_fake_nop_stkok        TCS
+_biocache_fake_nop_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #_biocache_fake_nop_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -584,15 +546,13 @@ _biocache_fake_nop_STKGUARD    EQU     0
 _biocache_fake_strategy            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_biocache_fake_strategy_FRAMESIZE
                 DO      _biocache_fake_strategy_STKGUARD
                 BCC     _biocache_fake_strategy_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _biocache_fake_strategy_stkok
 _biocache_fake_strategy_stkovf       JMP     _fcc_stkoflow
                 FIN
-_biocache_fake_strategy_stkok        TCS
+_biocache_fake_strategy_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+_biocache_fake_strategy_FRAMESIZE/256
@@ -616,18 +576,13 @@ _biocache_fake_strategy_stkok        TCS
                 ELSE
                 LDA     6+_biocache_fake_strategy_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL bio_strategy
                 PLY
                 PLY
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #_biocache_fake_strategy_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -638,15 +593,13 @@ _biocache_fake_strategy_STKGUARD    EQU     0
 _biocache_bufhashof            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_biocache_bufhashof_FRAMESIZE
                 DO      _biocache_bufhashof_STKGUARD
                 BCC     _biocache_bufhashof_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _biocache_bufhashof_stkok
 _biocache_bufhashof_stkovf       JMP     _fcc_stkoflow
                 FIN
-_biocache_bufhashof_stkok        TCS
+_biocache_bufhashof_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+_biocache_bufhashof_FRAMESIZE/256
@@ -709,10 +662,6 @@ _biocache_bufhashof_stkok        TCS
                 PLA
                 AND     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #_biocache_bufhashof_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -723,15 +672,13 @@ _biocache_bufhashof_STKGUARD    EQU     0
 _biocache_bremhash            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_biocache_bremhash_FRAMESIZE
                 DO      _biocache_bremhash_STKGUARD
                 BCC     _biocache_bremhash_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _biocache_bremhash_stkok
 _biocache_bremhash_stkovf       JMP     _fcc_stkoflow
                 FIN
-_biocache_bremhash_stkok        TCS
+_biocache_bremhash_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_biocache_bremhash_FRAMESIZE/256
@@ -810,10 +757,6 @@ _biocache_bremhash_stkok        TCS
                 REP     #$20
                 MX      %00
                 TAY
-                TSC
-                CLC
-                ADC     #_biocache_bremhash_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -824,15 +767,13 @@ _biocache_bremhash_STKGUARD    EQU     0
 _biocache_binshash            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_biocache_binshash_FRAMESIZE
                 DO      _biocache_binshash_STKGUARD
                 BCC     _biocache_binshash_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _biocache_binshash_stkok
 _biocache_binshash_stkovf       JMP     _fcc_stkoflow
                 FIN
-_biocache_binshash_stkok        TCS
+_biocache_binshash_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_biocache_binshash_FRAMESIZE/256
@@ -941,10 +882,6 @@ _biocache_binshash_stkok        TCS
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
                 TAY
-                TSC
-                CLC
-                ADC     #_biocache_binshash_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -955,15 +892,13 @@ _biocache_binshash_STKGUARD    EQU     0
 _biocache_bremfree            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_biocache_bremfree_FRAMESIZE
                 DO      _biocache_bremfree_STKGUARD
                 BCC     _biocache_bremfree_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _biocache_bremfree_stkok
 _biocache_bremfree_stkovf       JMP     _fcc_stkoflow
                 FIN
-_biocache_bremfree_stkok        TCS
+_biocache_bremfree_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_biocache_bremfree_FRAMESIZE/256
@@ -1042,10 +977,6 @@ _biocache_bremfree_stkok        TCS
                 REP     #$20
                 MX      %00
                 TAY
-                TSC
-                CLC
-                ADC     #_biocache_bremfree_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1056,15 +987,13 @@ _biocache_bremfree_STKGUARD    EQU     0
 _biocache_binsheadfree            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_biocache_binsheadfree_FRAMESIZE
                 DO      _biocache_binsheadfree_STKGUARD
                 BCC     _biocache_binsheadfree_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _biocache_binsheadfree_stkok
 _biocache_binsheadfree_stkovf       JMP     _fcc_stkoflow
                 FIN
-_biocache_binsheadfree_stkok        TCS
+_biocache_binsheadfree_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      10+_biocache_binsheadfree_FRAMESIZE/256
@@ -1173,10 +1102,6 @@ _biocache_binsheadfree_stkok        TCS
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
                 TAY
-                TSC
-                CLC
-                ADC     #_biocache_binsheadfree_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1187,15 +1112,13 @@ _biocache_binsheadfree_STKGUARD    EQU     0
 _biocache_binstailfree            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_biocache_binstailfree_FRAMESIZE
                 DO      _biocache_binstailfree_STKGUARD
                 BCC     _biocache_binstailfree_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _biocache_binstailfree_stkok
 _biocache_binstailfree_stkovf       JMP     _fcc_stkoflow
                 FIN
-_biocache_binstailfree_stkok        TCS
+_biocache_binstailfree_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      10+_biocache_binstailfree_FRAMESIZE/256
@@ -1304,10 +1227,6 @@ _biocache_binstailfree_stkok        TCS
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
                 TAY
-                TSC
-                CLC
-                ADC     #_biocache_binstailfree_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1318,15 +1237,13 @@ _biocache_binstailfree_STKGUARD    EQU     0
 _biocache_bufinsvn            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_biocache_bufinsvn_FRAMESIZE
                 DO      _biocache_bufinsvn_STKGUARD
                 BCC     _biocache_bufinsvn_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _biocache_bufinsvn_stkok
 _biocache_bufinsvn_stkovf       JMP     _fcc_stkoflow
                 FIN
-_biocache_bufinsvn_stkok        TCS
+_biocache_bufinsvn_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_biocache_bufinsvn_FRAMESIZE/256
@@ -1503,10 +1420,6 @@ _biocache_L17
                 REP     #$20
                 MX      %00
                 TAY
-                TSC
-                CLC
-                ADC     #_biocache_bufinsvn_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -1631,8 +1544,7 @@ _biocache_L19
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #42
@@ -1644,8 +1556,7 @@ _biocache_L19
                 STA     [_fcc_img0],Y
                 REP     #$20
                 MX      %00
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #46
@@ -1720,13 +1631,10 @@ _biocache_L23
                 CLC
                 ADC     #bfreelist
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
@@ -1786,13 +1694,10 @@ _biocache_L27
                 CLC
                 ADC     #bufhash
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
@@ -1856,12 +1761,8 @@ _biocache_L31
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -1879,10 +1780,8 @@ _biocache_L29
                 INC     _fcc_img20
                 BRA     _biocache_L28
 _biocache_L30
-                LDA     #0
-                STA     nbufbank
-                LDA     #0
-                STA     _biocache_bufclock
+                STZ     nbufbank
+                STZ     _biocache_bufclock
                 LDA     #0
                 SEP     #$20
                 MX      %10
@@ -1890,13 +1789,10 @@ _biocache_L30
                 REP     #$20
                 MX      %00
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #bfreelist+100
                 STA     _fcc_fpr0
                 PLA
@@ -1933,13 +1829,10 @@ _biocache_L35
                 CLC
                 ADC     #buf
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
@@ -1949,8 +1842,7 @@ _biocache_L35
                 LDA     #0
                 LDY     #22
                 STA     [_fcc_img16],Y
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #38
@@ -2070,8 +1962,7 @@ _biocache_L35
                 STA     [_fcc_img16],Y
                 REP     #$20
                 MX      %00
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #42
@@ -2083,8 +1974,7 @@ _biocache_L35
                 STA     [_fcc_img16],Y
                 REP     #$20
                 MX      %00
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #46
@@ -2204,13 +2094,10 @@ incore_stkok        TCS
                 FIN
                 STA     _fcc_img23
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #bufhash
                 STA     _fcc_fpr0
                 PLA
@@ -2219,10 +2106,7 @@ incore_stkok        TCS
                 LDA     _fcc_img23
                 STA     _fcc_long_hi
                 LDA     _fcc_img22
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img20
                 PEI     _fcc_img21
@@ -2285,10 +2169,7 @@ _biocache_L39
                 STA     _fcc_long_hi
                 LDY     #28
                 LDA     [_fcc_img16],Y
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img23
                 STA     _fcc_long_hi
@@ -2533,10 +2414,7 @@ _biocache_L45
                 STA     _fcc_long_hi
                 TYA
                 JSR     _fcc_long_add
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img16
                 PEI     _fcc_img17
@@ -2715,9 +2593,7 @@ _biocache_L52
                 TYA
                 STA:    $0000,X
                 PLA
-                LDA     nbufbank
-                INC
-                STA     nbufbank
+                INC     nbufbank
                 LDA     _fcc_img19
                 STA     _fcc_img21
                 LDA     _fcc_img18
@@ -2781,8 +2657,7 @@ _biocache_L53
                 LDA     #0
                 LDY     #22
                 STA     [_fcc_img16],Y
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #38
@@ -2885,8 +2760,7 @@ _biocache_L53
                 STA     [_fcc_img16],Y
                 REP     #$20
                 MX      %00
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #42
@@ -2898,8 +2772,7 @@ _biocache_L53
                 STA     [_fcc_img16],Y
                 REP     #$20
                 MX      %00
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #46
@@ -2913,13 +2786,10 @@ _biocache_L53
                 MX      %00
                 LDA     _fcc_fpr1+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #bfreelist+100
                 STA     _fcc_fpr0
                 PLA
@@ -3046,8 +2916,7 @@ _biocache_L63
                 BRL     _biocache_L62
                 LDA     #$FFFF
                 STA     _fcc_img21
-                LDA     #0
-                STA     _fcc_img24
+                STZ     _fcc_img24
                 LDA     #0
                 STA     _fcc_img22
 _biocache_L64
@@ -3079,8 +2948,7 @@ _biocache_L67
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BEQ     _biocache_L69
-                LDA     _fcc_img22
-                TAX
+                LDX     _fcc_img22
                 LDA:    bufshrink_sl_skip,X
                 AND     #$00FF
                 CMP     #0
@@ -3102,8 +2970,7 @@ _biocache_L68
                 LDA     _fcc_img21
                 CMP     #0
                 BMI     _biocache_L71
-                LDA     _fcc_img25
-                TAX
+                LDX     _fcc_img25
                 LDA     _fcc_img24
                 STA     _fcc_tmp_b
                 TXA
@@ -3483,9 +3350,8 @@ _biocache_L95
                 REP     #$20
                 MX      %00
                 LDA:    _biocache_bufbankp,X
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL kc_cachefree
                 PLY
                 PLY
@@ -3503,12 +3369,8 @@ _biocache_L95
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -3522,9 +3384,7 @@ _biocache_L95
                 REP     #$20
                 MX      %00
                 PLA
-                LDA     nbufbank
-                DEC
-                STA     nbufbank
+                DEC     nbufbank
                 LDA     #1
                 TAY
                 TSC
@@ -3573,15 +3433,13 @@ bufshrink_STKGUARD    EQU     0
 bufroomy            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #bufroomy_FRAMESIZE
                 DO      bufroomy_STKGUARD
                 BCC     bufroomy_stkovf
                 CMP     _fcc_stkfloor
                 BCS     bufroomy_stkok
 bufroomy_stkovf       JMP     _fcc_stkoflow
                 FIN
-bufroomy_stkok        TCS
+bufroomy_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     nbufbank
@@ -3595,10 +3453,6 @@ _biocache_L98
                 LDA     #1
 _biocache_L99
                 TAY
-                TSC
-                CLC
-                ADC     #bufroomy_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -3609,15 +3463,13 @@ bufroomy_STKGUARD    EQU     0
 buftick            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #buftick_FRAMESIZE
                 DO      buftick_STKGUARD
                 BCC     buftick_stkovf
                 CMP     _fcc_stkfloor
                 BCS     buftick_stkok
 buftick_stkovf       JMP     _fcc_stkoflow
                 FIN
-buftick_stkok        TCS
+buftick_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #0
@@ -3646,10 +3498,6 @@ buftick_stkok        TCS
                 PLY
 _biocache_L100
                 TAY
-                TSC
-                CLC
-                ADC     #buftick_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -3660,25 +3508,19 @@ buftick_STKGUARD    EQU     0
 bufreclaim            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #bufreclaim_FRAMESIZE
                 DO      bufreclaim_STKGUARD
                 BCC     bufreclaim_stkovf
                 CMP     _fcc_stkfloor
                 BCS     bufreclaim_stkok
 bufreclaim_stkovf       JMP     _fcc_stkoflow
                 FIN
-bufreclaim_stkok        TCS
+bufreclaim_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     nbufbank
                 BNE     _biocache_L101
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #bufreclaim_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -3689,10 +3531,6 @@ _biocache_L101
                 FGX2_FARCALL bufshrink
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #bufreclaim_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -3725,13 +3563,10 @@ _biocache_L102
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #bfreelist+100
                 STA     _fcc_fpr0
                 PLA
@@ -3846,13 +3681,10 @@ _biocache_L113
                 MX      %00
                 BNE     _biocache_L114
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #bfreelist+50
                 STA     _fcc_fpr0
                 PLA
@@ -4015,8 +3847,7 @@ _biocache_L118
                 TYA
                 PHA
                 LDA     _biocache_bufclock
-                CLC
-                ADC     #1
+                INC
                 STA     _biocache_bufclock
                 TAY
                 LDA     1,S
@@ -4130,29 +3961,22 @@ getblk_stkok        TCS
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     _biocache_L120
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_biocache_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
 _biocache_L120
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #bufhash
                 STA     _fcc_fpr0
                 PLA
@@ -4161,10 +3985,7 @@ _biocache_L120
                 LDA     _fcc_img23
                 STA     _fcc_long_hi
                 LDA     _fcc_img22
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img18
                 PEI     _fcc_img19
@@ -4228,10 +4049,7 @@ _biocache_L124
                 STA     _fcc_long_hi
                 LDY     #28
                 LDA     [_fcc_img16],Y
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img23
                 STA     _fcc_long_hi
@@ -4324,8 +4142,7 @@ _biocache_L127
                 TYA
                 PHA
                 LDA     _biocache_bufclock
-                CLC
-                ADC     #1
+                INC
                 STA     _biocache_bufclock
                 TAY
                 LDA     1,S
@@ -4504,38 +4321,14 @@ _biocache_L129
                 CLC
                 ADC     #bfreelist
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 TAX
                 AND     #64
                 BEQ     _biocache_L130
-                LDA     #2
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #bfreelist
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 PHA
                 LDA     #64
@@ -4545,13 +4338,10 @@ _biocache_L129
                 AND     _fcc_tmp_b
                 STA     [_fcc_fpr0]
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #bfreelist+100
                 STA     _fcc_fpr0
                 PLA
@@ -4575,38 +4365,14 @@ _biocache_L130
                 CLC
                 ADC     #bfreelist
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 TAX
                 AND     #64
                 BEQ     _biocache_L131
-                LDA     #1
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #bfreelist
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 PHA
                 LDA     #64
@@ -4616,13 +4382,10 @@ _biocache_L130
                 AND     _fcc_tmp_b
                 STA     [_fcc_fpr0]
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #bfreelist+50
                 STA     _fcc_fpr0
                 PLA
@@ -4706,13 +4469,10 @@ _biocache_L133
                 AND     #2048
                 BEQ     _biocache_L135
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #bfreelist+100
                 STA     _fcc_fpr0
                 PLA
@@ -4726,13 +4486,10 @@ _biocache_L135
                 AND     #8192
                 BEQ     _biocache_L137
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #bfreelist
                 STA     _fcc_fpr0
                 PLA
@@ -4746,13 +4503,10 @@ _biocache_L137
                 AND     #128
                 BEQ     _biocache_L139
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #bfreelist+100
                 STA     _fcc_fpr0
                 PLA
@@ -4763,13 +4517,10 @@ _biocache_L137
                 BRA     _biocache_L140
 _biocache_L139
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #bfreelist+50
                 STA     _fcc_fpr0
                 PLA
@@ -5001,17 +4752,13 @@ biodone_stkok        TCS
                 TAX
                 AND     #2
                 BEQ     _biocache_L148
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_biocache_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
@@ -5060,7 +4807,10 @@ _biocache_L148
                 BEQ     _biocache_L150
                 LDY     #50
                 LDA     [_fcc_img18],Y
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC
@@ -5072,17 +4822,13 @@ _biocache_L151
                 LDY     #50
                 LDA     [_fcc_img18],Y
                 BPL     _biocache_L152
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_biocache_S2
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
@@ -5098,11 +4844,11 @@ _biocache_L152
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
+                STA     _fcc_fpr0
                 CLC
                 ADC     #50
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL kc_wakeup
                 PLY
                 PLY
@@ -5206,10 +4952,7 @@ bread_stkok        TCS
                 ELSE
                 LDA     10+bread_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 FIN
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      12+bread_FRAMESIZE/256
                 TSC
@@ -5232,9 +4975,8 @@ bread_stkok        TCS
                 ELSE
                 LDA     10+bread_FRAMESIZE,S   ; fccstk d=4 b=6 fs
                 FIN
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL getblk
                 PLY
                 PLY
@@ -5329,9 +5071,8 @@ _biocache_L155
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -5447,9 +5188,8 @@ bwrite_stkok        TCS
                 LDA     [_fcc_img16],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -5502,9 +5242,8 @@ _biocache_L157
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -5625,9 +5364,8 @@ bdwrite_stkok        TCS
                 LDA     [_fcc_img16],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -5666,15 +5404,13 @@ bdwrite_STKGUARD    EQU     0
 bawrite            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #bawrite_FRAMESIZE
                 DO      bawrite_STKGUARD
                 BCC     bawrite_stkovf
                 CMP     _fcc_stkfloor
                 BCS     bawrite_stkok
 bawrite_stkovf       JMP     _fcc_stkoflow
                 FIN
-bawrite_stkok        TCS
+bawrite_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+bawrite_FRAMESIZE/256
@@ -5710,10 +5446,6 @@ bawrite_stkok        TCS
                 PLY
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #bawrite_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -5796,17 +5528,13 @@ bgetvp_stkok        TCS
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BEQ     _biocache_L161
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_biocache_S3
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
@@ -5863,11 +5591,11 @@ _biocache_L164
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
+                STA     _fcc_fpr0
                 CLC
                 ADC     #42
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img18
                 PEI     _fcc_img19
                 PEI     _fcc_img18
@@ -5975,8 +5703,7 @@ _biocache_L165
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #38
@@ -6001,8 +5728,7 @@ _biocache_L165
                 STA     _fcc_fpr0
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
-                SEC
-                SBC     #1
+                DEC
                 LDY     #4
                 STA     [_fcc_fpr0],Y
 _biocache_L166
@@ -6093,17 +5819,13 @@ reassignbuf_stkok        TCS
                 AND     #$00FF
                 ORA     _fcc_img18
                 BNE     _biocache_L167
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_biocache_S4
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
@@ -6121,11 +5843,11 @@ _biocache_L167
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
+                STA     _fcc_fpr0
                 CLC
                 ADC     #46
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -6139,11 +5861,11 @@ _biocache_L168
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
+                STA     _fcc_fpr0
                 CLC
                 ADC     #42
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -6274,17 +5996,13 @@ _biocache_L173
                 TAX
                 AND     #512
                 BNE     _biocache_L174
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_biocache_S5
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
@@ -6385,20 +6103,15 @@ _biocache_L172
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     vflushbuf_sl_none+38
                 TAY
                 LDA     _fcc_ptr+2
                 STA     vflushbuf_sl_none+40
                 TYA
-                LDA     #0
-                STA     vflushbuf_sl_none+18
+                STZ     vflushbuf_sl_none+18
                 LDA     #0
                 STA     vflushbuf_sl_none+32
                 TAY
@@ -6435,17 +6148,13 @@ _biocache_L172
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHA
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vflushbuf_sl_none
                 STA     _fcc_fpr0
                 PLA
@@ -6507,11 +6216,11 @@ _biocache_L182
                 LDA     _fcc_img19
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img18
+                STA     _fcc_fpr0
                 CLC
                 ADC     #50
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL kc_sleep
                 PLY
                 PLY
@@ -6592,13 +6301,10 @@ bflush_stkok        TCS
                 STA     _fcc_img18
 bflush_uL_loop
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #bfreelist
                 STA     _fcc_fpr0
                 PLA
@@ -6615,13 +6321,10 @@ _biocache_L185
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #bfreelist+150
                 STA     _fcc_fpr1
                 PLA
@@ -6955,9 +6658,8 @@ _biocache_L207
                 LDA     [_fcc_img16],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
@@ -7020,17 +6722,13 @@ _biocache_L196
                 ORA     _fcc_fpr0
                 BEQ     _biocache_L209
 _biocache_L210
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_biocache_S6
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL kc_panic
                 PLY
                 PLY
@@ -7103,13 +6801,10 @@ _biocache_flistlen_stkok        TCS
                 CLC
                 ADC     #bfreelist
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img4
                 LDA     _fcc_fpr0
@@ -7227,8 +6922,7 @@ _biocache_L217
                 INC
                 STA     _fcc_img0
                 PHA
-                LDA     #44
-                PHA
+                PEA     44
                 LDA     #2
                 ASL
                 ASL
@@ -7324,13 +7018,10 @@ _biocache_hashlen_stkok        TCS
                 CLC
                 ADC     #bufhash
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img4
                 LDA     _fcc_fpr0
@@ -7448,8 +7139,7 @@ _biocache_L227
                 INC
                 STA     _fcc_img0
                 PHA
-                LDA     #44
-                PHA
+                PEA     44
                 LDA     #2
                 ASL
                 ASL
@@ -7513,15 +7203,13 @@ _biocache_hashlen_STKGUARD    EQU     0
 _biocache_totalfree            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_biocache_totalfree_FRAMESIZE
                 DO      _biocache_totalfree_STKGUARD
                 BCC     _biocache_totalfree_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _biocache_totalfree_stkok
 _biocache_totalfree_stkovf       JMP     _fcc_stkoflow
                 FIN
-_biocache_totalfree_stkok        TCS
+_biocache_totalfree_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #0
@@ -7547,10 +7235,6 @@ _biocache_totalfree_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #_biocache_totalfree_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -7632,13 +7316,10 @@ _biocache_inbank_stkok        TCS
                 CLC
                 ADC     #_biocache_fakebank
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_img0
                 CMP     _fcc_fpr1
                 SEP     #$20
@@ -7685,13 +7366,10 @@ _biocache_inbank_stkok        TCS
                 CLC
                 ADC     #_biocache_fakebank
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_img0
                 CMP     _fcc_fpr1
                 SEP     #$20
@@ -7750,8 +7428,7 @@ _biocache_bankrefs_stkok        TCS
                 LDA     6+_biocache_bankrefs_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 STA     _fcc_img22
-                LDA     #0
-                STA     _fcc_img21
+                STZ     _fcc_img21
                 LDA     #0
                 STA     _fcc_img20
 _biocache_L233
@@ -7781,13 +7458,10 @@ _biocache_L236
                 CLC
                 ADC     #bfreelist
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
@@ -7878,13 +7552,10 @@ _biocache_L245
                 CLC
                 ADC     #bufhash
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
@@ -8111,8 +7782,7 @@ _biocache_L255
                 INC
                 STA     _fcc_img0
                 PHA
-                LDA     #44
-                PHA
+                PEA     44
                 LDA     #2
                 ASL
                 ASL
@@ -8218,48 +7888,19 @@ _biocache_L262
                 CLC
                 ADC     #vn
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #1
                 LDY     #52
                 STA     [_fcc_fpr0],Y
-                LDA     _fcc_img0
-                STA     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     #vn
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #fakeops
                 STA     _fcc_fpr1
                 PLA
@@ -8273,108 +7914,15 @@ _biocache_L262
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                LDA     _fcc_img0
-                STA     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     #vn
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #0
                 STA     [_fcc_fpr0]
-                LDA     _fcc_img0
-                STA     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     #vn
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #0
                 LDY     #4
                 STA     [_fcc_fpr0],Y
-                LDA     _fcc_img0
-                STA     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     #vn
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #0
                 LDY     #50
                 STA     [_fcc_fpr0],Y
-                LDA     _fcc_img0
-                STA     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     #vn
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #42
@@ -8402,15 +7950,11 @@ _biocache_L262
                 CLC
                 ADC     #vn
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 LDY     #46
@@ -8467,8 +8011,7 @@ _biocache_L263
                 BVC     _biocache_L266
                 EOR     #$8000
 _biocache_L266
-                BMI     *+5
-                BRL     _biocache_L265
+                BPL     _biocache_L265
                 LDA     _fcc_img16
                 STA     _fcc_tmp_b
                 ASL
@@ -8485,48 +8028,19 @@ _biocache_L266
                 CLC
                 ADC     #vn
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #1
                 LDY     #52
                 STA     [_fcc_fpr0],Y
-                LDA     _fcc_img16
-                STA     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     #vn
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #fakeops
                 STA     _fcc_fpr1
                 PLA
@@ -8556,13 +8070,10 @@ _biocache_L266
                 CLC
                 ADC     #vn
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #0
                 LDY     #4
                 STA     [_fcc_fpr0],Y
@@ -8571,13 +8082,10 @@ _biocache_L264
                 BRL     _biocache_L263
 _biocache_L265
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fixarena
                 STA     _fcc_fpr0
                 PLA
@@ -8674,13 +8182,10 @@ _biocache_L277
                 CLC
                 ADC     #buf
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #24
                 LDA     [_fcc_fpr0],Y
                 PHA
@@ -8704,13 +8209,10 @@ _biocache_L277
                 CLC
                 ADC     #fixarena
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
                 BNE     _biocache_L279
@@ -8744,13 +8246,10 @@ _biocache_L278
                 CLC
                 ADC     #buf
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 TAX
                 AND     #2048
@@ -8770,19 +8269,13 @@ _biocache_L275
 _biocache_L276
                 LDA     #100
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -8843,13 +8336,10 @@ _biocache_L282
                 PLA
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr1
                 PLA
@@ -8932,13 +8422,10 @@ _biocache_L287
                 CLC
                 ADC     #vn
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
                 TAX
@@ -8971,19 +8458,13 @@ _biocache_L288
 _biocache_L289
                 LDA     #100
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -9006,19 +8487,13 @@ _biocache_L289
 _biocache_L290
                 LDA     #101
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -9041,19 +8516,13 @@ _biocache_L290
 _biocache_L291
                 LDA     #100
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+164
                 STA     _fcc_fpr0
                 PLA
@@ -9077,9 +8546,8 @@ _biocache_L292
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
@@ -9113,19 +8581,13 @@ _biocache_L293
 _biocache_L294
                 LDA     #100
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -9183,13 +8645,10 @@ _biocache_L295
                 CLC
                 ADC     #vn
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
                 TAX
@@ -9205,19 +8664,13 @@ _biocache_L295
 _biocache_L297
                 LDA     #101
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -9279,18 +8732,16 @@ _biocache_L299
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
@@ -9302,8 +8753,7 @@ _biocache_L300
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img16
-                TAX
+                LDX     _fcc_img16
                 LDA     #256
                 ASL
                 ASL
@@ -9317,19 +8767,13 @@ _biocache_L303
                 BPL     _biocache_L302
                 LDA     _fcc_img16
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+164
                 STA     _fcc_fpr0
                 PLA
@@ -9343,19 +8787,13 @@ _biocache_L303
                 PHA
                 LDA     #7
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -9376,7 +8814,7 @@ _biocache_L303
 _biocache_L304
 _biocache_L301
                 INC     _fcc_img16
-                BRL     _biocache_L300
+                BRA     _biocache_L300
 _biocache_L302
                 LDA     _fcc_img17
                 CMP     #0
@@ -9391,19 +8829,13 @@ _biocache_L302
 _biocache_L305
                 LDA     #7
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -9420,19 +8852,13 @@ _biocache_L305
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     _fcc_img17
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+164
                 STA     _fcc_fpr0
                 PLA
@@ -9519,19 +8945,13 @@ _biocache_L306
 _biocache_L307
                 LDA     #7
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -9554,19 +8974,13 @@ _biocache_L307
 _biocache_L308
                 LDA     _fcc_img17
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+164
                 STA     _fcc_fpr0
                 PLA
@@ -9589,19 +9003,13 @@ _biocache_L308
 _biocache_L309
                 LDA     #7
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+164
                 STA     _fcc_fpr0
                 PLA
@@ -9629,36 +9037,28 @@ _biocache_L310
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
                 LDA     #55
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+328
                 STA     _fcc_fpr0
                 PLA
@@ -9689,13 +9089,10 @@ _biocache_L310
                 CLC
                 ADC     #vn
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
                 TAX
@@ -9720,27 +9117,20 @@ _biocache_L311
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
                 LDA     #55
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+328
                 STA     _fcc_fpr0
                 PLA
@@ -9802,13 +9192,10 @@ _biocache_L313
                 CLC
                 ADC     #vn
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
                 BEQ     _biocache_L314
@@ -9834,13 +9221,10 @@ _biocache_L314
                 CLC
                 ADC     #bfreelist
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #10
                 LDA     [_fcc_fpr0],Y
                 PHA
@@ -9891,19 +9275,13 @@ _biocache_L320
                 CLC
                 ADC     _fcc_img16
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -9952,8 +9330,7 @@ _biocache_L322
                 TCS
                 BRL     main_bandx
 _biocache_L323
-                LDA     #0
-                STA     _fcc_img17
+                STZ     _fcc_img17
                 LDA     #0
                 STA     _fcc_img16
 _biocache_L324
@@ -10037,13 +9414,10 @@ _biocache_L333
                 CLC
                 ADC     #buf
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
@@ -10088,13 +9462,10 @@ _biocache_L335
                 BRL     main_bandx
 _biocache_L336
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fixarena
                 STA     _fcc_fpr0
                 PLA
@@ -10144,16 +9515,10 @@ _biocache_L338
                 INC     _fcc_img16
                 BRA     _biocache_L337
 _biocache_L339
-                LDA     #0
-                STA     _biocache_fake_reads
+                STZ     _biocache_fake_reads
                 LDA     #0
                 STA     _biocache_fake_writes
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -10162,19 +9527,13 @@ _biocache_L339
                 PEI     _fcc_fpr0
                 LDA     #5
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -10261,18 +9620,12 @@ _biocache_L344
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -10281,19 +9634,13 @@ _biocache_L344
                 PEI     _fcc_fpr0
                 LDA     #5
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -10357,18 +9704,12 @@ _biocache_L348
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -10377,19 +9718,13 @@ _biocache_L348
                 PEI     _fcc_fpr0
                 LDA     #6
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -10438,9 +9773,8 @@ _biocache_L349
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL bwrite
                 PLY
                 PLY
@@ -10466,8 +9800,7 @@ _biocache_L350
                 TCS
                 BRL     main_bandx
 _biocache_L351
-                LDA     #6
-                TAX
+                LDX     #6
                 LDA:    _biocache_fake_disk,X
                 AND     #$00FF
                 PHA
@@ -10501,12 +9834,7 @@ _biocache_L352
                 TCS
                 BRL     main_bandx
 _biocache_L353
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -10515,19 +9843,13 @@ _biocache_L353
                 PEI     _fcc_fpr0
                 LDA     #7
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -10576,9 +9898,8 @@ _biocache_L354
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL bdwrite
                 PLY
                 PLY
@@ -10610,12 +9931,7 @@ _biocache_L355
                 TCS
                 BRL     main_bandx
 _biocache_L356
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -10624,19 +9940,13 @@ _biocache_L356
                 PEI     _fcc_fpr0
                 LDA     #7
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -10719,8 +10029,7 @@ _biocache_L358
                 TCS
                 BRL     main_bandx
 _biocache_L360
-                LDA     #7
-                TAX
+                LDX     #7
                 LDA:    _biocache_fake_disk,X
                 AND     #$00FF
                 PHA
@@ -10741,9 +10050,8 @@ _biocache_L361
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
@@ -10761,12 +10069,7 @@ _biocache_L362
                 EOR     #$8000
 _biocache_L365
                 BPL     _biocache_L364
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -10777,19 +10080,13 @@ _biocache_L365
                 CLC
                 ADC     _fcc_img16
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+164
                 STA     _fcc_fpr0
                 PLA
@@ -10807,9 +10104,8 @@ _biocache_L365
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
@@ -10830,8 +10126,7 @@ _biocache_L364
                 TCS
                 BRL     main_bandx
 _biocache_L367
-                LDA     #7
-                TAX
+                LDX     #7
                 LDA:    _biocache_fake_disk,X
                 AND     #$00FF
                 PHA
@@ -10850,13 +10145,10 @@ _biocache_L367
                 BRL     main_bandx
 _biocache_L368
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fixarena
                 STA     _fcc_fpr0
                 PLA
@@ -10865,35 +10157,15 @@ _biocache_L368
                 FGX2_FARCALL bufinit
                 PLY
                 PLY
-                LDA     #0
-                STA     _biocache_fake_writes
-                LDA     #_biocache_fake_disk
-                PHA
-                LDA     #9
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
+                STZ     _biocache_fake_writes
                 LDA     #9
                 AND     #$00FF
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     _biocache_fake_disk+9
                 REP     #$20
                 MX      %00
-                PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -10902,19 +10174,13 @@ _biocache_L368
                 PEI     _fcc_fpr0
                 LDA     #9
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+328
                 STA     _fcc_fpr0
                 PLA
@@ -10963,27 +10229,20 @@ _biocache_L369
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL bdwrite
                 PLY
                 PLY
                 LDA     #9
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+328
                 STA     _fcc_fpr0
                 PLA
@@ -11009,9 +10268,8 @@ _biocache_L369
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
@@ -11046,12 +10304,7 @@ _biocache_L371
                 EOR     #$8000
 _biocache_L374
                 BPL     _biocache_L373
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -11062,19 +10315,13 @@ _biocache_L374
                 CLC
                 ADC     _fcc_img16
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+164
                 STA     _fcc_fpr0
                 PLA
@@ -11092,9 +10339,8 @@ _biocache_L374
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
@@ -11113,8 +10359,7 @@ _biocache_L373
                 TCS
                 BRL     main_bandx
 _biocache_L376
-                LDA     #9
-                TAX
+                LDX     #9
                 LDA:    _biocache_fake_disk,X
                 AND     #$00FF
                 PHA
@@ -11133,13 +10378,10 @@ _biocache_L376
                 BRL     main_bandx
 _biocache_L377
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fixarena
                 STA     _fcc_fpr0
                 PLA
@@ -11150,19 +10392,13 @@ _biocache_L377
                 PLY
                 LDA     #11
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -11195,27 +10431,20 @@ _biocache_L377
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
                 LDA     #12
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+164
                 STA     _fcc_fpr0
                 PLA
@@ -11275,13 +10504,10 @@ _biocache_L378
                 BRL     main_bandx
 _biocache_L380
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fixarena
                 STA     _fcc_fpr0
                 PLA
@@ -11291,25 +10517,17 @@ _biocache_L380
                 PLY
                 PLY
                 FGX2_FARCALL _biocache_vnreset
-                LDA     #0
-                STA     _biocache_fake_reads
-                LDA     #0
-                STA     _biocache_fake_writes
+                STZ     _biocache_fake_reads
+                STZ     _biocache_fake_writes
                 LDA     #1
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -11325,13 +10543,10 @@ _biocache_L380
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+42
                 STA     _fcc_fpr0
                 PLA
@@ -11352,13 +10567,10 @@ _biocache_L380
                 BRL     main_bandx
 _biocache_L381
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+46
                 STA     _fcc_fpr0
                 PLA
@@ -11393,13 +10605,10 @@ _biocache_L382
                 CLC
                 ADC     #vn
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #42
                 LDA     [_fcc_fpr0],Y
                 PHA
@@ -11446,13 +10655,10 @@ _biocache_L383
                 PLA
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+42
                 STA     _fcc_fpr1
                 PLA
@@ -11478,20 +10684,16 @@ _biocache_L385
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+42
                 STA     _fcc_fpr0
                 PLA
@@ -11525,13 +10727,10 @@ _biocache_L387
                 PLA
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr1
                 PLA
@@ -11556,19 +10755,13 @@ _biocache_L389
 _biocache_L388
                 LDA     #2
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+164
                 STA     _fcc_fpr0
                 PLA
@@ -11586,20 +10779,16 @@ _biocache_L388
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+42
                 STA     _fcc_fpr0
                 PLA
@@ -11620,13 +10809,10 @@ _biocache_L388
                 BRL     main_bandx
 _biocache_L390
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+206
                 STA     _fcc_fpr0
                 PLA
@@ -11648,19 +10834,13 @@ _biocache_L390
 _biocache_L391
                 LDA     #1
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -11702,20 +10882,16 @@ _biocache_L391
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL bdwrite
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+42
                 STA     _fcc_fpr0
                 PLA
@@ -11735,13 +10911,10 @@ _biocache_L391
                 BRL     main_bandx
 _biocache_L392
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+46
                 STA     _fcc_fpr0
                 PLA
@@ -11774,19 +10947,13 @@ _biocache_L393
 _biocache_L394
                 LDA     #1
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -11804,20 +10971,16 @@ _biocache_L394
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL bdwrite
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+46
                 STA     _fcc_fpr0
                 PLA
@@ -11838,13 +11001,10 @@ _biocache_L394
                 BRL     main_bandx
 _biocache_L395
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+42
                 STA     _fcc_fpr0
                 PLA
@@ -11865,19 +11025,13 @@ _biocache_L395
 _biocache_L396
                 LDA     #1
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -11895,9 +11049,8 @@ _biocache_L396
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL bwrite
                 PLY
                 PLY
@@ -11923,8 +11076,7 @@ _biocache_L397
                 TCS
                 BRL     main_bandx
 _biocache_L398
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    _biocache_fake_disk,X
                 AND     #$00FF
                 PHA
@@ -11943,13 +11095,10 @@ _biocache_L398
                 BRL     main_bandx
 _biocache_L399
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+46
                 STA     _fcc_fpr0
                 PLA
@@ -11969,13 +11118,10 @@ _biocache_L399
                 BRL     main_bandx
 _biocache_L400
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+42
                 STA     _fcc_fpr0
                 PLA
@@ -12011,13 +11157,10 @@ _biocache_L401
                 CLC
                 ADC     #vn
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #50
                 LDA     [_fcc_fpr0],Y
                 CMP     #0
@@ -12031,13 +11174,10 @@ _biocache_L401
                 BRL     main_bandx
 _biocache_L402
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fixarena
                 STA     _fcc_fpr0
                 PLA
@@ -12049,19 +11189,13 @@ _biocache_L402
                 FGX2_FARCALL _biocache_vnreset
                 LDA     #3
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -12079,27 +11213,20 @@ _biocache_L402
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
                 LDA     #4
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -12117,27 +11244,20 @@ _biocache_L402
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
                 LDA     #5
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -12155,20 +11275,16 @@ _biocache_L402
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+42
                 STA     _fcc_fpr0
                 PLA
@@ -12204,13 +11320,10 @@ _biocache_L403
                 CLC
                 ADC     #vn
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #42
                 LDA     [_fcc_fpr0],Y
                 PHA
@@ -12245,19 +11358,13 @@ _biocache_L405
 _biocache_L404
                 LDA     #4
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -12283,20 +11390,16 @@ _biocache_L404
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+42
                 STA     _fcc_fpr0
                 PLA
@@ -12332,13 +11435,10 @@ _biocache_L406
                 CLC
                 ADC     #vn
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #42
                 LDA     [_fcc_fpr0],Y
                 PHA
@@ -12423,19 +11523,13 @@ _biocache_L409
 _biocache_L410
                 LDA     #3
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -12458,19 +11552,13 @@ _biocache_L410
 _biocache_L411
                 LDA     #5
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -12492,13 +11580,10 @@ _biocache_L411
                 BRL     main_bandx
 _biocache_L412
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fixarena
                 STA     _fcc_fpr0
                 PLA
@@ -12508,23 +11593,16 @@ _biocache_L412
                 PLY
                 PLY
                 FGX2_FARCALL _biocache_vnreset
-                LDA     #0
-                STA     _biocache_fake_writes
+                STZ     _biocache_fake_writes
                 LDA     #6
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -12566,27 +11644,20 @@ _biocache_L412
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL bdwrite
                 PLY
                 PLY
                 LDA     #7
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -12628,27 +11699,20 @@ _biocache_L412
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL bdwrite
                 PLY
                 PLY
                 LDA     #8
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+164
                 STA     _fcc_fpr0
                 PLA
@@ -12690,20 +11754,16 @@ _biocache_L412
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL bdwrite
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+46
                 STA     _fcc_fpr0
                 PLA
@@ -12726,13 +11786,10 @@ _biocache_L413
                 LDA     #2
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -12754,8 +11811,7 @@ _biocache_L413
                 TCS
                 BRL     main_bandx
 _biocache_L414
-                LDA     #6
-                TAX
+                LDX     #6
                 LDA:    _biocache_fake_disk,X
                 AND     #$00FF
                 PHA
@@ -12773,8 +11829,7 @@ _biocache_L414
                 TCS
                 BRL     main_bandx
 _biocache_L415
-                LDA     #7
-                TAX
+                LDX     #7
                 LDA:    _biocache_fake_disk,X
                 AND     #$00FF
                 PHA
@@ -12792,8 +11847,7 @@ _biocache_L415
                 TCS
                 BRL     main_bandx
 _biocache_L416
-                LDA     #8
-                TAX
+                LDX     #8
                 LDA:    _biocache_fake_disk,X
                 AND     #$00FF
                 PHA
@@ -12812,13 +11866,10 @@ _biocache_L416
                 BRL     main_bandx
 _biocache_L417
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+46
                 STA     _fcc_fpr0
                 PLA
@@ -12838,13 +11889,10 @@ _biocache_L417
                 BRL     main_bandx
 _biocache_L418
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+42
                 STA     _fcc_fpr0
                 PLA
@@ -12865,13 +11913,10 @@ _biocache_L418
                 BRL     main_bandx
 _biocache_L419
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+210
                 STA     _fcc_fpr0
                 PLA
@@ -12907,13 +11952,10 @@ _biocache_L420
                 CLC
                 ADC     #vn
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #50
                 LDA     [_fcc_fpr0],Y
                 CMP     #0
@@ -12927,13 +11969,10 @@ _biocache_L420
                 BRL     main_bandx
 _biocache_L421
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fixarena
                 STA     _fcc_fpr0
                 PLA
@@ -12943,23 +11982,16 @@ _biocache_L421
                 PLY
                 PLY
                 FGX2_FARCALL _biocache_vnreset
-                LDA     #0
-                STA     _biocache_fake_writes
+                STZ     _biocache_fake_writes
                 LDA     #9
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -13001,27 +12033,20 @@ _biocache_L421
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL bdwrite
                 PLY
                 PLY
                 LDA     #10
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -13039,22 +12064,18 @@ _biocache_L421
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
                 LDA     #1
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -13088,8 +12109,7 @@ _biocache_L422
                 TCS
                 BRL     main_bandx
 _biocache_L423
-                LDA     #9
-                TAX
+                LDX     #9
                 LDA:    _biocache_fake_disk,X
                 AND     #$00FF
                 PHA
@@ -13108,13 +12128,10 @@ _biocache_L423
                 BRL     main_bandx
 _biocache_L424
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+46
                 STA     _fcc_fpr0
                 PLA
@@ -13134,13 +12151,10 @@ _biocache_L424
                 BRL     main_bandx
 _biocache_L425
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+42
                 STA     _fcc_fpr0
                 PLA
@@ -13175,13 +12189,10 @@ _biocache_L426
                 CLC
                 ADC     #vn
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
                 BEQ     _biocache_L427
@@ -13206,13 +12217,10 @@ _biocache_L427
                 BRL     main_bandx
 _biocache_L428
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fixarena
                 STA     _fcc_fpr0
                 PLA
@@ -13222,46 +12230,24 @@ _biocache_L428
                 PLY
                 PLY
                 FGX2_FARCALL _biocache_vnreset
-                LDA     #_biocache_fake_disk
-                PHA
-                LDA     #11
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #119
                 AND     #$00FF
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     _biocache_fake_disk+11
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #0
-                STA     _biocache_fake_reads
-                LDA     #0
-                STA     _biocache_fake_writes
+                STZ     _biocache_fake_reads
+                STZ     _biocache_fake_writes
                 LDA     #11
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -13303,22 +12289,18 @@ _biocache_L428
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL bdwrite
                 PLY
                 PLY
                 LDA     #0
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -13349,8 +12331,7 @@ _biocache_L429
                 TCS
                 BRL     main_bandx
 _biocache_L430
-                LDA     #11
-                TAX
+                LDX     #11
                 LDA:    _biocache_fake_disk,X
                 AND     #$00FF
                 PHA
@@ -13369,13 +12350,10 @@ _biocache_L430
                 BRL     main_bandx
 _biocache_L431
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+42
                 STA     _fcc_fpr0
                 PLA
@@ -13395,13 +12373,10 @@ _biocache_L431
                 BRL     main_bandx
 _biocache_L432
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+46
                 STA     _fcc_fpr0
                 PLA
@@ -13420,12 +12395,7 @@ _biocache_L432
                 TCS
                 BRL     main_bandx
 _biocache_L433
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
@@ -13434,19 +12404,13 @@ _biocache_L433
                 PEI     _fcc_fpr0
                 LDA     #11
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -13517,20 +12481,16 @@ _biocache_L436
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #fixarena
                 STA     _fcc_fpr0
                 PLA
@@ -13540,14 +12500,10 @@ _biocache_L436
                 PLY
                 PLY
                 FGX2_FARCALL _biocache_vnreset
-                LDA     #0
-                STA     _biocache_fake_reads
-                LDA     #0
-                STA     _biocache_fake_writes
-                LDA     #0
-                STA     _biocache_fake_grants
-                LDA     #0
-                STA     _biocache_fake_frees
+                STZ     _biocache_fake_reads
+                STZ     _biocache_fake_writes
+                STZ     _biocache_fake_grants
+                STZ     _biocache_fake_frees
                 LDA     #2
                 STA     _biocache_fake_allow
                 LDA     #0
@@ -13566,19 +12522,13 @@ _biocache_L440
                 BPL     _biocache_L439
                 LDA     _fcc_img16
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -13596,9 +12546,8 @@ _biocache_L440
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
@@ -13622,19 +12571,13 @@ _biocache_L442
 _biocache_L441
                 LDA     #44
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -13671,9 +12614,8 @@ _biocache_L443
                 LDA     5,S   ; fccstk d=2 b=3
                 STA     _fcc_fpr0+2
                 LDA     3,S   ; fccstk d=2 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _biocache_inbank
                 PLY
                 PLY
@@ -13734,13 +12676,10 @@ _biocache_L445
                 CLC
                 ADC     #_biocache_fakebank
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
                 BNE     _biocache_L447
@@ -13763,27 +12702,20 @@ _biocache_L446
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
                 LDA     #0
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -13822,19 +12754,13 @@ _biocache_L452
                 CLC
                 ADC     _fcc_img16
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -13852,9 +12778,8 @@ _biocache_L452
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
@@ -13879,19 +12804,13 @@ _biocache_L453
                 CLC
                 ADC     #4
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -13910,14 +12829,12 @@ _biocache_L453
                 TAX
                 CMP     #2
                 BNE     _biocache_L455
-                LDA     #1
-                PHA
+                PEA     1
                 LDA     5,S   ; fccstk d=2 b=3
                 STA     _fcc_fpr0+2
                 LDA     3,S   ; fccstk d=2 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _biocache_inbank
                 PLY
                 PLY
@@ -13936,9 +12853,8 @@ _biocache_L454
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
@@ -13963,19 +12879,13 @@ _biocache_L459
                 CLC
                 ADC     _fcc_img16
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -13993,9 +12903,8 @@ _biocache_L459
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
@@ -14005,19 +12914,13 @@ _biocache_L457
 _biocache_L458
                 LDA     #900
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -14052,9 +12955,8 @@ _biocache_L460
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
@@ -14062,19 +12964,13 @@ _biocache_L460
                 STA     _biocache_fake_allow
                 LDA     #901
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -14104,29 +13000,21 @@ _biocache_L462
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
-                LDA     #0
-                STA     _biocache_fake_allow
+                STZ     _biocache_fake_allow
                 LDA     #44
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -14146,9 +13034,8 @@ _biocache_L462
                 LDA     5,S   ; fccstk d=2 b=3
                 STA     _fcc_fpr0+2
                 LDA     3,S   ; fccstk d=2 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _biocache_inbank
                 PLY
                 PLY
@@ -14190,9 +13077,8 @@ _biocache_L463
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL bdwrite
                 PLY
                 PLY
@@ -14201,19 +13087,13 @@ _biocache_L463
                 CLC
                 ADC     #4
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -14228,14 +13108,12 @@ _biocache_L463
                 STA     11,S   ; fccstk d=0 b=11
                 LDA     _fcc_fpr0
                 STA     9,S   ; fccstk d=0 b=9
-                LDA     #1
-                PHA
+                PEA     1
                 LDA     13,S   ; fccstk d=2 b=11
                 STA     _fcc_fpr0+2
                 LDA     11,S   ; fccstk d=2 b=9
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _biocache_inbank
                 PLY
                 PLY
@@ -14253,9 +13131,8 @@ _biocache_L464
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
@@ -14264,19 +13141,13 @@ _biocache_L464
                 CLC
                 ADC     #4
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -14304,8 +13175,7 @@ _biocache_L464
                 TCS
                 BRL     main_bandx
 _biocache_L465
-                LDA     _biocache_fake_writes
-                TAX
+                LDX     _biocache_fake_writes
                 LDA     _fcc_img17
                 STA     _fcc_tmp_b
                 TXA
@@ -14327,9 +13197,8 @@ _biocache_L466
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
@@ -14350,8 +13219,7 @@ _biocache_L466
                 TCS
                 BRL     main_bandx
 _biocache_L468
-                LDA     _biocache_fake_writes
-                TAX
+                LDX     _biocache_fake_writes
                 LDA     _fcc_img17
                 TAY
                 TYA
@@ -14372,8 +13240,7 @@ _biocache_L469
                 TAX
                 CMP     #1
                 BNE     _biocache_L471
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    _biocache_fake_held,X
                 AND     #$00FF
                 BEQ     _biocache_L470
@@ -14435,19 +13302,13 @@ _biocache_L475
 _biocache_L474
                 LDA     #44
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -14469,13 +13330,10 @@ _biocache_L474
                 BRL     main_bandx
 _biocache_L476
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+46
                 STA     _fcc_fpr0
                 PLA
@@ -14499,19 +13357,13 @@ _biocache_L477
                 CLC
                 ADC     #4
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn
                 STA     _fcc_fpr0
                 PLA
@@ -14526,14 +13378,12 @@ _biocache_L477
                 STA     11,S   ; fccstk d=0 b=11
                 LDA     _fcc_fpr0
                 STA     9,S   ; fccstk d=0 b=9
-                LDA     #1
-                PHA
+                PEA     1
                 LDA     13,S   ; fccstk d=2 b=11
                 STA     _fcc_fpr0+2
                 LDA     11,S   ; fccstk d=2 b=9
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _biocache_inbank
                 PLY
                 PLY
@@ -14582,9 +13432,8 @@ _biocache_L480
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_fpr0+2
                 LDA     9,S   ; fccstk d=0 b=9
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
@@ -14666,8 +13515,7 @@ _biocache_L488
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img16
-                TAX
+                LDX     _fcc_img16
                 LDA     #44
                 TAY
                 TYA
@@ -14684,19 +13532,13 @@ _biocache_L491
                 CLC
                 ADC     _fcc_img16
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+164
                 STA     _fcc_fpr0
                 PLA
@@ -14714,9 +13556,8 @@ _biocache_L491
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY
@@ -14741,19 +13582,13 @@ _biocache_L492
                 PLY
                 LDA     #3000
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #vn+164
                 STA     _fcc_fpr0
                 PLA
@@ -14783,9 +13618,8 @@ _biocache_L493
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL brelse
                 PLY
                 PLY

@@ -21,17 +21,13 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_miscops_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL atoi
                 PLY
                 PLY
@@ -43,17 +39,13 @@ main_stkok        TCS
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
 _miscops_L0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_miscops_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL atol
                 PLY
                 PLY
@@ -72,17 +64,13 @@ _miscops_L0
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
 _miscops_L1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_miscops_S2
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL getenv
                 PLY
                 PLY
@@ -96,8 +84,7 @@ _miscops_L1
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
 _miscops_L2
-                LDA     #9
-                PHA
+                PEA     9
                 LDA     #30000
                 PHA
                 FGX2_FARCALL kill
@@ -113,18 +100,12 @@ _miscops_L2
 _miscops_L3
                 LDA     #1
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     #$FFFF
                 PHA
                 FGX2_FARCALL waitpid
@@ -146,18 +127,12 @@ _miscops_L4
                 PHA
                 LDA     #128
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #8
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL getfsstat
                 PLY
                 PLY

@@ -8,23 +8,17 @@
 helper_a            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #helper_a_FRAMESIZE
                 DO      helper_a_STKGUARD
                 BCC     helper_a_stkovf
                 CMP     _fcc_stkfloor
                 BCS     helper_a_stkok
 helper_a_stkovf       JMP     _fcc_stkoflow
                 FIN
-helper_a_stkok        TCS
+helper_a_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #helper_a_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -35,23 +29,17 @@ helper_a_STKGUARD    EQU     0
 helper_b            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #helper_b_FRAMESIZE
                 DO      helper_b_STKGUARD
                 BCC     helper_b_stkovf
                 CMP     _fcc_stkfloor
                 BCS     helper_b_stkok
 helper_b_stkovf       JMP     _fcc_stkoflow
                 FIN
-helper_b_stkok        TCS
+helper_b_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #helper_b_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -62,15 +50,13 @@ helper_b_STKGUARD    EQU     0
 f0            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #f0_FRAMESIZE
                 DO      f0_STKGUARD
                 BCC     f0_stkovf
                 CMP     _fcc_stkfloor
                 BCS     f0_stkok
 f0_stkovf       JMP     _fcc_stkoflow
                 FIN
-f0_stkok        TCS
+f0_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+f0_FRAMESIZE/256
@@ -84,13 +70,11 @@ f0_stkok        TCS
                 LDA     6+f0_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAX
+                STZ     _fcc_tmp_b
+                TXA
                 CLC
-                ADC     #0
+                ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #f0_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -101,15 +85,13 @@ f0_STKGUARD    EQU     0
 f1            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #f1_FRAMESIZE
                 DO      f1_STKGUARD
                 BCC     f1_stkovf
                 CMP     _fcc_stkfloor
                 BCS     f1_stkok
 f1_stkovf       JMP     _fcc_stkoflow
                 FIN
-f1_stkok        TCS
+f1_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+f1_FRAMESIZE/256
@@ -126,10 +108,6 @@ f1_stkok        TCS
                 CLC
                 ADC     #10
                 TAY
-                TSC
-                CLC
-                ADC     #f1_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -140,15 +118,13 @@ f1_STKGUARD    EQU     0
 f2            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #f2_FRAMESIZE
                 DO      f2_STKGUARD
                 BCC     f2_stkovf
                 CMP     _fcc_stkfloor
                 BCS     f2_stkok
 f2_stkovf       JMP     _fcc_stkoflow
                 FIN
-f2_stkok        TCS
+f2_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+f2_FRAMESIZE/256
@@ -165,10 +141,6 @@ f2_stkok        TCS
                 CLC
                 ADC     #20
                 TAY
-                TSC
-                CLC
-                ADC     #f2_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -179,15 +151,13 @@ f2_STKGUARD    EQU     0
 f3            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #f3_FRAMESIZE
                 DO      f3_STKGUARD
                 BCC     f3_stkovf
                 CMP     _fcc_stkfloor
                 BCS     f3_stkok
 f3_stkovf       JMP     _fcc_stkoflow
                 FIN
-f3_stkok        TCS
+f3_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+f3_FRAMESIZE/256
@@ -204,10 +174,6 @@ f3_stkok        TCS
                 CLC
                 ADC     #30
                 TAY
-                TSC
-                CLC
-                ADC     #f3_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -231,8 +197,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img17
+                STZ     _fcc_img17
                 LDA     #0
                 STA     _fcc_img16
 _od_probe5_L0

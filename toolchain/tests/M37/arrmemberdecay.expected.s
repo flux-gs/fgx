@@ -30,8 +30,7 @@ _arrmemberdecay_sumlong_stkok        TCS
                 LDA     10+_arrmemberdecay_sumlong_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 FIN
                 STA     _fcc_img1
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 STA     _fcc_img2
                 TAY
@@ -44,8 +43,7 @@ _arrmemberdecay_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
@@ -58,10 +56,7 @@ _arrmemberdecay_L3
                 LDA     _fcc_img3
                 STA     _fcc_long_hi
                 LDA     _fcc_img2
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      12+_arrmemberdecay_sumlong_FRAMESIZE/256
                 TSC
@@ -175,13 +170,10 @@ _arrmemberdecay_L7
                 CLC
                 ADC     #o+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_img20
                 TAX
                 CLC
@@ -203,13 +195,10 @@ _arrmemberdecay_L7
                 CLC
                 ADC     #o+18
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_img20
                 INC
                 STA     _fcc_tmp_b
@@ -223,13 +212,10 @@ _arrmemberdecay_L7
                 CLC
                 ADC     #o+26
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_img20
                 TAX
                 INC
@@ -245,22 +231,16 @@ _arrmemberdecay_L7
                 CLC
                 ADC     #o+30
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #spare
                 STA     _fcc_fpr1
                 PLA
@@ -282,13 +262,10 @@ _arrmemberdecay_L5
                 BRL     _arrmemberdecay_L4
 _arrmemberdecay_L6
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #o
                 STA     _fcc_fpr0
                 PLA
@@ -399,8 +376,7 @@ _arrmemberdecay_L10
                 PHA
                 TYA
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$08AE
                 STA     _fcc_tmp_b
                 LDA     1,S
@@ -452,8 +428,7 @@ _arrmemberdecay_L12
                 PHA
                 TYA
                 PHA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$07D0
                 STA     _fcc_tmp_b
                 LDA     1,S
@@ -467,16 +442,15 @@ _arrmemberdecay_L12
                 STA     [_fcc_ptr],Y
                 PLA
                 PLA
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
-                INC
-                INC
                 STA     _fcc_fpr0
+                INC
+                INC
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _arrmemberdecay_sumlong
                 PLY
                 PLY
@@ -587,13 +561,10 @@ _arrmemberdecay_L18
                 PLA
                 STA     _fcc_fpr0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #spare
                 STA     _fcc_fpr1
                 PLA

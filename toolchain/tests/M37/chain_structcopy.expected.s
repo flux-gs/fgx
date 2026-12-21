@@ -8,33 +8,24 @@
 mk            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #mk_FRAMESIZE
                 DO      mk_STKGUARD
                 BCC     mk_stkovf
                 CMP     _fcc_stkfloor
                 BCS     mk_stkok
 mk_stkovf       JMP     _fcc_stkoflow
                 FIN
-mk_stkok        TCS
+mk_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_chain_structcopy_g2
                 STA     _fcc_fpr0
                 PLA
                 TAY
-                TSC
-                CLC
-                ADC     #mk_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -45,15 +36,13 @@ mk_STKGUARD    EQU     0
 _chain_structcopy_same            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_chain_structcopy_same_FRAMESIZE
                 DO      _chain_structcopy_same_STKGUARD
                 BCC     _chain_structcopy_same_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _chain_structcopy_same_stkok
 _chain_structcopy_same_stkovf       JMP     _fcc_stkoflow
                 FIN
-_chain_structcopy_same_stkok        TCS
+_chain_structcopy_same_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_chain_structcopy_same_FRAMESIZE/256
@@ -145,10 +134,6 @@ _chain_structcopy_L0
                 LDA     #0
 _chain_structcopy_L1
                 TAY
-                TSC
-                CLC
-                ADC     #_chain_structcopy_same_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -179,22 +164,15 @@ main_stkok        TCS
                 LDA     #33
                 STA     _chain_structcopy_iv+4
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_chain_structcopy_g1
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     _chain_structcopy_g0+10
                 TAY
@@ -202,22 +180,15 @@ main_stkok        TCS
                 STA     _chain_structcopy_g0+12
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_chain_structcopy_g3
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     _chain_structcopy_g1+10
                 TAY
@@ -225,13 +196,10 @@ main_stkok        TCS
                 STA     _chain_structcopy_g1+12
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_chain_structcopy_g0
                 STA     _fcc_fpr0
                 PLA
@@ -257,13 +225,10 @@ main_stkok        TCS
                 CLC
                 ADC     #2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #_chain_structcopy_iv
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
@@ -276,20 +241,15 @@ _chain_structcopy_L2
                 DEY
                 DEY
                 BPL     _chain_structcopy_L2
-                LDA     #33
-                PHA
-                LDA     #22
-                PHA
+                PEA     33
+                PEA     22
                 LDA     #11
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_chain_structcopy_g1+2
                 STA     _fcc_fpr0
                 PLA
@@ -319,12 +279,8 @@ _chain_structcopy_L2
 _chain_structcopy_L3
                 LDA     #44
                 STA     _chain_structcopy_iv+0
-                SEP     #$20
-                MX      %10
                 LDA     _chain_structcopy_gp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _chain_structcopy_gp
                 STA     _fcc_fpr0
                 LDY     #10
@@ -347,13 +303,10 @@ _chain_structcopy_L3
                 CLC
                 ADC     #2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #_chain_structcopy_iv
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
@@ -366,20 +319,15 @@ _chain_structcopy_L4
                 DEY
                 DEY
                 BPL     _chain_structcopy_L4
-                LDA     #33
-                PHA
-                LDA     #22
-                PHA
+                PEA     33
+                PEA     22
                 LDA     #44
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_chain_structcopy_g3+2
                 STA     _fcc_fpr0
                 PLA
@@ -409,12 +357,8 @@ _chain_structcopy_L4
 _chain_structcopy_L5
                 LDA     #55
                 STA     _chain_structcopy_iv+2
-                SEP     #$20
-                MX      %10
                 LDA     _chain_structcopy_gp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _chain_structcopy_gp
                 STA     _fcc_fpr0
                 LDY     #10
@@ -428,13 +372,10 @@ _chain_structcopy_L5
                 CLC
                 ADC     #2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #_chain_structcopy_iv
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
@@ -447,20 +388,15 @@ _chain_structcopy_L6
                 DEY
                 DEY
                 BPL     _chain_structcopy_L6
-                LDA     #33
-                PHA
-                LDA     #55
-                PHA
+                PEA     33
+                PEA     55
                 LDA     #44
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_chain_structcopy_g1+2
                 STA     _fcc_fpr0
                 PLA
@@ -491,13 +427,10 @@ _chain_structcopy_L7
                 CLC
                 ADC     #2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #_chain_structcopy_iv
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
@@ -510,20 +443,15 @@ _chain_structcopy_L8
                 DEY
                 DEY
                 BPL     _chain_structcopy_L8
-                LDA     #66
-                PHA
-                LDA     #55
-                PHA
+                PEA     66
+                PEA     55
                 LDA     #44
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_chain_structcopy_g2+2
                 STA     _fcc_fpr0
                 PLA
@@ -555,12 +483,8 @@ _chain_structcopy_L9
                 STA     _chain_structcopy_iv+0
                 LDA     #1
                 STA     1,S   ; fccstk d=0 b=1
-                SEP     #$20
-                MX      %10
                 LDA     _chain_structcopy_gp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _chain_structcopy_gp
                 STA     _fcc_fpr0
                 LDY     #10
@@ -583,13 +507,10 @@ _chain_structcopy_L9
                 CLC
                 ADC     #2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #_chain_structcopy_iv
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
@@ -606,20 +527,15 @@ _chain_structcopy_L10
                 TAX
                 CMP     #1
                 BNE     _chain_structcopy_L11
-                LDA     #66
-                PHA
-                LDA     #55
-                PHA
+                PEA     66
+                PEA     55
                 LDA     #77
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_chain_structcopy_g3+2
                 STA     _fcc_fpr0
                 PLA
@@ -647,12 +563,8 @@ _chain_structcopy_L11
                 STA     _chain_structcopy_iv+2
                 LDA     #2
                 STA     1,S   ; fccstk d=0 b=1
-                SEP     #$20
-                MX      %10
                 LDA     _chain_structcopy_gp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _chain_structcopy_gp
                 STA     _fcc_fpr0
                 LDY     #10
@@ -666,13 +578,10 @@ _chain_structcopy_L11
                 CLC
                 ADC     #2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #_chain_structcopy_iv
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
@@ -689,20 +598,15 @@ _chain_structcopy_L12
                 TAX
                 CMP     #2
                 BNE     _chain_structcopy_L13
-                LDA     #66
-                PHA
-                LDA     #88
-                PHA
+                PEA     66
+                PEA     88
                 LDA     #77
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_chain_structcopy_g1+2
                 STA     _fcc_fpr0
                 PLA
@@ -722,20 +626,15 @@ _chain_structcopy_L12
                 ADC     #6
                 STA     3,S   ; fccstk d=0 b=3
 _chain_structcopy_L13
-                LDA     #66
-                PHA
-                LDA     #88
-                PHA
+                PEA     66
+                PEA     88
                 LDA     #77
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_chain_structcopy_iv
                 STA     _fcc_fpr0
                 PLA

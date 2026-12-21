@@ -19,18 +19,12 @@ _ftrunc_sizeof_path_stkovf       JMP     _fcc_stkoflow
 _ftrunc_sizeof_path_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 DO      12+_ftrunc_sizeof_path_FRAMESIZE/256
                 TSC
                 CLC
@@ -52,9 +46,8 @@ _ftrunc_sizeof_path_stkok        TCS
                 ELSE
                 LDA     10+_ftrunc_sizeof_path_FRAMESIZE,S   ; fccstk d=4 b=6 fs
                 FIN
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL stat
                 PLY
                 PLY
@@ -62,8 +55,7 @@ _ftrunc_sizeof_path_stkok        TCS
                 PLY
                 CMP     #0
                 BPL     _ftrunc_L0
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 JSR     _fcc_long_neg
                 TAY
@@ -107,24 +99,19 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     5,S   ; fccstk d=0 b=5
-                LDA     #420
-                PHA
+                PEA     420
                 LDA     #2
                 ORA     #512
                 TAX
                 ORA     #1024
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ftrunc_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL open
                 PLY
                 PLY
@@ -146,17 +133,13 @@ main_stkok        TCS
 _ftrunc_L1
                 LDA     #10
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ftrunc_S1
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     7,S   ; fccstk d=6 b=1
                 PHA
                 FGX2_FARCALL write
@@ -178,13 +161,9 @@ _ftrunc_L1
                 TYA
                 RTL
 _ftrunc_L2
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0004
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     5,S   ; fccstk d=4 b=1
                 PHA
@@ -200,15 +179,10 @@ _ftrunc_L2
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
 _ftrunc_L3
-                LDA     #1
-                PHA
+                PEA     1
+                STZ     _fcc_long_hi
                 LDA     #$0000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     7,S   ; fccstk d=6 b=1
                 PHA
@@ -242,13 +216,9 @@ _ftrunc_L3
 _ftrunc_L4
                 LDA     #0
                 PHA
+                STZ     _fcc_long_hi
                 LDA     #$0000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     7,S   ; fccstk d=6 b=1
                 PHA
@@ -262,26 +232,18 @@ _ftrunc_L4
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BEQ     *+5
-                BRL     _ftrunc_L5
+                BNE     _ftrunc_L5
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     *+5
-                BRL     _ftrunc_L5
+                BNE     _ftrunc_L5
                 LDA     #32
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #62
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     7,S   ; fccstk d=6 b=1
                 PHA
                 FGX2_FARCALL read
@@ -293,12 +255,7 @@ _ftrunc_L4
                 TAX
                 CMP     #4
                 BNE     _ftrunc_L6
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #62
@@ -313,12 +270,7 @@ _ftrunc_L4
                 TAX
                 CMP     #97
                 BNE     _ftrunc_L6
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #62
@@ -344,17 +296,13 @@ _ftrunc_L5
                 PHA
                 FGX2_FARCALL close
                 PLY
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ftrunc_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _ftrunc_sizeof_path
                 PLY
                 PLY
@@ -375,17 +323,13 @@ _ftrunc_L5
 _ftrunc_L7
                 LDA     #2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ftrunc_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL open
                 PLY
                 PLY
@@ -394,13 +338,9 @@ _ftrunc_L7
                 CMP     #0
                 BPL     *+5
                 BRL     _ftrunc_L8
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0009
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     5,S   ; fccstk d=4 b=1
                 PHA
@@ -413,13 +353,9 @@ _ftrunc_L7
                 BRL     _ftrunc_L9
                 LDA     #0
                 PHA
+                STZ     _fcc_long_hi
                 LDA     #$0000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     7,S   ; fccstk d=6 b=1
                 PHA
@@ -437,22 +373,15 @@ _ftrunc_L7
                 BRL     _ftrunc_L9
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     *+5
-                BRL     _ftrunc_L9
+                BNE     _ftrunc_L9
                 LDA     #32
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #62
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     7,S   ; fccstk d=6 b=1
                 PHA
                 FGX2_FARCALL read
@@ -463,12 +392,7 @@ _ftrunc_L7
                 TAX
                 CMP     #9
                 BNE     _ftrunc_L9
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #62
@@ -483,12 +407,7 @@ _ftrunc_L7
                 TAX
                 CMP     #100
                 BNE     _ftrunc_L9
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #62
@@ -501,12 +420,7 @@ _ftrunc_L7
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 BNE     _ftrunc_L9
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #62
@@ -530,44 +444,31 @@ _ftrunc_L9
                 FGX2_FARCALL close
                 PLY
 _ftrunc_L8
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0002
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ftrunc_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL truncate
                 PLY
                 PLY
                 PLY
                 PLY
                 CMP     #0
-                BEQ     *+5
-                BRL     _ftrunc_L10
-                SEP     #$20
-                MX      %10
+                BNE     _ftrunc_L10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ftrunc_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _ftrunc_sizeof_path
                 PLY
                 PLY
@@ -582,17 +483,13 @@ _ftrunc_L8
                 BNE     _ftrunc_L10
                 LDA     #0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ftrunc_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL open
                 PLY
                 PLY
@@ -600,15 +497,10 @@ _ftrunc_L8
                 STA     1,S   ; fccstk d=0 b=1
                 CMP     #0
                 BMI     _ftrunc_L11
-                LDA     #0
-                STA     errno
+                STZ     errno
+                STZ     _fcc_long_hi
                 LDA     #$0000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     5,S   ; fccstk d=4 b=1
                 PHA
@@ -634,17 +526,13 @@ _ftrunc_L12
                 PLY
 _ftrunc_L11
 _ftrunc_L10
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_ftrunc_S0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL unlink
                 PLY
                 PLY

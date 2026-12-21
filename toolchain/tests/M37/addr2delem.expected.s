@@ -68,8 +68,7 @@ _addr2delem_L7
                 PLA
                 TYA
                 PHA
-                LDA     #256
-                PHA
+                PEA     256
                 LDA     _fcc_img0
                 ASL
                 ASL
@@ -104,8 +103,7 @@ _addr2delem_L7
                 PLA
                 TYA
                 PHA
-                LDA     #16
-                PHA
+                PEA     16
                 LDA     _fcc_img0
                 ASL
                 ASL
@@ -276,8 +274,7 @@ _addr2delem_L19
                 PLA
                 TYA
                 PHA
-                LDA     #512
-                PHA
+                PEA     512
                 LDA     _fcc_img0
                 ASL
                 ASL
@@ -325,13 +322,10 @@ _addr2delem_L10
                 CLC
                 ADC     #_addr2delem_i2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img4
                 LDA     _fcc_fpr0
@@ -415,13 +409,10 @@ _addr2delem_L22
                 CLC
                 ADC     #_addr2delem_i2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img4
                 LDA     _fcc_fpr0
@@ -481,13 +472,10 @@ _addr2delem_L24
                 CLC
                 ADC     #_addr2delem_i2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img4
                 LDA     _fcc_fpr0
@@ -521,13 +509,10 @@ _addr2delem_L25
                 CLC
                 ADC     #_addr2delem_i2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img4
                 LDA     _fcc_fpr0
@@ -559,13 +544,10 @@ _addr2delem_L26
                 CLC
                 ADC     #_addr2delem_c2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img6
                 LDA     _fcc_fpr0
@@ -644,13 +626,10 @@ _addr2delem_L28
                 CLC
                 ADC     #_addr2delem_l2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     11,S   ; fccstk d=0 b=11
                 LDA     _fcc_fpr0
@@ -732,13 +711,10 @@ _addr2delem_L32
                 CLC
                 ADC     #_addr2delem_l2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     11,S   ; fccstk d=0 b=11
                 LDA     _fcc_fpr0
@@ -794,13 +770,10 @@ _addr2delem_L34
                 CLC
                 ADC     #_addr2delem_i3
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img4
                 LDA     _fcc_fpr0
@@ -838,13 +811,10 @@ _addr2delem_L36
                 CLC
                 ADC     #_addr2delem_i3
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img4
                 LDA     _fcc_fpr0
@@ -873,13 +843,10 @@ _addr2delem_L37
                 CLC
                 ADC     #_addr2delem_i3
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img4
                 LDA     _fcc_fpr0
@@ -913,13 +880,10 @@ _addr2delem_L38
                 CLC
                 ADC     #_addr2delem_i2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img4
                 LDA     _fcc_fpr0
@@ -970,13 +934,10 @@ _addr2delem_L39
                 CLC
                 ADC     #_addr2delem_l2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     11,S   ; fccstk d=0 b=11
                 LDA     _fcc_fpr0
@@ -988,10 +949,7 @@ _addr2delem_L39
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_ptr]
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #2
                 ASL

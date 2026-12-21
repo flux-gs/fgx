@@ -81,8 +81,7 @@ _m10_flags_test_L1
                 AND     #8
                 CMP     #0
                 BNE     _m10_flags_test_L2
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     #1
                 STA     _fcc_tmp_b
                 TXA
@@ -118,8 +117,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img17
+                STZ     _fcc_img17
                 LDA     #0
                 EOR     #$FFFF
                 STA     5,S   ; fccstk d=0 b=5
@@ -139,8 +137,7 @@ _m10_flags_test_L6
                 BPL     _m10_flags_test_L5
                 LDA     _fcc_img17
                 PHA
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA     _fcc_img16
                 STA     _fcc_tmp_b
                 TXA

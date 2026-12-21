@@ -52,16 +52,14 @@ sum_row_stkok        TCS
                 LDA     8+sum_row_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 STA     _fcc_img4
-                LDA     #0
-                STA     _fcc_img1
+                STZ     _fcc_img1
                 LDA     #0
                 STA     _fcc_img0
 _m2d_partial_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img2
                 STA     _fcc_tmp_b
                 TXA
@@ -124,8 +122,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #3
-                PHA
+                PEA     3
                 LDA     #0
                 ASL
                 CLC
@@ -143,16 +140,14 @@ main_stkok        TCS
                 LDA     #g
                 CLC
                 ADC     _fcc_tmp_b
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL sum_row
                 PLY
                 PLY
                 PLY
                 PHA
-                LDA     #3
-                PHA
+                PEA     3
                 LDA     #1
                 ASL
                 INC
@@ -169,9 +164,8 @@ main_stkok        TCS
                 LDA     #g
                 CLC
                 ADC     _fcc_tmp_b
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL sum_row
                 PLY
                 PLY

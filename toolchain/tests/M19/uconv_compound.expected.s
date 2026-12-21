@@ -19,16 +19,11 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
+                STZ     _fcc_long_hi
                 LDA     #$9C40
                 STA     U
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #2
@@ -48,10 +43,7 @@ main_stkok        TCS
                 LDA     L+2
                 STA     _fcc_long_hi
                 LDA     L
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     U
                 LDX     #0
@@ -98,10 +90,7 @@ _uconv_compound_L0
                 LDA     L+2
                 STA     _fcc_long_hi
                 LDA     L
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     U
                 LDX     #0
@@ -150,10 +139,7 @@ _uconv_compound_L1
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_long_hi
                 LDA     3,S   ; fccstk d=0 b=3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     U
                 LDX     #0
@@ -199,22 +185,15 @@ _uconv_compound_L2
                 LDA     _fcc_long_hi
                 STA     5,S   ; fccstk d=0 b=5
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     PL+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     PL
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     U
                 LDX     #0
@@ -251,8 +230,7 @@ _uconv_compound_L2
                 ADC     #8
                 STA     _fcc_img0
 _uconv_compound_L3
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0005
                 STA     3,S   ; fccstk d=0 b=3
                 TAY
@@ -262,10 +240,7 @@ _uconv_compound_L3
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_long_hi
                 LDA     3,S   ; fccstk d=0 b=3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     U
                 LDX     #0
@@ -312,10 +287,7 @@ _uconv_compound_L4
                 LDA     UL+2
                 STA     _fcc_long_hi
                 LDA     UL
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     U
                 LDX     #0
@@ -351,8 +323,7 @@ _uconv_compound_L4
                 ADC     #32
                 STA     _fcc_img0
 _uconv_compound_L5
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0007
                 STA     3,S   ; fccstk d=0 b=3
                 TAY
@@ -362,10 +333,7 @@ _uconv_compound_L5
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_long_hi
                 LDA     3,S   ; fccstk d=0 b=3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     U
                 LDX     #0
@@ -402,8 +370,7 @@ _uconv_compound_L5
                 ADC     #64
                 STA     _fcc_img0
 _uconv_compound_L6
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 JSR     _fcc_long_neg
                 STA     3,S   ; fccstk d=0 b=3
@@ -414,10 +381,7 @@ _uconv_compound_L6
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_long_hi
                 LDA     3,S   ; fccstk d=0 b=3
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     U
                 LDX     #0

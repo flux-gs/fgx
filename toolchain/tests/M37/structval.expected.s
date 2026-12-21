@@ -8,33 +8,24 @@
 mk            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #mk_FRAMESIZE
                 DO      mk_STKGUARD
                 BCC     mk_stkovf
                 CMP     _fcc_stkfloor
                 BCS     mk_stkok
 mk_stkovf       JMP     _fcc_stkoflow
                 FIN
-mk_stkok        TCS
+mk_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_structval_g2
                 STA     _fcc_fpr0
                 PLA
                 TAY
-                TSC
-                CLC
-                ADC     #mk_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -45,15 +36,13 @@ mk_STKGUARD    EQU     0
 _structval_take            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_structval_take_FRAMESIZE
                 DO      _structval_take_STKGUARD
                 BCC     _structval_take_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _structval_take_stkok
 _structval_take_stkovf       JMP     _fcc_stkoflow
                 FIN
-_structval_take_stkok        TCS
+_structval_take_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_structval_take_FRAMESIZE/256
@@ -137,10 +126,6 @@ _structval_L0
                 LDA     #0
 _structval_L1
                 TAY
-                TSC
-                CLC
-                ADC     #_structval_take_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -151,15 +136,13 @@ _structval_take_STKGUARD    EQU     0
 _structval_same            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_structval_same_FRAMESIZE
                 DO      _structval_same_STKGUARD
                 BCC     _structval_same_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _structval_same_stkok
 _structval_same_stkovf       JMP     _fcc_stkoflow
                 FIN
-_structval_same_stkok        TCS
+_structval_same_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_structval_same_FRAMESIZE/256
@@ -251,10 +234,6 @@ _structval_L2
                 LDA     #0
 _structval_L3
                 TAY
-                TSC
-                CLC
-                ADC     #_structval_same_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -265,15 +244,13 @@ _structval_same_STKGUARD    EQU     0
 _structval_fill            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_structval_fill_FRAMESIZE
                 DO      _structval_fill_STKGUARD
                 BCC     _structval_fill_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _structval_fill_stkok
 _structval_fill_stkovf       JMP     _fcc_stkoflow
                 FIN
-_structval_fill_stkok        TCS
+_structval_fill_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_structval_fill_FRAMESIZE/256
@@ -344,10 +321,6 @@ _structval_fill_stkok        TCS
                 LDY     #4
                 STA     [_fcc_fpr0],Y
                 TAY
-                TSC
-                CLC
-                ADC     #_structval_fill_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -378,13 +351,10 @@ main_stkok        TCS
                 LDA     #10
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_structval_g0+2
                 STA     _fcc_fpr0
                 PLA
@@ -394,8 +364,7 @@ main_stkok        TCS
                 PLY
                 PLY
                 PLY
-                LDA     #13
-                PHA
+                PEA     13
                 LDA     #1
                 ASL
                 INC
@@ -403,13 +372,10 @@ main_stkok        TCS
                 CLC
                 ADC     #_structval_g0+8
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
@@ -418,22 +384,15 @@ main_stkok        TCS
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_structval_g1
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     _structval_g0+22
                 TAY
@@ -443,13 +402,10 @@ main_stkok        TCS
                 LDA     #20
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_structval_g1+2
                 STA     _fcc_fpr0
                 PLA
@@ -459,8 +415,7 @@ main_stkok        TCS
                 PLY
                 PLY
                 PLY
-                LDA     #23
-                PHA
+                PEA     23
                 LDA     #1
                 ASL
                 INC
@@ -468,13 +423,10 @@ main_stkok        TCS
                 CLC
                 ADC     #_structval_g1+8
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
@@ -485,13 +437,10 @@ main_stkok        TCS
                 LDA     #30
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_structval_g2+2
                 STA     _fcc_fpr0
                 PLA
@@ -501,8 +450,7 @@ main_stkok        TCS
                 PLY
                 PLY
                 PLY
-                LDA     #33
-                PHA
+                PEA     33
                 LDA     #1
                 ASL
                 INC
@@ -510,13 +458,10 @@ main_stkok        TCS
                 CLC
                 ADC     #_structval_g2+8
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
@@ -527,13 +472,10 @@ main_stkok        TCS
                 LDA     #40
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_structval_gvs+28
                 STA     _fcc_fpr0
                 PLA
@@ -543,8 +485,7 @@ main_stkok        TCS
                 PLY
                 PLY
                 PLY
-                LDA     #43
-                PHA
+                PEA     43
                 LDA     #1
                 ASL
                 INC
@@ -552,13 +493,10 @@ main_stkok        TCS
                 CLC
                 ADC     #_structval_gvs+34
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
@@ -567,13 +505,10 @@ main_stkok        TCS
                 PLY
                 PLY
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_structval_g0
                 STA     _fcc_fpr0
                 PLA
@@ -581,18 +516,12 @@ main_stkok        TCS
                 STA     _structval_gp
                 LDA     _fcc_fpr0+2
                 STA     _structval_gp+2
-                LDA     #12
-                PHA
-                LDA     #11
-                PHA
+                PEA     12
+                PEA     11
                 LDA     #10
                 PHA
-                SEP     #$20
-                MX      %10
                 LDA     _structval_gp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _structval_gp
                 INC
                 INC
@@ -621,18 +550,12 @@ _structval_L5
                 TYA
                 BNE     *+5
                 BRL     _structval_L4
-                LDA     #22
-                PHA
-                LDA     #21
-                PHA
+                PEA     22
+                PEA     21
                 LDA     #20
                 PHA
-                SEP     #$20
-                MX      %10
                 LDA     _structval_gp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _structval_gp
                 STA     _fcc_fpr0
                 LDY     #22
@@ -669,10 +592,8 @@ _structval_L6
                 TCS
                 TYA
                 BEQ     _structval_L4
-                LDA     #32
-                PHA
-                LDA     #31
-                PHA
+                PEA     32
+                PEA     31
                 LDA     #30
                 PHA
                 FGX2_FARCALL mk
@@ -709,18 +630,12 @@ _structval_L7
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
 _structval_L4
-                LDA     #15
-                PHA
-                LDA     #14
-                PHA
+                PEA     15
+                PEA     14
                 LDA     #13
                 PHA
-                SEP     #$20
-                MX      %10
                 LDA     _structval_gp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _structval_gp
                 CLC
                 ADC     #8
@@ -758,18 +673,12 @@ _structval_L9
                 TYA
                 BNE     *+5
                 BRL     _structval_L8
-                LDA     #25
-                PHA
-                LDA     #24
-                PHA
+                PEA     25
+                PEA     24
                 LDA     #23
                 PHA
-                SEP     #$20
-                MX      %10
                 LDA     _structval_gp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _structval_gp
                 STA     _fcc_fpr0
                 LDY     #22
@@ -809,10 +718,8 @@ _structval_L10
                 TYA
                 BNE     *+5
                 BRL     _structval_L8
-                LDA     #35
-                PHA
-                LDA     #34
-                PHA
+                PEA     35
+                PEA     34
                 LDA     #33
                 PHA
                 FGX2_FARCALL mk
@@ -852,12 +759,9 @@ _structval_L11
                 TCS
                 TYA
                 BEQ     _structval_L8
-                LDA     #45
-                PHA
-                LDA     #44
-                PHA
-                LDA     #43
-                PHA
+                PEA     45
+                PEA     44
+                PEA     43
                 LDA     _fcc_img17
                 STA     _fcc_tmp_b
                 ASL
@@ -871,13 +775,10 @@ _structval_L11
                 CLC
                 ADC     #_structval_gvs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #8
@@ -912,12 +813,8 @@ _structval_L12
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
 _structval_L8
-                SEP     #$20
-                MX      %10
                 LDA     _structval_gp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _structval_gp
                 INC
                 INC
@@ -943,13 +840,10 @@ _structval_L8
                 CLC
                 ADC     #_structval_gvs+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 INC
                 INC
@@ -972,13 +866,10 @@ _structval_L8
                 CLC
                 ADC     #_structval_gvs
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #8
@@ -993,12 +884,8 @@ _structval_L8
                 BNE     _structval_L13
                 LDA     _fcc_img17
                 BEQ     _structval_L14
-                SEP     #$20
-                MX      %10
                 LDA     _structval_gp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _structval_gp
                 STA     _fcc_fpr0
                 LDY     #22
@@ -1009,8 +896,8 @@ _structval_L8
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_fpr0
                 BRA     _structval_L15
 _structval_L14
@@ -1027,13 +914,10 @@ _structval_L14
                 CLC
                 ADC     #_structval_gvs+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
 _structval_L15
                 LDA     [_fcc_fpr0]
@@ -1048,12 +932,8 @@ _structval_L15
 _structval_L13
                 LDA     #1
                 STA     _fcc_img16
-                SEP     #$20
-                MX      %10
                 LDA     _structval_gp+2
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _structval_gp
                 STA     _fcc_fpr1
                 LDY     #22
@@ -1068,13 +948,10 @@ _structval_L13
                 ADC     #2
                 STA     _fcc_fpr1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_structval_sv
                 STA     _fcc_fpr0
                 PLA
@@ -1089,20 +966,15 @@ _structval_L16
                 TAX
                 CMP     #1
                 BNE     _structval_L17
-                LDA     #22
-                PHA
-                LDA     #21
-                PHA
+                PEA     22
+                PEA     21
                 LDA     #20
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_structval_sv
                 STA     _fcc_fpr0
                 PLA
@@ -1152,22 +1024,16 @@ _structval_L19
                 CLC
                 ADC     #_structval_gvs+2
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_structval_sv
                 STA     _fcc_fpr0
                 PLA
@@ -1184,20 +1050,15 @@ _structval_L20
                 TAX
                 CMP     #2
                 BNE     _structval_L23
-                LDA     #42
-                PHA
-                LDA     #41
-                PHA
+                PEA     42
+                PEA     41
                 LDA     #40
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_structval_sv
                 STA     _fcc_fpr0
                 PLA
@@ -1218,13 +1079,10 @@ _structval_L20
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
 _structval_L23
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #_structval_sv
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
@@ -1254,20 +1112,15 @@ _structval_L24
                 DEY
                 DEY
                 BPL     _structval_L24
-                LDA     #32
-                PHA
-                LDA     #31
-                PHA
+                PEA     32
+                PEA     31
                 LDA     #30
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_structval_sv
                 STA     _fcc_fpr0
                 PLA
@@ -1281,13 +1134,10 @@ _structval_L24
                 TCS
                 TYA
                 STA     5,S   ; fccstk d=0 b=5
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #_structval_sv
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
@@ -1319,20 +1169,15 @@ _structval_L25
                 DEY
                 DEY
                 BPL     _structval_L25
-                LDA     #35
-                PHA
-                LDA     #34
-                PHA
+                PEA     35
+                PEA     34
                 LDA     #33
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_structval_sv
                 STA     _fcc_fpr0
                 PLA
@@ -1346,25 +1191,18 @@ _structval_L25
                 TCS
                 TYA
                 STA     _fcc_img16
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #_structval_sv
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img17
                 BNE     _structval_L26
-                SEP     #$20
-                MX      %10
                 LDA     _structval_gp+2
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _structval_gp
                 CLC
                 ADC     #2
@@ -1407,20 +1245,15 @@ _structval_L28
                 BEQ     _structval_L29
                 LDA     _fcc_img16
                 BEQ     _structval_L29
-                LDA     #32
-                PHA
-                LDA     #31
-                PHA
+                PEA     32
+                PEA     31
                 LDA     #30
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_structval_sv
                 STA     _fcc_fpr0
                 PLA
@@ -1444,20 +1277,15 @@ _structval_L28
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
 _structval_L29
-                LDA     #12
-                PHA
-                LDA     #11
-                PHA
+                PEA     12
+                PEA     11
                 LDA     #10
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_structval_g0+2
                 STA     _fcc_fpr0
                 PLA
@@ -1471,12 +1299,9 @@ _structval_L29
                 TCS
                 TYA
                 BEQ     _structval_L30
-                LDA     #25
-                PHA
-                LDA     #24
-                PHA
-                LDA     #23
-                PHA
+                PEA     25
+                PEA     24
+                PEA     23
                 LDA     #1
                 ASL
                 INC
@@ -1484,13 +1309,10 @@ _structval_L29
                 CLC
                 ADC     #_structval_g1+8
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
@@ -1502,20 +1324,15 @@ _structval_L29
                 TCS
                 TYA
                 BEQ     _structval_L30
-                LDA     #42
-                PHA
-                LDA     #41
-                PHA
+                PEA     42
+                PEA     41
                 LDA     #40
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_structval_gvs+28
                 STA     _fcc_fpr0
                 PLA

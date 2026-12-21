@@ -20,13 +20,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #wtab
                 STA     _fcc_fpr0
                 PLA
@@ -35,13 +32,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #ctab
                 STA     _fcc_fpr0
                 PLA
@@ -51,23 +45,8 @@ main_stkok        TCS
                 STA     _fcc_img3
                 LDA     #10
                 STA     _fcc_img0
-                LDA     #wtab
-                PHA
-                LDA     #1
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #3
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
+                STA     wtab+2
                 LDA     _fcc_img2
                 STA     _fcc_ptr+2
                 LDA     _fcc_img1
@@ -97,26 +76,12 @@ main_stkok        TCS
                 PLA
                 PLA
                 TYA
-                LDA     #ctab
-                PHA
-                LDA     #2
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #33
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     ctab+2
                 REP     #$20
                 MX      %00
-                PLA
                 LDA     _fcc_img4
                 STA     _fcc_ptr+2
                 LDA     _fcc_img3
@@ -161,8 +126,7 @@ main_stkok        TCS
                 ADC     #16
                 STA     _fcc_img0
 _ptrsub_L0
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    ctab,X
                 AND     #$00FF
                 CMP     #1
@@ -173,7 +137,10 @@ _ptrsub_L0
                 STA     _fcc_img0
 _ptrsub_L1
                 LDA     _fcc_img0
-                LDX     #0
+                TAX
+                STZ     _fcc_tmp_b
+                TXA
+                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
                 TXA
                 SEC

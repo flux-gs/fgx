@@ -8,15 +8,13 @@
 _mulconst_times            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_mulconst_times_FRAMESIZE
                 DO      _mulconst_times_STKGUARD
                 BCC     _mulconst_times_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _mulconst_times_stkok
 _mulconst_times_stkovf       JMP     _fcc_stkoflow
                 FIN
-_mulconst_times_stkok        TCS
+_mulconst_times_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+_mulconst_times_FRAMESIZE/256
@@ -74,10 +72,6 @@ _mulconst_times_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #_mulconst_times_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -101,8 +95,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img17
+                STZ     _fcc_img17
                 LDA     #0
                 STA     _fcc_img16
 _mulconst_L0
@@ -127,13 +120,10 @@ _mulconst_L3
                 CLC
                 ADC     #_mulconst_tbl
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_img16
                 TAX
                 CLC
@@ -170,13 +160,10 @@ _mulconst_L7
                 CLC
                 ADC     #_mulconst_tbl
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #10
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_tmp_b

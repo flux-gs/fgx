@@ -8,23 +8,17 @@
 seven            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #seven_FRAMESIZE
                 DO      seven_STKGUARD
                 BCC     seven_stkovf
                 CMP     _fcc_stkfloor
                 BCS     seven_stkok
 seven_stkovf       JMP     _fcc_stkoflow
                 FIN
-seven_stkok        TCS
+seven_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #seven_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -35,23 +29,17 @@ seven_STKGUARD    EQU     0
 eleven            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #eleven_FRAMESIZE
                 DO      eleven_STKGUARD
                 BCC     eleven_stkovf
                 CMP     _fcc_stkfloor
                 BCS     eleven_stkok
 eleven_stkovf       JMP     _fcc_stkoflow
                 FIN
-eleven_stkok        TCS
+eleven_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #11
                 TAY
-                TSC
-                CLC
-                ADC     #eleven_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -85,12 +73,8 @@ main_stkok        TCS
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     #3
                 STA     9,S   ; fccstk d=0 b=9
-                SEP     #$20
-                MX      %10
                 LDA     _mixed_declarator_list_FA1+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _mixed_declarator_list_FA1
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
@@ -151,9 +135,8 @@ _mixed_declarator_list_L2
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_fpr0+2
                 LDA     13,S   ; fccstk d=0 b=13
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     1,S
                 STA     _fcc_fpr0
                 LDA     3,S
@@ -214,16 +197,11 @@ _mixed_declarator_list_L4
                 STA     gfb
                 LDA     _mixed_declarator_list_FA9+2
                 STA     gfb+2
-                SEP     #$20
-                MX      %10
                 LDA     gfp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gfp
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     1,S
                 STA     _fcc_fpr0
                 LDA     3,S
@@ -251,16 +229,11 @@ _mixed_declarator_list_L11
                 CMP     #7
                 BEQ     *+5
                 BRL     _mixed_declarator_list_L10
-                SEP     #$20
-                MX      %10
                 LDA     gfp2+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gfp2
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     1,S
                 STA     _fcc_fpr0
                 LDA     3,S
@@ -288,16 +261,11 @@ _mixed_declarator_list_L12
                 CMP     #11
                 BEQ     *+5
                 BRL     _mixed_declarator_list_L10
-                SEP     #$20
-                MX      %10
                 LDA     gfa+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gfa
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     1,S
                 STA     _fcc_fpr0
                 LDA     3,S
@@ -324,16 +292,11 @@ _mixed_declarator_list_L13
                 TAX
                 CMP     #7
                 BNE     _mixed_declarator_list_L10
-                SEP     #$20
-                MX      %10
                 LDA     gfb+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gfb
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 LDA     1,S
                 STA     _fcc_fpr0
                 LDA     3,S

@@ -33,8 +33,7 @@ main_stkok        TCS
                 JSR     _fcc_mul16
                 CMP     #$8000
                 BCC     _aud_cast_sizeof_L0
-                CLC
-                ADC     #1
+                INC
 _aud_cast_sizeof_L0
                 CMP     #$8000
                 ROR

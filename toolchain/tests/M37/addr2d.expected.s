@@ -19,8 +19,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     #rows
                 PHA
                 LDA     #0
@@ -33,22 +32,15 @@ main_stkok        TCS
                 TYA
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #r0
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -74,22 +66,15 @@ main_stkok        TCS
                 TYA
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #r1
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -104,13 +89,10 @@ main_stkok        TCS
                 MX      %00
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #rows
                 STA     _fcc_fpr0
                 PLA
@@ -119,22 +101,15 @@ main_stkok        TCS
                 LDA     _fcc_fpr0+2
                 STA     gyy+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #rows
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     gw+0
                 TAY
@@ -142,13 +117,10 @@ main_stkok        TCS
                 STA     gw+2
                 TYA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gw
                 STA     _fcc_fpr0
                 PLA
@@ -168,22 +140,15 @@ main_stkok        TCS
                 TYA
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #i0
                 STA     _fcc_fpr0
                 PLA
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 TAY
                 LDA     1,S
@@ -198,13 +163,10 @@ main_stkok        TCS
                 MX      %00
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #irows
                 STA     _fcc_fpr0
                 PLA
@@ -217,12 +179,8 @@ main_stkok        TCS
                 ASL
                 ASL
                 STA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     gyy+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     gyy
                 CLC
                 ADC     _fcc_tmp_b
@@ -251,12 +209,8 @@ main_stkok        TCS
                 ASL
                 ASL
                 STA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     gyy+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     gyy
                 CLC
                 ADC     _fcc_tmp_b
@@ -275,8 +229,7 @@ main_stkok        TCS
                 AND     #$00FF
                 CMP     #81
                 BNE     _addr2d_L0
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    r1,X
                 AND     #$00FF
                 CMP     #81
@@ -349,8 +302,7 @@ _addr2d_L0
                 AND     #$00FF
                 CMP     #90
                 BNE     _addr2d_L1
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    r0,X
                 AND     #$00FF
                 CMP     #90
@@ -364,12 +316,8 @@ _addr2d_L1
                 ASL
                 ASL
                 STA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     gii+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     gii
                 CLC
                 ADC     _fcc_tmp_b
@@ -395,12 +343,8 @@ _addr2d_L1
                 ASL
                 ASL
                 STA     _fcc_tmp_b
-                SEP     #$20
-                MX      %10
                 LDA     gii+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     gii
                 CLC
                 ADC     _fcc_tmp_b

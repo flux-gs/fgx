@@ -8,19 +8,16 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #3
-                PHA
+                PEA     3
                 LDA     #2
                 PHA
                 FGX2_FARCALL relay
@@ -31,10 +28,6 @@ main_stkok        TCS
                 BNE     _krvarencl_L0
                 LDA     #42
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -42,10 +35,6 @@ main_stkok        TCS
 _krvarencl_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -56,15 +45,13 @@ main_STKGUARD    EQU     0
 relay            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #relay_FRAMESIZE
                 DO      relay_STKGUARD
                 BCC     relay_stkovf
                 CMP     _fcc_stkfloor
                 BCS     relay_stkok
 relay_stkovf       JMP     _fcc_stkoflow
                 FIN
-relay_stkok        TCS
+relay_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #5
@@ -96,10 +83,6 @@ relay_stkok        TCS
                 PLY
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #relay_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -110,15 +93,13 @@ relay_STKGUARD    EQU     0
 mix3            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #mix3_FRAMESIZE
                 DO      mix3_STKGUARD
                 BCC     mix3_stkovf
                 CMP     _fcc_stkfloor
                 BCS     mix3_stkok
 mix3_stkovf       JMP     _fcc_stkoflow
                 FIN
-mix3_stkok        TCS
+mix3_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+mix3_FRAMESIZE/256
@@ -179,10 +160,6 @@ mix3_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #mix3_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

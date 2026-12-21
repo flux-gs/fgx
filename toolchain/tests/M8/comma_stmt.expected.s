@@ -8,15 +8,13 @@
 _comma_stmt_bump            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_comma_stmt_bump_FRAMESIZE
                 DO      _comma_stmt_bump_STKGUARD
                 BCC     _comma_stmt_bump_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _comma_stmt_bump_stkok
 _comma_stmt_bump_stkovf       JMP     _fcc_stkoflow
                 FIN
-_comma_stmt_bump_stkok        TCS
+_comma_stmt_bump_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     g
@@ -25,10 +23,6 @@ _comma_stmt_bump_stkok        TCS
                 ADC     #5
                 STA     g
                 TAY
-                TSC
-                CLC
-                ADC     #_comma_stmt_bump_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -52,12 +46,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -66,12 +55,7 @@ main_stkok        TCS
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #10
@@ -115,12 +99,7 @@ main_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #10

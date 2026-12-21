@@ -19,12 +19,8 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
                 LDA     pp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     pp
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -58,12 +54,8 @@ main_stkok        TCS
                 TYA
                 RTL
 _ampderef_L0
-                SEP     #$20
-                MX      %10
                 LDA     pp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     pp
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -105,22 +97,15 @@ _ampderef_L1
                 CLC
                 ADC     #arr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #30
                 LDY     #2
                 STA     [_fcc_fpr0],Y
-                SEP     #$20
-                MX      %10
                 LDA     spp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     spp
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -162,8 +147,7 @@ _ampderef_L1
                 TYA
                 RTL
 _ampderef_L2
-                LDA     #12
-                PHA
+                PEA     12
                 LDA     [_fcc_img0]
                 AND     #$00FF
                 STA     _fcc_tmp_b

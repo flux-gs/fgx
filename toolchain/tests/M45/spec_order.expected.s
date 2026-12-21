@@ -8,25 +8,19 @@
 bump            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #bump_FRAMESIZE
                 DO      bump_STKGUARD
                 BCC     bump_stkovf
                 CMP     _fcc_stkfloor
                 BCS     bump_stkok
 bump_stkovf       JMP     _fcc_stkoflow
                 FIN
-bump_stkok        TCS
+bump_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     bump_sl_n
                 INC
                 STA     bump_sl_n
                 TAY
-                TSC
-                CLC
-                ADC     #bump_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -57,13 +51,10 @@ main_stkok        TCS
                 FGX2_FARCALL bump
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #gc
                 STA     _fcc_fpr0
                 PLA
@@ -85,12 +76,7 @@ main_stkok        TCS
                 SEC
                 SBC     #97
                 STA     3,S   ; fccstk d=0 b=3
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #10

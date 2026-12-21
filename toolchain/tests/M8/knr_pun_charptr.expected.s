@@ -20,13 +20,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #storage
                 STA     _fcc_fpr0
                 PLA
@@ -34,12 +31,7 @@ main_stkok        TCS
                 STA     args
                 LDA     _fcc_fpr0+2
                 STA     args+2
-                SEP     #$20
-                MX      %10
-                LDA     args+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     args
                 CLC
                 ADC     #4
@@ -52,14 +44,13 @@ main_stkok        TCS
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
-                LDA     args+2
-                STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
+                LDA     args+2
+                STA     _fcc_fpr0+2
                 LDA     args
                 STA     _fcc_fpr0
-                LDA     #0
-                STA     _fcc_fpr1
+                STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fpr1
                 STA     [_fcc_fpr0]
@@ -70,13 +61,8 @@ main_stkok        TCS
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                LDA     _fcc_fpr1+2
-                SEP     #$20
-                MX      %10
                 LDA     args+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     args
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -94,12 +80,8 @@ main_stkok        TCS
                 AND     #$00FF
                 ORA     _fcc_img0
                 BNE     _knr_pun_charptr_L0
-                SEP     #$20
-                MX      %10
                 LDA     args+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     args
                 CLC
                 ADC     #4

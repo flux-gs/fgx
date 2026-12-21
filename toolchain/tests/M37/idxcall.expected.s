@@ -19,10 +19,7 @@ via_stkovf       JMP     _fcc_stkoflow
 via_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -48,12 +45,7 @@ via_stkok        TCS
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -61,12 +53,7 @@ via_stkok        TCS
                 REP     #$20
                 MX      %00
                 PLA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -105,13 +92,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_idxcall_digs
                 STA     _fcc_fpr0
                 PLA
@@ -120,13 +104,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_idxcall_nums
                 STA     _fcc_fpr0
                 PLA
@@ -135,13 +116,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     5,S   ; fccstk d=0 b=5
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_idxcall_lnum
                 STA     _fcc_fpr0
                 PLA
@@ -150,13 +128,10 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     9,S   ; fccstk d=0 b=9
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_idxcall_strs
                 STA     _fcc_fpr0
                 PLA
@@ -330,8 +305,7 @@ _idxcall_L3
                 PLA
                 PLA
                 TYA
-                LDA     #3
-                TAX
+                LDX     #3
                 LDA:    _idxcall_digs,X
                 AND     #$00FF
                 TAX
@@ -343,12 +317,8 @@ _idxcall_L3
                 ADC     #4
                 STA     17,S   ; fccstk d=0 b=17
 _idxcall_L4
-                SEP     #$20
-                MX      %10
                 LDA     gp+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     gp
                 PHA
                 LDA     #4
@@ -361,12 +331,8 @@ _idxcall_L4
                 PLA
                 TYA
                 TAY
-                SEP     #$20
-                MX      %10
                 LDA     gp+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 TYA
                 TAY
                 LDA     _fcc_ptr+2
@@ -388,8 +354,7 @@ _idxcall_L4
                 PLA
                 PLA
                 TYA
-                LDA     #4
-                TAX
+                LDX     #4
                 LDA:    _idxcall_digs,X
                 AND     #$00FF
                 TAX

@@ -19,8 +19,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     #5
                 STA     _fcc_img1
                 LDA     #7
@@ -29,8 +28,7 @@ main_stkok        TCS
                 SEC
                 SBC     #3
                 STA     _fcc_img3
-                LDA     _fcc_img1
-                TAX
+                LDX     _fcc_img1
                 LDA     _fcc_img2
                 STA     _fcc_tmp_b
                 TXA
@@ -41,12 +39,10 @@ main_stkok        TCS
 _aud_cmp_all_L1
                 BPL     _aud_cmp_all_L0
                 LDA     _fcc_img0
-                CLC
-                ADC     #1
+                INC
                 STA     _fcc_img0
 _aud_cmp_all_L0
-                LDA     _fcc_img2
-                TAX
+                LDX     _fcc_img2
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
@@ -60,12 +56,11 @@ _aud_cmp_all_L0
 _aud_cmp_all_L3
                 BPL     _aud_cmp_all_L2
                 LDA     _fcc_img0
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_img0
 _aud_cmp_all_L2
-                LDA     _fcc_img1
-                TAX
+                LDX     _fcc_img1
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
@@ -83,8 +78,7 @@ _aud_cmp_all_L5
                 ADC     #4
                 STA     _fcc_img0
 _aud_cmp_all_L4
-                LDA     _fcc_img1
-                TAX
+                LDX     _fcc_img1
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
@@ -99,8 +93,7 @@ _aud_cmp_all_L7
                 ADC     #8
                 STA     _fcc_img0
 _aud_cmp_all_L6
-                LDA     _fcc_img1
-                TAX
+                LDX     _fcc_img1
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
@@ -111,8 +104,7 @@ _aud_cmp_all_L6
                 ADC     #16
                 STA     _fcc_img0
 _aud_cmp_all_L8
-                LDA     _fcc_img1
-                TAX
+                LDX     _fcc_img1
                 LDA     _fcc_img2
                 STA     _fcc_tmp_b
                 TXA
@@ -123,8 +115,7 @@ _aud_cmp_all_L8
                 ADC     #4
                 STA     _fcc_img0
 _aud_cmp_all_L9
-                LDA     _fcc_img3
-                TAX
+                LDX     _fcc_img3
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
@@ -139,8 +130,7 @@ _aud_cmp_all_L11
                 ADC     #4
                 STA     _fcc_img0
 _aud_cmp_all_L10
-                LDA     _fcc_img1
-                TAX
+                LDX     _fcc_img1
                 LDA     _fcc_img3
                 STA     _fcc_tmp_b
                 TXA

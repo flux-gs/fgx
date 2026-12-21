@@ -19,96 +19,36 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img0
-                LDA     #bytes
-                PHA
-                LDA     #0
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
+                STZ     _fcc_img0
                 LDA     #193
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     bytes+0
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #bytes
-                PHA
-                LDA     #1
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #194
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     bytes+1
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #bytes
-                PHA
-                LDA     #2
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #131
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     bytes+2
                 REP     #$20
                 MX      %00
-                PLA
-                LDA     #bytes
-                PHA
-                LDA     #3
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #0
-                TAY
-                LDA     1,S
-                TAX
-                TYA
                 SEP     #$20
                 MX      %10
-                STA:    $0000,X
+                STA     bytes+3
                 REP     #$20
                 MX      %00
-                PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #bytes
                 STA     _fcc_fpr0
                 PLA
@@ -140,8 +80,7 @@ _dref_postinc_compound_L0
                 BEQ     _dref_postinc_compound_L1
                 BRA     _dref_postinc_compound_L0
 _dref_postinc_compound_L1
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    bytes,X
                 AND     #$00FF
                 CMP     #65
@@ -151,8 +90,7 @@ _dref_postinc_compound_L1
                 ADC     #10
                 STA     _fcc_img0
 _dref_postinc_compound_L2
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    bytes,X
                 AND     #$00FF
                 CMP     #66
@@ -162,8 +100,7 @@ _dref_postinc_compound_L2
                 ADC     #10
                 STA     _fcc_img0
 _dref_postinc_compound_L3
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    bytes,X
                 AND     #$00FF
                 CMP     #3
@@ -173,48 +110,15 @@ _dref_postinc_compound_L3
                 ADC     #10
                 STA     _fcc_img0
 _dref_postinc_compound_L4
-                LDA     #words
-                PHA
-                LDA     #0
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
                 LDA     #1
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
-                LDA     #words
-                PHA
-                LDA     #1
-                ASL
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                PHA
+                STA     words+0
                 LDA     #2
-                TAY
-                LDA     1,S
-                TAX
-                TYA
-                STA:    $0000,X
-                PLA
+                STA     words+2
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #words
                 STA     _fcc_fpr0
                 PLA
@@ -252,13 +156,10 @@ _dref_postinc_compound_L5
                 STA     _fcc_img0
 _dref_postinc_compound_L6
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #bytes
                 STA     _fcc_fpr0
                 PLA
@@ -282,8 +183,7 @@ _dref_postinc_compound_L6
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    bytes,X
                 AND     #$00FF
                 TAX

@@ -8,25 +8,20 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_nestlongstore_o
                 STA     _fcc_fpr0
                 PLA
@@ -44,12 +39,8 @@ main_stkok        TCS
                 STA     _nestlongstore_o+8
                 LDA     #5
                 STA     _nestlongstore_o+14
-                SEP     #$20
-                MX      %10
                 LDA     _nestlongstore_p+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _nestlongstore_p
                 CLC
                 ADC     #4
@@ -63,12 +54,8 @@ main_stkok        TCS
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                SEP     #$20
-                MX      %10
                 LDA     _nestlongstore_p+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _nestlongstore_p
                 CLC
                 ADC     #4
@@ -89,10 +76,6 @@ main_stkok        TCS
 _nestlongstore_L1
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -104,10 +87,6 @@ _nestlongstore_L0
                 BEQ     _nestlongstore_L2
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -119,10 +98,6 @@ _nestlongstore_L2
                 BEQ     _nestlongstore_L3
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -139,27 +114,18 @@ _nestlongstore_L3
 _nestlongstore_L5
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _nestlongstore_L4
-                SEP     #$20
-                MX      %10
                 LDA     _nestlongstore_p+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _nestlongstore_p
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0007
                 JSR     _fcc_long_neg
                 STA     [_fcc_fpr0]
@@ -168,12 +134,8 @@ _nestlongstore_L4
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                SEP     #$20
-                MX      %10
                 LDA     _nestlongstore_p+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _nestlongstore_p
                 CLC
                 ADC     #4
@@ -194,10 +156,6 @@ _nestlongstore_L4
 _nestlongstore_L7
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -209,10 +167,6 @@ _nestlongstore_L6
                 BEQ     _nestlongstore_L8
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -220,12 +174,8 @@ _nestlongstore_L6
 _nestlongstore_L8
                 LDA     #9
                 STA     _nestlongstore_gi
-                SEP     #$20
-                MX      %10
                 LDA     _nestlongstore_p+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _nestlongstore_p
                 CLC
                 ADC     #4
@@ -238,12 +188,8 @@ _nestlongstore_L8
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                SEP     #$20
-                MX      %10
                 LDA     _nestlongstore_p+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _nestlongstore_p
                 CLC
                 ADC     #4
@@ -264,10 +210,6 @@ _nestlongstore_L8
 _nestlongstore_L10
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -279,10 +221,6 @@ _nestlongstore_L9
                 BEQ     _nestlongstore_L11
                 LDA     #8
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -290,12 +228,8 @@ _nestlongstore_L9
 _nestlongstore_L11
                 LDA     #$FFFD
                 STA     _nestlongstore_gi
-                SEP     #$20
-                MX      %10
                 LDA     _nestlongstore_p+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _nestlongstore_p
                 CLC
                 ADC     #4
@@ -308,12 +242,8 @@ _nestlongstore_L11
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                SEP     #$20
-                MX      %10
                 LDA     _nestlongstore_p+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _nestlongstore_p
                 CLC
                 ADC     #4
@@ -334,10 +264,6 @@ _nestlongstore_L11
 _nestlongstore_L13
                 LDA     #9
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -351,12 +277,8 @@ _nestlongstore_L12
                 LDA     _fcc_long_hi
                 STA     _nestlongstore_gl+2
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     _nestlongstore_p+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _nestlongstore_p
                 CLC
                 ADC     #4
@@ -385,31 +307,21 @@ _nestlongstore_L12
 _nestlongstore_L15
                 LDA     #10
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _nestlongstore_L14
-                SEP     #$20
-                MX      %10
                 LDA     _nestlongstore_p+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _nestlongstore_p
                 CLC
                 ADC     #10
                 STA     _fcc_fpr0
                 LDA     #16388
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
                 LDA     #0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
@@ -426,12 +338,8 @@ _nestlongstore_L14
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                SEP     #$20
-                MX      %10
                 LDA     _nestlongstore_p+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _nestlongstore_p
                 CLC
                 ADC     #10
@@ -452,12 +360,9 @@ _nestlongstore_L14
                 PHA
                 LDA     #16388
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -496,10 +401,6 @@ _nestlongstore_L16
                 BEQ     _nestlongstore_L17
                 LDA     #12
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -511,10 +412,6 @@ _nestlongstore_L17
                 BEQ     _nestlongstore_L18
                 LDA     #13
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -522,12 +419,8 @@ _nestlongstore_L17
 _nestlongstore_L18
                 LDA     #6
                 STA     _nestlongstore_gi
-                SEP     #$20
-                MX      %10
                 LDA     _nestlongstore_p+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _nestlongstore_p
                 CLC
                 ADC     #10
@@ -540,12 +433,8 @@ _nestlongstore_L18
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                SEP     #$20
-                MX      %10
                 LDA     _nestlongstore_p+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _nestlongstore_p
                 CLC
                 ADC     #10
@@ -566,12 +455,9 @@ _nestlongstore_L18
                 PHA
                 LDA     #16408
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -604,12 +490,8 @@ _nestlongstore_L18
                 TYA
                 RTL
 _nestlongstore_L19
-                SEP     #$20
-                MX      %10
                 LDA     _nestlongstore_p+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _nestlongstore_p
                 INC
                 INC
@@ -622,29 +504,20 @@ _nestlongstore_L19
                 BEQ     _nestlongstore_L20
                 LDA     #15
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _nestlongstore_L20
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$004D
                 STA     _nestlongstore_o+4
                 TAY
                 LDA     _fcc_long_hi
                 STA     _nestlongstore_o+6
                 TYA
-                SEP     #$20
-                MX      %10
                 LDA     _nestlongstore_p+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _nestlongstore_p
                 CLC
                 ADC     #4
@@ -665,10 +538,6 @@ _nestlongstore_L20
 _nestlongstore_L22
                 LDA     #16
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -680,10 +549,6 @@ _nestlongstore_L21
                 BEQ     _nestlongstore_L23
                 LDA     #17
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -691,10 +556,6 @@ _nestlongstore_L21
 _nestlongstore_L23
                 LDA     #42
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

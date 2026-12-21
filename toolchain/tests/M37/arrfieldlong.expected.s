@@ -20,13 +20,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_arrfieldlong_ob
                 STA     _fcc_fpr0
                 PLA
@@ -82,8 +79,7 @@ _arrfieldlong_L3
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 STA     [_fcc_fpr0]
                 TAX
@@ -709,12 +705,6 @@ _arrfieldlong_L26
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                PHA
-                LDA     #0
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
                 BNE     _arrfieldlong_L28
                 LDA     _fcc_img2
                 STA     _fcc_fpr0+2
@@ -728,12 +718,6 @@ _arrfieldlong_L26
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                PHA
-                LDA     #0
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
                 BEQ     _arrfieldlong_L27
 _arrfieldlong_L28
                 LDA     #63

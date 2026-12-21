@@ -427,6 +427,22 @@ _fcc_bank_from_carrier  MX  %00
                 LDA     _fcc_ptr+2
                 AND     #$00FF
                 RTS
+;------------------------------------------------------------------------------
+; _fcc_sx8 - --signed-char: A's low byte, as a signed char, sign-extended to
+; 16 bits: -128..127 by (v ^ $80) - $80.  N and Z are the result's, as the
+; inline sequence left them (RTS changes no flag).
+;
+; A JSR for SIZE, as _fcc_bank_from_carrier is: the inline AND/EOR/SEC/SBC was
+; ten bytes at every signed char value, and OpenTyrian's 472 of them (its
+; Sint8 and JE_shortint) left no code bank room for the binder's tables.
+; Caller MX %00.
+;------------------------------------------------------------------------------
+_fcc_sx8        MX      %00
+                AND     #$00FF
+                EOR     #$0080
+                SEC
+                SBC     #$0080
+                RTS
 
 ;------------------------------------------------------------------------------
 ; _fcc_long_from_int - sign-extend A → (A, _fcc_long_hi).

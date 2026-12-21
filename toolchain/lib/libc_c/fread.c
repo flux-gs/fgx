@@ -6,6 +6,7 @@
  *	Regents of the University of California.
  */
 /* Upstream's body.  The #include lines are the aggregate's (libc_c.c). */
+unsigned
 fread(ptr, size, count, iop)
 	register char *ptr;
 	unsigned size, count;

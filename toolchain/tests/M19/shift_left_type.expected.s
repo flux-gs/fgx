@@ -23,16 +23,14 @@ main_stkok        TCS
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #$FFF0
                 STA     _fcc_img1
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0003
                 STA     _fcc_img3
                 TAY
                 LDA     _fcc_long_hi
                 STA     _fcc_img4
                 TYA
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0020
                 JSR     _fcc_long_neg
                 STA     _fcc_img5
@@ -48,16 +46,14 @@ main_stkok        TCS
                 STA     17,S   ; fccstk d=0 b=17
                 LDA     #16384
                 STA     19,S   ; fccstk d=0 b=19
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0002
                 STA     _fcc_img7
                 TAY
                 LDA     _fcc_long_hi
                 STA     _fcc_img8
                 TYA
-                LDA     #0
-                STA     _fcc_img0
+                STZ     _fcc_img0
                 LDA     19,S   ; fccstk d=0 b=19
                 PHA
                 LDA     _fcc_img8
@@ -89,8 +85,7 @@ _shift_left_type_L0
                 ADC     #10
                 STA     _fcc_img0
 _shift_left_type_L1
-                LDA     _fcc_img1
-                TAX
+                LDX     _fcc_img1
                 LDA     _fcc_img2
                 STA     _fcc_tmp_b
                 TXA
@@ -105,8 +100,7 @@ _shift_left_type_L1
                 PLA
                 CMP     _fcc_tmp_b
                 BNE     _shift_left_type_L2
-                LDA     _fcc_img1
-                TAX
+                LDX     _fcc_img1
                 LDA     _fcc_img2
                 STA     _fcc_tmp_b
                 TXA
@@ -130,10 +124,7 @@ _shift_left_type_L2
                 LDA     _fcc_img6
                 STA     _fcc_long_hi
                 LDA     _fcc_img5
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     _fcc_img2
                 LDX     #0

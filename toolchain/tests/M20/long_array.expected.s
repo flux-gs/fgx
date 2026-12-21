@@ -26,10 +26,7 @@ main_stkok        TCS
                 LDA:    ages+2,X
                 STA     _fcc_long_hi
                 LDA:    ages,X
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #1
                 ASL
@@ -47,10 +44,7 @@ main_stkok        TCS
                 STA     _fcc_long_hi
                 TYA
                 JSR     _fcc_long_add
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #2
                 ASL

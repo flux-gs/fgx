@@ -141,8 +141,7 @@ _longparamseed_L2
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
@@ -246,16 +245,14 @@ top_stkok        TCS
                 LDA     10+top_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 FIN
                 STA     _fcc_img4
-                LDA     #0
-                STA     _fcc_img1
+                STZ     _fcc_img1
                 LDA     #0
                 STA     _fcc_img0
 _longparamseed_L5
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img2
                 STA     _fcc_tmp_b
                 TXA
@@ -310,24 +307,19 @@ top_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #$1234
                 STA     _fcc_long_hi
                 LDA     #$5678
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #0
                 PHA
@@ -338,15 +330,13 @@ main_stkok        TCS
                 PLY
                 PLY
                 PLY
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    img,X
                 AND     #$00FF
                 TAX
                 CMP     #120
                 BNE     _longparamseed_L11
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    img,X
                 AND     #$00FF
                 TAX
@@ -355,24 +345,18 @@ main_stkok        TCS
 _longparamseed_L11
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
 _longparamseed_L10
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    img,X
                 AND     #$00FF
                 TAX
                 CMP     #52
                 BNE     _longparamseed_L13
-                LDA     #3
-                TAX
+                LDX     #3
                 LDA:    img,X
                 AND     #$00FF
                 TAX
@@ -381,10 +365,6 @@ _longparamseed_L10
 _longparamseed_L13
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -393,10 +373,7 @@ _longparamseed_L12
                 LDA     #$CAFE
                 STA     _fcc_long_hi
                 LDA     #$BABE
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$FFF8
                 PHA
@@ -407,22 +384,19 @@ _longparamseed_L12
                 PLY
                 PLY
                 PLY
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    img,X
                 AND     #$00FF
                 TAX
                 CMP     #186
                 BNE     _longparamseed_L15
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    img,X
                 AND     #$00FF
                 TAX
                 CMP     #254
                 BNE     _longparamseed_L15
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    img,X
                 AND     #$00FF
                 TAX
@@ -431,10 +405,6 @@ _longparamseed_L12
 _longparamseed_L15
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -443,13 +413,9 @@ _longparamseed_L14
                 LDA     #$00AB
                 STA     _fcc_long_hi
                 LDA     #$CDEF
-                TAY
-                LDA     _fcc_long_hi
+                PEI     _fcc_long_hi
                 PHA
-                TYA
-                PHA
-                LDA     #4
-                PHA
+                PEA     4
                 LDA     #3
                 PHA
                 FGX2_FARCALL store
@@ -457,22 +423,19 @@ _longparamseed_L14
                 PLY
                 PLY
                 PLY
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    img,X
                 AND     #$00FF
                 TAX
                 CMP     #240
                 BNE     _longparamseed_L17
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    img,X
                 AND     #$00FF
                 TAX
                 CMP     #222
                 BNE     _longparamseed_L17
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    img,X
                 AND     #$00FF
                 TAX
@@ -481,10 +444,6 @@ _longparamseed_L14
 _longparamseed_L17
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -493,10 +452,7 @@ _longparamseed_L16
                 LDA     #$0005
                 STA     _fcc_long_hi
                 LDA     #$0001
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #3
                 PHA
@@ -509,10 +465,6 @@ _longparamseed_L16
                 BEQ     _longparamseed_L18
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -521,10 +473,7 @@ _longparamseed_L18
                 LDA     #$0007
                 STA     _fcc_long_hi
                 LDA     #$0000
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #2
                 PHA
@@ -537,10 +486,6 @@ _longparamseed_L18
                 BEQ     _longparamseed_L19
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -548,10 +493,6 @@ _longparamseed_L18
 _longparamseed_L19
                 LDA     #42
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

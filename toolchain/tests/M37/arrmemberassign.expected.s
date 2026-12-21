@@ -44,8 +44,7 @@ _arrmemberassign_L0
                 BVC     _arrmemberassign_L3
                 EOR     #$8000
 _arrmemberassign_L3
-                BMI     *+5
-                BRL     _arrmemberassign_L2
+                BPL     _arrmemberassign_L2
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
                 ASL
@@ -56,13 +55,10 @@ _arrmemberassign_L3
                 CLC
                 ADC     #g_arr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
@@ -83,8 +79,7 @@ _arrmemberassign_L3
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 STA     [_fcc_fpr0]
                 TAX
@@ -122,21 +117,15 @@ _arrmemberassign_L2
                 CLC
                 ADC     #g_arr+2
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     #g_src
                 STA     _fcc_fpr1
                 JSR     _fcc_bank_from_carrier
@@ -150,13 +139,10 @@ _arrmemberassign_L4
                 DEY
                 BPL     _arrmemberassign_L4
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_arr+12
                 STA     _fcc_fpr0
                 PLA
@@ -277,13 +263,10 @@ _arrmemberassign_L9
                 RTL
 _arrmemberassign_L10
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_arr
                 STA     _fcc_fpr0
                 PLA
@@ -323,13 +306,10 @@ _arrmemberassign_L12
                 RTL
 _arrmemberassign_L11
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #g_arr+24
                 STA     _fcc_fpr0
                 PLA

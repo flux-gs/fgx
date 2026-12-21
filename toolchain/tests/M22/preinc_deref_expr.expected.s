@@ -20,13 +20,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+3
                 STA     _fcc_fpr0
                 PLA
@@ -55,8 +52,7 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 AND     #$00FF
-                LDA     #2
-                TAX
+                LDX     #2
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
@@ -64,13 +60,10 @@ main_stkok        TCS
                 BNE     _preinc_deref_expr_L1
                 LDA     _fcc_img0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+2
                 STA     _fcc_fpr1
                 PLA
@@ -118,8 +111,7 @@ _preinc_deref_expr_L0
                 REP     #$20
                 MX      %00
                 AND     #$00FF
-                LDA     #1
-                TAX
+                LDX     #1
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
@@ -127,13 +119,10 @@ _preinc_deref_expr_L0
                 BNE     _preinc_deref_expr_L4
                 LDA     _fcc_img0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+1
                 STA     _fcc_fpr1
                 PLA
@@ -174,8 +163,7 @@ _preinc_deref_expr_L3
                 REP     #$20
                 MX      %00
                 AND     #$00FF
-                LDA     #0
-                TAX
+                LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
                 TAX
@@ -183,13 +171,10 @@ _preinc_deref_expr_L3
                 BNE     _preinc_deref_expr_L7
                 LDA     _fcc_img0
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     #buf+1
                 STA     _fcc_fpr1
                 PLA

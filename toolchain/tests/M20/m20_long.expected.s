@@ -30,8 +30,7 @@ sum_longs_stkok        TCS
                 LDA     10+sum_longs_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 FIN
                 STA     _fcc_img1
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0000
                 STA     _fcc_img2
                 TAY
@@ -44,8 +43,7 @@ _m20_long_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
@@ -58,10 +56,7 @@ _m20_long_L3
                 LDA     _fcc_img3
                 STA     _fcc_long_hi
                 LDA     _fcc_img2
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 DO      12+sum_longs_FRAMESIZE/256
                 TSC
@@ -121,7 +116,7 @@ _m20_long_L1
                 CLC
                 ADC     #1
                 STA     _fcc_img0
-                BRL     _m20_long_L0
+                BRA     _m20_long_L0
 _m20_long_L2
                 LDA     _fcc_img3
                 STA     _fcc_long_hi
@@ -155,13 +150,10 @@ main_stkok        TCS
                 LDA     #3
                 PHA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #ages
                 STA     _fcc_fpr0
                 PLA

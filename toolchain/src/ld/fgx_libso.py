@@ -575,12 +575,12 @@ RT_LABEL_ROW = re.compile(r"^([A-Za-z_]\w*)\b")
 
 def runtime_data(d, imported):
     """d/rt_data.s: fcc_runtime_data.s less every cell a lower library
-    exports, for a program or library above libc.  The long long carrier's
-    high words (_fcc_q2 ... _fcc_qb3) are the argument cells of libc.so's
-    long long and double entries, which read libc's own copies: a module
-    holding copies of its own would hand those entries operands they never
-    see.  So the cells libc exports bind to libc's, and the rest of the
-    runtime's scratch stays the module's.  Returns the file's path."""
+    exports, for a program or library above libc.  A cell libc.so's entries
+    read must be the one its callers wrote, so the cells libc exports bind to
+    libc's, and the rest of the runtime's scratch stays the module's.  (The
+    long long carrier's high words, _fcc_q2 ... _fcc_qb3, were the case in
+    point until they moved to the direct page, which every caller and libc.so
+    share: their data words are now the kernel's.)  Returns the file's path."""
     rows = []
     for r in open(RUNTIME_DATA).read().split("\n"):
         m = RT_LABEL_ROW.match(r)
@@ -996,7 +996,7 @@ def self_test():
     assert "_fcc_fadd" not in real[1] and any(
         r.startswith("_fcc_fadd") for r in real[1]["_fcc_fsub"])
     assert not any(r.split()[:1] == ["_fcc_stkoflow"] for r in real[0])
-    assert len(real[2]) == 69, len(real[2])
+    assert len(real[2]) == 70, len(real[2])   # 70 with _fcc_sx8 (--signed-char)
     rown = shared_owner(real[1], real[2])
     rdeps = shared_refs(real[1], real[2], rown)
     assert rdeps["_fcc_long_mods"] == ["_fcc_long_divs", "_fcc_long_udiv"], \

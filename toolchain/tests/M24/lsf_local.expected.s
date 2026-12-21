@@ -21,8 +21,7 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     5,S   ; fccstk d=0 b=5
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$002A
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     _fcc_long_hi

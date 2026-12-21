@@ -19,16 +19,14 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                STA     _fcc_img1
+                STZ     _fcc_img1
                 LDA     #4
                 STA     m4
                 LDA     #512
                 STA     m512
                 LDA     #1
                 STA     m1
-                LDA     #0
-                STA     _fcc_img2
+                STZ     _fcc_img2
                 LDA     #$FBB4
                 STA     _fcc_img0
 _mods_pow2_L0
@@ -141,8 +139,7 @@ _mods_pow2_L2
                 BNE     _mods_pow2_L14
                 LDA     _fcc_img1
                 TAX
-                CLC
-                ADC     #1
+                INC
                 STA     _fcc_img1
 _mods_pow2_L14
                 LDA     #$FFFF
@@ -162,8 +159,8 @@ _mods_pow2_L17
                 BNE     _mods_pow2_L15
                 LDA     _fcc_img1
                 TAX
-                CLC
-                ADC     #2
+                INC
+                INC
                 STA     _fcc_img1
 _mods_pow2_L15
                 LDA     #$FFFC
@@ -230,8 +227,7 @@ _mods_pow2_L26
                 ADC     #16
                 STA     _fcc_img1
 _mods_pow2_L24
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$8000
                 JSR     _fcc_long_neg
                 STA     a
@@ -254,8 +250,7 @@ _mods_pow2_L29
                 ADC     #32
                 STA     _fcc_img1
 _mods_pow2_L27
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$8000
                 JSR     _fcc_long_neg
                 STA     a
@@ -326,8 +321,7 @@ _mods_pow2_L36
                 LDA     #0
                 CMP     #0
                 BNE     _mods_pow2_L39
-                LDA     a
-                TAX
+                LDX     a
                 LDA     m1
                 STA     _fcc_tmp_b
                 TXA

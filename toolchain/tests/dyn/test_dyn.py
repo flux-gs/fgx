@@ -415,7 +415,9 @@ def packed():
 
 def seg_cap():
     """with_tables refuses an 8-segment image whose code segments are full:
-    a 9th segment must be the LIBC segment (fgx_ld)."""
+    a 9th segment must be the LIBC segment (fgx_ld).  It raises NoTableRoom
+    with the tables' size, so the driver can relink with that much reserved
+    (make_room) before it refuses the program by name."""
     n = 8
     head = bytearray(16)
     head[6], head[7] = n, 1
@@ -425,11 +427,12 @@ def seg_cap():
     body += b"".join(b"\0" * sz for sz in sizes)
     try:
         fgx_dyn.with_tables(body, len(body), b"\0" * 64)
-    except SystemExit as e:
-        check("eight segments" in str(e), "a full 8-segment image is refused by name",
-              str(e))
+    except fgx_dyn.NoTableRoom as e:
+        check(e.size > 64, "a full 8-segment image is refused, with the tables' size",
+              str(e.size))
     else:
-        check(False, "a full 8-segment image is refused by name", "it was given a 9th")
+        check(False, "a full 8-segment image is refused, with the tables' size",
+              "it was given a 9th")
 
 
 def end_label(listing):
@@ -535,11 +538,17 @@ def fgxutil():
 
 
 def carrier():
-    """The long long carrier's high words are libc's cells, not the
-    program's.  libc.so's long long and double entries read their operands'
-    w2 and w3 from libc's _fcc_q2 ... _fcc_qb3; a program holding copies of
+    """The long long carrier's high words are ONE set of cells, shared by the
+    program and libc.so.  libc.so's long long and double entries read their
+    operands' w2 and w3 from _fcc_q2 ... _fcc_qb3; a program holding copies of
     its own wrote its operands where those entries never look, and every
-    double result came back as the first operand unchanged."""
+    double result came back as the first operand unchanged.
+
+    The cells are DIRECT-PAGE now (fcc_runtime.s, $6E-$75): the task's D is
+    the same page in program and library code, so there is nothing to import
+    -- as data imports they cost five bytes a site, 17 KB of binder table in
+    OpenTyrian.  So the invariant is the same, held differently: the program
+    neither imports them nor defines a copy in its data segment."""
     rc, text, data, d = link(os.path.join(HERE, "carrier.c"), "libc")
     check(rc == 0, "carrier links dynamically against libc", text[-600:])
     if rc:
@@ -547,7 +556,7 @@ def carrier():
     im = {i["name"]: i for i in imps(data)["imports"]}
     defined = labels(os.path.join(d, "seg1_Output.txt"))
     for n in ("_fcc_q2", "_fcc_q3", "_fcc_qb2", "_fcc_qb3"):
-        check(n in im and im[n]["data"], "%s is imported from libc with data sites" % n)
+        check(n not in im, "%s is a direct-page cell, not an import" % n)
         check(n not in defined, "the program holds no %s of its own" % n)
 
 

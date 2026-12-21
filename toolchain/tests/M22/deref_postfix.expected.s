@@ -123,12 +123,8 @@ _deref_postfix_L1
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0
                 STA     _fcc_tmp_b
                 STA     3,S   ; fccstk d=0 b=3
@@ -170,15 +166,13 @@ probe_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #main_FRAMESIZE
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
+main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #tab
@@ -192,13 +186,8 @@ main_stkok        TCS
                 PLA
                 TYA
                 PHA
-                LDA     g0
-                SEP     #$20
-                MX      %10
                 LDA     g0+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     g0
                 TAY
                 LDA     1,S
@@ -223,13 +212,8 @@ main_stkok        TCS
                 PLA
                 TYA
                 PHA
-                LDA     g1
-                SEP     #$20
-                MX      %10
                 LDA     g1+2
                 STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
                 LDA     g1
                 TAY
                 LDA     1,S
@@ -244,13 +228,10 @@ main_stkok        TCS
                 MX      %00
                 PLA
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #tab
                 STA     _fcc_fpr0
                 PLA
@@ -260,10 +241,6 @@ main_stkok        TCS
                 PLY
                 PLY
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

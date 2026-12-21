@@ -43,13 +43,10 @@ _sa_fld_rmw_L3
                 CLC
                 ADC     #blk
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #10
                 LDY     #8
                 STA     [_fcc_fpr0],Y
@@ -63,13 +60,10 @@ _sa_fld_rmw_L3
                 CLC
                 ADC     #blk
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #0
                 LDY     #10
                 STA     [_fcc_fpr0],Y
@@ -86,13 +80,10 @@ _sa_fld_rmw_L2
                 CLC
                 ADC     #blk
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #8
                 LDA     [_fcc_fpr0],Y
                 DEC
@@ -107,13 +98,10 @@ _sa_fld_rmw_L2
                 CLC
                 ADC     #blk
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #8
                 LDA     [_fcc_fpr0],Y
                 INC
@@ -127,13 +115,10 @@ _sa_fld_rmw_L2
                 CLC
                 ADC     #blk
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #8
                 LDA     [_fcc_fpr0],Y
                 CLC
@@ -149,13 +134,10 @@ _sa_fld_rmw_L2
                 CLC
                 ADC     #blk
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #8
                 LDA     [_fcc_fpr0],Y
                 TAX
@@ -172,13 +154,10 @@ _sa_fld_rmw_L2
                 CLC
                 ADC     #blk
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #8
                 LDA     [_fcc_fpr0],Y
                 PHA
@@ -190,13 +169,10 @@ _sa_fld_rmw_L2
                 CLC
                 ADC     #blk
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #8
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_tmp_b
@@ -213,13 +189,10 @@ _sa_fld_rmw_L2
                 CLC
                 ADC     #blk
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #8
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_tmp_b
@@ -236,13 +209,10 @@ _sa_fld_rmw_L2
                 CLC
                 ADC     #blk
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #8
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_tmp_b

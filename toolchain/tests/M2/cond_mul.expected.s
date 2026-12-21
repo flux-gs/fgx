@@ -23,8 +23,7 @@ main_stkok        TCS
                 STA     _fcc_img0
                 LDA     #7
                 STA     _fcc_img1
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA
@@ -34,8 +33,7 @@ main_stkok        TCS
                 EOR     #$8000
 _cond_mul_L1
                 BPL     _cond_mul_L0
-                LDA     _fcc_img0
-                TAX
+                LDX     _fcc_img0
                 LDA     _fcc_img1
                 STA     _fcc_tmp_b
                 TXA

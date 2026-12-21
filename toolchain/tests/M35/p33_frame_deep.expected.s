@@ -33,10 +33,7 @@ _p33_frame_deep_L0
                 EOR     #$8000
 _p33_frame_deep_L3
                 BPL     _p33_frame_deep_L2
-                SEP     #$20
-                MX      %10
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -55,12 +52,7 @@ _p33_frame_deep_L3
                 TAY
                 LDA     1,S
                 STA     _fcc_ptr
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 TYA
                 SEP     #$20
                 MX      %10
@@ -74,12 +66,7 @@ _p33_frame_deep_L1
 _p33_frame_deep_L2
                 LDA     #12345
                 STA     _fcc_img1
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -103,12 +90,7 @@ _p33_frame_deep_L2
                 TYA
                 RTL
 _p33_frame_deep_L4
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -140,12 +122,7 @@ _p33_frame_deep_L4
                 TYA
                 RTL
 _p33_frame_deep_L5
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -157,14 +134,6 @@ _p33_frame_deep_L5
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                PHA
-                LDA     #256
-                TAX
-                AND     #127
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
                 BEQ     _p33_frame_deep_L6
                 LDA     #3
                 TAY
@@ -177,12 +146,7 @@ _p33_frame_deep_L5
                 TYA
                 RTL
 _p33_frame_deep_L6
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -229,8 +193,7 @@ _p33_frame_deep_L7
                 TYA
                 RTL
 _p33_frame_deep_L8
-                LDA     #0
-                STA     _fcc_img1
+                STZ     _fcc_img1
                 LDA     #0
                 STA     _fcc_img0
 _p33_frame_deep_L9
@@ -247,12 +210,7 @@ _p33_frame_deep_L12
                 BPL     _p33_frame_deep_L11
                 LDA     _fcc_img1
                 PHA
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4

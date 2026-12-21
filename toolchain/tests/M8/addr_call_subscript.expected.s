@@ -8,33 +8,24 @@
 pb            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #pb_FRAMESIZE
                 DO      pb_STKGUARD
                 BCC     pb_stkovf
                 CMP     _fcc_stkfloor
                 BCS     pb_stkok
 pb_stkovf       JMP     _fcc_stkoflow
                 FIN
-pb_stkok        TCS
+pb_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_addr_call_subscript_buf
                 STA     _fcc_fpr0
                 PLA
                 TAY
-                TSC
-                CLC
-                ADC     #pb_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -45,33 +36,24 @@ pb_STKGUARD    EQU     0
 ps            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #ps_FRAMESIZE
                 DO      ps_STKGUARD
                 BCC     ps_stkovf
                 CMP     _fcc_stkfloor
                 BCS     ps_stkok
 ps_stkovf       JMP     _fcc_stkoflow
                 FIN
-ps_stkok        TCS
+ps_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_addr_call_subscript_arr
                 STA     _fcc_fpr0
                 PLA
                 TAY
-                TSC
-                CLC
-                ADC     #ps_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -142,8 +124,7 @@ main_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     #5
                 STA     [_fcc_fpr0]
-                LDA     #3
-                TAX
+                LDX     #3
                 LDA:    _addr_call_subscript_buf,X
                 AND     #$00FF
                 PHA
@@ -153,13 +134,10 @@ main_stkok        TCS
                 CLC
                 ADC     #_addr_call_subscript_arr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
                 PLA
@@ -172,13 +150,10 @@ main_stkok        TCS
                 CLC
                 ADC     #_addr_call_subscript_arr
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_tmp_b

@@ -8,15 +8,13 @@
 _struct_arg_deref_viaparam            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_struct_arg_deref_viaparam_FRAMESIZE
                 DO      _struct_arg_deref_viaparam_STKGUARD
                 BCC     _struct_arg_deref_viaparam_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _struct_arg_deref_viaparam_stkok
 _struct_arg_deref_viaparam_stkovf       JMP     _fcc_stkoflow
                 FIN
-_struct_arg_deref_viaparam_stkok        TCS
+_struct_arg_deref_viaparam_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+_struct_arg_deref_viaparam_FRAMESIZE/256
@@ -65,10 +63,6 @@ _struct_arg_deref_L0
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_eq
                 TAY
-                TSC
-                CLC
-                ADC     #_struct_arg_deref_viaparam_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -79,15 +73,13 @@ _struct_arg_deref_viaparam_STKGUARD    EQU     0
 _struct_arg_deref_viareg            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #_struct_arg_deref_viareg_FRAMESIZE
                 DO      _struct_arg_deref_viareg_STKGUARD
                 BCC     _struct_arg_deref_viareg_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _struct_arg_deref_viareg_stkok
 _struct_arg_deref_viareg_stkovf       JMP     _fcc_stkoflow
                 FIN
-_struct_arg_deref_viareg_stkok        TCS
+_struct_arg_deref_viareg_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+_struct_arg_deref_viareg_FRAMESIZE/256
@@ -136,10 +128,6 @@ _struct_arg_deref_L1
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_eq
                 TAY
-                TSC
-                CLC
-                ADC     #_struct_arg_deref_viareg_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -163,12 +151,7 @@ main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #12
@@ -185,13 +168,7 @@ main_stkok        TCS
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     _fcc_long_hi
                 STA     3,S   ; fccstk d=0 b=3
-                LDA     #$0201
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -202,12 +179,7 @@ main_stkok        TCS
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_ptr+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
@@ -222,15 +194,11 @@ _struct_arg_deref_L2
                 DEY
                 DEY
                 BPL     _struct_arg_deref_L2
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
+                STA     _fcc_fpr0
                 STA     gp
                 LDA     _fcc_fpr0+2
                 STA     gp+2
@@ -240,18 +208,12 @@ _struct_arg_deref_L2
                 STA     15,S   ; fccstk d=0 b=15
                 LDA     #3
                 STA     17,S   ; fccstk d=0 b=17
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _struct_arg_deref_viaparam
                 PLY
                 PLY
@@ -262,18 +224,12 @@ _struct_arg_deref_L2
                 ORA     #1
                 STA     23,S   ; fccstk d=0 b=23
 _struct_arg_deref_L3
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL _struct_arg_deref_viareg
                 PLY
                 PLY
@@ -284,12 +240,8 @@ _struct_arg_deref_L3
                 ORA     #2
                 STA     23,S   ; fccstk d=0 b=23
 _struct_arg_deref_L4
-                SEP     #$20
-                MX      %10
                 LDA     gp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gp
                 STA     _fcc_fpr0
                 TSC
@@ -325,12 +277,7 @@ _struct_arg_deref_L7
                 ORA     #4
                 STA     23,S   ; fccstk d=0 b=23
 _struct_arg_deref_L5
-                SEP     #$20
-                MX      %10
-                LDA     #0
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
+                STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
@@ -405,12 +352,8 @@ _struct_arg_deref_L12
                 ORA     #16
                 STA     23,S   ; fccstk d=0 b=23
 _struct_arg_deref_L11
-                SEP     #$20
-                MX      %10
                 LDA     gp+2
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     gp
                 STA     _fcc_fpr0
                 TSC
@@ -481,15 +424,13 @@ main_STKGUARD    EQU     0
 netof            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #netof_FRAMESIZE
                 DO      netof_STKGUARD
                 BCC     netof_stkovf
                 CMP     _fcc_stkfloor
                 BCS     netof_stkok
 netof_stkovf       JMP     _fcc_stkoflow
                 FIN
-netof_stkok        TCS
+netof_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+netof_FRAMESIZE/256
@@ -513,10 +454,7 @@ netof_stkok        TCS
                 ELSE
                 LDA     6+netof_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     #$FFFF
                 STA     _fcc_long_hi
@@ -579,10 +517,6 @@ netof_stkok        TCS
                 LDA     6+netof_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 TAY
-                TSC
-                CLC
-                ADC     #netof_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -593,15 +527,13 @@ netof_STKGUARD    EQU     0
 sum6            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #sum6_FRAMESIZE
                 DO      sum6_STKGUARD
                 BCC     sum6_stkovf
                 CMP     _fcc_stkfloor
                 BCS     sum6_stkok
 sum6_stkovf       JMP     _fcc_stkoflow
                 FIN
-sum6_stkok        TCS
+sum6_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      6+sum6_FRAMESIZE/256
@@ -645,10 +577,6 @@ sum6_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #sum6_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -659,15 +587,13 @@ sum6_STKGUARD    EQU     0
 proto            ENT
                 PEI     _fcc_fb
                 TSC
-                SEC
-                SBC     #proto_FRAMESIZE
                 DO      proto_STKGUARD
                 BCC     proto_stkovf
                 CMP     _fcc_stkfloor
                 BCS     proto_stkok
 proto_stkovf       JMP     _fcc_stkoflow
                 FIN
-proto_stkok        TCS
+proto_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 DO      8+proto_FRAMESIZE/256
@@ -693,10 +619,6 @@ proto_stkok        TCS
                 FIN
                 STZ     _fcc_long_hi
                 TAY
-                TSC
-                CLC
-                ADC     #proto_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

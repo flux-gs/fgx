@@ -2,6 +2,9 @@
 ; libc.so exports (tools/helper_census.py writes this file; do
 ; not edit it).  Each is JSL-reachable: JSR the helper, RTL.
 
+                FGX2_EXPORT _fcc_divs16_far
+_fcc_divs16_far JSR    _fcc_divs16
+                RTL
                 FGX2_EXPORT _fcc_fcmp_far
 _fcc_fcmp_far JSR    _fcc_fcmp
                 RTL

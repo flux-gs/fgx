@@ -37,10 +37,8 @@ main_stkok        TCS
                 STA     _fcc_q3
                 LDA     #27136
                 STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -74,8 +72,7 @@ main_stkok        TCS
                 TYA
                 RTL
 _f_cast_L0
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0003
                 JSR     _fcc_ltof
                 FGX2_FARCALL _fcc_dfromf
@@ -90,12 +87,9 @@ _f_cast_L0
                 PHA
                 LDA     #16392
                 STA     _fcc_q3
-                LDA     #0
-                STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
-                LDA     #0
-                STA     _fcc_long_b_lo
+                STZ     _fcc_q2
+                STZ     _fcc_long_hi
+                STZ     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
                 LDX     _fcc_q2
@@ -132,8 +126,7 @@ _f_cast_L1
                 STA     _fcc_q3
                 LDA     #16384
                 STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_dtol
                 LDX     #42
@@ -161,8 +154,7 @@ _f_cast_L2
                 STA     _fcc_q3
                 LDA     #27136
                 STA     _fcc_q2
-                LDA     #0
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_dtol
                 LDX     #34464

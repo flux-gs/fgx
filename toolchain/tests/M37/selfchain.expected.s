@@ -32,8 +32,7 @@ _selfchain_L0
                 BVC     _selfchain_L3
                 EOR     #$8000
 _selfchain_L3
-                BMI     *+5
-                BRL     _selfchain_L2
+                BPL     _selfchain_L2
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
                 ASL
@@ -44,52 +43,19 @@ _selfchain_L3
                 CLC
                 ADC     #_selfchain_tbl
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #100
                 CLC
                 ADC     _fcc_img0
                 LDY     #8
                 STA     [_fcc_fpr0],Y
-                LDA     _fcc_img0
-                STA     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_selfchain_tbl
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
-                LDA     _fcc_img0
-                STA     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_selfchain_tbl
+                LDA     _fcc_fpr0
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
+                LDA     _fcc_fpr0+2
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr1
                 STA     [_fcc_fpr0]
                 SEP     #$20
@@ -97,23 +63,6 @@ _selfchain_L3
                 LDA     _fcc_fpr1+2
                 LDY     #2
                 STA     [_fcc_fpr0],Y
-                REP     #$20
-                MX      %00
-                LDA     _fcc_img0
-                STA     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #_selfchain_tbl
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
                 LDA     _fcc_fpr0
@@ -130,13 +79,10 @@ _selfchain_L3
                 CLC
                 ADC     #_selfchain_tbl
                 STA     _fcc_fpr1
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr1+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr1
                 STA     [_fcc_fpr0]
                 SEP     #$20
@@ -179,13 +125,10 @@ _selfchain_L7
                 CLC
                 ADC     #_selfchain_tbl
                 STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
@@ -304,13 +247,10 @@ _selfchain_L5
                 BRL     _selfchain_L4
 _selfchain_L6
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_selfchain_tbl
                 STA     _fcc_fpr0
                 PLA
@@ -319,13 +259,10 @@ _selfchain_L6
                 LDA     _fcc_fpr0
                 STA     _fcc_img3
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_selfchain_tbl+10
                 STA     _fcc_fpr0
                 PLA
@@ -389,13 +326,10 @@ _selfchain_L6
                 RTL
 _selfchain_L13
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_selfchain_tbl+20
                 STA     _fcc_fpr0
                 PLA
@@ -404,13 +338,10 @@ _selfchain_L13
                 LDA     _fcc_fpr0
                 STA     _fcc_img3
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #_selfchain_tbl+30
                 STA     _fcc_fpr0
                 PLA

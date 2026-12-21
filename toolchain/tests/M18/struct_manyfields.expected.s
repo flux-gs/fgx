@@ -20,13 +20,10 @@ main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 PHA
-                SEP     #$20
-                MX      %10
+                PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                REP     #$20
-                MX      %00
                 LDA     #M
                 STA     _fcc_fpr0
                 PLA
@@ -87,8 +84,7 @@ _struct_manyfields_L2
                 STA     M+0
                 REP     #$20
                 MX      %00
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0007
                 STA     M+44
                 TAY
@@ -103,8 +99,7 @@ _struct_manyfields_L2
                 STA     M+88
                 REP     #$20
                 MX      %00
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$000B
                 STA     M+92
                 TAY
@@ -116,10 +111,7 @@ _struct_manyfields_L2
                 LDA     M+0
                 AND     #$00FF
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     M+46
                 STA     _fcc_long_hi
@@ -165,10 +157,7 @@ _struct_manyfields_L2
                 LDA     M+88
                 AND     #$00FF
                 JSR     _fcc_long_from_int
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     M+94
                 STA     _fcc_long_hi

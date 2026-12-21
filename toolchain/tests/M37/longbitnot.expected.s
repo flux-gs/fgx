@@ -52,8 +52,7 @@ _longbitnot_L1
                 TYA
                 RTL
 _longbitnot_L0
-                LDA     #$0000
-                STA     _fcc_long_hi
+                STZ     _fcc_long_hi
                 LDA     #$0001
                 JSR     _fcc_long_not
                 STA     _fcc_img0
@@ -95,8 +94,7 @@ _longbitnot_L2
                 TYA
                 LDA     hv+2
                 STA     _fcc_long_hi
-                LDA     hv
-                TAX
+                LDX     hv
                 LDA     _fcc_long_hi
                 AND     #65407
                 STA     _fcc_long_hi
