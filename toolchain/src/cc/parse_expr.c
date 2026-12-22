@@ -1024,6 +1024,19 @@ sizeof_node_size(int e)
         if (ISARY(lf->type) && lf->byte_size > 0)
             return lf->byte_size;
     }
+    /* A ROW of a multi-dimensional array -- `(*p)[0].text[0]' on a member
+     * `char text[90][37]' -- is an array too, and no member's: the walker
+     * leaves its chain with an array type after a subscript, whose step is the
+     * row's size.  It was sized as the pointer it decays to, 4 (OpenTyrian's
+     * data cubes, which then had no room on a line for a word over 3 letters). */
+    if (g_ast[e].kind == N_ADDR_LV_E && g_ast[e].a >= 0 &&
+        g_ast[g_ast[e].a].kind == N_LV_CHAIN && ISARY(g_ast[g_ast[e].a].type)) {
+        int st = g_ast[g_ast[e].a].b;
+        while (st >= 0 && g_ast[st].a >= 0)
+            st = g_ast[st].a;
+        if (st >= 0 && g_ast[st].kind == N_LV_STEP_INDEX)
+            return (int)g_ast[st].val;
+    }
     if (g_ast[e].kind == N_ADDR_LV_E && g_ast[e].a >= 0 &&
         g_ast[g_ast[e].a].kind == N_LV_CHAIN && g_ast[g_ast[e].a].sym_f2 &&
         g_ast[g_ast[e].a].sym_f2->byte_size > 0)
