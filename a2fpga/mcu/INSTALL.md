@@ -14,7 +14,16 @@ nothing to the card.
 ## Read this first
 
 **THIS PROGRAM IS PROVIDED AS IS, WITHOUT WARRANTY OF ANY KIND. YOU INSTALL IT
-ENTIRELY AT YOUR OWN RISK, as `../README.md` says of the FPGA's.**
+ENTIRELY AT YOUR OWN RISK, as `../README.md` says of the FPGA's. THE AUTHORS AND
+CONTRIBUTORS OF FGX ACCEPT NO LIABILITY FOR ANY DAMAGE TO YOUR CARD, YOUR COMPUTER
+OR ANYTHING ELSE, INCLUDING A BOARD LEFT UNUSABLE ("BRICKED"), OR FOR ANY LOSS OF
+DATA, HOWEVER CAUSED.**
+
+**This can brick the board.** A write that goes wrong, or the wrong file at the
+wrong address, can leave it with no programmer and no program that runs: the USB
+port finds nothing, and the FPGA cannot be given new firmware until the chip is
+written again through its boot ROM, below. Do not do this to a board you cannot
+afford to lose.
 
 The microcontroller is also the board's USB programmer, the thing that
 `openFPGALoader` talks to. What happens to that depends on which of two kinds of

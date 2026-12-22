@@ -16,8 +16,16 @@ IIgs-oriented board, with Siris's GS graphics and audio extensions (see
 
 **THIS FIRMWARE IS PROVIDED AS IS, WITHOUT WARRANTY OF ANY KIND.  YOU FLASH
 IT ENTIRELY AT YOUR OWN RISK.  THE AUTHORS AND CONTRIBUTORS OF FGX ACCEPT NO
-LIABILITY FOR ANY DAMAGE TO YOUR CARD, YOUR COMPUTER OR ANYTHING ELSE, OR
-FOR ANY LOSS OF DATA, HOWEVER CAUSED.**
+LIABILITY FOR ANY DAMAGE TO YOUR CARD, YOUR COMPUTER OR ANYTHING ELSE,
+INCLUDING A CARD LEFT UNUSABLE ("BRICKED"), OR FOR ANY LOSS OF DATA, HOWEVER
+CAUSED.**
+
+- **Flashing can brick your card.**  The wrong file, a file for another
+  board, a cable pulled or the power lost while it writes can leave the card
+  with no working firmware: no picture, and nothing the IIgs can use in its
+  slot.  Flashing again over USB with `openFPGALoader`, from your backup
+  (step 2), usually brings it back, but nothing guarantees that, and nobody
+  at FGX can do it for you.  Do not flash a card you cannot afford to lose.
 
 - It is experimental, and it is not an official A2FPGA release.  The A2FPGA
   project does not support it; please do not take problems with it to them.
