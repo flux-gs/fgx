@@ -9,8 +9,8 @@ void *memcpy(void *d, void *s, int n)
      * banks here are runtime values — cf. emit.c emit_fpr_struct_copy).
      * 16-bit WORD loop (2 bytes/iter) with an odd-length tail byte: ~2x
      * the old per-byte M8 loop, still cross-bank-safe.  Y counts DOWN from
-     * neven-2 (the fcc struct-copy idiom); n is a 16-bit int (<=32767) so
-     * BPL terminates correctly. */
+     * neven-2 (the fcc struct-copy idiom).  n is declared int but is a size:
+     * 32768 and up are negative here and lengths all the same. */
     __asm(
         "LDA __asm_p0",
         "STA c_strcmp_a",
@@ -33,6 +33,15 @@ void *memcpy(void *d, void *s, int n)
         "DEC",
         "DEC",                    /* A = neven-2 */
         "TAY",                    /* Y = last word offset */
+        "BPL @mcp_wl",
+        /* over 32 KB: down to Y = $7FFE here, where the loop below, which
+         * ends when Y is negative, would stop after a word */
+        "@mcp_hi",
+        "LDA [c_strcmp_b],Y",
+        "STA [c_strcmp_a],Y",
+        "DEY",
+        "DEY",
+        "BMI @mcp_hi",
         "@mcp_wl",
         "LDA [c_strcmp_b],Y",     /* 16-bit word move */
         "STA [c_strcmp_a],Y",
