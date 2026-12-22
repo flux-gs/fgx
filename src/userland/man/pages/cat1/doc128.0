@@ -31,10 +31,8 @@ DESCRIPTION
      a swap pair of oscillators, 4 and 5 left, 6 and 7
      right, so the DOC starts each table the moment the one
      before it ends.  Oscillators left running are halted
-     first and stay halted; the bell's wave is put back
-     after.  The number of oscillators the IIgs has enabled
-     is left alone, and the frequency is set from the scan
-     rate it gives.
+     first and stay halted; the bell's wave and the number
+     of oscillators are put back after.
 
      -6   keeps everything in the lower bank, as a IIgs must.
           The second 64K lands on the first: the scale plays

@@ -252,8 +252,7 @@ main(argc, argv)
 int argc;
 char **argv;
 {
-	int k, o, fd, blocks, e1, n, ok;
-	unsigned f;
+	int k, o, fd, blocks, e1, ok;
 	unsigned a;
 	long t;
 
@@ -296,24 +295,15 @@ char **argv;
 	printf("doc128: two banks of sound RAM\n");
 	for (a = 0; a < 256; a++)		/* the bell's wave */
 		page0[a] = ram_get(0, a);
-	/* The scan rate is 894886 Hz / (oscillators + 2); the frequency is
-	 * set from it, so the oscillator count is left as the IIgs has it,
-	 * unless it is too few to reach oscillator 7. */
 	e1 = doc_rd(0xE1);
-	n = ((e1 >> 1) & 0x1F) + 1;
-	if (n < OSC + 4)
-		doc_wr(0xE1, (OSC + 3) << 1);
-	f = (unsigned)((26320L * 512L * ((n < OSC + 4 ? OSC + 4 : n) + 2) +
-	    447443L) / 894886L);
-	if (stereo && low)
-		f >>= 1;			/* half the samples */
+	doc_wr(0xE1, 0x3E);			/* 32 oscillators: 26320 Hz */
 
 	blocks = stereo ? load_stereo(fd) : load(fd);
 	printf("doc128: %d blocks%s%s\n", blocks, stereo ? " a side" : "",
 	    low ? ", all in the lower bank" : "");
 	for (o = OSC; o < OSC + 8; o++) {
-		doc_wr(0x00 + o, f & 0xFF);	/* 26320 Hz (13160 with -6 -s) */
-		doc_wr(0x20 + o, f >> 8);
+		doc_wr(0x00 + o, 0x00);		/* 512: a sample a scan */
+		doc_wr(0x20 + o, stereo && low ? 0x01 : 0x02);
 		doc_wr(0x40 + o, 0xFF);
 	}
 	block(0, blocks);
@@ -340,7 +330,6 @@ char **argv;
 		memcpy(d_buf, page0 + a, CHUNK);
 		ram_put(0, a, CHUNK);
 	}
-	if (n < OSC + 4)
-		doc_wr(0xE1, e1);
+	doc_wr(0xE1, e1);
 	return ok ? 0 : 1;
 }
