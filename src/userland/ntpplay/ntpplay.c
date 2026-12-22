@@ -416,7 +416,6 @@ loaded:
 	trigcnt = 0;
 	pend_jump = 0;
 	start_row = 0;
-	master_vol = 0x0F;			/* full */
 	for (t = 0; t < MAX_TRACKS; t++)
 		last_ins[t] = 0;		/* persisted instrument (whole song) */
 	for (t = 0; t < MAX_TRACKS; t++) {

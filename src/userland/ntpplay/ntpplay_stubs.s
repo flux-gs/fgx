@@ -68,10 +68,13 @@ STRM_B_SIZE     EQU     $09
 eng_doc_bringup MX      %00
                 SEP     #$20
                 MX      %10
-                LDA     #$0F
-                STAL    IRQ_VOLUME
+                LDAL    IRQ_VOLUME                  ; System Volume: the Control Panel's
+                AND     #$0F
+                STA:    master_vol
+                STZ:    master_vol+1
                 JSR     docwait
-                LDA     #$20                        ; register access, auto-increment
+                LDA:    master_vol
+                ORA     #$20                        ; register access, auto-increment
                 STAL    SOUND_CTL
                 JSR     docwait
                 LDA     #$A0                        ; ctl regs $A0..$BF <- $01 (halt)
@@ -120,7 +123,8 @@ eng_doc_addr    MX      %00
                 SEP     #$20
                 MX      %10
                 JSR     docwait
-                LDA     #$6F                        ; RAM access, auto-increment
+                LDA:    master_vol                  ; RAM access, auto-increment
+                ORA     #$60
                 STAL    SOUND_CTL
                 JSR     docwait
                 LDA     #$00
@@ -238,7 +242,8 @@ eng_doc_halt    MX      %00
                 SEP     #$20
                 MX      %10
                 JSR     docwait
-                LDA     #$20                        ; register access, auto-increment
+                LDA:    master_vol                  ; register access, auto-increment
+                ORA     #$20
                 STAL    SOUND_CTL
                 JSR     docwait
                 LDA     #$A0                        ; ctl regs $A0..$BF <- $01 (halt)
@@ -824,7 +829,8 @@ irq_install     MX      %00
                 SEP     #$20
                 MX      %10
                 JSR     docwait                      ; upload dummy wave -> TIMER_PAGE
-                LDA     #$6F                         ; RAM + autoinc + vol $F
+                LDA:    master_vol                  ; RAM + autoinc + System Volume
+                ORA     #$60
                 STAL    SOUND_CTL
                 JSR     docwait
                 LDA     #$00
@@ -845,7 +851,8 @@ irq_install     MX      %00
                 DEX
                 BNE     @ii_wlo
                 JSR     docwait                      ; register-access mode for setreg
-                LDA     #$2F
+                LDA:    master_vol
+                ORA     #$20
                 STAL    SOUND_CTL
                 LDX     #$00+TIMER_OSC               ; freq lo
                 LDA     #REF_FREQ
@@ -910,7 +917,7 @@ irq_handler     MX      %11
                 ;     GLU pipeline-delay dance. ---
 @ih_w0          LDAL    SOUND_CTL
                 BMI     @ih_w0
-                LDA     #$00                         ; register mode, no auto-inc
+                LDA:    master_vol                  ; register mode, no auto-inc
                 STAL    SOUND_CTL
 @ih_w1          LDAL    SOUND_CTL
                 BMI     @ih_w1
@@ -1038,7 +1045,8 @@ irq_uninstall   MX      %00
                 SEP     #$20
                 MX      %10
                 JSR     docwait                      ; halt all oscs: ctl $A0..$BF <- $01
-                LDA     #$20                         ;   ($01 clears run + IE on each)
+                LDA:    master_vol                  ;   ($01 clears run + IE on each)
+                ORA     #$20
                 STAL    SOUND_CTL                    ; register access, auto-increment
                 JSR     docwait
                 LDA     #$A0
@@ -1053,7 +1061,7 @@ irq_uninstall   MX      %00
                 DEX
                 BNE     @iu_halt
                 JSR     docwait                      ; drain $E0: ack any latched osc IRQ
-                LDA     #$00                         ; register access, no auto-increment
+                LDA:    master_vol                  ; register access, no auto-increment
                 STAL    SOUND_CTL
                 LDY     #40                          ; safety cap (>= 32 oscs; can't hang)
 @iu_drain       JSR     docwait
@@ -2119,7 +2127,8 @@ trigger_stream  MX      %10
 ;------------------------------------------------------------------------------
 strm_copy       MX      %10
                 JSR     docwait
-                LDA     #$6F                        ; RAM access + autoinc
+                LDA:    master_vol                  ; RAM access + autoinc
+                ORA     #$60
                 STAL    SOUND_CTL
                 JSR     docwait
                 LDA     #$00
