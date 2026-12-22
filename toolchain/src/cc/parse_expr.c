@@ -7077,6 +7077,35 @@ ternary_arm_conv(int n)
     g_expr_unsigned = g_ast[n].is_unsigned;
 }
 
+/* An arm `*p' of a struct: a struct value is its address, and that is p.
+ * Built as a load it gave the struct's first word for an address, and
+ * `x = c ? *p : a[i]' copied from there.  True: *arm is the pointer now. */
+static int
+ternary_struct_arm(int *arm)
+{
+    int q;
+
+    if (g_ast[*arm].kind == N_DEREF_FAST) {          /* `*p', p a local */
+        Local *lc = g_ast[*arm].sym_lc;
+        if (!ISPTR(lc->type) || DECREF(lc->type) != LT_STRUCT || lc->struct_id < 0)
+            return 0;
+        q = ast_new(N_VAR_LOAD, g_ast[*arm].line, g_ast[*arm].col);
+        g_ast[q].sym_lc = lc;
+        g_ast[q].type = lc->type;
+        g_ast[q].struct_id = lc->struct_id;
+        g_ast[q].is_unsigned = lc->is_unsigned;
+        *arm = q;
+        return 1;
+    }
+    if (g_ast[*arm].kind != N_DEREF_GENERAL) return 0;
+    q = g_ast[*arm].a;
+    if (!ISPTR(g_ast[q].type) || DECREF(g_ast[q].type) != LT_STRUCT ||
+        g_ast[q].struct_id < 0)
+        return 0;
+    *arm = q;
+    return 1;
+}
+
 static int
 build_ternary(void)
 {
@@ -7090,6 +7119,8 @@ build_ternary(void)
         int then_n = ast_build_comma();
         expect(TOK_COLON, "':' in ternary");
         int else_n = build_ternary();
+        int sthen = ternary_struct_arm(&then_n);
+        int selse = ternary_struct_arm(&else_n);
         int n = ast_new(N_TERNARY, op_line, op_col);
         g_ast[n].a = cond; g_ast[n].b = then_n; g_ast[n].c = else_n;
         /* Result descriptor = whatever the ELSE branch (emitted last) leaves —
@@ -7150,6 +7181,17 @@ build_ternary(void)
         g_ast[n].struct_id   = g_ast[src].struct_id;
         g_ast[n].fn_sig      = g_ast[src].fn_sig;
         g_ast[n].is_unsigned = g_ast[src].is_unsigned;
+        if (sthen || selse || (g_ast[then_n].type == LT_STRUCT) != (g_ast[else_n].type == LT_STRUCT)) {
+            /* A.7.16: "structures or unions of the same type" */
+            if ((!sthen && g_ast[then_n].type != LT_STRUCT) ||
+                (!selse && g_ast[else_n].type != LT_STRUCT) ||
+                g_ast[then_n].struct_id != g_ast[else_n].struct_id)
+                die(op_line, op_col, "the arms of ?: are not of one struct type");
+            g_ast[n].type = LT_STRUCT;
+            g_ast[n].struct_id = g_ast[else_n].struct_id;
+            g_ast[n].is_unsigned = 0;
+            return n;
+        }
         /* TWO ARITHMETIC ARMS MEET IN A COMMON TYPE.  A.7.16: "If the second
          * and third operands are arithmetic, the usual arithmetic conversions
          * are performed to bring them to a common type, and that type is the
