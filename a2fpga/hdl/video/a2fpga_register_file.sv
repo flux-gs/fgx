@@ -86,6 +86,7 @@ module a2fpga_register_file #(
     output logic [383:0] row_map_o,        // $0400-$043F, 6 bits each
     output logic [2:0]  text_over_o,       // $010D
     output logic [1:0]  stream_target_o,   // $0130
+    output logic        sound_split_o,     // $00F0 bit 0: the card's DOC ignores $C03C-$C03F
     output logic [11:0] pointer_x_o,
     output logic [11:0] pointer_y_o,
     output logic [1:0]  pointer_ctl_o,
@@ -201,6 +202,7 @@ module a2fpga_register_file #(
             REG_POINTER_CTL:   reg_read_w = {6'd0, pointer_ctl_o};
             REG_STREAM_TARGET: reg_read_w = {6'd0, stream_target_o};
             REG_LAYERS:        reg_read_w = {4'd0, layers_o};
+            16'h00F0:          reg_read_w = {7'd0, sound_split_o};
             16'h00E0, 16'h00E1, 16'h00E2, 16'h00E3, 16'h00E4, 16'h00E5,
             16'h00E6, 16'h00E7, 16'h00E8, 16'h00E9, 16'h00EA, 16'h00EB,
             16'h00EC, 16'h00ED, 16'h00EE, 16'h00EF:
@@ -237,6 +239,7 @@ module a2fpga_register_file #(
 
     always_ff @(posedge clk_i or negedge reset_n_i) begin
         if (!reset_n_i) begin
+            sound_split_o <= 1'b0;
             index_r <= 16'd0;
             cell_b0_r <= 8'd0;
             cell_b1_r <= 8'd0;
@@ -373,6 +376,7 @@ module a2fpga_register_file #(
                     end
                     REG_TEXT_OVER:     text_over_o <= data_i[2:0];
                     REG_STREAM_TARGET: stream_target_o <= data_i[1:0];
+                    16'h00F0:          sound_split_o <= data_i[0];
                     REG_POINTER_CTL: begin
                         pointer_x_o <= pointer_r[11:0];
                         pointer_y_o <= pointer_r[27:16];

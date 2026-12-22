@@ -575,6 +575,7 @@ module top #(
     wire [31:0] sg_late_w;
     wire [23:0] sg_mixes_w;
     wire [31:0] sg_clips_w;
+    wire sg_split_w;              // $00F0 bit 0, from the register file
     sound_glu #(
         .ENABLE(ENSONIQ_ENABLE),
         .MONO_MIX(ENSONIQ_MONO_MIX),
@@ -586,6 +587,7 @@ module top #(
     ) sg (
         .a2bus_if(a2bus_if),
         .slot_window_access_i(c0b_extension_access_w),
+        .split_i(sg_split_w),
         .data_o(sg_d_w),
         .rd_en_o(sg_rd_w),
 
@@ -814,7 +816,8 @@ module top #(
         .write_drops_o(indexed_write_drops_w),
         .late_lines_o(indexed_late_w),
         .ports_idle_o(indexed_fb_ports_idle_w),
-        .sound_diag_i({sg_mixes_w, sg_clips_w, sg_wq_drops_w, sg_late_w, sg_fetches_w})
+        .sound_diag_i({sg_mixes_w, sg_clips_w, sg_wq_drops_w, sg_late_w, sg_fetches_w}),
+        .sound_split_o(sg_split_w)
     );
 
     wire [7:0] mirror_r_w;

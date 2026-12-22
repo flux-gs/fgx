@@ -48,7 +48,8 @@ module indexed_framebuffer_720p #(
     output logic [7:0] write_drops_o,
     output logic [7:0] late_lines_o,
     output logic ports_idle_o,
-    input  logic [127:0] sound_diag_i     // {mixes, clips, GLU drops, late, fetches}
+    input  logic [127:0] sound_diag_i,    // {mixes, clips, GLU drops, late, fetches}
+    output logic sound_split_o            // the card's DOC ignores $C03C-$C03F
 );
 
     localparam logic [15:0] CONTROL_ADDR     = 16'hC0B0;
@@ -272,6 +273,7 @@ module indexed_framebuffer_720p #(
         .columns_i(draw_columns_w),
         .rows_i(draw_rows_w),
         .sound_diag_i(sound_diag_i),
+        .sound_split_o(sound_split_o),
         .data_o(regfile_data_w),
         .palette_we_o(regfile_palette_we_w),
         .palette_index_o(regfile_palette_index_w),

@@ -38,6 +38,7 @@ module sound_glu #(
 ) (
     a2bus_if.slave a2bus_if,
     input slot_window_access_i,
+    input split_i,              // ignore the native window: the card's DOC is a second one
 
     output [7:0] data_o,
     output rd_en_o,
@@ -73,7 +74,7 @@ module sound_glu #(
     // Native GLU ($C03C-$C03F) and independent card GLU (four consecutive
     // locations selected by SLOT_WINDOW_BASE). SLOT_WINDOW_BASE must be
     // four-byte aligned so addr[1:0] retains the standard GLU register index.
-    wire native_glu_sel_w = ENABLE && NATIVE_WINDOW_ENABLE && a2bus_if.phi0 &&
+    wire native_glu_sel_w = ENABLE && NATIVE_WINDOW_ENABLE && !split_i && a2bus_if.phi0 &&
         (a2bus_if.addr[15:2] == SOUND_CONTROL_ADDR[15:2]) && !a2bus_if.m2sel_n;
     wire slot_glu_sel_w = ENABLE && SLOT_WINDOW_ENABLE &&
         slot_window_access_i && a2bus_if.phi0 &&

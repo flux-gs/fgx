@@ -64,6 +64,13 @@ then limited to 16 bits, so at volume `$F` eight oscillators at full volume and
 amplitude on one side reach the limit.  The speaker and the copy are added in
 18 bits and limited, so a loud peak clips rather than wrapping.
 
+**Unified or split** (`$00F0`, read/write).  Bit 0 clear, the power-on
+state, is unified: the DOC copy follows every write to the native GLU at
+`$C03C-$C03F`.  Bit 0 set is split: the copy ignores the native window and is
+a second DOC, reached only through `$C0B8-$C0BB`, while the motherboard DOC
+plays through the motherboard's outputs alone.  Apple Reset keeps the bit.
+Switching does not copy sound RAM.
+
 **DOC counters** (`$00E0-$00EF`, read-only, free-running).  The card holds a
 copy still while the index is in `$00E0-$00EF`, so the bytes read in one pass
 belong together; leave the range (read `$0000`) before the next pass.
@@ -259,6 +266,7 @@ not advance the index but returns status in the high byte.
 | `$0010` | R | Bytes per mode-table entry, `$06` |
 | `$0011` | R | Second feature byte: 0 text over pixels, 1 pointer, 2 1280x720, 3 tile layers, 4 sprites, 5 microcontroller mailbox, 6 SD card |
 | `$00E0-$00EF` | R | The DOC copy's counters, low byte first (below; zero under MAME) |
+| `$00F0` | R/W | Bit 0: the DOC copy is split from the native GLU (below) |
 | `$0012-$0017` | R | Reserved, `$00` |
 | `$0018+6n` | R | Mode entry n: mode number, columns, rows, cell width, cell height, mode flags |
 | other `$00xx` | R | `$00` |

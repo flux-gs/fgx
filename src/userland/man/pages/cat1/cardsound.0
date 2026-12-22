@@ -5,6 +5,7 @@ NAME
 
 SYNOPSIS
      cardsound [ _s_e_c_o_n_d_s ]
+     cardsound split | unified
 
 DESCRIPTION
      The A2FPGA card plays a copy of the IIgs's Ensoniq DOC
@@ -34,8 +35,21 @@ DESCRIPTION
      mixes are loud music, and turning the system volume
      down gives them room.
 
+     The copy is unified or split, and cardsound prints
+     which first.  Unified, it follows every write to the
+     IIgs's sound registers at $C03C-$C03F, so the IIgs's
+     sound plays over HDMI as well.  Split, it ignores
+     them and is a second Ensoniq, reached only through
+     the card's own registers at $C0B8-$C0BB; the IIgs's
+     sound comes from the motherboard's outputs alone.
+     cardsound split and cardsound unified set it and
+     print it.  The card starts unified, and Reset keeps
+     the setting.  Changing it does not copy sound RAM:
+     back in unified, the copy holds what was last
+     written to it until a program writes again.
+
 SEE ALSO
-     cardflash(8), ntpplay(1)
+     cardflash(8), doc128(1), ntpplay(1)
 
 BUGS
      Firmware without the counters, and MAME, read zero.
