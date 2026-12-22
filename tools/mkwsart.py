@@ -108,12 +108,24 @@ def icon(draw):
     return bytes(nearest(*p) for p in im.getdata())
 
 
+# fgxfetch(1)'s logo, a row of terminal cells each, in the Apple rainbow
+LOGO = ["   #######  ######  ###  ###",
+        "  ###      ###  ###  ## ###",
+        "  ###     ###        #####",
+        " ######   ### ####   ###",
+        " ###     ###   ###  #####",
+        "###      ###  ###  ### ###",
+        "###       ######  ###   ###"]
+RAINBOW = [(94, 189, 62), (255, 185, 0), (247, 130, 0), (226, 56, 56),
+           (226, 56, 56), (151, 57, 153), (0, 156, 223)]
+
+
 def i_fgx(d, im):
-    for n, c in enumerate([(94, 189, 62), (255, 185, 0), (247, 130, 0), (226, 56, 56), (151, 57, 153), (0, 156, 223)]):
-        d.rectangle([24, 40 + n * 20, 167, 59 + n * 20], fill=c)
-    f = ImageFont.load_default(84)
-    d.text((99, 104), "fgx", font=f, fill=(0, 0, 0), anchor="mm")
-    d.text((95, 100), "fgx", font=f, fill=(255, 255, 255), anchor="mm")
+    d.rounded_rectangle([8, 40, 183, 151], 16, fill=(0, 0, 0))
+    for y, (row, c) in enumerate(zip(LOGO, RAINBOW)):
+        for x, ch in enumerate(row):
+            if ch == "#":
+                d.rectangle([12 + x * 6, 54 + y * 12, 17 + x * 6, 65 + y * 12], fill=c)
 
 
 def i_term(d, im):

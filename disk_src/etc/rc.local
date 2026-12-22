@@ -34,3 +34,10 @@ then
 	#/sbin/nfsd
 	:
 fi
+
+# the logo, last so that it stays on the screen: in color on the
+# A2FPGA card's console, which a2fcon(4) makes 45 rows, and in the console's
+# own color on the SHR.  -f, as stty(1) asks its output.
+set x `/bin/stty -f /dev/console size`
+if [ "$2" -ge 45 ]; then FETCH=-c; else FETCH=-n; fi
+/usr/fgx/bin/fgxfetch -l $FETCH >/dev/console 2>&1

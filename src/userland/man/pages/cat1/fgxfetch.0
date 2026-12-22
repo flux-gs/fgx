@@ -4,7 +4,7 @@ NNAAMMEE
        fgxfetch - display Apple IIgs hardware and FGX system information
 
 SSYYNNOOPPSSIISS
-       ffggxxffeettcchh [-n | -c] [-p] [-v] [-h]
+       ffggxxffeettcchh [-n | -c] [-p | -l] [-v] [-h]
 
 DDEESSCCRRIIPPTTIIOONN
        Show a logo beside a summary of the machine: the user and host, the FGX
@@ -18,12 +18,18 @@ DDEESSCCRRIIPPTTIIOONN
        NO_COLOR is set.  A terminal narrower than 72 columns gets the plain
        form.
 
+       -l prints the logo alone, without the summary, at the left margin and
+       in solid cells, so that a terminal without color still shows it
+       whole.  /etc/rc.local draws it last at boot: in color on
+       the console of an A2FPGA card, and in the console's own color on the
+       SHR.
+
        Memory, CPU speed and model are the kernel's hw.physmem, hw.usermem,
        hw.cpuspeed and hw.model, as sysctl(2) reports them; memory in use is
        total memory less what a process could still be given.
 
 FFIILLEESS
-       /etc/version, /etc/build, /etc/hostname
+       /etc/version, /etc/build, /etc/hostname, /etc/rc.local
 
 SSEEEE AALLSSOO
        uname(1), w(1), df(1)
