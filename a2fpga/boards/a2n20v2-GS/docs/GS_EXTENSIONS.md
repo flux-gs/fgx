@@ -58,6 +58,12 @@ The motherboard IIgs DOC window at `$C03C-$C03F` is independent. Native DOC
 observation, when enabled at build time, does not require this key; only the
 alternate card-DOC window at `$C0B8-$C0BB` is guarded.
 
+The DOC copy's output follows the system volume, bits 3-0 of the Sound Control
+register: the whole sum of the oscillators is scaled by (volume + 1) / 16 and
+then limited to 16 bits, so at volume `$F` eight oscillators at full volume and
+amplitude on one side reach the limit.  The speaker and the copy are added in
+18 bits and limited, so a loud peak clips rather than wrapping.
+
 **DOC counters** (`$00E0-$00EF`, read-only, free-running).  The card holds a
 copy still while the index is in `$00E0-$00EF`, so the bytes read in one pass
 belong together; leave the range (read `$0000`) before the next pass.
@@ -67,7 +73,7 @@ belong together; leave the range (read `$0000`) before the next pass.
 | `$00E0` | 4 | Wave-data fetches the DOC copy made from sound RAM |
 | `$00E4` | 4 | Fetches that missed their slot and played `$80` instead |
 | `$00E8` | 1 | Sound-RAM writes the GLU's queue dropped |
-| `$00E9` | 4 | Mix updates whose sum reached the output's 16-bit limit |
+| `$00E9` | 4 | Mix updates whose sum reached the output's limit at volume `$F` |
 | `$00ED` | 3 | Mix updates, one per scan of the oscillators |
 
 `cardsound(1)` reads them.

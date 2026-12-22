@@ -612,15 +612,25 @@ module top #(
 
     // Combine all the audio sources into a single 16-bit signed audio signal
     // Registered to break timing path through 4-input addition chain
+    // The sum is taken in 18 bits and limited to 16, so a loud Ensoniq peak
+    // with the speaker or Mockingboard on top clips instead of wrapping to the
+    // opposite extreme.
+    function automatic logic signed [15:0] clamp16(input logic signed [17:0] v);
+        if (v > 18'sd32767)       clamp16 = 16'sh7FFF;
+        else if (v < -18'sd32768) clamp16 = 16'sh8000;
+        else                      clamp16 = v[15:0];
+    endfunction
+    wire signed [17:0] core_sum_l_w = $signed({{2{sg_audio_l[15]}}, sg_audio_l}) +
+        $signed({5'd0, MOCKINGBOARD_ENABLE ? mb_audio_l_ext_w : 13'd0}) +
+        $signed({5'd0, (APPLE_SPEAKER_ENABLE || sw_apple_speaker_w) ? speaker_audio_ext_w : 13'd0});
+    wire signed [17:0] core_sum_r_w = $signed({{2{sg_audio_r[15]}}, sg_audio_r}) +
+        $signed({5'd0, MOCKINGBOARD_ENABLE ? mb_audio_r_ext_w : 13'd0}) +
+        $signed({5'd0, (APPLE_SPEAKER_ENABLE || sw_apple_speaker_w) ? speaker_audio_ext_w : 13'd0});
     reg signed [15:0] core_audio_l_r;
     reg signed [15:0] core_audio_r_r;
     always @(posedge clk_logic_w) begin
-        core_audio_l_r <= sg_audio_l +
-            (MOCKINGBOARD_ENABLE ? mb_audio_l_ext_w : 13'd0) +
-            ((APPLE_SPEAKER_ENABLE || sw_apple_speaker_w) ? speaker_audio_ext_w : 13'd0);
-        core_audio_r_r <= sg_audio_r +
-            (MOCKINGBOARD_ENABLE ? mb_audio_r_ext_w : 13'd0) +
-            ((APPLE_SPEAKER_ENABLE || sw_apple_speaker_w) ? speaker_audio_ext_w : 13'd0);
+        core_audio_l_r <= clamp16(core_sum_l_w);
+        core_audio_r_r <= clamp16(core_sum_r_w);
     end
 
     // Audio processing stays on the original 27 MHz PLL output. The IIR filter
