@@ -3,7 +3,7 @@
  *
  * FGX-Provenance: none.  Original FGX code.
  */
-/* doc128 [-6] [file] -- play 128K of sound from the A2FPGA card's Ensoniq.
+/* doc128 [-6] [-s] [file] -- play 128K of sound from the A2FPGA card's Ensoniq.
  *
  * The card's copy of the DOC has two 64K banks of sound RAM; a IIgs has one.
  * Both are reached through the card's own GLU window at $C0B8-$C0BB: bit 4
@@ -16,7 +16,13 @@
  * at 26320 Hz, up to 128K.  The sound is four 32K blocks, each played by a
  * one-shot pair of oscillators (left and right) and started when the one
  * before it halts.  -6 keeps everything in the lower bank, as a 64K DOC
- * must: the second half lands on the first and is heard twice. */
+ * must: the second half lands on the first and is heard twice.
+ *
+ * -s takes a stereo file, left and right samples interleaved, up to 64K of
+ * each: the left side fills the lower bank and the right the upper, and the
+ * two play together, 2.5 s at 26320 Hz.  With -6 the same 2.5 s must fit
+ * one bank, so each side is averaged to half the samples, 32K a side, and
+ * played at 13160 Hz. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -32,7 +38,7 @@
 unsigned char d_buf[CHUNK];
 int d_ctl, d_ptr, d_v, d_n;
 
-static int vol, low;
+static int vol, low, stereo;
 static unsigned char page0[256];
 
 /* The control register keeps the system volume in its low four bits. */
@@ -126,6 +132,49 @@ int n, i;
 	return s < 1 ? 1 : s;
 }
 
+/* A stereo file: left to the lower bank, right to the upper, or with -6
+ * each side at half the samples, left at $0000 and right at $8000. */
+static unsigned char lr[2 * CHUNK], side[2][CHUNK];
+
+static int
+load_stereo(fd)
+int fd;
+{
+	long f;
+	int i, got, n, blocks;
+
+	blocks = 0;
+	for (f = 0; f < 2 * BLOCK; f += CHUNK) {
+		got = read(fd, (char *)lr, 2 * CHUNK);
+		if (got <= 0)
+			break;
+		blocks = (int)(f / BLOCK) + 1;
+		for (i = got; i < 2 * CHUNK; i++)
+			lr[i] = 0x80;
+		n = low ? CHUNK / 2 : CHUNK;
+		for (i = 0; i < n; i++)
+			if (low) {
+				side[0][i] = (lr[4 * i] + lr[4 * i + 2]) / 2;
+				side[1][i] = (lr[4 * i + 1] + lr[4 * i + 3]) / 2;
+			} else {
+				side[0][i] = lr[2 * i];
+				side[1][i] = lr[2 * i + 1];
+			}
+		for (i = 0; i < 2; i++) {
+			memcpy(d_buf, side[i], n);
+			for (got = 0; got < n; got++)
+				if (d_buf[got] == 0)
+					d_buf[got] = 1;	/* 0 halts the DOC */
+			if (low)
+				ram_put(0, (unsigned)(i ? 0x8000 : 0) +
+				    (unsigned)(f / 2), n);
+			else
+				ram_put(i, (unsigned)f, n);
+		}
+	}
+	return low && blocks ? 1 : blocks;
+}
+
 /* Fill the four blocks; returns how many hold sound. */
 static int
 load(fd)
@@ -183,13 +232,19 @@ char **argv;
 	for (k = 1; k < argc; k++)
 		if (strcmp(argv[k], "-6") == 0)
 			low = 1;
+		else if (strcmp(argv[k], "-s") == 0)
+			stereo = 1;
 		else if (argv[k][0] == '-' || fd >= 0) {
-			fprintf(stderr, "usage: doc128 [-6] [file]\n");
+			fprintf(stderr, "usage: doc128 [-6] [-s] [file]\n");
 			return 2;
 		} else if ((fd = open(argv[k], O_RDONLY)) < 0) {
 			perror(argv[k]);
 			return 1;
 		}
+	if (stereo && fd < 0) {
+		fprintf(stderr, "doc128: -s needs a file\n");
+		return 2;
+	}
 	if (card_here() < 0) {
 		fprintf(stderr, "doc128: no A2FPGA card\n");
 		return 1;
@@ -206,21 +261,33 @@ char **argv;
 	e1 = doc_rd(0xE1);
 	doc_wr(0xE1, 0x3E);			/* 32 oscillators: 26320 Hz */
 
-	blocks = load(fd);
-	printf("doc128: %d blocks%s\n", blocks,
+	blocks = stereo ? load_stereo(fd) : load(fd);
+	printf("doc128: %d blocks%s%s\n", blocks, stereo ? " a side" : "",
 	    low ? ", all in the lower bank" : "");
 	for (o = OSC; o < OSC + 8; o++) {
 		doc_wr(0x00 + o, 0x00);		/* 512: a sample a scan */
-		doc_wr(0x20 + o, 0x02);
+		doc_wr(0x20 + o, stereo && low ? 0x01 : 0x02);
 		doc_wr(0x40 + o, 0xFF);
 	}
 	ok = 1;
 	for (k = 0; k < blocks && ok; k++) {
-		for (o = OSC + 2 * k; o < OSC + 2 * k + 2; o++) {
-			doc_wr(0x80 + o, k & 1 ? 0x80 : 0x00);
-			doc_wr(0xC0 + o, (!low && k > 1 ? 0x40 : 0) | 0x3F);
-		}
 		o = OSC + 2 * k;
+		if (stereo && low) {		/* one bank, a half each */
+			doc_wr(0x80 + o, 0x00);
+			doc_wr(0x80 + o + 1, 0x80);
+			doc_wr(0xC0 + o, 0x3F);
+			doc_wr(0xC0 + o + 1, 0x3F);
+		} else if (stereo) {		/* a bank each */
+			doc_wr(0x80 + o, k & 1 ? 0x80 : 0x00);
+			doc_wr(0x80 + o + 1, k & 1 ? 0x80 : 0x00);
+			doc_wr(0xC0 + o, 0x3F);
+			doc_wr(0xC0 + o + 1, 0x7F);
+		} else
+			for (a = 0; a < 2; a++) {
+				doc_wr(0x80 + o + a, k & 1 ? 0x80 : 0x00);
+				doc_wr(0xC0 + o + a,
+				    (!low && k > 1 ? 0x40 : 0) | 0x3F);
+			}
 		doc_wr(0xA0 + o, 0x02);		/* one-shot, left */
 		doc_wr(0xA0 + o + 1, 0x12);	/* one-shot, right */
 		t = time((long *)0);

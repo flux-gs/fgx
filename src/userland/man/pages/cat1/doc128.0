@@ -5,6 +5,7 @@ NAME
 
 SYNOPSIS
      doc128 [ -6 ] [ _f_i_l_e ]
+     doc128 [ -6 ] -s _f_i_l_e
 
 DESCRIPTION
      A IIgs has 64K of sound RAM; the A2FPGA card's copy of
@@ -33,6 +34,16 @@ DESCRIPTION
      -6   keeps everything in the lower bank, as a IIgs must.
           The second 64K lands on the first: the scale plays
           notes 5-8 twice.
+
+     -s   takes a stereo _f_i_l_e, left and right samples
+          interleaved, up to 64K of each (2.5 s).  The left
+          side fills the lower bank and the right the upper,
+          and the two play together.  With -6 the same 2.5 s
+          must fit one bank: each side is averaged to half
+          the samples and played at 13160 Hz.  The ffmpeg
+          line for one is
+
+          ffmpeg -i in.wav -ar 26320 -ac 2 -f u8 out.raw
 
 SEE ALSO
      cardsound(1), ensoniqplay(1)
