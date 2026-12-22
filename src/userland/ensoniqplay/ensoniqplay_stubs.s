@@ -21,6 +21,7 @@ SOUND_CTL       EQU     $E1C03C                     ; GLU control (bit7 busy)
 SOUND_DATA      EQU     $E1C03D                     ; register / RAM data port
 SOUND_ADRL      EQU     $E1C03E                     ; register# / RAM address low
 SOUND_ADRH      EQU     $E1C03F                     ; RAM address high
+IRQ_VOLUME      EQU     $E100CA                     ; System Volume, the ROM's copy
 IRQ_SOUNDDATA   EQU     $E100CC                     ; osc-int value the ROM saved for us
 SND_INT_PTR     EQU     $E1002C                     ; firmware sound IRQ vector
 
@@ -72,6 +73,8 @@ eng_doc_bringup MX      %00
                 STA:    sys_vol
                 SEP     #$20
                 MX      %10
+                STAL    IRQ_VOLUME                  ; the ROM's sound IRQ dispatcher sets the
+                                                    ;   GLU volume from here, going in and out
                 JSR     docwait
                 LDA:    sys_vol                        ; register access, auto-increment
                 ORA     #$20

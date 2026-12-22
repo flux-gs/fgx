@@ -18,6 +18,7 @@ SOUND_CTL       EQU     $E1C03C
 SOUND_DATA      EQU     $E1C03D
 SOUND_ADRL      EQU     $E1C03E
 SOUND_ADRH      EQU     $E1C03F
+IRQ_VOLUME      EQU     $E100CA                     ; System Volume, the ROM's copy
 IRQ_SOUNDDATA   EQU     $E100CC                     ; OIR value the ROM saved for sound handlers
 SND_INT_PTR     EQU     $E1002C                     ; firmware sound IRQ vector
 TIMER_OSC       EQU     31                          ; osc dedicated to the ~50 Hz tick
@@ -78,6 +79,8 @@ eng_doc_bringup MX      %00
                 STA:    master_vol
                 SEP     #$20
                 MX      %10
+                STAL    IRQ_VOLUME                  ; the ROM's sound IRQ dispatcher sets the
+                                                    ;   GLU volume from here, going in and out
                 JSR     docwait
                 LDA:    master_vol
                 ORA     #$20                        ; register access, auto-increment
@@ -715,6 +718,7 @@ poll_keyboard   MX      %00
                 MX      %10
                 JSR     docwait
                 LDA:    master_vol
+                STAL    IRQ_VOLUME                   ; and what the ROM puts back after an IRQ
                 ORA     #$20                         ; register access + System Volume
                 STAL    SOUND_CTL
                 REP     #$20
