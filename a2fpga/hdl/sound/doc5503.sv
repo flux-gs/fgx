@@ -428,7 +428,7 @@ module doc5503 #(
     wire [2:0] curr_wts_w = curr_rts_r[5:3];
     wire [2:0] curr_res_w = curr_rts_r[2:0];
     wire [4:0] curr_shift_w = 5'd9 + curr_res_w - curr_wts_w;
-    wire [23:0] curr_acc_mask_w = {8'((1 << (1'd1 + curr_res_w)) - 1), 16'hFFFF};
+    wire [23:0] curr_acc_mask_w = {8'((9'd1 << (4'd1 + curr_res_w)) - 9'd1), 16'hFFFF};
 
     wire halt_w = curr_control_r[0];
     wire [1:0] curr_mode_w = curr_control_r[2:1];
