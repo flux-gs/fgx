@@ -54,6 +54,8 @@ def split_code(path, out_dir, keep="main"):
     import fgx_gc
     lines = open(path).read().split("\n")
     parts = fgx_gc.split_sections(lines, path)
+    if keep is None and not any(ln.split()[1:2] == ["ENT"] for ln in lines):
+        return None, [path]             # no function in this configuration
     if not any(p[0] == "sect" for p in parts):
         die("%s has no FGX_SECT sections to split (compile it with --sections)"
             % path)

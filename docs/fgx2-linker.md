@@ -97,6 +97,22 @@ offset relocation instead: the loader adds that segment's load offset to the
 16-bit word, which is how a placeable segment (`FGX2_SEGF_PLACE`) loads at a
 page offset.
 
+## Where functions go (`--order`)
+
+`--pack` places units by size alone. `--order FILE` (a manifest record's
+`"order"`) says which units open each bank and in what order; the rest are
+packed after them. A line `bank N` starts bank N's list; a unit is a function
+of a `split_tus` file, by its label, or a whole file, by its stem. A name the
+program does not have is reported and skipped, so an old file still links;
+if the banks it names cannot hold the program, the link says so and packs by
+size as if there were no file.
+
+It exists for the accelerators' caches. A TransWarp GS holds one copy per
+address modulo 32 KB, whatever the bank, so two functions that run every tick
+and share the low 15 bits of their addresses reload each other from slow RAM.
+On a real 10 MHz machine a miss costs about 0.5 us, and MAME's accelerator does
+not model it.
+
 ## Library selection and GC
 
 A program links only the library code and data it can reach.  The libraries

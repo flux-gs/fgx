@@ -19,6 +19,7 @@ Run: fgx_dyn.py --name N --dir D --code a.s --data a.data.s
                 [--pack b.s,c.s,...]   (packed into segment 0's room, then
                                         into further code segments: fgx_pack)
                 [--stack-pad BYTES]    (fgx_ld's stack_pad)
+                [--order FILE]         (where the packed units go: ordered)
                 [--split]              (the --code file's functions packed
                                         one by one: fgx_pack.split_code)
      fgx_dyn.py --self-test
@@ -269,6 +270,102 @@ def seg0_puts(code):
     return LAYOUT + [CRT0_DYN, fgx_static.CRT0] + list(code) + ["rt.s", "inits.s"]
 
 
+# --order's units by bank: {bank: [unit, ...]}, set by main.
+ORDER = {}
+
+
+def read_order(path):
+    """An --order file: a line `bank N' starts the list of units that open
+    bank N (0: segment 0, after the entry file; 1, 2, ...: the further code
+    segments), in order; a unit is a function split out of its file (its
+    label) or a file's stem.  `#' starts a comment."""
+    order, cur = {}, None
+    for ln in read(path):
+        t = ln.split("#")[0].split()
+        if t[:1] == ["bank"] and len(t) == 2 and t[1].isdigit():
+            cur = order.setdefault(int(t[1]), [])
+        elif t and cur is None:
+            die("%s: %s comes before the first `bank' line" % (path, t[0]))
+        else:
+            for u in t:
+                cur.append(u)
+    names = sum(order.values(), [])
+    if len(names) != len(set(names)):
+        die("%s names a unit twice" % path)
+    return order
+
+
+def unit_name(path):
+    """What an --order file calls a packed file."""
+    for ln in read(path):
+        t = ln.split()
+        if t[:1] == ["FGX_SECT"]:
+            return t[1]
+    return os.path.splitext(os.path.basename(path))[0]
+
+
+def ordered(d, code, sizes, order):
+    """The packed groups with the units of `order' first in their banks, and
+    every other unit after them, largest first, in the first bank with room.
+    An accelerator's cache is indexed by the low bits of the address, so where
+    a function sits decides what it evicts (docs/fgx2-linker.md).  A bank's
+    room is what is left beside the units it opens with, assembled.  None when
+    the banks `order' names cannot hold the program."""
+    by_name = {}
+    for t in sizes:
+        by_name.setdefault(unit_name(t), t)
+    groups, left, gone = [[] for _ in range(max(order) + 1)], dict(sizes), []
+    for i in sorted(order):
+        for u in order[i]:
+            t = by_name.get(u)
+            if t is None:
+                gone.append(u)
+            else:
+                left.pop(t)
+                groups[i].append(t)
+    if gone:
+        sys.stderr.write("fgx_dyn: --order names %d unit(s) the program does "
+                         "not have: %s\n" % (len(gone), " ".join(gone[:8])))
+
+    def used(i):
+        if i:
+            return bank_bytes(d, groups[i])
+        b = fgx_libso.run_merlin(d, fgx_libso.write_link(
+            d, "seg0", 0, SEG0_EQUS, seg0_puts(list(code) + groups[0])))
+        return None if b is None else len(b)
+    room = []
+    for i in range(len(groups)):
+        n, moved = used(i), 0
+        while n is None or n > fgx_libso.CAP:
+            # the units have grown since the file was made: the last ones go
+            # wherever there is room
+            if not groups[i]:
+                die("bank %d is over 64 KB before any --order unit joins it" % i)
+            t = groups[i].pop()
+            left[t] = sizes[t]
+            n, moved = used(i), moved + 1
+        if moved:
+            sys.stderr.write("fgx_dyn: --order: bank %d is full; %d unit(s) "
+                             "placed elsewhere\n" % (i, moved))
+        room.append(fgx_libso.CAP - n)
+    for t in sorted(left, key=lambda t: (-sizes[t], t)):
+        # a unit may bring in helpers its bank did not reach: assemble it
+        for i in range(len(groups)):
+            if sizes[t] > room[i]:
+                continue
+            groups[i].append(t)
+            n = used(i)
+            if n is not None and n <= fgx_libso.CAP - (REPACK_MARGIN if i else 0):
+                room[i] = fgx_libso.CAP - n
+                break
+            groups[i].pop()
+        else:
+            sys.stderr.write("fgx_dyn: --order: no room is left for %s; packed "
+                             "by size instead\n" % unit_name(t))
+            return None
+    return groups
+
+
 def pack_tus(d, code, tus, reserve=0):
     """fgx_pack's groups for `tus' in d, after link_data: the first joins
     segment 0, each later one is a code segment.  A bank's overhead is the
@@ -282,6 +379,10 @@ def pack_tus(d, code, tus, reserve=0):
                                                      seg0_puts(code)))
     if b is None:
         die("segment 0 is over 64 KB before any --pack file joins it")
+    if ORDER:
+        groups = ordered(d, code, sizes, ORDER)
+        if groups:
+            return groups
     groups = fgx_pack.pack(sizes, fgx_libso.CAP - len(b), fgx_libso.CAP, per_bank)
     groups = repack_last(d, groups, sizes)
     return make_room(d, groups, sizes, reserve) if reserve else groups
@@ -763,7 +864,12 @@ def main():
     ap.add_argument("--pack-split", action="append", default=[],
                     help="comma-separated --pack files, each fcc --sections "
                     "output too big for a bank: packed function by function")
+    ap.add_argument("--order", metavar="FILE",
+                    help="the packed units that open each bank, in order "
+                    "(read_order); the rest are packed after them")
     a = ap.parse_args()
+    if a.order:
+        ORDER.update(read_order(a.order))
     code = [os.path.abspath(p) for p in a.code.split(",")]
     pack = [os.path.abspath(p) for x in a.pack for p in x.split(",")]
     for x in a.pack_split:

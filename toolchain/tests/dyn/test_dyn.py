@@ -396,12 +396,12 @@ def packed():
     """--pack: three 40000-byte TUs beside hello fill segment 0's room and
     two more code banks."""
     d = tempfile.mkdtemp(prefix="dyn_pack_")
-    code, data = compile_c(os.path.join(HERE, "hello.c"), d, "hello")
-    rc, text, _l = run_ld("fgx_dyn.py", "hello", d, code + "," + FILLS, data,
+    code, data_s = compile_c(os.path.join(HERE, "hello.c"), d, "hello")
+    rc, text, _l = run_ld("fgx_dyn.py", "hello", d, code + "," + FILLS, data_s,
                           ["--lib", "libc"])
     check(rc and "segment 0 is over 64 KB" in text,
           "control: the fillers as --code overflow segment 0", text[-300:])
-    rc, text, _l = run_ld("fgx_dyn.py", "hello", d, code, data,
+    rc, text, _l = run_ld("fgx_dyn.py", "hello", d, code, data_s,
                           ["--lib", "libc", "--pack", FILLS])
     check(rc == 0, "hello links with three fillers through --pack", text[-400:])
     if rc:
@@ -411,6 +411,18 @@ def packed():
     check(kinds[:2] == [0, 1] and len(kinds) >= 4 and set(kinds[2:]) == {0},
           "segments are code, data and at least two more code", str(kinds))
     check(len(imps(data)["imports"]) > 0, "the packed link's IMPS reads back")
+    # --order: fill3 then fill1 cannot share a bank, so ask for them apart, the
+    # other way round from what the packer picks; an unknown name is only said
+    order = os.path.join(d, "order")
+    with open(order, "w") as f:
+        f.write("# comment\nbank 1\nfill3 nosuch\nbank 2\nfill1\n")
+    rc, text, ld = run_ld("fgx_dyn.py", "hello", d, code, data_s,
+                          ["--lib", "libc", "--pack", FILLS, "--order", order])
+    check(rc == 0 and "does not have: nosuch" in text, "--order links", text[-400:])
+    if rc == 0:
+        rows = [open(os.path.join(ld, "seg%d.link.s" % i)).read() for i in (2, 3)]
+        check("fill3.s" in rows[0] and "fill1.s" in rows[1],
+              "--order places the units it names")
 
 
 def seg_cap():
