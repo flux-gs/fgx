@@ -1072,6 +1072,16 @@ sizeof_subscripted(Local *lc, Global *gv)
     }
     if (ISARY(t) && nd > 1 && k <= nd && prod > 0)
         return total / prod;
+    if (ISPTR(t) && nd > 1 && k > 0 && k < nd) {
+        /* a parameter `T q[A][B]' is a pointer that keeps its dimensions:
+         * q[i] is a row of it, not an element */
+        LocalType e = DECREF(t);
+        int       n = ISPTR(e) ? 4 : e == LT_STRUCT
+                      ? (g_structs[sid].total_size + 1) & ~1
+                      : type_size_bytes(e, 1);
+        for (int i = k; i < nd; i++) n *= dims[i];
+        return n;
+    }
     for (int i = 0; i < k; i++) t = DECREF(t);
     if (ISPTR(t))       return 4;
     if (t == LT_STRUCT) return (g_structs[sid].total_size + 1) & ~1;
@@ -1133,6 +1143,115 @@ sizeof_paren_name_depth(void)
     return n;
 }
 
+/* What a sizeof operand is, from its declarations alone: a type, and for an
+ * array the bytes of all of it and its dimensions, outermost first. */
+typedef struct {
+    LocalType t;
+    int       sid, bytes, nd;
+    int       dims[8];
+} SizeofDesc;
+
+static int
+sizeof_type_bytes(LocalType t, int sid)
+{
+    if (ISPTR(t) || t == LT_FN_PTR) return 4;
+    if (t == LT_STRUCT) return (g_structs[sid].total_size + 1) & ~1;
+    return type_size_bytes(t, 1);
+}
+
+/* NAME, parenthesized any number of times and at any place, and a run of
+ * `.f', `->f' and `[i]' on it: `(s).buf', `((p)->m)[1]'.  Built as expressions
+ * these lost the array to the pointer it decays to, or a row to its element,
+ * so `sizeof((s).buf)' was 4 -- and OpenTyrian's CONFIG_STRING_LONG_TAG(s),
+ * `(s).short_buf[COUNTOF((s).short_buf) - 1]', was written at [3] and read at
+ * [15].  0, with the cursor anywhere, for whatever is not of this form: the
+ * caller goes back and sizes it as an expression. */
+static int
+sizeof_describe(SizeofDesc *d)
+{
+    int k;
+
+    if (g_cur.kind == TOK_LPAREN) {
+        next_tok();
+        if (cur_begins_type() || !sizeof_describe(d) || g_cur.kind != TOK_RPAREN)
+            return 0;
+        next_tok();
+    } else if (g_cur.kind == TOK_IDENT) {
+        Local  *lc = locals_lookup(g_cur.id_ptr, g_cur.id_len);
+        Global *gv = lc ? NULL : globals_lookup(g_cur.id_ptr, g_cur.id_len);
+        const int *dv;
+        if (lc == NULL && gv == NULL) return 0;
+        d->t   = lc ? lc->type : gv->type;
+        d->sid = lc ? lc->struct_id : gv->struct_id;
+        d->nd  = lc ? lc->n_dims : gv->n_dims;
+        dv     = lc ? lc->dims : gv->dims;
+        if (d->nd > 8 || (ISPTR(d->t) &&
+                          d->t == LT_STRUCT_PTR && d->sid >= 0 &&
+                          g_structs[d->sid].is_row))
+            return 0;                       /* `T (*p)[N]' */
+        if (!ISARY(d->t) && d->nd < 2) d->nd = 0;   /* a scalar's is 1 */
+        for (k = 0; k < d->nd; k++) d->dims[k] = dv[k];
+        if (ISARY(d->t))
+            d->bytes = lc ? lc->array_bytes : (int)gv->n_bytes;
+        else
+            d->bytes = sizeof_type_bytes(d->t, d->sid);
+        if (d->bytes <= 0) return 0;
+        next_tok();
+    } else
+        return 0;
+
+    for (;;) {
+        if (g_cur.kind == TOK_DOT || g_cur.kind == TOK_ARROW) {
+            Field *f;
+            if (d->t != (g_cur.kind == TOK_DOT ? LT_STRUCT : LT_STRUCT_PTR))
+                return 0;
+            next_tok();
+            if (g_cur.kind != TOK_IDENT) return 0;
+            f = field_lookup_strict_named(d->sid, g_cur.id_ptr, g_cur.id_len);
+            if (f == NULL || f->is_bit_field) return 0;
+            d->t = f->type; d->sid = f->struct_id; d->nd = 0;
+            if (ISARY(f->type)) {
+                d->bytes = f->byte_size;
+                d->nd = f->n_dims == 2 && f->row_stride > 0 ? 2 : 1;
+                if (d->nd == 2) d->dims[0] = f->byte_size / f->row_stride;
+                if (f->n_dims > 2) return 0;
+            } else
+                d->bytes = sizeof_type_bytes(d->t, d->sid);
+            if (d->bytes <= 0) return 0;
+            next_tok();
+        } else if (g_cur.kind == TOK_LBRACKET) {
+            int depth = 0;
+            if (!ISARY(d->t) && !ISPTR(d->t)) return 0;
+            do {                            /* unevaluated */
+                if (g_cur.kind == TOK_LBRACKET) depth++;
+                else if (g_cur.kind == TOK_RBRACKET) depth--;
+                else if (g_cur.kind == TOK_EOF) return 0;
+                next_tok();
+            } while (depth);
+            if (ISPTR(d->t) && d->nd >= 2) {
+                /* a row of a parameter `T q[A][B]'; its rows' rows and
+                 * elements are left to the expression */
+                LocalType e = DECREF(d->t);
+                if (g_cur.kind != TOK_RPAREN) return 0;
+                d->bytes = sizeof_type_bytes(e, d->sid);
+                for (k = 1; k < d->nd; k++) d->bytes *= d->dims[k];
+                return 1;
+            }
+            if (ISARY(d->t) && d->nd >= 2) {
+                if (d->dims[0] <= 0) return 0;
+                d->bytes /= d->dims[0];     /* a row: an array still */
+                for (k = 1; k < d->nd; k++) d->dims[k - 1] = d->dims[k];
+                d->nd--;
+            } else {
+                d->t = DECREF(d->t);
+                d->nd = 0;
+                d->bytes = sizeof_type_bytes(d->t, d->sid);
+            }
+        } else
+            return 1;
+    }
+}
+
 static int
 sizeof_operand_size(void)
 {
@@ -1142,7 +1261,17 @@ sizeof_operand_size(void)
             int grp = sizeof_paren_name_depth();
             for (int k = 0; k < grp; k++) next_tok();
             int is_type = cur_begins_type();
-            if (!is_type && (sizeof_paren_has_operator() ||
+            SizeofDesc desc;
+            int described = 0;
+            if (!is_type && g_cur.kind == TOK_LPAREN) {
+                LexPeek pk;
+                lex_peek_save(&pk);
+                described = sizeof_describe(&desc) && g_cur.kind == TOK_RPAREN;
+                if (!described) lex_peek_restore(&pk);
+            }
+            if (described) {
+                sz = desc.bytes;
+            } else if (!is_type && (sizeof_paren_has_operator() ||
                              sizeof_is_constant_token() ||
                              sizeof_member_then_index())) {
                 /* K&R A.7.4.8: "The operand is either an expression, which
