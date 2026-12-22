@@ -715,17 +715,26 @@ module top #(
     // Transfer complete 44.1 kHz samples into the independent HDMI pixel
     // domain with a data-hold/toggle handshake. The payload remains stable for
     // an entire sample period while the toggle crosses two synchronizers.
+    // The toggle flips one audio clock after the payload changes, so the
+    // payload has settled before the toggle can be seen: the pixel side takes
+    // the payload through the same two-stage chain as the toggle, and with
+    // both changing on one edge it could catch some bits old and some new.
     reg [15:0] audio_sample_hold_r[1:0];
     reg audio_sample_toggle_r;
+    reg audio_sample_pending_r;
     always @(posedge clk_audio_process_w or negedge device_reset_n_w) begin
         if (!device_reset_n_w) begin
             audio_sample_hold_r[0] <= 16'd0;
             audio_sample_hold_r[1] <= 16'd0;
             audio_sample_toggle_r <= 1'b0;
+            audio_sample_pending_r <= 1'b0;
         end else if (clk_audio_process_pulse_w) begin
             audio_sample_hold_r[0] <= processed_audio_sample_word[0];
             audio_sample_hold_r[1] <= processed_audio_sample_word[1];
+            audio_sample_pending_r <= 1'b1;
+        end else if (audio_sample_pending_r) begin
             audio_sample_toggle_r <= ~audio_sample_toggle_r;
+            audio_sample_pending_r <= 1'b0;
         end
     end
 
