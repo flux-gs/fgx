@@ -1,3 +1,5 @@
+<p align="center"><img src=".github/fgx-logo.svg" alt="FGX" width="320"></p>
+
 # FGX — Flux's GS uniX
 
 *A [cCc] collective endeavor.*
