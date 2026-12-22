@@ -38,10 +38,10 @@ STEREO_TIMER    EQU     2                           ; stereo: timer oscillator (
 BUF_R_PG        EQU     $FA                         ; stereo: right double-buffer at $FA00
 STRM_R_CTL      EQU     $10                         ; free-run + DOC channel 1 (right)
 
-; GLU control-register selectors (low nibble = master output volume $F):
-CTL_RAM         EQU     $6F                         ; RAM access + autoinc + vol $F
-CTL_REG_INC     EQU     $2F                         ; register access + autoinc + vol $F
-CTL_REG         EQU     $0F                         ; register access, NO autoinc + vol $F
+; GLU control-register mode bits; every write ORs in sys_vol, the System Volume:
+CTL_RAM         EQU     $60                         ; RAM access + autoinc (| System Volume)
+CTL_REG_INC     EQU     $20                         ; register access + autoinc (| System Volume)
+CTL_REG         EQU     $00                         ; register access, NO autoinc (| System Volume)
 
 ;------------------------------------------------------------------------------
 ; void eng_sound_claim(void) - claim the DOC so the kernel runs Sound_StopDoc if
@@ -62,10 +62,13 @@ eng_sound_claim MX      %00
 eng_doc_bringup MX      %00
                 SEP     #$20
                 MX      %10
-                LDA     #$0F
-                STAL    IRQ_VOLUME
+                LDAL    IRQ_VOLUME                  ; System Volume: the Control Panel's
+                AND     #$0F
+                STA:    sys_vol
+                STZ:    sys_vol+1
                 JSR     docwait
-                LDA     #$20                        ; register access, auto-increment
+                LDA:    sys_vol                        ; register access, auto-increment
+                ORA     #$20
                 STAL    SOUND_CTL
                 JSR     docwait
                 LDA     #$A0                        ; ctl regs $A0..$BF <- $01 (halt)
@@ -113,7 +116,8 @@ eng_doc_ram_addr MX     %00
                 SEP     #$20
                 MX      %10
                 JSR     docwait
-                LDA     #CTL_RAM
+                LDA:    sys_vol
+                ORA     #$60
                 STAL    SOUND_CTL
                 JSR     docwait
                 LDA     #$00
@@ -173,7 +177,8 @@ eng_osc_start   MX      %00
                 SEP     #$20
                 MX      %10
                 JSR     docwait
-                LDA     #CTL_REG_INC                ; register access (setreg re-addresses)
+                LDA:    sys_vol                ; register access (setreg re-addresses)
+                ORA     #$20
                 STAL    SOUND_CTL
                 LDX     #$A0                        ; halt osc 0 first (clean start)
                 LDA     #$01
@@ -210,7 +215,8 @@ eng_osc_start_r MX      %00
                 SEP     #$20
                 MX      %10
                 JSR     docwait
-                LDA     #CTL_REG_INC
+                LDA:    sys_vol
+                ORA     #$20
                 STAL    SOUND_CTL
                 LDX     #$A1                        ; halt osc 1 first
                 LDA     #$01
@@ -247,7 +253,7 @@ eng_osc_halted  MX      %00
                 SEP     #$20
                 MX      %10
                 JSR     docwait
-                LDA     #CTL_REG                    ; register access, NO autoinc
+                LDA:    sys_vol                    ; register access, NO autoinc
                 STAL    SOUND_CTL
                 JSR     docwait
                 LDA     #$A0                        ; osc 0 control register
@@ -270,7 +276,7 @@ eng_osc_halted_r MX     %00
                 SEP     #$20
                 MX      %10
                 JSR     docwait
-                LDA     #CTL_REG
+                LDA:    sys_vol
                 STAL    SOUND_CTL
                 JSR     docwait
                 LDA     #$A1                        ; osc 1 control register
@@ -294,7 +300,8 @@ eng_doc_halt    MX      %00
                 SEP     #$20
                 MX      %10
                 JSR     docwait
-                LDA     #$20                        ; register access, auto-increment
+                LDA:    sys_vol                        ; register access, auto-increment
+                ORA     #$20
                 STAL    SOUND_CTL
                 JSR     docwait
                 LDA     #$A0                        ; ctl regs $A0..$BF <- $01 (halt)
@@ -396,7 +403,8 @@ eng_stream_prime MX     %00
                 SEP     #$20
                 MX      %10
                 JSR     docwait
-                LDA     #$6F                         ; RAM access + autoinc + vol $F
+                LDA:    sys_vol                         ; RAM access + autoinc + System Volume
+                ORA     #$60
                 STAL    SOUND_CTL
                 JSR     docwait
                 LDA     #$00
@@ -421,7 +429,8 @@ eng_stream_prime MX     %00
                 JSR     strm_copy                   ; fills $FC00..$FDFF, advances snd_pool_ptr
                 ; --- program osc B (sample): freq, vol, waveptr, size, then run ---
                 JSR     docwait
-                LDA     #$2F                         ; register access + autoinc + vol $F
+                LDA:    sys_vol                         ; register access + autoinc + System Volume
+                ORA     #$20
                 STAL    SOUND_CTL
                 LDX     #$A0+SAMPLE_OSC              ; halt B first (clean start)
                 LDA     #$01
@@ -477,7 +486,8 @@ eng_stream_prime MX     %00
                 STAL    SND_INT_PTR+3
                 ; --- ARM the timer LAST: free-run + IE ---
                 JSR     docwait
-                LDA     #$2F
+                LDA:    sys_vol
+                ORA     #$20
                 STAL    SOUND_CTL
                 LDX     #$A0+TIMER_OSC
                 LDA     #STRM_A_CTL
@@ -520,7 +530,8 @@ eng_stream_prime_stereo MX %00
                 SEP     #$20
                 MX      %10
                 JSR     docwait
-                LDA     #$6F
+                LDA:    sys_vol
+                ORA     #$60
                 STAL    SOUND_CTL
                 JSR     docwait
                 LDA     #$00
@@ -555,7 +566,8 @@ eng_stream_prime_stereo MX %00
                 JSR     strm_copy_r
                 ; --- program osc 0 (left, channel 0) ---
                 JSR     docwait
-                LDA     #$2F
+                LDA:    sys_vol
+                ORA     #$20
                 STAL    SOUND_CTL
                 LDX     #$A0
                 LDA     #$01
@@ -634,7 +646,8 @@ eng_stream_prime_stereo MX %00
                 STAL    SND_INT_PTR+3
                 ; --- ARM the timer (osc 2) LAST: free-run + IE ---
                 JSR     docwait
-                LDA     #$2F
+                LDA:    sys_vol
+                ORA     #$20
                 STAL    SOUND_CTL
                 LDX     #$A2
                 LDA     #STRM_A_CTL
@@ -655,7 +668,8 @@ eng_stream_stop MX      %00
                 SEP     #$20
                 MX      %10
                 JSR     docwait                      ; halt all: ctl $A0..$BF <- $01
-                LDA     #$20                         ; register access, auto-increment
+                LDA:    sys_vol                         ; register access, auto-increment
+                ORA     #$20
                 STAL    SOUND_CTL
                 JSR     docwait
                 LDA     #$A0
@@ -670,7 +684,7 @@ eng_stream_stop MX      %00
                 DEX
                 BNE     @es_halt
                 JSR     docwait                      ; drain $E0: ack any latched osc IRQ
-                LDA     #$00                         ; register access, no auto-increment
+                LDA:    sys_vol                         ; register access, no auto-increment
                 STAL    SOUND_CTL
                 LDY     #40                          ; safety cap (>= 32 oscs)
 @es_drain       JSR     docwait
@@ -717,7 +731,7 @@ irq_handler     MX      %11
 @ih_next        MX      %11
 @ih_w0          LDAL    SOUND_CTL
                 BMI     @ih_w0
-                LDA     #$00                         ; register mode, no auto-inc
+                LDA:    sys_vol                         ; register mode, no auto-inc
                 STAL    SOUND_CTL
 @ih_w1          LDAL    SOUND_CTL
                 BMI     @ih_w1
@@ -890,7 +904,8 @@ ring_refill     MX      %00
 ;------------------------------------------------------------------------------
 stream_halt_oscs MX     %10
                 JSR     docwait
-                LDA     #$2F                         ; register access + vol $F
+                LDA:    sys_vol                         ; register access + System Volume
+                ORA     #$20
                 STAL    SOUND_CTL
                 LDX     #$A0                         ; halt oscs 0,1,2 (L, R, timer)
                 LDA     #$01
@@ -946,7 +961,8 @@ stereo_silence_r MX     %00
 ;------------------------------------------------------------------------------
 strm_copy       MX      %10
                 JSR     docwait
-                LDA     #$6F                         ; RAM access + autoinc
+                LDA:    sys_vol                         ; RAM access + autoinc
+                ORA     #$60
                 STAL    SOUND_CTL
                 JSR     docwait
                 LDA     #$00
@@ -993,7 +1009,8 @@ strm_copy       MX      %10
 ;------------------------------------------------------------------------------
 strm_copy_r     MX      %10
                 JSR     docwait
-                LDA     #$6F
+                LDA:    sys_vol
+                ORA     #$60
                 STAL    SOUND_CTL
                 JSR     docwait
                 LDA     #$00
@@ -1040,7 +1057,8 @@ strm_copy_r     MX      %10
 ;------------------------------------------------------------------------------
 strm_fill_silence MX    %10
                 JSR     docwait
-                LDA     #$6F                         ; RAM access + autoinc
+                LDA:    sys_vol                         ; RAM access + autoinc
+                ORA     #$60
                 STAL    SOUND_CTL
                 JSR     docwait
                 LDA     #$00

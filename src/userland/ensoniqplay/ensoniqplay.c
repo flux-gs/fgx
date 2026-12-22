@@ -54,6 +54,7 @@ int  snd_freq;				/* DOC 16-bit frequency word */
 int  snd_size;				/* placed: DOC wavetable size/resolution register */
 int  snd_ctl;				/* placed: DOC oscillator control register */
 int  snd_vol;				/* DOC oscillator volume (0..255) */
+int  sys_vol;				/* System Volume ($E100CA), the GLU's low nibble */
 long snd_tbuf;				/* 4-byte buffer for SYS_TICKS snapshots */
 
 /* streamed-path state (M2) */
