@@ -68,19 +68,20 @@ static char *hue[ROWS] = {
     "\033[35m", "\033[36m", "", "\033[1m", "\033[36m", "", ""
 };
 
-/* Reverse spaces form solid pixels without needing a block glyph. */
+/* Reverse spaces form solid pixels without needing a block glyph: in the row's
+ * color, or with solid alone in the terminal's own. */
 static void
-printlogo(row, color)
-int row, color;
+printlogo(row, color, solid)
+int row, color, solid;
 {
     char *p;
     int reverse, pixel, width;
 
-    if (!color) {
+    if (!color && !solid) {
         printf("%-29s  ", logo[row]);
         return;
     }
-    fputs(hue[row], stdout);
+    if (color) fputs(hue[row], stdout);
     reverse = width = 0;
     for (p = logo[row]; *p; p++) {
         pixel = *p == '#';
@@ -231,7 +232,7 @@ main(argc, argv)
 int argc;
 char **argv;
 {
-    int i, color, plain, limit, available;
+    int i, color, plain, limit, available, alone;
     char *term, clean[WIDTH];
     struct winsize ws;
     term = getenv("TERM");
@@ -241,7 +242,7 @@ char **argv;
          strncmp(term, "tmux", 4) == 0 || strcmp(term, "ansi") == 0 ||
          strcmp(term, "vt100") == 0 || strcmp(term, "fgxpty") == 0);
     if (getenv("NO_COLOR") != NULL) color = 0;
-    plain = 0; available = 80;
+    plain = alone = 0; available = 80;
     if (isatty(1) && ioctl(1, TIOCGWINSZ, (char *)&ws) == 0 && ws.ws_col > 0)
         available = ws.ws_col;
     if (available < 72) plain = 1;
@@ -250,23 +251,34 @@ char **argv;
         else if (!strcmp(argv[i], "-c") || !strcmp(argv[i], "--color")) color = 1;
         else if (!strcmp(argv[i], "-p") || !strcmp(argv[i], "--plain")) {
             plain = 1; color = 0;
+        } else if (!strcmp(argv[i], "-l") || !strcmp(argv[i], "--logo")) {
+            alone = 1;
         } else if (!strcmp(argv[i], "-v") || !strcmp(argv[i], "--version")) {
             printf("fgxfetch %s\n", VERSION); return 0;
         } else if (!strcmp(argv[i], "-h") || !strcmp(argv[i], "--help")) {
-            puts("Usage: fgxfetch [-n | -c] [-p] [-v] [-h]");
+            puts("Usage: fgxfetch [-n | -c] [-p | -l] [-v] [-h]");
             puts("  -n  No color       -c  Force ANSI color");
-            puts("  -p  Plain, no logo -v  Version  -h  Help");
+            puts("  -p  Plain, no logo -l  The logo alone");
+            puts("  -v  Version        -h  Help");
             return 0;
         } else {
             fputs("fgxfetch: unknown option; use -h for help\n", stderr);
             return 1;
         }
     }
+    if (alone) {
+        /* Rows 1 to 10, solid, at the left margin. */
+        for (i = 1; i <= 10; i++) {
+            if (*logo[i]) printlogo(i, color, 1);
+            putchar('\n');
+        }
+        return 0;
+    }
     if (plain) color = 0;
     collect();
     if (!plain) putchar('\n');
     for (i = 0; i < ROWS; i++) {
-        if (!plain) printlogo(i, color);
+        if (!plain) printlogo(i, color, color);
         limit = available - (plain ? 0 : 31) - (*labels[i] ? 13 : 0) - 1;
         if (limit < 1) limit = 1;
         if (limit >= WIDTH) limit = WIDTH - 1;
