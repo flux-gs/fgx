@@ -1578,6 +1578,34 @@ static void
 emit_field_lda(Local *lc, int off) { emit_slot_op("LDA", lc, off, 0); }
 static void
 emit_field_sta(Local *lc, int off) { emit_slot_op("STA", lc, off, 1); }
+/* The low byte of A.  A slot past the reach of n,S has its address worked out
+ * FIRST, in 16 bits: with A eight bits wide `ADC #2547' adds $F3 and carries
+ * nowhere, and the byte went to another part of the frame (OpenTyrian's
+ * `MemReader r = { data, sizeof data, false }' beside `data[2502]'). */
+static void
+emit_field_sta8(Local *lc, int off)
+{
+    if (lc->kind == LK_LOCAL && (g_fn_is_soft || !slot_needs_far(lc, off))) {
+        emit_m8();
+        emit_field_sta(lc, off);
+        emit_m16();
+        return;
+    }
+    if (lc->kind != LK_LOCAL)
+        ir_emitf("                DO      %s/256\n", slot_addr_str(lc, off));
+    emit_far_slot_fp(lc, off, 1);
+    emit_m8();
+    ir_emitf("                STA     [_fcc_fp]\n");
+    emit_m16();
+    if (lc->kind != LK_LOCAL) {
+        ir_emitf("                ELSE\n");
+        emit_m8();
+        ir_emitf("                STA     %s,S%s\n",
+                 slot_addr_str(lc, off), slot_annot(lc, off));
+        emit_m16();
+        ir_emitf("                FIN\n");
+    }
+}
 static void
 emit_field_ora(Local *lc, int off) { emit_slot_op("ORA", lc, off, 1); }
 
@@ -1817,13 +1845,10 @@ emit_store_local_field(Local *lc, Field *f)
         emit_field_sta(lc, f->byte_offset);
         return;
     }
-    if (f->type == LT_CHAR) {
-        emit_m8();
+    if (f->type == LT_CHAR)
+        emit_field_sta8(lc, f->byte_offset);
+    else
         emit_field_sta(lc, f->byte_offset);
-        emit_m16();
-    } else {
-        emit_field_sta(lc, f->byte_offset);
-    }
 }
 
 /* A bit-field member reached through a member chain: the chain's address
