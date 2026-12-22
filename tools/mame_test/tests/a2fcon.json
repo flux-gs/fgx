@@ -1,0 +1,60 @@
+{
+ "name": "a2fcon",
+ "description": "THE A2FPGA CARD IS THE PRIMARY DISPLAY: EVERY CONSOLE AT 160x45 ON ITS HDMI.  The machine carries the A2FPGA card in slot 3 (mame_slots).  The staged rc.local leaves a2fcon out, and the console shell loads it under a trap for SIGWINCH (28): a2fcon finds the card (its read-only signature, A2FG at $C0B0-$C0B3, twice), opens the register window with interrupts off, reads the identity block and the mode table through the offsets the card gives, takes the 8-pixel-wide mode with the most columns whose field fills 1280x720 at a whole-number scale -- 160x45 in 8x16 cells, not 80x45 (8x8 cells doubled, fewer columns) or 120x67 and 240x135, which scale unevenly -- loads the palette, selects and clears the mode, and registers as the primary display.  The console then has 45 rows of 160: the shell sees SIGWINCH (BSD's TIOCSWINSZ rule, vendor/4.3BSD-Reno/kern/tty.c ttioctl) and `stty size' prints 45 160.  A red clear written to /dev/ttyv1, a console not on screen, must not reach the card, and thirty lines of `ls /bin' scroll the 45-row screen (thirty, so the earlier lines stay in the console's 50-row ring for screen_contains).  -snapview native makes card.png the card's own screen, at -snapsize 1280x720 so a cell is 8 pixels wide.  a2fcon_check.py reads it in proportions: (a) the prompt's first cell, the bottom row's first 1/160 by 1/45, holds a glyph on a background -- at least two colors, the lesser over 10% of the cell -- where passthrough video draws one border color; and (c) 256 colors: `38;5;196' text and a `48;5;21' background leave pure (255,0,0) and (0,0,255) pixels -- folded to sixteen, 21 would be background 4, (0,0,238) -- and (f) under 5% of its pixels are palette entry 1's red (204,0,0).  RUN IT WITH THE ccc-ample MAME (MAME=~/apple/ccc-ample/build/mame/mame-arm64): Ample's MAME carries an older a2fpga device without the signature.  Not a gate test.",
+ "timeout_s": 150,
+ "command": "sh",
+ "console_cols": 160,
+ "post_commands": [
+  "(trap 'echo GOT''WINCH' 28; /sbin/modload a2fcon; sleep 1)",
+  "stty size",
+  "printf '\\033[41m\\033[2J\\033[?1049h' > /dev/ttyv1",
+  "ls /bin | head -30",
+  "printf '\\033[38;5;196mREDRED\\033[0m \\033[48;5;21mBLUEBG\\033[0m\\n'",
+  "echo A2F''DONE"
+ ],
+ "post_gap_frames": 300,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "memory_regions": [
+  {
+   "name": "klog",
+   "ptr_addr_hex": "CFG_DP_KKERN+B0",
+   "len": 4096
+  }
+ ],
+ "expect": {
+  "klog_contains": [
+   "a2fcon: 160x45 at $C0B0"
+  ],
+  "screen_contains": [
+   "GOTWINCH",
+   "45 160",
+   "A2FDONE"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ],
+  "card_screen_min": 1,
+  "check_script": "a2fcon_check.py"
+ },
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/a2fcon.rc",
+   "prodos_dir": "/FGX/ETC",
+   "name": "rc"
+  },
+  {
+   "host": "tools/mame_test/fixtures/a2fcon.rc.local",
+   "prodos_dir": "/FGX/ETC",
+   "name": "rc.local"
+  }
+ ]
+}

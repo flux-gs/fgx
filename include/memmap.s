@@ -427,6 +427,13 @@ _kVcCard        DS      2       ; VC_CARD + 1 once sscon.mod has registered a
                                 ;   card for that console; 0 = no card, and
                                 ;   then VC_CARD switches onto the SHR like
                                 ;   the others
+_kConRows       DS      2       ; the consoles' window size: what a console
+_kConCols       DS      2       ;   tty is given when it opens.  80 x 25 on
+                                ;   the SHR; a primary display sets its own
+_kCardC0B0      DS      2       ; the A2FPGA card's \$C0B0 value while it is
+                                ;   the primary display (a2fcon), 0 otherwise:
+                                ;   what SYS_SCREEN_CTL and cda.mod put back
+                                ;   after showing the IIgs's own video
 
 _fdDupSrc       DS      2       ; _Fd_Dup's SOURCE fd, UFS 1.7d I2c.
                                 ;   _Fd_Dup has always taken the source as a
@@ -1675,7 +1682,7 @@ BPF_BLK_SIZE    EQU  82     ; total block size
 ; - $02FF06..$02FF07: CoutTramp handoff (boot_console.s -> _BootCon_Init
 ;   patches its JSL operand from CoutEntryLo/Hi; bank is implicitly $00,
 ;   not stored separately).
-; - $02FF08..$02FF17: _PreStaged_Banks — zero-terminated list of banks
+; - $02FF08..$02FF16: _PreStaged_Banks — zero-terminated list of banks
 ;   into which stage 2 has MVN'd the FGXM module segments of /fgxunix.
 ;   Entry 0 is the FST (prodos today, FAT32 future); kernel iterates
 ;   the list calling Mod_RegisterPreLoaded for each non-zero entry,
@@ -1702,10 +1709,14 @@ _BlkTramp_ParamsHi  DS  1                       ; $02FF04 BlkTrampParams hi
 _BlkTramp_ParamsBank DS 1                       ; $02FF05 BlkTrampParams bank
 _CoutTramp_EntryLo  DS  1                       ; $02FF06 CoutTramp entry byte lo
 _CoutTramp_EntryHi  DS  1                       ; $02FF07 CoutTramp entry byte hi
-_PreStaged_Banks    DS  16                      ; $02FF08..$02FF17 — zero-
+_PreStaged_Banks    DS  15                      ; $02FF08..$02FF16 — zero-
                                                 ; terminated list of banks
                                                 ; stage 2 pre-staged from
                                                 ; /fgxunix's segment table
+_BootUnit           DS  1                       ; $02FF17: the disk stage 2
+                                                ; loaded from, where the root
+                                                ; is: $A0 /dev/sd0, $A1-$A4 the
+                                                ; SD card's partition
 KMem_BlkTramp_end   EQU *
 ; KGlobals overflow sentinel — relocated here ($02FF18, the fixed free spot just
 ; after the loader handoff).  KGlobals fills exactly to the kernel-bank top
@@ -1718,7 +1729,7 @@ KMem_KGlobals_canary DS  1                       ; $02FF18
 
                 DEND
 
-MAX_PRESTAGED       EQU 16                      ; sizeof(_PreStaged_Banks);
+MAX_PRESTAGED       EQU 15                      ; sizeof(_PreStaged_Banks);
                                                 ; stage 2 caps writes and
                                                 ; the kernel loop matches.
 
@@ -1737,20 +1748,28 @@ MAX_PRESTAGED       EQU 16                      ; sizeof(_PreStaged_Banks);
                 DUM     $030000
 
 CON_CHARBUF     DS      $1F40                   ; 8000 B: 100 rows × 80 codepoints
-                DS      $00C0                   ; pad to $032000
+CON_ROWMAP      DS      100                     ; $031F40: the storage row of
+                                                ;   each ring row (console_buffer.s
+                                                ;   _Con_StoreRow)
+                DS      $00C0-100               ; pad to $032000
 CON_ATTRBUF     DS      $1F40                   ; 8000 B: 100 rows × 80 flags
                 DS      $00C0                   ; pad to $034000
 CON_FGBUF       DS      $1F40                   ; 8000 B: 100 rows × 80 fg palette idx
                 DS      $00C0                   ; pad to $036000
 CON_BGBUF       DS      $1F40                   ; 8000 B: 100 rows × 80 bg palette idx
                 DS      $00C0                   ; pad to $038000
-CON_ALT_CBUF    DS      $07D0                   ; 2000 B: alt-screen char snapshot
-                DS      $0030                   ; pad to $038800
-CON_ALT_ABUF    DS      $07D0                   ; 2000 B: alt-screen flags snapshot
-                DS      $0030                   ; pad to $039000
-CON_ALT_FGBUF   DS      $07D0                   ; 2000 B: alt-screen fg snapshot
-                DS      $0030                   ; pad to $039800
-CON_ALT_BGBUF   DS      $07D0                   ; 2000 B: alt-screen bg snapshot
+; Each alt-screen snapshot holds one screen at the largest size a display
+; can register: 160 x 45 = 7,200 bytes.  The SHR's 80 x 25 uses the first
+; 2,000; a snapshot copies _Con_ScreenBytesM1 + 1 bytes (console_altscreen.s).
+CON_ALT_SLOT    EQU     $1C20
+CON_ALT_CBUF    DS      CON_ALT_SLOT            ; $038000: alt-screen char snapshot
+CON_ALT_ABUF    DS      CON_ALT_SLOT            ; $039C20: alt-screen flags snapshot
+CON_ALT_FGBUF   DS      CON_ALT_SLOT            ; $03B840: alt-screen fg snapshot
+CON_ALT_BGBUF   DS      CON_ALT_SLOT            ; $03D460: alt-screen bg snapshot
+CON_RELAY       DS      3600                    ; $03F080: one array's visible
+                                                ;   rows (up to 45 of 80) while
+                                                ;   _Con_Restride re-lays a
+                                                ;   console out for 160 columns
 KMem_Bank3_end  EQU     *
 
                 DEND
@@ -1820,7 +1839,8 @@ KFGX_REST_HANDLE DS     4                       ; $0306-$0309 the REST claim's M
 ; safepoint reads THIS fixed bank-0 word (LDAL $00030A) instead.  Word (not
 ; byte) so the M=16 LDAL needs no mask.  Lives in the firmware-free $0300-$03CF
 ; window, in the $030A..$031F gap.
-KFGX_YIELD_MIRROR DS   2                        ; $030A user-readable resched flag
+_KFGX_YIELD_RSV DS     2                        ; $030A KFGX_YIELD_MIRROR, see kernel.s
+                ERR     _KFGX_YIELD_RSV-KFGX_YIELD_MIRROR
 ; KERNEL TRAP REPORT (apple/fgx#261).  The fcc stack-overflow traps in
 ; src/kernel/far/fcc_ktrap.s stop the machine with a border colour and a spin,
 ; and a colour is the whole of what a wedged machine could say.  apple/fgx#194

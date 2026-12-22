@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<!--
+license:CC0-1.0
+-->
+<mamelayout version="2">
+	<view name="A2FPGA HDMI">
+		<screen tag="screen">
+			<bounds x="0" y="0" width="16" height="9" />
+		</screen>
+	</view>
+
+	<view name="Built-in IIgs">
+		<screen tag=":screen">
+			<bounds x="0" y="0" width="12" height="9" />
+		</screen>
+	</view>
+
+	<view name="A2FPGA Side-by-Side">
+		<screen tag=":screen">
+			<bounds x="0" y="0" width="12" height="9" />
+		</screen>
+		<screen tag="screen">
+			<bounds x="12.1" y="0" width="16" height="9" />
+		</screen>
+	</view>
+
+	<view name="A2FPGA Over-Under">
+		<screen tag="screen">
+			<bounds x="0" y="0" width="16" height="9" />
+		</screen>
+		<screen tag=":screen">
+			<bounds x="2" y="9.1" width="12" height="9" />
+		</screen>
+	</view>
+</mamelayout>

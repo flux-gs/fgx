@@ -177,14 +177,10 @@ _cfp019         JSL     _FarSh_Halt
                 JSR     _Con_InstallPalettes
 
                 ; Visible-row count from _conMode.CM_Rows (25 / 33).
-                REP     #$20
-                SEP     #$20
+                REP     #$30
                 LDA     _conMode+CM_Rows
-                STA     _Con_VisRows
-                SEC
-                SBC     #1
-                STA     _Con_VisRowsM1
-                REP     #$20
+                AND     #$00FF
+                JSR     _Con_SetVisRows
 
                 ; Init driver state (fg/bg must be set BEFORE _Con_BuildV16)
                 LDA     #CON_BUF_ROWS
@@ -239,6 +235,14 @@ _cfp019         JSL     _FarSh_Halt
 ;------------------------------------------------------------------------------
 Con_Clear
                 JSR     _Con_FlushPending   ; the clear writes real pixels
+                ; A SUSPENDED CONSOLE DRAWS NOTHING (render state 3): it is a
+                ; console not on screen, or a task owns the screen.  Its cells
+                ; are untouched by a clear anyway, and the switch or release
+                ; that shows it again repaints.
+                LDA    |CON_VT_STATE+VT_RENDER_STATE
+                AND     #$00FF
+                CMP     #3
+                BEQ     @cc_home
                 BIT    |_conBackendOn       ; a module's renderer? (console_backend.s)
                 BMI     @cc_be
                 JSR     _Con_ClearShr
@@ -287,6 +291,7 @@ _Con_ClearShr
 ;------------------------------------------------------------------------------
 ; _Con_FillCharBuf - fill all CharBuf rows with space ($20). Ensures render
 ; of any ring row shows blanks, not RAM garbage, before apps write content.
+; Every ring row is blank afterwards, so the row map goes back to identity.
 ;------------------------------------------------------------------------------
 _Con_FillCharBuf
                 SEP     #$20
@@ -301,7 +306,7 @@ _kcm016         MVN     $03,$03
                 SEP     #$20
                 _DBRK
                 REP     #$20
-                RTS
+                JMP     _Con_MapIdentity
 
 ;------------------------------------------------------------------------------
 ; _Con_InitSCBs - fill 200 SHR scanline-control bytes with the mode's
@@ -893,11 +898,67 @@ _Con_UnderlineFill  DS      32               ; 16 words, runtime-built
 _panic_msg_cfd  ASC     'PANIC: cannot alloc CurrentFontData (M_FONT)',00
 _panic_msg_font ASC     'PANIC: boot program staged no usable font',00
 
-_Con_RowBytes     DW    80                ; CharBuf stride per row
+_Con_RowBytes     DW    80                ; CharBuf stride per row: 80, or 160
+                                          ;   on a primary display that wide
+_Con_Wide         DW    0                 ; $FFFF while rows are 160 bytes
+_Con_BufRows      DW    100               ; ring rows: the arrays are 8,000 B,
+                                          ;   so 100 rows of 80 or 50 of 160
 _Con_RowBytesM1   DW    79                ; row bytes - 1 (for MVN count)
 _Con_RowBytesM2   DW    78                ; row bytes - 2 (for ClearRingRow MVN)
 _Con_VisRows      DW    25                ; visible viewport rows
 _Con_VisRowsM1    DW    24                ; visible rows - 1 (= bottom row idx)
+_Con_ScreenBytesM1 DW   1999              ; visible rows x row bytes - 1: one
+                                          ;   screen's bytes, for the
+                                          ;   alt-screen MVNs
+
+;------------------------------------------------------------------------------
+; _Con_SetCols - A = columns: 80, or 160 on a primary display that has them.
+; Sets the CharBuf stride (_Con_RowBytes and the two below it), _Con_Wide and
+; the ring's rows, _Con_BufRows.  _Con_SetVisRows goes after it.  MX %00, DBR =
+; this bank.  Clobbers A, X.
+;------------------------------------------------------------------------------
+_Con_SetCols    MX      %00
+                STA     _Con_RowBytes
+                DEC
+                STA     _Con_RowBytesM1
+                DEC
+                STA     _Con_RowBytesM2
+                STZ     _Con_Wide
+                LDA     #100
+                LDX     _Con_RowBytes
+                CPX     #160
+                BCC     @sc_set
+                DEC     _Con_Wide               ; $FFFF: rows of 160
+                LDA     #50
+@sc_set         STA     _Con_BufRows
+                RTS
+
+;------------------------------------------------------------------------------
+; _Con_SetVisRows - A = visible rows.  Sets _Con_VisRows, _Con_VisRowsM1 and
+; _Con_ScreenBytesM1 for the current stride.  MX %00, DBR = this bank.
+; Clobbers A, X.
+;------------------------------------------------------------------------------
+_Con_SetVisRows MX      %00
+                STA     _Con_VisRows
+                DEC
+                STA     _Con_VisRowsM1
+                INC
+                ASL
+                ASL
+                ASL
+                ASL                             ; rows x 16
+                PHA
+                ASL
+                ASL                             ; rows x 64
+                CLC
+                ADC     1,S                     ; rows x 80
+                PLX
+                BIT     _Con_Wide
+                BPL     @sv_bytes
+                ASL                             ; rows x 160
+@sv_bytes       DEC
+                STA     _Con_ScreenBytesM1
+                RTS
 
 ;==============================================================================
 ; END console_init.s

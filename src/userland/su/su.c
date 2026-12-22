@@ -22,8 +22,7 @@
  * /etc/syslog.conf sends auth.notice to /usr/adm/messages and to /dev/console,
  * which is tty[0], the machine's own console -- not whichever console su was
  * invoked from.
- * BUGS: setpriority(2) is libc's and has no kernel behind it, so the nice bump
- * upstream gives a root su is inert.  On a session with no /etc/utmp record --
+ * BUGS: On a session with no /etc/utmp record --
  * the primary console, where init's shell runs with no login(1) in front of it
  * -- getlogin(3) answers NULL and the audit line falls back to the caller's
  * passwd name, which is upstream's own fallback and names the same person.
@@ -123,17 +122,8 @@ again:
 	if (pwd->pw_passwd[0] == '\0' || getuid() == 0)
 		goto ok;
 	password = getpass("Password:");
-	/* crypt_salt(3) AND NOT THE WHOLE HASH, which is what upstream passes and
-	 * is right for DES: a DES hash is its own salt, crypt() taking the first
-	 * two characters and ignoring the rest.  FGX's hash is tagged
-	 * "$f$xy$........", so its first two characters are "$f" -- crypt() folded
-	 * those instead of "xy" and returned "$f$$f$........", which can never
-	 * equal any stored hash.  su could not authenticate ANYBODY, for any
-	 * password, and nothing noticed because no test had a caller that was
-	 * non-root, in wheel, and su'ing to an account with a password
-	 * (apple/fgx#414). */
 	if (strcmp(pwd->pw_passwd,
-		   crypt(password, crypt_salt(pwd->pw_passwd))) != 0) {
+		   crypt(password, pwd->pw_passwd)) != 0) {
 		fprintf(stderr, "Sorry\n");
 		if (pwd->pw_uid == 0) {
 			syslog(LOG_CRIT, "BAD SU %s on %s",

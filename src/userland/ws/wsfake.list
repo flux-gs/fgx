@@ -1,0 +1,2 @@
+# wsfake: what fake.c is built with
+src/userland/ws/wslib.c

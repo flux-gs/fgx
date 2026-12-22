@@ -293,10 +293,15 @@ TASK_STK_OVER_MIN EQU   CFG_KERNEL_STKOVER
 ; copying, and the switch rate is not something the eligibility predicate
 ; should have to model.  It is ALSO the anti-starvation bound -- a waiting task
 ; is delayed by at most this long, after which the resident is parkable
-; whatever it is doing.  12 was chosen by measurement on two spinning tasks
-; sharing one range: it cuts the hand-overs to a quarter of no dwell, and
-; 200 ms is under the threshold where input lag is noticed.
-TASK_STK_HOLD_TICKS EQU 12
+; whatever it is doing.
+;
+; IT IS PAID BY PROGRAMS THAT WAIT FOR EACH OTHER TOO, once a hand-over: a
+; pipeline whose stacks overlap -- ssh, a terminal's window and the window
+; server -- passes on a piece of its output and is READY, and the next of them
+; waits for its bytes.  Under QUANTUM_TICKS, so that a task that has had its
+; quantum can always go.  A hand-over copies the live bytes alone, a thousand or
+; two, which is a millisecond at 14 MHz and four at 2.8.
+TASK_STK_HOLD_TICKS EQU 3
 
 ; THE USER DIRECT PAGE RIDES WITH THE STACK.  A task's direct page is the
 ; first page of its stack reservation, immediately below TCB_StackBase
@@ -484,6 +489,10 @@ KFGX_STRAY_COUNT EQU    $0003C1         ; a byte: the ones not yet reported
 ; Bank 0 is the one bank a module can name as a constant, which is why the
 ; module gateway ($032E) lives here too.
 KFGX_CUR_KDP    EQU     $000318         ; running task's kernel slot page
+
+; The resched mirror, user-readable (P2', include/memmap.s): here too for a
+; module whose interrupt half asks for a yield.
+KFGX_YIELD_MIRROR EQU   $00030A
 
 ; THE FLOATING POINT SIMULATOR'S ENTRY, FGX's counterpart of 2.11BSD's
 ; mch_fpsim.s (docs/history/plans/2026-09-24-fpsim-module-plan.md).  A 4-byte
@@ -688,6 +697,7 @@ WCHAN_SELECT    EQU     $FF05           ; select(2) with nothing ready: BSD's
                                         ; all of them (sched.s _Sel_Wakeup)
 WCHAN_KLOG      EQU     $FF0B           ; /dev/klog's reader; _Klog_Wake (sched.s)
                                         ; wakes it when the ring's head has moved
+WCHAN_MOUSE     EQU     $FF0C           ; /dev/mouse's reader (mouse.mod)
 WCHAN_VFORK     EQU     $FF06           ; fork train: parent of a vfork/snapshot-fork
                                         ; child; woken by the child's execve/_exit
                                         ; hand-back.  TCB_WaitingOn = child pid, so
@@ -1096,7 +1106,7 @@ SEF_EXECWIN_CLR EQU     $BFFF           ; ~SEF_EXECWIN
 ; when ECHO is set -- but it reads t_flags through KTTY_FLAGS_GET.  sg_flags values are
 ; SG_* in include/loader.s.
 ;==============================================================================
-NTTY            EQU     9               ; terminals: tty[0] = console,
+NTTY            EQU     13              ; terminals: tty[0] = console,
                                         ; tty[1..2] = pty slaves (ttyp0/ttyp1;
                                         ; pty subsystem plan 2026-07-20),
                                         ; tty[7..8] = pty slaves ttyp2/ttyp3,

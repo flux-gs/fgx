@@ -150,7 +150,19 @@ Con_ScrollRegionUp
                 CMP     _Con_VisRowsM1
                 BEQ     @sru_pixels
 @sru_shift      JSR     _Con_ShiftRegionUp
-@sru_pixels     ; src = bank $01 address of row top+1
+@sru_pixels     ; A suspended console (render state 3) moved its cells above
+                ; and draws nothing; the switch or release that shows it again
+                ; repaints.
+                LDA    |CON_VT_STATE+VT_RENDER_STATE
+                AND     #$00FF
+                CMP     #3
+                BNE     @sru_draws
+                JMP     @sru_clearTail
+@sru_draws      ; A module's renderer moves its own cells; the SHR row table
+                ; below has the SHR's rows only, so it is not read for one.
+                BIT    |_conBackendOn           ; (console_backend.s)
+                BMI     @sru_be
+                ; src = bank $01 address of row top+1
                 LDA     _conTmp0
                 AND     #$00FF
                 INC
@@ -190,8 +202,6 @@ Con_ScrollRegionUp
                 SBC     _conTmp2                ; count = end - src
                 DEC                             ; count_m1
                 STA     _conTmp4
-                BIT    |_conBackendOn           ; a module's renderer? (console_backend.s)
-                BMI     @sru_be
                 ; Execute MVN: X=src, Y=dst, A=count_m1, bank $01 -> $01
                 LDX     _conTmp2
                 LDY     _conTmp3
@@ -212,7 +222,7 @@ Con_ScrollRegionUp
                 LDY    |CON_VT_STATE+VT_TOP_ROW
                 LDA     _conTmp0
                 AND     #$00FF
-_Con_HkScrollUp JSL     $000000                 ; operand written by Con_SetBackend
+                JSR     _Con_BeScrollUp
 @sru_clearTail
                 ; Clear CharBuf + AttrBuf for row bot; re-render (Con_RenderRow
                 ; skips its pixel work while a task owns the screen).
@@ -239,6 +249,14 @@ _Con_HkScrollUp JSL     $000000                 ; operand written by Con_SetBack
                 LDA     _conTmp1
                 AND     #$00FF
                 JMP     Con_RenderRow
+
+;------------------------------------------------------------------------------
+; _Con_BeScrollUp - the module's ScrollUp: A = top, X = bottom, Y = VT_TOP_ROW.
+; Called by the scroll above and by _Con_FlushPending.  Clobbers A, X, Y.
+;------------------------------------------------------------------------------
+_Con_BeScrollUp
+_Con_HkScrollUp JSL     $000000                 ; operand written by Con_SetBackend
+                RTS
 
 ;------------------------------------------------------------------------------
 ; Con_ScrollRegionDown - scroll SHR region (top..bot) down by 1 row.
@@ -274,6 +292,18 @@ Con_ScrollRegionDown
                 ; it would hand the top row the newest scrollback line and then
                 ; clear it), so every region copies its cells down a row.
                 JSR     _Con_ShiftRegionDown
+                ; A suspended console (render state 3) moved its cells above
+                ; and draws nothing; the switch or release that shows it again
+                ; repaints.
+                LDA    |CON_VT_STATE+VT_RENDER_STATE
+                AND     #$00FF
+                CMP     #3
+                BNE     @srd_draws
+                JMP     @srd_tail
+@srd_draws      ; A module's renderer moves its own cells; the SHR row table
+                ; below has the SHR's rows only, so it is not read for one.
+                BIT    |_conBackendOn           ; (console_backend.s)
+                BMI     @srd_be
                 ; src_end = $2000 + RowOffsets[bot] - 1  (last byte of row bot-1)
                 LDA     _conTmp1
                 AND     #$00FF
@@ -320,8 +350,6 @@ Con_ScrollRegionDown
                 AND     #$FF00                  ; rows * 1280
                 DEC                             ; count_m1
                 STA     _conTmp5
-                BIT    |_conBackendOn           ; a module's renderer? (console_backend.s)
-                BMI     @srd_be
                 ; Execute MVP: X=src_end, Y=dst_end, A=count_m1
                 LDX     _conTmp2
                 LDY     _conTmp3
@@ -367,61 +395,77 @@ _Con_HkScrollDown JSL   $000000                 ; operand written by Con_SetBack
 ;------------------------------------------------------------------------------
 ; _Con_ShiftRegionUp / _Con_ShiftRegionDown - move the cells of rows
 ; _conTmp0 (top) .. _conTmp1 (bot) one row up or down, as the pixel MVN/MVP
-; moves the pixels: up copies each row from the one below it, top first; down
-; copies each row from the one above it, bot first.  The row left behind (bot
-; going up, top going down) is the scroll's own to clear, and its tail does.
-; apple/fgx#535: before these, a later Con_RenderAll painted a region's stale
-; cells over the moved pixels.
+; moves the pixels, by turning the rows' CON_ROWMAP entries one place: up,
+; each row shows the storage row the one below it showed, and bot the one
+; top showed; down, the other way.  The row left behind (bot going up, top
+; going down) holds the stale cells and is the scroll's own to clear, and its
+; tail does.  apple/fgx#535: a later Con_RenderAll must not paint a region's
+; stale cells over the moved pixels, and through the map it cannot.
 ;
 ; _conTmp0 and _conTmp1 are BYTES, written under SEP #$20, so the bounds are
-; masked copies on the stack: a 16-bit compare against the scratch word
-; carries whatever its high byte last held.  M=0, X=0; clobbers A, X, Y.
+; masked copies on the stack.  M=0, X=0; clobbers A, X, Y.
 ;------------------------------------------------------------------------------
 _Con_ShiftRegionUp
                 LDA     _conTmp1
                 AND     #$00FF
-                PHA                             ; bot, masked
+                PHA                             ; bot
                 LDA     _conTmp0
                 AND     #$00FF
-@sau_loop       CMP     1,S
-                BCS     @sau_done               ; row == bot: nothing below it
-                PHA                             ; vp row r
+                PHA                             ; top
+                JSR     _Con_LogicalRowFromVp
+                JSR     _Con_StoreRow
+                PHA                             ; 1,S top's storage row
+                LDA     3,S
+@sau_loop       CMP     5,S
+                BCS     @sau_end                ; r == bot
+                PHA                             ; r
                 INC
                 JSR     _Con_LogicalRowFromVp
-                PHA                             ; source: logical of r + 1
-                LDA     3,S
+                JSR     _Con_StoreRow
+                TAY                             ; what r + 1 shows
+                LDA     1,S
                 JSR     _Con_LogicalRowFromVp
-                TAX                             ; destination: logical of r
-                PLA
-                JSR     _Con_CopyRingRow
+                JSR     _Con_MapPut             ; r shows it
                 PLA
                 INC
                 BRA     @sau_loop
-@sau_done       PLX                             ; drop the bound
+@sau_end        JSR     _Con_LogicalRowFromVp   ; bot shows top's
+                PLY
+                JSR     _Con_MapPut
+                PLA                             ; drop top and bot
+                PLA
                 RTS
 
 _Con_ShiftRegionDown
                 LDA     _conTmp0
                 AND     #$00FF
-                PHA                             ; top, masked
+                PHA                             ; top
                 LDA     _conTmp1
                 AND     #$00FF
-@sad_loop       CMP     1,S
-                BEQ     @sad_done               ; row == top: nothing above it
-                BCC     @sad_done
-                PHA                             ; vp row r
+                PHA                             ; bot
+                JSR     _Con_LogicalRowFromVp
+                JSR     _Con_StoreRow
+                PHA                             ; 1,S bot's storage row
+                LDA     3,S
+@sad_loop       CMP     5,S
+                BEQ     @sad_end                ; r == top
+                BCC     @sad_end
+                PHA                             ; r
                 DEC
                 JSR     _Con_LogicalRowFromVp
-                PHA                             ; source: logical of r - 1
-                LDA     3,S
+                JSR     _Con_StoreRow
+                TAY                             ; what r - 1 shows
+                LDA     1,S
                 JSR     _Con_LogicalRowFromVp
-                TAX                             ; destination: logical of r
-                PLA
-                JSR     _Con_CopyRingRow
+                JSR     _Con_MapPut             ; r shows it
                 PLA
                 DEC
                 BRA     @sad_loop
-@sad_done       PLX                             ; drop the bound
+@sad_end        JSR     _Con_LogicalRowFromVp   ; top shows bot's
+                PLY
+                JSR     _Con_MapPut
+                PLA                             ; drop bot and top
+                PLA
                 RTS
 
 ;------------------------------------------------------------------------------
@@ -484,7 +528,9 @@ _Con_MarkDirty
 
 ;------------------------------------------------------------------------------
 ; _Con_FlushPending - draw a pending full-screen scroll (render state 2): one
-; MVN moves the rows still on screen up by VT_PEND_ROWS, then every row from
+; MVN moves the rows still on screen up by VT_PEND_ROWS -- a module's renderer
+; moves its own, by its ScrollUp once for each row owed, Y the top row after
+; all of them -- then every row from
 ; the newly exposed ones, or the topmost row drawn while pending if that is
 ; higher, to the bottom is rendered from the cells.  A screenful or more
 ; leaves nothing to move, so that renders the whole viewport.  Leaves state 1;
@@ -513,6 +559,8 @@ _Con_FlushPending
                 BCC     @fp_move
                 JMP     Con_RenderAll
 @fp_move        PHA                             ; n, the rows owed
+                BIT    |_conBackendOn           ; a module's renderer
+                BMI     @fp_be
                 ASL
                 TAX
                 LDA     _Con_RowOffsets,X
@@ -535,7 +583,7 @@ _Con_FlushPending
                 SEP     #$20
                 _DBRK                           ; MVN left DBR = $01
                 REP     #$20
-                PLA                             ; n
+@fp_rows        PLA                             ; n
                 EOR     #$FFFF
                 SEC
                 ADC     _Con_VisRows            ; first exposed row = vis - n
@@ -553,14 +601,24 @@ _Con_FlushPending
                 CMP     _Con_VisRows
                 BCC     @fp_L
                 RTS
+@fp_be          PHA                             ; scrolls still owed
+                LDX     _Con_VisRowsM1
+                LDY    |CON_VT_STATE+VT_TOP_ROW
+                LDA     #0
+                JSR     _Con_BeScrollUp
+                PLA
+                DEC
+                BNE     @fp_be
+                BRA     @fp_rows
 
 ;------------------------------------------------------------------------------
 ; Con_WriteArm / Con_WriteDone / Con_DrainPending - the console write that lets
 ; a full-screen scroll be counted rather than moved.
 ;
 ; Con_WriteArm and Con_WriteDone open and close one write(2) (_Vc_WriteEnter,
-; _Vc_WriteLeave).  Arming takes only an immediate console with no module
-; renderer, so a task's claim (3) is never touched.  Done returns an armed
+; _Vc_WriteLeave).  Arming takes only an immediate console drawn by the SHR or
+; by the primary display, so a task's claim (3) and a module's console of its
+; own (sscon) are never touched.  Done returns an armed
 ; console with nothing pending to immediate, and LEAVES A PENDING SCROLL
 ; PENDING: the next write's scrolls add to it, so a program writing a line at
 ; a time moves the pixels once for many lines.  Con_DrainPending draws it and
@@ -570,8 +628,10 @@ _Con_FlushPending
 ;------------------------------------------------------------------------------
 Con_WriteArm
                 BIT    |_conBackendOn           ; a module's renderer
-                BMI     @wa_done
-                SEP     #$20
+                BPL     @wa_arm
+                BIT    |_conPrimary             ;   that is not the primary
+                BPL     @wa_done                ;   display
+@wa_arm         SEP     #$20
                 LDA    |CON_VT_STATE+VT_RENDER_STATE
                 BNE     @wa_sep                 ; armed already, or claimed
                 INC     A

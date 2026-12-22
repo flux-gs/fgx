@@ -1,0 +1,383 @@
+/* card.c -- the A2FPGA card's picture, for programs.  See card.h.
+ *
+ * FGX-Provenance: none.  Original FGX code.
+ *
+ * Every access is 8 bits: a 16-bit one would touch the next register too.
+ * An index and its data go out with interrupts off, since the Desk Manager's
+ * interrupt can write to the card between them.
+ */
+#include <sys/types.h>
+#include <sys/ioctl.h>
+#include <sys/time.h>
+#include <sgtty.h>
+#include <signal.h>
+#include <stdio.h>
+#include <string.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <fgx.h>
+#include "card.h"
+
+unsigned char card_buf[4096];
+int card_a, card_v, card_n, card_i, card_o;
+
+#define LOCK	"/tmp/LCK..card"
+
+static int mode, cursor, live, painted;
+static struct sgttyb saved;
+
+int card_rd(int port)
+{
+	card_a = port;
+	card_v = 0;
+	__asm("LDX card_a", "SEP #$20", "LDAL $E0C0B0,X", "STA card_v",
+	    "REP #$20");
+	return card_v;
+}
+
+void card_wr(int port, int v)
+{
+	card_a = port;
+	card_v = v;
+	__asm("LDX card_a", "SEP #$20", "LDA card_v", "STAL $E0C0B0,X",
+	    "REP #$20");
+}
+
+/* 32 bytes at a time with interrupts off, about 100 us. */
+void card_regs(int index, int n)
+{
+	card_o = 0;
+	card_i = index;
+	while (n > 0) {
+		card_n = card_o + (n > 32 ? 32 : n);
+		__asm("PHP", "SEI", "SEP #$20",
+		    "LDA card_i", "STAL $E0C0B7", "LDA card_i+1",
+		    "STAL $E0C0BC", "LDX card_o",
+		    "@card_r", "LDA card_buf,X", "STAL $E0C0BD", "INX",
+		    "CPX card_n", "BCC @card_r", "PLP", "MX %00");
+		card_o += 32;
+		card_i += 32;
+		n -= 32;
+	}
+}
+
+void card_reg(int index, int v)
+{
+	card_buf[0] = v;
+	card_regs(index, 1);
+}
+
+int card_get(int index)
+{
+	card_i = index;
+	card_v = 0;
+	__asm("PHP", "SEI", "SEP #$20",
+	    "LDA card_i", "STAL $E0C0B7", "LDA card_i+1", "STAL $E0C0BC",
+	    "LDAL $E0C0BD", "STA card_v", "PLP", "MX %00");
+	return card_v;
+}
+
+void card_stream(long at, int n)
+{
+	card_wr(3, (int)at & 0xFF);
+	card_wr(4, (int)(at >> 8) & 0xFF);
+	card_wr(6, (int)(at >> 16) & 0x0F);
+	card_n = n;
+	__asm("SEP #$20", "LDX #0",
+	    "@card_s", "LDA card_buf,X", "STAL $E0C0B2", "INX",
+	    "CPX card_n", "BCC @card_s", "REP #$20");
+}
+
+void card_target(int t)
+{
+	card_reg(CR_TARGET, t);
+}
+
+/* The console's own (a2fcon.s, _A2_Setup): the sixteen system colors, the
+ * 6x6x6 cube, and the grays 8 + 10n, 4 bits a channel. */
+static int system16[16] = {
+	0x000, 0xC00, 0x0C0, 0xCC0, 0x00E, 0xC0C, 0x0CC, 0xDDD,
+	0x777, 0xF00, 0x0F0, 0xFF0, 0x55F, 0xF0F, 0x0FF, 0xFFF };
+static char cube[6] = { 0, 6, 8, 10, 13, 15 };
+static char gray[24] = {
+	0, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 8, 8, 9, 9, 10, 10, 11, 12, 12,
+	13, 13, 14 };
+
+void card_palette(int own)
+{
+	int n, c, *p = (int *)card_buf;
+
+	if (!own)
+		for (n = 0; n < 256; n++) {
+			if (n < 16)
+				c = system16[n];
+			else if (n < 232)
+				c = cube[(n - 16) / 36] << 8 |
+				    cube[(n - 16) / 6 % 6] << 4 | cube[(n - 16) % 6];
+			else
+				c = gray[n - 232] * 0x111;
+			p[n] = c;
+		}
+	painted = own;
+	card_regs(CR_PALETTE, 512);
+}
+
+void card_wait(void)
+{
+	while (card_rd(14) & 0x61)
+		;
+}
+
+void card_vblank(void)
+{
+	while (card_rd(14) & 0x04)
+		;
+	while (!(card_rd(14) & 0x04))
+		;
+}
+
+void card_blit(int op, int dx, int dy, int w, int h, int sx, int sy, int c)
+{
+	int *p = (int *)card_buf;
+
+	while (card_rd(14) & 0x20)
+		;
+	p[0] = dx;
+	p[1] = dy;
+	p[2] = w;
+	p[3] = h;
+	p[4] = sx;
+	p[5] = sy;
+	card_buf[12] = c;
+	card_wr(6, 0x80);
+	__asm("SEP #$20", "LDX #0",
+	    "@card_b", "LDA card_buf,X", "STAL $E0C0B2", "INX",
+	    "CPX #13", "BCC @card_b", "REP #$20");
+	card_wr(6, op);
+}
+
+/* A line of letters 8 wide, letter k from column 8 * k of the rows at sy: a
+ * card_blit() of each, of which only the two columns change. */
+int card_lx, card_ly, card_lh, card_ls, card_lc, card_lo;
+
+void card_letters(int op, int x, int y, int h, int sy, int c, unsigned char *s, int n)
+{
+	if (n <= 0)
+		return;
+	memcpy((char *)card_buf, (char *)s, n);
+	card_lo = op;
+	card_lx = x;
+	card_ly = y;
+	card_lh = h;
+	card_ls = sy;
+	card_lc = c;
+	card_n = n;
+	__asm("LDX #0", "SEP #$20", "MX %10",
+	    "@card_t", "LDAL $E0C0BE", "AND #$20", "BNE @card_t",
+	    "LDA #$80", "STAL $E0C0B6",
+	    "LDA card_lx", "STAL $E0C0B2", "LDA card_lx+1", "STAL $E0C0B2",
+	    "LDA card_ly", "STAL $E0C0B2", "LDA card_ly+1", "STAL $E0C0B2",
+	    "LDA #8", "STAL $E0C0B2", "LDA #0", "STAL $E0C0B2",
+	    "LDA card_lh", "STAL $E0C0B2", "LDA #0", "STAL $E0C0B2",
+	    "LDA card_buf,X", "ASL", "ASL", "ASL", "STAL $E0C0B2",
+	    "LDA card_buf,X", "LSR", "LSR", "LSR", "LSR", "LSR", "STAL $E0C0B2",
+	    "LDA card_ls", "STAL $E0C0B2", "LDA card_ls+1", "STAL $E0C0B2",
+	    "LDA card_lc", "STAL $E0C0B2",
+	    "LDA card_lo", "STAL $E0C0B6",
+	    "LDA card_lx", "CLC", "ADC #8", "STA card_lx", "BCC @card_u", "INC card_lx+1",
+	    "@card_u", "INX", "CPX card_n", "BCS @card_z", "BRL @card_t", "@card_z",
+	    "REP #$20", "MX %00");
+}
+
+void card_fill(int x, int y, int w, int h, int c)
+{
+	card_blit(CB_FILL, x, y, w, h, 0, 0, c);
+}
+
+void card_text(int col, int row, int fg, int bg, int flags, char *s)
+{
+	int n;
+
+	while (card_rd(14) & 0x01)
+		;
+	while (*s) {
+		card_buf[0] = col;
+		card_buf[1] = row;
+		card_regs(CR_CELL, 2);
+		/* The index goes back to the first cell byte after the fourth. */
+		for (n = 0; n < 32 && *s; n += 4) {
+			card_buf[n] = *s++;
+			card_buf[n + 1] = fg;
+			card_buf[n + 2] = bg;
+			card_buf[n + 3] = flags;
+		}
+		card_regs(CR_CELL + 2, n);
+		col += n >> 2;
+	}
+}
+
+void card_textover(void)
+{
+	card_reg(CR_TEXTOVER, 7);	/* shown; page 1 shown and drawn on */
+	/* One clear cell, then the card repeats it over the rest. */
+	card_text(0, 0, 7, 0, CF_CLEAR, " ");
+	card_buf[0] = 7199 & 0xFF;
+	card_buf[1] = 7199 >> 8;
+	card_regs(CR_FILL, 2);
+}
+
+void card_pointer(int x, int y, int ctl)
+{
+	int *p = (int *)card_buf;
+
+	p[0] = x;
+	p[1] = y;
+	card_buf[4] = ctl;
+	card_regs(CR_POINTER, 5);
+}
+
+/* The console driver keeps the card's registers open with a picture on.
+ * Nothing is written until that has been seen, and seen to hold still:
+ * without the card these addresses are another's, or nobody's. */
+int card_here(void)
+{
+	int n, v;
+
+	for (n = 0; n < 16; n++)	/* or $48, with the screen blanked */
+		if (((v = card_rd(0)) & 0x88) != 0x88 && v != 0x48)
+			return -1;
+	if (card_get(0) != 'A' || card_get(1) != '2' || card_get(2) != 'F' ||
+	    card_get(3) != 'G')
+		return -1;
+	return 0;
+}
+
+/* One program at a time: a file made with O_EXCL that holds its maker's
+ * process id, as uucp's and tip's are.  One whose maker is gone is taken. */
+int card_lock(char *name)
+{
+	int fd, pid, try;
+
+	for (try = 0; try < 2; try++) {
+		if ((fd = open(name, O_WRONLY | O_CREAT | O_EXCL, 0644)) >= 0) {
+			pid = getpid();
+			write(fd, (char *)&pid, sizeof(pid));
+			close(fd);
+			return 0;
+		}
+		if ((fd = open(name, O_RDONLY, 0)) < 0)
+			return -1;
+		pid = 0;
+		if (read(fd, (char *)&pid, sizeof(pid)) != sizeof(pid))
+			pid = 0;
+		close(fd);
+		if (pid == 0 || kill(pid, 0) == 0 || errno != ESRCH)
+			return -1;
+		unlink(name);
+	}
+	return -1;
+}
+
+void card_unlock(char *name)
+{
+	unlink(name);
+}
+
+static void onsig(int sig)
+{
+	card_close();
+	_exit(1);
+}
+
+int card_open(char *name)
+{
+	struct sgttyb tty;
+	struct winsize ws;
+
+	if (ioctl(1, TIOCGWINSZ, &ws) < 0 || ws.ws_col != 160 || card_here() < 0) {
+		fprintf(stderr, "%s: no A2FPGA card console here\n", name);
+		return -1;
+	}
+	if ((card_get(0x11) & 0x1F) != 0x1F) {
+		fprintf(stderr, "%s: the card's firmware is too old\n", name);
+		return -1;
+	}
+	if (ioctl(0, TIOCGETP, &saved) < 0) {
+		fprintf(stderr, "%s: needs a terminal\n", name);
+		return -1;
+	}
+	if (card_lock(LOCK) < 0) {
+		fprintf(stderr, "%s: another program has the card (%s)\n", name, LOCK);
+		return -1;
+	}
+	/* First, since it stops a background job, which must not be holding
+	 * the screen then; nor may ^Z stop one that is. */
+	tty = saved;
+	tty.sg_flags &= ~(ECHO | RAW);
+	tty.sg_flags |= CBREAK;
+	ioctl(0, TIOCSETN, &tty);
+	signal(SIGTSTP, SIG_IGN);
+	cursor = card_get(CR_CURSORCTL);
+	if (screen_ctl(1) != 0) {
+		ioctl(0, TIOCSETN, &saved);
+		card_unlock(LOCK);
+		fprintf(stderr, "%s: cannot have the screen\n", name);
+		return -1;
+	}
+	live = 1;
+	signal(SIGINT, onsig);
+	signal(SIGTERM, onsig);
+	signal(SIGHUP, onsig);
+	signal(SIGQUIT, onsig);
+	card_reg(CR_CURSORCTL, 0);
+	return 0;
+}
+
+/* The card takes mode 9, 1280x720, as the control register is written; 8,
+ * the console's, goes back at once, since that is what the kernel's own
+ * write to the register must find if this program dies. */
+void card_mode(int m)
+{
+	mode = m;
+	if ((m & 7) == 7)
+		card_reg(0x010A, 9);
+	card_wr(0, m);
+	card_reg(0x010A, 8);
+}
+
+int card_lost(void)
+{
+	return card_rd(0) != mode;
+}
+
+void card_close(void)
+{
+	if (!live)
+		return;
+	live = 0;
+	card_wait();
+	if (painted)
+		card_palette(0);
+	card_reg(CR_CURSORCTL, cursor);
+	screen_ctl(0);
+	ioctl(0, TIOCSETN, &saved);
+	card_unlock(LOCK);
+}
+
+int card_key(void)
+{
+	struct timeval tv;
+	fd_set fds;
+	char c;
+
+	tv.tv_sec = 0;
+	tv.tv_usec = 0;
+	FD_ZERO(&fds);
+	FD_SET(0, &fds);
+	if (select(1, &fds, NULL, NULL, &tv) <= 0)
+		return -1;
+	if (read(0, &c, 1) != 1)
+		return 'q';
+	return c & 0177;
+}

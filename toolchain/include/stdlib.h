@@ -20,9 +20,12 @@ int   atoi(char *s);
 long  atol(char *s);
 double atof(char *s);   /* 4.3BSD-Reno's IEEE atof; see libc_c/atof.c */
 long  strtol(char *s, char **endp, int base);
+unsigned long strtoul(char *s, char **endp, int base);
 int   abs(int n);
 long  labs(long j);
 void  exit(int status);
+#define EXIT_SUCCESS	0
+#define EXIT_FAILURE	1
 char *getenv(char *name);       /* far-ptr return -> needs the prototype in scope */
 int setenv();                  /* (name, value, rewrite); no prototype: su(1) has its own */
 void unsetenv();

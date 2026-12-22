@@ -16,6 +16,7 @@ Row identity is what makes this discriminate, so every check below is about
 WHICH row a thing is on, never merely whether it is present.
 """
 import json
+import pathlib
 import sys
 
 COLS = 80
@@ -29,7 +30,12 @@ ROWS = 25
 # them checkable: `head -2 disk_src/etc/passwd'.
 LINE1 = "root:"
 LINE2 = "daemon:"
-MIN_TILDE_ROWS = 15
+# THE TILDES FILL THE TEXT ROWS BELOW THE FILE: ROWS - 1 of them (the last is
+# the status line) less /etc/passwd's lines, read from the shipped file like
+# the needles, so an account added there does not turn this red.  The broken
+# line advancement this guards against left ONE tilde.
+_PASSWD = pathlib.Path(__file__).resolve().parents[2] / "disk_src/etc/passwd"
+MIN_TILDE_ROWS = ROWS - 1 - len(_PASSWD.read_text().splitlines())
 
 
 def rows_of(raw):

@@ -7,8 +7,8 @@
 # hard-disk card skips MAME's 3.5" floppy seek/transfer timing, ~4-6x faster
 # end-to-end for small commands.
 #
-# EXPERIMENTAL: -microdrive and -secondsight need MAME devices that are not in
-# any published MAME or Ample release (they exist only in an unpublished,
+# EXPERIMENTAL: -microdrive, -secondsight and -a2fpga need MAME devices that are
+# not in any published MAME or Ample release (they exist only in an unpublished,
 # patched MAME build).  A stock MAME refuses them; this script checks first and
 # says so.
 #
@@ -51,6 +51,14 @@
 #                  device older than the 2026-09-18 overlay (its visible area
 #                  fixed at 1056x768) parks the text in the window's top-left.
 #   -ssslot N      put the Second Sight in slot N (1-7; implies -secondsight)
+#   -a2fpga        EXPERIMENTAL (needs an unpublished MAME device; see above).
+#                  Add an A2FPGA A2N20v2 card in slot 3 and a MAME window for
+#                  its 1280x720 screen.  FGX finds the card by itself and puts
+#                  its console there, so log in at that window; `workspace'
+#                  runs on it too.
+#                  Name the MAME build with $MAME: a release's a2fpga is an
+#                  older model that only mirrors the IIgs screen, and FGX keeps
+#                  its console off it.
 #
 #   Storage device (pick one; default -retronet):
 #   -retronet      A2retroNET SmartPort card in slot 7 (plain SmartPort), boot
@@ -103,6 +111,7 @@ usage() { sed -n '2,/^set /p' "$0" | sed '/^set /d; s/^# \{0,1\}//'; }
 DEBUG=0; SERIAL=0; SOCAT=0; NET=1; NETSLOT=1; KEEP_CONFIG=0; SHOWCONFIG=0
 PHASOR=0; PHASORSLOT=4
 SECONDSIGHT=0; SSSLOT=3
+A2FPGA=0
 STORAGE=retronet
 FLOP=""
 CDROM=""
@@ -124,6 +133,7 @@ while [ $# -gt 0 ]; do
     -phasorslot)  shift; PHASORSLOT="${1:-}"; PHASOR=1; case "$PHASORSLOT" in [1-7]) ;; *) echo "error: -phasorslot requires a slot number 1-7" >&2; exit 1 ;; esac ;;
     -secondsight) SECONDSIGHT=1 ;;
     -ssslot)      shift; SSSLOT="${1:-}"; SECONDSIGHT=1; case "$SSSLOT" in [1-7]) ;; *) echo "error: -ssslot requires a slot number 1-7" >&2; exit 1 ;; esac ;;
+    -a2fpga)      A2FPGA=1 ;;
     -keep-config) KEEP_CONFIG=1 ;;
     -showconfig)  SHOWCONFIG=1 ;;
     -h|-help|--help) usage; exit 0 ;;
@@ -143,6 +153,7 @@ if [ "$SHOWCONFIG" -eq 1 ]; then exec "$MAME" -showconfig; fi
 EXPERIMENTAL=()
 if [ "$STORAGE" = microdrive ] && [ -z "$FLOP" ]; then EXPERIMENTAL+=(microdrive); fi
 if [ "$SECONDSIGHT" -eq 1 ]; then EXPERIMENTAL+=(secondsight); fi
+if [ "$A2FPGA" -eq 1 ]; then EXPERIMENTAL+=(a2fpga); fi
 if [ "${#EXPERIMENTAL[@]}" -gt 0 ]; then
   SLOTS="$("$MAME" -listslots apple2gs 2>/dev/null || true)"
   for dev in "${EXPERIMENTAL[@]}"; do
@@ -227,6 +238,13 @@ if [ "$SECONDSIGHT" -eq 1 ] && [ "$NET" -eq 1 ] && [ "$SSSLOT" -eq "$NETSLOT" ];
 fi
 if [ "$SECONDSIGHT" -eq 1 ] && [ "$PHASOR" -eq 1 ] && [ "$SSSLOT" -eq "$PHASORSLOT" ]; then
   echo "error: the Second Sight and the Phasor are both in slot $SSSLOT; move one (-ssslot N / -phasorslot N)." >&2
+  exit 1
+fi
+
+if [ "$A2FPGA" -eq 1 ] && { { [ "$NET" -eq 1 ] && [ "$NETSLOT" -eq 3 ]; } \
+     || { [ "$PHASOR" -eq 1 ] && [ "$PHASORSLOT" -eq 3 ]; } \
+     || { [ "$SECONDSIGHT" -eq 1 ] && [ "$SSSLOT" -eq 3 ]; }; }; then
+  echo "error: the A2FPGA goes in slot 3; move the other card (-netslot N / -phasorslot N / -ssslot N)." >&2
   exit 1
 fi
 
@@ -343,9 +361,12 @@ if [ "$PHASOR" -eq 1 ]; then ARGS+=( -sl${PHASORSLOT} phasor ); fi
 # sscon.slot names).  Its screen is a MAME screen of its own, below.
 if [ "$SECONDSIGHT" -eq 1 ]; then ARGS+=( -sl${SSSLOT} secondsight ); fi
 
-# Screen layout: one window per screen -- the IIgs, then the -serial terminal
-# and the Second Sight, in MAME's own order -- single otherwise.
-NSCREENS=$((1 + SERIAL + SECONDSIGHT))
+# A2FPGA, off by default, in slot 3.  Its screen is a MAME screen of its own.
+if [ "$A2FPGA" -eq 1 ]; then ARGS+=( -sl3 a2fpga ); fi
+
+# Screen layout: one window per screen -- the IIgs, then the -serial terminal,
+# the Second Sight and the A2FPGA, in MAME's own order -- single otherwise.
+NSCREENS=$((1 + SERIAL + SECONDSIGHT + A2FPGA))
 if [ "$NSCREENS" -gt 1 ]; then
   ARGS+=( -unevenstretch -numscreens "$NSCREENS"
           -resolution0 1408x924 -view0 "screen 0"
@@ -431,6 +452,7 @@ fi
 if [ "$NET" -eq 1 ]; then echo "  net:    Uthernet II (slot ${NETSLOT})"; else echo "  net:    off"; fi
 if [ "$PHASOR" -eq 1 ]; then echo "  sound:  Phasor (slot ${PHASORSLOT})"; else echo "  sound:  no Phasor"; fi
 if [ "$SECONDSIGHT" -eq 1 ]; then echo "  video:  Second Sight (slot ${SSSLOT}) showing ttyv3; Option-4 for its keyboard"; fi
+if [ "$A2FPGA" -eq 1 ]; then echo "  video:  A2FPGA (slot 3), the console in its own window"; fi
 if [ "$SERIAL" -eq 1 ]; then echo "  serial: terminal window"; fi
 if [ "$SOCAT" -eq 1 ];  then echo "  serial: null_modem -> socket :25232 (socat)"; fi
 if [ "$DEBUG" -eq 1 ];  then echo "  debug:  MAME debugger, fgxdebug plugin"; fi

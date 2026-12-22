@@ -93,8 +93,8 @@ extern void kc_cdstop_now();    /* kc_sys.s -- d_stop, WITHOUT the rail */
  * CHARDEV_MAX short of the registry's leaves every line whose device index is
  * past it unbound -- `tty_devbind' never asks the registry about it.
  */
-#define NTTY            9
-#define CHARDEV_MAX     32
+#define NTTY            13
+#define CHARDEV_MAX     40
 
 struct tty ttys[NTTY];
 

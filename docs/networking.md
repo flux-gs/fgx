@@ -468,6 +468,8 @@ ICMP/UDP/TCP, and prints a tcpdump-style line per frame.
 | `echod` | TCP **echo server** (re-listens per connection) | socket/bind/listen/accept |
 | `telnet` | 2.11BSD telnet(1) client | connect, select |
 | `telnetd` | 2.11BSD telnetd(8): relays a TCP connection to a login on a pty, of which there are four, so four sessions at once; started by `inetd` (`/etc/inetd.conf`) | accept via inetd, pty |
+| `ssh`, `ssh-keygen` | ssh(1) and its keys, by Dropbear and the A2FPGA card's crypto(4) | connect, select, `/dev/crypto` |
+| `sshd` | sshd(8), the same; started by `inetd` | accept via inetd, pty, pipes |
 | `inetd` | 2.11BSD inetd(8); honours `stream tcp nowait` lines | listen/accept |
 | `ntpd`, `ntpdc`, `ntp` | 2.11BSD's UMD NTP 3.4 daemon, its query tool, and the one-shot client | UDP port 123 |
 | `host` | look up names and addresses through the libc resolver | gethostbyname/gethostbyaddr |
@@ -487,7 +489,12 @@ again; the mount is hard and interruptible.
 - **Memory, not the chip, bounds the sockets.**  The mbuf pool (`NMBUFS` 280 and
   12 clusters) holds about ninety TCP sockets that are not connected, or some
   thirty connections (an idle one holds eight mbufs, four at each end); past that
-  `socket(2)` waits for a free mbuf.
+  `socket(2)` waits for a free mbuf.  Data waiting in sockets takes more: a full
+  4 KB buffer is 37 mbufs, so seven or eight connections whose readers do not
+  read use up the pool.  Every sender then waits in `m_more` for an mbuf, which
+  no signal ends, 2.11BSD's `sleep(&mfree, PZERO - 1)`; if those that would
+  free one are waiting too, the network stops for good.  Six TCP clients
+  sending to one slow server over lo0 do it.
 - **The Uthernet is polled**, and while frames pass through one the machine
   runs `netintr` at every system call's return (*The Uthernet (CS8900A)*).
 - **~1 MHz indirect cardbus, no DMA.**  Every frame byte crosses the card's

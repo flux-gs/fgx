@@ -1,0 +1,43 @@
+GETPRIORITY(2)       UNIX Programmer's Manual       GETPRIORITY(2)
+
+NAME
+     getpriority, setpriority - get/set program scheduling priority
+
+SYNOPSIS
+     #include <sys/resource.h>
+
+     int getpriority(int which, int who)
+
+     int setpriority(int which, int who, int prio)
+
+DESCRIPTION
+     Which is PRIO_PROCESS, PRIO_PGRP or PRIO_USER, and who is a
+     process, a process group or a user of that kind; a zero who is
+     the caller's own.  Prio is a value from -20 to 20, 0 being
+     where a process starts; a lower one runs first.  A child has
+     its parent's.
+
+     Getpriority returns the lowest value of those named.  -1 is
+     one of them, so clear errno first and look at it after.  Only
+     the super-user may lower a value.
+
+ERRORS
+     [ESRCH]        No process was named.
+
+     [EINVAL]       Which is none of the three.
+
+     [EACCES]       A user other than the super-user lowered one.
+
+     [EPERM]        A user other than the super-user named a
+                    process that is not the caller.
+
+SEE ALSO
+     nice(3), fork(2)
+
+BUGS
+     The scheduler has eight levels and no aging: five values are
+     one level, what is read back is the level's value, and a
+     process runs only when none below its value wants to.
+
+     2.11BSD lets a user name any process of their own; here it is
+     the calling one alone.

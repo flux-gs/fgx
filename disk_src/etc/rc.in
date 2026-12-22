@@ -13,6 +13,10 @@ case $? in
 	;;
 esac
 
+# the A2FPGA card's console, early so that the boot is on HDMI at 160x45
+# (a2fcon(4)); it only looks, and says nothing on a machine without the card
+/sbin/modload a2fcon >/dev/console 2>&1
+
 if [ "$1" = autoboot ]
 then
 	echo Automatic reboot in progress... >/dev/console 2>&1
@@ -74,7 +78,7 @@ cat /etc/motd >/dev/console 2>&1
 # the network: without it the system runs with no sockets.
 UFSPROBE=
 [ -f /lib/modules/ufsprobe ] && UFSPROBE=ufsprobe
-/sbin/modload bsdnet ramdisk pty klog mem fpsim $UFSPROBE >/dev/console 2>&1
+/sbin/modload bsdnet ramdisk pty klog mem fpsim mouse random cardmcu $UFSPROBE >/dev/console 2>&1
 
 # the Control Panel's RAM disk, when there is one
 /sbin/mount_prodos -o write /dev/ram0 /ram5 >/dev/null 2>&1 &&
@@ -82,6 +86,10 @@ UFSPROBE=
 
 # set hostname and INET, turn on network
 . /etc/netstart
+
+# a new root disk asked for with reimage(8): only here is the network up, the
+# security level 0 and no daemon writing.  If it starts it does not come back.
+[ -f /etc/reimage ] && /sbin/reimage -r >/dev/console 2>&1
 
 # each name goes up before its daemon is started, as 4.3BSD-Reno's rc has it
 echo -n 'standard daemons:' >/dev/console 2>&1

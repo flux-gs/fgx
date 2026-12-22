@@ -1,0 +1,38 @@
+{
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "memory_regions": [
+  {
+   "name": "klog",
+   "ptr_addr_hex": "CFG_DP_KKERN+B0",
+   "len": 4096
+  }
+ ],
+ "name": "a2fconclaim",
+ "description": "A PROGRAM THAT CLAIMS THE SHR GETS THE IIGS'S OWN VIDEO ON HDMI.  /etc/rc.local loads a2fcon, so the A2FPGA card (slot 3) shows the console; fractal claims the screen (SYS_SCREEN_CTL) and draws, and the run ends while it holds it.  The claim switches the card to the IIgs's video ($48 to $C0B0), so the card's picture is the IIgs's: a2fconvideo_check.py finds the SHR on the card, pixel for pixel.  RUN IT WITH THE ccc-ample MAME (MAME=~/apple/ccc-ample/build/mame/mame-arm64).  Not a gate test.",
+ "command": "sh",
+ "console_cols": 160,
+ "post_commands": [
+  "fractal </dev/null & sleep 8; echo CLAIM''DONE"
+ ],
+ "post_gap_frames": 300,
+ "exit_on_prompt": false,
+ "timeout_s": 150,
+ "expect": {
+  "klog_contains": [
+   "a2fcon: 160x45 at $C0B0"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ],
+  "card_screen_min": 0,
+  "check_script": "a2fconvideo_check.py"
+ }
+}

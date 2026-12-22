@@ -6517,7 +6517,10 @@ emit_one_global(Global *g)
                  * another TU).  Single-bank: baked address. */
                 Global *tg = &g_globals[g->init_values[j] & 0xFFFF];
                 int goff = (int)(short)(g->init_values[j] >> 16);
-                if (goff != 0)
+                if (g->init_values[j] == PTR_INIT_NULL) {
+                    fprintf(dst, "DA      $0000\n");
+                    fprintf(dst, "                DA      $0000\n");
+                } else if (goff != 0)
                     emit_mac_dataptr("_Ga", "%s+%d", gname(tg), goff);
                 else
                     emit_mac_dataptr("_Ga", "%s", gname(tg));
@@ -6546,7 +6549,7 @@ emit_one_global(Global *g)
                 fprintf(dst, "DA      $0000\n");          /* NULL fn-ptr: 4-byte zero */
                 fprintf(dst, "                DFB     $00\n");
                 fprintf(dst, "                DFB     $00\n");
-            } else if (is_cptr_arr) {
+            } else if (is_cptr_arr || is_ptr_array(g->type)) {
                 /* Zero-fill: NULL pointer = 4 bytes of zero. */
                 fprintf(dst, "DA      $0000\n");
                 fprintf(dst, "                DFB     $00\n");

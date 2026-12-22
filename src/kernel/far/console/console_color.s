@@ -30,8 +30,9 @@ Con_SetFg
                 ; A (low byte) = palette index 0..15.  640 mode only uses
                 ; the low 2 bits; 320 mode uses the full nibble.  Stored in
                 ; _conFg; the actual per-cell write happens in Con_PutChar,
-                ; which stamps _conFg into CON_FGBUF.
-                AND     #$000F
+                ; which stamps _conFg into CON_FGBUF.  Eight bits: a display
+                ; with 256 colors keeps them; the sixteen otherwise.
+                AND     #$00FF
                 SEP     #$20
                 STA    |CON_VT_STATE+VT_FG
                 REP     #$20
@@ -46,7 +47,7 @@ Con_SetFg
 ; bg (per-cell).  No repaint.
 ;------------------------------------------------------------------------------
 Con_SetBg
-                AND     #$000F
+                AND     #$00FF
                 SEP     #$20
                 STA    |CON_VT_STATE+VT_BG
                 REP     #$20

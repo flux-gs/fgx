@@ -8,7 +8,8 @@
  *   UCB notice retained per the BSD license; FGX changes are BSD-2-Clause
  *   (see LICENSE / docs/PROVENANCE.md).
  *
- * vendor/2.11BSD/usr/bin/cp.c, verbatim below this comment.
+ * vendor/2.11BSD/usr/bin/cp.c, verbatim below this comment but for the size of
+ * the buffer in copy().
  */
 /*
  * Copyright (c) 1983 Regents of the University of California.
@@ -91,7 +92,10 @@ copy(from, to)
 	char *from, *to;
 {
 	int fold, fnew, n, exists;
-	char *last, destname[MAXPATHLEN + 1], buf[MAXBSIZE];
+	char *last, destname[MAXPATHLEN + 1];
+	/* FGX: upstream's is MAXBSIZE, 1 KB, on the stack.  A larger read or
+	 * write has the kernel move the blocks straight to or from here. */
+	static char buf[16384];
 	struct stat stfrom, stto;
 
 	fold = open(from, 0);

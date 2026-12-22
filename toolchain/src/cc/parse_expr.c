@@ -2561,6 +2561,23 @@ build_unary(void)
             } else {
                 es = 2; rty = LT_INT_PTR;
             }
+            /* `&tab[i]->m' and `&tab[i][j]', tab an array of pointers: the
+             * element is a value the run goes on from.  K&R A.7.3: postfix
+             * expressions "group left to right". */
+            if (is_ptr_array(at) && (lc ? lc->n_dims : gv->n_dims) <= 1) {
+                int ti = g_tok_idx - 1, depth = 0;     /* at the '[' */
+                do {
+                    if (g_toks[ti].kind == TOK_LBRACKET) depth++;
+                    else if (g_toks[ti].kind == TOK_RBRACKET) depth--;
+                    ti++;
+                } while (depth > 0 && ti < g_n_toks);
+                if (ti < g_n_toks && (g_toks[ti].kind == TOK_ARROW ||
+                                      g_toks[ti].kind == TOK_LBRACKET)) {
+                    int an = addr_of_run(lc, gv, at, sid, op_line, op_col);
+                    while (amp_paren-- > 0) expect(TOK_RPAREN, "')'");
+                    return an;
+                }
+            }
             next_tok();                       /* consume the first '[' */
             int nd = lc ? lc->n_dims : gv->n_dims;
             int n;
@@ -2894,6 +2911,26 @@ build_unary(void)
                     next_tok();
                     int st = elem_size_for(lc->type, lc->struct_id);
                     if (st == 0) st = 1;
+                    if (BTYPE(DECREF(lc->type)) == BT_STRUCT &&
+                        DERIV(DECREF(lc->type)) == 0) {
+                        /* `*p++' of a struct is its address, which is p's old
+                         * value: a deref over a postfix ++, the shape that
+                         * struct_deref_arg reads. */
+                        int p = ast_new(N_POSTINC_LOCAL, op_line, op_col);
+                        g_ast[p].sym_lc = lc;
+                        g_ast[p].val = (unsigned)st;
+                        g_ast[p].flags = is_inc ? AF_IS_INC : 0;
+                        g_ast[p].type = lc->type;
+                        g_ast[p].struct_id = lc->struct_id;
+                        g_ast[p].is_unsigned = lc->is_unsigned;
+                        g_ast[p].fn_sig = -1;
+                        int d = ast_new(N_DEREF_GENERAL, op_line, op_col);
+                        g_ast[d].a = p;
+                        g_ast[d].type = deref_result_expr_type(DECREF(lc->type));
+                        g_ast[d].struct_id = lc->struct_id;
+                        g_ast[d].is_unsigned = lc->is_unsigned;
+                        return d;
+                    }
                     int n = ast_new(N_DEREF_POSTINC, op_line, op_col);
                     g_ast[n].sym_lc = lc; g_ast[n].val = (unsigned)is_inc;
                     g_ast[n].val_hi = (unsigned)st;
@@ -3778,6 +3815,20 @@ struct_deref_arg(int arg)
     if (!ISPTR(pt) || BTYPE(DECREF(pt)) != BT_STRUCT || DERIV(DECREF(pt)) != 0)
         return -1;
     return g_ast[arg].struct_id;
+}
+
+/* A struct value's address in an FPR, for the right side of a struct
+ * assignment or a return.  `*p' is the struct p points to, so its address is p:
+ * K&R A.7.4.3, as above, and A.7.17, whose operands may be "structures or
+ * unions of the same type". */
+int
+walk_struct_addr(int n)
+{
+    if (struct_deref_arg(n) < 0)
+        return walk_fpr(n);
+    if (g_ast[n].kind == N_DEREF_FAST)
+        return fpr_load_sym(g_ast[n].sym_lc, NULL);
+    return walk_fpr(g_ast[n].a);
 }
 
 static int
@@ -9529,8 +9580,7 @@ walk_expr_body(int n)
              * does. */
             int sid = dlc ? dlc->struct_id : dgv->struct_id;
             int nb  = (g_structs[sid].total_size + 1) & ~1;
-            int ks  = walk_fpr(g_ast[n].a);
-            if (ks < 0) { ks = fpr_alloc(); emit_fpr_from_carrier(ks); }
+            int ks  = walk_struct_addr(g_ast[n].a);
             emit_fpr_struct_copy(kd, ks, nb);
             fpr_drop(ks);
             g_fpr_res        = kd;
@@ -9759,8 +9809,7 @@ walk_expr_body(int n)
                  * still holds the destination when the loop ends. */
                 int sid = g_ast[head].struct_id;
                 int nb  = (g_structs[sid].total_size + 1) & ~1;
-                int ks  = walk_fpr(g_ast[n].c);
-                if (ks < 0) { ks = fpr_alloc(); emit_fpr_from_carrier(ks); }
+                int ks  = walk_struct_addr(g_ast[n].c);
                 emit_fpr_struct_copy(kd, ks, nb);
                 fpr_drop(ks);
                 g_fpr_res = kd; g_expr_type = LT_STRUCT;

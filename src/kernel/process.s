@@ -783,10 +783,6 @@ _vf_common
                 LDA     #ESRCH                      ; can't happen mid-syscall
                 BRL     @vf_rollback
 @vf_parOK       STX     _vf_parentTCB
-                LDA:    TCB_Priority,X              ; + BasePriority (byte pair)
-                LDX     _vf_childTCB
-                STA:    TCB_Priority,X
-                LDX     _vf_parentTCB
                 LDA:    TCB_Flags,X
                 LDX     _vf_childTCB
                 STA:    TCB_Flags,X
@@ -3463,6 +3459,24 @@ _evf_winClr     MX      %00
                 RTS
 
 ;------------------------------------------------------------------------------
+; _Scr_Release - the console takes the screen back from whoever has it.  MX %00,
+; DBR = this bank, D = the kernel's page; clobbers A, X, Y.
+;------------------------------------------------------------------------------
+_Scr_Release    MX      %00
+                STZ     _screenOwner
+                STZ     _gfxScanArmed           ; stop the 3200 scanline engine
+                SEP     #$20
+                LDA     #0
+_kfp350         STAL    KFAR_VT_STATE+VT_RENDER_STATE
+                STAL    $E0C023                 ; VGC scanline int off (no storm)
+                STAL    $E0C032                 ; clear pending
+                REP     #$20
+_kfp107         JSL     KFAR_CON_INITSCBS       ; SCBs back to 640 template
+_kfp108         JSL     KFAR_CON_INSTALLPALETTES ; restore console palettes
+_kfp109         JSL     KFAR_CON_RENDERALL      ; repaint text
+                RTS
+
+;------------------------------------------------------------------------------
 ; _Sys_Exit (#1) - terminate the current task; resume the parent.
 ;
 ; A = exit status (low byte).  Encodes BSD wait format (status<<8) and
@@ -3600,17 +3614,7 @@ _kfp013         JSL     KFAR_SOUND_STOPDOC      ; far bank; bank byte patched by
                 BEQ     @psx_noScr
                 CMP     _curTask
                 BNE     @psx_noScr
-                STZ     _screenOwner
-                STZ     _gfxScanArmed           ; stop the 3200 scanline engine
-                SEP     #$20
-                LDA     #0
-_kfp350         STAL    KFAR_VT_STATE+VT_RENDER_STATE
-                STAL    $E0C023                 ; VGC scanline int off (no storm)
-                STAL    $E0C032                 ; clear pending
-                REP     #$20
-_kfp107         JSL     KFAR_CON_INITSCBS       ; SCBs back to 640 template
-_kfp108         JSL     KFAR_CON_INSTALLPALETTES ; restore console palettes
-_kfp109         JSL     KFAR_CON_RENDERALL      ; repaint text
+                JSR     _Scr_Release
 @psx_noScr
                 ;
                 ; Close every fd this task held.  Without this, any FCB the

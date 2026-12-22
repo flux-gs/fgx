@@ -314,12 +314,12 @@ int main()
      * the same file share one entry. */
     if (VNODE_POOL < VFS_NPROC + VFS_NMOUNT)    return 38;
 
-    /* CEILING: the pools live in a module bank, so the binding constraint is
-     * that the tables plus the buffer arena still fit one 64 KB bank with room
-     * for the code that uses them.  Long arithmetic -- fcc's int is 16 bits
-     * and these sums exceed it. */
-    if ((long)VNODE_POOL * (long)sizeof(struct vnode)
-      + (long)VFS_NMOUNT * (long)sizeof(struct mount)
+    /* CEILING: the vnodes are a heap block of their own, which has to fit a
+     * bank (tools/gen_vfs_equ.py adds what shares it), and the tables that live
+     * in a module's bank have to leave room for its code.  Long arithmetic --
+     * fcc's int is 16 bits and these sums exceed it. */
+    if ((long)VNODE_POOL * (long)sizeof(struct vnode) > BANK_SIZE) return 39;
+    if ((long)VFS_NMOUNT * (long)sizeof(struct mount)
       + (long)NBUF       * (long)sizeof(struct buf) > VFS_TABLE_MAX) return 39;
 
     /* The buffer arena is separately placed -- headers do not embed their data

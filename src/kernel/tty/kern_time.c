@@ -210,8 +210,8 @@ tod_init()
                      (int)tod_rtc[4] + 1, (int)tod_rtc[2], (int)tod_rtc[1],
                      (int)tod_rtc[0]);
     if (sec == 0L) {
-        kc_log("Invalid time in real time clock.\n");
-        kc_log("Check and reset the date immediately!\n");
+        kc_log("Invalid time in real time clock.");
+        kc_log("Check and reset the date immediately!");
     } else {
         boottime = sec + tod_localoff();
         tod_write(boottime, 0L);

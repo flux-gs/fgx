@@ -234,6 +234,11 @@ Con_Write       MX      %10
 @vw_csiE_priv   MX      %10
                 LDA     _conScratch0
                 STA    |CON_VT_STATE+VT_PRIVATE
+                ; Parameter 0 exists from here, empty (0, which reads as its
+                ; default) until a digit arrives: the digit arm accumulates
+                ; into it and _Vt_ReadParam answers only below VT_NPARAMS.
+                LDA     #1
+                STA    |CON_VT_STATE+VT_NPARAMS
                 LDA     #VT_S_CSI_PARAM
                 STA    |CON_VT_STATE+VT_STATE
                 JMP     @vw_done
@@ -308,8 +313,9 @@ Con_Write       MX      %10
                 STA    |CON_VT_STATE+VT_PARAMS,X
                 JMP     @vw_done
 @vw_csiP_digit  MX      %10
-                ; params[cur] = min(255, params[cur] * 10 + digit)
-                ; All ops in M=1 (8-bit); values > 255 saturate — fine for Plan 2.
+                ; params[cur] = params[cur] * 10 + digit, sixteen bits,
+                ; saturating at $FFFF.  ECMA-48 parameters are decimal numbers
+                ; of any length, and the private modes go past 255 (?1049).
                 LDA     _conScratch0
                 SEC
                 SBC     #$30
@@ -323,23 +329,25 @@ Con_Write       MX      %10
                 AND     #$00FF
                 ASL
                 TAX
+                LDA    |CON_VT_STATE+VT_PARAMS,X
+                CMP     #6553               ; x10 + 9 would pass $FFFF
+                BCS     @vw_csiP_sat
+                ASL
+                STA     _conScratch3        ; x2
+                ASL
+                ASL                         ; x8
+                CLC
+                ADC     _conScratch3        ; x10
+                STA     _conScratch3
+                LDA     _conScratch1
+                AND     #$00FF
+                CLC
+                ADC     _conScratch3        ; + digit
+                BCC     @vw_csiP_store
+@vw_csiP_sat    LDA     #$FFFF
+@vw_csiP_store  STA    |CON_VT_STATE+VT_PARAMS,X
                 SEP     #$20
                 MX      %10
-                ; A = params[cur] low byte * 10 + digit (saturating).
-                LDA    |CON_VT_STATE+VT_PARAMS,X
-                STA     _conScratch2        ; current param low byte
-                ASL
-                STA     _conScratch3        ; *2
-                ASL
-                ASL                         ; *8
-                CLC
-                ADC     _conScratch3        ; *8 + *2 = *10
-                CLC
-                ADC     _conScratch1        ; + digit
-                STA    |CON_VT_STATE+VT_PARAMS,X
-                INX
-                LDA     #0                  ; clear high byte of 16-bit param
-                STA    |CON_VT_STATE+VT_PARAMS,X
                 JMP     @vw_done
 
 ;------------------------------------------------------------------------------
@@ -455,21 +463,17 @@ Con_VtReset     MX      %10
                 STA    |CON_VT_STATE+VT_AUTOWRAP
                 LDA     #0
                 STA    |CON_VT_STATE+VT_CURS_RENDERED
-                ; Initialize default tab stops (every 8 cols: 8, 16, 24, ... 72).
-                ; Byte N (N=1..9) of the 10-byte bitmap covers cols N*8..N*8+7.
-                ; We want bit 0 of bytes 1..9 set (representing cols 8, 16, ...).
+                ; Default tab stops, every 8 columns: byte N of the 20-byte
+                ; map covers columns N*8..N*8+7, so bit 0 of bytes 1..19 is a
+                ; stop at 8, 16, ... 152.  A stop past the display's last
+                ; column is never reached (_Vt_Execute_HT stops at it).
                 LDA     #0
                 STA    |CON_VT_STATE+VT_TAB_STOPS+0
                 LDA     #1                  ; bit 0 = col at byte's lowest col
-                STA    |CON_VT_STATE+VT_TAB_STOPS+1
-                STA    |CON_VT_STATE+VT_TAB_STOPS+2
-                STA    |CON_VT_STATE+VT_TAB_STOPS+3
-                STA    |CON_VT_STATE+VT_TAB_STOPS+4
-                STA    |CON_VT_STATE+VT_TAB_STOPS+5
-                STA    |CON_VT_STATE+VT_TAB_STOPS+6
-                STA    |CON_VT_STATE+VT_TAB_STOPS+7
-                STA    |CON_VT_STATE+VT_TAB_STOPS+8
-                STA    |CON_VT_STATE+VT_TAB_STOPS+9
+                LDX     #19
+@vr_tab         STA    |CON_VT_STATE+VT_TAB_STOPS,X
+                DEX
+                BNE     @vr_tab
                 REP     #$20
                 RTS
 
@@ -491,7 +495,7 @@ _Vt_Execute_HT  MX      %10
                 AND     #$00FF
                 LSR
                 LSR
-                LSR                             ; col >> 3 = byte index (0..9)
+                LSR                             ; col >> 3 = byte index (0..19)
                 TAX                             ; X = 16-bit byte index (clean)
                 SEP     #$20
                 LDA     _conTmp1

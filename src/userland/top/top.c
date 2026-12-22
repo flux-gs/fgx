@@ -16,9 +16,9 @@
  *   - memory is vm.meter's resident and free pages: FGX has no hw.physmem;
  *   - swap is reported as absent: FGX has none.
  * A record is read in one call, so upstream's second validation read and
- * its unavailable/swapped states have no counterpart.  FGX keeps no nice
- * value (setpriority(2) stores nothing) and no text size or start time per
- * process, so NI is 0, TEXT is `-', DATA is the heap's high-water break
+ * its unavailable/swapped states have no counterpart.  FGX keeps no
+ * text size or start time per process and a scheduling level for a nice
+ * value, so NI is the level's, TEXT is `-', DATA is the heap's high-water break
  * and STACK the reserved bank-0 stack.  A slot's history is keyed by pid
  * and accepts only a growing tick count, in place of upstream's pid plus
  * u_start.
@@ -271,6 +271,7 @@ int baseline;
         default: r->state = '?'; sleeping++; break;
         }
         r->pri = p->pri;
+        r->nice = (p->pri - 4) * 5;     /* the kernel's kern_nice */
         r->data = p->heaphwm;
         r->stack = p->stksize;
         r->valid = 1;

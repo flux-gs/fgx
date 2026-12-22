@@ -1,0 +1,68 @@
+{
+ "name": "sdiffwide",
+ "description": "sdiff(1) ON THE A2FPGA CARD TAKES THE TERMINAL'S 160 COLUMNS AND COLORS ITS MARKS.  With no -w and the terminal on standard output (FGX's two deltas), sdiff over the fixtures lays a half line of 77 columns, the gutter's mark at column 79 and the right side from 82, and draws the marks bold in color: `|' yellow, `<' red, `>' green.  sdiffwide_check.py reads the console's CharBuf, FgBuf and AttrBuf.  RUN IT WITH THE ccc-ample MAME.  Not a gate test.",
+ "timeout_s": 120,
+ "command": "sh",
+ "console_cols": 160,
+ "post_commands": [
+  "sdiff /tmp/a.txt /tmp/b.txt; echo WIDE''DONE"
+ ],
+ "post_gap_frames": 400,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "memory_regions": [
+  {
+   "name": "char",
+   "addr_hex": "030000",
+   "len": 8000,
+   "conbank": true
+  },
+  {
+   "name": "fg",
+   "addr_hex": "034000",
+   "len": 8000,
+   "conbank": true
+  },
+  {
+   "name": "attr",
+   "addr_hex": "032000",
+   "len": 8000,
+   "conbank": true
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "WIDEDONE"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ],
+  "card_screen_min": 1,
+  "check_script": "sdiffwide_check.py"
+ },
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/sdiff/a.txt",
+   "prodos_dir": "/FGX/tmp",
+   "name": "a.txt"
+  },
+  {
+   "host": "tools/mame_test/fixtures/sdiff/b.txt",
+   "prodos_dir": "/FGX/tmp",
+   "name": "b.txt"
+  },
+  {
+   "host": "tools/mame_test/fixtures/sdiff/e.txt",
+   "prodos_dir": "/FGX/tmp",
+   "name": "e.txt"
+  }
+ ]
+}

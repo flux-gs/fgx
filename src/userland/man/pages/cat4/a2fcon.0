@@ -1,0 +1,78 @@
+A2FCON(4)             UNIX Programmer's Manual              A2FCON(4)
+
+
+
+NAME
+     a2fcon - the console on an A2FPGA card
+
+SYNOPSIS
+     /sbin/modload a2fcon
+
+DESCRIPTION
+     a2fcon makes an A2FPGA card, in any slot, running the
+     a2n20v2-GS gateware, the console's display.  Its HDMI output shows the
+     virtual consoles in place of the SHR screen, the one on
+     screen at a time, as text the card draws itself: 160 columns
+     by 45 rows of 8x16 characters, filling the 1280x720 picture.
+     On gateware without that mode it is 80 columns by 45 rows of
+     8x8 characters, every pixel doubled.
+
+     /etc/rc loads it at boot, before the disk check.  It finds
+     the card by the signature the card answers while its
+     registers are locked, and only reads to do so, so on a
+     machine without the card it loads and says nothing.  With the card it logs
+     "a2fcon: 160x45 at $C0B0" (or 80x45), and then:
+
+     The window size of /dev/console and /dev/ttyv1-3 is 45 rows
+     by 160 columns (stty size), and a program on one of them
+     gets SIGWINCH when the module changes it, as TIOCSWINSZ
+     sends it.  Each console keeps the screen it had; the rows
+     below it are blank.
+
+     There are 256 colors.  SGR 38;5;n and 48;5;n choose any of
+     xterm's 256, and 38;2;r;g;b and 48;2;r;g;b the nearest
+     entry of its 6x6x6 cube.  Bold, underline, inverse and blink
+     are the card's own; bold also takes the bright half of the
+     first eight colors.  Text is light gray on black.
+
+     The cursor is the card's, a steady block; CSI ?25l hides it.
+
+     In 8x16 cells the font is Spleen, the module's own, until
+     font(1) loads another: an 8x16 font such as spleen as it
+     is, an 8x8 one with each row doubled; font default brings
+     Spleen back.  In 8x8 cells it is the console's font.  Both
+     have the VT100 line-drawing characters.
+
+     A program that takes the SHR screen, such as fractal(1),
+     gets the IIgs's own video on HDMI until it lets the screen
+     go or exits, and so does the Ctrl-OA-Esc desk accessory menu
+     while it is open.
+
+SEE ALSO
+     font(1), fractal(1), stty(1), modload.conf(5), fgxmon(8)
+
+BUGS
+     FGX: the card's registers are $C0B0-$C0BF, the I/O space of
+     slot 3, whichever slot the card is in, so slot 3 must hold no
+     other card that uses them.  sscon, the Second Sight card's
+     console, probes there and writes, which would turn this
+     card's picture off, so each of the two leaves the addresses
+     alone when the other has a console there.  Only one card is the console at a time.
+
+     FGX: the card must run FGX's firmware, a2fpga/ in the
+     source tree, which has the register-file font port and the
+     160x45 mode.  Without the font port the module logs that the
+     card has no usable text mode or font port and the SHR stays
+     the console.
+
+     FGX: at 160 columns a console's cell arrays, 8,000
+     characters, hold 50 rows, 45 of them on screen, so it keeps
+     5 rows of scrollback where the SHR's console keeps 75.  The
+     scrollback a console had when the module loaded is gone.  A scroll
+     region smaller than the screen is redrawn from the console's
+     copy, as the card cannot move its cells.
+
+     FGX: a program still in the alternate screen when the module
+     loads finds a blank screen when it leaves it at 160 columns,
+     the one it saved being in rows of 80; at 80 columns rows
+     below the old 25th may stay on screen until they scroll.

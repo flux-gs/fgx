@@ -48,6 +48,9 @@ MANIFESTS = {
     # gen_far_bankpatch.py finds it).  parse_listing resolves any label
     # definition, code included, so ordinary routine labels work here.
     'far': [
+        ('_kScrBlank',      '_kScrBlank',      0, 'abs24'),  # the idle screen's state and time
+        ('_kBlankTime',     '_kBlankTime',     0, 'abs24'),
+        ('_kMouseSpeed',    '_kMouseSpeed',    0, 'abs24'),  # sysctl(3)'s KERN_MOUSESPEED
         ('_FarSh_Fs_Open',  '_FarSh_Fs_Open',  0, 'abs24'),
         ('_FarSh_Fs_Read',  '_FarSh_Fs_Read',  0, 'abs24'),
         ('_FarSh_Fs_Close', '_FarSh_Fs_Close', 0, 'abs24'),
@@ -148,6 +151,9 @@ MANIFESTS = {
     # row in a generated table that no build step can tell from a live one.
     'tty': [
         ('_FarSh_LogStr',   '_FarSh_LogStr',   0, 'abs24'),
+        ('_kScrBlank',      '_kScrBlank',      0, 'abs24'),  # scrblank.s
+        ('_kBlankTime',     '_kBlankTime',     0, 'abs24'),
+        ('_kYieldReq',      '_kYieldReq',      0, 'abs24'),
         ('_kTtyOutAny',     '_kTtyOutAny',     0, 'abs24'),
         ('_FarSh_KernDP',   '_FarSh_KernDP',   0, 'abs24'),
         ('_FarSh_Wakeup',   '_FarSh_Wakeup',   0, 'abs24'),
@@ -248,6 +254,9 @@ MANIFESTS = {
         ('_Sys_SavedX', '_Sys_SavedX', 0, 'lo16'),
         ('_Sys_CallerBank', '_Sys_CallerBank', 0, 'lo16'),
         ('_pipeThunkFd', '_pipeThunkFd', 0, 'lo16'),
+        ('_Sys_IoctlCmd', '_Sys_IoctlCmd', 0, 'lo16'),
+        ('_Sys_IoctlArgLo', '_Sys_IoctlArgLo', 0, 'lo16'),
+        ('_Sys_IoctlArgBank', '_Sys_IoctlArgBank', 0, 'lo16'),
     ],
     'serial': [
         ('_sccRxCountB', '_sccRxCountB', 0, 'lo16'),
@@ -455,12 +464,47 @@ MANIFESTS = {
     # during chardev dispatch, as pty's does.
     # sscon: the Second Sight console.  Both are read by long loads whose
     # bank byte the module patches from the anchor, because its hooks run
-    # with DBR = the far bank.
+    # with DBR = the far bank.  _kCardC0B0 tells it the A2FPGA card has those addresses.
     'sscon': [
+        ('_kCardC0B0', '_kCardC0B0', 0, 'lo16'),
         ('_kConsoleBank', '_kConsoleBank', 0, 'lo16'),
         ('_kFgxUserID', '_kFgxUserID', 0, 'lo16'),
     ],
+    # a2fcon: the A2FPGA card's console.  _kVcCard tells it Second Sight
+    # already has those addresses.
+    'a2fcon': [
+        ('_kVcCard', '_kVcCard', 0, 'lo16'),
+        ('_kConsoleBank', '_kConsoleBank', 0, 'lo16'),
+        ('_kCardC0B0', '_kCardC0B0', 0, 'lo16'),
+    ],
+    # cardmcu: /dev/crypto.  Whether the A2FPGA card is there, ioctl(2)'s staged
+    # command, and the yield request it makes while it waits for an answer.
+    'cardmcu': [
+        ('_kCardC0B0', '_kCardC0B0', 0, 'lo16'),
+        ('_kYieldReq', '_kYieldReq', 0, 'lo16'),
+        ('_Sys_IoctlCmd', '_Sys_IoctlCmd', 0, 'lo16'),
+        ('_Sys_IoctlArgLo', '_Sys_IoctlArgLo', 0, 'lo16'),
+        ('_Sys_IoctlArgBank', '_Sys_IoctlArgBank', 0, 'lo16'),
+    ],
+    # random: /dev/random.  The clock, for the age of its key.
+    'random': [
+        ('_kTodSec', '_kTodSec', 0, 'lo16'),
+    ],
+    # mouse: /dev/mouse.  The clock, the drain and the yield request its
+    # interrupt half uses, the speed, and ioctl(2)'s staged command.
+    'mouse': [
+        ('_kMouseSpeed', '_kMouseSpeed', 0, 'lo16'),
+        ('_kTodSec', '_kTodSec', 0, 'lo16'),
+        ('_kTodFrac', '_kTodFrac', 0, 'lo16'),
+        ('_kYieldReq', '_kYieldReq', 0, 'lo16'),
+        ('_kTtyOutAny', '_kTtyOutAny', 0, 'lo16'),
+        ('_Sys_IoctlCmd', '_Sys_IoctlCmd', 0, 'lo16'),
+        ('_Sys_IoctlArgLo', '_Sys_IoctlArgLo', 0, 'lo16'),
+        ('_Sys_IoctlArgBank', '_Sys_IoctlArgBank', 0, 'lo16'),
+    ],
     'cda': [
+        ('_kCardC0B0', '_kCardC0B0', 0, 'lo16'),
+        ('_screenOwner', '_screenOwner', 0, 'lo16'),
         ('_kConRestoreReq', '_kConRestoreReq', 0, 'lo16'),
         ('_Sys_IoctlArgBank', '_Sys_IoctlArgBank', 0, 'lo16'),
         ('_Sys_IoctlArgLo', '_Sys_IoctlArgLo', 0, 'lo16'),

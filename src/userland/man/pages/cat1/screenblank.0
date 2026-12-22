@@ -1,0 +1,37 @@
+SCREENBLANK(1)       UNIX Programmer's Manual       SCREENBLANK(1)
+
+NAME
+     screenblank - blank the screen when the keyboard and mouse are
+     idle
+
+SYNOPSIS
+     screenblank [-d seconds]
+
+DESCRIPTION
+     The screen goes black when no key has been typed and the mouse
+     has not moved for ten minutes.  Any key, or the mouse, brings
+     it back; the key does nothing else.  What is written to the
+     console meanwhile is there when it comes back.
+
+     With -d, seconds is the new time, to 65,535.  0 is never.  Only
+     the super-user can set it, and it holds until the machine is
+     restarted; for good, put the command in /etc/rc.local.  With no
+     option screenblank prints the time.
+
+     A program that draws on the screen itself, such as cardshow(1),
+     is not blanked.  The desktop, workspace(1), is.
+
+SEE ALSO
+     sysctl(3), workspace(1)
+
+HISTORY
+     The name, -d and the ten minutes are those of SunOS's
+     screenblank, a process that watched the keyboard and the mouse
+     itself, and turned the video off.
+
+BUGS
+     Output to the console does not bring the screen back.  SunOS's
+     did.
+
+     The sound of a program, and a terminal on the serial port, go
+     on as if nothing had happened.

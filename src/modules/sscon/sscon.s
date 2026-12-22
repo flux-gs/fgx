@@ -145,13 +145,30 @@ mod_init        MX      %00
                 STA     _ssTable+14
                 STA     _ssTplMvn+2
                 STA     _ssGfxL+3
+                ; The probe writes the slot.  An A2FPGA card there that is the
+                ; console (its mode's $C0B0 value is not 0) would lose its
+                ; picture, so leave that slot alone.
+                LDAL    KFGX_ANCHOR                     ; the live kernel bank
+                PHA
+                PLB                                     ; DBR = kernel bank
                 REP     #$20
                 MX      %00
-                JSR     _Ss_Probe
+                LDA    |_kCardC0B0
+                PHK
+                PLB                                     ; DBR = this bank
+                CMP     #0
+                BEQ     @mi_probe
+                LDA     #SS_SLOT
+                CMP     #3
+                BNE     @mi_probe
+                LDA     #_ssMsgA2f
+                JSR     _Ss_LogLine
+                BRA     @mi_out0
+@mi_probe       JSR     _Ss_Probe
                 BCS     @mi_card
                 LDA     #_ssMsgNoCard
                 JSR     _Ss_LogSlot
-                BRA     @mi_out
+@mi_out0        BRL     @mi_out
 @mi_card        JSR     _Ss_Alloc
                 BCS     @mi_block
                 LDA     #_ssMsgNoRoom
@@ -577,14 +594,35 @@ _Ss_MoveRow     MX      %00
                 RTS
 
 ;------------------------------------------------------------------------------
-; _Ss_RowOffsets - A = ring row -> _conScratch4 = A*80 (the cell buffers'
-; row offset), _conScratch5 = A*160 + the block's offset (the mirror row,
-; in bank $E0).  DBR = this bank.  Clobbers A.
+; _Ss_RowOffsets - A = ring row -> _conScratch4 = the cell buffers' offset
+; of the storage row the console's row map (CON_ROWMAP, $1F40 in the console
+; bank) keeps it in, times 80; _conScratch5 = the ring row times 160 plus the
+; block's offset (the mirror row, in bank $E0, in ring order for the card's
+; start line).  DBR = this bank.  Clobbers A, X.
 ; _Ss_Mul80 - A = A*80, on the stack, so it touches no cell.
 ;------------------------------------------------------------------------------
 _Ss_RowOffsets  MX      %00
+                PHA                                     ; the ring row
+                PHB
+                PHA
+                SEP     #$20
+                MX      %10
+                LDAL    KFGX_ANCHOR
+                PHA
+                PLB                                     ; DBR = kernel bank
+                LDA    |_kConsoleBank
+                PHA
+                PLB                                     ; DBR = console bank
+                REP     #$20
+                MX      %00
+                PLX
+                LDA    |$1F40,X                         ; CON_ROWMAP
+                AND     #$00FF
+                PLB                                     ; DBR = this bank
                 JSR     _Ss_Mul80
                 STA     _conScratch4
+                PLA                                     ; the ring row
+                JSR     _Ss_Mul80
                 ASL
                 CLC
                 ADC     _ssBase
@@ -759,6 +797,7 @@ _ssGfx          DFB     $04,$B1,$20,$20,$20,$20,$F8,$F1 ; MODBANK-OK: _Ss_Cells 
 
 _ssSig          ASC     'GSVGA'                         ; MODBANK-OK: _Ss_Probe runs under mod_init's PHB/PHK/PLB
 _ssMsgNoCard    ASC     'sscon: no card in slot ',00
+_ssMsgA2f       ASC     'sscon: the A2FPGA card is at $C0B0',00
 _ssMsgNoRoom    ASC     'sscon: no room in bank $E0 for the cells',00
 _ssMsgRefused   ASC     'sscon: the card refused Host Text',00
 _ssMsgUp        ASC     'sscon: 80x25 in slot ',00

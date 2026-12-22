@@ -24,7 +24,7 @@
 ; (include/devnodes.s).  The table is a Kmalloc'd soft-global, so the cost is heap rather
 ; than kernel bank.  _Chardev_RegisterInternal's slot test carries the number a
 ; SECOND time as a literal; both move together.
-CHARDEV_MAX     EQU     32              ; max registered char devices
+CHARDEV_MAX     EQU     40              ; max registered char devices
 
 ; CDIDX_NDELAY -- WHERE THE IOFLAG RIDES INSIDE THE INDEX BYTE.
 ;

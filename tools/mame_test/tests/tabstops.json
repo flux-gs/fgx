@@ -1,0 +1,38 @@
+{
+ "name": "tabstops",
+ "description": "TAB STOPS ARE SET, CLEARED AND FOLLOWED, AND THE MAP STAYS IN ITS BYTES.  Four tagged lines on the first console: the default stops every eight columns; HTS (ESC H) at column 20; TBC 0 (CSI 0 g) at column 16; TBC 3 (CSI 3 g) and a single HTS at column 5, after which a tab with no stop left reaches the last column.  tabstops_check.py reads each marker's column from the first console's CharBuf, and VT_BUF_ROWS from the far bank: the per-console tab-stop map (VT_TAB_STOPS) sits just below the console's scalars, so a stop written past the map's end would land in them.",
+ "timeout_s": 75,
+ "command": "sh",
+ "post_commands": [
+  "printf 'T1:\\tB\\tC\\n'",
+  "printf '\\033[21G\\033H\\rT2:\\tX\\tY\\tZ\\n'",
+  "printf '\\033[17G\\033[0g\\rT3:\\tX\\tY\\n'",
+  "printf '\\033[3g\\033[6G\\033H\\033[80G\\033H\\rT4:\\tQ\\tR\\n'; echo TAB''DONE"
+ ],
+ "post_gap_frames": 300,
+ "exit_on_prompt": false,
+ "memory_regions": [
+  {
+   "name": "vc0char",
+   "addr_hex": "030000",
+   "len": 8000,
+   "conbank": true
+  },
+  {
+   "name": "bufrows",
+   "addr_equ": "KFAR_VT_STATE+VT_BUF_ROWS",
+   "len": 2,
+   "farbank": true
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "TABDONE"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ],
+  "check_script": "tabstops_check.py"
+ }
+}

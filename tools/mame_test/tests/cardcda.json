@@ -1,0 +1,43 @@
+{
+ "name": "cardcda",
+ "description": "THE DESK MANAGER OVER A PROGRAM THAT HAS THE A2FPGA CARD.  cda.mod shows the IIgs's own video while the menu is open and, a task holding the screen, leaves it so; cardtiles(1) finds the card's format changed under it and draws its scene again: cardpicture_check.py wants cardtiles's picture.  RUN IT WITH THE ccc-ample MAME.  Not a gate test.",
+ "timeout_s": 200,
+ "command": "sh",
+ "console_cols": 160,
+ "post_commands": [
+  "cardtiles -n 128"
+ ],
+ "post_gap_frames": 3600,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "no A2FPGA"
+  ],
+  "card_screen_min": 1,
+  "check_script": "cardpicture_check.py"
+ },
+ "adb_keys": [
+  [
+   1500,
+   "Control+Command+Esc"
+  ],
+  [
+   1700,
+   "Esc"
+  ],
+  [
+   1800,
+   "Return"
+  ]
+ ]
+}

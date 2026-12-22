@@ -33,9 +33,12 @@ DESCRIPTION
      of /etc/rc, once the filesystem is mounted.
 
      The modules for hardware a machine may not have -- serial,
-     bpf, sscon and cda -- are not listed: /etc/rc.local loads
-     them, and ships with each one commented out.  Remove the
-     `#' from a module's line there to load it at boot.
+     bpf and sscon -- are not listed: /etc/rc.local loads them,
+     and ships with each one commented out.  Remove the `#' from
+     a module's line there to load it at boot, and add its name
+     here.  cda is loaded by /etc/rc.local as shipped, so it is
+     listed.  a2fcon(4) is loaded by /etc/rc before the disk
+     check, and does nothing on a machine without its card.
 
      hello is a demonstration module: the smallest working example
      of the module interface.  It ships in /lib/modules and is

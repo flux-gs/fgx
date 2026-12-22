@@ -405,6 +405,10 @@ int    fd;
      * it cannot know is what this descriptor NAMES, which is the caller's. */
     fp->f_data = fcb;
     fp->f_fcb = fcb;            /* the FCB, whatever f_data names later */
+    /* socket(2), accept(2) and socketpair(2)'s (2.11BSD uipc_syscalls.c:63);
+     * an open(2) assigns its own mode over it.  A pipe's two ends have both
+     * bits here, where 2.11BSD gives each its one (sys_pipe.c:80). */
+    fp->f_flag = FREAD|FWRITE;
     fp->f_type = DTYPE_VNODE;   /* provisional -- I2c's f_ops dispatch is what
                                  * makes the type mean anything.  The f_type
                                  * ladder in the core bank still classifies

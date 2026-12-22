@@ -28,7 +28,7 @@ static char sccsid[] = "@(#)main.c	5.4.1 (2.11BSD) 1996/2/3";
 #include "fsck.h"
 #include <stdio.h>
 
-char	*rawname(), *unrawname(), *blockcheck();
+char	*rawname(), *unrawname(), *blockcheck(), *fsspec();
 int	catch(), catchquit(), voidquit();
 int	returntosingle;
 /* UPSTREAM DECLARES `int (*signal())();' HERE AND FGX TAKES IT FROM <signal.h>
@@ -165,7 +165,7 @@ main(argc, argv)
 				continue;
 			if (preen == 0 ||
 			    passno == 1 && fsp->fs_passno == passno) {
-				name = blockcheck(fsp->fs_spec);
+				name = blockcheck(fsspec(fsp));
 				if (name != NULL)
 					checkfilesys(name);
 				else if (preen)
@@ -180,7 +180,7 @@ main(argc, argv)
 				}
 				if (pid == 0) {
 					(void)signal(SIGQUIT, voidquit);
-					name = blockcheck(fsp->fs_spec);
+					name = blockcheck(fsspec(fsp));
 					if (name == NULL)
 						exit(8);
 					checkfilesys(name);
@@ -202,6 +202,19 @@ main(argc, argv)
 	if (returntosingle)
 		exit(2);
 	exit(0);
+}
+
+char *
+fsspec(fsp)
+	struct fstab *fsp;
+{
+	static struct statfs sfs;
+
+	/* The root is on the disk the system was started from, whatever the
+	 * table says: a copy of one file system starts from either of them. */
+	if (strcmp(fsp->fs_file, "/") == 0 && statfs("/", &sfs) == 0)
+		return (sfs.f_mntfromname);
+	return (fsp->fs_spec);
 }
 
 checkfilesys(filesys)
@@ -395,10 +408,11 @@ retry:
 		if (stslash.st_dev == stblock.st_rdev)
 			hotroot++;
 		raw = rawname(name);
-		if (stat(raw, &stchar) < 0){
-			printf("Can't stat %s\n", raw);
-			return (0);
-		}
+		/* The SD card, mmc(4), has no raw device.  Its kernel lets a
+		 * mounted one be opened until it is multi-user, which is
+		 * 2.11BSD's own way with a root. */
+		if (stat(raw, &stchar) < 0)
+			return (name);
 		if (stchar.st_mode & S_IFCHR) {
 			return (raw);
 		} else {

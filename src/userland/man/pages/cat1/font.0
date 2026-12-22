@@ -13,14 +13,26 @@ SYNOPSIS
 DESCRIPTION
      With no argument, _f_o_n_t lists the fonts in the font direc-
      tory plus the built-in default, marking the active one with
-     an asterisk.  With a _n_a_m_e, the corresponding .FNT file is
-     loaded (the name is case-insensitive).  The literal _d_e_f_a_u_l_t
-     reverts to the built-in font.
+     an asterisk.  With a _n_a_m_e, the corresponding .fnt file is
+     loaded; the name is used as given, and the fonts are named
+     in lowercase.  The literal _d_e_f_a_u_l_t reverts to the built-in
+     font.
+
+     A font's cells are 8 pixels wide and 8 or 16 rows high.  The
+     SHR screen shows 8x8 fonts.  An 8x16 font, such as _s_p_l_e_e_n,
+     loads on a display whose cells are 16 rows high, the A2FPGA
+     card at 160x45 (a2fcon(4)); there an 8x8 font is shown with
+     each row doubled, and the default is the display's own,
+     Spleen.  A font whose cells the display cannot show is
+     refused: _f_o_n_t says its cell size does not fit this
+     display, and exits 1.
 
 FILES
-     /lib/fonts/*.FNT
+     /lib/fonts/*.fnt          the fonts
+     /lib/fonts/spleen.license Spleen's terms, the SIL Open
+                               Font License 1.1
 
 SEE ALSO
-     color(1)
+     color(1), a2fcon(4)
 
 FGX                          FGX-native                          1

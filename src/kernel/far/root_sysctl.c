@@ -70,6 +70,9 @@
 #define CTL_MAXNAME     12      /* largest number of components supported */
 #define CTL_KERN         1      /* "high kernel": proc, limits */
 #define KERN_SECURELVL   9      /* int: system security level */
+#define KERN_NICE       26      /* a process's nice value (FGX) */
+#define KERN_BLANKTIME  27      /* int: seconds until the screen blanks (FGX) */
+#define KERN_MOUSESPEED 28      /* int: the mouse's speed, 1 to 9 (FGX) */
 #define CTL_HW           6      /* generic cpu/io */
 #define HW_MACHINE       1      /* string: machine class */
 #define HW_MODEL         2      /* string: specific machine model */
@@ -96,6 +99,9 @@ extern int kc_ramkb();
 extern int kc_freekb();
 extern int kc_romver();
 extern int kc_cpuspeed();
+extern int kc_prio();
+extern int kc_blanktime();
+extern int kc_mousespeed();
 
 /* sysctl_rdint, sysctl_rdlong and sysctl_rdstring, kern_sysctl.c: a read-only
  * leaf of each type.  Each is upstream's four steps in upstream's order --
@@ -208,6 +214,58 @@ int *blk;
 }
 
 
+/* kern_nice -- getpriority(2) and setpriority(2), for libc, which sends the new
+ * value as two ints: a pid, 0 for the caller's own, and a nice value, or
+ * NICE_ASK to change nothing.  The old value comes back.
+ *
+ * The checks are donice's (2.11BSD usr/sys/sys/kern_resource.c): the value is
+ * held to PRIO_MIN..PRIO_MAX, EACCES lowers it for nobody but root, EPERM
+ * another user's process.  This bank cannot read another process's uid, so for
+ * anyone but root every process but the caller's own is another's.
+ *
+ * THE SCHEDULER HAS EIGHT LEVELS, and 4 is where a process starts: five nice
+ * values are one level, away from 0, so any nice at all makes a difference.
+ * What is read back is the level's value and not the one that was set. */
+#define ESRCH           3       /* no such process */
+#define PRIO_MIN        (-20)
+#define PRIO_MAX        20
+#define NICE_ASK        100
+
+static int
+kern_nice(pid, uid, blk)
+int  pid;
+int  uid;
+int *blk;
+{
+    int who, n, old;
+
+    if ((blk[3] & SYSCTL_NEWP) == 0 || blk[5] != 4)
+        return (EINVAL);
+    who = blk[6] ? blk[6] : pid;
+    n   = blk[7];
+    old = kc_prio(who, -1);
+    if (old < 0)
+        return (ESRCH);
+    blk[4] = 2;
+    blk[6] = (old - 4) * 5;
+    if (n == NICE_ASK)
+        return (0);
+    if (uid != 0 && who != pid)
+        return (EPERM);
+    if (n > PRIO_MAX)
+        n = PRIO_MAX;
+    if (n < PRIO_MIN)
+        n = PRIO_MIN;
+    n = 4 + (n > 0 ? (n + 4) / 5 : -((4 - n) / 5));
+    if (n > 7)
+        n = 7;
+    if (n < old && uid != 0)
+        return (EACCES);
+    kc_prio(who, n);
+    return (0);
+}
+
+
 /* root_sysctl -- the whole of sysctl(2).
  *
  * `pid' and `uid' are the CALLER's, supplied by the core-bank stub because
@@ -239,6 +297,8 @@ int *blk;
      * unprivileged raise would still lock root out of repairing a filesystem
      * until the machine reboots, which is a denial the superuser did not
      * choose. */
+    if (blk[0] == CTL_KERN && blk[1] == KERN_NICE && namelen == 2)
+        return (kern_nice(pid, uid, blk));      /* has its own rules */
     if ((flags & SYSCTL_NEWP) && uid != 0)
         return (EPERM);
     /*   if (uap->namelen > CTL_MAXNAME || uap->namelen < 2)
@@ -253,7 +313,9 @@ int *blk;
     /* __sysctl's `default:' arm, and kern_sysctl's "all sysctl names at this
      * level are terminal" (:192) folded into it -- with one leaf there is no
      * node below CTL_KERN for a third component to mean anything in. */
-    if (blk[0] != CTL_KERN || blk[1] != KERN_SECURELVL || namelen != 2)
+    if (blk[0] != CTL_KERN || namelen != 2 ||
+        (blk[1] != KERN_SECURELVL && blk[1] != KERN_BLANKTIME &&
+         blk[1] != KERN_MOUSESPEED))
         return (ENOTSUP);
 
     /* sysctl_int, kern_sysctl.c, which every int leaf goes through:
@@ -272,6 +334,18 @@ int *blk;
     if ((flags & SYSCTL_NEWP) && blk[5] != 2)
         return (EINVAL);
     newval = blk[6];
+    if (blk[1] == KERN_BLANKTIME) {
+        blk[4] = 2;
+        blk[6] = kc_blanktime(flags & SYSCTL_NEWP, newval);
+        return (0);
+    }
+    if (blk[1] == KERN_MOUSESPEED) {
+        if ((flags & SYSCTL_NEWP) && (newval < 1 || newval > 9))
+            return (EINVAL);
+        blk[4] = 2;
+        blk[6] = kc_mousespeed(flags & SYSCTL_NEWP, newval);
+        return (0);
+    }
     level  = vfs_getsecurelevel();
     blk[4] = 2;                         /* sizeof(int) on this machine */
     blk[6] = level;

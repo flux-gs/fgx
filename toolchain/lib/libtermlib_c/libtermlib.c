@@ -95,7 +95,7 @@ int tgetent(char *bp, char *name)
     ansi = 0;
     if (name != (char *)0
         && (strcmp(name, "fgxpty") == 0
-            || strcmp(name, "xterm") == 0
+            || strncmp(name, "xterm", 5) == 0
             || strcmp(name, "vt100") == 0
             || strcmp(name, "vt102") == 0
             || strcmp(name, "ansi")  == 0))

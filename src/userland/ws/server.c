@@ -1,0 +1,1617 @@
+/* windowserver -- windows on the A2FPGA card, for the programs that ask.
+ *
+ * FGX-Provenance: none.  Original FGX code.
+ *
+ * Page 0 of the card is the screen.  Page 1 holds the letters, in its last 96
+ * rows, and while a window is dragged the screen without that window in the
+ * rest.  Everything is drawn through a list of boxes, the part of a window that
+ * can be seen, so nothing is drawn where it does not belong.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <signal.h>
+#include <unistd.h>
+#include <sgtty.h>
+#include <sys/types.h>
+#include <sys/ioctl.h>
+#include <sys/resource.h>
+#include <sys/socket.h>
+#include <sys/sysctl.h>
+#include <sys/time.h>
+#include <sys/un.h>
+#include <machine/vuid_event.h>
+#include <fgx.h>
+#include "../card/card.h"
+#define WS_SERVER
+#include "ws.h"
+
+#define NWIN	24
+#define NCL	12
+#define NBOX	24
+#define TITLE	22			/* the bar, inside its black edge */
+#define FOOT	8			/* and the one to size it by */
+#define FONTY	624			/* page 1: the letters from here down */
+#define C_DESK	RGB(1,1,2)
+#define INBUF	2048
+
+struct box { int l, t, r, b; };
+
+struct win {
+	int cl, id, flags;		/* cl < 0: the server's, a menu */
+	int x, y, w, h;			/* its content */
+	char title[32];
+	struct box vis[NBOX], bak[NBOX];	/* seen; and were the dragged one away */
+	int nvis, nbak;
+	struct box clip;		/* WS_CLIP, on the screen's coordinates */
+	struct box dmg;			/* to be drawn by its program */
+	int dirty;
+	int item, up;			/* a menu's: its first line, and the line lit */
+	struct win *twin;		/* a tile's window, and that window's tile */
+	int slot;			/* a tile's place, from the left */
+};
+
+struct client {
+	int fd;
+	int n;				/* bytes at in */
+	int more;			/* some of them are a request put off */
+	char *in;
+	char *menu;
+};
+
+struct win wins[NWIN], *order[NWIN], *focus, *drag, *grab, *pull;
+int pw, ph;				/* the size it is pulled to */
+int nord;
+struct client cls[NCL];
+struct box screen = { 0, 0, 1280, 720 };
+
+struct box *rg;				/* where drawing goes: boxes, */
+int nrg, pg;				/*   the page, */
+struct box cl;				/*   and within this */
+
+struct box desk[NBOX * 2], deskbak[NBOX * 2];
+int ndesk, ndeskbak;
+int stale;				/* the lists are of before the drag's last step */
+
+unsigned char width[2][95];
+int startx[2][96];
+int mouse = -1, mx = 640, my = 360, button, gx, gy;
+long clicked;				/* when, and how many */
+int clicks, cx, cy;
+int leader = -1;			/* the first program; its end is ours */
+int listener, quitting;
+int hand = -1;				/* the program that plays the mouse */
+int turn;				/* the one last heard in a drag, */
+long served;				/*   and when */
+long carried;				/* when the dragged window last moved */
+char *scrap;				/* what was cut last: a WE_PASTE */
+
+#define max(a, b) ((a) > (b) ? (a) : (b))
+#define min(a, b) ((a) < (b) ? (a) : (b))
+
+/* ---- boxes ---- */
+
+void setbox(struct box *b, int l, int t, int r, int bot)
+{
+	b->l = l;
+	b->t = t;
+	b->r = r;
+	b->b = bot;
+}
+
+void shift(struct box *b, int dx, int dy)
+{
+	setbox(b, b->l + dx, b->t + dy, b->r + dx, b->b + dy);
+}
+
+/* What a and b share, in o; 0 if nothing. */
+int meet(struct box *a, struct box *b, struct box *o)
+{
+	o->l = max(a->l, b->l);
+	o->t = max(a->t, b->t);
+	o->r = min(a->r, b->r);
+	o->b = min(a->b, b->b);
+	return o->l < o->r && o->t < o->b;
+}
+
+/* The n boxes at v less c; room for lim.  What does not fit is not drawn. */
+int cut(struct box *v, int n, int lim, struct box *c)
+{
+	struct box a, m;
+	int i;
+
+	for (i = 0; i < n; i++) {
+		if (!meet(&v[i], c, &m))
+			continue;
+		a = v[i];
+		v[i--] = v[--n];
+		if (a.t < m.t && n < lim)
+			setbox(&v[n++], a.l, a.t, a.r, m.t);
+		if (m.b < a.b && n < lim)
+			setbox(&v[n++], a.l, m.b, a.r, a.b);
+		if (a.l < m.l && n < lim)
+			setbox(&v[n++], a.l, m.t, m.l, m.b);
+		if (m.r < a.r && n < lim)
+			setbox(&v[n++], m.r, m.t, a.r, m.b);
+	}
+	return n;
+}
+
+void frame(struct win *w, struct box *b)
+{
+	if (w->flags & WF_BARE)
+		setbox(b, w->x, w->y, w->x + w->w, w->y + w->h);
+	else
+		setbox(b, w->x - 1, w->y - TITLE - 1, w->x + w->w + 1,
+		    w->y + w->h + 1 + (w->flags & WF_SIZE ? FOOT : 0));
+}
+
+/* ---- drawing, through rg and cl ---- */
+
+void fill(int x, int y, int w, int h, int c)
+{
+	struct box a, o, p;
+	int i;
+
+	setbox(&a, x, y, x + w, y + h);
+	if (!meet(&a, &cl, &p))
+		return;
+	for (i = 0; i < nrg; i++)
+		if (meet(&p, &rg[i], &o))
+			card_blit(pg ? CB_FILL | CB_TO1 : CB_FILL, o.l, o.t,
+			    o.r - o.l, o.b - o.t, 0, 0, c);
+}
+
+/* The part in o of the terminal's letter c at x. */
+void part(int op, int x, struct box *o, int c, int sy, int key)
+{
+	int l = max(x, o->l), r = min(x + 8, o->r);
+
+	card_blit(op, l, o->t, r - l, o->b - o->t, (c << 3) + l - x, sy, key);
+}
+
+/* Letters from a strip of page 1, with the color `key' let through if there is
+ * one.  Letter n is at sx[n], or for the terminal's at 8 * n. */
+void glyphs(int x, int y, int font, int strip, int key, unsigned char *s, int n)
+{
+	struct box a, p, o;
+	int i, k, c, w, at, dx, sx, l, r, *sp;
+	unsigned char *wp;
+	int op;
+
+	op = (key ? CB_COPYKEY : CB_COPY) | CB_FROM1 | (pg ? CB_TO1 : 0);
+	strip = FONTY + strip * 16;
+	wp = width[F_ISBOLD(font)];
+	sp = startx[F_ISBOLD(font)];
+	setbox(&a, x, y, 1280, y + 16);
+	if (!meet(&a, &cl, &p))
+		return;
+	for (i = 0; i < nrg; i++) {
+		if (!meet(&p, &rg[i], &o))
+			continue;
+		at = x;
+		if (font == F_TERM) {		/* those that are whole, as a line */
+			k = o.l > x ? (o.l - x + 7) >> 3 : 0;
+			l = min((o.r - x) >> 3, n);
+			if (k < l)
+				card_letters(op, x + k * 8, o.t, o.b - o.t, strip + o.t - y, key, s + k, l - k);
+			else
+				l = k;
+			if (k > 0 && k <= n && x + k * 8 > o.l)
+				part(op, x + k * 8 - 8, &o, s[k - 1], strip + o.t - y, key);
+			if (l < n && x + l * 8 < o.r)
+				part(op, x + l * 8, &o, s[l], strip + o.t - y, key);
+			continue;
+		}
+		for (k = 0; k < n && at < o.r; k++, at += w) {
+			c = s[k];
+			if (c < ' ' || c > '~')
+				c = ' ';
+			w = wp[c - ' '];
+			sx = F_X(font) + sp[c - ' '];
+			if (at + w <= o.l)
+				continue;
+			l = max(at, o.l);
+			r = min(at + w, o.r);
+			card_blit(op, l, o.t, r - l, o.b - o.t, sx + l - at,
+			    strip + o.t - y, key);
+		}
+	}
+}
+
+void text(int x, int y, int font, int color, unsigned char *s, int n)
+{
+	int fg, bg, i;
+
+	if (font != F_TERM) {
+		glyphs(x, y, font, F_STRIP(font), 0, s, n);
+		return;
+	}
+	fg = color & 255;
+	bg = (color >> 8) & 255;
+	/* Blanks at the end are one fill. */
+	for (i = n; i > 0 && s[i - 1] == ' '; i--)
+		;
+	if (n - i > 2) {
+		fill(x + i * 8, y, (n - i) * 8, 16, bg);
+		n = i;
+	}
+	if (n == 0)
+		return;
+	if (bg == C_WHITE && fg == C_BLACK)
+		glyphs(x, y, F_TERM, 0, 0, s, n);
+	else if (bg == C_BLACK && fg == C_WHITE)
+		glyphs(x, y, F_TERM, 1, 0, s, n);
+	else if (bg == C_WHITE) {	/* the color, through holes */
+		fill(x, y, n * 8, 16, fg);
+		glyphs(x, y, F_TERM, 2, 1, s, n);
+	} else if (bg == C_BLACK) {
+		fill(x, y, n * 8, 16, fg);
+		glyphs(x, y, F_TERM, 1, C_WHITE, s, n);
+	} else {
+		fill(x, y, n * 8, 16, bg);
+		if (fg == C_BLACK)
+			glyphs(x, y, F_TERM, 0, C_WHITE, s, n);
+		else
+			glyphs(x, y, F_TERM, 1, C_BLACK, s, n);
+	}
+}
+
+int textw(int font, char *s)
+{
+	int w = 0;
+
+	for (; *s; s++)
+		if (*s >= ' ' && *s <= '~')
+			w += width[F_ISBOLD(font)][*s - ' '];
+	return w;
+}
+
+void bevel(int x, int y, int w, int h, int down)
+{
+	fill(x, y, w, 1, down ? C_DARK : C_WHITE);
+	fill(x, y, 1, h, down ? C_DARK : C_WHITE);
+	fill(x, y + h - 1, w, 1, down ? C_WHITE : C_DARK);
+	fill(x + w - 1, y, 1, h, down ? C_WHITE : C_DARK);
+}
+
+void drawpage(int p)
+{
+	card_wait();
+	card_mode(CARD_1280 | (p ? CARD_DRAW1 : 0));
+}
+
+void bits(int x, int y, int w, int h, unsigned char *s)
+{
+	struct box a, o, p;
+	int i, k, n;
+
+	setbox(&a, x, y, x + w, y + h);
+	if (!meet(&a, &cl, &p))
+		return;
+	drawpage(pg);
+	for (i = 0; i < nrg; i++)
+		if (meet(&p, &rg[i], &o))
+			for (k = o.t; k < o.b; k++) {
+				n = o.r - o.l;
+				memcpy((char *)card_buf, (char *)s + (k - y) * w + o.l - x, n);
+				card_stream((long)k * 1280 + o.l, n);
+			}
+	if (pg)
+		drawpage(0);
+	else
+		card_wait();
+}
+
+/* ---- which parts of what can be seen ---- */
+
+int seen(struct win *w, struct box *v, int skip)
+{
+	struct box f;
+	int i, n;
+
+	frame(w, &f);
+	n = meet(&f, &screen, v);
+	for (i = 0; i < nord && order[i] != w && n; i++)
+		if (!skip || order[i] != drag) {
+			frame(order[i], &f);
+			n = cut(v, n, NBOX, &f);
+		}
+	return n;
+}
+
+void restack(void)
+{
+	struct box f;
+	int i;
+
+	ndesk = 1;
+	desk[0] = screen;
+	for (i = 0; i < nord; i++) {
+		order[i]->nvis = seen(order[i], order[i]->vis, 0);
+		frame(order[i], &f);
+		ndesk = cut(desk, ndesk, NBOX * 2, &f);
+	}
+	if (drag) {
+		ndeskbak = 1;
+		deskbak[0] = screen;
+		for (i = 0; i < nord; i++) {
+			if (order[i] == drag)
+				continue;
+			order[i]->nbak = seen(order[i], order[i]->bak, 1);
+			frame(order[i], &f);
+			ndeskbak = cut(deskbak, ndeskbak, NBOX * 2, &f);
+		}
+	}
+	stale = 0;
+}
+
+/* Each way that w is drawn: 0 the screen, 1 the page behind a drag. */
+int way(struct win *w, int n)
+{
+	if (stale)
+		restack();
+	if (w->cl >= 0 && w->twin)		/* it is only a tile now */
+		return 0;
+	if (n == 0) {
+		rg = w->vis;
+		nrg = w->nvis;
+		pg = 0;
+		return 1;
+	}
+	if (n > 1 || !drag || w == drag)
+		return 0;
+	rg = w->bak;
+	nrg = w->nbak;
+	pg = 1;
+	cl.b = min(cl.b, FONTY);		/* the letters are below */
+	return 1;
+}
+
+/* ---- menus ---- */
+
+struct win *menus[4];			/* the program's, and those opened from it */
+int nmenus;
+
+char *menutext(void)
+{
+	int c = focus ? focus->cl : leader;
+
+	if (c < 0 || cls[c].menu == 0)
+		c = leader;
+	return c < 0 || cls[c].menu == 0 ? "" : cls[c].menu;
+}
+
+char *line(int n)
+{
+	char *s = menutext();
+
+	while (n-- > 0 && *s)
+		if ((s = strchr(s, '\n')) == 0)
+			return "";
+		else
+			s++;
+	return s;
+}
+
+/* A menu's k-th item: its line, or -1.  Its first line is `first'. */
+int entry(int first, int k)
+{
+	int d = *line(first), n;
+
+	for (n = first; *line(n) && *line(n) >= d; n++)
+		if (*line(n) == d && k-- == 0)
+			return n;
+	return -1;
+}
+
+/* The label of a line, at most 39 letters. */
+char *label(int n)
+{
+	static char s[40];
+	char *p = line(n) + 2;
+	int i;
+
+	for (i = 0; i < 39 && p[i] && p[i] != '\n'; i++)
+		s[i] = p[i];
+	s[i] = 0;
+	return s;
+}
+
+void drawmenu(struct win *w)
+{
+	int k, n, y, lit;
+	char *s;
+
+	for (k = 0; (n = entry(w->item, k)) >= 0; k++) {
+		y = w->y + k * 20;
+		lit = n == w->up;
+		fill(w->x, y, w->w, 20, lit ? C_WHITE : C_LIGHT);
+		bevel(w->x, y, w->w, 20, 0);
+		s = label(n);
+		text(w->x + 7, y + 2, lit ? F_UI : F_UIG, 0, (unsigned char *)s, strlen(s));
+		if (line(n)[1] == ' ')
+			text(w->x + w->w - 14, y + 2, lit ? F_UI : F_UIG, 0, (unsigned char *)">", 1);
+	}
+}
+
+/* ---- windows ---- */
+
+/* A window put away: a small picture of one, and its title. */
+void drawtile(struct win *w)
+{
+	int x = w->x, y = w->y, n;
+
+	fill(x, y, 64, 64, C_LIGHT);
+	fill(x + 14, y + 24, 36, 28, C_BLACK);
+	fill(x + 15, y + 30, 34, 21, C_WHITE);
+	fill(x + 1, y + 1, 62, 16, C_BLACK);
+	n = textw(F_BOLDT, w->title);
+	text(n < 58 ? x + (64 - n) / 2 : x + 3, y + 1, F_BOLDT, 0, (unsigned char *)w->title, strlen(w->title));
+	bevel(x, y, 64, 64, 0);
+}
+
+void drawframe(struct win *w)
+{
+	int x, y, n, on, foot;
+
+	if (w->flags & WF_BARE)
+		return;
+	on = w == focus || w->cl < 0;
+	foot = w->flags & WF_SIZE ? FOOT : 0;
+	x = w->x - 1;
+	y = w->y - TITLE - 1;
+	fill(x, y, w->w + 2, 1, C_BLACK);
+	fill(x, y, 1, w->h + foot + TITLE + 2, C_BLACK);
+	fill(x + w->w + 1, y, 1, w->h + foot + TITLE + 2, C_BLACK);
+	fill(x, w->y + w->h + foot, w->w + 2, 1, C_BLACK);
+	if (foot) {
+		n = w->y + w->h;
+		fill(x + 1, n, w->w, 1, C_BLACK);
+		fill(x + 1, n + 1, w->w, foot - 1, C_LIGHT);
+		bevel(x + 1, n + 1, w->w, foot - 1, 0);
+		fill(x + w->w - 29, n + 1, 1, foot - 1, C_DARK);	/* the corner */
+		fill(x + w->w - 28, n + 1, 1, foot - 1, C_WHITE);
+	}
+	x++;
+	y++;
+	fill(x, y, w->w, TITLE - 1, on ? C_BLACK : C_LIGHT);
+	bevel(x, y, w->w, TITLE - 1, 0);
+	fill(x, w->y - 1, w->w, 1, C_BLACK);
+	n = w->cl < 0 ? 7 : (w->w - textw(F_BOLDT, w->title)) / 2;
+	text(x + n, y + 3, on ? F_BOLDT : F_BOLDG, 0, (unsigned char *)w->title, strlen(w->title));
+	if (w->cl >= 0) {			/* the buttons: to a tile, and close */
+		y += 3;
+		fill(x + 4, y, 15, 15, C_LIGHT);
+		bevel(x + 4, y, 15, 15, 0);
+		fill(x + 7, y + 3, 9, 9, C_BLACK);
+		fill(x + 8, y + 6, 7, 5, C_LIGHT);
+		x += w->w - 19;
+		fill(x, y, 15, 15, C_LIGHT);
+		bevel(x, y, 15, 15, 0);
+		for (n = 4; n < 11; n++) {
+			fill(x + n - 1, y + n, 2, 1, C_BLACK);
+			fill(x + 13 - n, y + n, 2, 1, C_BLACK);
+		}
+	}
+}
+
+/* d needs drawing: frames and grounds at once, and the programs are asked for
+ * the rest.  With `behind', only on the page behind a drag; with 2, it is the
+ * screen where the dragged window has left it, by the lists of that page, which
+ * no step of the drag changes. */
+void paint(struct box *d, int behind)
+{
+	struct box c, o;
+	struct win *w;
+	int i, k, n;
+
+	if (stale && behind < 2)
+		restack();
+	for (i = 0; i < nord; i++) {
+		w = order[i];
+		if (behind == 2) {
+			if (w == drag)
+				continue;
+			rg = w->bak;
+			nrg = w->nbak;
+			pg = 0;
+		}
+		setbox(&c, w->x, w->y, w->x + w->w, w->y + w->h);
+		for (n = behind; cl = *d, behind == 2 ? n == 2 : way(w, n); n++)
+			for (k = 0; k < nrg; k++)
+				if (meet(&rg[k], d, &o)) {
+					drawframe(w);
+					if (w->cl < 0 && w->twin)
+						drawtile(w);
+					else if (w->cl < 0)
+						drawmenu(w);
+					else
+						fill(w->x, w->y, w->w, w->h,
+						    w->flags & WF_GRAY ? C_LIGHT : C_WHITE);
+					for (; k < nrg; k++)
+						if (meet(&rg[k], d, &o) && meet(&o, &c, &o)) {
+							if (!w->dirty)
+								w->dmg = o;
+							w->dirty = 1;
+							w->dmg.l = min(w->dmg.l, o.l);
+							w->dmg.t = min(w->dmg.t, o.t);
+							w->dmg.r = max(w->dmg.r, o.r);
+							w->dmg.b = max(w->dmg.b, o.b);
+						}
+					break;
+				}
+	}
+	cl = *d;
+	if (behind == 2) {
+		rg = deskbak;
+		nrg = ndeskbak;
+		pg = 0;
+		fill(0, 0, 1280, 720, C_DESK);
+		return;
+	}
+	if (!behind) {
+		rg = desk;
+		nrg = ndesk;
+		pg = 0;
+		fill(0, 0, 1280, 720, C_DESK);
+	}
+	if (drag) {
+		rg = deskbak;
+		nrg = ndeskbak;
+		pg = 1;
+		fill(0, 0, 1280, FONTY, C_DESK);
+	}
+}
+
+void event(struct win *w, int what, int n, int a, int b, int c, int d)
+{
+	int m[7];
+
+	m[0] = WS_HEAD + n * 2;
+	m[1] = what;
+	m[2] = w->id;
+	m[3] = a;
+	m[4] = b;
+	m[5] = c;
+	m[6] = d;
+	if (w->cl >= 0)
+		write(cls[w->cl].fd, (char *)m, m[0]);
+}
+
+/* Those with something to draw are told of it. */
+void ask(void)
+{
+	struct win *w;
+	int i;
+
+	for (i = 0; i < nord; i++) {
+		w = order[i];
+		if (w->dirty && w->cl >= 0)
+			event(w, WE_EXPOSE, 4, w->dmg.l - w->x, w->dmg.t - w->y,
+			    w->dmg.r - w->dmg.l, w->dmg.b - w->dmg.t);
+		w->dirty = 0;
+	}
+}
+
+void titles(struct win *w)
+{
+	int n;
+
+	if (w == 0)
+		return;
+	frame(w, &cl);
+	cl.b = w->y;
+	for (n = 0; way(w, n); n++)
+		drawframe(w);
+}
+
+void unmenu(int from);
+void mainmenu(void);
+void nextfocus(int c);
+
+void setfocus(struct win *w)
+{
+	struct win *old = focus;
+
+	if (w == old)
+		return;
+	if (old)
+		event(old, WE_FOCUS, 1, 0, 0, 0, 0);
+	focus = w;
+	titles(old);
+	titles(w);
+	if (w)
+		event(w, WE_FOCUS, 1, 1, 0, 0, 0);
+	if ((old ? old->cl : leader) != (w ? w->cl : leader))
+		mainmenu();
+}
+
+/* Into the list, in front of its own kind. */
+void insert(struct win *w)
+{
+	int i, k;
+
+	for (i = 0; i < nord; i++)
+		if ((w->flags & WF_TOP) || !(order[i]->flags & WF_TOP))
+			break;
+	for (k = nord++; k > i; k--)
+		order[k] = order[k - 1];
+	order[i] = w;
+}
+
+void extract(struct win *w)
+{
+	int i;
+
+	for (i = 0; i < nord && order[i] != w; i++)
+		;
+	if (i == nord)
+		return;
+	for (nord--; i < nord; i++)
+		order[i] = order[i + 1];
+}
+
+/* To the front; what had been covered is drawn. */
+void raise(struct win *w)
+{
+	struct box old[NBOX], v[NBOX];
+	int nold, n, i;
+
+	nold = w->nvis;
+	memcpy((char *)old, (char *)w->vis, sizeof old);
+	extract(w);
+	insert(w);
+	restack();
+	n = w->nvis;
+	memcpy((char *)v, (char *)w->vis, sizeof v);
+	for (i = 0; i < nold; i++)
+		n = cut(v, n, NBOX, &old[i]);
+	for (i = 0; i < n; i++)
+		paint(&v[i], 0);
+}
+
+int firstitem;				/* the next menu's, for newwin to draw it by */
+
+struct win *newwin(int c, int id, int x, int y, int w, int h, int flags, char *title)
+{
+	struct win *p;
+	struct box f;
+
+	for (p = wins; p < &wins[NWIN] && p->w; p++)
+		;
+	if (p == &wins[NWIN] || w < 1 || h < 1 || w > 1280 || h > 720)
+		return 0;
+	memset((char *)p, 0, sizeof *p);
+	p->cl = c;
+	p->id = id;
+	p->flags = flags;
+	p->x = x;
+	p->y = y;
+	p->w = w;
+	p->h = h;
+	strncpy(p->title, title, 31);
+	p->item = firstitem;
+	p->up = -1;
+	setbox(&p->clip, 0, 0, 1280, 720);
+	insert(p);
+	restack();
+	if (c >= 0 && !(flags & WF_NOKEY))
+		setfocus(p);
+	frame(p, &f);
+	paint(&f, 0);
+	return p;
+}
+
+void delwin(struct win *w)
+{
+	struct box f;
+
+	if (w == drag)
+		drag = 0;
+	if (w == grab)
+		grab = 0;
+	if (w == pull)
+		pull = 0;
+	if (w->twin && w->cl >= 0) {		/* its tile is all there is to see */
+		w->twin->twin = 0;
+		delwin(w->twin);
+		w->w = 0;
+		return;
+	}
+	frame(w, &f);
+	extract(w);
+	restack();
+	w->w = 0;
+	if (w == focus)
+		nextfocus(w->cl);
+	paint(&f, 0);
+}
+
+/* ---- putting a window away ---- */
+
+void nextfocus(int c)
+{
+	int i;
+
+	focus = 0;
+	for (i = 0; i < nord; i++)
+		if (order[i]->cl >= 0 && !(order[i]->flags & WF_NOKEY))
+			break;
+	if (i < nord)
+		setfocus(order[i]);
+	if (c != (focus ? focus->cl : leader))
+		mainmenu();
+}
+
+void away(struct win *w)
+{
+	struct win *p;
+	struct box f;
+	int k;
+
+	for (k = 0, p = wins; p < &wins[NWIN]; p++)
+		if (p->w && p->cl < 0 && p->twin && p->slot == k) {
+			k++;
+			p = wins - 1;
+		}
+	if (k > 16 || (p = newwin(-1, 0, 4 + k * 68, 652, 64, 64, WF_BARE | WF_NOKEY, w->title)) == 0)
+		return;
+	p->slot = k;
+	p->twin = w;
+	frame(w, &f);
+	extract(w);
+	restack();
+	w->twin = p;
+	w->dirty = 0;
+	if (w == focus) {
+		event(w, WE_FOCUS, 1, 0, 0, 0, 0);
+		nextfocus(w->cl);
+	}
+	paint(&f, 0);
+	frame(p, &f);
+	paint(&f, 0);
+}
+
+void back(struct win *tile)
+{
+	struct win *w = tile->twin;
+	struct box f;
+
+	tile->twin = w->twin = 0;
+	delwin(tile);
+	insert(w);
+	restack();
+	setfocus(w);
+	frame(w, &f);
+	paint(&f, 0);
+}
+
+/* ---- menus, as windows ---- */
+
+void unmenu(int from)
+{
+	while (nmenus > from)
+		delwin(menus[--nmenus]);
+}
+
+void openmenu(int x, int y, int first, char *title)
+{
+	struct win *w;
+	int k, n, wide;
+
+	wide = textw(F_BOLDT, title) + 20;
+	for (k = 0; (n = entry(first, k)) >= 0; k++)
+		wide = max(wide, textw(F_UIG, label(n)) + 34);
+	if (k == 0 || nmenus == 4)
+		return;
+	firstitem = first;
+	if ((w = newwin(-1, 0, x, y, wide, k * 20, WF_TOP | WF_NOKEY, title)) != 0)
+		menus[nmenus++] = w;
+}
+
+void light(struct win *w, int n);
+
+/* The menu of the program that has the keyboard.  Its first line is the
+ * program's name; the items follow. */
+char *shown;				/* the text it is of */
+
+void mainmenu(void)
+{
+	char name[32];
+
+	if (nmenus && shown == menutext()) {
+		unmenu(1);
+		light(menus[0], -1);
+		return;
+	}
+	shown = menutext();
+	unmenu(0);
+	if (*menutext() == 0)
+		return;
+	strncpy(name, label(0), 31);
+	name[31] = 0;
+	openmenu(1, TITLE + 1, 1, name);
+}
+
+void light(struct win *w, int n)
+{
+	if (w->up == n)
+		return;
+	w->up = n;
+	frame(w, &cl);
+	way(w, 0);
+	drawmenu(w);
+}
+
+/* The button is down, or goes up, at (mx, my), and a menu has the mouse. */
+int tracking;
+
+void track(int up)
+{
+	struct win *w;
+	int i, n, c, letter;
+	char name[40];
+
+	for (i = nmenus; --i >= 0; ) {
+		w = menus[i];
+		if (mx >= w->x && mx < w->x + w->w && my >= w->y && my < w->y + w->h)
+			break;
+	}
+	if (i < 0) {
+		if (up)
+			unmenu(1);
+		return;
+	}
+	n = entry(w->item, (my - w->y) / 20);
+	if (n < 0)
+		return;
+	letter = line(n)[1];
+	if (!up || letter == ' ') {
+		if (w->up == n)
+			return;
+		unmenu(i + 1);
+		light(w, n);
+		if (letter == ' ') {
+			strcpy(name, label(n));
+			openmenu(w->x + w->w + 2, w->y, n + 1, name);
+		}
+		return;
+	}
+	c = focus ? focus->cl : leader;
+	if (c < 0 || cls[c].menu == 0)
+		c = leader;
+	light(w, -1);
+	if (i == 0)
+		unmenu(1);
+	else {
+		unmenu(1);
+		light(menus[0], -1);
+	}
+	if (c >= 0) {
+		int m[4];
+
+		m[0] = WS_HEAD + 2;
+		m[1] = WE_MENU;
+		m[2] = focus && focus->cl == c ? focus->id : 0;
+		m[3] = letter;
+		write(cls[c].fd, (char *)m, 8);
+	}
+}
+
+/* ---- dragging ---- */
+
+void startdrag(struct win *w)
+{
+	struct box f;
+
+	card_blit(CB_COPY | CB_TO1, 0, 0, 1280, FONTY, 0, 0, 0);
+	drag = w;
+	restack();
+	frame(w, &f);
+	paint(&f, 1);
+	gx = mx - w->x;
+	gy = my - w->y;
+	carried = served = ticks();
+}
+
+/* One step: the window's dots are copied to where it is now, and what it has left
+ * from the page behind. */
+void carry(struct win *w, int x, int y)
+{
+	struct box old[NBOX], f, o, v[NBOX], piece[NBOX];
+	int nold, np, dx, dy, i, k, n;
+
+	dx = x - w->x;
+	dy = y - w->y;
+	if (dx == 0 && dy == 0)
+		return;
+	carried = ticks();
+	/* w's own list is kept here; the others' wait for something to be drawn */
+	nold = w->nvis;
+	memcpy((char *)old, (char *)w->vis, sizeof old);
+	w->x = x;
+	w->y = y;
+	shift(&w->clip, dx, dy);
+	shift(&w->dmg, dx, dy);			/* not asked for yet, maybe */
+	w->nvis = seen(w, w->vis, 0);
+	n = w->nvis;
+	memcpy((char *)v, (char *)w->vis, sizeof v);
+	/* What could be seen and still can is copied, a piece at a time.  A piece
+	 * goes when no other's dots are where it will lie; one that never can is
+	 * painted. */
+	np = 0;
+	for (i = 0; i < nold; i++)
+		for (k = 0; k < w->nvis && np < NBOX; k++) {
+			setbox(&f, old[i].l + dx, old[i].t + dy, old[i].r + dx, old[i].b + dy);
+			if (meet(&f, &w->vis[k], &o))
+				piece[np++] = o;
+		}
+	while (np > 0) {
+		for (i = 0; i < np; i++) {
+			for (k = 0; k < np; k++) {
+				setbox(&f, piece[k].l - dx, piece[k].t - dy, piece[k].r - dx, piece[k].b - dy);
+				if (k != i && meet(&piece[i], &f, &o))
+					break;
+			}
+			if (k == np)
+				break;
+		}
+		if (i == np)
+			break;
+		o = piece[i];
+		card_blit(CB_COPY, o.l, o.t, o.r - o.l, o.b - o.t, o.l - dx, o.t - dy, 0);
+		n = cut(v, n, NBOX, &o);
+		piece[i] = piece[--np];
+	}
+	stale = 1;
+	for (i = 0; i < n; i++)
+		paint(&v[i], 0);
+	for (i = 0; i < w->nvis; i++)
+		nold = cut(old, nold, NBOX, &w->vis[i]);
+	setbox(&f, 0, 0, 1280, FONTY);
+	for (i = 0; i < nold; i++) {
+		if (meet(&old[i], &f, &o))
+			card_blit(CB_COPY | CB_FROM1, o.l, o.t, o.r - o.l, o.b - o.t, o.l, o.t, 0);
+		if (old[i].b > FONTY) {
+			o = old[i];
+			o.t = max(o.t, FONTY);
+			paint(&o, 2);
+		}
+	}
+}
+
+/* ---- pulling a window to a size ---- */
+
+/* The outline is drawn on the screen itself, and what was under it comes back
+ * from page 1, which has the screen from the window's top down. */
+void outline(int on)
+{
+	int x = pull->x, y = pull->y, n;
+	struct box e[2];
+
+	setbox(&e[0], x + pw, y, x + pw + 2, y + ph + 2);
+	setbox(&e[1], x, y + ph, x + pw, y + ph + 2);
+	for (n = 0; n < 2; n++)
+		if (on)
+			card_fill(e[n].l, e[n].t, e[n].r - e[n].l, e[n].b - e[n].t, C_BLACK);
+		else
+			card_blit(CB_COPY | CB_FROM1, e[n].l, e[n].t, e[n].r - e[n].l,
+			    e[n].b - e[n].t, e[n].l, e[n].t - y, 0);
+}
+
+void startpull(struct win *w)
+{
+	pull = w;
+	pw = w->w;
+	ph = w->h;
+	gx = mx - (w->x + w->w);
+	gy = my - (w->y + w->h);
+	card_blit(CB_COPY | CB_TO1, 0, 0, 1280, min(720 - w->y, FONTY), 0, w->y, 0);
+	outline(1);
+}
+
+void pulled(void)
+{
+	int w, h;
+
+	w = min(max(mx - gx - pull->x, 120), 1277 - pull->x);
+	h = min(max(my - gy - pull->y, 40), min(710 - pull->y, FONTY - 2));
+	if (w == pw && h == ph)
+		return;
+	outline(0);
+	pw = w;
+	ph = h;
+	outline(1);
+}
+
+/* A program says how large its window is to be. */
+void resize(struct win *w, int wide, int high)
+{
+	struct box f, g, v[NBOX];
+	int n, i;
+
+	frame(w, &f);
+	w->w = min(max(wide, 60), 1278);
+	w->h = min(max(high, 16), 700);
+	w->x = max(min(w->x, 1279 - w->w), 1);
+	w->y = max(min(w->y, 710 - w->h), TITLE + 1);
+	setbox(&w->clip, 0, 0, 1280, 720);
+	if (w->twin)
+		return;
+	restack();
+	frame(w, &g);
+	v[0] = f;
+	n = cut(v, 1, NBOX, &g);
+	for (i = 0; i < n; i++)
+		paint(&v[i], 0);
+	paint(&g, 0);
+}
+
+/* ---- the mouse and the keyboard ---- */
+
+struct win *under(int x, int y)
+{
+	struct box f;
+	int i;
+
+	for (i = 0; i < nord; i++) {
+		frame(order[i], &f);
+		if (x >= f.l && x < f.r && y >= f.t && y < f.b)
+			return order[i];
+	}
+	return 0;
+}
+
+void press(void)
+{
+	struct win *w = under(mx, my);
+	long now = ticks();
+
+	button = 1;
+	clicks = now - clicked < 30 && abs(mx - cx) < 5 && abs(my - cy) < 5 ? clicks + 1 : 1;
+	clicked = now;
+	cx = mx;
+	cy = my;
+	if (w && w->cl < 0 && w->twin) {
+		back(w);
+		return;
+	}
+	if (w && w->cl < 0) {
+		tracking = 1;
+		track(0);
+		return;
+	}
+	if (nmenus > 1) {
+		unmenu(1);
+		light(menus[0], -1);
+	}
+	if (w == 0)
+		return;
+	if (!(w->flags & WF_NOKEY)) {
+		raise(w);
+		setfocus(w);
+	}
+	if ((w->flags & WF_SIZE) && my >= w->y + w->h) {
+		startpull(w);
+		return;
+	}
+	if (my >= w->y || (w->flags & WF_BARE)) {
+		grab = w;
+		event(w, WE_DOWN, 3, mx - w->x, my - w->y, clicks, 0);
+	} else if (mx >= w->x + w->w - 20)
+		event(w, WE_CLOSE, 0, 0, 0, 0, 0);
+	else if (mx < w->x + 20)
+		away(w);
+	else
+		startdrag(w);
+}
+
+void release(void)
+{
+	struct win *w = grab;
+
+	button = 0;
+	if (tracking) {
+		tracking = 0;
+		track(1);
+	}
+	if (drag) {
+		drag = 0;
+		restack();
+	}
+	if (pull) {
+		outline(0);
+		event(pull, WE_SIZE, 2, pw, ph, 0, 0);
+		pull = 0;
+	}
+	grab = 0;
+	if (w)
+		event(w, WE_UP, 2, mx - w->x, my - w->y, 0, 0);
+}
+
+void moved(void)
+{
+	card_pointer(mx, my, 1);
+	if (tracking)
+		track(0);
+	else if (pull)
+		pulled();
+	else if (drag)
+		carry(drag, min(max(mx - gx, 1), 1279 - drag->w),
+		    min(max(my - gy, TITLE + 1), 719 - drag->h - (drag->flags & WF_SIZE ? FOOT : 0)));
+	else if (grab)
+		event(grab, WE_DRAG, 2, mx - grab->x, my - grab->y, 0, 0);
+}
+
+void mice(void)
+{
+	static Firm_event ev[16];
+	int n, i, v;
+	long x = 0, y = 0;	/* many quick ones pass an int */
+
+	while ((n = read(mouse, (char *)ev, sizeof ev)) > 0)
+		for (i = 0; i < n / (int)sizeof ev[0]; i++) {
+			v = ev[i].value;
+			if (ev[i].id == MS_LEFT) {
+				if (x || y) {
+					mx = min(max(mx + x, 0), 1279);
+					my = min(max(my + y, 0), 719);
+					x = y = 0;
+					moved();
+				}
+				if (v)
+					press();
+				else
+					release();
+				continue;
+			}
+			if (ev[i].id == LOC_X_DELTA)
+				x += v;
+			else if (ev[i].id == LOC_Y_DELTA)
+				y -= v;
+		}
+	if (x || y) {
+		mx = min(max(mx + x, 0), 1279);
+		my = min(max(my + y, 0), 719);
+		moved();
+	}
+}
+
+void typed(char *s, int n)
+{
+	int m[40];
+
+	if (focus == 0 || n <= 0)
+		return;
+	m[0] = WS_HEAD + n;
+	m[1] = WE_KEY;
+	m[2] = focus->id;
+	memcpy((char *)(m + 3), s, n);
+	write(cls[focus->cl].fd, (char *)m, m[0]);
+}
+
+/* ---- the programs ---- */
+
+struct win *find(int c, int id)
+{
+	struct win *w;
+
+	for (w = wins; w < &wins[NWIN]; w++)
+		if (w->w && w->cl == c && w->id == id)
+			return w;
+	return 0;
+}
+
+void gone(int c)
+{
+	struct win *w;
+
+	close(cls[c].fd);
+	if (c == hand)
+		hand = -1;
+	free(cls[c].in);
+	if (cls[c].menu)
+		free(cls[c].menu);
+	if (cls[c].menu == shown)
+		shown = 0;
+	cls[c].in = cls[c].menu = 0;
+	if (c == leader) {
+		quitting = 1;
+		return;
+	}
+	for (w = wins; w < &wins[NWIN]; w++)
+		if (w->w && w->cl == c)
+			delwin(w);
+}
+
+void scroll(struct win *w, int *a)
+{
+	struct box d, s, o;
+	int n, whole;
+
+	setbox(&d, w->x + a[0], w->y + a[1], w->x + a[0] + a[2], w->y + a[1] + a[3]);
+	setbox(&s, w->x + a[4], w->y + a[5], w->x + a[4] + a[2], w->y + a[5] + a[3]);
+	whole = 1;
+	for (n = 0; way(w, n); n++)
+		if (nrg != 1 || !meet(&d, rg, &o) || memcmp(&o, &d, sizeof o) ||
+		    !meet(&s, rg, &o) || memcmp(&o, &s, sizeof o) ||
+		    (pg && max(d.b, s.b) > FONTY))
+			whole = 0;
+	if (whole && !w->dirty) {
+		for (n = 0; way(w, n); n++)
+			card_blit(CB_COPY | (pg ? CB_TO1 | CB_FROM1 : 0), d.l, d.t,
+			    a[2], a[3], s.l, s.t, 0);
+		return;
+	}
+	event(w, WE_EXPOSE, 4, a[0], a[1], a[2], a[3]);
+}
+
+void request(int c, int *m)
+{
+	static int cascade;
+	struct win *w;
+	struct box f;
+	int *a = m + 3, n;
+
+	n = m[0] - WS_HEAD;
+	((char *)m)[m[0]] = 0;			/* a string's end, if it has none */
+	switch (m[1]) {
+	case WS_OPEN:
+		if (n < 11 || m[2] <= 0 || find(c, m[2]))
+			return;
+		if (a[0] < 0) {
+			a[0] = 150 + cascade * 28;
+			a[1] = 60 + cascade * 26;
+			cascade = (cascade + 1) % 8;
+		}
+		newwin(c, m[2], a[0], a[1], a[2], a[3], a[4], (char *)(a + 5));
+		return;
+	case WS_MENU:
+		if (cls[c].menu)
+			free(cls[c].menu);
+		shown = 0;
+		if ((cls[c].menu = malloc(n + 1)) != 0)
+			strcpy(cls[c].menu, (char *)a);
+		if (focus == 0 || focus->cl == c)
+			mainmenu();
+		return;
+	case WS_CUT:
+		if (scrap)
+			free(scrap);
+		if ((scrap = malloc(m[0])) != 0) {
+			memcpy(scrap, (char *)m, m[0]);
+			((int *)scrap)[1] = WE_PASTE;
+		}
+		return;
+	case WS_QUIT:
+		if (c == leader)
+			quitting = 1;
+		return;
+	case WS_FAKE:
+		hand = c;
+		if (a[0] == WE_KEY)
+			typed((char *)(a + 1), n - 2);
+		else {
+			mx = min(max(a[1], 0), 1279);
+			my = min(max(a[2], 0), 719);
+			moved();
+			if (a[0] == WE_DOWN)
+				press();
+			else if (a[0] == WE_UP)
+				release();
+		}
+		return;
+	}
+	if ((w = find(c, m[2])) == 0)
+		return;
+	setbox(&f, w->x, w->y, w->x + w->w, w->y + w->h);
+	meet(&f, &w->clip, &cl);
+	switch (m[1]) {
+	case WS_CLOSE:
+		delwin(w);
+		break;
+	case WS_PASTE:
+		if (scrap) {
+			((int *)scrap)[2] = w->id;
+			write(cls[c].fd, scrap, *(int *)scrap);
+		}
+		break;
+	case WS_RAISE:
+		if (w->twin) {
+			back(w->twin);
+			break;
+		}
+		raise(w);
+		setfocus(w);
+		break;
+	case WS_SIZE:
+		resize(w, a[0], a[1]);
+		break;
+	case WS_TITLE:
+		strncpy(w->title, (char *)a, 31);
+		titles(w);
+		break;
+	case WS_CLIP:
+		setbox(&w->clip, w->x + a[0], w->y + a[1], w->x + a[0] + a[2], w->y + a[1] + a[3]);
+		break;
+	case WS_COPY:
+		scroll(w, a);
+		break;
+	case WS_FILL:
+		for (n = 0; way(w, n); n++)
+			fill(w->x + a[0], w->y + a[1], a[2], a[3], a[4]);
+		break;
+	case WS_TEXT:
+		n -= 8;
+		{
+			int k;
+
+			for (k = 0; way(w, k); k++)
+				text(w->x + a[0], w->y + a[1], a[2], a[3], (unsigned char *)(a + 4), n);
+		}
+		break;
+	case WS_BITS:
+		if (a[2] < 1 || a[3] < 1 || a[2] > n || a[3] > (n - 8) / a[2])
+			break;
+		for (n = 0; way(w, n); n++)
+			bits(w->x + a[0], w->y + a[1], a[2], a[3], (unsigned char *)(a + 4));
+		break;
+	}
+}
+
+/* What c asks is done: all that is here, or in a drag a tick's worth, and the
+ * rest is for the next time round. */
+void hear(int c)
+{
+	struct client *p = &cls[c];
+	int n, at, *m;
+	long now = ticks();
+
+	if (!p->more) {
+		n = read(p->fd, p->in + p->n, INBUF - p->n);
+		if (n <= 0) {
+			if (n == 0 || errno != EWOULDBLOCK)
+				gone(c);
+			return;
+		}
+		p->n += n;
+	}
+	p->more = 0;
+	for (at = 0; p->n - at >= WS_HEAD; at += m[0]) {
+		char keep;
+
+		m = (int *)(p->in + at);
+		if (m[0] < WS_HEAD || m[0] > WS_MAX) {
+			gone(c);
+			return;
+		}
+		if (p->n - at < m[0])
+			break;
+		if (drag && c != hand && ticks() != now) {
+			p->more = 1;
+			break;
+		}
+		keep = p->in[at + m[0]];
+		request(c, m);
+		if (p->in == 0)
+			return;
+		p->in[at + m[0]] = keep;
+	}
+	p->n -= at;
+	memmove(p->in, p->in + at, p->n);
+}
+
+void greet(void)
+{
+	int c, fd, on = 1;
+
+	if ((fd = accept(listener, (struct sockaddr *)0, (int *)0)) < 0)
+		return;
+	for (c = 0; c < NCL && cls[c].in; c++)
+		;
+	if (c == NCL || (cls[c].in = malloc(INBUF + 2)) == 0) {
+		close(fd);
+		return;
+	}
+	ioctl(fd, FIONBIO, (char *)&on);
+	fcntl(fd, F_SETFD, 1);
+	cls[c].fd = fd;
+	cls[c].n = cls[c].more = 0;
+	cls[c].menu = 0;
+	if (leader < 0)
+		leader = c;
+}
+
+/* ---- the start ---- */
+
+char *arrow[] = {			/* NeXT's: black, with a white edge */
+	"oo", "oXo", "oXXo", "oXXXo", "oXXXXo", "oXXXXXo", "oXXXXXXo", "oXXXXXXXo",
+	"oXXXXXXXXo", "oXXXXXXXXXo", "oXXXXXXooooo", "oXXXoXXo", "oXXo oXXo",
+	"oXo  oXXo", "oo    oXXo", "o     oXXo", "       oo", 0
+};
+
+int letters(void)
+{
+	int fd, n, i, k;
+	long at;
+
+	if ((fd = open(WS_ART, O_RDONLY, 0)) < 0)
+		return -1;
+	if (read(fd, (char *)card_buf, 4) != 4 || card_buf[0] != 'W')
+		return -1;
+	read(fd, (char *)width, sizeof width);
+	for (i = 0; i < 2; i++)
+		for (n = k = 0; k < 95; k++) {
+			startx[i][k] = n;
+			n += width[i][k];
+		}
+	drawpage(1);
+	at = (long)FONTY * 1280;
+	for (i = 0; i < 96 && (n = read(fd, (char *)card_buf, 1280)) == 1280; i++) {
+		card_stream(at, n);
+		at += 1280;
+	}
+	close(fd);
+	drawpage(0);
+	return 0;
+}
+
+void pointer(void)
+{
+	int y, x;
+	char **s = arrow, *p;
+
+	for (y = 0; y < 32; y++) {
+		memset((char *)card_buf, 0, 32);
+		if (*s)
+			for (p = *s++, x = 0; p[x]; x++)
+				card_buf[x] = p[x] == 'X' ? C_BLACK : p[x] == 'o' ? C_WHITE : 0;
+		card_regs(CR_SHAPES + y * 32, 32);
+	}
+	card_pointer(mx, my, 1);
+}
+
+void begin(void)
+{
+	struct box all;
+
+	card_mode(CARD_1280);
+	letters();
+	pointer();
+	restack();
+	all = screen;
+	paint(&all, 0);
+}
+
+static void bye(int sig)
+{
+	quitting = 1;
+}
+
+/* The screen goes black as the console's does, after as long: screenblank(1).
+ * Only the colors do, so the programs draw on. */
+static int dark;
+
+static void blank(int on)
+{
+	dark = on;
+	if (on)
+		memset((char *)card_buf, 0, 512);
+	card_palette(on);
+}
+
+static int idle(long t)
+{
+	int mib[2], secs;
+	unsigned len = sizeof secs;
+
+	mib[0] = CTL_KERN;
+	mib[1] = KERN_BLANKTIME;
+	return sysctl(mib, 2, (char *)&secs, &len, (char *)0, 0) == 0 &&
+	    secs != 0 && t >= (unsigned)secs * 60L;
+}
+
+int main(int argc, char **argv)
+{
+	struct sockaddr_un sa;
+	struct sgttyb tty;
+	struct timeval tv;
+	fd_set fds;
+	char keys[64];
+	int n, i, still, on = 1;
+	long there = ticks();		/* when somebody last was */
+
+	if (card_open("windowserver") < 0)	/* first: another's socket is not ours */
+		return 1;
+	unlink(WS_SOCKET);
+	memset((char *)&sa, 0, sizeof sa);
+	sa.sun_family = AF_UNIX;
+	strcpy(sa.sun_path, WS_SOCKET);
+	if ((listener = socket(AF_UNIX, SOCK_STREAM, 0)) < 0 ||
+	    bind(listener, (struct sockaddr *)&sa, sizeof sa) < 0) {
+		card_close();
+		return 1;
+	}
+	signal(SIGPIPE, SIG_IGN);
+	signal(SIGTERM, bye);		/* the colors have to go back */
+	signal(SIGHUP, bye);
+	setpriority(PRIO_PROCESS, 0, -10);	/* the pointer waits for nobody */
+	ioctl(0, TIOCGETP, (char *)&tty);
+	tty.sg_flags |= RAW;
+	ioctl(0, TIOCSETN, (char *)&tty);
+	if ((mouse = open("/dev/mouse", O_RDONLY, 0)) >= 0)
+		ioctl(mouse, FIONBIO, (char *)&on);
+	begin();
+	listen(listener, 5);
+	while (!quitting) {
+		ask();
+		FD_ZERO(&fds);
+		FD_SET(0, &fds);
+		FD_SET(listener, &fds);
+		if (mouse >= 0)
+			FD_SET(mouse, &fds);
+		tv.tv_sec = 1;
+		tv.tv_usec = 0;
+		/* What a program draws in the middle of a drag costs the lists of
+		 * what is seen, so they wait until the mouse rests, or a second. */
+		still = drag && ticks() - carried < 6 && ticks() - served < 60;
+		if (still) {
+			tv.tv_sec = 0;
+			tv.tv_usec = 50000L;
+		}
+		for (i = 0; i < NCL; i++)
+			if (cls[i].in && (!still || i == hand)) {
+				FD_SET(cls[i].fd, &fds);
+				if (cls[i].more)
+					tv.tv_sec = 0;
+			}
+		n = select(32, &fds, (fd_set *)0, (fd_set *)0, &tv);
+		if (card_lost())
+			begin();
+		if (n < 0)
+			continue;
+		on = mouse >= 0 && FD_ISSET(mouse, &fds);
+		if (on || FD_ISSET(0, &fds)) {
+			there = ticks();
+			if (dark) {		/* what it is does not matter */
+				if (on)
+					read(mouse, card_buf, sizeof card_buf);
+				else
+					read(0, keys, sizeof keys);
+				blank(0);
+				continue;
+			}
+		} else if (!dark && ticks() - there > 600 && idle(ticks() - there))
+			blank(1);
+		if (on)
+			mice();
+		if (FD_ISSET(0, &fds) && (n = read(0, keys, sizeof keys)) > 0)
+			typed(keys, n);
+		/* While a window is dragged the mouse is first, and then the
+		 * programs, one each time round. */
+		if (drag) {
+			if (hand >= 0 && FD_ISSET(cls[hand].fd, &fds))
+				hear(hand);
+			for (i = 0; i < NCL && !still; i++) {
+				turn = (turn + 1) % NCL;
+				if (turn != hand && cls[turn].in &&
+				    (cls[turn].more || FD_ISSET(cls[turn].fd, &fds))) {
+					hear(turn);
+					served = ticks();
+					break;
+				}
+			}
+		} else
+			for (i = 0; i < NCL; i++)
+				if (cls[i].in && (cls[i].more || FD_ISSET(cls[i].fd, &fds)))
+					hear(i);
+		if (FD_ISSET(listener, &fds))
+			greet();
+	}
+	unlink(WS_SOCKET);
+	card_close();
+	return 0;
+}

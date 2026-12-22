@@ -28,7 +28,7 @@ _Vt_ApplyFlags
                 LDA    |CON_VT_STATE+VT_SGR_FLAGS
                 STA     _conScratch0        ; flags in low 3 bits
                 LDA    |CON_VT_STATE+VT_ATTR
-                AND     #$8F                ; clear bits 4..6 (B/I/U); preserve G + fg/bg
+                AND     #$8E                ; clear bits 4..6 (B/I/U) and 0 (K)
                 STA     _conScratch1
                 ; bit 0 (bold) -> bit 4
                 LDA     _conScratch0
@@ -49,7 +49,15 @@ _Vt_ApplyFlags
                 LDA     _conScratch1
                 ORA     #$40                ; U bit
                 STA     _conScratch1
-@af_skipU       LDA     _conScratch1
+@af_skipU       BIT    |_conColors256       ; a display with 256 colors
+                BPL     @af_noK             ;   blinks: blink -> bit 0 (K)
+                LDA     _conScratch0
+                AND     #$08
+                BEQ     @af_noK
+                LDA     _conScratch1
+                ORA     #$01
+                STA     _conScratch1
+@af_noK         LDA     _conScratch1
                 STA    |CON_VT_STATE+VT_ATTR
                 REP     #$20
                 RTS
@@ -57,36 +65,52 @@ _Vt_ApplyFlags
 ;------------------------------------------------------------------------------
 ; _Vt_ApplySgr - VT_SGR_FG / VT_SGR_BG / VT_SGR_FLAGS -> VT_FG, VT_BG, VT_ATTR.
 ;
-; $FF in either colour is "default", the matching nibble of VT_DEF_COLOR.
-; Blink (flag bit 3, $08) is the bright background -- iCE colour, sixteen
-; backgrounds -- which is why the flag bit and the bright bit are the same
-; value: the background is OR'd with the flags' bit 3.
+; $FF in either color is "default", the matching nibble of VT_DEF_COLOR --
+; unless VT_SGR_FLAGS marks it color 255 (bit 4 the foreground's, bit 5 the
+; background's), which only a display with 256 colors sets.  Blink (flag bit
+; 3, $08) is the bright background -- iCE color, sixteen backgrounds --
+; which is why the flag bit and the bright bit are the same value: the
+; background is OR'd with the flags' bit 3.  A display with 256 colors
+; blinks instead (_Vt_ApplyFlags), and its backgrounds are left alone.
 ;------------------------------------------------------------------------------
 _Vt_ApplySgr
                 SEP     #$20
                 LDA    |CON_VT_STATE+VT_SGR_FG
                 CMP     #$FF
                 BNE     @as_fg
-                LDA    |CON_VT_STATE+VT_DEF_COLOR
+                LDA    |CON_VT_STATE+VT_SGR_FLAGS
+                AND     #$10                    ; color 255
+                BEQ     @as_fgDef
+                LDA     #$FF
+                BRA     @as_fg
+@as_fgDef       LDA    |CON_VT_STATE+VT_DEF_COLOR
+                AND     #$0F
 @as_fg          REP     #$20
-                JSR     Con_SetFg               ; keeps the low nibble
+                JSR     Con_SetFg
                 SEP     #$20
                 LDA    |CON_VT_STATE+VT_SGR_BG
                 CMP     #$FF
                 BNE     @as_bg
-                LDA    |CON_VT_STATE+VT_DEF_COLOR
+                LDA    |CON_VT_STATE+VT_SGR_FLAGS
+                AND     #$20                    ; color 255
+                BEQ     @as_bgDef
+                LDA     #$FF
+                BRA     @as_bgSet
+@as_bgDef       LDA    |CON_VT_STATE+VT_DEF_COLOR
                 LSR
                 LSR
                 LSR
                 LSR
-@as_bg          PHA
+@as_bg          BIT    |_conColors256
+                BMI     @as_bgSet
+                PHA
                 LDA    |CON_VT_STATE+VT_SGR_FLAGS
                 AND     #$08                    ; blink: the bright background
                 ORA     1,S
                 STA     1,S
                 PLA
-                REP     #$20
-                JSR     Con_SetBg               ; keeps the low nibble
+@as_bgSet       REP     #$20
+                JSR     Con_SetBg
                 JMP     _Vt_ApplyFlags
 
 ;------------------------------------------------------------------------------

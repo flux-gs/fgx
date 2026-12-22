@@ -50,5 +50,17 @@ int *rdevp;
     if (i == 26) { *rdevp = 26; return ("ttyp2"); }
     if (i == 27) { *rdevp = 27; return ("ptyp3"); }
     if (i == 28) { *rdevp = 28; return ("ttyp3"); }
+    if (i == 29) { *rdevp = 29; return ("mouse"); }
+    if (i == 30) { *rdevp = 30; return ("crypto"); }
+    if (i == 31) { *rdevp = 31; return ("random"); }
+    if (i == 32) { *rdevp = 31; return ("urandom"); }
+    if (i == 33) { *rdevp = 32; return ("ptyp4"); }
+    if (i == 34) { *rdevp = 33; return ("ttyp4"); }
+    if (i == 35) { *rdevp = 34; return ("ptyp5"); }
+    if (i == 36) { *rdevp = 35; return ("ttyp5"); }
+    if (i == 37) { *rdevp = 36; return ("ptyp6"); }
+    if (i == 38) { *rdevp = 37; return ("ttyp6"); }
+    if (i == 39) { *rdevp = 38; return ("ptyp7"); }
+    if (i == 40) { *rdevp = 39; return ("ttyp7"); }
     return ((char *)0);
 }

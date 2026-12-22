@@ -379,7 +379,8 @@ _kcb011         STAL    CON_BGBUF,X
 
 ;------------------------------------------------------------------------------
 ; Con_ShowCursor - render an inverse block cursor at (_conCurRow, _conCurCol).
-; Idempotent: no-op if cursor is already on screen. Preserves all registers.
+; Idempotent: no-op if cursor is already on screen, or while DECTCEM has it
+; hidden (VT_CURSOR_VISIBLE bit 0 clear).  Preserves all registers.
 ;
 ; Works by OR'ing the I (inverse) bit into the current AttrBuf cell and
 ; re-rendering. The original attr byte is stashed in CON_VT_STATE so
@@ -392,9 +393,16 @@ Con_ShowCursor  MX      %00
                 PHX
                 PHY
                 REP     #$30
-                SEP     #$20
+                BIT    |_conPrimary             ; a primary display draws its
+                BPL     @sc_shr                 ;   own cursor
+                JSR     _Con_PlaceCursor
+                BRA     @sc_done
+@sc_shr         SEP     #$20
                 LDA    |CON_VT_STATE+VT_CURS_RENDERED
                 BNE     @sc_doneSep
+                LDA    |CON_VT_STATE+VT_CURSOR_VISIBLE
+                AND     #$01
+                BEQ     @sc_doneSep             ; DECTCEM: the cursor is hidden
                 REP     #$20
                 ; Compute cbOffset = ((topRow + curRow) mod bufRows) * 80 + curCol
                 LDA    |CON_VT_STATE+VT_TOP_ROW
@@ -461,7 +469,14 @@ Con_HideCursor  MX      %00
                 PHX
                 PHY
                 REP     #$30
-                SEP     #$20
+                BIT    |_conPrimary             ; a primary display's cursor
+                BPL     @hc_shr                 ;   moves at the next show; it
+                LDA    |CON_VT_STATE+VT_CURSOR_VISIBLE  ; comes down here only
+                AND     #$0001                  ;   when DECTCEM hides it
+                BNE     @hc_done
+                JSR     _Con_PlaceCursor
+                BRA     @hc_done
+@hc_shr         SEP     #$20
                 LDA    |CON_VT_STATE+VT_CURS_RENDERED
                 BEQ     @hc_doneSep
                 REP     #$20
@@ -515,7 +530,7 @@ _kcb014         STAL    CON_ATTRBUF,X
                 ; is already correct, and the visible screen holds no part of
                 ; that row, so there is nothing to repaint -- rendering anyway
                 ; would paint scrollback content over a live screen row.
-                CMP     #CON_VIS_ROWS
+                CMP     _Con_VisRows
                 BCS     @hc_done
                 PHA
                 LDA    |CON_VT_STATE+VT_CURS_SAVED_COL

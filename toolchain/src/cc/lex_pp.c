@@ -190,6 +190,18 @@ adv_ch(void)
     return c;
 }
 
+/* Nothing but blanks between the start of the line and here: K&R A.12, "Lines
+ * beginning with #, perhaps preceded by white space, communicate with this
+ * preprocessor." */
+static int
+at_line_start(void)
+{
+    int p = g_pos;
+
+    while (p > 0 && (g_src[p - 1] == ' ' || g_src[p - 1] == '\t')) p--;
+    return p == 0 || g_src[p - 1] == '\n';
+}
+
 /* The name a directive introduces -- after #define, #ifdef, #ifndef and
  * #undef, and each parameter of a function-like macro -- taken whole, as
  * next_tok takes an identifier.  K&R A.2.1: "the next token is the longest
@@ -508,7 +520,7 @@ scan_tok(void)
              * lines — same net behavior as the old frame pop. */
             g_cur.kind = TOK_EOF; return;
         }
-        if (sc == '#' && g_col == 1) {
+        if (sc == '#' && at_line_start()) {
             /* Process the directive — falls through to the # block
              * below by exiting this skip loop. */
             break;
@@ -541,7 +553,7 @@ scan_tok(void)
 
     /* Preprocessor directive at line start (raw mode: '#' is just an
      * unexpected character — bodies/args/exprs contain no directives). */
-    if (c == '#' && g_col == 1 && !g_pp_raw_mode) {
+    if (c == '#' && !g_pp_raw_mode && at_line_start()) {
         adv_ch();   /* consume # */
         /* A directive is not a token: a VARARGSn marker before it belongs to
          * the token after it (2.11BSD ftp's `command' has an #ifdef between). */
@@ -779,7 +791,7 @@ scan_tok(void)
                         }
                         if (n_params >= PP_MAX_FN_PARAMS)
                             die(g_line, g_col,
-                                "too many params in function-like #define (max 8)");
+                                "too many params in function-like #define (max 31)");
                         char pn[PP_NAME_MAX]; int pl = pp_scan_name(pn);
                         if (pl == 0)
                             die(g_line, g_col,

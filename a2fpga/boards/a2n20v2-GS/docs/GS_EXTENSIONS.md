@@ -1,0 +1,677 @@
+# A2N20v2-GS Graphics and DOC Extensions
+
+The lean A2N20v2-GS build provides HDMI graphics, the Apple speaker, and an
+independent ES5503-compatible DOC. SuperSprite/F18A, Mockingboard, and the
+Super Serial Card are disabled by default.
+
+All extension registers use slot 3 device space. This matches the Video
+Overlay Card convention and the ROM 00/01 requirement that A2N20v2-GS be
+installed in slot 3. Because operating-system slot drivers can also access
+this range, the A2FPGA extension window is locked and electrically silent by
+default, apart from a four-byte identity signature.
+
+## Locked extension-window protocol
+
+The indexed, enhanced-text, and alternate card-DOC registers
+at `$C0B0-$C0BF` do not respond until software writes this exact key to
+`$C0BE`:
+
+```text
+$C0BE <- $00    ; idempotent: close a previously open window
+$C0BE <- $A2
+$C0BE <- $5A
+$C0BE <- $C3    ; extension access is now enabled
+```
+
+`$C0B1`, `$C0B5` and `$C0BF`, the VOC registers of other builds, are the
+[microcontroller's mailbox](#the-microcontrollers-mailbox).
+
+The initial zero is ignored when the window is already locked, and closes it
+if it was open. A partial key expires after 4096 54MHz logic
+clocks.
+
+While locked, the card:
+
+- drives only the identity signature: reads of `$C0B0-$C0B3` return
+  `$41 $32 $46 $47` (`A2FG`), and every other read from `$C0B0-$C0BF` is
+  left undriven;
+- ignores writes to indexed and alternate card-DOC registers; and
+- retains already-latched display state and drains already-accepted SDRAM
+  work.
+
+### Read-only detection
+
+Software identifies the card without writing to slot 3: read `$C0B0-$C0B3`
+with 8-bit loads, read them again, and accept the card only if both reads
+return exactly `A2FG`. A single byte is not enough, because a floating bus
+returns video data. Only after a match should software send the unlock key.
+While the window is open, `$C0B0-$C0B3` are the ordinary registers, so a
+probe made with the window left open reports the card absent; close it (or
+press Reset) before probing again.
+
+Write `$00` to `$C0BE` to close the window. Any later extension operation must
+send the full key again. Software must close it before every ProDOS MLI call,
+firmware/slot operation, or return to the operating system. Apple Reset also
+closes it unconditionally.
+
+The motherboard IIgs DOC window at `$C03C-$C03F` is independent. Native DOC
+observation, when enabled at build time, does not require this key; only the
+alternate card-DOC window at `$C0B8-$C0BB` is guarded.
+
+All register descriptions and examples below assume the window has already
+been unlocked.
+
+## Operating-system driver guide
+
+This section is for an operating system that owns the card for its whole
+uptime, such as a console driver. `CARDID.SYSTEM` (`software/a2fpga_tests/src/
+cardid.s`) is the reference probe and `CONSOLE.SYSTEM` (`console.s`) the
+reference console exerciser.
+
+**Detection** (never writes to slot 3 unless the card is present):
+
+1. With 8-bit loads, read `$C0B0-$C0B3` twice. Both passes must return
+   `A2FG` exactly. Anything else: no card; stop.
+2. Disable interrupts, send the unlock key (`$C0BE <- $00,$A2,$5A,$C3`).
+3. Set the register-file index to `$0000` and read the identity block:
+   format version at `$0004`, then the build timestamp, feature bitmap and
+   mode table. Use the table offset (`$0005`), mode count (`$000F`) and entry
+   size (`$0010`) rather than constants, and skip fields you don't know.
+4. Re-enable interrupts. Keep the window open or close it (`$C0BE <- $00`).
+
+A probe made while the window is already open (for example after reloading a
+driver without a Reset) sees ordinary registers at `$C0B0-$C0B3` and reports
+the card absent. Close the window, or press Reset, before probing again.
+
+**Interrupts.** Everything the card does is reached through multi-access
+sequences: the unlock key, index-then-data register access, and the four
+cell bytes. Run each sequence with interrupts disabled (`spltty()` or `SEI`),
+or make sure no interrupt handler touches the card. The unlock key also
+expires after about 76 µs (4096 clocks at 54 MHz), which an interrupt handler
+could exceed. Use 8-bit accesses: a 16-bit load or store of `$C0BD` also
+touches `$C0BE`. Use only plain absolute or long `LDA`/`STA` on `$C0BD`:
+read-modify-write instructions such as `INC`, `ASL` or `TSB` both read and
+write it, advancing the index twice.
+
+**Leaving the window open.** A resident OS may keep the window open for its
+whole uptime. Close it before anything that might access slot 3's device
+space (`$C0B0-$C0BF`), such as launching other software,
+calling slot-3 firmware, or rebooting. SmartPort calls to other slots do not
+touch it. Apple Reset always closes the window and returns HDMI to normal IIgs
+video.
+
+**Console use.**
+
+- Take the text mode from the mode table. A mode numbered 8 or above is an
+  extended mode: write its number to `$010A`, then enable format `111` (`$8F`
+  in `$C0B0`, with page 0 shown and drawn). This build has one, mode 8,
+  160x45 in 8x16 cells at 1x. Load the 256-entry palette at index `$0200`. An
+  xterm 256-color table quantized to RGB444 is in
+  `software/a2fpga_tests/src/xterm256.inc`.
+- Clear the screen through the streaming port (`$C0B2`), or with the cell
+  fill where feature bit 13 is set, then use the single-cell write for every
+  later update: set `CELL_COL`/`CELL_ROW` once and write four bytes per
+  character. A run of identical cells -- the blank end of a line -- is one
+  cell and a fill.
+- Map terminal attributes to cell flag bits: bold 3, underline 4, inverse 5,
+  blink 6. Colors are the cell's foreground and background indices.
+- Scroll the whole screen by advancing `SCROLL_ORIGIN` and clearing the new
+  bottom screen row, with one cell and a fill where the card has it.
+  A partial-screen scroll region turns its rows' row-map entries where the
+  card has the row map; without it, rewrite those rows.
+- Move the cursor with `CURSOR_COL`/`CURSOR_ROW`; `CURSOR_CTL` sets enable,
+  blink and block/underline shape.
+- Load a font through the register file's font port, `$2000` (feature bit 12).
+- To go back to the IIgs's own screen, write `$48` to `$C0B0`. The card has
+  kept its copy of that screen up to date, and nothing needs to be restored.
+- Card vertical blank is `$C0BE` bit 2. Origin, cursor and page changes take
+  effect there.
+
+## Apple IIgs Reset recovery
+
+The physical Apple IIgs Reset signal is the unconditional escape from every
+card video extension. Reset closes the C0B guard, clears the
+display enable, and asynchronously removes extension RGB from the HDMI source selection. The
+normal IIgs video path is therefore selected even if an application never
+executes its cleanup code.
+
+A read or write the memory accepted before Reset still finishes; queued and
+unissued work is discarded. Keeping USB-C connected changes none of this: the
+IIgs Reset signal drives it, not FPGA power cycling.
+
+## Text and pixels at 720p
+
+A writable 256-entry RGB444 palette and the `$C0B0-$C0BE` registers below
+serve three displays: 160x45 text in 8x16 cells with a writable 256-glyph font,
+640x360 pixels of 256 colors with two tile layers and 256 sprites, and 1280x720
+pixels of 256 colors. Text can be laid over either picture, and a pointer over
+that. Each has two pages of its own in SDRAM. The HDMI
+transmitter runs at 1280x720p60. Requested formats, test-pattern state, and
+display pages are committed during vertical blanking; the CPU may update hidden
+draw pages without disturbing visible pages. While neither is enabled, HDMI
+shows the IIgs's own screen.
+
+| Register | Purpose |
+|---|---|
+| `$C0B0` | Format, test-pattern, and page control |
+| `$C0B2` | Indexed-pixel or text-byte streaming write port |
+| `$C0B3` | Streaming byte pointer bits 7:0 |
+| `$C0B4` | Streaming byte pointer bits 15:8 |
+| `$C0B6` | Streaming byte pointer high bits, or blitter commands |
+| `$C0B7` | Register-file index bits 7:0 |
+| `$C0BC` | Register-file index bits 15:8 |
+| `$C0BD` | Register-file data; each access advances the index (see [Register file](#register-file)) |
+| `$C0BE` | Queue/blitter/HDMI-VBL status; writes open and close the window and clear errors |
+
+`$C0B0` contains:
+
+| Bit | Meaning |
+|---|---|
+| 7 | Show the selected format instead of the IIgs's screen |
+| 6 | Display the built-in 256-color test pattern instead of page contents |
+| 5 | Requested display page |
+| 4 | CPU draw page |
+| 3 | Auto-increment the streaming byte pointer after `$C0B2` writes |
+| 2:0 | Framebuffer format |
+
+The format field is:
+
+| `$C0B0[2:0]` | Format |
+|---|---|
+| `000` | 640x360 indexed |
+| `100` | 640x360 indexed (alias of `000`) |
+| `111` | Extended: the mode `$010A` names (8 = 160x45 text, 8x16 cells; 9 = 1280x720 pixels) |
+| others | Not in this build; an enabling write is refused |
+
+For bus-fault containment, writes that set bit 7 are accepted only when bit 3
+is also set, and format `111` only while `$010A` holds a valid extended mode
+and bit 6 (test pattern) is clear, so a stray `$FF` or `$EF` is refused even
+while a driver has armed it. Any other enabling value is converted to the safe reset value
+`$48`; this prevents likely stale-address values from the adjacent DOC window,
+such as `$E1` or `$A0`, from taking over HDMI output.
+
+`$C0B6` depends on the currently selected format:
+
+| Format | `$C0B6` interpretation |
+|---|---|
+| Pixels `000`/`100`, and `111` as 1280x720 | values `$00-$0F` set streaming pointer bits 19:16; values with bit 7 set select the blitter command page |
+| `111` as text | bit 0 is streaming pointer bit 16 |
+
+A write to `$C0B6` in the text format clears streaming pointer bits 19:17. The
+streaming pointer is bounded by what it writes: in the text format the text page
+`$C0B0[4]` selects, and in the pixel formats what `STREAM_TARGET` names. Reads are not yet
+implemented; reading `$C0B2` returns the last byte written.
+
+While unlocked, `$C0BE[7]` reports a full 16-entry write queue, bit 6 reports
+an active SDRAM write, bit 5 reports an active blitter command, bit 4 reports
+a rejected/malformed blitter command, bit 3 reports that `$C0B2` is in blitter
+packet mode, bit 2 reports the card's own 1280x720 HDMI vertical blank, bit 1
+reports that an upload byte was dropped, and bit 0 reports that at least one
+byte is queued. Bit 2 is independent of the IIgs `$C019` raster: it is clear
+for HDMI rows 0-719 and set for blanking rows 720-749. To cross one card frame
+boundary, wait for bit 2 clear, then set, then clear. Software must not reveal,
+flip, or retire a page until bits 6, 5, and 0 are all clear. It must treat bits
+4 or 1 as an operation failure. Both error indications remain sticky until
+software writes `$01` to `$C0BE`.
+
+The control register resets to `$48` on either FPGA/device reset or Apple IIgs
+system reset: extension output off, test pattern armed, streaming
+auto-increment enabled, and indexed format `000` selected. The palette reset
+value is a 3:3:2 RGB color cube expanded to RGB444, so all 256 indices are
+immediately useful. Palette changes are live rather than frame-latched.
+
+### Register file
+
+Identity, capabilities, console controls and the palette sit behind three
+ports. `$C0B7` and `$C0BC` hold a 16-bit index (both read back); every read
+or write of `$C0BD` accesses the register at that index and then advances it.
+Use 8-bit accesses only: a 16-bit `LDA $C0BD` also reads `$C0BE`, which does
+not advance the index but returns status in the high byte.
+
+| Index | R/W | Contents |
+|---|---|---|
+| `$0000-$0003` | R | `$41 $32 $46 $47` (`A2FG`) |
+| `$0004` | R | Interface format version, `$01` |
+| `$0005` | R | Offset of the mode table, `$18` |
+| `$0006-$000C` | R | Gateware build timestamp, packed BCD `YY YY MM DD hh mm ss` (zero under MAME) |
+| `$000D-$000E` | R | Feature bitmap, low byte first (below) |
+| `$000F` | R | Number of text modes |
+| `$0010` | R | Bytes per mode-table entry, `$06` |
+| `$0011` | R | Second feature byte: 0 text over pixels, 1 pointer, 2 1280x720, 3 tile layers, 4 sprites, 5 microcontroller mailbox, 6 SD card |
+| `$0012-$0017` | R | Reserved, `$00` |
+| `$0018+6n` | R | Mode entry n: mode number, columns, rows, cell width, cell height, mode flags |
+| other `$00xx` | R | `$00` |
+| `$0100` | R/W | `CURSOR_COL`, screen column |
+| `$0101` | R/W | `CURSOR_ROW`, screen row |
+| `$0102` | R/W | `CURSOR_CTL`: bit 0 enable, bit 1 blink, bit 2 shape (0 block, 1 underline) |
+| `$0103` | R/W | `SCROLL_ORIGIN`: memory row shown at the top of the screen |
+| `$0104` | R/W | `CELL_COL`, screen column for single-cell writes |
+| `$0105` | R/W | `CELL_ROW`, screen row for single-cell writes |
+| `$0106-$0109` | R/W | `CELL_B0-B3`, the four cell bytes; writing `$0109` stores the cell (below) |
+| `$010A` | R/W | Extended format: the extended mode an enabling write of format `111` shows (`$08` = 160x45 text, `$09` = 1280x720 pixels); `$00` refuses it. Reached by setting the index (`$0109` wraps to `$0106`); cleared by Apple Reset |
+| `$010B` | R/W | `CELL_FILL` bits 7:0 |
+| `$010C` | R/W | `CELL_FILL` bits 15:8; writing it starts a fill (below) |
+| `$010D` | R/W | `TEXT_OVER`, in the pixel formats: bit 0 shows the text page over the picture, bit 1 is the text page shown, bit 2 the one drawn on |
+| `$0120-$0124` | W | Pointer: x low, x high, y low, y high, then `POINTER_CTL` (R/W): bit 0 show, bit 1 shape. Writing the last takes all five |
+| `$0130` | R/W | `STREAM_TARGET`, what `$C0B2` writes in the pixel formats: 0 the draw page, 1 the tiles, 2 layer A's map, 3 layer B's map |
+| `$0140-$0147` | W | Layer B's scroll x and y, then layer A's, each low byte then high; `$0148` takes them |
+| `$0148` | R/W | `LAYERS`: bit 0 bitmap, 1 layer B, 2 layer A, 3 sprites |
+| `$0149` | W | Any value shows the sprite table as it now is |
+| `$0800-$0FFF` | W | The pointer's two shapes: `shape*1024 + row*32 + column` |
+| `$3000-$37FF` | W | The sprite table, 8 bytes a sprite |
+| `$0200+2n` | W | Palette entry n, packed RGB444 bits 7:0 (`GB`) |
+| `$0400+n` | R/W | Row map entry n, bits 5:0: the memory row ring row n shows (n < 64) |
+| `$0201+2n` | W | Palette entry n, bits 11:8 (`R`) in bits 3:0; commits the entry |
+| `$2000-$2FFF` | W | Font: byte `glyph*16 + row`, a visible bitmap row with the leftmost pixel in bit 7 (see [Writable font](#writable-font)) |
+
+Feature bitmap bits: 0 cell attributes, 1 hardware cursor, 2 hardware scroll,
+3 single-cell write, 4 writable font, 6 640x360 indexed, 7 indexed blitter,
+10 card DOC, 11 font written through the register file, 12 16-row font port, 13 cell fill,
+14 row map. Bits 5 (text overlay), 8 and 9 belong to other builds and read
+0; bit 11 also named an 8-row font port at `$1000` there. Mode-table flags: bit 0 cell attributes, bit 1 cursor, bit 2
+hardware scroll available in that mode. A driver should read the entry size
+and table offset rather than assume them, so later formats can append
+fields.
+
+Loading the whole palette is: index `$0200`, then 256 pairs of `GB`, `R`
+bytes to `$C0BD`. Palette reads return `$00`.
+
+**Single-cell write.** Set `CELL_COL` and `CELL_ROW`, then write the four
+cell bytes to `CELL_B0-B3`. Writing `CELL_B3` stores the cell in the CPU draw
+page (`$C0B0[4]`), advances `CELL_COL`, and returns the index to `CELL_B0`,
+so following characters on the same row need only four writes each. A cell
+outside the current text format's grid (or any cell in a pixel format without
+`TEXT_OVER`) is dropped and sets `$C0BE[1]`. The row is a screen row: the
+card adds the latest written `SCROLL_ORIGIN`.
+
+**Cell fill** (feature bit 13). Writing `CELL_FILL_HI` repeats the last
+stored cell `CELL_FILL` times from the current (`CELL_COL`, `CELL_ROW`) on,
+across row ends and through the scroll origin, stopping after the last
+screen row. Store one cell, then write the count of the cells after it: a
+row clear is one cell and a fill of `columns - 1`, a page clear one cell at
+(0,0) and a fill of `columns * rows - 1`. The card writes the cells itself,
+taking the write queue only when no bus write or blitter write wants it, so
+a fill never drops a bus write. `$C0BE[0]` stays set until the fill ends;
+wait for it to clear before the next single-cell write, scroll-origin change
+or streaming write, or the fill can overwrite them. `CELL_COL` is not moved
+by a fill. A count of zero, or a start outside the grid, does nothing.
+
+**Row map** (feature bit 14). Each ring row below 64 -- a screen row after
+`SCROLL_ORIGIN` -- shows the memory row its entry at `$0400+n` names; ring
+rows from 64 on show themselves. The map is identity after reset and Apple
+Reset. Scanout, single-cell writes and the cell fill all go through it, so
+a partial-screen scroll region moves by rewriting its rows' entries one
+place along -- the row that leaves at one end becoming the row revealed at
+the other, which is then cleared -- instead of rewriting every cell of the
+region. A map entry takes effect at once, not at vertical blank. Wait for
+`$C0BE[0]` to clear before changing an entry while a fill may be running.
+
+**Hardware scroll.** Each text page is a ring of rows. Screen row `r` shows memory row `(r + SCROLL_ORIGIN) mod rows`. An
+origin change takes effect at the next card vertical blank, together with
+page flips; an origin at or beyond the current format's row count acts as
+zero. A full-screen scroll is: advance `SCROLL_ORIGIN` by one (wrapping at the
+row count), then clear the new bottom screen row with single-cell writes.
+Single-cell writes use the latest written origin immediately, so the cleared
+row is the old top row, which may stay visible for up to one frame; wait for
+`$C0BE[2]` before clearing if that matters. Streaming writes
+(`$C0B2`) address memory rows directly. The origin applies to both pages.
+
+Word addresses in the card's SDRAM, two of everything that has two pages:
+
+| Words | Contents |
+|---|---|
+| `$1D0000`, `$1D4000` | Text pages, 7,200 words |
+| `$1A0000`, `$1B0000` | 640x360 pages, 57,600 words |
+| `$040000`, `$080000` | 1280x720 pages, 230,400 words |
+| `$0C0000` | 2,048 tiles of 64 words |
+| `$0E0000`, `$0E0800` | Layer A's and layer B's maps, 2,048 words |
+
+### 640x360 indexed mode
+
+The indexed format stores one 8-bit palette index per source pixel. It repeats
+every source pixel and source row exactly twice, so 640x360 fills the complete
+16:9 active picture without fractional scaling. Each pixel can select any of
+256 simultaneously programmed colors from the 4096-color RGB444 space.
+
+The byte-pointer range is 0 through 230399 and corresponds to row-major
+`y*640+x`. For a first hardware test, write `$C8` to `$C0B0`. For a normal
+page-0 upload, set the pointer to zero, write 230400 pixel indices through
+`$C0B2`, drain the queue, then write `$88` to reveal the page. To draw page 1
+while page 0 remains visible use `$98`; after the upload drains, flip to page 1
+with `$A8`.
+
+### 1280x720 mode
+
+Write `$09` to `$010A`, then `$8F` to `$C0B0` (`$AF` shows page 1, `$9F` draws on
+it). A pixel is one byte, at `y*1280+x`, so the pointer runs from 0 through
+921,599. The tile layers and sprites are not shown over it; text and the pointer
+can be.
+
+### Text and the pointer over a picture
+
+`TEXT_OVER` lays the 160x45 text page over either pixel format, with its cursor,
+scroll origin and row map. Cell writes and fills work as they do in the text
+format, on the text page bit 2 names. A cell whose flag bit 1 is set shows the
+picture where its background would be; any other is opaque.
+
+The pointer is a 32x32 picture of palette indices, index 0 see-through, drawn
+over everything. Its place is of its top left corner on the 1280x720 screen in
+either format, signed, so it can be part off an edge. It is also shown over the
+text format.
+
+**A change of format puts all of this away**: `$010D`, `POINTER_CTL`, `$0130` and
+`$0140-$0148` go back to their power-on values when a write to `$C0B0` changes
+its bits 7 or 2-0, or between the two extended formats. Set them after it. The
+pointer's shapes, the sprite table, the tiles and the maps are kept.
+
+### Tile layers and sprites
+
+In the 640x360 formats the picture is painted back to front: the bitmap, layer B,
+sprites marked as behind, layer A, the other sprites. `LAYERS` says which are
+shown; with no bitmap, what nothing covers is palette index 0.
+
+A tile is 16x16 palette indices, 256 bytes in rows, index 0 see-through. Tile n
+is at stream address `n*256` with `STREAM_TARGET` 1. Tile 0 always counts as
+empty.
+
+A map is 64x64 entries of two bytes, in rows, so a layer is 1024x1024 pixels and
+wraps round. Entry `(column,row)` is at stream address `2*(row*64+column)`:
+
+| Bits | |
+|---|---|
+| 10:0 | Tile |
+| 14 | Flip across |
+| 15 | Flip down |
+
+The scroll is the pixel of the layer at the screen's top left corner. It is taken
+by the write to `LAYERS`, so both layers move together.
+
+A sprite is 1 to 4 tiles each way, the tiles one after another in rows:
+
+| Byte | |
+|---:|---|
+| 0-1 | x, signed, in 640x360 pixels |
+| 2-3 | y, signed |
+| 4 | First tile, bits 7:0 |
+| 5 | Bits 2:0 first tile bits 10:8; 4 behind layer A; 5 flip down; 6 flip across; 7 show |
+| 6 | Bits 1:0 width less one, 3:2 height less one, in tiles |
+| 7 | Not used |
+
+Where two meet the lower number is in front. A line can show 64 tile rows of
+sprites; past that the highest numbers are left out. The table is written a byte
+at a time and shown whole: the card copies it during the next vertical blank
+after a write to `$0149`, so wait for that blank to begin and to end before
+changing the table again.
+
+The layers, scrolls, sprite table and pointer change at vertical blank.
+
+#### Card-side indexed blitter
+
+The pixel formats include a blitter that operates directly on their pages, four
+pixels at a time. It supports solid rectangle fill, opaque copy, and
+transparent-key copy. A one-pixel-high or one-pixel-wide fill is a horizontal
+or vertical line; four fills form an outlined rectangle. Copies within one
+page automatically choose forward or backward traversal, so overlapping
+rectangles have `memmove` semantics.
+
+The blitter is available only while a pixel format is enabled, and works on that
+format's pages.
+It does not use `$C0B0[4]` for its page selection. Instead, the command byte
+names both pages explicitly:
+
+| `$C0B6` command bits | Meaning |
+|---|---|
+| 7 | Blitter command page |
+| 6 | Start the loaded command |
+| 5 | Destination page |
+| 4 | Source page; ignored by fill |
+| 3:0 | `1` fill, `2` copy, `3` transparent-key copy |
+
+First write `$80` to `$C0B6`. This enters blitter packet mode and resets the
+packet byte index to zero. The next 13 writes to `$C0B2` have this layout:
+
+| Packet bytes | Little-endian field |
+|---:|---|
+| 0-1 | Destination x |
+| 2-3 | Destination y |
+| 4-5 | Width |
+| 6-7 | Height |
+| 8-9 | Source x; ignored by fill |
+| 10-11 | Source y; ignored by fill |
+| 12 | Fill palette index or transparent palette-index key |
+
+While packet mode is active, `$C0B2` does not write framebuffer memory or
+advance the streaming pointer. Reading `$C0B6` returns bit 7 set, blitter busy
+in bit 6, sticky command error in bit 5, and the saturated packet byte count
+in bits 3:0. Writing `$00-$0F` to `$C0B6` exits packet mode and restores the
+normal indexed pointer-high interpretation.
+
+Start values are:
+
+| Operation | Page 0 destination | Page 1 destination |
+|---|---:|---:|
+| Fill | `$C1` | `$E1` |
+| Copy from page 0 | `$C2` | `$E2` |
+| Copy from page 1 | `$D2` | `$F2` |
+| Transparent copy from page 0 | `$C3` | `$E3` |
+| Transparent copy from page 1 | `$D3` | `$F3` |
+
+Width and height must be nonzero, and the complete source and destination
+rectangles must fit within the page. The blitter rejects rather than clips an
+invalid command and sets `$C0BE[4]`. A command is also rejected if the packet
+does not contain exactly 13 bytes, the prior command is still active, or the
+indexed renderer is not enabled. Write `$01` to `$C0BE` before retrying to
+clear both blitter and upload errors.
+
+Scanout reads take priority. Blitter writes wait for room in the existing
+16-entry write queue and are never intentionally dropped. Poll `$C0BE[5]` until clear and
+then drain bits 6 and 0 before flipping or exposing the destination page.
+Apple Reset cancels unissued work but still retires any already-accepted SDRAM
+read or write before returning the memory ports to normal IIgs video.
+
+A page-1 clear to palette index `$12` is:
+
+```text
+$C0B0 <- $98              ; indexed enabled, draw page 1
+$C0B6 <- $80              ; reset blitter packet
+$C0B2 <- $00,$00          ; destination x = 0
+$C0B2 <- $00,$00          ; destination y = 0
+$C0B2 <- $80,$02          ; width = 640
+$C0B2 <- $68,$01          ; height = 360
+$C0B2 <- $00,$00,$00,$00  ; unused source x/y
+$C0B2 <- $12              ; fill palette index
+$C0B6 <- $E1              ; start fill to page 1
+wait until $C0BE bits 6,5,0 are clear; reject bits 4 or 1
+```
+
+### Text
+
+A text page is a row-major array of 160x45 of little-endian 32-bit cells.
+Cell `(column,row)` begins at byte
+`4 * (row * 160 + column)`:
+
+| Byte | Contents |
+|---:|---|
+| 0 | Apple screen code |
+| 1 | Foreground palette index |
+| 2 | Background palette index |
+| 3 | Glyph flags: bit 0 raw glyph, bit 1 see-through background (over a picture), bit 2 enable glyph column 7, bit 3 bold, bit 4 underline, bit 5 inverse, bit 6 blink, bit 7 reserved |
+
+Foreground and background are independent eight-bit indices into the same
+writable 256-entry RGB444 palette as indexed graphics. Thus every cell may
+select any foreground and any background color from the current 256-color set.
+The hardware normally displays 7-pixel-wide glyphs, as Apple's are. Flag bit 2
+enables the stored eighth column.
+
+With flag bit 0 clear, the renderer retains its stable nonflashing Apple
+screen-code mapping. With bit 0 set, byte 0 directly selects one of the 256
+stored glyphs. Raw screen codes `$40-$5F` select the 32 MouseText glyphs.
+Existing cells remain compatible because a zero flags byte selects the prior
+mapping.
+
+The attribute bits:
+
+- **Bold** (bit 3) draws each glyph pixel and the pixel to its right.
+- **Underline** (bit 4) lights glyph rows 14 and 15 across the cell.
+- **Inverse** (bit 5) swaps the foreground and background indices.
+- **Blink** (bit 6) hides the cell's lit pixels, bold and underline included,
+  for half of a cycle of about 1.07 seconds (64 frames).
+
+The hardware cursor (`CURSOR_COL`, `CURSOR_ROW`, `CURSOR_CTL` in the
+[register file](#register-file)) is drawn by the renderer;
+moving it never rewrites cells. A block cursor swaps the cell's colors (so a
+block cursor on an inverse cell shows normal colors); an underline cursor
+lights glyph rows 14 and 15 in the foreground color. With the blink bit set it
+is shown for half of a cycle of about 0.53 seconds (32 frames). Cursor
+position and shape take effect at the next card vertical blank.
+
+#### Writable font
+
+An operating system writes the font through the register file (feature bit
+12): set the index to `$2000 + glyph*16 + row` and write rows to `$C0BD`, which
+advances the index, so a whole font is one index and 4,096 writes. Each byte
+is the row as fonts are usually kept, the visible pixels set and the leftmost
+in bit 7. Uploads take effect at once; Apple Reset does not undo them. At
+power-on the font is Apple's character set with every row doubled.
+
+#### Page flips
+
+Leave `$C0B0[5]` on the visible page, select the other draw page with bit 4,
+write it and wait for `$C0BE` bits 6 and 0 to clear, then change bit 5 to
+request the completed page and bit 4 to select the next hidden page. The
+hardware commits the new display page at vertical blanking.
+
+## The microcontroller's mailbox
+
+The card can pass work to a far end on its UART pins: hashes, AES, PBKDF2,
+X25519 and random numbers. What a request and an answer hold is in
+`mcu/core/cardmcu.h`; the card moves bytes and checks them. The far end is
+`mcu/host/cardmcud` on a computer at the card's USB port, or the card's BL616
+with the firmware in `mcu/bl616`.
+
+| Register | Read | Write |
+|---|---|---|
+| `$C0B1` | Next byte of the answer, 0 past its end | Next byte of the request, up to 2,048 |
+| `$C0B5` | Bit 7 a byte of the answer waits, 6 the far end is there, 5 busy, 4 error, 3 an event waits, 2-1 zero, 0 one | `$01` send the request; `$02` drop both buffers and any error; `$04` drop the oldest event |
+| `$C0BF` | Next byte of the oldest event, 8 in all, then the same again | |
+
+Write `$02`, the request, then `$01`; wait for bit 5 to clear; then read while bit
+7 is set. Bit 4 means a damaged answer, or none in 10 seconds. An answer can be
+for an earlier request that was dropped: compare its first byte, the sequence
+number, with the one sent.
+
+These registers need no index, so they can be used between a driver's own
+sequences, but with 8-bit accesses only: a 16-bit access to `$C0B0` or `$C0BE`
+touches them too. They answer only while the window is open.
+
+## The SD card
+
+The Tang Nano 20K's SD card slot, as a disk. The card sends and checks the
+checksums, reads ahead, and queues writes; it does not start the SD card: a
+program does that, with raw bytes. `hdl/sd/sd_card.sv` has it, and
+`$0011` bit 6 says it is there. The registers are in the register file:
+
+| Index | Read | Write |
+|---|---|---|
+| `$0500` | As written | Bit 0 select the SD card, 2-1 clock (0: 422 kHz, 1: 13.5 MHz, 2: 27 MHz), 3 it is addressed by bytes, 4 it is set up |
+| `$0501` | The byte that came back | A byte to the SD card |
+| `$0502-$0505` | | The sector, low byte first |
+| `$0506` | | `$01` read it, `$02` write it, `$04` finish everything |
+| `$0507` | Bit 7 wait, 6 error, 3 a raw byte is on its way, 2 sectors or the card's own work not finished. The index stays here | |
+| `$0508` | What the error was: 1 no answer, 2 refused, 3 no data in time, 4 an error instead of data, 5 checksum, 6 a write refused, 7 busy too long | |
+
+**A sector.** Write the index `$0502`, the sector's four bytes and the command:
+six writes, and the index is at the status. Read that until bit 7 is clear. If
+bit 6 is set it went wrong; otherwise move 512 bytes through `$C0B2` and `$C0B3`,
+either of them, so a 16-bit access takes two bytes in two bus cycles in a row.
+From the command until the last byte those two addresses are not the picture's
+streaming ports. The index is free again during the 512 bytes, and a program that
+shares the card with an interrupt routine only has to keep interrupts off while it
+uses the index. On an IIgs with a 15 MHz TransWarp GS a sector takes 1.1 ms either
+way, whatever the loop looks like: 4 us for a 16-bit access and its load or store.
+
+**Reads** open a stream that goes on into four buffers, so the next sector is there
+when it is asked for; another sector costs about a millisecond. **Writes** go into a
+queue of two and to the SD card in one stream while the sectors follow one another,
+and are finished 20 ms after the last one, or by command `$04`. So the error of a
+write shows at a later command's wait. The card gives up by itself after half a
+second at most.
+
+**Starting the SD card**, as `src/kernel/tty/mmc.c` in FGX does it: command `$04`
+and wait, for a stream that somebody left open takes no raw bytes; control `$00`
+and 10 bytes of `$FF`; control `$01`; CMD0, CMD8, CMD59, ACMD41 until it answers 0,
+CMD58; control `$10`, with the clock and bit 3 if it is an SDSC card.
+
+## Independent 128K DOC
+
+The motherboard IIgs GLU remains at `$C03C-$C03F`. A2N20v2-GS does not mirror
+that window by default, so reads and writes there continue to address only the
+motherboard DOC. The card DOC has its own guarded GLU-compatible window:
+
+| Address | Register |
+|---|---|
+| `$C0B8` | Sound control/status |
+| `$C0B9` | Sound RAM or DOC data |
+| `$C0BA` | Address pointer low |
+| `$C0BB` | Address pointer high |
+
+The control/status bits are:
+
+| Bit | Meaning |
+|---|---|
+| 7 | Read-only busy flag for a pending card sound-RAM read |
+| 6 | `1` = sound RAM, `0` = DOC registers |
+| 5 | Auto-increment the 16-bit pointer after data access |
+| 4 | CPU sound-RAM bank: `0` = lower 64K, `1` = upper 64K |
+| 3:0 | Card DOC output volume |
+
+Bit 4 normally extends only the card window and does not alter native GLU
+behavior. It is also exposed through the native window in an explicitly
+enabled standalone/replacement build.
+For oscillator playback, bit 6 in that oscillator's DOC resolution/table-size
+register (`$C0-$DF`) selects the same lower or upper 64K waveform bank. Thus
+the CPU upload bank and every oscillator's playback bank are independently
+selectable.
+
+### Basic 128K hardware test
+
+1. Halt the card oscillators and select sound RAM without auto-increment.
+2. Set control to `$4F`, point `$C0BA/$C0BB` at a test offset, and write a byte
+   to `$C0B9`. This writes the lower 64K.
+3. Set control to `$5F`, use the same pointer, and write a different byte. This
+   writes the upper 64K.
+4. Repeat each bank selection and read `$C0B9`. If bit 7 of `$C0B8` is set,
+   poll until it clears and read `$C0B9` again. The two values must remain
+   different.
+5. Program an oscillator through the DOC-register mode, then toggle bit 6 of
+   its `$C0-$DF` resolution/table-size register. Waveforms placed at the same
+   16-bit offset in the two banks should alternate without changing the table
+pointer.
+
+### Native versus alternate GLU address selection
+
+The DOC address behavior is controlled by three independent top-level build
+parameters:
+
+| Parameter | Default | Effect |
+|---|---:|---|
+| `ENSONIQ_NATIVE_WINDOW_ENABLE` | `0` | Card observes writes at the IIgs `$C03C-$C03F` GLU window |
+| `ENSONIQ_NATIVE_READ_ENABLE` | `0` | Card also drives reads at `$C03C-$C03F` |
+| `ENSONIQ_SLOT_WINDOW_ENABLE` | `1` | Card reads and writes at `$C0B8-$C0BB` |
+
+The defaults provide a fully independent card DOC. Enabling the native window
+while leaving native reads disabled makes native writes update the card DOC as
+well, but all card reads still use `$C0B8-$C0BB`; this is the safe mirrored-write
+configuration on a real IIgs. A standalone/replacement build can enable native
+reads and disable the slot window, making the card DOC listen only at the four
+standard IIgs locations.
+
+**Do not enable native reads in a physical IIgs with its motherboard GLU
+active.** Both devices would drive the data bus at `$C03C-$C03F`. The native
+read option is intended for non-IIgs hosts, a motherboard-DOC-disabled test
+fixture, or a future replacement configuration. When native reads are enabled,
+the card's bit-4 128KiB upload-bank extension is available through that window
+as well.
+
+For sequential uploads use `$6F` for the lower bank or `$7F` for the upper
+bank; those values enable RAM access and pointer auto-increment at full volume.

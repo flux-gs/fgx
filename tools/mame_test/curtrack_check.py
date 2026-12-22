@@ -48,15 +48,15 @@ SHR_PITCH = 160                    # bytes per scanline in 640 mode
 CELL_H    = 8                      # scanlines per text row
 CELL_W    = 2                      # bytes per text cell
 
-# curst is dumped from KFAR_VT_STATE+VT_CURS_RENDERED ($3B), 32 bytes.
+# curst is dumped from KFAR_VT_STATE+VT_CURS_RENDERED ($3B), 48 bytes.
 CURST_BASE      = 0x3B
 VT_CURS_RENDERED = 0x3B            # 1 B
 VT_CURS_SAVED_COL = 0x3E           # 1 B
-VT_TOP_ROW       = 0x4C            # 2 B
-VT_CURS_SAVED_RROW = 0x4F          # 1 B
-VT_BUF_ROWS      = 0x50            # 2 B
-VT_CUR_ROW       = 0x52            # 2 B, VIEWPORT row
-VT_CUR_COL       = 0x54            # 2 B
+VT_TOP_ROW       = 0x56            # 2 B
+VT_CURS_SAVED_RROW = 0x59          # 1 B
+VT_BUF_ROWS      = 0x5A            # 2 B
+VT_CUR_ROW       = 0x5C            # 2 B, VIEWPORT row
+VT_CUR_COL       = 0x5E            # 2 B
 
 
 def _raw(mem, name):
@@ -82,7 +82,7 @@ def main(path):
     for nm, buf, want in (("vc0char", char, BUF_ROWS * COLS),
                           ("vc0attr", attr, BUF_ROWS * COLS),
                           ("shr", shr, SHR_PITCH * VIS_ROWS * CELL_H),
-                          ("curst", st, 32)):
+                          ("curst", st, 48)):
         if buf is None:
             fails.append("%s: resolved to $%06X and captured NOTHING -- stale "
                          "pointer, not a claim about the cursor"
@@ -223,7 +223,7 @@ def _dump(*, attr_cell=(43, 8), caret=(24, 8), top=19, blocks=((24, 8),),
     if shr_len is not None:
         shr = shr[:shr_len]
 
-    st = bytearray(32)
+    st = bytearray(48)
     st[VT_CURS_RENDERED - CURST_BASE] = rendered
     st[VT_CURS_SAVED_COL - CURST_BASE] = attr_cell[1] if attr_cell else 0
     st[VT_TOP_ROW - CURST_BASE] = top & 0xFF

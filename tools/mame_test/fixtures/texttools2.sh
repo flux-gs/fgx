@@ -9,6 +9,10 @@ mkdir /tmp/fd
 echo q >/tmp/fd/qzz
 find /tmp/fd -name 'q*' -type f -print
 printf '%s\n' xa xb | xargs echo xx
+printf '%s\n' 1 2 3 4 5 | xargs -n 2 echo xn | tr '\012' :
+echo
+(echo a b c d e f g h i; echo j k l m n o p q r) | xargs echo | tr '\012' :
+echo
 printf '%s\n' a b c >/tmp/d1
 printf '%s\n' a B c >/tmp/d2
 cp /tmp/d1 /tmp/d3

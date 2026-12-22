@@ -244,6 +244,10 @@ FGX_Entry
                 STZ     _kVcFocus               ; ...and has the keyboard
                 STZ     _kVcCard                ; no card console yet
                 STZ     _kVcSwitchReq           ; no pending switch
+                LDA     #CON_VIS_ROWS           ; the SHR console's size until
+                STA     _kConRows               ;   a primary display registers
+                LDA     #CON_VIS_COLS
+                STA     _kConCols
 
                 JSR     Kern_LogInit            ; run before any subsystem logs
                 JSR     _BootCon_Init           ; patch CoutTramp JSL from
@@ -718,29 +722,9 @@ _kfp902         JSL     KFAR_VFS_SEAM           ; slot 28
                 ; ufsboot.json asserts it.
 _kfp905         JSL     KFAR_VFS_ROOTMOUNT      ; slot 44; bank byte patched
 
-                ; ROOT ON sd0 -- what BSD says once it has one, and what this
-                ; log could not say until the root had a block node to name.
-                ;
-                ; A IS THE RESULT and it is safe to read here.  root_mount()
-                ; returns 0 mounted, -1/-2 refused, and the seam's own no-ufs
-                ; arm answers -3 explicitly ("DISTINCT from the C's -1") rather
-                ; than falling through with whatever it had -- so zero cannot
-                ; be reached by a mount that did not happen.  Anything else
-                ; stays SILENT: the boot dies a few lines later with `init load
-                ; failed', which says more than a second message here would.
-                ;
-                ; THE UNIT IS BAKED AND THAT IS NOT A GUESS.  root_mount.c
-                ; carries `ROOT_UNIT 0' with the reason -- "THE BOOT DEVICE IS
-                ; UNIT 0 AND IS NOT SCANNED FOR.  Blk_Init registers it as
-                ; _devTable[0] before any enumeration runs" -- and /dev/sd0 is
-                ; the node this tree bakes for that unit.  The two agree by
-                ; construction, so the literal is the same fact the mount used.
-                CMP     #$0000
-                BNE     @rootQuiet
-                LDA     #@msg_rooton
-                STA     _conStrPtr
-                JSR     Kern_LogStr
-@rootQuiet      ANOP
+                ; It says which disk the root is on, as BSD does.  A mount that
+                ; was refused stays silent: the boot dies a few lines later with
+                ; `init load failed'.
 
                 ; THE CLOCK, FROM THE ROOT AND THEN THE BATTERY CLOCK -- 2.11BSD
                 ; init_main.c:197 sets `time' here, right after mounting the
@@ -830,8 +814,8 @@ _ktp101         JSL     KTTY_TOD_INIT           ; slot 43: inittodr
                 LDY     #L_CRTBS+L_CRTERA+L_CRTKIL
                 JSR     _Tty_SetFlagsAt
                 LDA     #0                      ; tty[0] -- an INDEX now, not an
-                LDX     #CON_VIS_ROWS           ;   offset
-                LDY     #CON_VIS_COLS
+                LDX     _kConRows               ;   offset
+                LDY     _kConCols
                 JSR     _Tty_SetWinSz
 _ktp076         JSL     KTTY_KC_TTYCHARS        ; slot 13, on _KTty_Chars
 
@@ -1085,7 +1069,6 @@ _kfp932         JSL     KFAR_LOADER_STAGEARGS
 ;------------------------------------------------------------------------------
 ; Kernel boot-handoff path: the first user process the kernel JMPs into.
 ;------------------------------------------------------------------------------
-@msg_rooton     ASC    'root on sd0',00
 _msg_startshell ASC    'spawning init...',00
 
 _InitPath       ASC     '/sbin/init',00
@@ -1274,6 +1257,7 @@ _Kern_Halt      MX      %00
                 STA     _conStrPtr
                 JSR     Kern_LogStr
 @kh_loop        WAI
+                JSR     _Con_DrainRestore       ; a key brings a blanked screen back
                 BRA     @kh_loop
 
 _kern_halt_done DA      0
@@ -1468,11 +1452,26 @@ _KMem_WriteCanaries
 
 
 ;==============================================================================
-; Safety fallback: if _Shell ever RTSes, park here.
+; _Halt - where every panic ends, its message logged.  Never returns.
+;
+; What was logged while the screen was blank (tty/scrblank.s) or a program had
+; it (SYS_SCREEN_CTL) is in the console's text only, and nothing runs after this
+; that would draw it: so the console takes the screen back here.  The message
+; comes first, so that it is in the log whatever becomes of the drawing.
 ;==============================================================================
-_Halt
-                WAI
-                BRA     _Halt
+_Halt           REP     #$30
+                MX      %00
+                PHK
+                PLB
+                LDA     _kScrBlank
+                ORA     _screenOwner
+                BEQ     @ht_wait                ; the console is on the screen
+                LDAL    KFGX_CUR_KDP
+                TCD
+                STZ     _kScrBlank
+                JSR     _Scr_Release
+@ht_wait        WAI
+                BRA     @ht_wait
 
 ;==============================================================================
 ; _AllocDevTable - Kmalloc(32 * DEV_SIZE = 512, M_KERN), populate

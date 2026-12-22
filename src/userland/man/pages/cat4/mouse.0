@@ -1,0 +1,89 @@
+MOUSE(4)             UNIX Programmer's Manual              MOUSE(4)
+
+
+
+NAME
+     mouse - the IIgs's mouse, as a stream of events
+
+SYNOPSIS
+     #include <machine/vuid_event.h>
+
+     fd = open("/dev/mouse", O_RDONLY);
+
+DESCRIPTION
+     /dev/mouse reports the ADB mouse.  Each read returns as many
+     whole events as have arrived and fit, at least one, and waits
+     when there are none.  An event is
+
+          typedef struct firm_event {
+               u_short id;
+               u_short pad;
+               int     value;
+               struct  timeval time;
+          } Firm_event;
+
+     LOC_X_DELTA and LOC_Y_DELTA carry the movement since the
+     last event of the same kind, in dots for the pointer to go:
+     positive is right, and up.  They are the mouse's own counts
+     times what mousespeed(1) has set, and at speed 1 the counts.  MS_LEFT, MS_MIDDLE and MS_RIGHT
+     carry VKEY_DOWN or VKEY_UP when a button changes.  time is
+     when the kernel saw it, as gettimeofday(2) has it, to a clock
+     tick.
+
+     The button of an Apple mouse is MS_LEFT.  An ADB mouse that
+     reports a second button has it as MS_RIGHT.
+
+     One program has the mouse at a time: a second open is refused
+     EBUSY.  Movement while nobody has it open is dropped.  When a
+     program does not read for a while the queue, of 63 events,
+     fills; movement then adds up, and is reported when there is
+     room.
+
+     select(2) reports the device readable when an event waits.
+     These ioctl(2) calls apply:
+
+     FIONBIO      a read with no event to return fails with
+                  EWOULDBLOCK instead of waiting.
+
+     VUIDGFORMAT  gets the format, always VUID_FIRM_EVENT.
+
+     VUIDSFORMAT  sets it, to that.
+
+     mouse.mod is the driver; /etc/rc loads it.
+
+ERRORS
+     EBUSY        another program has the mouse open.
+
+     EMSGSIZE     the read has no room for one event.
+
+     ENXIO        the driver is not loaded.
+
+     EWOULDBLOCK  no event waits, and FIONBIO is on.
+
+EXAMPLES
+     od -x /dev/mouse shows the events as they come, fourteen
+     bytes each.
+
+FILES
+     /dev/mouse
+
+SEE ALSO
+     cardshow(1), mousespeed(1), ioctl(2), select(2), modload.conf(5)
+
+BUGS
+     FGX: the mouse is looked at sixty times a second, with the
+     clock, so two changes of a button within a tick are missed.
+
+     FGX: FIOASYNC and TIOCSPGRP, which send SIGIO when an event
+     arrives, are not implemented.
+
+     FGX: a read whose size is not a multiple of an event's
+     returns whole events only.  4.4BSD ends it with part of one,
+     whose rest is lost.
+
+     An int is two bytes here, so an event is 14 bytes, not the 16
+     of 4.4BSD's SPARC.
+
+HISTORY
+     The device and its events are those of 4.4BSD on the SPARC,
+     which has them from SunOS.

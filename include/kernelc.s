@@ -360,7 +360,8 @@ KC_LEAVE        MAC
 ;
 ; THE SINGLETON RULE STILL APPLIES, and it applies ACROSS the two banks: both
 ; brackets point D at the same FGX_DP_KERNELC, so far-bank C and tty-bank C are
-; one register file between them.  Neither may be entered from inside the other.
+; one register file between them.  One may be entered from inside the other only
+; by a call that the C there made: fcc keeps nothing in the file over a call.
 ;
 ; THE ONE EXCEPTION IS BELOW.  KTTY_KC_ENTER_IRQ selects a SECOND page (T6,
 ; apple/fgx#108), so C entered from an interrupt shares nothing with the
@@ -601,8 +602,9 @@ KTTY_KC_LEAVE_IRQ MAC
 ; stack floor in the direct page, so the C cannot run a loop on the caller's D.
 ; FGX_DP_KERNELC is a SINGLETON: kernel C is compiled -fno-safepoints and runs
 ; to completion inside a syscall, which is what makes one register file safe.
-; Two C contexts live at once would share it and corrupt each other, so a C
-; module must not be re-entered from far-bank C or from itself.
+; Two C contexts live at once would share it and corrupt each other.  C that has
+; made a call is not one of them, since fcc keeps nothing in the file over a call:
+; so C may be reached from C by way of assembly, and may sleep or yield there.
 ;
 ; THE PUSHES MEAN ARGUMENTS GO AFTER MOD_KC_ENTER, exactly as for KC_ENTER: the
 ; callee reads its arguments at n,S relative to the JSL return address, and the

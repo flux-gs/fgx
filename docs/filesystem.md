@@ -112,7 +112,8 @@ Names are bytes: case-sensitive, any character but `/` and NUL, up to
    (named by `/etc/boot.conf`) and places each segment.
 3. `root_mount()` (`src/kernel/far/root_mount.c`) does Reno's `ufs_mountroot`
    sequence: `bdevvp(ROOT_UNIT 0)`, `ufs_mountfs`, `vfs_setroot`, then makes the
-   root the head of the mount list. The boot device is always unit 0. The root
+   root the head of the mount list. The boot device is always SmartPort unit 0,
+   or the SD card's partition when the kernel came from there. The root
    is mounted **read-only**, as Reno does, so fsck can check it.
 4. `/etc/rc` (`disk_src/etc/rc.in`) runs `/sbin/fsck -p` on an autoboot, then
    `/sbin/mount -u -w /` to make the root writable, then starts `update(8)`.
@@ -121,6 +122,13 @@ Names are bytes: case-sensitive, any character but `/` and NUL, up to
    `fsck -p` can skip it.
 
 `/etc/fstab` lists the root as `/dev/sd0 / ufs rw 1 1`.
+
+An SD card in the A2FPGA card can be the root (mmc(4)). The SmartPort disk still
+gives the boot block and the boot program, `src/boot/stage2.s`, which loads
+`/fgxunix` from the SD card's active partition if it has one, unless C is held
+down, and leaves the partition's number in `_BootUnit`. `root_mount()` falls back
+to `/dev/sd0` when that partition cannot be mounted, and fsck(8) and `mount -u`
+take the root's device from the kernel, not from `/etc/fstab`.
 
 ## Mounting and the namespace
 
@@ -185,6 +193,7 @@ BUGS and [history/plans/2026-12-07-nfs-client-design.md](history/plans/2026-12-0
 | Strategy | **Synchronous**: one 1024-byte buffer is two 512-byte device transfers, and `biodone` runs before return, so no filesystem sleep is a disk wait | `bio_strategy.c` |
 | Kernel-C to driver | `kc_blkio(dev, blkhi, blklo, addr, isread)`, `KSVC_BLKIO` through `SYS_KCALL`; sleep-free (checked by `tools/check_fs_sleep_invariant.py`) | `src/modules/common/kc_sys.s`, `src/kernel/jumptable.s` |
 | Block driver | `Blk_Read` / `Blk_Write` / `Blk_Status`; 32-bit block numbers (`_blkNum` + `_blkNumHi`) | `src/drivers/block/block.s` |
+| SD card driver | `kc_mmcio(unit, blkhi, blklo, addr, isread, nblk)`: several blocks a call. `ufs_read` and `ufs_write` hand it runs of whole blocks from 4 KB up, straight to or from the caller's buffer | `src/kernel/tty/mmc_io.s`, `ufs_vnops.c` |
 | Device table | `Dev_Init` scans slots 1..7 for SmartPort controllers and enumerates their units; the boot device is entry 0 | `src/drivers/dev/dev.s` |
 | Legacy block cache | a 512-byte copy cache inside `Blk_Read`/`Blk_Write` (`BLKCACHE_NBUF` in `include/fs.s`), skipped for a device marked `DEV_FLAG_VFSOWNED` | `src/drivers/block/blkcache.s` |
 
@@ -208,7 +217,8 @@ index:
 | Block, major 0 (`sd`) | SmartPort disk, in the order the scan finds them | `/dev/sd0`..`/dev/sd7` (one per unit, attached or not, as 2.11BSD's MAKEDEV does) |
 | Block, major 1 (`ram`) | the Control Panel RAM disk | `/dev/ram0` |
 | Block, major 2 (`cd`) | a SmartPort CD-ROM (device type `$05`), read-only | `/dev/cd0`..`/dev/cd3` |
-| Character | chardev registry index (`src/kernel/chardev.s`, `CHARDEV_MAX` in `include/chardev.s`) | `null`, `console`, `tty`, `ttyv1`..`ttyv3`, `ptyp0`/`ttyp0` .. `ptyp3`/`ttyp3`, `tty00`, `tty01`, `bpf0`, `cda`, `klog`, and the raw disks `rsd0`..`rsd7` |
+| Block, major 3 (`mmc`) | the SD card in the A2FPGA card, and its partitions (mmc(4)) | `/dev/mmc0`, `/dev/mmc0a`..`/dev/mmc0d` |
+| Character | chardev registry index (`src/kernel/chardev.s`, `CHARDEV_MAX` in `include/chardev.s`) | `null`, `console`, `tty`, `ttyv1`..`ttyv3`, `ptyp0`/`ttyp0` .. `ptyp7`/`ttyp7`, `tty00`, `tty01`, `bpf0`, `cda`, `klog`, and the raw disks `rsd0`..`rsd7` |
 
 The node lists are in `tools/ninja/gen.py` (`DEV_NODES`, `VC_DEV_NODES`,
 `RAW_DISK_NODES`, `MODULE_DEV_NODES`, `ROOT_BLKUNITS`). The same lists

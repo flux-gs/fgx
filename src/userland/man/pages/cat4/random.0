@@ -1,0 +1,57 @@
+RANDOM(4)            UNIX Programmer's Manual             RANDOM(4)
+
+
+
+NAME
+     random, urandom - random bytes
+
+SYNOPSIS
+     fd = open("/dev/random", O_RDONLY);
+
+DESCRIPTION
+     Every read of /dev/random is filled with random bytes.  It
+     never waits and never comes up short.  /dev/urandom is the
+     same device.
+
+     The bytes are arc4random's: a generator with a key of 256
+     bytes.  The key comes from the Ensoniq sound chip, whose
+     analog input, pin 1 of the sound connector, is noise when
+     nothing is connected to it; from the video counter; and from
+     the time of day.  It is stirred 2,048 times when the module
+     loads, and 256 times more after each 64K bytes and when the
+     device is opened more than five minutes after the last time.
+
+     What is written to the device goes into the next key.
+
+     select(2) always reports the device ready.
+
+FILES
+     /dev/random
+     /dev/urandom
+     /lib/modules/random
+
+DIAGNOSTICS
+     random: /dev/random ready  The module is loaded.
+
+SEE ALSO
+     modload(8), rand(3)
+
+HISTORY
+     The generator is sys/lib/libkern/arc4random.c of NetBSD 4.
+     There the key comes from rnd(4), which has no counterpart
+     here.
+
+BUGS
+     This is enough for a hobby machine's keys and not for anything
+     that has to be secure.
+
+     An emulator's sound chip hears no noise.  There only the video
+     counter and the time differ from one boot to the next, and two
+     that start alike can give the same bytes.
+
+     Something connected to the sound input is heard, and may be
+     less random than nothing.
+
+
+
+Printed 12/12/26          December 12, 2026                       1

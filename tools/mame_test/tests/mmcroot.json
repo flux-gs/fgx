@@ -1,0 +1,35 @@
+{
+ "name": "mmcroot",
+ "description": "THE SYSTEM STARTS FROM THE SD CARD.  The harness puts the test's boot volume on an SD card image as its active partition (sd_card) and the A2FPGA card in the machine.  The boot program finds the card, loads /fgxunix from the partition and tells the kernel, whose root is then /dev/mmc0a: the log says so, and df names it.  The SmartPort disk is mounted beside it, a file goes there and back, and both copies are compared, so that 1 KB transfers both ways and the stream that a read elsewhere ends are in it.  /dev/mmc0c is a partition the table does not have: ENXIO.  A whole-disk reimage(8), which writes the SmartPort disk, is refused.",
+ "timeout_s": 180,
+ "command": "sh",
+ "post_commands": [
+  "df / | tail -1",
+  "mount /dev/sd0 /mnt; cp /bin/tcsh /tmp/t; sync; cmp /tmp/t /mnt/bin/tcsh && echo SA''ME",
+  "cat /dev/mmc0c",
+  "reimage 127.0.0.1 9",
+  "dmesg | grep mmc",
+  "echo MMC''DONE"
+ ],
+ "post_gap_frames": 900,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga"
+ ],
+ "sd_card": true,
+ "expect": {
+  "screen_contains": [
+   "/dev/mmc0a ",
+   "root on mmc0a",
+   "SAME",
+   "Device not configured",
+   "the system runs from /dev/mmc0a",
+   "MMCDONE"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ]
+ }
+}

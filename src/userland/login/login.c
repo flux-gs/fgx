@@ -62,11 +62,6 @@ lastpart(p)
 	return s != (char *)0 ? s + 1 : p;
 }
 
-/* THE SALT DECODER WENT TO libc as crypt_salt(3).  It was a static here, and
- * being a static here is how su(1) came to be ported without it and could not
- * authenticate anybody (apple/fgx#414).  The tag is crypt's contract, so the
- * function that reads it belongs beside crypt. */
-
 /* Read a login name into nbuf.  Returns 1 on a usable name, 0 when the line
  * must be discarded (empty, or longer than the buffer), -1 on EOF.
  *
@@ -218,7 +213,7 @@ main(argc, argv)
 		given = getpass("Password:");
 		want = pw != (struct passwd *)0 ? pw->pw_passwd : "*";
 		if (pw != (struct passwd *)0 && want[0] != '\0'
-		 && strcmp(want, crypt(given, crypt_salt(want))) == 0)
+		 && strcmp(want, crypt(given, want)) == 0)
 			break;                  /* authenticated */
 
 		printf("Login incorrect\n");

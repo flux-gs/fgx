@@ -1,0 +1,29 @@
+{
+ "name": "scrblank",
+ "description": "THE IDLE SCREEN GOES BLACK AND A KEY BRINGS IT BACK (src/kernel/tty/scrblank.s, screenblank(1)).  The time is set to 4 seconds.  z is typed when the screen has been black for some seconds: it only brings the screen back, so the line must not have it.  y, typed a second later, is an ordinary key and must be there; so must what was echoed in the dark.  Without the blanker both keys arrive and the line has zy.  The picture itself is not looked at.  Not a gate test.",
+ "command": "screenblank -d 4; sleep 9; echo IN THE D''ARK",
+ "boot_s": 50,
+ "timeout_s": 22,
+ "exit_on_prompt": false,
+ "adb_keys": [
+  [
+   1020,
+   "z"
+  ],
+  [
+   1080,
+   "y"
+  ]
+ ],
+ "expect": {
+  "screen_contains": [
+   "IN THE DARK",
+   "# y"
+  ],
+  "screen_lacks": [
+   "zy",
+   "PANIC",
+   "BRK"
+  ]
+ }
+}

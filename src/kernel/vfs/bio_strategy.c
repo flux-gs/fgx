@@ -28,10 +28,12 @@
  * synchronous at the hardware, so there is nothing to wait for.
  *
  *----------------------------------------------------------------------------
- * TWO TRANSFERS PER CALL.
+ * TWO TRANSFERS PER BLOCK.
  *
  * The filesystem block is FS_BLKSIZE (1024) and the device block is 512, so
- * every strategy call is two device transfers at 2*b_blkno and 2*b_blkno+1.
+ * a buffer is two device transfers at 2*b_blkno and 2*b_blkno+1.  b_bcount
+ * says how many blocks: one for every buffer of the cache, and as many as
+ * follow one another on the disk when ufs_read aims a transfer at its caller.
  * The block number is a 32-bit daddr_t and is handed over as two 16-bit halves
  * because that is the block layer's interface.
  *
@@ -75,6 +77,12 @@
  * to that. */
 extern int kc_blkio();
 
+/* The SD card, src/kernel/tty/mmc_io.s, which takes whole file system blocks:
+ *   kc_mmcio(unit, blkhi, blklo, addr, isread, nblk) -> 0, or an errno.
+ * It spins as well.  No blocks: what was written before is on the card when it
+ * returns, or there is an error in the log.  vflushbuf asks for that. */
+extern int kc_mmcio();
+
 /* In vfs_bio.c, which is compiled beside this file into the same bank. */
 extern void biodone();
 
@@ -83,8 +91,8 @@ extern void biodone();
 
 /* The block device switch, indexed by major: 2.11BSD's struct bdevsw with
  * each driver's slice of the device table where its function pointers would
- * be.  Every FGX block driver reaches the disk through the same kc_blkio, so
- * the drivers differ only in WHICH ROWS are theirs -- and vfs.mod's bank has
+ * be.  The SmartPort drivers reach the disk through the same kc_blkio, so
+ * they differ only in WHICH ROWS are theirs -- and vfs.mod's bank has
  * no room for a strategy routine per driver that would say so in code.  The
  * rows are include/fs.s's BDEV_* slices; the two copies are equal by hand. */
 struct bdevsw {
@@ -99,6 +107,7 @@ struct bdevsw bdevsw[NBLKDEV] = {
     { 0, 8, 0 },                /* sd = 0: BDEV_SD_ROW0, BDEV_NSD */
     { 8, 1, 0 },                /* ram = 1: BDEV_RAM_ROW */
     { 9, 4, D_RDONLY },         /* cd = 2: BDEV_CD_ROW0, BDEV_NCD */
+    { 0, 5, 0 },                /* mmc = 3: no rows, kc_mmcio's own units */
 };
 
 /* bio_strategy -- `(*bdevsw[major(dev)].d_strategy)(bp)', with the one
@@ -132,9 +141,16 @@ bio_strategy(bp)
     if (!isread && (d->d_flags & D_RDONLY))
         goto out;
 
+    if (major(bp->b_dev) == MMC_MAJOR) {
+        rc = kc_mmcio(minor(bp->b_dev), (int)(bp->b_blkno >> 16),
+                      (int)bp->b_blkno, bp->b_addr, isread,
+                      bp->b_bcount / FS_BLKSIZE);
+        goto out;
+    }
+
     dblk = bp->b_blkno * (daddr_t)DEVB_PER_FSB;
 
-    for (i = 0; i < DEVB_PER_FSB; i++) {
+    for (i = 0; i < bp->b_bcount / DEV_BLKSIZE; i++) {
         /* &bp->b_addr[n], not b_addr + n: the arena is in a different bank
          * from this code, and pointer arithmetic has dropped the bank byte in
          * this compiler before. */

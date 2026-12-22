@@ -31,5 +31,6 @@ dev_t dev;
     if (dev == 15) return ((dev_t) 5);   /* rsd5 -> sd5 */
     if (dev == 16) return ((dev_t) 6);   /* rsd6 -> sd6 */
     if (dev == 17) return ((dev_t) 7);   /* rsd7 -> sd7 */
+    if (dev > 255) return (dev);         /* a block device's own number */
     return ((dev_t)NODEV);
 }

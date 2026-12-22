@@ -5,8 +5,8 @@
 * sets the firmware busy flag, so the menu -- and this -- opens from anywhere:
 * mid-syscall, with every task stopped, with the shell wedged.  So fgxmon makes
 * no system call and calls no FGX code.  It reads memory, writes only its own
-* block, the 80-column text page and the keyboard strobe, and reads the I/O
-* page only at the switches it names (docs/history/plans/
+* block, the 80-column text page, the keyboard strobe and the 80-column text
+* switch, and reads the I/O page only at the switches it names (docs/history/plans/
 * 2026-12-09-fgxmon-d1-d3-design.md, and the parent design it follows).
 *
 * KERNEL ADDRESSES come from kernel_exports.s, generated from the kernel's
@@ -21,6 +21,9 @@
 * in $E0/$E1 (an even column is in aux, an odd one in main; FGX inhibits text
 * shadowing, so bank 0's page would never show).  Row 0 is the title, rows
 * 1-21 the panel's body, row 22 its findings and row 23 the keys.
+*
+* The menu is 40 columns wide on a IIgs set so; Open turns 80-column text on,
+* and puts back what it found.
 *
 * ENTRY AND EXIT.  The Desk Manager calls Open with JSL and expects RTL.  Open
 * saves every register, the direct page, the data bank and P, enters native
@@ -58,6 +61,11 @@ ANCHOR_MAGIC    EQU     $4B
 KBD             EQU     $E0C000                 ; bit 7 = a key is waiting
 KBDSTRB         EQU     $E0C010                 ; any access clears it
 RDVBL           EQU     $E0C019                 ; bit 7 follows vertical blank
+RD80VID         EQU     $E0C01F                 ; bit 7: 80-column text
+
+; The one it sets, by a write.
+CLR80VID        EQU     $E0C00C                 ; 40-column text
+SET80VID        EQU     $E0C00D                 ; 80-column text
 
 ; The screen.
 TEXT_MAIN       EQU     $E00400
@@ -158,6 +166,9 @@ Main            MX      %00
                 SEP     #$20
                 MX      %10
                 STAL    KBDSTRB                 ; the menu's Return
+                LDAL    RD80VID
+                STA     MenuRd80
+                STAL    SET80VID
                 REP     #$20
                 MX      %00
                 LDA     #$FFFF
@@ -180,7 +191,14 @@ Main            MX      %00
 @m_key          JSR     Dispatch
 @m_draw         JSR     Draw
                 BRA     @m_loop
-@m_done         RTS
+@m_done         SEP     #$20                    ; the menu's width again
+                MX      %10
+                LDA     MenuRd80
+                BMI     @m_wide
+                STAL    CLR80VID
+@m_wide         REP     #$20
+                MX      %00
+                RTS
 
 ;------------------------------------------------------------------------------
 ; Setup -- which kernel this is, the heartbeat, and the fixed rows.
@@ -520,6 +538,7 @@ KernOk          DS      2                       ; anchor and build id match
 AnchorOk        DS      2
 AnchorMag       DS      2
 HbState         DS      2
+MenuRd80        DS      2                       ; RD80VID as the menu had it
 EntP            DS      2                       ; the entry record: P,
 EntE            DS      2                       ;   emulation flag,
 EntB            DS      2                       ;   data bank,

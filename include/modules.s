@@ -56,9 +56,9 @@ MOD_JT_RESERVED         EQU     MOD_JT_BASE+$04 ; word: reserved
 ; whose target is _Phase1_StubHalt is a RED BORDER AND A WEDGED MACHINE, not
 ; an unimplemented return.
 ;
-; UNIMPLEMENTED, as of 2026-08-11 (targets are _Phase1_StubHalt): slot 8
-; SYS_CONWRITEROW, slot 12 MOD_REGISTERFST, slot 13 MOD_REGISTERCONSOLE,
-; slot 14 MOD_REGISTERINPUT, slot 15 MOD_REGISTERSOUND.
+; UNIMPLEMENTED (targets are _Phase1_StubHalt): slot 12 MOD_REGISTERFST,
+; slot 13 MOD_REGISTERCONSOLE, slot 14 MOD_REGISTERINPUT, slot 15
+; MOD_REGISTERSOUND.
 ; (Slot 3 was SYS_BANKFREE, never implemented; it is SYS_KCALL now.)
 SYS_BLKPIN              EQU     MOD_JT_BASE+$06 ; slot 0 (was SYS_KMALLOC):
                                                 ;   A=blk, X.lo=dev ->
@@ -665,12 +665,23 @@ KSVC_CACHEGRANT         EQU     64  ; -> C=1 + A = a whole bank from the
                                     ;   No reclaim is run for it.  The buffer
                                     ;   cache's growth (vfs_bio.c bufgrow);
                                     ;   KSVC_BANKFREE takes it back.
-KSVC_COUNT              EQU     65
+KSVC_CONPRIMARY         EQU     65  ; A = table offset, Y = table bank: the
+                                    ;   module becomes the consoles' PRIMARY
+                                    ;   display (console_backend.s,
+                                    ;   Con_SetPrimary).  -> C=1, or C=0 when
+                                    ;   refused: a display is registered
+                                    ;   already, or the size is not one the
+                                    ;   console can draw.
+KSVC_COUNT              EQU     66
 SYS_BLKREAD             EQU     MOD_JT_BASE+$16
 SYS_BLKWRITE            EQU     MOD_JT_BASE+$1A
 SYS_BLKSTATUS           EQU     MOD_JT_BASE+$1E
 SYS_CONPUTCHAR          EQU     MOD_JT_BASE+$22 ; A=char
-SYS_CONWRITEROW         EQU     MOD_JT_BASE+$26 ; slot 8: UNIMPLEMENTED (halts)
+SYS_LDYIELD             EQU     MOD_JT_BASE+$26 ; slot 8: in a long system call,
+                                                ;   do deferred output and, if
+                                                ;   _kYieldReq, let others run.
+                                                ;   D = the task's kernel page
+                                                ;   (far_shims.s)
 SYS_PATHRESOLVE         EQU     MOD_JT_BASE+$2A ; slot 9:  RETIRED (halts)
 SYS_FCBALLOC            EQU     MOD_JT_BASE+$2E ; slot 10: RETIRED (halts)
 SYS_FCBFREE             EQU     MOD_JT_BASE+$32 ; slot 11: RETIRED (halts)
@@ -1100,10 +1111,10 @@ VFSCORE_Setvfsops       EQU     150         ; vfs_setvfsops(type, ops) -> errno
 ; kern_fsetattr.c, fills a vattr for VOP_SETATTR, and the fill must reach every field, so it is
 ; the one here rather than a copy.  APPENDED.
 VFSCORE_VattrNull       EQU     152         ; vattr_null(vap)
-; incore(vp, blkno) -> 1 when the block is resident.  ufs_read asks before it
-; reads a block straight into the caller's buffer, which it may do only for a
-; block the cache does not hold.  APPENDED.
-VFSCORE_Incore          EQU     154         ; incore(vp, blkno) -> 1 if resident
+; bufout(vp, blkno, n) -> how many of the n blocks from blkno on the cache does
+; not hold, up to the first that it does.  ufs_read asks before it reads blocks
+; straight into the caller's buffer, which it may do only for those.  APPENDED.
+VFSCORE_Bufout          EQU     154         ; bufout(vp, blkno, n) -> count
 
 ; The buffer cache's elastic half, vfs_bio.c: buftick(low) once a second from
 ; the far bank's idle flush, and bufreclaim() from Bank_Alloc's dry-pool chain

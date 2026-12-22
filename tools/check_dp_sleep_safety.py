@@ -221,6 +221,12 @@ MODULE_SLEEP_ALLOWLIST = {
         "only exit is kc_panic on a bad mode.  This is the argument "
         "_Pipe_PollIntr's entry makes for the _pipe* scratch.  Verified "
         "2026-09-20.",
+    "ms_read":
+        "REBUILDS rather than saves, as klog_dread does: the only sleep is the "
+        "wait at `@mr_wait', reached BEFORE `@mr_have' stages _libcTmp2 from "
+        "the op's own stack frame.  The EMSGSIZE test ahead of the wait uses "
+        "_libcTmp0 and is done with it.  The loop holds _libcTmp2 across "
+        "`uiomove', which does not sleep.  Verified 2026-12-12.",
 }
 
 

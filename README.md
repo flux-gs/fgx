@@ -93,6 +93,9 @@ the K&R C compiler that builds the whole system on your host.
 - **Networking** (optional): Uthernet II in slot 1.  An original Uthernet has
   a driver too, which has run only under emulation.
 - **Display**: Super Hi-Res; optionally a Second Sight card for a fourth console.
+  An A2FPGA A2N20v2 card with FGX's firmware replaces the SHR screen with a
+  160x45, 256-color console over HDMI: see [`a2fpga/`](a2fpga/README.md) for
+  the firmware, how to flash it, and its caveats.
 
 FGX runs on real hardware and in MAME, including the **Ample** front end.
 

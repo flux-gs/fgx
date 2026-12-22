@@ -192,8 +192,11 @@ int  lex_is_postfix_run(int a, int b);
  * screen.h `outatr' (a ~260-char rendering macro) is the case that found it.
  * The capture loop now dies loudly on overflow rather than truncating, so this
  * is a real ceiling, not a silent one; sized well past any real macro. */
-#define PP_MAX_MACRO_BODY 2048
-#define PP_MAX_FN_PARAMS  8
+/* An item of a T*[] initializer that is a null pointer; the others pack a global's
+ * index and a byte offset. */
+#define PTR_INIT_NULL     0xFFFFFFFFu
+#define PP_MAX_MACRO_BODY 4096
+#define PP_MAX_FN_PARAMS  31
 typedef struct {
     /* T2-1 rider: name and params are dedup-INTERNED pointers (the last
      * name arrays in the compiler) — lookups and param matches are
@@ -1680,6 +1683,7 @@ void emit_fpr_store_ptr_local(int k, Local *lc);
 /* P3-2.3: the walker FPR protocol, shared with the statement arms. */
 void walk_val(int n);
 int  walk_fpr(int n);
+int  walk_struct_addr(int n);
 /* Uniform K&R lvalue-address walker (parse_stmt.c); reused by the expression
  * parser/walk for value-leaving lvalue stores/incdec (N_LV_STORE_E etc.). */
 int  emit_lvalue_addr(int head);

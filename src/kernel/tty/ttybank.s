@@ -411,11 +411,23 @@
                 JMP     _KTty_Pipe              ; 69
                 DFB     0
 
-                ; --- slots 70.. unassigned, stride 4 (3-byte JMP + 1 pad).
+                ; --- slot 70: Tty_WinSzChg, assembly.  See include/ktty.s. ---
+                JMP     Tty_WinSzChg            ; 70
+                DFB     0
+
+                ; --- slot 71: a key or the mouse, scrblank.s. ---
+                JMP     _KTty_Touch             ; 71
+                DFB     0
+
+                ; --- slot 72: the SD card, mmc_io.s. ---
+                JMP     _KTty_MmcIo             ; 72
+                DFB     0
+
+                ; --- slots 73.. unassigned, stride 4 (3-byte JMP + 1 pad).
                 ; Growing KTTY_SLOT_COUNT is on the terms include/ktty.s states:
                 ; it moves where the bank's code starts and renumbers nothing --
                 ; slot n is KTTY_SLOT0 + 4n and KTTY_SLOT0 is fixed. ---
-                LUP     KTTY_SLOT_COUNT-70
+                LUP     KTTY_SLOT_COUNT-73
                 JMP     _Ktty_StubHalt
                 DFB     0
                 --^
@@ -914,6 +926,10 @@ _ttyRowOff      DA      0*TTYC_SIZE             ; index -> byte offset into
                 DA      6*TTYC_SIZE             ; ttyv3, the card's console
                 DA      7*TTYC_SIZE             ; ttyp2
                 DA      8*TTYC_SIZE             ; ttyp3
+                DA      9*TTYC_SIZE             ; ttyp4
+                DA      10*TTYC_SIZE            ; ttyp5
+                DA      11*TTYC_SIZE            ; ttyp6
+                DA      12*TTYC_SIZE            ; ttyp7
                 ; ONE ROW PER LINE, NTTY OF THEM, and tools/check_ntty.py
                 ; COUNTS THEM: the slots below bound the index against NTTY
                 ; and never against this table, so a table short of NTTY rows
@@ -1112,6 +1128,44 @@ Tty_WinSzSet    MX      %00
 @tws_bad        CLC
                 RTL
 
+; A = idx, X = ws_row, Y = ws_col -> ttys[idx].t_winsize; A = 1 when that
+; changed the size, 0 when it was already so.  C=1.  TIOCSWINSZ's compare and
+; store, field by field (vendor/4.3BSD-Reno/kern/tty.c ttioctl: "if
+; (bcmp(&tp->t_winsize, data, sizeof (struct winsize))) { tp->t_winsize =
+; *data; pgsignal(tp->t_pgrp, SIGWINCH, 1); }"); the caller sends the signal,
+; as signals are the core's.  The pixel fields are left alone, as
+; Tty_WinSzSet leaves them.
+Tty_WinSzChg    MX      %00
+                CMP     #NTTY
+                BCS     @twc_bad
+                PHB
+                PHK
+                PLB
+                PHY                             ; ws_col
+                PHX                             ; ws_row
+                ASL
+                TAX
+                LDA     |_ttyRowOff,X
+                TAX
+                LDY     #0                      ; unchanged so far
+                PLA                             ; ws_row
+                CMP     |ttys+TTYC_WINSIZE,X
+                BEQ     @twc_row
+                STA     |ttys+TTYC_WINSIZE,X
+                LDY     #1
+@twc_row        PLA                             ; ws_col
+                CMP     |ttys+TTYC_WINSIZE+2,X
+                BEQ     @twc_col
+                STA     |ttys+TTYC_WINSIZE+2,X
+                LDY     #1
+@twc_col        TYA
+                PLB
+                SEC
+                RTL
+@twc_bad        LDA     #0
+                CLC
+                RTL
+
 ;==============================================================================
 ; Tty_BankInit - patch every tty-side cross-bank operand bank byte to the CORE
 ; bank, then return.
@@ -1287,7 +1341,12 @@ _kttyScrHi
 ; through; X and Y are fcc's to clobber, as for any C call.
 ;------------------------------------------------------------------------------
 _Ktty_IrqTtyinput MX    %00
-                PLA                             ; the caller's return: PCL, PCH
+                LDA     4,S                     ; the line
+                JSR     Scr_Key
+                BCC     @kit_take
+                LDA     #0                      ; it only brought the screen
+                RTL                             ;   back: taken
+@kit_take       PLA                             ; the caller's return: PCL, PCH
                 STA     _kttyIrqRet
                 SEP     #$20
                 MX      %10
@@ -1354,6 +1413,7 @@ _kttyScrSave    DS      _kttyScrHi-_kttyScrLo+1
                 PUT     kern_time.data.s
                 PUT     ld_hooks.s
                 PUT     net_hooks.s
+                PUT     scrblank.s
 
 ;--- The shared-text table: a tenant for this bank's room, like the clock.
                 PUT     text.s
@@ -1364,8 +1424,16 @@ _kttyScrSave    DS      _kttyScrHi-_kttyScrLo+1
                 PUT     ../../../include/fs.s           ; FCB_*
                 PUT     ../../../include/modules.s      ; SYS_KCALL, KSVC_*, SYS_NETKC_*
                 PUT     ../../../include/chardev.s      ; UIO_*
+                PUT     ../../../include/vfs_equ.s      ; F_FLAG
+                PUT     ../../../include/socket.s       ; FIONBIO
                 PUT     pipe.s
                 PUT     pipe_kcall.s
+
+;--- The SD card in the A2FPGA card: a tenant for this bank's room, and here
+;--- rather than in a module because the root may be on it.
+                PUT     mmc_io.s
+                PUT     mmc.s
+                PUT     mmc.data.s
 
 
 ;--- Generated: CORE symbol addresses (tools/gen_kernel_exports.py, 'tty'

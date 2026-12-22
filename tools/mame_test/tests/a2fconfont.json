@@ -1,0 +1,49 @@
+{
+ "name": "a2fconfont",
+ "description": "AN 8x16 FONT LOADS ON THE A2FPGA CARD.  The card is the primary display at 160x45 in 8x16 cells (a2fcon at boot).  `font bold' loads an 8-row font, which the card shows with each row doubled; `font spleen' then loads /lib/fonts/spleen.fnt, an FGXF font of 8x16 cells -- the kernel takes a 16-row font because the primary display's cells are 16 rows high -- and the card shows its glyphs as they are.  `font' lists it as the active one.  a2fcon_check.py compares the prompt's glyphs, the row above it and a row of line-drawing glyphs (ESC ( 0, `lqkxj', the font's own after its 95 ASCII) against spleen.fnt, 16 rows each: had the 16-row load failed, the card would still show bold.  RUN IT WITH THE ccc-ample MAME (MAME=~/apple/ccc-ample/build/mame/mame-arm64).  Not a gate test.",
+ "timeout_s": 150,
+ "command": "sh",
+ "console_cols": 160,
+ "post_commands": [
+  "font bold",
+  "font spleen",
+  "font",
+  "printf '\\033[38;5;196mREDRED\\033[0m \\033[48;5;21mBLUEBG\\033[0m\\n'",
+  "printf '\\033(0lqkxj\\033(B\\n'",
+  "echo FONT''DONE"
+ ],
+ "post_gap_frames": 300,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "memory_regions": [
+  {
+   "name": "klog",
+   "ptr_addr_hex": "CFG_DP_KKERN+B0",
+   "len": 4096
+  }
+ ],
+ "expect": {
+  "klog_contains": [
+   "a2fcon: 160x45 at $C0B0"
+  ],
+  "screen_contains": [
+   "* spleen",
+   "FONTDONE"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "load failed",
+   "does not fit"
+  ],
+  "card_screen_min": 0,
+  "check_script": "a2fcon_check.py"
+ }
+}

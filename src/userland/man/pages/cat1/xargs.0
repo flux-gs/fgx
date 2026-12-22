@@ -41,15 +41,15 @@ DESCRIPTION
 	       accumulated (see the s option) exceeds the speci-
 	       fied size or there are fewer than number arguments
 	       remaining for the last invocation of utility.  The
-	       current default value for number is 5000.
+	       default is 15, less the utility's own arguments:
+	       exec(2) takes 16, the utility's name included.
 
      -s size   Set the maximum number of bytes for the command
 	       line length provided to utility.  The sum of the
 	       length of the utility name and the arguments
 	       passed to utility (including /_d_e_v/_n_u_l_l termina-
 	       tors) will be less than or equal to this number.
-	       The current default value for size is ARG_MAX -
-	       2048.
+	       The default value for size is ARG_MAX / 2, 384.
 
      -t        Echo the command to be executed to standard error
 	       immediately before it is executed.

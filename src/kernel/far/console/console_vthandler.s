@@ -78,7 +78,13 @@ _Vt_DispatchCsiByFinal
 @vdc_18         CMP     #'c'
                 BNE     @vdc_19
                 JMP     _Vt_Handle_DA
-@vdc_19         CMP     #$5D                    ; ']'
+@vdc_19         CMP     #'L'
+                BNE     @vdc_20
+                JMP     _Vt_Handle_IL
+@vdc_20         CMP     #'M'
+                BNE     @vdc_21
+                JMP     _Vt_Handle_DL
+@vdc_21         CMP     #$5D                    ; ']'
                 BNE     @vdc_unknown
                 JMP     _Vt_Handle_RSB
 @vdc_unknown    RTS
@@ -116,6 +122,28 @@ _Vt_ReadParamDefault
                 BNE     @rpd_done
                 TYA                         ; use default
 @rpd_done       RTS
+
+;------------------------------------------------------------------------------
+; _Vt_ReadParam255 - _Vt_ReadParam, a value past 255 read as 255: an 8-bit
+; quantity (a color component, an SGR number) at its limit rather than modulo
+; 256.  M=0.
+;------------------------------------------------------------------------------
+_Vt_ReadParam255
+                JSR     _Vt_ReadParam
+                CMP     #256
+                BCC     @rp8_done
+                LDA     #255
+@rp8_done       RTS
+
+;------------------------------------------------------------------------------
+; _Vt_ClampRows - A = a count of rows to scroll; more than the screen's rows is
+; the screen's rows, which clears any region.  M=0; Z from the result.
+;------------------------------------------------------------------------------
+_Vt_ClampRows   CMP     _Con_VisRows
+                BCC     @cr_done
+                LDA     _Con_VisRows
+@cr_done        CMP     #0
+                RTS
 
 ;------------------------------------------------------------------------------
 ; _Vt_Handle_CUP - CSI r;c H → cursor at (row-1, col-1), clamped.
@@ -276,7 +304,7 @@ _Vt_Handle_CHA
                 LDA     #0
                 LDX     #1
                 JSR     _Vt_ReadParamDefault    ; A = column (1-based, or 1 if missing/zero)
-                AND     #$00FF
+                CMP     #0
                 BNE     @cha_nonZero
                 LDA     #1                      ; 0 → treat as 1
 @cha_nonZero    SEC
@@ -646,8 +674,7 @@ _Vt_Handle_SGR
                 REP     #$20
                 LDA     _conScratch0
                 AND     #$00FF
-                JSR     _Vt_ReadParam           ; M=0 entry/exit, returns A = value
-                AND     #$00FF
+                JSR     _Vt_ReadParam255        ; past 255, 255: no SGR
                 SEP     #$20
                 JSR     _Vt_ApplyOneSgr
                 INC     _conScratch0
@@ -773,6 +800,8 @@ _Vt_ApplyOneSgr MX      %10
 @aos_fgDefault
                 LDA     #$FF
                 STA    |CON_VT_STATE+VT_SGR_FG
+                LDA     #$10                    ; the default, not color 255
+                TRB    |CON_VT_STATE+VT_SGR_FLAGS
                 RTS
 @aos_bgStd
                 SEC
@@ -782,6 +811,8 @@ _Vt_ApplyOneSgr MX      %10
 @aos_bgDefault
                 LDA     #$FF
                 STA    |CON_VT_STATE+VT_SGR_BG
+                LDA     #$20
+                TRB    |CON_VT_STATE+VT_SGR_FLAGS
                 RTS
 @aos_fgBright
                 SEC
@@ -815,23 +846,37 @@ _Vt_Handle_RSB  MX      %00
                 CMP     #8
                 BEQ     @rsb_8
                 RTS
-@rsb_8          SEP     #$20
+@rsb_8          ; The default pair is two of the sixteen colors: a color
+                ; past 15 (a display with 256) is folded as SGR 38/48 fold.
+                LDA    |CON_VT_STATE+VT_BG
+                SEC
+                JSR     _Vt_Fold16
+                PHA                             ; 3,S: the background
+                LDA    |CON_VT_STATE+VT_FG
+                CLC
+                JSR     _Vt_Fold16
+                PHA                             ; 1,S: the foreground
+                SEP     #$20
                 LDA    |CON_VT_STATE+VT_SGR_FLAGS
                 AND     #$02                    ; reverse: the pair shows swapped
                 BEQ     @rsb_plain
-                LDA    |CON_VT_STATE+VT_FG
+                LDA     1,S                     ; fg
                 ASL
                 ASL
                 ASL
                 ASL
-                ORA    |CON_VT_STATE+VT_BG
-                BRA     @rsb_bold
-@rsb_plain      LDA    |CON_VT_STATE+VT_BG
+                ORA     3,S                     ; bg
+                BRA     @rsb_pair
+@rsb_plain      LDA     3,S                     ; bg
                 ASL
                 ASL
                 ASL
                 ASL
-                ORA    |CON_VT_STATE+VT_FG
+                ORA     1,S                     ; fg
+@rsb_pair       REP     #$20
+                PLX
+                PLX
+                SEP     #$20
 @rsb_bold       STA     _conScratch1            ; bg<<4 | fg as displayed
                 LDA    |CON_VT_STATE+VT_SGR_FLAGS
                 AND     #$01                    ; bold: the bright foreground
@@ -893,27 +938,32 @@ _Vt_SgrExt      MX      %10
                 BCS     @x_out                  ; 2 without r;g;b
                 LDA     _conScratch0
                 INC
-                JSR     _Vt_ReadParam
+                JSR     _Vt_ReadParam255
                 STA     _conScratch1            ; r
                 LDA     _conScratch0
                 INC
                 INC
-                JSR     _Vt_ReadParam
+                JSR     _Vt_ReadParam255
                 STA     _conScratch2            ; g
                 LDA     _conScratch0
                 CLC
                 ADC     #3
                 STA     _conScratch0            ; consumed through b
-                JSR     _Vt_ReadParam
+                JSR     _Vt_ReadParam255
                 STA     _conScratch3            ; b
-                BRA     @x_fold
+                BIT    |_conColors256           ; a display with 256 colors:
+                BPL     @x_fold                 ;   the cube's nearest entry
+                JMP     @x_cube
 @x_256          LDA     _conScratch0
                 INC
                 CMP     _conTmp0
                 BCS     @x_out                  ; 5 without its index
                 STA     _conScratch0            ; consumed through the index
                 JSR     _Vt_ReadParam
-                AND     #$00FF
+                CMP     #256                    ; no palette entry: consumed
+                BCS     @x_out
+                BIT    |_conColors256           ; a display with 256 colors
+                BMI     @x_store256             ;   takes the index as it is
                 CMP     #16
                 BCC     @x_store                ; 0..15: the index itself
                 JSR     _Vt_Rgb256
@@ -932,6 +982,84 @@ _Vt_SgrExt      MX      %10
                 RTS
 @x_out          PLP
                 MX      %10
+                RTS
+@x_cube         MX      %00                     ; 16 + 36r + 6g + b, each of
+                LDA     _conScratch1            ;   r, g, b quantized to 0..5
+                JSR     _Vt_Q6
+                STA     _conTmp1
+                ASL
+                ASL
+                ASL
+                CLC
+                ADC     _conTmp1                ; x9
+                ASL
+                ASL                             ; x36
+                STA     _conTmp1
+                LDA     _conScratch2
+                JSR     _Vt_Q6
+                STA     _conTmp2
+                ASL
+                CLC
+                ADC     _conTmp2                ; x3
+                ASL                             ; x6
+                CLC
+                ADC     _conTmp1
+                STA     _conTmp1
+                LDA     _conScratch3
+                JSR     _Vt_Q6
+                CLC
+                ADC     _conTmp1
+                CLC
+                ADC     #16
+@x_store256     PLP                             ; M=1, and the carry
+                MX      %10
+                BCS     @x_256bg
+                STA    |CON_VT_STATE+VT_SGR_FG
+                LDX     #$10                    ; the foreground's mark
+                BRA     @x_mark
+@x_256bg        STA    |CON_VT_STATE+VT_SGR_BG
+                LDX     #$20                    ; the background's
+@x_mark         CMP     #$FF                    ; 255 is a color here; $FF
+                BNE     @x_unmark               ;   alone is the default
+                TXA
+                TSB    |CON_VT_STATE+VT_SGR_FLAGS
+                RTS
+@x_unmark       TXA
+                TRB    |CON_VT_STATE+VT_SGR_FLAGS
+                RTS
+
+;------------------------------------------------------------------------------
+; _Vt_Q6 - A = 0..255 -> A = A*6/256, 0..5: a channel's step in xterm's
+; 6x6x6 cube.  M=0; clobbers X.
+;------------------------------------------------------------------------------
+_Vt_Q6          MX      %00
+                AND     #$00FF
+                PHA
+                ASL
+                CLC
+                ADC     1,S                     ; x3
+                ASL                             ; x6
+                XBA
+                AND     #$00FF                  ; /256
+                PLX
+                RTS
+
+;------------------------------------------------------------------------------
+; _Vt_Fold16 - A = a color 0..255 -> A = 0..15, as SGR 38/48 fold one for
+; sixteen colors.  C on entry: 0 foreground, 1 background.  M=0; clobbers
+; X, Y, _conScratch1-4, _conTmp1-2.
+;------------------------------------------------------------------------------
+_Vt_Fold16      MX      %00
+                PHP
+                AND     #$00FF
+                CMP     #16
+                BCC     @f16_keep
+                JSR     _Vt_Rgb256
+                PLP
+                BCS     @f16_bg
+                JMP     _Vt_RgbFg
+@f16_bg         JMP     _Vt_RgbBg
+@f16_keep       PLP
                 RTS
 
 ;------------------------------------------------------------------------------
@@ -1136,7 +1264,7 @@ _Vt_Handle_SU
                 LDA     #0
                 LDX     #1
                 JSR     _Vt_ReadParamDefault
-                AND     #$00FF
+                JSR     _Vt_ClampRows
                 BEQ     @su_done                ; n=0: nothing to do
                 TAX                             ; X = count
 @su_L           PHX
@@ -1154,7 +1282,7 @@ _Vt_Handle_SD
                 LDA     #0
                 LDX     #1
                 JSR     _Vt_ReadParamDefault
-                AND     #$00FF
+                JSR     _Vt_ClampRows
                 BEQ     @sd_done
                 TAX
 @sd_L           PHX
@@ -1163,6 +1291,76 @@ _Vt_Handle_SD
                 DEX
                 BNE     @sd_L
 @sd_done        RTS
+
+;------------------------------------------------------------------------------
+; _Vt_Handle_IL - CSI n L (VT102 IL): n blank lines at the cursor's row, the
+; lines from it to the scroll region's bottom moving down and the bottom n
+; going.  _Vt_Handle_DL - CSI n M (DL): the cursor's row and the n-1 below it
+; go, the rest of the region moving up and blank lines filling its bottom.
+; Both do nothing with the cursor outside the region, and leave it in column
+; 0.  The saved cursor (DECSC) stays where it was: Con_ScrollRegionUp moves it
+; with the lines, for a region that scrolls under sh's completion menu.
+; They scroll the region from the cursor's row down to its bottom, so the
+; card moves the rows with its row map instead of drawing them again.
+; Entry/exit: M=0.
+;------------------------------------------------------------------------------
+_Vt_Handle_IL   LDY     #0
+                BRA     _Vt_InsDelLines
+_Vt_Handle_DL   LDY     #1
+_Vt_InsDelLines PHY                             ; 0 insert, 1 delete
+                LDA     #0
+                LDX     #1
+                JSR     _Vt_ReadParamDefault
+                STA     _conScratch0            ; n
+                PLY
+                SEP     #$20
+                LDA    |CON_VT_STATE+VT_CUR_ROW
+                CMP    |CON_VT_STATE+VT_SR_TOP
+                BCC     @idl_out                ; above the region
+                CMP    |CON_VT_STATE+VT_SR_BOT
+                BEQ     @idl_in
+                BCS     @idl_out                ; below the region
+@idl_in         LDA    |CON_VT_STATE+VT_SR_BOT  ; rows from the cursor to the
+                SEC                             ;   bottom: n is at most that
+                SBC    |CON_VT_STATE+VT_CUR_ROW
+                INC
+                REP     #$20
+                AND     #$00FF
+                CMP     _conScratch0
+                BCS     @idl_n
+                STA     _conScratch0
+@idl_n          LDA     _conScratch0
+                BEQ     @idl_home
+                SEP     #$20
+                LDA    |CON_VT_STATE+VT_SR_TOP
+                PHA                             ; the region's top
+                LDA    |CON_VT_STATE+VT_SAVED_ROW
+                PHA                             ; and the saved cursor's row
+                LDA    |CON_VT_STATE+VT_CUR_ROW
+                STA    |CON_VT_STATE+VT_SR_TOP
+                REP     #$20
+                LDX     _conScratch0
+@idl_L          PHX
+                PHY
+                CPY     #0
+                BNE     @idl_up
+                JSR     Con_ScrollRegionDown
+                BRA     @idl_next
+@idl_up         JSR     Con_ScrollRegionUp
+@idl_next       PLY
+                PLX
+                DEX
+                BNE     @idl_L
+                SEP     #$20
+                PLA
+                STA    |CON_VT_STATE+VT_SAVED_ROW
+                PLA
+                STA    |CON_VT_STATE+VT_SR_TOP
+                REP     #$20
+@idl_home       STZ    |CON_VT_STATE+VT_CUR_COL
+                JMP     _Con_ClearPendingWrap
+@idl_out        REP     #$20
+                RTS
 
 ;------------------------------------------------------------------------------
 ; _Vt_Handle_SetMode - CSI Pn h or CSI ? Pn h.
@@ -1202,16 +1400,10 @@ _Vt_SetPrivateMode
                 LDA     #0
                 LDX     #0
                 JSR     _Vt_ReadParamDefault    ; A = 16-bit param (or default)
-                AND     #$00FF                  ; params 7/25 fit in 8 bits
                 CMP     #7
                 BEQ     @spm_awm
                 CMP     #25
                 BEQ     @spm_tcem
-                ; Full 16-bit compare for 1049 ($0419).
-                ; (Re-read as 16-bit; we just truncated.)
-                LDA     #0
-                LDX     #0
-                JSR     _Vt_ReadParamDefault
                 CMP     #1049
                 BEQ     @spm_alt
                 RTS
@@ -1238,15 +1430,11 @@ _Vt_SetPrivateMode
 _Vt_ResetPrivateMode
                 LDA     #0
                 LDX     #0
-                JSR     _Vt_ReadParamDefault
-                AND     #$00FF
+                JSR     _Vt_ReadParamDefault    ; A = 16-bit param (or default)
                 CMP     #7
                 BEQ     @rpm_awm
                 CMP     #25
                 BEQ     @rpm_tcem
-                LDA     #0
-                LDX     #0
-                JSR     _Vt_ReadParamDefault
                 CMP     #1049
                 BEQ     @rpm_alt
                 RTS
@@ -1261,7 +1449,7 @@ _Vt_ResetPrivateMode
                 LDA     #0
                 STA    |CON_VT_STATE+VT_CURSOR_VISIBLE
                 REP     #$20
-                RTS
+                JMP     Con_HideCursor          ; one already drawn goes now
 @rpm_alt
                 JMP     Con_ExitAltScreen
 
@@ -1278,7 +1466,7 @@ _Vt_Handle_HTS
                 AND     #$00FF
                 LSR
                 LSR
-                LSR                             ; col >> 3 = byte index (0..9)
+                LSR                             ; col >> 3 = byte index (0..19)
                 TAX                             ; X = 16-bit byte index
                 SEP     #$20
                 LDA     _conTmp0
@@ -1309,7 +1497,6 @@ _Vt_Handle_TBC
                 LDA     #0
                 LDX     #0
                 JSR     _Vt_ReadParamDefault    ; A = 16-bit param (0 if missing/zero)
-                AND     #$00FF
                 CMP     #3
                 BEQ     @tbc_all
                 ; n=0: clear stop at current col.
@@ -1341,13 +1528,13 @@ _Vt_Handle_TBC
                 REP     #$20
                 RTS
 @tbc_all
-                ; Clear all 10 tab-stop bytes.
+                ; Clear all 20 tab-stop bytes.
                 SEP     #$20
                 LDA     #0
                 LDX     #0
 @tbc_clr_L      STA    |CON_VT_STATE+VT_TAB_STOPS,X
                 INX
-                CPX     #10
+                CPX     #20
                 BCC     @tbc_clr_L
                 REP     #$20
                 RTS

@@ -885,13 +885,9 @@ _Sys_RdFd      DS  2                   ; SYS_READ saved fd (Fs_Read's lookup
 _Sys_RdRem     DS  2                   ; SYS_READ remaining-bytes counter
 _Sys_RdMax     DS  2                   ; SYS_READ original count (return value)
 _Sys_WrFd      DS  2                   ; SYS_WRITE saved fd (same hazard)
-_Sys_WrRem     DS  2                   ; SYS_WRITE remaining-bytes counter
-_Sys_WrMax     DS  2                   ; SYS_WRITE original count (return value)
 _sysDevFd      DS  2                   ; _Sys_DevUio: the fd, parked across
                                        ;   the uio build.  UFS 1.7d I3.
 _sysVecLen     DS  2                   ; _Sys_UioVec: the vector's byte length
-_Sys_WrBufOff  DS  2                   ; SYS_WRITE caller-buf offset (saved
-                                        ; across _Fcb_LookupPtr, which clobbers X)
 _Sys_RdBufOff  DS  2                   ; SYS_READ caller-buf offset (saved
                                         ; across _Fcb_LookupPtr)
 _Sys_WrCdIdx   DS  2                   ; SYS_WRITE chardev idx
@@ -1206,6 +1202,8 @@ _kfp113         JSL     KFAR_CON_RENDERALL      ; repaint text
                 LDA     #3                      ; suspended
 _kfp352         STAL    KFAR_VT_STATE+VT_RENDER_STATE
                 REP     #$20
+                LDA     #0                      ; a card console: HDMI to the
+_kfp1111        JSL     KFAR_CON_CARDVIDEO      ;   IIgs's video for the task
                 BRL     @sc_ok
 
                 ; --- arm (A=2): claim + start the 3200 scanline-palette engine ---
@@ -1215,6 +1213,8 @@ _kfp352         STAL    KFAR_VT_STATE+VT_RENDER_STATE
                 LDA     #3
 _kfp353         STAL    KFAR_VT_STATE+VT_RENDER_STATE   ; suspend console
                 REP     #$20
+                LDA     #0
+_kfp1112        JSL     KFAR_CON_CARDVIDEO      ; HDMI to the IIgs's video
                 ; install the generic scanline handler ONCE (not idempotent).
                 LDA     _gfxScanInstalled
                 BNE     @sc_arm_en
@@ -3732,9 +3732,6 @@ _Sys_Write      MX      %00
                 STA     _Sys_WrFd               ; fd (Fs_Write's lookup clobbers
                                                 ; _shTmp0/1/2 internally — use
                                                 ; dedicated kernel-bank statics)
-                STX     _Sys_WrBufOff           ; caller-bank buf offset
-                STY     _Sys_WrMax              ; total byte count (return value)
-                STY     _Sys_WrRem              ; running counter
                 TXA                             ; A = buffer
                 TYX                             ; X = count
                 LDY     #UIO_WRITE
@@ -4155,7 +4152,7 @@ _Io_CdThenTty   ENT
                 JSR     _Chardev_Ioctl
                 BCS     @ct_ret                 ; C=1: the device answered
                 CMP     #ENOTTY
-                BNE     @ct_ret                 ; a real errno: that IS the answer
+                BNE     @ct_err                 ; a real errno: that IS the answer
                 LDA    |_ioCdIdx
                 JSR     _Chardev_TtyOff         ; is this chardev a tty LINE?
                 BCC     @ct_noTty               ; no -- a master, or not a tty
@@ -4196,7 +4193,7 @@ _Io_CdThenTty   ENT
 @ct_mrefuse     ; _Chardev_TtyOff clobbered A, so the refusal is rebuilt rather
                 ; than carried.  It is the same ENOTTY the device gave.
                 LDA     #ENOTTY
-                CLC
+@ct_err         CLC                             ; the CMP set it for an errno over 25
 @ct_ret         RTS
 
 ;------------------------------------------------------------------------------
@@ -4207,6 +4204,10 @@ _Io_CdThenTty   ENT
 ; Out: _libcTmp0/1 = &u.u_ttyiov and _libcTmp2 = &u.u_ttyuio, both far.
 ;      uio_offset starts at 0 and uio_resid at the length.  Clobbers A, Y.
 ;
+; _u IS LOADED HERE, and in _Sys_UioVec: waiting for a child (Task_FreeUarea) and
+; SYS_PROCS leave it on another process's u-area, in the first case one that has
+; been freed.
+;
 ; This is what 2.11BSD's read()/write() do before rwuio (sys_generic.c:84-100):
 ; one aiov over (buf, count), uio_iovcnt = 1.  _Sys_UioVec is readv(2)'s and
 ; writev(2)'s, over the copied vector; every arm under them takes either.
@@ -4215,6 +4216,7 @@ _Sys_UioOne     MX      %00
                 PHY                             ; 5,S = rw
                 PHX                             ; 3,S = length
                 PHA                             ; 1,S = base
+                JSR     _Uarea_Cur              ; _u may be a child's, reaped
                 LDA     _u                      ; &u.u_ttyiov
                 CLC
                 ADC     #U_TtyIov
@@ -4290,6 +4292,7 @@ _Sys_UioVec     MX      %00
                 RTS
 @uv_cnt         PHY                             ; 1,S = iovcnt, 3,S = rw
                 STX     _libcTmp0               ; [_libcTmp0] = the caller's array
+                JSR     _Uarea_Cur              ; as in _Sys_UioOne
                 SEP     #$20
                 MX      %10
                 LDA     _Sys_CallerBank
@@ -4302,7 +4305,7 @@ _Sys_UioVec     MX      %00
                 CLC
                 ADC     #U_Aiov
                 STA     _libcTmp2
-                TYA                             ; 6 * iovcnt bytes
+                LDA     1,S                     ; 6 * iovcnt bytes
                 ASL
                 STA     _sysVecLen
                 ASL

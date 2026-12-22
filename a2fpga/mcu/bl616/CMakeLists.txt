@@ -1,0 +1,31 @@
+cmake_minimum_required(VERSION 3.15)
+
+include(proj.conf)
+
+find_package(bouffalo_sdk REQUIRED HINTS $ENV{BL_SDK_BASE})
+
+# 8 KB of stack in place of the SDK's 4: checking a signature takes 2.7, and the
+# interrupts run on it too.  check_firmware.sh looks at what came of this.
+get_property(ld_in GLOBAL PROPERTY LINKER_SCRIPT_IN)
+file(READ ${ld_in} ld)
+string(REPLACE ". = . + 0x1000;" ". = . + 0x2000;" ld "${ld}")
+file(WRITE ${CMAKE_BINARY_DIR}/cardmcu.ld.in "${ld}")
+sdk_set_linker_script_macro(${CMAKE_BINARY_DIR}/cardmcu.ld.in)
+
+sdk_add_include_directories(. ../core ../monocypher)
+target_sources(app PRIVATE
+    board_overlay.c
+    update_io.c
+    ../core/aes.c
+    ../core/cardlink.c
+    ../core/cardmcu.c
+    ../core/gowin.c
+    ../core/seal.c
+    ../core/sha.c
+    ../core/update.c
+    ../monocypher/monocypher.c
+    ../monocypher/monocypher-ed25519.c
+)
+sdk_set_main_file(main.c)
+
+project(cardmcu)

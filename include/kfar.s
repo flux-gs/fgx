@@ -238,6 +238,15 @@ KFAR_VFS_ROOTMOUNT  EQU     KFAR_SLOT0+4*44
 ; The pusher is _Fs_RootOpen (src/drivers/fs/fs.s).
 KFAR_VFS_ROOTOPEN   EQU     KFAR_SLOT0+4*45
 
+; --- slots 92-93: a module becomes the console's PRIMARY display
+; (console_backend.s).  92: A = table offset, Y = table bank -> C; 93: the
+; loaded console takes its size.  Reached from SYS_KCALL's KSVC_CONPRIMARY.
+KFAR_CON_SETPRIMARY EQU     KFAR_SLOT0+4*92
+KFAR_CON_APPLYGEOM  EQU     KFAR_SLOT0+4*93
+; slot 94: A = 0, HDMI to the IIgs's own video (a task claims the SHR); else
+; the card's console again.  Nothing unless a card is the primary display.
+KFAR_CON_CARDVIDEO  EQU     KFAR_SLOT0+4*94
+
 ; slot 46: root_stat(name, sb) -> 0 or errno.  The path-syscall conversion.
 ; root_open's sibling, and the FIRST of the nine Path_Resolve entry points to
 ; be answered by namei instead: a plain LOOKUP, VOP_GETATTR, and a copy into

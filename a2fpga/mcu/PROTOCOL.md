@@ -1,0 +1,174 @@
+# What the card's far end is asked, and answers
+
+Protocol 2.  Frames, events and the baud rate are in `core/cardlink.h`; this is
+what a frame carries.  `core/cardmcu.c` and `core/seal.c` do it.
+
+Every request has all it needs in it, keys included, and nothing is kept from one
+to the next.  So a request whose answer was lost, cut or damaged can be sent again
+as it was.  Work longer than one request is cut up, and each answer brings what the
+next piece needs.
+
+## Asking
+
+- `seq` goes up by one, mod 256, for each new request, and stays as it is when a
+  request is sent again.  A constant would leave the check alone to tell one
+  request's answer from another's.
+- A payload is at most 2,048 bytes, `seq`, `op` and check included.  An answer
+  has at least 4: one of 2 is protocol 1's, from a far end that does not know the
+  op.  Ask `$01` first.
+- Wait 0.3 seconds for an answer, and 5 us for every byte on the wire both ways.
+  No request should take a quarter of a second on the BL616.  (Counted, not yet
+  timed there: 2,048 rounds of `STRETCH`, the longest, a tenth.)
+- If none has come by then, or it is under 4 bytes, or its check or its `seq` is
+  wrong: drop it, wait 0.4 seconds so that a late one comes to nothing, and send
+  the same bytes again.
+- An answer with a status that is not 0 is an answer.  The same request would get
+  it again.
+
+`cardmcud -l 4 -w 600` spoils one answer in four, to try that on; `Client.sure()`
+in `test/test_host.py` is such a client.
+
+## Requests and answers
+
+Numbers are low byte first unless it says otherwise, and a field is one byte
+unless it has a size, in bytes, in brackets.
+
+    request: seq, op, arguments, check (2)
+    answer:  seq, status, data, check (2)
+
+**The check** is CRC-16 with polynomial `$8005`, reflected (`$A001`), over all of the
+payload before it.  A request's starts at `$FFFF`; an answer's starts at the value
+of its request's check.  Sent low byte first, so a good payload run through with
+its check gives 0.  A request whose check is wrong gets no answer.
+
+**Status:** 0 good, 1 unknown op, 2 bad arguments, 4 failed, 5 wrong MAC.  Only 0
+has data.
+
+| Op | Name | Arguments | Answer |
+|---|---|---|---|
+| `$80` | `ECHO` | any bytes | the same |
+| `$81` | `ABOUT` | none | `2`, abilities (2), name |
+| `$82` | `RAND` | count (2), 0-256 | that many |
+| `$83` | `DIGEST` | alg, flags, [hash state], data | digest, or hash state |
+| `$84` | `SEAL` | see below | |
+| `$85` | `OPEN` | see below | |
+| `$86` | `STRETCH` | alg (1, 2), flags, rounds (2), passlen, pass, then FIRST: index (4, high first), salt; else U, T | U, T |
+| `$87` | `DH` | scalar (32), point (32) | 32 bytes; status 4 if all zero |
+| `$88` | `EDPUB` | seed (32) | public key (32) |
+| `$89` | `EDSIGN` | seed (32), message, 0-1948 bytes | signature (64) |
+| `$8A` | `EDCHECK` | public key (32), signature (64), message, 0-1948 bytes | none; status 5 if it is wrong |
+| `$90`-`$95` | | see "New programs for the card" | |
+
+- alg: 1 SHA-1, 2 SHA-256, 3 SHA-512.  flags: 1 FIRST, 2 LAST; other bits are
+  bad arguments.
+- abilities: bit 0 `DH`, 1 `EDPUB`, 2 `EDSIGN`, 3 `EDCHECK`, 4 `STRETCH`: `$001F`; and 5,
+  `$90` and on, which only the BL616 and MAME's model of it have.
+- `$01`, the old `info`, is how a program finds out what it is talking to.  It is
+  `seq, 1` and the answer `seq, 0, 2, name`, neither with a check; the 2 is the
+  protocol.  The other ops under `$80` are protocol 1's, without checks, and will
+  go.
+- **Hash state:** the digest's words as a digest is written, each high byte first;
+  then the count of bytes so far (8), low byte first.  28, 40 or 72 bytes.  The
+  count, and the data of a piece that is not LAST, must be multiples of 128.
+  1,920 bytes always fit.
+- **`STRETCH`** is one block of PBKDF2 (RFC 8018's F): 1 to 2,048 rounds a request.
+  FIRST makes U1 and counts it as a round; T so far is the block so far.  The
+  caller cuts the last T to length and asks for the next index.  LAST is a bad
+  argument here.  U and T are each as long as the digest.  A password of more than
+  64 bytes can be hashed first with alg and the digest sent for it: HMAC, and so
+  PBKDF2, does that itself.
+
+**`SEAL` and `OPEN`**
+
+    cipher mac flags taglen ckeylen mkeylen prelen
+    iv (16), cipher key, MAC key, pre,
+    [MAC state: mac and not FIRST], [tag: OPEN, mac and LAST], data
+
+    answer: iv (16), [MAC state: mac and not LAST], [tag: SEAL, mac and LAST],
+            data unless cipher is 0
+
+| cipher | | Key | iv |
+|---|---|---|---|
+| 0 | none | 0 | comes back as it was |
+| 1 | AES-CTR | 16, 24, 32 | the counter, high byte first |
+| 2 | AES-CBC-CTS (RFC 3962) | 16, 24, 32 | in: the chaining block; out: the next one, and after LAST the RFC's "next IV" |
+| 3 | `chacha20-poly1305@openssh.com` | 64: packet key, then length key | sequence number (8, high first), offset in the packet (8) |
+| 4 | its length alone | 64, as 3 | as 3, offset 0 |
+| 5 | every whole packet of 3's in the data | 64, as 3 | in: the first one's sequence number (8, high first), 0 (8); out: below |
+
+- mac: 0 none, 1-3 HMAC with that alg, 4 Poly1305.  mac 4 and cipher 3 go together
+  and with nothing else, with `mkeylen` 0, `prelen` 0 and `taglen` 16.  cipher 0
+  needs a mac.
+  `taglen` is 1 to the digest's size, and 0 without a mac.  `mkeylen` is at most
+  128; a longer HMAC key is hashed first by whoever asks, as RFC 2104 has it.
+  `prelen` is at most 20, and 0 unless FIRST and with a mac.
+- HMAC is over `pre` and the plaintext.  Poly1305 is over the ciphertext, encrypted
+  length included.  `OPEN` with a wrong tag: status 5 and no data.  Only the LAST
+  piece can say so: what earlier ones gave back was not yet vouched for, and whoever
+  asked must not let it be used.
+- **MAC state:** HMAC: the inner hash's words, high byte first; its count (8), the
+  key's block included; and the count-mod-block bytes not yet hashed.  Poly1305:
+  its `h`, 20 bytes.  Either way it is what the last answer had between `iv` and
+  the data, to be sent back as it came; its length is the answer's less the rest.
+- Data of a piece that is not LAST is a multiple of 128.  1,664 bytes
+  (`CARDMCU_PIECE`) always fit, whatever the keys.  A LAST piece of CTS that is not
+  FIRST has at least 17 bytes, and may have 1,680; one that is both has at least
+  16.
+- cipher 3: a FIRST piece starts with the packet's 4-byte length, under the length
+  key; the rest is the packet key's stream from block 1.  FIRST means offset 0,
+  and the offset is a multiple of 128; the one in the answer's iv is the next
+  piece's.  A piece that is not LAST has data in it.
+- cipher 4: FIRST and LAST, no mac, 4 bytes.
+- cipher 5: `OPEN` with FIRST and LAST, no mac, 4 to 1,920 bytes: what a connection
+  had to give, beginning where a packet does.  As many whole packets as it begins
+  with are checked and opened where they are, each still with its 4 bytes of length,
+  now plain, before it and its 16 of tag behind.  The rest comes back as it was.  The
+  answer's iv is the sequence number of the next packet (8, high first), the bytes
+  opened (2), 0 (2), and the size of the packet behind them, length and tag included
+  (4): 0 if its length is not all there or its tag is wrong.  A key change among the
+  packets opened makes that size nonsense; ask again with the new key.  If the first
+  packet's tag is wrong: status 5.  Version 0.3 of the BL616's program is the
+  first to know it; to one before it, it is a bad argument.
+- cipher 1: a LAST piece that ends inside a block uses the whole block up, so the iv
+  that comes back is no use for going on from the middle of it.
+- cipher 2: 16 bytes alone are plain CBC with the iv.  MIT's krb5 takes no iv and
+  gives none back there: send 0.
+
+## New programs for the card
+
+From version 0.4 of the BL616's program.  `core/update.h` says how it is done and
+where everything is in the flash.
+
+| Op | Name | Arguments | Answer |
+|---|---|---|---|
+| `$90` | `UPINFO` | none | kind, state, reason, 1 if there is something in KEPT, size (4), SHA-256 (32) of the last order |
+| `$91` | `UPLOOK` | none | the FPGA's number (4), 1 if it runs a program |
+| `$92` | `UPPUT` | offset (4), 1 to 1,024 bytes | none |
+| `$93` | `UPSUM` | area, flags, offset (4), count (4), [hash state] | hash state, or the SHA-256 |
+| `$94` | `UPGO` | kind, size (4), SHA-256 (32) | none |
+| `$95` | `UPGOOD` | the first 8 bytes of `UPINFO`'s answer | none |
+
+- **`UPPUT`** puts a piece of a file into STAGE, 917,504 bytes of the BL616's flash.  The
+  offset is a multiple of 1,024, and the pieces come in order.  A piece that begins
+  4 KB takes some 50 ms, for that much has to be erased.
+- **`UPSUM`** is `DIGEST` over what is in the flash: area 0 is STAGE, 1 is KEPT, 2 the
+  BL616's own program (256 KB).  At most 65,536 bytes at a time.
+- **`UPGO`** answers and then begins.  Kind 0 is a rehearsal: the FPGA goes down, its
+  program is read, into KEPT if there is nothing yet, and it comes up.  1 writes STAGE into the FPGA's flash, 2
+  writes it over the BL616's own program, 3 writes KEPT back into the FPGA's flash.
+  Size and SHA-256 are of the file in STAGE, and 0 for the other two kinds.
+- While 0, 1 and 3 are done the FPGA is dead and the mailbox with it, for half a
+  minute to two.  **No answer to `UPGO` does not mean that it has not begun.**  Ask
+  `UPINFO` when the card is back.
+- states: 0 none yet, 1 ordered, 2 being written, 3 on trial, 4 done, 5 failed with
+  nothing changed, 6 going back, 7 gone back.
+- reasons for 5 to 7: 0 it was asked for, 1 the file is not right, 2 the FPGA does not
+  answer its JTAG pins or keeps its program, 3 its program could not be kept, 4 there
+  is none to go back to, 5 it did not read back as written, 6 the FPGA did not load it,
+  7 nobody said `UPGOOD` in 5 minutes, 8 the power went before it began, 9 the BL616's program
+  is not where it should be.  4 can have 10: the power went while the FPGA was
+  written, and yet it runs, so it has the old program or the new one.
+- **`UPGOOD`** ends a trial, in which the FPGA runs a new program: what it sends
+  back shows that the mailbox works both ways.  Whoever has ordered a kind 1 asks
+  `UPINFO` when the card is back, and says it if the state is 3.  Without it the old
+  program goes back after 5 minutes.

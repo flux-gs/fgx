@@ -1,0 +1,30 @@
+{
+ "name": "cardshow7",
+ "description": "cardshow(1)'s LAST SCENE, the desktop the blitter draws.  It is still running when the dump is taken; cardpicture_check.py finds the desktop, its two windows with their text, and the whole of the window that moves, wherever it is, in card.png.  RUN IT WITH THE ccc-ample MAME.  Not a gate test.",
+ "timeout_s": 150,
+ "command": "sh",
+ "console_cols": 160,
+ "post_commands": [
+  "cardshow 7"
+ ],
+ "post_gap_frames": 1500,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "no A2FPGA",
+   "cannot read"
+  ],
+  "card_screen_min": 1,
+  "check_script": "cardpicture_check.py"
+ }
+}

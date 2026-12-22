@@ -1,0 +1,34 @@
+{
+ "name": "fractalstat80",
+ "description": "fractal -t's STATUS LINE NEVER SCROLLS THE SCREEN.  On the SHR console, 80 columns, the explorer runs in the alternate screen and is still running at the dump.  Its status line, with the key summary clipped to the width, is the last row and stops short of the last column, so VT_TOP_ROW is still 0.  fractalstat_check.py reads the CharBuf.",
+ "timeout_s": 75,
+ "command": "fractal -t",
+ "exit_on_prompt": false,
+ "memory_regions": [
+  {
+   "name": "char",
+   "addr_hex": "030000",
+   "len": 8000,
+   "conbank": true
+  },
+  {
+   "name": "toprow",
+   "addr_equ": "KFAR_VT_STATE+VT_TOP_ROW",
+   "len": 2,
+   "farbank": true
+  },
+  {
+   "name": "visrows",
+   "symbol": "_Con_VisRows",
+   "len": 2,
+   "farbank": true
+  }
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ],
+  "check_script": "fractalstat_check.py"
+ }
+}

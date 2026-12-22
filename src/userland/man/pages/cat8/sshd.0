@@ -1,0 +1,51 @@
+SSHD(8)             UNIX Programmer's Manual             SSHD(8)
+
+
+
+NAME
+     sshd - ssh server
+
+SYNOPSIS
+     /usr/libexec/sshd -i [-R] [-w] [-s] [-g] [-I seconds]
+
+DESCRIPTION
+     Sshd serves ssh(1), and OpenSSH on other machines.  Inetd(8)
+     starts one for each connection, by this line in
+     /etc/inetd.conf:
+
+          ssh stream tcp nowait root /usr/libexec/sshd sshd -i -R
+
+     A user logs in with a key whose public half is in
+     ~/.ssh/authorized_keys, or with a password.  Their home
+     directory, ~/.ssh and that file must not be writable by others.
+     The login shell must be in /etc/shells.  A session with a
+     terminal takes one of the eight ptys.
+
+     -i           the connection is the standard input
+     -R           make the host's key if there is none
+     -w           no logins as root
+     -s           no passwords, only keys
+     -g           no passwords for root
+     -I seconds   end a session idle this long
+
+     Logins and refusals go to syslog(3).
+
+FILES
+     /etc/ssh_host_ed25519_key   the host's key
+     /etc/shells                 login shells
+     ~/.ssh/authorized_keys      keys a user may log in with
+
+SEE ALSO
+     ssh(1), ssh-keygen(1), crypto(4), inetd(8), telnetd(8)
+
+AUTHOR
+     Dropbear 2026.95, by Matt Johnston and others.
+
+BUGS
+     It needs an A2FPGA card; without one it closes the connection.
+
+     It offers curve25519-sha256, ssh-ed25519 and
+     chacha20-poly1305@openssh.com and nothing else.  OpenSSH warns
+     that this exchange of keys is not a post-quantum one.
+
+     There is no sftp or scp.

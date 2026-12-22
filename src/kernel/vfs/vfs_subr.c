@@ -145,6 +145,16 @@ struct vnode *vnode_pool;
 struct vnode  *vnode_free_head;
 struct vnode **vnode_free_tail;
 
+/* A vnode that still has blocks in the buffer cache waits on a list of its
+ * own, oldest first as well.  Reclaiming it throws its blocks away, a buffer
+ * at a time, and with a pool of VNODE_POOL a `find' or a long `ls -l', whose
+ * own vnodes have none, would empty the cache of the files that programs read.
+ * getnewvnode takes from the other list first; VNODE_HOLD of these may wait,
+ * and past that the oldest of them goes.  Reno has one list. */
+struct vnode  *vnode_hold_head;
+struct vnode **vnode_hold_tail;
+int numheld;
+
 /* Statistics, with Reno's meanings.  numvnodes is how many vnodes EXIST --
  * constant here, because the pool is fixed where Reno grows one by malloc up
  * to desiredvnodes.  freevnodes is how many are on the free list. */
@@ -224,6 +234,9 @@ char *arena;
 
     vnode_free_head = 0;
     vnode_free_tail = &vnode_free_head;
+    vnode_hold_head = 0;
+    vnode_hold_tail = &vnode_hold_head;
+    numheld = 0;
     numvnodes = VNODE_POOL;
     freevnodes = 0;
     /* EVERY BYTE, WHICH IS RENO'S `bzero' AND NOT A FIELD LIST.  Upstream has
@@ -278,6 +291,15 @@ void vfree(vp)
     register struct vnode *vp;
 {
     vp->v_freef = 0;
+    if (vp->v_cleanblkhd || vp->v_dirtyblkhd) {
+        vp->v_flag |= VHELD;
+        vp->v_freeb = vnode_hold_tail;
+        *vnode_hold_tail = vp;
+        vnode_hold_tail = &vp->v_freef;
+        numheld++;
+        freevnodes++;
+        return;
+    }
     vp->v_freeb = vnode_free_tail;
     *vnode_free_tail = vp;
     vnode_free_tail = &vp->v_freef;
@@ -300,8 +322,14 @@ void vremfree(vp)
     *vp->v_freeb = vp->v_freef;
     if (vp->v_freef)
         vp->v_freef->v_freeb = vp->v_freeb;
+    else if (vp->v_flag & VHELD)
+        vnode_hold_tail = vp->v_freeb;
     else
         vnode_free_tail = vp->v_freeb;
+    if (vp->v_flag & VHELD) {
+        vp->v_flag &= ~VHELD;
+        numheld--;
+    }
     vp->v_freef = 0;
     vp->v_freeb = 0;
     freevnodes--;
@@ -312,8 +340,9 @@ void vremfree(vp)
  *
  * Returns 0 on success with *vpp set, or ENFILE when the pool is exhausted.
  *
- * RECLAIM IS THE WHOLE POINT OF THE FREE LIST.  The head is taken
- * unconditionally, and if it still belongs to a filesystem -- `v_type != VBAD`
+ * RECLAIM IS THE WHOLE POINT OF THE FREE LIST.  The head is taken, of the
+ * list without cached blocks when it can be (vnode_hold_head, above), and if it
+ * still belongs to a filesystem -- `v_type != VBAD`
  * -- vgone tears it away first.  Slice a kept this exact CONDITION but SKIPPED
  * such a vnode instead of reclaiming it, because reclaiming needs the ops
  * vector; the pool behaved like a smaller pool and reported ENFILE.  Now that
@@ -335,6 +364,8 @@ int getnewvnode(tag, mp, vops, vpp)
     register struct vnode *vp;
 
     vp = vnode_free_head;
+    if (vp == 0 || numheld > VNODE_HOLD)
+        vp = vnode_hold_head;
     if (vp == 0) {
         *vpp = 0;
         return (ENFILE);

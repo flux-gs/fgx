@@ -7,3 +7,7 @@ ttyp0   none               fgxpty  off secure
 ttyp1   none               fgxpty  off secure
 ttyp2   none               fgxpty  off secure
 ttyp3   none               fgxpty  off secure
+ttyp4   none               fgxpty  off secure
+ttyp5   none               fgxpty  off secure
+ttyp6   none               fgxpty  off secure
+ttyp7   none               fgxpty  off secure

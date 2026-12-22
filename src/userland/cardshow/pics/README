@@ -1,0 +1,28 @@
+The pictures cardshow(1) shows.  tools/mkcardpics.py makes the .pic files and
+describes their format; the build only copies them, to /usr/fgx/lib/cardshow.
+
+sunset.pic    Drawn by mkcardpics.py.
+
+cliffs.pic    "Cosmic Cliffs" in the Carina Nebula, Webb, 2022.  Credit: NASA,
+              ESA, CSA, STScI.  Public domain.  Cropped and scaled from the
+              2000x1158 PNG (cliffs.png):
+              commons.wikimedia.org/wiki/File:James_Webb_Space_Telescope_NIRCam_Image_of_the_%E2%80%9CCosmic_Cliffs%E2%80%9D_in_Carina_Nebula_%28carina_nebula%29.png
+
+spring.pic    Grand Prismatic Spring, Yellowstone, from the air.  National
+              Park Service photo, public domain.  Cropped and scaled from the
+              2000x1354 JPEG (spring.jpg):
+              commons.wikimedia.org/wiki/File:Grand_Prismatic_Spring_(aerial)_(9951906d-3887-48a1-a230-096a47152b23).jpg
+
+wzo.pic       Steve Wozniak, June 2005.  Photo by Al Luckow, from Wozniak's
+              home page; its page says he allows anyone to use it for any
+              purpose.  Cropped, with a caption, from the 1280x1024 JPEG
+              (woz.jpg):
+              commons.wikimedia.org/wiki/File:Steve_Wozniak_thumbs_up.jpg
+
+night.pic     Desktops drawn by mkcardpics.py: what a window system on the
+day.pic       card might look like.  There is no such window system yet.
+nightwin.pic  The window of each that moves.  The lettering is Aileron, CC0,
+daywin.pic    which Pillow carries.
+
+dash.png      The card's picture of fgxdash(1), built for a 100x30 screen,
+shell.png     and of fgxfetch(1), under MAME: what is in the two terminals.

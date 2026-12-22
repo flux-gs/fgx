@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: Copyright (c) 2026 flux and the FGX contributors
  *
  * FGX-Provenance: 2.11BSD mount(8)
- *   vendor/2.11BSD/usr/sbin/mount/mount.c, verbatim but for the two
+ *   vendor/2.11BSD/usr/sbin/mount/mount.c, verbatim but for the three
  *   places marked FGX DELTA.
  *   Copyright (c) 1980, 1989, 1993, 1994 The Regents of the University of
  *   California.  All rights reserved.  UCB notice retained per the BSD
@@ -209,6 +209,10 @@ main(argc, argv)
 				    *argv);
 			/* If it's an update, ignore the fstab file options. */
 			fs->fs_mntops = NULL;
+			/* FGX DELTA: and its device, 4.4BSD-Lite2's
+			 * mntfromname.  One root file system is started from
+			 * either disk, and its fstab names one of them. */
+			fs->fs_spec = mntbuf->f_mntfromname;
 			mntonname = mntbuf->f_mntonname;
 		} else {
 			if ((fs = getfsfile(*argv)) == NULL &&

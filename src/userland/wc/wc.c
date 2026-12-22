@@ -16,7 +16,9 @@
  *  - standard ANSI main(int argc, char **argv) signature (fcc binds
  *    argc→args_argc and argv→&args_argv[0], a real 4-byte char**).
  *  - All K&R signatures converted to ANSI prototypes; forward-declared.
- *  - getc() (not in fcc's binding table) replaced with fgetc().
+ *  - The characters are taken from the stream's buffer a block at a time,
+ *    with getc() at each refill, and words and lines are counted in ints
+ *    within a block.
  *  - %7ld width specifier dropped to %ld (fcc printf width-spec TBD;
  *    columns still print, just left-aligned with a single leading space).
  *  - Line terminator counts both '\n' (10) and '\r' (13) so FGX-native
@@ -38,9 +40,13 @@ int main(int argc, char **argv)
 {
     int i;
     int file_idx;
-    int token;
+    register int token;
     FILE *fp;
-    int c;
+    register int c;
+    register char *p;
+    register int n;
+    int nw, nl;
+    char one[1];
     char *arg;
 
     file_idx = 1;
@@ -76,22 +82,41 @@ int main(int argc, char **argv)
     charct = 0;
     token = 0;
     for (;;) {
-        c = fgetc(fp);
-        if (c == EOF) break;
-        charct++;
-        if (' ' < c && c < 0177) {
-            if (!token) {
-                wordct++;
-                token = 1;
+        /* What the stream has buffered is counted as a block; getc()
+           makes every refill and reports the end. */
+        n = fp->_cnt;
+        if (n <= 0) {
+            c = getc(fp);
+            if (c == EOF) break;
+            one[0] = c;
+            p = one;
+            n = 1;
+        } else {
+            p = fp->_ptr;
+            fp->_ptr += n;
+            fp->_cnt = 0;
+        }
+        charct += n;
+        nw = 0;
+        nl = 0;
+        do {
+            c = *p++ & 0377;
+            if (' ' < c && c < 0177) {
+                if (!token) {
+                    nw++;
+                    token = 1;
+                }
+                continue;
             }
-            continue;
-        }
-        if (c == '\n' || c == '\r') {
-            linect++;
-        } else if (c != ' ' && c != '\t') {
-            continue;
-        }
-        token = 0;
+            if (c == '\n' || c == '\r') {
+                nl++;
+            } else if (c != ' ' && c != '\t') {
+                continue;
+            }
+            token = 0;
+        } while (--n);
+        wordct += nw;
+        linect += nl;
     }
     wcp(wd, charct, wordct, linect);
     printf(" %s\n", arg);

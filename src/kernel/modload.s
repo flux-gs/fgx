@@ -134,13 +134,15 @@ _mlBankOrd      DS      2               ; this load's ordinal, parsed from the
 ; the id) identical.  Under one-bank-per-module the blast radius of a bad
 ; image was the module itself; now it is every module.
 ;
-; 16 entries: thirteen modules load today, across every chain.  Overflow
-; REFUSES rather than skipping the check, and the refusal names the module.
+; IN PAGES, a byte each: tools/gen_modplace.py starts every image at a page, so
+; two that share a page overlap or will.  An entry for each image; a module of
+; several, bsdnet or prodos, has several.  Overflow REFUSES rather than skipping
+; the check, and the refusal names the module.
 ;------------------------------------------------------------------------------
-MOD_EXT_MAX     EQU     24
+MOD_EXT_MAX     EQU     40
 _modExtCount    DS      2               ; entries in use
-_modExtLo       DS      MOD_EXT_MAX*2   ; start offset, inclusive
-_modExtHi       DS      MOD_EXT_MAX*2   ; end offset, exclusive
+_modExtLo       DS      MOD_EXT_MAX     ; first page
+_modExtHi       DS      MOD_EXT_MAX     ; last page
 ; ...AND WHICH BANK EACH RANGE IS IN.  Without this the check is wrong in the
 ; direction that matters once there is a second bank: two modules at the same
 ; offset in DIFFERENT banks do not overlap, and reporting them as a collision
@@ -148,7 +150,7 @@ _modExtHi       DS      MOD_EXT_MAX*2   ; end offset, exclusive
 ; identity the moment a second chain existed.
 ; One byte per entry, indexed by entry number: the scan keeps that in Y.
 _modExtBank     DS      MOD_EXT_MAX
-_mceEnd         DS      2               ; scratch: this module's end offset
+_mceEnd         DS      2               ; scratch: this module's last byte
 _mlSaveExtCount DS      2               ; load-failure rollback (5.3a): _modExtCount
                                         ;   and _modRegCount as they were when this
                                         ;   Mod_Load began.  Both tables are
@@ -671,8 +673,8 @@ _modPlaceErr    ASC     ': cannot place',$00
 ; Out: C=1 claimed; C=0 refused and logged.  A/X/Y clobbered.
 ;==============================================================================
 _Mod_ClaimExtent MX     %00
-                ; end = load + header + text + bss.  A 16-bit carry out of any
-                ; step means the image claims to run past the top of the bank.
+                ; last = load + header + text + bss - 1.  A 16-bit carry out of
+                ; any step means the image claims to run past the top of the bank.
                 LDA     _mlLoadOff
                 CLC
                 ADC     #FGXM_HEADER_SZ
@@ -683,47 +685,37 @@ _Mod_ClaimExtent MX     %00
                 CLC
                 ADC     _mlBssBytes
                 BCS     @mce_refuse
+                DEC
                 STA     _mceEnd
 
-                ; Two ranges overlap iff  start < hi[i]  AND  lo[i] < end.
-                LDX     #$0000
+                ; Two ranges overlap iff  first <= hi[i]  AND  lo[i] <= last.
                 LDY     #$0000
+                SEP     #$20
+                MX      %10
                 ; A range only collides with a range IN THE SAME BANK.  Two
                 ; modules at the same offset in different chains are both
                 ; correct, and testing offsets alone would refuse the second.
 @mce_scan       CPY     _modExtCount
                 BCS     @mce_claim
-                SEP     #$20
-                MX      %10
                 LDA     _modExtBank,Y
                 CMP     _mlBankOrd              ; low byte; ordinals are < MOD_BANK_MAX
-                REP     #$20
-                MX      %00
                 BNE     @mce_next               ; other chain: cannot overlap
-                LDA     _mlLoadOff
-                CMP     _modExtHi,X
-                BCS     @mce_next               ; start >= hi[i]: disjoint
-                LDA     _modExtLo,X
-                CMP     _mceEnd
-                BCC     @mce_refuse             ; lo[i] < end: overlap
-@mce_next       INX
-                INX
-                INY
+                LDA     _modExtHi,Y
+                CMP     _mlLoadOff+1
+                BCC     @mce_next               ; hi[i] < first: disjoint
+                LDA     _mceEnd+1
+                CMP     _modExtLo,Y
+                BCS     @mce_refuse             ; last >= lo[i]: overlap
+@mce_next       INY
                 BRA     @mce_scan
 
-@mce_claim      LDA     _modExtCount
-                CMP     #MOD_EXT_MAX
+@mce_claim      CPY     #MOD_EXT_MAX            ; Y = the count
                 BCS     @mce_refuse             ; table full
-                ASL                             ; entry index -> byte index
-                TAX
-                LDA     _mlLoadOff
-                STA     _modExtLo,X
-                LDA     _mceEnd
-                STA     _modExtHi,X
-                SEP     #$20
-                MX      %10
+                LDA     _mlLoadOff+1
+                STA     _modExtLo,Y
+                LDA     _mceEnd+1
+                STA     _modExtHi,Y
                 LDA     _mlBankOrd
-                LDY     _modExtCount
                 STA     _modExtBank,Y
                 REP     #$20
                 MX      %00
@@ -731,7 +723,9 @@ _Mod_ClaimExtent MX     %00
                 SEC
                 RTS
 
-@mce_refuse     LDA     #_curModName
+@mce_refuse     REP     #$20
+                MX      %00
+                LDA     #_curModName
                 STA     _conStrPtr
                 JSR     Kern_LogStrNoEOL
                 LDA     #_modPlaceErr

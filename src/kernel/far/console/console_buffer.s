@@ -22,13 +22,25 @@ _Con_LogicalRowFromVp
 @lrv_done       RTS
 
 ;------------------------------------------------------------------------------
-; _Con_RingOffset - A = logical row (0..CON_BUF_ROWS-1).
-; Returns A = byte offset from CharBuf (= row * 80).
+; _Con_RingOffset - A = logical row (0..VT_BUF_ROWS-1).
+; Returns A = byte offset from CharBuf of the storage row that holds it
+; (_Con_StoreRow's, times _Con_RowBytes).
 ; Caller responsible for bounds-checking / modulo.
 ; Preserves X, all DP scratches. Clobbers Y.
-; Uses stack-relative addressing to avoid aliasing _conTmp0 with scroll callers.
 ;------------------------------------------------------------------------------
 _Con_RingOffset
+                JSR     _Con_StoreRow
+                JSR     _Con_Mul80
+                BIT     _Con_Wide               ; rows of 160: twice that
+                BPL     @ro_done
+                ASL
+@ro_done        RTS
+
+;------------------------------------------------------------------------------
+; _Con_Mul80 - A = A x 80.  Preserves X, all DP scratches.  Clobbers Y.
+; Uses stack-relative addressing to avoid aliasing _conTmp0 with scroll callers.
+;------------------------------------------------------------------------------
+_Con_Mul80
                 PHA                         ; save row on stack (row*80 = row*5 << 4)
                 ASL                         ; A = row * 2
                 ASL                         ; A = row * 4
@@ -44,130 +56,70 @@ _Con_RingOffset
                 RTS
 
 ;------------------------------------------------------------------------------
-; _Con_CopyRingRow - A = source logical row, X = destination logical row.
-; Copies the row's four per-cell arrays (CHARBUF, ATTRBUF, FGBUF, BGBUF, at
-; $0000/$2000/$4000/$6000 in the console bank), so a scroll moves the cells
-; with the pixels.  The rows are distinct, so the copy never overlaps.
-; _DBRK after the MVN for the reason _Con_ClearRingRow gives.  Clobbers A, X,
-; Y; preserves the DP scratches.
+; _Con_StoreRow - A = ring row -> A = the row of the four arrays that holds it,
+; CON_ROWMAP's entry.  A scroll region moves by turning its rows' entries
+; (_Con_ShiftRegionUp, console_scroll.s), not by copying their cells; a full
+; ring fill puts the map back to identity (_Con_MapIdentity).  MX %00;
+; preserves X and Y.
 ;------------------------------------------------------------------------------
-_Con_CopyRingRow
-                PHX
-                JSR     _Con_RingOffset     ; A = source offset (preserves X)
+_Con_StoreRow   PHX
+                TAX
+                SEP     #$20
+_kcb054         LDAL    CON_ROWMAP,X
+                REP     #$20
+                AND     #$00FF
                 PLX
-                PHA                         ; source offset
-                TXA
-                JSR     _Con_RingOffset
-                PHA                         ; destination offset
-                LDA     #0                  ; array base
-@ccr_loop       PHA                         ; 1,S base, 3,S dst, 5,S src
-                CLC
-                ADC     5,S
-                TAX                         ; X = source cell
-                LDA     1,S
-                CLC
-                ADC     3,S
-                TAY                         ; Y = destination cell
-                LDA     _Con_RowBytesM2
-                INC                         ; count - 1 for the whole row
-_kcm023         MVN     $03,$03
-                _DBRK                       ; MVN left DBR = console bank
-                PLA
-                CLC
-                ADC     #$2000              ; the next array
-                CMP     #$8000
-                BCC     @ccr_loop
-                PLA                         ; drop the two offsets
-                PLA
                 RTS
 
 ;------------------------------------------------------------------------------
-; _Con_ClearRingRow - A = logical row.  Resets all four per-cell arrays for
-; that row to their default-blank state:
-;   CHARBUF[row*80..+80] = $20 (space)
-;   ATTRBUF[row*80..+80] = $00 (no flags)
-;   FGBUF  [row*80..+80] = $01 (default fg slot 1)
-;   BGBUF  [row*80..+80] = $00 (default bg slot 0)
-; Used when auto-scroll introduces a blank row at the bottom.
+; _Con_MapPut - A = ring row, Y = the storage row it is to show.  MX %00;
+; clobbers A, X.
+; _Con_MapIdentity - every ring row its own storage row.  MX %00; clobbers A,
+; X.
+;------------------------------------------------------------------------------
+_Con_MapPut     TAX
+                TYA
+                SEP     #$20
+_kcb055         STAL    CON_ROWMAP,X
+                REP     #$20
+                RTS
+
+_Con_MapIdentity
+                LDX     #0
+                SEP     #$20
+@mi_L           TXA
+_kcb056         STAL    CON_ROWMAP,X
+                INX
+                CPX     #100
+                BCC     @mi_L
+                REP     #$20
+                RTS
+
+;------------------------------------------------------------------------------
+; _Con_ClearRingRow - A = logical row.  Fills that row's CHARBUF with $20.
+; Every caller follows it with _Vt_FillAttrRow_At, which fills the row's
+; ATTRBUF, FGBUF and BGBUF with the current attribute and colors, so those
+; three are left to it.
 ;
-; Pattern (×4): write first byte directly with STAL CON_*BUF,X, then MVN
-; bytes 1..79 from byte 0.  X stays at cell_offset across the four blocks
-; (we save it on the stack since _conTmp0/1 are reserved for callers).
-;
-; _DBRK after EVERY MVN, not just the last: MVN leaves DBR = the destination
-; bank (the console bank), and the next block reads its count with
-; `LDA _Con_RowBytesM2` -- absolute, so DBR-relative.  Without the restore that
-; read lands in the console bank at the same offset (inside CHARBUF, i.e.
-; $2020 = 8224 once the buffer holds spaces) and the MVN smears the fill value
-; across every following buffer.  See the note in console_vthandler.s.
+; The first byte is written directly with STAL CON_CHARBUF,X, then MVN
+; copies it across the rest of the row.  _DBRK after the MVN: it leaves
+; DBR = the destination bank (the console bank), and the caller's next
+; absolute reads are DBR-relative.
 ;------------------------------------------------------------------------------
 _Con_ClearRingRow
-                JSR     _Con_RingOffset     ; A = row * 80
-                TAX                         ; X = cell offset
-                ; --- CHARBUF -> $20 ---
+                JSR     _Con_RingOffset     ; A = the row's cell offset
+                TAX
                 SEP     #$20
                 LDA     #$20
 _kcb001         STAL    CON_CHARBUF,X
                 REP     #$20
-                PHX                         ; save cell offset
                 TXA
                 INC
-                TAY                         ; Y = src+1
+                TAY                         ; Y = dst = src + 1
                 LDA     _Con_RowBytesM2     ; count - 1
-_kcm009         MVN     $03,$03             ; CHARBUF[X+1..+79] = CHARBUF[X]
+_kcm009         MVN     $03,$03             ; CHARBUF[X+1..] = CHARBUF[X]
+                SEP     #$20
                 _DBRK                       ; MVN left DBR = console bank
-                PLX
-                ; --- ATTRBUF -> 0 ---
-                SEP     #$20
-                LDA     #0
-_kcb002         STAL    CON_ATTRBUF,X
-                REP     #$20
-                PHX
-                TXA
-                CLC
-                ADC     #$2000              ; src = ATTRBUF base + cell offset
-                TAY                         ; Y = src (temporary)
-                INY                         ; Y = dst = src + 1
-                PHA
-                PLX                         ; X = src
-                LDA     _Con_RowBytesM2
-_kcm010         MVN     $03,$03
-                _DBRK                       ; MVN left DBR = console bank
-                PLX
-                ; --- FGBUF -> 1 ---
-                SEP     #$20
-                LDA     #1
-_kcb003         STAL    CON_FGBUF,X
-                REP     #$20
-                PHX
-                TXA
-                CLC
-                ADC     #$4000              ; src = FGBUF base + cell offset
-                TAY
-                INY
-                PHA
-                PLX
-                LDA     _Con_RowBytesM2
-_kcm011         MVN     $03,$03
-                _DBRK                       ; MVN left DBR = console bank
-                PLX
-                ; --- BGBUF -> 0 ---
-                SEP     #$20
-                LDA     #0
-_kcb004         STAL    CON_BGBUF,X
-                REP     #$20
-                TXA
-                CLC
-                ADC     #$6000              ; src = BGBUF base + cell offset
-                TAY
-                INY
-                PHA
-                PLX
-                LDA     _Con_RowBytesM2
-_kcm012         MVN     $03,$03
-                ; Restore DBR = kernel-bank (MVN leaves DBR = $03)
-                SEP     #$20
-                _DBRK
                 REP     #$20
                 RTS
 

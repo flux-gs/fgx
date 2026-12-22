@@ -1,0 +1,902 @@
+;==============================================================================
+; SPDX-License-Identifier: BSD-2-Clause
+; SPDX-FileCopyrightText: Copyright (c) 2026 flux and the FGX contributors
+; FGX-Provenance: 4.4BSD-Lite2 sys/sparc/dev/ms.c
+;   A port in 65816 assembly of ms.c (the mouse driver) and event.c (the
+;   Firm_event queue under it), vendor/4.4BSD-Lite2/sys/sparc/dev.  Original
+;   work:
+;   Copyright (c) 1992, 1993 The Regents of the University of California.
+;   All rights reserved.
+;
+; mouse.mod - /dev/mouse, a stream of Firm_events from the IIgs's ADB mouse.
+;
+; TWO HALVES, AS UPSTREAM'S.  ms_poll is ms_rint: at interrupt time it adds a
+; sample to the softc and turns what changed into events.  ms_open, ms_read and
+; the rest are ev_init, ev_read and ev_select, for the process that has the
+; device open.
+;
+; THE ADB MICROCONTROLLER POLLS THE MOUSE AND LEAVES A SAMPLE IN ITS REGISTERS,
+; so ms_poll looks once a tick, as a firmware heartbeat task of its own
+; (Toolbox Reference, Miscellaneous Tool Set, SetHeartBeat).  The mouse adds up
+; its movement until it is read, so nothing is lost between two looks.
+;
+; A WAKEUP IS MARKED AT THE INTERRUPT AND DONE BY ms_soft, which the kernel calls
+; at the next syscall return or idle pass (src/kernel/tty/net_hooks.s): an
+; interrupt must not walk the scheduler's table.
+;
+; THE SPEED IS APPLIED HERE, to each sample, so that one number, sysctl(3)'s
+; KERN_MOUSESPEED, holds for every program: a mouse that moves further in a tick
+; counts for more.  Upstream has no such thing, and neither has SunOS's ms.c: its
+; window system does this, ws_scale_event() (sys/sunwindowdev/ws_interrupt.c of
+; 4.1.3).  A table of ceilings and factors, and each axis by itself, are its idea;
+; none of its source is here.
+;
+; ANOTHER MOUSE NEEDS ONLY ANOTHER ms_poll: what it does is set ms_mb (4 left,
+; 2 middle, 1 right, as a Mouse Systems mouse numbers them), add to ms_dx and
+; ms_dy, and call _Ms_Deliver.
+;==============================================================================
+
+                PUT     modplace.s
+                ORG     MODP_ORG
+
+                PUT     ../../../include/config.s
+                PUT     ../../../include/devnodes.s     ; DEVNODE_MOUSE
+                PUT     ../../../include/errno.s
+                PUT     ../../../include/chardev.s      ; CDF_*, COPS_*, UIO_*
+                PUT     ../../../include/modules.s      ; KSVC_*
+                PUT     ../../../include/kernel.s       ; WCHAN_MOUSE
+                PUT     ../../../include/fs.s           ; FCB_CdFlags
+                PUT     ../../../include/vfs_equ.s      ; VFS_IO_NDELAY
+                PUT     ../../../include/socket.s       ; FIONBIO
+                PUT     ../../../include/dpmap.s        ; _libcTmp2
+                PUT     ../../../include/ktty.s         ; KTTY_NET_HOOK
+                PUT     kernel_exports.s
+
+                MX      %00
+
+; The ADB registers (Hardware Reference, chapter 6), long: an interrupt's data
+; bank is ours.
+KMSTATUS        EQU     $E0C027         ; bit 7: a sample is waiting
+                                        ; bit 1: the next read is Y
+MOUSEDATA       EQU     $E0C024         ; X, then Y: bit 7 the button, 0 when
+                                        ;   it is down; bits 0-6 the movement
+
+; struct firm_event, toolchain/include/machine/vuid_event.h.
+FE_ID           EQU     0
+FE_PAD          EQU     2
+FE_VALUE        EQU     4
+FE_SEC          EQU     6
+FE_USEC         EQU     10
+FE_SIZE         EQU     14
+MS_LEFT         EQU     $7F20           ; MS_MIDDLE and MS_RIGHT follow
+LOC_X_DELTA     EQU     $7F80
+LOC_Y_DELTA     EQU     $7F81
+VKEY_DOWN       EQU     1
+VUIDSFORMAT     EQU     $7601           ; _IOW('v', 1, int), the low 16 bits
+VUIDGFORMAT     EQU     $7602           ; _IOR('v', 2, int)
+VUID_FIRM_EVENT EQU     1
+
+EV_QSIZE        EQU     64              ; events; upstream's 256 "may need
+EV_QBYTES       EQU     EV_QSIZE*FE_SIZE ;   tuning".  Half a second of movement
+
+mouse_bss       EQU     0
+
+mouse_hdr       ASC     'FGXM'                          ; +0  magic
+                DFB     <MODP_ORG                       ; +4  load lo
+                DFB     >MODP_ORG                       ; +5  load mid
+                DFB     ^MODP_ORG                       ; +6  load hi
+                DFB     $02                             ; +7  header format version
+                DA      mod_init-$050000                ; +8  entry offset
+                DA      mouse_end-mouse_text            ; +10 text bytes
+                DA      mouse_bss                       ; +12 bss bytes
+                DA      mouse_vtdir-mouse_text          ; +14 vtdir offset
+mouse_modname   ASC     'mouse'                         ; +16 module name
+                DS      16-*+mouse_modname              ;     NUL-pad to 16 bytes
+                DA      $0000                           ; +32 module version
+                DA      KERN_BUILD_ID                   ; +34 kernel build identity
+                DS      4                               ; +36 reserved
+
+mouse_text      EQU     *
+
+mouse_vtdir     ASC     'VTDR'
+                DA      $0000                           ; VT_END
+
+;==============================================================================
+; mod_init - MX %00, DBR = kernel bank.  Register /dev/mouse, then give the
+; firmware the heartbeat task.
+;==============================================================================
+mod_init        MX      %00
+                PHB
+                SEP     #$30
+                MX      %11
+                LDA     1,S                     ; the kernel's bank
+                PHK
+                PLB                             ; DBR = our bank
+                STA     ms_kbank
+                CLC
+                ADC     #2                      ; the tty bank, before the first
+                STA     |ms_there+3             ;   interrupt can want it
+                PHK
+                PLA
+                LDX     #2
+@mi_spL         STA:    ms_ops,X
+                INX
+                INX
+                INX
+                CPX     #21                     ; 7 filled slots x 3 B
+                BCC     @mi_spL
+                REP     #$30
+                MX      %00
+                LDA     #mouse_name
+                LDX     #ms_ops
+                LDY     #{{CDF_RECORD+CDF_FIXED+{DEVNODE_MOUSE*4}}*256}+0
+                JSL     MOD_REGISTERCHARDEV
+                LDX     #regfail_msg
+                BCC     @mi_log
+
+                PHP
+                SEI                             ; the queue is an interrupt's
+                SEP     #$20
+                MX      %10
+                PHK
+                PLA
+                REP     #$30
+                MX      %00
+                AND     #$00FF
+                PHA                             ; the task, a long pointer
+                LDA     #ms_hb
+                PHA
+                LDX     #$1203                  ; _SetHeartBeat
+                JSL     $E10000
+                LDX     #regok_msg
+                BCC     @mi_hbok
+                LDX     #hbfail_msg
+@mi_hbok        PLP
+                MX      %00
+                PHX
+                SEP     #$20
+                MX      %10
+                LDA     ms_kbank
+                CLC
+                ADC     #2                      ; the tty bank
+                STA     |@mi_hook+3
+                PHK
+                PLA
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                TAX
+                LDA     #ms_soft
+@mi_hook        JSL     KTTY_NET_HOOK           ; a seat at the drain
+                PLX
+@mi_log         JSL     SYS_MODLOG
+                PLB
+                SEC
+                RTL
+
+;==============================================================================
+; ms_hb - the heartbeat task: a link, a count, a signature, then the code the
+; firmware calls (src/kernel/toolbox.s describes the node).
+;==============================================================================
+ms_hb           DA      0,0                     ; the firmware's link
+ms_hbcnt        DA      1                       ; MODBANK-OK.  every tick
+                HEX     5AA5                    ; the signature
+                MX      %11
+                PHP
+                REP     #$30
+                MX      %00
+                PHB
+                PHK
+                PLB                             ; DBR = our bank
+                LDA     #1                      ; again at the next tick
+                STA     ms_hbcnt
+                JSR     ms_poll
+                PLB
+                PLP
+                RTL
+
+;------------------------------------------------------------------------------
+; ms_poll - ms_rint for the ADB mouse.  At interrupt time, DBR = our bank.
+;
+; THE ORDER IS THE FIRMWARE REFERENCE'S (chapter 10, "Reading mouse position
+; data"): bit 7 says a sample is there; bit 1 set says the next read is a Y
+; whose X has gone, so one read is thrown away and the next sample is whole.
+;
+; A sample is taken from the registers whether or not the device is open, so
+; that an open finds no old movement waiting: upstream's "Discard input if not
+; ready".
+;------------------------------------------------------------------------------
+ms_poll         MX      %00
+                SEP     #$20
+                MX      %10
+                LDAL    KMSTATUS
+                BPL     @mp_none                ; no sample
+                AND     #$02
+                BEQ     @mp_whole
+                LDAL    MOUSEDATA               ; a Y alone: drop it
+                BRA     @mp_none
+@mp_whole       LDAL    MOUSEDATA
+                STA     ms_xb
+                LDAL    MOUSEDATA
+                STA     ms_yb
+                AND     ms_xb                   ; a button that is down reads 0
+                BPL     @mp_there
+                LDA     ms_xb
+                ORA     ms_yb
+                AND     #$7F
+                BEQ     @mp_still
+@mp_there       REP     #$20
+                MX      %00
+                JSR     ms_there
+                SEP     #$20
+                MX      %10
+@mp_still       LDA     ms_ready
+                BNE     @mp_take
+@mp_none        REP     #$20
+                MX      %00
+                RTS
+
+@mp_take        MX      %10
+                LDY     #0                      ; the buttons: Y has button 0,
+                LDA     ms_yb                   ;   the only one on most ADB
+                BMI     @mp_b1                  ;   mice, and X has button 1
+                LDY     #4                      ; left
+@mp_b1          LDA     ms_xb
+                BMI     @mp_b2
+                INY                             ; right
+@mp_b2          STY     ms_mb
+                REP     #$20
+                MX      %00
+                ; "We add, rather than replace, deltas, so that if the event
+                ; queue fills, we accumulate data for when it opens up again."
+                PHB
+                JSR     _Ms_KBank
+                LDA     _kMouseSpeed            ; 1 to 9
+                PLB
+                DEC
+                ASL
+                ASL
+                ASL
+                ASL
+                STA     ms_row                  ; its row of ms_speeds
+                LDA     ms_xb
+                JSR     _Ms_Delta
+                CLC
+                ADC     ms_dx
+                BVS     @mp_y                   ; full for seconds: stop there
+                STA     ms_dx
+@mp_y           LDA     ms_yb                   ; the IIgs counts down, a
+                JSR     _Ms_Delta               ;   Firm_event up
+                EOR     #$FFFF
+                SEC
+                ADC     ms_dy
+                BVS     _Ms_Deliver
+                STA     ms_dy
+                                                ; falls into _Ms_Deliver
+
+;------------------------------------------------------------------------------
+; _Ms_Deliver - ms_rint's second half: "Deliver these events until we are out
+; of changes or out of room.  As events get delivered, mark them `unchanged'."
+; At interrupt time, DBR = our bank.
+;------------------------------------------------------------------------------
+_Ms_Deliver     MX      %00
+                STZ     ms_any
+                JSR     _Ms_Time
+@md_btn         LDA     ms_mb
+                EOR     ms_ub
+                BEQ     @md_dx
+                LDX     #4                      ; the first button that changed
+                LDY     #MS_LEFT
+                BIT     #4
+                BNE     @md_one
+                LDX     #2
+                INY                             ; MS_MIDDLE
+                BIT     #2
+                BNE     @md_one
+                LDX     #1
+                INY                             ; MS_RIGHT
+@md_one         STX     ms_bit
+                LDA     ms_mb
+                AND     ms_bit
+                BEQ     @md_put                 ; 0 is VKEY_UP
+                LDA     #VKEY_DOWN
+@md_put         JSR     _Ms_Put
+                BCC     @md_out
+                LDA     ms_ub
+                EOR     ms_bit
+                STA     ms_ub
+                BRA     @md_btn
+@md_dx          LDA     ms_dx
+                BEQ     @md_dy
+                LDY     #LOC_X_DELTA
+                JSR     _Ms_Put
+                BCC     @md_out
+                STZ     ms_dx
+@md_dy          LDA     ms_dy
+                BEQ     @md_out
+                LDY     #LOC_Y_DELTA
+                JSR     _Ms_Put
+                BCC     @md_out
+                STZ     ms_dy
+@md_out         LDA     ms_any
+                BEQ     @md_none
+                ; EV_WAKEUP, marked: ms_soft does it at the next drain, and
+                ; the running task is asked to yield there, as a key asks it.
+                STA     ms_wake
+                PHB
+                JSR     _Ms_KBank
+                LDA     #1
+                STA     _kTtyOutAny
+                STA     _kYieldReq
+                STAL    KFGX_YIELD_MIRROR
+                PLB
+@md_none        RTS
+
+;------------------------------------------------------------------------------
+; ms_there - the screen stays on, or comes back (src/kernel/tty/scrblank.s).
+;------------------------------------------------------------------------------
+ms_there        JSL     KTTY_TOUCH              ; the bank byte is mod_init's
+                RTS
+
+;------------------------------------------------------------------------------
+; ms_soft - EV_WAKEUP (event_var.h), performed: the drain calls this.  The
+; kernel's routines want the running task's own kernel page in D.
+;------------------------------------------------------------------------------
+ms_soft         MX      %00
+                PHB
+                PHK
+                PLB
+                LDA     ms_wake
+                BEQ     @mw_none                ; somebody else's drain
+                STZ     ms_wake
+                PHD
+                LDAL    KFGX_CUR_KDP
+                TCD
+                LDA     ms_selpid               ; selwakeup
+                LDY     ms_selcoll
+                STZ     ms_selpid
+                STZ     ms_selcoll
+                LDX     #KSVC_SELWAKEUP
+                JSL     SYS_KCALL
+                LDA     #WCHAN_MOUSE            ; wakeup
+                LDX     #KSVC_WAKEUP
+                JSL     SYS_KCALL
+                PLD
+@mw_none        PLB
+                RTL
+
+;------------------------------------------------------------------------------
+; _Ms_Put - ms_rint's NEXT, the event, and ADVANCE.
+; In:  Y = id, A = value, ms_now the time.  Out: C=1 queued, C=0 no room.
+;------------------------------------------------------------------------------
+_Ms_Put         MX      %00
+                STA     ms_val
+                LDX     ev_put
+                TXA
+                CLC
+                ADC     #FE_SIZE
+                CMP     #EV_QBYTES
+                BCC     @mu_nowrap
+                LDA     #0
+@mu_nowrap      CMP     ev_get
+                BEQ     @mu_full
+                STA     ms_next
+                TYA
+                STA:    ev_q+FE_ID,X
+                STZ:    ev_q+FE_PAD,X
+                LDA     ms_val
+                STA:    ev_q+FE_VALUE,X
+                LDA     ms_now
+                STA:    ev_q+FE_SEC,X
+                LDA     ms_now+2
+                STA:    ev_q+FE_SEC+2,X
+                LDA     ms_now+4
+                STA:    ev_q+FE_USEC,X
+                LDA     ms_next                 ; the event is whole: show it
+                STA     ev_put
+                STA     ms_any                  ; non-zero, but for a wrap
+                INC     ms_any
+                SEC
+                RTS
+@mu_full        CLC
+                RTS
+
+;------------------------------------------------------------------------------
+; _Ms_Delta - a data register's seven-bit movement, as a word, times the factor
+; of the first ceiling in ms_row that it does not pass.  Clobbers X and Y.
+;------------------------------------------------------------------------------
+_Ms_Delta       MX      %00
+                AND     #$007F
+                CMP     #$0040
+                BCC     @me_pos
+                ORA     #$FF80
+                STA     ms_val
+                EOR     #$FFFF                  ; how far, whichever way
+                INC
+                BRA     @me_far
+@me_pos         STA     ms_val
+@me_far         LDX     ms_row
+@me_step        CMP     ms_speeds,X
+                BCC     @me_have
+                BEQ     @me_have
+                INX
+                INX
+                INX
+                INX
+                BRA     @me_step
+@me_have        LDA     ms_speeds+2,X
+                STA     ms_fac
+                LDA     #0
+@me_mul         LSR     ms_fac
+                BCC     @me_even
+                CLC
+                ADC     ms_val
+@me_even        ASL     ms_val
+                LDY     ms_fac
+                BNE     @me_mul
+                RTS
+
+; The speeds: four ceilings, in counts a tick, each with the factor up to it.
+MS_TOP          EQU     $FFFF
+ms_speeds       DA      MS_TOP,1,0,0,0,0,0,0    ; MODBANK-OK.  1: the mouse's own
+                DA      MS_TOP,2,0,0,0,0,0,0    ; 2
+                DA      1,2,4,4,10,8,MS_TOP,12  ; 3
+                DA      1,3,3,6,8,12,MS_TOP,20  ; 4
+                DA      1,4,3,10,6,20,MS_TOP,32 ; 5, at the start
+                DA      1,5,3,13,6,26,MS_TOP,40 ; 6
+                DA      1,6,3,16,5,32,MS_TOP,50 ; 7
+                DA      1,8,3,20,5,40,MS_TOP,64 ; 8
+                DA      1,10,3,25,5,50,MS_TOP,80 ; 9
+
+;------------------------------------------------------------------------------
+; _Ms_Time - `time' into ms_now: the seconds, and the fraction in 256ths, a
+; fifteenth of a tick.  _Ms_Usec makes microseconds of it when it is read.
+;------------------------------------------------------------------------------
+_Ms_Time        MX      %00
+                PHB
+                JSR     _Ms_KBank
+                LDA     _kTodFrac+2
+                LDX     _kTodSec
+                LDY     _kTodSec+2
+                PLB
+                STX     ms_now
+                STY     ms_now+2
+                XBA
+                AND     #$00FF
+                STA     ms_now+4
+                RTS
+
+; _Ms_KBank - DBR = the kernel's bank.  From our own; clobbers A.
+_Ms_KBank       MX      %00
+                SEP     #$20
+                MX      %10
+                LDA     ms_kbank
+                PHA
+                PLB
+                REP     #$20
+                MX      %00
+                RTS
+
+;==============================================================================
+; CharDev_Ops.  DBR = the kernel's bank, D = the kernel's page; each RTLs.
+;==============================================================================
+
+;------------------------------------------------------------------------------
+; ms_open - msopen and ev_init: one opener, an empty queue.
+;------------------------------------------------------------------------------
+ms_open         MX      %00
+                PHB
+                PHK
+                PLB
+                LDA     ms_ready
+                BNE     @mo_busy
+                STZ     ev_get
+                STZ     ev_put
+                INC     ms_ready                ; "start accepting events"
+                PLB
+                SEC
+                RTL
+@mo_busy        PLB
+                LDA     #EBUSY
+                CLC
+                RTL
+
+;------------------------------------------------------------------------------
+; ms_close - msclose: "stop accepting events".  The registry calls it at the
+; last close.
+;------------------------------------------------------------------------------
+ms_close        MX      %00
+                PHB
+                PHK
+                PLB
+                STZ     ms_ready
+                PLB
+                SEC
+                RTL
+
+; The per-byte slots.  CDF_RECORD sends every read through d_read; a write is
+; mswrite, which refuses it.
+ms_byte         MX      %00
+                LDA     #ENOTSUP                ; EOPNOTSUPP's number
+                CLC
+                RTL
+
+;------------------------------------------------------------------------------
+; ms_read - d_read: ev_read.
+;
+; In:  a frame, 9,S uio offset, 11,S uio bank, 13,S flag (klog.mod's
+;      klog_dread has the arithmetic).
+; Out: C=1 + A = 0, or C=0 + A = errno.
+;
+; WHOLE EVENTS ONLY, an FGX divergence: upstream rounds the count UP, so a read
+; whose size is not a multiple of an event's ends with part of one, and the
+; rest of that one is lost.
+;------------------------------------------------------------------------------
+ms_read         MX      %00
+                LDA     9,S
+                STA     _libcTmp0
+                SEP     #$20
+                MX      %10
+                LDA     11,S
+                STA     _libcTmp0+2
+                REP     #$30
+                MX      %00
+                LDY     #UIO_RESID              ; "Make sure we can return at
+                LDA     [_libcTmp0],Y           ;   least 1."
+                CMP     #FE_SIZE
+                BCS     @mr_wait
+                LDA     #EMSGSIZE
+                CLC
+                RTL
+
+@mr_wait        SEI                             ; splev: no event between the
+                JSR     _Ms_Run                 ;   test and the sleep
+                BNE     @mr_have
+                LDA     13,S
+                AND     #VFS_IO_NDELAY
+                BNE     @mr_again
+                LDA     #WCHAN_MOUSE
+                LDX     #KSVC_SLEEP
+                JSL     SYS_KCALL               ; opens the interrupts
+                REP     #$30
+                MX      %00
+                LSR     A                       ; A = 1: a signal
+                BCC     @mr_wait
+                LDA     #EINTR
+                CLC
+                RTL
+@mr_again       CLI
+                LDA     #EWOULDBLOCK
+                CLC
+                RTL
+
+@mr_have        CLI
+                ; The uio from the frame, not from _libcTmp0: if this slept,
+                ; another task has had that.
+                LDA     9,S
+                STA     _libcTmp2
+                SEP     #$20
+                MX      %10
+                LDA     11,S
+                STA     _libcTmp2+2
+                REP     #$30
+                MX      %00
+@mr_loop        JSR     _Ms_Run
+                BEQ     @mr_done
+                PHA                             ; 1,S = n, the run
+                LDY     #UIO_RESID
+                LDA     [_libcTmp2],Y
+                CMP     1,S
+                BCS     @mr_move
+                TAY                             ; less room than that: as many
+@mr_mod         CMP     #FE_SIZE                ;   whole events as fit
+                BCC     @mr_rem
+                SBC     #FE_SIZE
+                BRA     @mr_mod
+@mr_rem         STA     1,S
+                TYA
+                SEC
+                SBC     1,S
+                STA     1,S
+                BEQ     @mr_full
+@mr_move        LDA     1,S
+                JSR     _Ms_Uio                 ; A = errno
+                TAY
+                PLA                             ; "ev_get = (ev_get + cnt) %
+                PHB                             ;   EV_QSIZE", error or not
+                PHK
+                PLB
+                CLC
+                ADC     ev_get
+                CMP     #EV_QBYTES
+                BCC     @mr_get
+                LDA     #0
+@mr_get         STA     ev_get
+                PLB
+                TYA
+                BEQ     @mr_loop
+                CLC                             ; uiomove's errno
+                RTL
+@mr_full        PLA
+@mr_done        LDA     #0
+                SEC
+                RTL
+
+;------------------------------------------------------------------------------
+; _Ms_Run - the events waiting that lie together: A = their bytes, and the Z
+; flag.  0 is an empty queue.  Either bank may be DBR.
+;------------------------------------------------------------------------------
+_Ms_Run         MX      %00
+                PHB
+                PHK
+                PLB
+                LDA     ev_put
+                SEC
+                SBC     ev_get
+                BCS     @mn_out
+                LDA     #EV_QBYTES              ; it wraps: up to the end
+                SEC
+                SBC     ev_get
+@mn_out         PLB
+                CMP     #0
+                RTS
+
+;------------------------------------------------------------------------------
+; _Ms_Uio - give the first A bytes of events their microseconds, then
+; uiomove(them, A, uio) in vfs.mod.  _libcTmp2 is the uio.  Out: A = errno.
+; The call is mem.mod's _Mem_Uio.
+;------------------------------------------------------------------------------
+_Ms_Uio         MX      %00
+                PHB
+                PHK
+                PLB
+                STA     ms_n
+                CLC
+                ADC     ev_get
+                STA     ms_lim
+                LDX     ev_get
+@mv_usec        JSR     _Ms_Usec
+                TXA
+                CLC
+                ADC     #FE_SIZE
+                TAX
+                CPX     ms_lim
+                BCC     @mv_usec
+                PLB                             ; the kernel's bank
+
+                LDA     #VT_VFSCORE
+                LDX     #KSVC_FINDVTABLE
+                JSL     SYS_KCALL               ; C=1 + A = voffset, X.lo = bank
+                BCS     @mv_have
+                LDA     #ENXIO                  ; no vfs.mod: nothing moves bytes
+                RTS
+@mv_have        CLC
+                ADC     #VFSCORE_Uiomove
+                TAY                             ; the slot's offset in vfs.mod
+                PHB                             ; the kernel's bank, for the exit
+                SEP     #$20
+                MX      %10
+                TXA
+                PHA
+                PLB                             ; DBR = vfs.mod
+                REP     #$30
+                MX      %00
+                LDA     |$0000,Y                ; uiomove's offset there
+                TAY
+                PHD                             ; and the kernel's page
+                ; uiomove(cp, n, uio): the uio, then n, then cp, last first.
+                LDA     _libcTmp2+2
+                AND     #$00FF
+                PHA                             ; uio bank
+                LDA     _libcTmp2
+                PHA                             ; uio offset
+                PHB                             ; keep vfs.mod's bank as DBR
+                PHK
+                PLB
+                LDA     ms_n
+                LDX     ev_get
+                PLB
+                PHA                             ; n
+                SEP     #$20
+                MX      %10
+                PHK
+                PLA
+                REP     #$30
+                MX      %00
+                AND     #$00FF
+                PHA                             ; cp bank
+                TXA
+                CLC
+                ADC     #ev_q
+                PHA                             ; cp offset
+                LDA     #FGX_DP_KERNELC
+                TCD                             ; fcc's register file, for C
+                PHK
+                PEA     msret_uio-1
+                PHB                             ; vfs.mod's bank
+                DEY
+                PHY                             ; uiomove - 1
+                RTL                             ; PILECALL
+msret_uio       TAY                             ; park the errno
+                TSC
+                CLC
+                ADC     #10                     ; the arguments
+                TCS
+                PLD
+                PLB
+                TYA
+                RTS
+
+;------------------------------------------------------------------------------
+; _Ms_Usec - the event at X: its 256ths of a second into microseconds, as
+; f * 15625 / 4.  DBR = our bank.  Keeps X.
+;------------------------------------------------------------------------------
+_Ms_Usec        MX      %00
+                LDA:    ev_q+FE_USEC,X
+                XBA                             ; f's bits, the top one first
+                STA     ms_mul
+                STZ     ms_p
+                STZ     ms_p+2
+                LDY     #8
+@ms_bit         ASL     ms_p
+                ROL     ms_p+2
+                ASL     ms_mul
+                BCC     @ms_next
+                LDA     ms_p
+                CLC
+                ADC     #15625
+                STA     ms_p
+                BCC     @ms_next
+                INC     ms_p+2
+@ms_next        DEY
+                BNE     @ms_bit
+                LSR     ms_p+2
+                ROR     ms_p
+                LSR     ms_p+2
+                LDA     ms_p
+                ROR
+                STA:    ev_q+FE_USEC,X
+                LDA     ms_p+2
+                STA:    ev_q+FE_USEC+2,X
+                RTS
+
+;------------------------------------------------------------------------------
+; ms_ioctl - msioctl: VUIDGFORMAT and VUIDSFORMAT, and FIONBIO, which upstream
+; leaves to its ioctl(2) and FGX to the driver.
+;   In: the command and its argument, a pointer, in the _Sys_Ioctl* cells.
+;------------------------------------------------------------------------------
+ms_ioctl        MX      %00
+                LDA     _Sys_IoctlArgLo
+                STA     _libcTmp2
+                SEP     #$20
+                MX      %10
+                LDA     _Sys_IoctlArgBank
+                STA     _libcTmp2+2
+                REP     #$20
+                MX      %00
+                LDA     _Sys_IoctlCmd
+                CMP     #VUIDGFORMAT
+                BEQ     @mc_get
+                CMP     #VUIDSFORMAT
+                BEQ     @mc_set
+                CMP     #FIONBIO
+                BEQ     @mc_nbio
+                LDA     #ENOTTY
+                CLC
+                RTL
+@mc_get         LDA     #VUID_FIRM_EVENT        ; "we only do firm_events"
+                STA     [_libcTmp2]
+                BRA     @mc_ok
+@mc_set         LDA     [_libcTmp2]
+                CMP     #VUID_FIRM_EVENT
+                BEQ     @mc_ok
+                LDA     #EINVAL
+                CLC
+                RTL
+@mc_nbio        LDA     [_libcTmp2]
+                CMP     #1                      ; C = it is not 0
+                SEP     #$20
+                MX      %10
+                LDY     #FCB_CdFlags
+                LDA     [_fcbPtr],Y
+                AND     #$FF-FCB_CDF_NONBLK
+                BCC     @mc_put
+                ORA     #FCB_CDF_NONBLK
+@mc_put         STA     [_fcbPtr],Y
+                REP     #$20
+                MX      %00
+@mc_ok          SEC
+                RTL
+
+;------------------------------------------------------------------------------
+; ms_select - msselect: ev_select, with selrecord (4.4BSD kern/sys_generic.c)
+; in it.  Readable when an event waits; "always fails => never blocks" for a
+; write.  ms_soft wakes the selector recorded here.
+;   Out: A = the POLL* mask, C=1.
+;------------------------------------------------------------------------------
+ms_select       MX      %00
+                JSR     _Ms_Run
+                BEQ     @ml_record
+                LDA     #POLLIN+POLLOUT
+                SEC
+                RTL
+@ml_record      PHB
+                PHK
+                PLB
+                LDX     #KSVC_CURPID
+                JSL     SYS_KCALL
+                CMP     ms_selpid
+                BEQ     @ml_none                ; recorded already
+                PHA
+                LDA     ms_selpid
+                BEQ     @ml_take
+                LDX     #KSVC_SELWAITING
+                JSL     SYS_KCALL
+                CMP     #0
+                BEQ     @ml_take                ; it no longer waits
+                PLA
+                LDA     #1                      ; SI_COLL: two of them
+                STA     ms_selcoll
+                BRA     @ml_none
+@ml_take        PLA
+                STA     ms_selpid
+@ml_none        PLB
+                LDA     #POLLOUT
+                SEC
+                RTL
+
+;==============================================================================
+; The vtable: nine 3-byte slots (include/chardev.s); mod_init patches the banks.
+;==============================================================================
+ms_ops          DFB     <ms_open,>ms_open,^ms_open
+                DFB     <ms_close,>ms_close,^ms_close
+                DFB     <ms_byte,>ms_byte,^ms_byte
+                DFB     <ms_byte,>ms_byte,^ms_byte      ; mswrite
+                DFB     <ms_ioctl,>ms_ioctl,^ms_ioctl
+                DFB     <ms_select,>ms_select,^ms_select
+                DFB     <ms_read,>ms_read,^ms_read
+                DFB     0,0,0                   ; d_write: none
+                DFB     0,0,0                   ; d_stop: nothing in flight
+mouse_name      ASC     'mouse',00
+
+regok_msg       ASC     '/dev/mouse ready',00
+regfail_msg     ASC     'chardev registration failed',00
+hbfail_msg      ASC     'no heartbeat task: /dev/mouse will be silent',00
+
+; This module's own data.  MODBANK-OK marks a cell that is reached only between
+; a PHK/PLB and its PLB, or from ms_hb or ms_soft, which set the bank first.
+;
+; ms_softc.
+ms_kbank        DS      2       ; MODBANK-OK.  the kernel's bank
+ms_ready        DS      2       ; MODBANK-OK.  open: "event queue is ready"
+ms_mb           DS      2       ; MODBANK-OK.  mouse button state
+ms_ub           DS      2       ; MODBANK-OK.  user button state
+ms_dx           DS      2       ; MODBANK-OK.  movement not yet queued
+ms_dy           DS      2       ; MODBANK-OK
+ms_wake         DS      2       ; MODBANK-OK.  ms_soft has a wakeup to do
+ms_selpid       DS      2       ; MODBANK-OK.  si_pid: who selects on it, or 0
+ms_selcoll      DS      2       ; MODBANK-OK.  SI_COLL: more than one does
+; The interrupt half's.
+ms_xb           DS      1       ; MODBANK-OK.  the sample; the two are read as words
+ms_yb           DS      2       ; MODBANK-OK
+ms_row          DS      2       ; MODBANK-OK.  the speed's row of ms_speeds
+ms_fac          DS      2       ; MODBANK-OK.  its factor, shifted out
+ms_any          DS      2       ; MODBANK-OK.  something was queued
+ms_bit          DS      2       ; MODBANK-OK.  the button being delivered
+ms_val          DS      2       ; MODBANK-OK
+ms_next         DS      2       ; MODBANK-OK
+ms_now          DS      6       ; MODBANK-OK.  seconds, and 256ths of one
+; The reader's; there is one.
+ms_n            DS      2       ; MODBANK-OK
+ms_lim          DS      2       ; MODBANK-OK
+ms_mul          DS      2       ; MODBANK-OK
+ms_p            DS      4       ; MODBANK-OK
+; struct evvar: byte offsets in the queue, not indices.
+ev_get          DS      2       ; MODBANK-OK.  the reader's
+ev_put          DS      2       ; MODBANK-OK.  the interrupt's
+ev_q            DS      EV_QBYTES ; MODBANK-OK
+
+mouse_end       EQU     *
+
+                ERR     mouse_hdr-MODP_ORG
+                ERR     mouse_end-MODP_ORG+mouse_bss/MODP_LIMIT

@@ -9,7 +9,8 @@
  * Usage:
  *   font              list /lib/fonts/*.FNT and "default", mark active
  *   font default      revert to the built-in default font
- *   font NAME         load NAME.fnt from the font dir
+ *   font NAME         load NAME.fnt from the font dir; a font whose cell
+ *                     size the display cannot show is refused, and said so
  *
  * THE NAME IS USED AS GIVEN.  The root is 2.11BSD and case-sensitive, and the
  * fonts are staged lowercase, so a name folded to either case is a name that
@@ -23,6 +24,10 @@
 #include <errno.h>
 
 #define FONTDIR "/lib/fonts"
+
+/* The kernel's refusal of a font whose cells are not the display's: an
+ * 8x16 font on a display with 8x8 cells (console_font_loader.s). */
+#define FGXF_ERR_WRONG_MODE	0xE3
 
 static char cur_name[32];
 static char shortname[32];
@@ -103,8 +108,13 @@ int main(argc, argv)
 	path_buf[j] = 0;
 	strcat(path_buf, ".fnt");
 	if (fontload(path_buf) != 0) {
-		fprintf(stderr, "font: %s: load failed (errno %d)\n",
-			path_buf, errno);
+		if (errno == FGXF_ERR_WRONG_MODE)
+			fprintf(stderr,
+			    "font: %s: its cell size does not fit this display\n",
+			    argv[1]);
+		else
+			fprintf(stderr, "font: %s: load failed (errno %d)\n",
+				path_buf, errno);
 		return 1;
 	}
 	return 0;

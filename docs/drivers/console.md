@@ -4,7 +4,19 @@ The console is an 80x25 VT100-style text terminal drawn on the IIgs Super
 Hi-Res (SHR) screen in 640-pixel mode. It has a 100-row cell ring per
 console, ANSI colour folded onto the four colours a 640-mode row can show,
 loadable bitmap fonts, and four virtual consoles (Option-1 to Option-4). The
-fourth can be shown on a Second Sight card instead of the SHR screen.
+fourth can be shown on a Second Sight card instead of the SHR screen, and an
+A2FPGA card can replace the SHR screen for all four: a 160x45 console in 8x16
+cells on its HDMI output (80x45 on gateware without that mode), with 256
+colors.
+
+**The columns are a run-time value.** A primary display registers 80 or 160
+(`Con_SetPrimary`); `_Con_SetCols` sets the stride (`_Con_RowBytes`), and the
+cell arrays stay 8,000 bytes, so the ring is 100 rows of 80 or 50 of 160
+(`_Con_BufRows`, each console's `VT_BUF_ROWS`).  A registration that widens
+the rows lays each console out again (`_Con_Restride`): its screen becomes
+rows 0.. of the new ring through a 3,600-byte relay at `CON_RELAY` (`$F080`
+in the console bank), the rest blank, the scrollback dropped.  The tab-stop
+map (`VT_TAB_STOPS`) is 20 bytes, a bit for each of 160 columns.
 
 Where the addresses live: [memory-map.md](../memory-map.md) (rest-of-OS
 banks, bank `$01`) and [kernel-banks.md](../kernel-banks.md) (the far bank,
@@ -28,6 +40,7 @@ repeat their tables.
 | Boot console (firmware COUT, before `Con_Init`) | `src/kernel/boot_console.s` |
 | Boot font staging | `src/boot/stage2.s` |
 | Second Sight back end | `src/modules/sscon/sscon.s` |
+| The primary display (`Con_SetPrimary`), A2FPGA card module | `src/kernel/far/console/console_backend.s`, `src/modules/a2fcon/a2fcon.s`, `include/a2fpga.s` |
 | `.FNT` tools | `tools/gen_fnt.py`, `tools/gen_all_fonts.sh`, `src/userland/font/font.c` |
 
 The engine files in `src/kernel/far/console/`:
@@ -62,10 +75,11 @@ The core kernel reaches the engine through far jump-table slots
 
 | What | Where | Source of truth |
 |---|---|---|
-| Cell buffers: `CON_CHARBUF`, `CON_ATTRBUF`, `CON_FGBUF`, `CON_BGBUF` (100 rows x 80 each) and alt-screen snapshots `CON_ALT_CBUF/ABUF/FGBUF/BGBUF` (25 rows each) | one bank per console; VC 0's is rest-of-OS +0 | `include/memmap.s`, `REST_CONSOLE_BANK_OFF` (`include/kernel.s`) |
+| Cell buffers: `CON_CHARBUF`, `CON_ATTRBUF`, `CON_FGBUF`, `CON_BGBUF` (8,000 B each: 100 rows x 80, or 50 x 160), alt-screen snapshots `CON_ALT_CBUF/ABUF/FGBUF/BGBUF` (one screen, up to 160 x 45, each) and the re-layout relay `CON_RELAY` | one bank per console; VC 0's is rest-of-OS +0 | `include/memmap.s`, `REST_CONSOLE_BANK_OFF` (`include/kernel.s`) |
 | Pre-expanded fonts: 16 regular variants at `CON_PREEXP_REG_BASE`, 16 bold at `CON_PREEXP_BOLD_BASE`, `CON_PREEXP_NEW_STRIDE` = 2016 B each | rest-of-OS +1, shared by all consoles | `include/memmap.s`, `REST_FONTS_BANK_OFF`, `_kFontsBank` |
 | VT state, mode descriptor, alt-screen save words, per-VC blocks | far-bank statics | `include/console.s` (`VT_*` offsets), `src/kernel/far/far.s` |
 | Runtime font glyph block (760 B) | kernel heap, `Kmalloc(M_FONT)` at `Con_Init` | `include/memmap.s` (console font comment) |
+| 16-row font block (2,016 B), for a primary display with 8x16 cells | kernel heap, `Kmalloc(M_FONT)` at the first such load | `CON_FONT16_PTR` (`src/kernel/far/far.s`) |
 | Boot font (whole `.FNT` file) | far bank `$F900` | `KFAR_BOOT_FONT` (`include/kfar.s`) |
 | SHR pixels, SCBs, palettes | bank `$01` `$2000-$9FFF`, shadowed to `$E1` | `CON_SHR_BASE` = `$012000` (`include/console.s`) |
 
@@ -121,11 +135,13 @@ suspended. `Con_RenderRow` and `_Con_RenderCell` skip pixel work at 2 and 3;
 at 2 they record the topmost row skipped (`VT_DIRTY_LO`). The cell ring is
 always updated.
 - 1 is set by `Con_WriteArm` when `_Vc_WriteEnter` opens a write to the
-  console on screen with no module renderer, and cleared by `Con_WriteDone`
+  console on screen, drawn by the SHR or by the primary display (not a
+  module's console of its own, `sscon`), and cleared by `Con_WriteDone`
   from `_Vc_WriteLeave`. A full-screen scroll at 1 or 2 counts the row
   (`VT_PEND_ROWS`) instead of moving the pixels and leaves 2.
   `_Con_FlushPending` pays it off: one `MVN` moves the rows still on screen up
-  by the count, then every row from the topmost exposed or dirty row down is
+  by the count (the primary display moves its own, by its ScrollUp once for
+  each row), then every row from the topmost exposed or dirty row down is
   rendered (a screenful or more renders all of them). `Con_WriteDone` leaves
   a pending scroll pending, so the next write's scrolls add to it and a program
   that writes one line per `write(2)` moves the pixels once for several lines.
@@ -209,6 +225,11 @@ itself:
   the bold PreExp table. Reverse swaps the slots. Underline is drawn.
 - **Second Sight card.** It shows all 16 colours as the VGA attribute
   `bg<<4|fg`, with code page 437 glyphs (sscon).
+- **A2FPGA card.** With a primary display that shows 256 colors
+  (`_conColors256`), SGR 38;5;n and 48;5;n keep n and the RGB forms take the
+  nearest entry of xterm's 6x6x6 cube, so the cells hold 0-255; blink is
+  attribute bit 0 rather than the bright background.  `VT_SGR_FLAGS` bits 4
+  and 5 mark a `$FF` in `VT_SGR_FG`/`VT_SGR_BG` as color 255, not the default.
 
 The attribute byte (`CON_ATTRBUF`) carries flags only: bit 4 bold, 5
 inverse, 6 underline, 7 DEC graphics glyph (`include/console.s`).
@@ -231,16 +252,18 @@ read-modify-write.
 | 0 | 4 | magic `FGXF` |
 | 4 | 1 | version (1) |
 | 5 | 1 | cell width (advisory in 640 mode) |
-| 6 | 1 | cell height, which must equal the mode's `CM_CellHpx` (8), else `FGXF_ERR_WRONG_MODE` |
+| 6 | 1 | cell height: the mode's `CM_CellHpx` (8), or 16 while the primary display's cells are 16 rows high (its table's +23); else `FGXF_ERR_WRONG_MODE` |
 | 7 | 1 | flags (0) |
 | 8 | 16 | name |
 | 24 | 16 | author |
 | 40 | 8 | licence |
-| 48 | 760 | glyphs: 95 printable ASCII characters (`$20-$7E`) x 8 scanlines, one byte per scanline |
+| 48 | 760 | cell height 8: 95 printable ASCII characters (`$20-$7E`) x 8 scanlines, one byte per scanline |
+| 48 | 2,016 | cell height 16: the 95 ASCII characters and then the 31 DEC Special Graphics glyphs, x 16 scanlines |
 
-A file is 808 bytes. The 31 DEC Special Graphics glyphs are not in the file.
-They come from the compiled-in `Font_DEC_Graphics` and are shared by every
-font. Glyph index = 95 + (char - `$60`).
+An 8-row file is 808 bytes, and its 31 DEC Special Graphics glyphs are not in
+it: they come from the compiled-in `Font_DEC_Graphics` and are shared by every
+8-row font. Glyph index = 95 + (char - `$60`).  A 16-row file is 2,064 bytes
+and carries its own.
 
 **Loading.**
 - At boot, stage 2 reads `/lib/fonts/default.fnt` from the boot volume and
@@ -253,7 +276,12 @@ font. Glyph index = 95 + (char - `$60`).
   by OR-ing each glyph byte with itself shifted right one pixel
   (`_Con_BuildBoldPreExpFontForVariant`).
 - `SYS_FONTLOAD` (57) -> `Con_LoadFontFromFile` reads a `.FNT` into the heap
-  glyph block, rebuilds the cache and repaints. `_Sys_FontStoreBasename`
+  glyph block, rebuilds the cache and repaints.  A 16-row font goes to its
+  own block (`CON_FONT16_PTR`) and to the primary display alone
+  (`_conFont16On`); the SHR's 8-row font and cache are unchanged.  The
+  display's Font hook is told which it gets: Y bit 15 a 16-row block, Y bit
+  14 the console's default, which a display may show as its own -- a2fcon
+  shows Spleen in 8x16 cells and doubles any other 8-row font's rows. `_Sys_FontStoreBasename`
   (`syscall.s`) records the basename (lowercased, extension stripped) in
   `CurrentFontName`. `SYS_FONTREVERT` (58) -> `Con_RevertToDefault` goes back
   to the staged boot block and clears the name. `SYS_FONTNAME` (59) copies the
@@ -262,12 +290,16 @@ font. Glyph index = 95 + (char - `$60`).
   (`toolchain/include/fgx.h`, `toolchain/lib/libfgx_c/libfgx.c`).
 - `font(1)` (`src/userland/font/font.c`): `font` lists `/lib/fonts` and
   marks the active face, `font NAME` loads `NAME.fnt`, and `font default`
-  reverts. Names are case-sensitive because the root is UFS.
+  reverts. Names are case-sensitive because the root is UFS.  A font whose
+  cells the display cannot show is refused, and `font` says so.
 
 **Shipped faces** (`disk_src/lib/fonts/`): `default.fnt` (a committed binary
 with no remaining source), `bold.fnt` (from
 `src/drivers/console/fonts/font_bold.s`).  `tools/gen_all_fonts.sh`
-regenerates `bold.fnt`.
+regenerates `bold.fnt`.  `spleen.fnt`, 8x16, is built by `tools/gen_fnt.py
+--from-bdf` (the `fntbdf` edge) from `vendor/spleen` and, for eleven
+line-drawing glyphs, `vendor/terminus`; it ships under the SIL OFL 1.1 with
+`spleen.license` (docs/PROVENANCE.md, "Fonts").
 
 ---
 
@@ -308,6 +340,24 @@ on ttyv1-3.
   (`_kVcFocus`), and the SHR screen keeps showing its console. Without a card,
   VC 3 is a fourth SHR console. Design notes:
   `docs/history/plans/2026-09-18-second-sight-console-plan.md`.
+- **The A2FPGA card: the primary display.** `/etc/rc.local` loads `a2fcon`
+  (a2fcon(4)). With a card that answers at `$C0B0` it registers through
+  `KSVC_CONPRIMARY` (`Con_SetPrimary`, far slot 92), and every console then
+  draws through it instead of the SHR, the one on screen only: a console not
+  on screen is suspended (render state 3) as it is on the SHR. The table is
+  the five back-end routines plus Cursor (`+15`) and Font (`+18`), then the
+  columns and rows (`+21`, `+22`). On registration the row count becomes the
+  display's (`_Con_SetVisRows`); each console with a bank is re-laid out
+  (`Con_ApplyGeometry`, far slot 93) and each console line gets the size with
+  SIGWINCH (`_Tty_SetWinSzSig`, as TIOCSWINSZ does it). A full-screen scroll
+  moves the card's `SCROLL_ORIGIN`; a region is drawn again from the ring. A
+  console write defers its full-screen scrolls on the card as on the SHR (render
+  state 2, above): measured in MAME, `cat` of a 21 KB file takes 4.6 s on the
+  card against 4.8 s on the SHR, and `ls -lR /usr/man` 8.1 s against 12.0 s.
+  `_kCardC0B0` is the card's console mode for the code that shows the IIgs's
+  own video meanwhile: `Con_CardVideo` (far slot 94) for a `SYS_SCREEN_CTL`
+  claim and the console's screen restore, and `cda.mod`'s SaveAll and
+  RestAll patches for the Desk Manager's menu.
 
 ---
 
@@ -366,6 +416,8 @@ knowing, all in `tools/mame_test/tests/`:
 | `vivc.json` | vi draws a full screen on VC 1, read from `_kVcBank[1]` |
 | `vccurstype.json` | Typing at a VC's login prompt keeps the cursor |
 | `sscon.json`, `ssconscroll.json`, `ssansi.json`, `ss4focus.json` | Second Sight back end: VC 3 on the card, ring mirroring through scroll, 16 colours and CP437, Option-4 focus |
+| `a2fcon.json`, `a2fconhand.json`, `a2fconclaim.json`, `a2fconcda.json` | The A2FPGA card (ccc-ample MAME, `MAME=...`): 45 rows and SIGWINCH, 256 colors, the cursor and the font on the card's picture; the IIgs's video for an SHR claim and the Desk Manager's menu |
+| `conquiet.json` | A console not on screen draws nothing; `?1049` is the alternate screen; DECTCEM hides the cursor |
 | `frotzscreen.json` | A full-screen program with a fixed status window over a scrolling region |
 
 See [testing.md](../testing.md) for running them.

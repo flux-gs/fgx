@@ -1,0 +1,78 @@
+MMC(4)               UNIX Programmer's Manual                MMC(4)
+
+
+
+NAME
+     mmc - the SD card in an A2FPGA card
+
+SYNOPSIS
+     /dev/mmc0
+     /dev/mmc0a ... /dev/mmc0d
+
+DESCRIPTION
+     An A2FPGA card running the a2n20v2-GS gateware has a slot for
+     an SD card, and mmc is its driver: a disk like sd0, but the
+     card moves the data itself, and a block comes in a quarter of
+     the time that a SmartPort card's firmware takes.
+
+     /dev/mmc0 is the whole card.  /dev/mmc0a to mmc0d are the four
+     entries of the PC partition table in its first sector, which
+     is what other systems write on an SD card.  SD, SDHC and SDXC
+     cards work.
+
+     The driver is in the kernel and looks for the card when one of
+     its devices is first used.  It logs
+
+          mmc0: <SD32G> 61071360 blocks (29820MB)
+
+     A card can be changed while nothing on it is mounted: use it
+     once, which fails, and once more.
+
+STARTING FROM IT
+     If one of the partitions is active, see fdisk(8), and has a
+     file system with /fgxunix on it, the boot program loads the
+     kernel from there and the kernel takes it as its root, and says
+     "root on mmc0a".  The SmartPort disk only has the first sectors
+     to give.  To start from that disk instead, hold down C while the
+     machine starts, or take the SD card out.
+
+     This makes an SD card to start from, with a copy of the system
+     that is running from /dev/sd0 and has nothing much to do:
+
+          fdisk -i 128 /dev/mmc0
+          sync; dd if=/dev/rsd0 of=/dev/mmc0a bs=16k
+          fsck /dev/mmc0a
+          fdisk -a 1 /dev/mmc0
+
+     fsck(8) and mount(8) -u take the root's device from the
+     kernel, so /etc/fstab may name either disk.
+
+FILES
+     /dev/mmc0, /dev/mmc0a to /dev/mmc0d
+
+DIAGNOSTICS
+     Device not configured  There is no such card, nothing in its
+                            slot, or no such partition.
+     Input/output error     A sector could not be read in two
+                            tries, the second at half the clock,
+                            or the card refused a write.  The log has
+                            "mmc0: write error 6": 1 no answer, 2
+                            refused, 3 no data in time, 4 an error
+                            instead of data, 5 a bad checksum, 6 a
+                            write refused, 7 busy too long.
+
+SEE ALSO
+     a2fcon(4), fdisk(8), fsck(8), mount(8), reimage(8)
+
+BUGS
+     The SD card's write queue tells of an error after the fact, so
+     the error may be about the block before.
+
+     The boot program reads the first 64 MB of a partition.  On a
+     larger one a new /fgxunix may land past that, and it says that it
+     cannot read it.
+
+     There is no raw device.
+
+     When the card's own programs are rewritten, cardflash(8), the
+     SD card is gone for a minute.

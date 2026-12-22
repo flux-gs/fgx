@@ -7,6 +7,7 @@
     {"name": "shr", "addr_hex": "012000", "len": 32000, "frame": 240},
     {"name": "vc0char", "addr_hex": "030000", "len": 8000, "conbank": true, "frame": 240},
     {"name": "toprow", "addr_equ": "KFAR_VT_STATE+VT_TOP_ROW", "len": 2, "farbank": true, "frame": 240},
+    {"name": "rowmap", "addr_hex": "031F40", "len": 100, "conbank": true, "frame": 240},
     {"name": "rstate", "addr_equ": "KFAR_VT_STATE+VT_RENDER_STATE", "len": 1, "farbank": true, "frame": 240}
   ],
   "expect": {"screen_lacks": ["PANIC", "BRK"], "check_script": "conpaint_check.py"}

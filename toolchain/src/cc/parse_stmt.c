@@ -1188,8 +1188,7 @@ walk_stmt(int n)
              * pointer and return that pointer (parse_func_decl_with_spec). */
             int sid = g_ast[n].struct_id;
             int nb  = (g_structs[sid].total_size + 1) & ~1;
-            int ks  = walk_fpr(g_ast[n].a);
-            if (ks < 0) { ks = fpr_alloc(); emit_fpr_from_carrier(ks); }
+            int ks  = walk_struct_addr(g_ast[n].a);
             int kd  = fpr_load_sym(g_ast[n].sym_lc, NULL);
             emit_fpr_struct_copy(kd, ks, nb);
             emit_fpr_ret(kd);
@@ -1992,8 +1991,7 @@ walk_stmt(int n)
                  * one Y-indexed copy. */
                 int sid = g_ast[head].struct_id;
                 int nb  = (g_structs[sid].total_size + 1) & ~1;
-                int ks  = walk_fpr(g_ast[n].c);
-                if (ks < 0) { ks = fpr_alloc(); emit_fpr_from_carrier(ks); }
+                int ks  = walk_struct_addr(g_ast[n].c);
                 emit_fpr_struct_copy(kd, ks, nb);
                 fpr_drop(ks);
             } else {
@@ -7148,9 +7146,8 @@ build_stmt(void)
                      * N_LV_STORE_E and the chain read); the fixture is
                      * tests/M37/arrelemstructstore.c.  If those arms are ever
                      * removed this routing has to narrow with them. */
-                    if ((f2->type != LT_CHAR && f2->type != LT_INT &&
-                         f2->type != LT_INT_PTR && f2->type != LT_CHAR_PTR &&
-                         f2->type != LT_VOID_PTR) || f2->is_bit_field) {
+                    if ((f2->type != LT_CHAR && f2->type != LT_INT) ||
+                        f2->is_bit_field) {
                         lex_peek_restore(&m8_pk);
                         return build_comma_expr_stmt(m8_line, m8_col);
                     }
@@ -7175,16 +7172,8 @@ build_stmt(void)
                  * what keeps the element ADDRESS arithmetic in one place --
                  * base + field offset + index*stride is computed by the arm
                  * below and nothing here needs to know it. */
-                /* A POINTER leaf's `++' and `op=' step by the pointee's size
-                 * (A.7.7), which this node's word RMW does not do; the walker
-                 * scales them, so they go there rather than being refused. */
                 require_assignable(f2 ? f2->type : DECREF(leaf->type),
                                    g_cur.kind);
-                if (f2 != NULL && f2->type != LT_CHAR && f2->type != LT_INT &&
-                    g_cur.kind != TOK_EQ) {
-                    lex_peek_restore(&m8_pk);
-                    return build_comma_expr_stmt(m8_line, m8_col);
-                }
                 if (g_cur.kind == TOK_PLUSPLUS || g_cur.kind == TOK_MINUSMINUS) {
                     cop = (g_cur.kind == TOK_PLUSPLUS) ? TOK_PLUSEQ
                                                        : TOK_MINUSEQ;
@@ -7229,6 +7218,13 @@ build_stmt(void)
                 g_ast[n].op = op;
                 g_ast[n].a = rhs;
                 return n;
+            }
+            /* `s.p[i].m = x', p a pointer member, and whatever else goes on
+             * from here (K&R A.7.3: postfix expressions group left to
+             * right): the expression layer's. */
+            if (g_cur.kind != TOK_EQ) {
+                lex_peek_restore(&m8_pk);
+                return build_comma_expr_stmt(m8_line, m8_col);
             }
             expect(TOK_EQ, "'='");
             int rhs = ast_build_assign();
@@ -7584,9 +7580,8 @@ build_stmt(void)
                      * N_LV_STORE_E and the chain read); the fixture is
                      * tests/M37/arrelemstructstore.c.  If those arms are ever
                      * removed this routing has to narrow with them. */
-                    if ((f2->type != LT_CHAR && f2->type != LT_INT &&
-                         f2->type != LT_INT_PTR && f2->type != LT_CHAR_PTR &&
-                         f2->type != LT_VOID_PTR) || f2->is_bit_field) {
+                    if ((f2->type != LT_CHAR && f2->type != LT_INT) ||
+                        f2->is_bit_field) {
                         lex_peek_restore(&m8_pk);
                         return build_comma_expr_stmt(m8_line, m8_col);
                     }
@@ -7601,10 +7596,7 @@ build_stmt(void)
                  * is the shape apple/fgx#155, #170, #314 and #393 each cost a
                  * session to find. */
                 require_assignable(f2 ? f2->type : DECREF(f->type), g_cur.kind);
-                if ((is_ptr_array(f->type) ||
-                     (f2 != NULL && f2->type != LT_CHAR &&
-                      f2->type != LT_INT)) &&
-                    g_cur.kind != TOK_EQ) {
+                if (is_ptr_array(f->type) && g_cur.kind != TOK_EQ) {
                     lex_peek_restore(&m8_pk);     /* pointer leaf: walker */
                     return build_comma_expr_stmt(m8_line, m8_col);
                 }
@@ -7864,6 +7856,21 @@ build_stmt(void)
             }
             LocalType atype = lc ? lc->type      : gv->type;
             int       asid  = lc ? lc->struct_id : gv->struct_id;
+            if (atype == LT_STRUCT_PTR) {
+                /* `p[i] = s', the whole structure: K&R A.7.17 has "both operands
+                 * are structures or unions of the same type" whatever the left
+                 * one is spelled as.  The expression layer copies it. */
+                int ti = g_tok_idx - 1, depth = 1;     /* past the '[' */
+                while (depth > 0 && ti < g_n_toks) {
+                    if (g_toks[ti].kind == TOK_LBRACKET) depth++;
+                    else if (g_toks[ti].kind == TOK_RBRACKET) depth--;
+                    ti++;
+                }
+                if (ti < g_n_toks && g_toks[ti].kind == TOK_EQ) {
+                    lex_peek_restore(&m8_pk);
+                    return build_comma_expr_stmt(m8_line, m8_col);
+                }
+            }
             if (atype == LT_STRUCT_ARRAY) {
                 /* pts[i](.field...)? — element address, then store forms. */
                 int es = elem_size_for(atype, asid);
@@ -7909,13 +7916,13 @@ build_stmt(void)
                             g_ast[src].sym_lc = rlc; g_ast[src].sym_gv = rgv;
                             g_ast[src].type = LT_STRUCT;
                             g_ast[src].struct_id = rsid;
-                        } else {
-                            die(g_cur.line, g_cur.col,
-                                "struct copy RHS must be a struct lvalue");
+                        } else {               /* p[n], f(), ... */
+                            lex_peek_restore(&m8_pk);
+                            return build_comma_expr_stmt(m8_line, m8_col);
                         }
                     } else {
-                        die(g_cur.line, g_cur.col,
-                            "struct copy RHS must be a struct lvalue");
+                        lex_peek_restore(&m8_pk);
+                        return build_comma_expr_stmt(m8_line, m8_col);
                     }
                     expect(TOK_SEMI, "';'");
                     int n = ast_new(S_DSTORE_STRUCT_COPY, line, col);
@@ -8533,11 +8540,15 @@ build_stmt(void)
             while (g_toks[ai].kind == TOK_SKIP) ai++;
             TokKind after = g_toks[ai].kind;
             /* G21: `( <lvalue> ) = rhs;` / `( <lvalue> ) op= rhs;` — splice
-             * the wrapper ')' out of the stream (TOK_SKIP) and re-dispatch:
+             * the wrapper ')' out of the stream and re-dispatch:
              * the store handlers then see `<lvalue> = rhs ;` exactly as the
              * un-parenthesized form (identical codegen). */
             if (after == TOK_EQ || is_compound_op(after)) {
-                g_toks[jclose].kind = TOK_SKIP;
+                /* Out of the vector, not a TOK_SKIP left in it: the lookahead
+                 * helpers index g_toks[] and do not step over one. */
+                memmove(&g_toks[jclose], &g_toks[jclose + 1],
+                        (size_t)(g_n_toks - jclose - 1) * sizeof g_toks[0]);
+                g_n_toks--;
                 next_tok();                     /* prime: first inner token */
                 g_paren_lvalue_skip_label = 1;  /* inner is never a label */
                 return build_stmt();            /* lvalue + '= rhs ;' */
@@ -10411,6 +10422,20 @@ parse_global_decl(TypeSpec t)
                          * global's index, emitted as a 4-byte &global later
                          * (data-segment mode: FGX2_LONG_PTR, loader-relocated
                          * bank — the char*-field &global pattern). */
+                        if (is_ptr_array(decl_type) && field_init_is_null()) {
+                            /* A null pointer: K&R A.7.17, "a constant
+                             * expression with value 0", cast or not. */
+                            g->init_values[n++] = PTR_INIT_NULL;
+                            next_tok();
+                            if (g_cur.kind == TOK_COMMA) {
+                                next_tok();
+                                continue;
+                            }
+                            if (g_cur.kind != TOK_RBRACE)
+                                die(g_cur.line, g_cur.col,
+                                    "expected ',' or '}' in init list");
+                            continue;
+                        }
                         if (is_ptr_array(decl_type)) {
                             Global *tg;
                             LexPeek item_pk;

@@ -28,6 +28,7 @@ source is unproblematic (see the licence notes below), so it is simply shipped.
                                               vnode operations, node table and
                                               buffer-cache use src/kernel/vfs/nfs_*
                                               follows; the server is not here
+    dropbear-2026.95                          ssh(1), sshd(8) and ssh-keygen(1)
     FreeBSD-2.2.8/{sbin/adjkerntz,sys}        adjkerntz(8) and the kernel time
                                               files it pairs with
     FreeBSD-2.2.8/usr.bin/ee                  ee(1), the easy editor, built
@@ -36,6 +37,8 @@ source is unproblematic (see the licence notes below), so it is simply shipped.
       FreeBSD-2.2.8/lib/libcalendar           library they are built with
     netbsd-1-5/lib/libcurses                  keypad(3), ported into the 2.11BSD
                                               curses pile
+    netbsd-4/sys/lib/libkern/arc4random.c     the generator behind /dev/random
+    netbsd-4/sys/opencrypto/cryptodev.{c,h}   the interface of /dev/crypto
     netbsd-0-9/usr.bin/elvis                  elvis (vi)
     netbsd-0-9/lib/libc/locale, include/locale.h  setlocale(3) and its header
     netbsd-0-9/sys/isofs, sbin/mount_isofs    the ISO 9660 filesystem, ported to
@@ -56,6 +59,9 @@ source is unproblematic (see the licence notes below), so it is simply shipped.
                                               format src/kernel/vfs/nfs_* speaks
     SunOS-4.1.3/bin/ldd.c                     ldd(1), ported to src/userland/ldd
     SunOS-4.1.3/usr.bin/eject.c, man1/eject.1 eject(1), ported to src/userland/eject
+    SunOS-4.1.3/usr.bin/sdiff.c, man/man1/sdiff.1v
+                                              sdiff(1), System V's, ported to
+                                              src/userland/sdiff
     frotz-2.44/                               Frotz, ported to src/userland/frotz
                                               (its README)
     pdpsrc/bsd/novi                           novi(1), Dave Plummer's editor at
@@ -100,6 +106,15 @@ source is unproblematic (see the licence notes below), so it is simply shipped.
                                               (tools/ninja/tz.sh)
     docvu2/                                   DOCVu 2.0, a desk accessory BINARY
                                               staged to /usr/fgx/cda (its README)
+    spleen/                                   Spleen 8x16 2.3.0, a BDF font, and
+                                              its LICENSE (BSD-2-Clause), from
+                                              fcambus/spleen commit 64aa9c9;
+                                              tools/gen_fnt.py builds
+                                              /lib/fonts/spleen.fnt from it
+    terminus/                                 Terminus Font 4.49.1's ter-u16n.bdf
+                                              and OFL.TXT (SIL Open Font License
+                                              1.1): the line-drawing glyphs
+                                              Spleen lacks
 
 `2.11BSD/usr/bin/{sh,tcsh}` and `netbsd-0-9/usr.bin/elvis` are BUILD INPUTS —
 `tools/sh-fgx2/`, `tools/tcsh-fgx2/` and `tools/elvis-fgx2/` compile them. The
@@ -151,7 +166,9 @@ porting without them, the oracle mount test) is in
 2.11BSD and NetBSD-0.9 are BSD-licensed; the sources carry their original UCB
 copyright and SCCS headers, which are preserved verbatim. Nothing here has been
 relicensed.  The RFCs are as the RFC Editor publishes them: "Distribution of
-this memo is unlimited."
+this memo is unlimited."  Spleen is BSD-2-Clause and Terminus Font is under the
+SIL Open Font License 1.1; the font built from both ships under the OFL with
+both notices (`docs/PROVENANCE.md`, "Fonts").
 
 FGX code *derived* from these sources carries an `FGX-Provenance:` header and a
 row in `docs/PROVENANCE.md`; `tools/check_provenance.py` gates that on every

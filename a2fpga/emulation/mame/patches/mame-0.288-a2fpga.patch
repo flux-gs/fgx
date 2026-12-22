@@ -1,0 +1,57 @@
+diff --git a/scripts/src/bus.lua b/scripts/src/bus.lua
+--- a/scripts/src/bus.lua
++++ b/scripts/src/bus.lua
+@@ -32,7 +32,14 @@
+ --@src/devices/bus/a2bus/a2bus.h,BUSES["A2BUS"] = true
+ ---------------------------------------------------
+ 
+ if BUSES["A2BUS"] then
++	dependency {
++		{ MAME_DIR .. "src/devices/bus/a2bus/a2fpga.cpp", GEN_DIR .. "emu/layout/a2fpga.lh" },
++	}
++	custombuildtask {
++		layoutbuildtask("emu/layout", "a2fpga"),
++	}
++
+ 	files {
+ 		MAME_DIR .. "src/devices/bus/a2bus/a2bus.cpp",
+ 		MAME_DIR .. "src/devices/bus/a2bus/a2bus.h",
+@@ -56,6 +56,8 @@ if BUSES["A2BUS"] then
+ 		MAME_DIR .. "src/devices/bus/a2bus/a2dx1.h",
+ 		MAME_DIR .. "src/devices/bus/a2bus/a2echoii.cpp",
+ 		MAME_DIR .. "src/devices/bus/a2bus/a2echoii.h",
++		MAME_DIR .. "src/devices/bus/a2bus/a2fpga.cpp",
++		MAME_DIR .. "src/devices/bus/a2bus/a2fpga.h",
+ 		MAME_DIR .. "src/devices/bus/a2bus/a2eext80col.cpp",
+ 		MAME_DIR .. "src/devices/bus/a2bus/a2eext80col.h",
+ 		MAME_DIR .. "src/devices/bus/a2bus/a2eramworks3.cpp",
+diff --git a/src/devices/bus/a2bus/a2bus.h b/src/devices/bus/a2bus/a2bus.h
+--- a/src/devices/bus/a2bus/a2bus.h
++++ b/src/devices/bus/a2bus/a2bus.h
+@@ -71,6 +71,7 @@ public:
+ 
+ 	// inline configuration
+ 	template <typename T> void set_space(T &&tag, int spacenum) { m_maincpu_space.set_tag(std::forward<T>(tag), spacenum); }
++	address_space &program_space() const { return *m_maincpu_space; }
+ 	auto irq_w() { return m_out_irq_cb.bind(); }
+ 	auto nmi_w() { return m_out_nmi_cb.bind(); }
+ 	auto inh_w() { return m_out_inh_cb.bind(); }
+diff --git a/src/devices/bus/a2bus/cards.cpp b/src/devices/bus/a2bus/cards.cpp
+--- a/src/devices/bus/a2bus/cards.cpp
++++ b/src/devices/bus/a2bus/cards.cpp
+@@ -21,6 +21,7 @@
+ #include "a2diskiing.h"
+ #include "a2dx1.h"
+ #include "a2echoii.h"
++#include "a2fpga.h"
+ #include "a2hsscsi.h"
+ #include "a2ieee488.h"
+ #include "a2iwm.h"
+@@ -258,6 +259,7 @@ void apple2e_cards(device_slot_interface &device)
+ 
+ void apple2gs_cards(device_slot_interface &device)
+ {
++	device.option_add("a2fpga", A2BUS_A2FPGA);                 // A2FPGA IIgs video and sound card
+ 	device.option_add("diskiing", A2BUS_DISKIING);             // Disk II Controller Card, cycle-accurate version
+ 	device.option_add("mockingboard", A2BUS_MOCKINGBOARD);     // Sweet Micro Systems Mockingboard
+ 	device.option_add("phasor", A2BUS_PHASOR);                 // Applied Engineering Phasor

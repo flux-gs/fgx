@@ -1,0 +1,89 @@
+# The portable core, its tests and the Mac/Linux program.  The BL616 firmware
+# has its own Makefile, in bl616/.  Nothing here flashes anything.
+CFLAGS  ?= -O2
+WARN     = -Wall -Wextra -Wpedantic -Wshadow
+SAN      = -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all
+CORE     = $(wildcard core/*.c)
+HDR      = $(wildcard core/*.h monocypher/*.h)
+MONO     = monocypher/monocypher.c monocypher/monocypher-ed25519.c
+INC      = -Icore -Imonocypher
+B        = build
+
+all: $(B)/cardmcud $(B)/test_core
+
+$(B)/cardmcud: host/cardmcud.c $(CORE) $(MONO) $(HDR) | $(B)
+	$(CC) -std=c99 $(WARN) $(CFLAGS) $(INC) -o $@ host/cardmcud.c $(CORE) $(MONO) -lpthread
+
+$(B)/test_core: test/test_core.c test/helpers.h $(CORE) $(MONO) $(HDR) | $(B)
+	$(CC) -std=gnu99 $(WARN) $(CFLAGS) $(INC) -o $@ test/test_core.c $(CORE) $(MONO)
+
+$(B)/test_core_san: test/test_core.c test/helpers.h $(CORE) $(MONO) $(HDR) | $(B)
+	$(CC) -std=gnu99 $(WARN) $(SAN) $(INC) -o $@ test/test_core.c $(CORE) $(MONO)
+
+# The core and its test, all as C++, for MAME's sake.
+$(B)/test_core_cxx: test/test_core.c test/helpers.h $(CORE) $(MONO) $(HDR) | $(B)
+	$(CXX) -x c++ -std=c++17 $(WARN) $(SAN) $(INC) -o $@ test/test_core.c $(CORE) $(MONO)
+
+$(B)/test_two: test/test_two.c test/helpers.h test/vectors.h $(CORE) $(MONO) $(HDR) | $(B)
+	$(CC) -std=gnu99 $(WARN) $(CFLAGS) $(INC) -o $@ test/test_two.c $(CORE) $(MONO)
+
+$(B)/test_two_san: test/test_two.c test/helpers.h test/vectors.h $(CORE) $(MONO) $(HDR) | $(B)
+	$(CC) -std=gnu99 $(WARN) $(SAN) $(INC) -o $@ test/test_two.c $(CORE) $(MONO)
+
+$(B)/test_two_cxx: test/test_two.c test/helpers.h test/vectors.h $(CORE) $(MONO) $(HDR) | $(B)
+	$(CXX) -x c++ -std=c++17 $(WARN) $(SAN) $(INC) -o $@ test/test_two.c $(CORE) $(MONO)
+
+UPD = test/test_update.c test/helpers.h test/fpga_model.h $(CORE) $(MONO) $(HDR)
+UPDSRC = test/test_update.c $(CORE) $(MONO)
+$(B)/test_update: $(UPD) | $(B)
+	$(CC) -std=gnu99 $(WARN) -Wno-unused-function $(CFLAGS) $(INC) -o $@ $(UPDSRC)
+
+# With a flash so small that the power can be cut at every step.
+$(B)/test_cuts: $(UPD) | $(B)
+	$(CC) -std=gnu99 $(WARN) -Wno-unused-function $(CFLAGS) $(INC) -DUPDATE_BLOCKS=1 -o $@ $(UPDSRC)
+
+$(B)/test_update_san: $(UPD) | $(B)
+	$(CC) -std=gnu99 $(WARN) -Wno-unused-function $(SAN) $(INC) -o $@ $(UPDSRC)
+
+$(B)/test_update_cxx: $(UPD) | $(B)
+	$(CXX) -x c++ -std=c++17 $(WARN) -Wno-unused-function $(SAN) $(INC) -o $@ $(UPDSRC)
+
+$(B)/cardmcud_san: host/cardmcud.c $(CORE) $(MONO) $(HDR) | $(B)
+	$(CC) -std=c99 $(WARN) $(SAN) $(INC) -o $@ host/cardmcud.c $(CORE) $(MONO) -lpthread
+
+$(B):
+	mkdir -p $@
+
+T = test_core test_core_san test_core_cxx test_two test_two_san test_two_cxx \
+	test_update test_cuts test_update_san test_update_cxx
+test: $(addprefix $(B)/,$(T)) $(B)/cardmcud_san
+	for t in $(T); do $(B)/$$t || exit 1; done
+	python3 test/test_host.py $(B)/cardmcud_san
+
+# RFC 6070's 16,777,216 rounds and RFC 7748's 1,000,000 iterations: minutes.
+test-slow: $(B)/test_core $(B)/test_two
+	$(B)/test_core slow
+	$(B)/test_two slow
+
+speed: $(B)/test_core
+	$(B)/test_core speed
+
+# The core as one file, for MAME's model of the card to include.
+MAME = ../emulation/mame/overlay/src/devices/bus/a2bus/a2fpga_mcu.ipp
+MAMEHDR = $(addprefix monocypher/,monocypher.h monocypher-ed25519.h) \
+	$(addprefix core/,sha.h aes.h cardmcu.h seal.h gowin.h update.h)
+MAMESRC = $(addprefix core/,sha.c aes.c seal.c update.c cardmcu.c)
+MONOMACROS = FOR_T FOR COPY ZERO WIPE_CTX WIPE_BUFFER MIN MAX
+mame: $(MAME)
+$(MAME): $(MAMEHDR) $(MONO) $(MAMESRC) Makefile
+	(echo '// Made from mcu/core and mcu/monocypher by "make mame" in mcu/.'; \
+	 echo '// Do not edit.'; \
+	 grep -hv '^#include "' $(MAMEHDR); \
+	 for f in $(MONO); do grep -hv '^#include "' $$f; \
+	     printf '#undef %s\n' $(MONOMACROS); done; \
+	 grep -hv '^#include "' $(MAMESRC)) > $@
+
+clean:
+	rm -rf $(B)
+
+.PHONY: all mame test test-slow speed clean

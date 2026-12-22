@@ -43,6 +43,7 @@
 ;--- resolve against the FAR bank at the same offset.
                 PUT     ../../../include/memmap.s
                 PUT     ../../../include/console.s
+                PUT     ../../../include/a2fpga.s       ; Con_CardVideo
                 PUT     ../../../include/kfar.s
                 PUT     ../../../include/loader.s       ; FGX1_/FGX2_ header shapes
                 PUT     ../../../include/fgxm.s         ; FGXM_HEADER_SZ, FGXM_OFF_*
@@ -405,8 +406,18 @@
                 JMP     _Ex_EndFar              ; slot 91
                 DFB     0
 
-                ; --- slots 92.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
-                LUP     KFAR_SLOT_COUNT-92
+                ; --- slots 92-93: the console's primary display ---
+                JMP     _Far_ConSetPrimary      ; slot 92
+                DFB     0
+                JMP     _Far_ConApplyGeom       ; slot 93
+                DFB     0
+
+                ; --- slot 94: HDMI to the IIgs's video, or back to the card ---
+                JMP     _Far_ConCardVideo       ; slot 94
+                DFB     0
+
+                ; --- slots 95.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
+                LUP     KFAR_SLOT_COUNT-95
                 JMP     _Far_StubHalt
                 DFB     0
                 --^
@@ -741,7 +752,19 @@ _Trap_CopStub   SEP     #$40
 ;
 ; A process's own is trap()'s `case T_BPTTRAP + USER: i = SIGTRAP;': the frame
 ; is turned to _Trap_Gate, which signals it.  The kernel's is the default arm,
-; which prints what trapped and where and panics.
+; which prints what trapped and where and panics.  Upstream prints ka6, aps, pc
+; and ps, "used to find the hardware PS/PC", with which the dead kernel's stack
+; is read in the crash dump.  There is no dump here, so the report has the stack
+; in it, and what else tells one cause from another:
+;
+;   panic: trap at 3F/749F          the program bank and the instruction
+;   p 30 a 0004 x ... b 3F s E6C1   P ($20 is M, $10 is X), the registers, DBR
+;   ticks 0001A2B3 beam 01C4 ...    the beam is $100 at the top line and $1C0 at
+;                                   the start of blanking, where a tick comes;
+;                                   state is _kCpState, pid the running process
+;   code  ...                       24 bytes of memory, the 13th the one at PC
+;   stack ...                       72 bytes from S + 1 up: return addresses
+;   banks ...                       _modBankTab: where each module is
 ;
 ; From _KernIrq_Dispatch: MX %11, DBR the core bank, interrupts masked.  On the
 ; stack are this call's three bytes, then the dispatcher's three -- its P is at
@@ -783,64 +806,208 @@ _cfp960         LDAL    _kCpState
 @tb_kern        REP     #$30
                 MX      %00
                 LDAL    KFGX_TRAP_MAGIC
-                BNE     @tb_spin                ; a trap inside this report
+                BEQ     @tb_first               ; "allow only one fatal trap":
+@tb_spin        BRA     @tb_spin                ;   this one is in the report
+@tb_first       PHK
+                PLB                             ; the report is in this bank
+                SEP     #$20
+                MX      %10
+                LDAL    HW_HORIZCNT             ; the beam, before anything slow
+                ASL
+                LDAL    HW_VERTCNT
+                ROL
+                REP     #$20
+                MX      %00
+                AND     #$00FF
+                BCC     @tb_beam
+                ORA     #$0100
+@tb_beam        STA     _trapBeam
                 TSC
                 CLC
                 ADC     #10
-                STAL    KFGX_TRAP_S             ; S as the trap found it
+                STA     _trapS                  ; S as the trap found it
+                STAL    KFGX_TRAP_S
                 LDA     10,S
                 AND     #$00FF
-                STAL    KFGX_TRAP_D             ; the program bank
+                STA     _trapPB
+                STAL    KFGX_TRAP_D
                 LDA     8,S
                 DEC
                 DEC
-                STAL    KFGX_TRAP_FLOOR         ; the instruction's address
+                STA     _trapPC                 ; the instruction's address
+                STAL    KFGX_TRAP_FLOOR
+                LDA     7,S
+                STA     _trapP
+                LDA     5,S
+                STA     _trapB
                 LDA     #KTRAP_MAGIC_BRK        ; last, as fcc_ktrap.s writes it
                 STAL    KFGX_TRAP_MAGIC
+                LDAL    $E10108                 ; the dispatcher's ASave, XSave,
+                STA     _trapA                  ;   YSave and DPSave (sim.s)
+                LDAL    $E1010A
+                STA     _trapX
+                LDAL    $E1010C
+                STA     _trapY
+                LDAL    $E10110
+                STA     _trapD
+_cfp965         LDAL    _kSystemTicks
+                STA     _trapTick+2
+_cfp966         LDAL    _kSystemTicks+2
+                STA     _trapTick
+_cfp967         LDAL    _kCpState
+                STA     _trapState
+_cfp968         LDAL    _kCurPid
+                STA     _trapPid
                 SEP     #$20
                 MX      %10
                 LDA     #$09                    ; orange
                 STAL    $E0C034
-                PHK
-                PLB                             ; the message is in this bank
-                LDY     #_trapMsgAt-_trapMsg
-                LDA     10,S
-                JSR     @tb_hex
-                INY                             ; the slash
-                LDAL    KFGX_TRAP_FLOOR+1
-                JSR     @tb_hex
-                LDAL    KFGX_TRAP_FLOOR
-                JSR     @tb_hex
                 REP     #$20
                 MX      %00
                 LDAL    KFGX_CUR_KDP            ; _conStrPtr is on the kernel's page
                 TCD
-                LDA     #_trapMsg
+
+                STZ     _trapNext
+                LDX     #_trapWhere
+                JSR     _Trap_Line
+                LDX     #_trapRegs
+                JSR     _Trap_Line
+                LDX     #_trapWhen
+                JSR     _Trap_Line
+                LDA     _trapPB
+                STA     _libcTmp2+2
+                LDA     _trapPC
+                SEC
+                SBC     #12
+                STA     _libcTmp2
+                LDX     #_trapCode
+                JSR     _Trap_Line
+                STZ     _libcTmp2+1             ; bank 0
+                LDA     _trapS
+                INC
+                STA     _libcTmp2
+                LDX     #_trapStack
+                JSR     _Trap_Line
+                LDX     #_trapStack
+                JSR     _Trap_Line
+                LDX     #_trapStack
+                JSR     _Trap_Line
+                LDAL    SYS_KCALL+3             ; the core bank
+                STA     _libcTmp2+2
+                LDA     #_modBankTab
+                STA     _libcTmp2
+                LDX     #_trapBanks
+                JSR     _Trap_Line
+_cfp992         JSL     _FarSh_Halt
+
+;------------------------------------------------------------------------------
+; _Trap_Line - log one line of the report, the template at X.  In a template 1
+; is the next word of _trapVals in hex, 2 the low byte of it, and 3 the 24 bytes
+; at _libcTmp2, which is left after them.  D is the kernel's page, DBR this bank.
+;------------------------------------------------------------------------------
+_Trap_Line      MX      %00
+                LDY     #0
+                SEP     #$20
+                MX      %10
+@tl_next        LDA     |$0000,X
+                INX
+                CMP     #4
+                BCC     @tl_code
+@tl_put         STA     _trapLine,Y
+                INY
+                BRA     @tl_next
+@tl_code        CMP     #3
+                BEQ     @tl_dump
+                CMP     #1
+                BCC     @tl_end
+                PHX
+                LDX     _trapNext
+                CMP     #2
+                BEQ     @tl_byte
+                LDA     _trapVals+1,X
+                JSR     _Trap_Hex
+@tl_byte        LDA     _trapVals,X
+                JSR     _Trap_Hex
+                INX
+                INX
+                STX     _trapNext
+                PLX
+                BRA     @tl_next
+@tl_dump        PHX
+                LDX     #24
+@tl_byteat      LDA     _libcTmp2+2             ; the I/O space is not read: that
+                AND     #$FE                    ;   would change the machine
+                BEQ     @tl_io
+                CMP     #$E0
+                BNE     @tl_mem
+@tl_io          LDA     _libcTmp2+1
+                AND     #$F0
+                CMP     #$C0
+                BEQ     @tl_past
+@tl_mem         LDA     #' '
+                STA     _trapLine,Y
+                INY
+                LDA     [_libcTmp2]
+                JSR     _Trap_Hex
+@tl_past        REP     #$20
+                MX      %00
+                INC     _libcTmp2
+                SEP     #$20
+                MX      %10
+                DEX
+                BNE     @tl_byteat
+                PLX
+                BRA     @tl_next
+@tl_end         STA     _trapLine,Y             ; the 0
+                REP     #$20
+                MX      %00
+                LDA     #_trapLine
                 STA     _conStrPtr
 _cfp991         JSL     _FarSh_LogStr
-_cfp992         JSL     _FarSh_Halt
-@tb_spin        BRA     @tb_spin
+                RTS
 
-; A.lo as two hex digits at _trapMsg,Y.  M8, X16; Y is left after them.
-@tb_hex         MX      %10
+; _Trap_Hex - A.lo as two hex digits at _trapLine,Y.  M8, X16; keeps X, and Y is
+; left after them.
+_Trap_Hex       MX      %10
                 PHA
                 LSR
                 LSR
                 LSR
                 LSR
-                JSR     @tb_nib
+                JSR     @th_nib
                 PLA
                 AND     #$0F
-@tb_nib         CMP     #10
-                BCC     @tb_dig
+@th_nib         CMP     #10
+                BCC     @th_dig
                 ADC     #6                      ; with the carry, seven
-@tb_dig         ADC     #$30
-                STA     _trapMsg,Y
+@th_dig         ADC     #$30
+                STA     _trapLine,Y
                 INY
                 RTS
 
-_trapMsg        ASC     $0A,'panic: trap at '
-_trapMsgAt      ASC     '00/0000',00
+_trapWhere      ASC     $0A,'panic: trap at ',02,'/',01,00
+_trapRegs       ASC     'p ',02,' a ',01,' x ',01,' y ',01,' d ',01,' b ',02,' s ',01,00
+_trapWhen       ASC     'ticks ',01,01,' beam ',01,' state ',02,' pid ',02,00
+_trapCode       ASC     'code ',03,00
+_trapStack      ASC     'stack',03,00
+_trapBanks      ASC     'banks',03,00
+
+_trapNext       DS      2               ; the next of _trapVals to print
+_trapVals                               ; in the order the templates take them
+_trapPB         DS      2
+_trapPC         DS      2
+_trapP          DS      2
+_trapA          DS      2
+_trapX          DS      2
+_trapY          DS      2
+_trapD          DS      2
+_trapB          DS      2
+_trapS          DS      2
+_trapTick       DS      4               ; high word first
+_trapBeam       DS      2
+_trapState      DS      2
+_trapPid        DS      2
+_trapLine       DS      96
 
 ;------------------------------------------------------------------------------
 ; _Trap_Gate - where a process goes on after its BRK or COP, in its own
@@ -859,10 +1026,21 @@ _trapMsgAt      ASC     '00/0000',00
 ; line, and the W5100 is the device with an interrupt armed that the ROM's
 ; handlers do not know: one frame after PWRUP has interrupts back on would hold
 ; the line for good.  Its mode register's reset bit closes every socket and
-; clears the mask.  From _Kern_Doboot: MX %00 in and out, interrupts masked.
+; clears the mask.  A card that is the primary display goes back to the IIgs's
+; own video, or HDMI would hold the last console picture through the next boot,
+; and its register window is locked: a2fcon knows the card by a signature it
+; answers only while locked.
+; From _Kern_Doboot: MX %00 in and out, interrupts masked.
 ;------------------------------------------------------------------------------
 _Dev_Reset      MX      %00
-                SEP     #$30
+                LDA     #0
+                JSR     Con_CardVideo           ; Z=1: no card console
+                BEQ     @dr_net
+                SEP     #$20
+                MX      %10
+                LDA     #0
+                STAL    A2F_GUARD
+@dr_net         SEP     #$30
                 MX      %11
 _cfp962         LDAL    _u2NCards
                 BEQ     @dr_none                ; no card
@@ -942,6 +1120,8 @@ CON_FONT_DATA_PTR       DS  3               ; heap font data block
                         DS  1               ; pad to word alignment
 CON_FONT_LONG_PTR       DS  3               ; active font (default or heap)
                         DS  1               ; pad to word alignment
+CON_FONT16_PTR          DS  3               ; a 16-row font's heap block, bank 0
+                        DS  1               ;   until the first such load
 _conMode                DS  20                  ; CM_SIZE from include/console.s
 KMem_ConMode_end        EQU *
 KMem_ConMode_canary     DS  1
@@ -955,6 +1135,23 @@ KMem_ConMode_canary     DS  1
 ;------------------------------------------------------------------------------
 _conBackendOn           DS  2
 _conVcDisplay           DS  NVC
+; _conPrimary is $8080 once a module is the PRIMARY display (Con_SetPrimary):
+; every console draws through it, and only the one on screen draws.
+; _conColors256 is $8080 while that display shows 256 colors, so the cells
+; keep 0-255 rather than the SHR's sixteen.  _conOwnDisplay is the loaded VC's
+; _conVcDisplay byte.  _conOldRows and _conOldCols are the size the consoles
+; had before the primary display's; _conPrimCellH is its cell height (table
+; +23), and _conFont16On is $8080 while the font it shows is a 16-row one
+; (CON_FONT16_PTR) rather than the console's 8-row font.  _conHkEnd is
+; _Con_PatchSites's limit.
+_conPrimary             DS  2
+_conColors256           DS  2
+_conOwnDisplay          DS  2
+_conOldRows             DS  2
+_conOldCols             DS  2
+_conPrimCellH           DS  2               ; the primary display's cell height
+_conFont16On            DS  2               ; $8080 while it shows a 16-row font
+_conHkEnd               DS  2
 
 
 ;------------------------------------------------------------------------------
@@ -1032,7 +1229,7 @@ KMem_ConAltSave_canary  DS  1
 ; switch is two block copies in each direction and nothing to get stale.
 ;------------------------------------------------------------------------------
 VCS_VT_OFF              EQU 0
-VCS_VT_LEN              EQU $5A             ; CON_VT_STATE thru VT_ATTR
+VCS_VT_LEN              EQU $64             ; CON_VT_STATE thru VT_ATTR
                 ; THE COPIED RANGE MUST REACH THE SCALARS.  VCS_VT_LEN is hand
                 ; written here; VT_ATTR is the last scalar and is laid out in
                 ; include/console.s.  Two independently authored constants, so
@@ -1052,13 +1249,13 @@ VCS_ALT_LEN             EQU $10             ; CON_ALT_SAVE
 VCS_ALT_FLAG            EQU VCS_ALT_OFF+VCS_ALT_LEN     ; 1 = in alt screen
 VCS_INIT_FLAG           EQU VCS_ALT_FLAG+2              ; 1 = this block holds a
                                                         ;   real console state
-VCS_USED                EQU VCS_INIT_FLAG+2             ; = 110 B actually used
+VCS_USED                EQU VCS_INIT_FLAG+2             ; = 120 B actually used
 VCS_SIZE                EQU $80             ; PADDED TO A POWER OF TWO on
-                                            ;   purpose.  108 would fit, but
-                                            ;   idx*108 is a shift-and-add the
+                                            ;   purpose.  120 would fit, but
+                                            ;   idx*120 is a shift-and-add the
                                             ;   reader has to verify, while
-                                            ;   idx<<7 is not.  The waste is 20
-                                            ;   B per VC, 60 B total, in a bank
+                                            ;   idx<<7 is not.  The waste is 8
+                                            ;   B per VC, 32 B total, in a bank
                                             ;   with ~49 KB free -- a bad trade
                                             ;   only if the bank were tight,
                                             ;   and it is the CORE bank that is
@@ -1204,17 +1401,19 @@ KMem_BootFont_end EQU   *
 ; ALL FOUR EMIT BYTES, so all four MUST stay below the ORG -- see the export
 ; table's own note above and check_kernel_ceiling.py's KFAR_MAGIC assertion.
 ;
-; fcc_rt.s is GENERATED from toolchain/lib/fcc_runtime.s (tools/gen_fcc_rt.py),
-; taking everything from _fcc_mul16 onward -- the region measured to be free of
-; syscalls, libc and every other outside call.  The three routines above that
-; point exit or yield through SYS_TRAMP, which a kernel cannot do to itself, so
-; fcc_ktrap.s supplies kernel versions that stop the machine instead.
+; fcc_rt_far.s is GENERATED from toolchain/lib/fcc_runtime.s (tools/gen_fcc_rt.py
+; --used-by), taking from the region from _fcc_mul16 onward -- measured to be
+; free of syscalls, libc and every other outside call -- only the helpers this
+; bank's sources reach.  The tty bank and bsdnet PUT the whole region,
+; fcc_rt.s.  The three routines above _fcc_mul16 exit or yield through
+; SYS_TRAMP, which a kernel cannot do to itself, so fcc_ktrap.s supplies kernel
+; versions that stop the machine instead.
 ;
 ; fcc_runtime_data.s is PUT verbatim from the toolchain: it is pure storage, and
 ; reaching it needs only DBR = this bank, which KC_ENTER establishes.
 ;------------------------------------------------------------------------------
                 DO      KCPROBE=1
-                PUT     fcc_rt.s
+                PUT     fcc_rt_far.s
                 PUT     fcc_ktrap.s
                 PUT     ../../../toolchain/lib/fcc_runtime_data.s
                 PUT     kc_probe.s
@@ -1346,6 +1545,29 @@ _Far_ConSetBackend MX   %00
                 JSR     Con_SetBackend
                 PLB
                 RTL
+
+;------------------------------------------------------------------------------
+; _Far_ConSetPrimary - slot 92.  A = table offset, Y = table bank -> C=1
+; registered, C=0 refused.  _Far_ConApplyGeom - slot 93: the loaded console
+; takes the primary display's size.  The console's own DBR convention inside.
+;------------------------------------------------------------------------------
+_Far_ConSetPrimary MX   %00
+                PHB
+                PHK
+                PLB
+                JSR     Con_SetPrimary
+                PLB
+                RTL
+_Far_ConApplyGeom MX    %00
+                PHB
+                PHK
+                PLB
+                JSR     Con_ApplyGeometry
+                PLB
+                RTL
+_Far_ConCardVideo MX    %00                     ; slot 94: A = 0 the IIgs's
+                JSR     Con_CardVideo           ;   video, else the card's
+                RTL                             ;   console (long writes only)
 
 ;==============================================================================
 ; Far_LogState - report that the far bank is up, FROM the far bank.
@@ -1484,7 +1706,26 @@ _fw_Con_GetKey           PHB
 _fw_Con_RenderAll        PHB
                 PHK
                 PLB
+_cfp1146        LDAL    _kScrBlank
+                BEQ     @ra_draw
+                STA     |_scrAway
+                LDA     #3                      ; as if a program had the screen
+                BRA     @ra_state
+@ra_draw        LDA     |_scrAway
+                BEQ     @ra_all
+                STZ     |_scrAway
+                LDA     #0
+@ra_state       SEP     #$20
+                MX      %10
+                STA     |CON_VT_STATE+VT_RENDER_STATE
+                REP     #$20
+                MX      %00
+                BNE     @ra_done
                 JSR     Con_RenderAll
+                JSR     Con_ShowCursor          ; where the text has got to
+                BRA     @ra_done
+@ra_all         JSR     Con_RenderAll
+@ra_done
                 PLB
                 RTL
 _fw_Con_SwitchVC         PHB
@@ -1539,14 +1780,60 @@ _fw__Con_InitSCBs        PHB
                 PHK
                 PLB
                 JSR     _Con_InitSCBs
+                ; Every caller of this slot is the console taking the screen
+                ; back (a released claim, an exit, the desk accessory menu
+                ; closed): a card that is the primary display shows the
+                ; console again.  A blanked one (tty/scrblank.s) does not, and
+                ; HDMI has the IIgs's own screen, which is black below.
+                REP     #$30
+_cfp1144        LDAL    _kScrBlank
+                EOR     #1
+                JSR     Con_CardVideo
                 PLB
                 RTL
 _fw__Con_InstallPalettes PHB
                 PHK
                 PLB
+_cfp1145        LDAL    _kScrBlank
+                BNE     @ip_black
                 JSR     _Con_InstallPalettes
+                LDA     |_scrBorder             ; the border as it was, unless
+                BEQ     @ip_done                ;   it has a color again
+                STZ     |_scrBorder
+                SEP     #$20
+                MX      %10
+                XBA
+                LDAL    $E0C034
+                BIT     #$0F
+                BNE     @ip_set
+                XBA
+                ORAL    $E0C034
+                STAL    $E0C034
+@ip_set         REP     #$20
+                MX      %00
+@ip_done        PLB
+                RTL
+@ip_black       LDX     #510                    ; all 16 palettes
+                LDA     #0
+@ip_zero        STAL    $019E00,X
+                DEX
+                DEX
+                BPL     @ip_zero
+                SEP     #$20
+                MX      %10
+                LDAL    $E0C034                 ; the low half is the border,
+                AND     #$0F                    ;   the high the clock's
+                BEQ     @ip_was
+                STA     |_scrBorder
+                LDAL    $E0C034
+                AND     #$F0
+                STAL    $E0C034
+@ip_was         REP     #$20
+                MX      %00
                 PLB
                 RTL
+_scrBorder      DS      2                       ; its color, while it is black
+_scrAway        DS      2                       ; the console is not being drawn
 ; The font loader reads through the program loader's cells and can sleep in a
 ; read, so it holds an exec area for its duration (exarea.s).
 _fw_Con_LoadFontFromFile PHB

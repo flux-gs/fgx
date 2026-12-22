@@ -128,6 +128,12 @@ ships turned on, for `fgxmon`):
 the image was built for -- slot 3, set by `sscon.slot` in `cfg/system.cfg`.
 Without a card it prints `sscon: no card in slot 3` and does nothing.
 
+**A2FPGA card.**  With the card in any slot, and no other card in slot 3,
+whose I/O addresses it uses, `/etc/rc` puts the consoles on its
+HDMI output before the disk check (`a2fcon(4)`).  To keep them on the IIgs's
+own screen, remove that `modload a2fcon` line.  The card then shows a copy of
+the IIgs's screen.
+
 **CD-ROMs.**  A CD-ROM drive on a SmartPort card -- an Apple SCSI CD-ROM on
 the Apple II SCSI Card -- attaches as `/dev/cd0` with no module to load, and
 the boot log names it and says whether a disc is in it (`cd0 at sp0 unit 2:
@@ -155,6 +161,12 @@ clear, and the image's accounts ship with known passwords, so change them with
 putting a `#` in front of its line in `/etc/rc.local`:
 
     /sbin/inetd
+
+It accepts ssh logins too, which are encrypted, on a machine with an A2FPGA
+card: `ssh fgx@address` from another machine, with a password or with a key in
+`~/.ssh/authorized_keys` ([`sshd(8)`](../src/userland/man/pages/cat8/sshd.0)).
+To take ssh and not telnet, put a `#` in front of `telnet` in
+`/etc/inetd.conf`.
 
 Like `ntpd`, it runs only when the network came up at boot.  The network itself
 is always started (`/etc/netstart`, DHCP through `dhclient(8)`); see
@@ -194,3 +206,57 @@ read-only, on a network that is not yours.
 When you build the image yourself, it can carry your zone from the start: put
 the zone's name in `.fgx_tz` at the top of the source tree, or set `FGX_TZ`, and
 rebuild.  See [BUILDING.md](BUILDING.md).
+
+## The mouse's speed
+
+`mousespeed 7` makes the pointer faster and `mousespeed 3` slower, at once and in
+every program; 1 is the slowest, 9 the fastest, and the machine starts with 5. To
+keep it, put this in `/etc/rc.local`:
+
+    /usr/fgx/bin/mousespeed 7
+
+1 and 2 have no acceleration. See `mousespeed(1)`.
+
+## Blanking the screen
+
+The screen goes black when nobody has typed or moved the mouse for ten minutes,
+on the console and on the desktop. Any key brings it back, and does nothing else;
+so does the mouse. To change the time, in seconds, put this in `/etc/rc.local`:
+
+    /usr/fgx/bin/screenblank -d 300
+
+`-d 0` is never. See `screenblank(1)`.
+
+## Updating the A2FPGA card
+
+The card's two programs can be replaced from FGX, with the card in its slot, once
+its microcontroller runs version 0.4 or later of its own. The first time takes another
+computer and a USB cable: [`a2fpga/README.md`](../a2fpga/README.md) for the FPGA,
+[`a2fpga/mcu/INSTALL.md`](../a2fpga/mcu/INSTALL.md) for the microcontroller. As root:
+
+    /sbin/cardflash            # what the card runs, and how the last update went
+    /sbin/cardflash file.bin   # send a program and install it
+
+For the FPGA's program everything that is running stops, the card goes dark for a
+minute or two, and the machine restarts. Leave the power on. If the new program
+does not start, the card puts the old one back by itself, and `cardflash -b` does
+so at any time. `cardflash -t` tries the whole way without writing anything to the
+FPGA. See `cardflash(8)`.
+
+## Updating a machine over the network
+
+A machine on the network can take a newer image onto the disk it is running
+from, so the card need not come out. Serve the image from the source tree on
+another machine:
+
+    tools/reimage.py disk/fgxroot.fs
+
+and give one of the two commands it prints on FGX, as root:
+
+    reimage -u 192.168.1.10 8000
+    reimage 192.168.1.10 8000
+
+The first replaces the files that changed, keeps the configuration files you
+edited, and restarts the machine when the kernel, a module or a library was
+among them. The second writes the whole disk, settings included, which takes
+about a quarter of an hour. See `reimage(8)`.

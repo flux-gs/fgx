@@ -27,10 +27,8 @@
 ; pointers and stable for the binary's lifetime (no copy into caller's
 ; `area` buffer — termcap callers may keep these directly).
 ;
-; Supported caps (vt100/vt102-class for the IIgs SHR console):
-;   strings   cm cl ce up do le nd so se
-;   numbers   co (80)  li (24)
-;   flags     am (auto-margin) bs (backspace)
+; The supported caps are the tables in libtermlib_helpers_data.s: the
+; console entry and the remote ansi/vt102 entry, which share their strings.
 ;
 ; Anything else returns "not found" (tgetstr → 0, tgetnum → $FFFF,
 ; tgetflag → C=0).

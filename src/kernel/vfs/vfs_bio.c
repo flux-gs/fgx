@@ -366,6 +366,25 @@ incore(vp, blkno)
     return (0);
 }
 
+/* How many of the n blocks from blkno on are not resident, up to the first
+ * that is: those may be read past the cache.  A vnode with no buffers, which
+ * is what a file that was never read through the cache has, is one test. */
+int
+bufout(vp, blkno, n)
+    struct vnode *vp;
+    daddr_t blkno;
+    int n;
+{
+    register int i;
+
+    if (vp->v_cleanblkhd == (struct buf *)0 &&
+        vp->v_dirtyblkhd == (struct buf *)0)
+        return (n);
+    for (i = 0; i < n && incore(vp, blkno + i) == 0; i++)
+        ;
+    return (i);
+}
+
 /* Take the oldest reclaimable buffer.  BQ_AGE first -- those are valid but not
  * worth keeping -- then BQ_LRU.  BQ_LOCKED is never a candidate: something
  * holds a live pointer into it.
@@ -976,6 +995,7 @@ vflushbuf(vp, flags)
 {
     register struct buf *bp;
     struct buf *nbp;
+    static struct buf none;
 
 loop:
     for (bp = vp->v_dirtyblkhd; bp; bp = nbp) {
@@ -998,6 +1018,19 @@ loop:
                 return;                 /* one block, and the caller asks again */
             goto loop;
         }
+    }
+    /* THE SD CARD TAKES TWO SECTORS BEFORE IT HAS WRITTEN THEM, and says what
+     * became of them when it is asked the next thing.  No blocks is that
+     * question (mmc_io.s), so that a sync, an fsync and a close have an answer
+     * in the log. */
+    if ((flags & B_STEP) == 0 && vp->v_type == VBLK &&
+        major(vp->v_rdev) == MMC_MAJOR) {
+        none.b_flags = B_READ | B_BUSY;
+        none.b_vp = (struct vnode *)0;
+        none.b_bcount = 0;
+        none.b_blkno = 0;
+        none.b_dev = vp->v_rdev;
+        (*(vp->v_op->vn_strategy))(&none);
     }
     if ((flags & B_SYNC) == 0 || (flags & B_STEP))
         return;

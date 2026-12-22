@@ -60,6 +60,7 @@
                 PUT     ../../../include/chardev.s      ; CHARDEV_MAX, for the
                                                         ;   index|flag encoding
                 PUT     ../../../include/kernelc.s      ; MOD_KC_ENTER/LEAVE
+                PUT     ../../../include/ktty.s         ; KTTY_MMC_IO
                 PUT     ../../../include/fs.s           ; DEV_* record layout +
                                                         ;   FS_MAX_DEVICES, for
                                                         ;   the probe's device
@@ -278,7 +279,7 @@ vfscore_ops     DA      bread                   ; VFSCORE_Bread
                 DA      vfs_getvfsops           ; VFSCORE_Getvfsops
                 DA      vfs_setvfsops           ; VFSCORE_Setvfsops
                 DA      vattr_null              ; VFSCORE_VattrNull
-                DA      incore                  ; VFSCORE_Incore
+                DA      bufout                  ; VFSCORE_Bufout
                 ; The cache's banks (vfs_bio.c): the once-a-second tick and
                 ; the reclaim, both from the kernel.
                 DA      buftick                 ; VFSCORE_Buftick
@@ -303,6 +304,23 @@ vfscore_ops     DA      bread                   ; VFSCORE_Bread
 ; needs a MAC defined before the line that uses one.
 ;------------------------------------------------------------------------------
                 PUT     ../common/kc_sys.s
+
+;------------------------------------------------------------------------------
+; kc_mmcio(unit, blkhi, blklo, addr, isread, nblk) -> 0 or an errno.
+; The SD card's transfer is in the tty bank, the kernel's bank + 2
+; (src/kernel/tty/mmc_io.s), and takes this call's frame as it is.
+;------------------------------------------------------------------------------
+kc_mmcio        MX      %00
+                SEP     #$20
+                MX      %10
+                LDAL    $00032C                 ; KFGX_ANCHOR
+                INC
+                INC
+                PHA
+                REP     #$20
+                MX      %00
+                PEA     KTTY_MMC_IO-1
+                RTL
 
 ; kc_chardev.s WENT TO ufsdir.mod WITH spec_vnops.c (2026-09-05).  Its own
 ; comment said it lived here because "only this one's C calls these" -- and

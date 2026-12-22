@@ -160,6 +160,9 @@ _vfork_fb       DS      2               ; parent's _fcc_fb (fcc frame base), sta
                                         ; _exit/exec, so &local in the resumed parent
                                         ; would otherwise compute off a stale base
                                         ; (waitpid(&stack_local) -> status lost).
+_vfork_band     DS      32              ; parent's callee-saved band, _fcc_img16..31:
+                                        ; the child's functions use it and an exec
+                                        ; never returns through them to restore it.
 _vfork_sigtab   DS      128             ; parent's _sig_c_tab, stashed before the
                                         ; trap and restored on resume.  SAME SHAPE
                                         ; AND SAME REASON AS _vfork_fb ABOVE, and

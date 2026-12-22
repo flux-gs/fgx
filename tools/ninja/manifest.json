@@ -381,6 +381,18 @@
    "name": "reboot"
   },
   {
+   "name": "fdisk"
+  },
+  {
+   "name": "reimage"
+  },
+  {
+   "name": "screenblank"
+  },
+  {
+   "name": "mousespeed"
+  },
+  {
    "name": "adjkerntz"
   },
   {
@@ -397,6 +409,38 @@
   },
   {
    "name": "klogprobe"
+  },
+  {
+   "name": "mouseprobe"
+  },
+  {
+   "name": "rndprobe"
+  },
+  {
+   "name": "cryptoprobe"
+  },
+  {
+   "name": "sshd",
+   "main": "src/userland/dropbear/svr-main.c",
+   "tu_list": "src/userland/sshd/tu.list",
+   "flags": "-DDROPBEAR_SERVER=1 -I src/userland/dropbear",
+   "libs": "util",
+   "pack": true
+  },
+  {
+   "name": "ssh",
+   "main": "src/userland/dropbear/cli-main.c",
+   "tu_list": "src/userland/ssh/tu.list",
+   "flags": "-DDROPBEAR_CLIENT=1 -I src/userland/dropbear",
+   "libs": "util",
+   "pack": true
+  },
+  {
+   "name": "sshkeygen",
+   "main": "src/userland/dropbear/dropbearkey.c",
+   "tu_list": "src/userland/sshkeygen/tu.list",
+   "flags": "-DDROPBEAR_CLIENT=1 -I src/userland/dropbear",
+   "libs": "util"
   },
   {
    "name": "vnprobe"
@@ -485,6 +529,9 @@
    "flags": "-I src/userland/diff -Dpdp11 -DDIFF='\"/bin/diff\"' -DDIFFH='\"/usr/libexec/diffh\"' -DPR='\"/bin/pr\"'"
   },
   {
+   "name": "sdiff"
+  },
+  {
    "name": "diffh"
   },
   {
@@ -499,7 +546,26 @@
    "flags": "-I src/userland/patch"
   },
   {
+   "name": "cardtiles",
+   "tu_list": "src/userland/cardtiles/tu.list"
+  },
+  {
+   "name": "cardshow",
+   "tu_list": "src/userland/cardshow/tu.list"
+  },
+  {
+   "name": "cardcrypt",
+   "tu_list": "src/userland/cardcrypt/tu.list"
+  },
+  {
+   "name": "cardflash",
+   "tu_list": "src/userland/cardflash/tu.list"
+  },
+  {
    "name": "fgxfetch"
+  },
+  {
+   "name": "fgxdash"
   },
   {
    "name": "fgxmon"
@@ -955,6 +1021,31 @@
    "gen_script": "src/userland/tcsh/mkheaders.sh",
    "gen": ["tools/tcsh-fgx2/gen/ed.defns.h", "tools/tcsh-fgx2/gen/sh.err.h", "tools/tcsh-fgx2/gen/tc.const.h"],
    "gen_deps": ["vendor/2.11BSD/usr/bin/tcsh/ed.defns.c", "vendor/2.11BSD/usr/bin/tcsh/sh.err.c", "vendor/2.11BSD/usr/bin/tcsh/tc.const.c", "vendor/2.11BSD/usr/bin/tcsh/*.h", "src/userland/tcsh/*.h", "src/userland/tcsh/sys/*.h"]
+  },
+  {
+   "name": "windowserver",
+   "main": "src/userland/ws/server.c",
+   "tu_list": "src/userland/ws/windowserver.list"
+  },
+  {
+   "name": "workspace",
+   "main": "src/userland/ws/workspace.c",
+   "tu_list": "src/userland/ws/workspace.list"
+  },
+  {
+   "name": "term",
+   "main": "src/userland/ws/term.c",
+   "tu_list": "src/userland/ws/term.list"
+  },
+  {
+   "name": "wsfake",
+   "main": "src/userland/ws/fake.c",
+   "tu_list": "src/userland/ws/wsfake.list"
+  },
+  {
+   "name": "viewer",
+   "main": "src/userland/ws/viewer.c",
+   "tu_list": "src/userland/ws/viewer.list"
   }
  ],
  "staging": [
@@ -1104,7 +1195,11 @@
   },
   {
    "src": "bin/fgxfetch.bin",
-   "dst": "disk_src/bin/fgxfetch"
+   "dst": "disk_src/usr/fgx/bin/fgxfetch"
+  },
+  {
+   "src": "bin/fgxdash.bin",
+   "dst": "disk_src/usr/fgx/bin/fgxdash"
   },
   {
    "src": "bin/ksh.bin",
@@ -1361,6 +1456,10 @@
   {
    "src": "bin/diff.bin",
    "dst": "disk_src/bin/diff"
+  },
+  {
+   "src": "bin/sdiff.bin",
+   "dst": "disk_src/bin/sdiff"
   },
   {
    "src": "bin/diffh.bin",
@@ -1815,6 +1914,22 @@
    "dst": "disk_src/sbin/reboot"
   },
   {
+   "src": "bin/screenblank.bin",
+   "dst": "disk_src/usr/fgx/bin/screenblank"
+  },
+  {
+   "src": "bin/mousespeed.bin",
+   "dst": "disk_src/usr/fgx/bin/mousespeed"
+  },
+  {
+   "src": "bin/fdisk.bin",
+   "dst": "disk_src/sbin/fdisk"
+  },
+  {
+   "src": "bin/reimage.bin",
+   "dst": "disk_src/sbin/reimage"
+  },
+  {
    "src": "bin/reboot.bin",
    "dst": "disk_src/sbin/halt"
   },
@@ -1841,6 +1956,30 @@
   {
    "src": "bin/klogprobe.bin",
    "dst": "disk_src/testbin/klogprobe"
+  },
+  {
+   "src": "bin/mouseprobe.bin",
+   "dst": "disk_src/testbin/mouseprobe"
+  },
+  {
+   "src": "bin/rndprobe.bin",
+   "dst": "disk_src/testbin/rndprobe"
+  },
+  {
+   "src": "bin/cryptoprobe.bin",
+   "dst": "disk_src/testbin/cryptoprobe"
+  },
+  {
+   "src": "bin/sshd.bin",
+   "dst": "disk_src/usr/libexec/sshd"
+  },
+  {
+   "src": "bin/ssh.bin",
+   "dst": "disk_src/usr/bin/ssh"
+  },
+  {
+   "src": "bin/sshkeygen.bin",
+   "dst": "disk_src/usr/bin/ssh-keygen"
   },
   {
    "src": "bin/vnprobe.bin",
@@ -1933,6 +2072,54 @@
   {
    "src": "bin/fractal.bin",
    "dst": "disk_src/usr/fgx/bin/fractal"
+  },
+  {
+   "src": "bin/cardtiles.bin",
+   "dst": "disk_src/usr/fgx/bin/cardtiles"
+  },
+  {
+   "src": "bin/cardshow.bin",
+   "dst": "disk_src/usr/fgx/bin/cardshow"
+  },
+  {
+   "src": "src/userland/cardshow/pics/sunset.pic",
+   "dst": "disk_src/usr/fgx/lib/cardshow/sunset.pic"
+  },
+  {
+   "src": "src/userland/cardshow/pics/cliffs.pic",
+   "dst": "disk_src/usr/fgx/lib/cardshow/cliffs.pic"
+  },
+  {
+   "src": "src/userland/cardshow/pics/spring.pic",
+   "dst": "disk_src/usr/fgx/lib/cardshow/spring.pic"
+  },
+  {
+   "src": "src/userland/cardshow/pics/wzo.pic",
+   "dst": "disk_src/usr/fgx/lib/cardshow/wzo.pic"
+  },
+  {
+   "src": "src/userland/cardshow/pics/night.pic",
+   "dst": "disk_src/usr/fgx/lib/cardshow/night.pic"
+  },
+  {
+   "src": "src/userland/cardshow/pics/nightwin.pic",
+   "dst": "disk_src/usr/fgx/lib/cardshow/nightwin.pic"
+  },
+  {
+   "src": "src/userland/cardshow/pics/day.pic",
+   "dst": "disk_src/usr/fgx/lib/cardshow/day.pic"
+  },
+  {
+   "src": "src/userland/cardshow/pics/daywin.pic",
+   "dst": "disk_src/usr/fgx/lib/cardshow/daywin.pic"
+  },
+  {
+   "src": "bin/cardcrypt.bin",
+   "dst": "disk_src/usr/fgx/bin/cardcrypt"
+  },
+  {
+   "src": "bin/cardflash.bin",
+   "dst": "disk_src/sbin/cardflash"
   },
   {
    "src": "bin/fgxmon.bin",
@@ -2105,6 +2292,38 @@
   {
    "src": "build/fgxmon.cda",
    "dst": "disk_src/usr/fgx/cda/fgxmon.cda"
+  },
+  {
+   "src": "build/fonts/spleen.fnt",
+   "dst": "disk_src/lib/fonts/spleen.fnt"
+  },
+  {
+   "src": "bin/windowserver.bin",
+   "dst": "disk_src/usr/libexec/windowserver"
+  },
+  {
+   "src": "bin/workspace.bin",
+   "dst": "disk_src/usr/fgx/bin/workspace"
+  },
+  {
+   "src": "bin/term.bin",
+   "dst": "disk_src/usr/fgx/bin/term"
+  },
+  {
+   "src": "bin/wsfake.bin",
+   "dst": "disk_src/testbin/wsfake"
+  },
+  {
+   "src": "src/userland/ws/art",
+   "dst": "disk_src/usr/fgx/lib/ws/art"
+  },
+  {
+   "src": "src/userland/ws/remote.sh",
+   "dst": "disk_src/usr/fgx/lib/ws/remote"
+  },
+  {
+   "src": "bin/viewer.bin",
+   "dst": "disk_src/usr/fgx/bin/viewer"
   }
  ],
  "derived": []

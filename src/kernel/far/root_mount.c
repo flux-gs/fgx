@@ -4,8 +4,9 @@
  * FGX-Origin: no upstream counterpart in the shape.  4.3BSD-Reno's equivalent
  * is kern/vfs_conf.c + the `mountroot' vector called from init_main.c, which
  * consults a compiled-in table of root filesystem types and a `rootdev' the
- * boot block passed in.  FGX has one candidate filesystem and one boot device,
- * so the table and the vector would both hold exactly one entry; what is
+ * boot block passed in.  FGX has one candidate filesystem, so the table and
+ * the vector would hold one entry; `rootdev' is the boot program's here too,
+ * kc_bootunit() -- the SmartPort disk or a partition of the SD card.  What is
  * PORTED is the SEQUENCE -- bdevvp the root device, VFS_MOUNT it, take
  * VFS_ROOT and keep it as rootdir -- which is Reno's, function for function.
  * See docs/PROVENANCE.md.
@@ -70,7 +71,10 @@ extern void vfs_mountinit();    /* UFS 1.8b-2 -- the mount(2) table */
 extern void vfs_mountlist_root();   /* this bank: the list head, Reno's */
 extern int  vfs_statfs();       /* vfs.mod, VFSCORE_Statfs -- apple/fgx#329 */
 
-/* THE BOOT DEVICE IS UNIT 0 AND IS NOT SCANNED FOR.  Blk_Init registers it as
+extern void kc_log();           /* kc_sys.s */
+extern int  kc_bootunit();
+
+/* THE SMARTPORT BOOT DEVICE IS UNIT 0 AND IS NOT SCANNED FOR.  Blk_Init registers it as
  * _devTable[0] before any enumeration runs, which is the reason a 32 MB volume
  * that could not be enumerated as a second SmartPort unit still booted
  * (apple/fgx#80).  dev_mount SCANS because /dev is some other volume whose
@@ -123,6 +127,8 @@ root_mount()
 {
     struct vnode *devvp;
     int           error;
+    int           unit;
+    static char   onmmc[] = "root on mmc0a";
 
     /* THE FAR BANK'S STATICS ARE NOT ZEROED AT LOAD.  memmap.s's discipline is
      * that an owner zero-fills its own region at Init time and there is no
@@ -179,7 +185,16 @@ root_mount()
     root_mnt.mnt_exroot = 0;
     root_mnt.mnt_mounth = (struct vnode *)0;
 
-    if (bdevvp(ROOT_UNIT, &devvp) != 0) {
+    /* A BOOT PROGRAM OLDER THAN THE SD CARD SAYS NOTHING, and the byte then
+     * lacks the mark that comes with a unit (stage2.s, BOOTUNIT_MARK); and an
+     * SD card can be gone by now.  Either way the root is the SmartPort
+     * disk's. */
+    unit = kc_bootunit() - 0xA0;
+    if (unit < 0 || unit > 4)
+        unit = 0;
+retry:
+    onmmc[12] = 'a' + unit - 1;
+    if (bdevvp(unit ? makedev(MMC_MAJOR, unit) : ROOT_UNIT, &devvp) != 0) {
         root_status = -1;
         return (-1);
     }
@@ -188,6 +203,10 @@ root_mount()
     error = ufs_mountfs(devvp, &root_mnt, &root_ump);
     if (error) {
         vrele(devvp);
+        if (unit) {
+            unit = 0;
+            goto retry;
+        }
         root_status = -2;       /* not 2.11BSD: the ProDOS root stands */
         return (-1);
     }
@@ -217,6 +236,7 @@ root_mount()
      * cannot reach. */
     vfs_mountlist_root(&root_mnt);
 
+    kc_log(unit ? onmmc : "root on sd0");
     root_mounted = 1;
     root_status  = 1;
     return (0);

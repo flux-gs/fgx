@@ -14,23 +14,10 @@
  */
 static char _crypt_buf[16];
 
-/* crypt_salt -- the salt that produced a stored hash.
- *
- * BESIDE crypt AND NOT IN ITS CALLERS, because the tag is crypt's contract and
- * every reader of a stored hash needs the same three lines.  crypt(3) already
- * tells them to "dispatch on the tag, not on length"; this is what they
- * dispatch WITH.
- *
- * A "$f$xy$........" hash carries its salt after the tag.  An untagged
- * (DES-shaped) hash is its own salt -- its first two characters -- which is
- * why upstream code passes the stored hash straight to crypt() and is right to.
- *
- * PASSING THE WHOLE TAGGED HASH IS THE TRAP, and it is silent: crypt() folds
- * "$f" instead of "xy" and returns "$f$$f$........", which can never equal any
- * stored hash, so the comparison fails for every password including the
- * correct one.  su(1) did exactly that and could not authenticate anybody
- * (apple/fgx#414); login(1) carried these lines as a static and was fine. */
-char *crypt_salt(hash)
+/* _crypt_salt -- the salt in a stored hash.  A "$f$xy$........" hash carries it
+ * after the tag; an untagged (DES-shaped) hash starts with it.  crypt() applies
+ * this to its salt, so the stored hash is a salt, as with any crypt(3). */
+static char *_crypt_salt(hash)
 	char *hash;
 {
 	if (hash == (char *)0)
@@ -56,6 +43,7 @@ char *crypt(key, salt)
 
 	/* FNV-1a, 32-bit.  fcc has real 32-bit longs; the multiply is the
 	 * expensive part and runs 2 + strlen(key) times, which is nothing. */
+	salt = _crypt_salt(salt);
 	h = 2166136261L;
 	for (p = salt; p != (char *)0 && *p != '\0' && p < salt + 2; p++) {
 		h = h ^ (unsigned long)(unsigned char)*p;

@@ -142,7 +142,7 @@ _JT_Targets
                 DFB     $00
                 DA      _Sys_ConPutCharImpl     ; slot 7  SYS_CONPUTCHAR
                 DFB     $00
-                DA      _Phase1_StubHalt        ; slot 8  SYS_CONWRITEROW
+                DA      _FarSh_LdYield          ; slot 8  SYS_LDYIELD
                 DFB     $00
                 DA      _Phase1_StubHalt        ; slot 9  SYS_PATHRESOLVE, retired
                 DFB     $00
@@ -362,7 +362,7 @@ _Sys_KCallImpl      MX  %00
 
                 ; One entry a service, in KSVC_ order (include/modules.s).  A
                 ; number with no arm answers ENOSYS.
-                ERR     KSVC_COUNT-65
+                ERR     KSVC_COUNT-66
 @kc_tab
                 DA      @kc_malloc              ; 0
                 DA      @kc_free                ; 1
@@ -429,6 +429,7 @@ _Sys_KCallImpl      MX  %00
                 DA      @kc_selwakeup           ; 62
                 DA      @kc_selwaiting          ; 63
                 DA      @kc_cachegrant          ; 64
+                DA      @kc_conprimary          ; 65
 
                 ; --- KSVC_KMALLOC: A = bytes, Y = M_* type ---
 @kc_malloc      CPY     #M_LAST
@@ -659,6 +660,73 @@ _kfp993         JSL     KFAR_CON_RENDERALL
 @kc_cbDone      PLB
                 SEC
                 RTL
+                ; --- KSVC_CONPRIMARY: A = table offset, Y = table bank.  The
+                ; module becomes the consoles' primary display: the far bank
+                ; takes it or refuses; then each console with a bank takes the
+                ; new size inside the bracket a write to it opens; each console
+                ; line is told the size, with SIGWINCH as TIOCSWINSZ sends it;
+                ; and the console on screen is drawn on the new display. ---
+@kc_conprimary  ANOP
+                PHY                             ; table bank
+                PHA                             ; table offset
+_kfp1108        JSL     KFAR_CON_SETPRIMARY
+                PLA
+                STA     _libcTmp2
+                PLA
+                SEP     #$20
+                STA     _libcTmp2+2
+                REP     #$20
+                BCS     @kc_cpOk
+                PLB
+                CLC
+                RTL
+@kc_cpOk        LDY     #21
+                LDA     [_libcTmp2],Y
+                AND     #$00FF
+                STA     _kConCols
+                INY
+                LDA     [_libcTmp2],Y
+                AND     #$00FF
+                STA     _kConRows
+                LDX     #0                      ; VC x 2
+@kc_cpVc        PHX
+                LDA     _kVcBank,X
+                AND     #$00FF
+                BEQ     @kc_cpWin               ; never written: its first
+                TXA                             ;   write seeds it from here
+                LSR
+                JSR     _Vc_CdIdxOf
+                JSR     _Vc_WriteEnter
+                BCC     @kc_cpWin
+_kfp1109        JSL     KFAR_CON_APPLYGEOM
+                SEC
+                JSR     _Vc_WriteLeave
+@kc_cpWin       PLX
+                PHX
+                TXA
+                LSR
+                TAX
+                LDA     @kc_cpTty,X             ; the VC's line
+                AND     #$00FF
+                LDX     _kConRows
+                LDY     _kConCols
+                JSR     _Tty_SetWinSzSig
+                PLX
+                INX
+                INX
+                CPX     #2*4                    ; NVC
+                BCC     @kc_cpVc
+                LDA     _kVcActive
+                JSR     _Vc_CdIdxOf
+                JSR     _Vc_WriteEnter
+                BCC     @kc_cpDone
+_kfp1110        JSL     KFAR_CON_RENDERALL
+                SEC
+                JSR     _Vc_WriteLeave
+@kc_cpDone      PLB
+                SEC
+                RTL
+@kc_cpTty       DFB     0,3,4,6                 ; VC0-VC3's tty (_Vc_FromCdIdx)
 @kc_curgid      LDA    |_kCurPid
                 AND     #$00FF
                 BEQ     @kc_crgRoot

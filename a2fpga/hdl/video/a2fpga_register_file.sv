@@ -1,0 +1,402 @@
+// Indexed register file for the A2FPGA extension window.
+//
+// $C0B0-$C0BF is full, so newer card state sits behind three ports:
+//
+//     $C0B7  index bits 7:0
+//     $C0BC  index bits 15:8
+//     $C0BD  data; every read or write accesses reg[index], then index++
+//
+// Index map:
+//     $0000-$00FF  read-only identity and capability table
+//     $0100-$0109  console: cursor, scroll origin, single-cell write port
+//     $010A        extended format: the extended mode an enabling write of
+//                  format 111 shows (8 = 160x45 in 8x16 cells, 9 = 1280x720
+//                  pixels); 0 refuses it
+//     $010B-$010C  cell fill count, low then high; writing the high byte
+//                  starts a fill (feature bit 13)
+//     $0400-$043F  row map: entry n is the memory row ring row n shows, so a
+//                  scroll region moves by rewriting entries (feature bit 14)
+//     $0500-$0508  the SD card, which sd_card.sv answers and not this file
+//     $010D        text over the picture, in the pixel formats: show (bit 0),
+//                  page shown (1), page drawn on (2)
+//     $0120-$0124  pointer: x low, high, y low, high (signed, 1280x720), then
+//                  show (bit 0) and shape (1); the last takes all five
+//     $0130        what $C0B2 writes in the pixel formats: 0 the page, 1 the
+//                  tiles, 2 layer A's map, 3 layer B's map
+//     $0140-$0147  layer B's scroll x and y, then A's, low byte first
+//     $0148        layers shown: bitmap (bit 0), B (1), A (2), sprites (3);
+//                  writing it takes the scrolls too
+//     $0149        any write shows the sprite table as it now is
+//     $0800-$0FFF  the pointer's two shapes, 32x32, write-only
+//     $3000-$37FF  the sprite table, 8 bytes a sprite, write-only
+//     $0200-$03FF  palette, entry n at $0200+2n (GB) and $0201+2n (R, commits)
+//     $2000-$2FFF  the font, glyph*16 + row, write-only
+//
+// Writing CELL_B3 ($0109) emits one 32-bit cell at (CELL_COL, CELL_ROW),
+// advances CELL_COL and returns the index to $0106, so a run of characters
+// costs four data writes each. Out-of-grid cells are dropped and reported.
+//
+// Writing CELL_FILL_HI ($010C) asks the parent to repeat the last stored cell
+// CELL_FILL cells on from (CELL_COL, CELL_ROW), across row ends; fill_start_o
+// pulses for one clock with the count on fill_count_o.
+// $010D-$0149 go back to their power-on values when the picture's format
+// changes (format_reset_i): a program sets them after $C0B0.
+//
+// The parent qualifies write_i/read_i as one-clock bus strobes, maps the
+// screen row onto the scroll ring, and decides when the window is open.
+
+module a2fpga_register_file #(
+    parameter logic [55:0] BUILD_BCD = 56'h20261029201155,
+    // Bit 11 says the font is written through this file.  FGX's driver takes
+    // no card without it.
+    parameter logic [15:0] FEATURES  = 16'h7CDF
+) (
+    input  logic        clk_i,
+    input  logic        reset_n_i,
+    input  logic        clear_i,           // synchronous Apple Reset
+    input  logic        format_reset_i,    // the picture's format changed
+    input  logic        access_i,
+    input  logic        write_i,
+    input  logic        read_i,
+    input  logic [15:0] addr_i,
+    input  logic [7:0]  data_i,
+    input  logic [7:0]  columns_i,
+    input  logic [7:0]  rows_i,
+
+    output logic [7:0]  data_o,
+    output logic        palette_we_o,
+    output logic [7:0]  palette_index_o,
+    output logic [11:0] palette_rgb_o,
+    output logic [7:0]  cursor_col_o,
+    output logic [7:0]  cursor_row_o,
+    output logic [2:0]  cursor_ctl_o,
+    output logic [7:0]  scroll_origin_o,
+    output logic [7:0]  cell_col_o,
+    output logic [7:0]  cell_row_o,
+    output logic        cell_we_o,
+    output logic [31:0] cell_data_o,
+    output logic        cell_drop_o,
+    output logic        font16_we_o,       // one font byte
+    output logic [11:0] font16_addr_o,     //   glyph*16 + row
+    output logic [7:0]  font16_data_o,     //   as the font RAM stores it
+    output logic [7:0]  ext_format_o,      // $010A
+    output logic        fill_start_o,      // $010C written: start a fill
+    output logic [15:0] fill_count_o,      //   of this many cells
+    output logic [383:0] row_map_o,        // $0400-$043F, 6 bits each
+    output logic [2:0]  text_over_o,       // $010D
+    output logic [1:0]  stream_target_o,   // $0130
+    output logic [11:0] pointer_x_o,
+    output logic [11:0] pointer_y_o,
+    output logic [1:0]  pointer_ctl_o,
+    output logic [39:0] scrolls_o,         // A's y and x, B's y and x
+    output logic [3:0]  layers_o,
+    output logic        sprite_commit_o,
+    output logic        pointer_we_o,      // one byte of a shape
+    output logic        sprite_we_o,       // or of the sprite table
+    output logic [10:0] ram_addr_o,
+    output logic [7:0]  ram_data_o
+);
+
+    localparam logic [15:0] INDEX_LO_ADDR = 16'hC0B7;
+    localparam logic [15:0] INDEX_HI_ADDR = 16'hC0BC;
+    localparam logic [15:0] DATA_ADDR     = 16'hC0BD;
+
+    localparam logic [15:0] REG_CURSOR_COL    = 16'h0100;
+    localparam logic [15:0] REG_CURSOR_ROW    = 16'h0101;
+    localparam logic [15:0] REG_CURSOR_CTL    = 16'h0102;
+    localparam logic [15:0] REG_SCROLL_ORIGIN = 16'h0103;
+    localparam logic [15:0] REG_CELL_COL      = 16'h0104;
+    localparam logic [15:0] REG_CELL_ROW      = 16'h0105;
+    localparam logic [15:0] REG_CELL_B0       = 16'h0106;
+    localparam logic [15:0] REG_CELL_B3       = 16'h0109;
+    localparam logic [15:0] REG_EXT_FORMAT    = 16'h010A;
+    localparam logic [15:0] REG_FILL_LO       = 16'h010B;
+    localparam logic [15:0] REG_FILL_HI       = 16'h010C;
+    localparam logic [15:0] REG_TEXT_OVER     = 16'h010D;
+    localparam logic [15:0] REG_POINTER_CTL   = 16'h0124;
+    localparam logic [15:0] REG_STREAM_TARGET = 16'h0130;
+    localparam logic [15:0] REG_LAYERS        = 16'h0148;
+    localparam logic [15:0] REG_SPRITES       = 16'h0149;
+    // Text over, pointer, 1280x720, tiles, sprites, the microcontroller's
+    // mailbox (card_mailbox.sv), the SD card (sd_card.sv, $0500-$0508).
+    localparam logic [7:0]  FEATURES2         = 8'h7F;
+    // The font, write-only: a write is a visible bitmap row with the
+    // leftmost pixel in bit 7, the order bitmap fonts are kept in; the font
+    // RAM stores rows active-low with the leftmost pixel in bit 0 (the IIgs
+    // character ROM's form), so the byte is reversed and inverted on the way
+    // in.
+
+    function automatic logic [7:0] font_byte(input logic [7:0] row);
+        return ~{row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7]};
+    endfunction
+
+    logic [15:0] index_r;
+    wire row_map_index_w = index_r[15:6] == 10'b0000_0100_00;
+    logic [7:0] cell_b0_r, cell_b1_r, cell_b2_r;
+    logic [7:0] palette_low_r;
+
+    function automatic logic [7:0] identity_byte(input logic [7:0] offset);
+        case (offset)
+            8'h00: return 8'h41;   // 'A'
+            8'h01: return 8'h32;   // '2'
+            8'h02: return 8'h46;   // 'F'
+            8'h03: return 8'h47;   // 'G'
+            8'h04: return 8'h01;   // interface format version
+            8'h05: return 8'h18;   // mode table offset
+            8'h06: return BUILD_BCD[55:48];
+            8'h07: return BUILD_BCD[47:40];
+            8'h08: return BUILD_BCD[39:32];
+            8'h09: return BUILD_BCD[31:24];
+            8'h0A: return BUILD_BCD[23:16];
+            8'h0B: return BUILD_BCD[15:8];
+            8'h0C: return BUILD_BCD[7:0];
+            8'h0D: return FEATURES[7:0];
+            8'h0E: return FEATURES[15:8];
+            8'h0F: return 8'd1;    // mode count
+            8'h10: return 8'd6;    // mode entry size
+            8'h11: return FEATURES2;
+            // mode, columns, rows, cell width, cell height, mode flags.
+            // Mode 8 and up are extended: write the number to $010A, then
+            // enable format 111.
+            8'h18: return 8'h08;  8'h19: return 8'd160;
+            8'h1A: return 8'd45;  8'h1B: return 8'd8;
+            8'h1C: return 8'd16;  8'h1D: return 8'h07;
+            default: return 8'h00;
+        endcase
+    endfunction
+
+    // The row map starts as identity: ring row n shows memory row n.
+    function automatic logic [383:0] identity_row_map();
+        logic [383:0] map;
+        for (int n = 0; n < 64; n++)
+            map[n*6 +: 6] = 6'(n);
+        return map;
+    endfunction
+
+    logic [7:0] reg_read_w;
+    always_comb begin
+        case (index_r)
+            REG_CURSOR_COL:    reg_read_w = cursor_col_o;
+            REG_CURSOR_ROW:    reg_read_w = cursor_row_o;
+            REG_CURSOR_CTL:    reg_read_w = {5'd0, cursor_ctl_o};
+            REG_SCROLL_ORIGIN: reg_read_w = scroll_origin_o;
+            REG_CELL_COL:      reg_read_w = cell_col_o;
+            REG_CELL_ROW:      reg_read_w = cell_row_o;
+            16'h0106:          reg_read_w = cell_b0_r;
+            16'h0107:          reg_read_w = cell_b1_r;
+            16'h0108:          reg_read_w = cell_b2_r;
+            REG_EXT_FORMAT:    reg_read_w = ext_format_o;
+            REG_FILL_LO:       reg_read_w = fill_count_o[7:0];
+            REG_FILL_HI:       reg_read_w = fill_count_o[15:8];
+            REG_TEXT_OVER:     reg_read_w = {5'd0, text_over_o};
+            REG_POINTER_CTL:   reg_read_w = {6'd0, pointer_ctl_o};
+            REG_STREAM_TARGET: reg_read_w = {6'd0, stream_target_o};
+            REG_LAYERS:        reg_read_w = {4'd0, layers_o};
+            default:           reg_read_w = row_map_index_w ?
+                {2'b00, row_map_o[index_r[5:0]*6 +: 6]} :
+                (index_r[15:8] == 8'h00) ?
+                identity_byte(index_r[7:0]) : 8'h00;
+        endcase
+    end
+
+    // Registered: the index settles a whole bus cycle before it is read through.
+    logic [7:0] reg_read_r;
+    always_ff @(posedge clk_i) reg_read_r <= reg_read_w;
+
+    always_comb begin
+        case (addr_i)
+            INDEX_LO_ADDR: data_o = index_r[7:0];
+            INDEX_HI_ADDR: data_o = index_r[15:8];
+            default:       data_o = reg_read_r;
+        endcase
+    end
+
+    // The pointer's place and the scrolls, until their commits.
+    logic [31:0] pointer_r;
+    logic [63:0] scrolls_r;
+
+    wire data_write_w = access_i && write_i && (addr_i == DATA_ADDR);
+    wire data_read_w = access_i && read_i && (addr_i == DATA_ADDR);
+    wire [15:0] next_index_w =
+        (index_r == REG_CELL_B3) ? REG_CELL_B0 : index_r + 16'd1;
+    wire cell_in_grid_w =
+        (cell_col_o < columns_i) && (cell_row_o < rows_i);
+
+    always_ff @(posedge clk_i or negedge reset_n_i) begin
+        if (!reset_n_i) begin
+            index_r <= 16'd0;
+            cell_b0_r <= 8'd0;
+            cell_b1_r <= 8'd0;
+            cell_b2_r <= 8'd0;
+            palette_low_r <= 8'd0;
+            palette_we_o <= 1'b0;
+            palette_index_o <= 8'd0;
+            palette_rgb_o <= 12'd0;
+            cursor_col_o <= 8'd0;
+            cursor_row_o <= 8'd0;
+            cursor_ctl_o <= 3'd0;
+            scroll_origin_o <= 8'd0;
+            cell_col_o <= 8'd0;
+            cell_row_o <= 8'd0;
+            cell_we_o <= 1'b0;
+            cell_data_o <= 32'd0;
+            cell_drop_o <= 1'b0;
+            font16_we_o <= 1'b0;
+            font16_addr_o <= 12'd0;
+            font16_data_o <= 8'd0;
+            ext_format_o <= 8'd0;
+            fill_start_o <= 1'b0;
+            fill_count_o <= 16'd0;
+            row_map_o <= identity_row_map();
+            text_over_o <= 3'd0;
+            stream_target_o <= 2'd0;
+            pointer_x_o <= 12'd0;
+            pointer_y_o <= 12'd0;
+            pointer_ctl_o <= 2'd0;
+            pointer_r <= 32'd0;
+            scrolls_o <= 40'd0;
+            scrolls_r <= 64'd0;
+            layers_o <= 4'b0001;
+            sprite_commit_o <= 1'b0;
+            pointer_we_o <= 1'b0;
+            sprite_we_o <= 1'b0;
+            ram_addr_o <= 11'd0;
+            ram_data_o <= 8'd0;
+        end else if (clear_i) begin
+            index_r <= 16'd0;
+            cell_b0_r <= 8'd0;
+            cell_b1_r <= 8'd0;
+            cell_b2_r <= 8'd0;
+            palette_low_r <= 8'd0;
+            palette_we_o <= 1'b0;
+            palette_index_o <= 8'd0;
+            palette_rgb_o <= 12'd0;
+            cursor_col_o <= 8'd0;
+            cursor_row_o <= 8'd0;
+            cursor_ctl_o <= 3'd0;
+            scroll_origin_o <= 8'd0;
+            cell_col_o <= 8'd0;
+            cell_row_o <= 8'd0;
+            cell_we_o <= 1'b0;
+            cell_data_o <= 32'd0;
+            cell_drop_o <= 1'b0;
+            font16_we_o <= 1'b0;
+            font16_addr_o <= 12'd0;
+            font16_data_o <= 8'd0;
+            ext_format_o <= 8'd0;
+            fill_start_o <= 1'b0;
+            fill_count_o <= 16'd0;
+            row_map_o <= identity_row_map();
+            text_over_o <= 3'd0;
+            stream_target_o <= 2'd0;
+            pointer_x_o <= 12'd0;
+            pointer_y_o <= 12'd0;
+            pointer_ctl_o <= 2'd0;
+            pointer_r <= 32'd0;
+            scrolls_o <= 40'd0;
+            scrolls_r <= 64'd0;
+            layers_o <= 4'b0001;
+            sprite_commit_o <= 1'b0;
+            pointer_we_o <= 1'b0;
+            sprite_we_o <= 1'b0;
+            ram_addr_o <= 11'd0;
+            ram_data_o <= 8'd0;
+        end else begin
+            fill_start_o <= 1'b0;
+            palette_we_o <= 1'b0;
+            cell_we_o <= 1'b0;
+            cell_drop_o <= 1'b0;
+            font16_we_o <= 1'b0;
+            sprite_commit_o <= 1'b0;
+            pointer_we_o <= 1'b0;
+            sprite_we_o <= 1'b0;
+            ram_addr_o <= index_r[10:0];
+            ram_data_o <= data_i;
+            if (format_reset_i) begin
+                text_over_o <= 3'd0;
+                stream_target_o <= 2'd0;
+                pointer_ctl_o <= 2'd0;
+                scrolls_o <= 40'd0;
+                scrolls_r <= 64'd0;
+                layers_o <= 4'b0001;
+            end
+
+            // Advance one clock after the commit so cell_col_o names the
+            // committed cell while cell_we_o is high. Saturate so a long run
+            // never wraps back into the grid.
+            if ((cell_we_o || cell_drop_o) && (cell_col_o != 8'hFF))
+                cell_col_o <= cell_col_o + 8'd1;
+
+            if (access_i && write_i && (addr_i == INDEX_LO_ADDR))
+                index_r[7:0] <= data_i;
+            if (access_i && write_i && (addr_i == INDEX_HI_ADDR))
+                index_r[15:8] <= data_i;
+
+            if (data_read_w)
+                index_r <= next_index_w;
+
+            if (data_write_w) begin
+                index_r <= next_index_w;
+                case (index_r)
+                    REG_CURSOR_COL:    cursor_col_o <= data_i;
+                    REG_CURSOR_ROW:    cursor_row_o <= data_i;
+                    REG_CURSOR_CTL:    cursor_ctl_o <= data_i[2:0];
+                    REG_SCROLL_ORIGIN: scroll_origin_o <= data_i;
+                    REG_CELL_COL:      cell_col_o <= data_i;
+                    REG_CELL_ROW:      cell_row_o <= data_i;
+                    16'h0106:          cell_b0_r <= data_i;
+                    16'h0107:          cell_b1_r <= data_i;
+                    16'h0108:          cell_b2_r <= data_i;
+                    REG_EXT_FORMAT:    ext_format_o <= data_i;
+                    REG_FILL_LO:       fill_count_o[7:0] <= data_i;
+                    REG_FILL_HI: begin
+                        fill_count_o[15:8] <= data_i;
+                        fill_start_o <= 1'b1;
+                    end
+                    REG_CELL_B3: begin
+                        cell_data_o <= {data_i, cell_b2_r, cell_b1_r, cell_b0_r};
+                        cell_we_o <= cell_in_grid_w;
+                        cell_drop_o <= !cell_in_grid_w;
+                    end
+                    REG_TEXT_OVER:     text_over_o <= data_i[2:0];
+                    REG_STREAM_TARGET: stream_target_o <= data_i[1:0];
+                    REG_POINTER_CTL: begin
+                        pointer_x_o <= pointer_r[11:0];
+                        pointer_y_o <= pointer_r[27:16];
+                        pointer_ctl_o <= data_i[1:0];
+                    end
+                    REG_LAYERS: begin
+                        scrolls_o <= {scrolls_r[57:48], scrolls_r[41:32],
+                                      scrolls_r[25:16], scrolls_r[9:0]};
+                        layers_o <= data_i[3:0];
+                    end
+                    REG_SPRITES:       sprite_commit_o <= 1'b1;
+                    default: begin
+                        pointer_we_o <= index_r[15:11] == 5'b0000_1;
+                        sprite_we_o <= index_r[15:11] == 5'b0011_0;
+                        if (index_r[15:2] == 14'h0048)
+                            pointer_r[8*index_r[1:0] +: 8] <= data_i;
+                        if (index_r[15:3] == 13'h0028)
+                            scrolls_r[8*index_r[2:0] +: 8] <= data_i;
+                        if (row_map_index_w) begin
+                            row_map_o[index_r[5:0]*6 +: 6] <= data_i[5:0];
+                        end else if (index_r[15:9] == 7'b0000_001) begin
+                            if (!index_r[0]) begin
+                                palette_low_r <= data_i;
+                            end else begin
+                                palette_we_o <= 1'b1;
+                                palette_index_o <= index_r[8:1];
+                                palette_rgb_o <= {data_i[3:0], palette_low_r};
+                            end
+                        end else if (index_r[15:12] == 4'h2) begin
+                            font16_we_o <= 1'b1;
+                            font16_addr_o <= index_r[11:0];
+                            font16_data_o <= font_byte(data_i);
+                        end
+                    end
+                endcase
+            end
+        end
+    end
+
+endmodule

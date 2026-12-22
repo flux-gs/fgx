@@ -1,0 +1,18 @@
+{
+ "name": "conildl",
+ "description": "THE CONSOLE INSERTS AND DELETES LINES (VT102 IL and DL, CSI n L and CSI n M), which the baked termcap advertises as al and dl, as 2.11BSD's termcap vt102 entry does.  vi (elvis) opens and closes lines with them; without al it redraws every line below the cursor on each Return (redraw.c), about 11,000 writes to the A2FPGA card for a 160x45 screen against about 160 with it.  The shell prints L0..L9 on a cleared screen, inserts two lines at row 3 and writes X, saves the cursor on row 9 (ESC 7), deletes one line at row 8 and writes Y, then restores it (ESC 8) and writes Z: a VT102's saved position does not move with the lines.  conildl_check.py reads the CharBuf through the row map and wants L0 L1 L2 X (blank) L3 L4 L5 Y7 Z8 L9, then compares the SHR pixels with the CharBuf cell by cell (conpaint_check).  DISCRIMINATES: with CSI L and M unhandled, X overwrites L3 and Y overwrites L8 in place.  Not a gate test.",
+ "timeout_s": 120,
+ "command": "sh",
+ "post_commands": [
+  "printf '\\033[2J\\033[H'; for i in 0 1 2 3 4 5 6 7 8 9; do echo L$i; done; printf '\\033[4;1H\\033[2LX\\033[10;1H\\0337\\033[9;1H\\033[1MY\\0338Z\\033[12;1H'; sleep 1; echo ILDL''DONE"
+ ],
+ "post_gap_frames": 300,
+ "exit_on_prompt": false,
+ "memory_regions": [
+  {"name": "shr", "addr_hex": "012000", "len": 32000},
+  {"name": "vc0char", "addr_hex": "030000", "len": 8000, "conbank": true},
+  {"name": "toprow", "addr_equ": "KFAR_VT_STATE+VT_TOP_ROW", "len": 2, "farbank": true},
+  {"name": "rowmap", "addr_hex": "031F40", "len": 100, "conbank": true}
+ ],
+ "expect": {"screen_contains": ["ILDLDONE"], "screen_lacks": ["PANIC", "BRK"], "check_script": "conildl_check.py"}
+}

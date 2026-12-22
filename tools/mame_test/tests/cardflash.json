@@ -1,0 +1,39 @@
+{
+ "name": "cardflash",
+ "description": "A new program for the card's FPGA, sent, ordered, gone dark over and found again (cardflash(8), a2fpga/mcu/core/update.c).  The program is 80 bytes that look like one and then /bin/sh.  MAME's card is dark for 30 seconds, and what is read from it then is noise; the machine has to live through that, ask the card that comes back, and restart.  After the second boot cardflash says how it went.  RUN IT WITH THE ccc-ample MAME.  Not a gate test.",
+ "timeout_s": 420,
+ "command": "cardflash; cat /etc/cardhead /bin/sh > /tmp/new.bin; cardflash -y /tmp/new.bin",
+ "post_commands": [
+  "cardflash; echo CF''DONE"
+ ],
+ "post_gap_frames": 11000,
+ "console_cols": 160,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/cardhead",
+   "prodos_dir": "/FGX/etc",
+   "name": "cardhead"
+  }
+ ],
+ "expect": {
+  "screen_contains": [
+   "a new program for the FPGA: done",
+   "CFDONE"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "core dumped",
+   "cardflash: "
+  ]
+ }
+}

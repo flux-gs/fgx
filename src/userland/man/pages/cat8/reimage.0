@@ -1,0 +1,84 @@
+REIMAGE(8)           UNIX Programmer's Manual           REIMAGE(8)
+
+NAME
+     reimage - replace the running system's disk with a new image
+
+SYNOPSIS
+     /sbin/reimage -u host port
+     /sbin/reimage host port
+     /sbin/reimage -d disk host port
+
+DESCRIPTION
+     Reimage brings the disk the system is running from up to a
+     newer root image, over the network, so that the card need not
+     come out of the machine.  On another machine, in the FGX
+     source tree:
+
+          tools/reimage.py disk/fgxroot.fs
+
+     which prints the two commands to choose from here, as root.
+
+     With -u it replaces the files that are not the same, and only
+     those.  It sends /etc/manifest, the list of what the system
+     put on this disk, and gets back what the newer image has that
+     is different.  Every file arrives beside the one it replaces,
+     as name.upd, and they change places when the last is here: a
+     transfer that stops has changed nothing, and can be started
+     again.  Files the image no longer has are removed.  When the
+     kernel, a module or a library is among them the system
+     restarts at the end.
+
+     Files that are not the system's are left alone.  One in /etc,
+     /root, /home, /var or /usr/adm that has been edited here is
+     kept, and when the image has a new one too it is left as
+     name.new for you to look at.
+
+     Without -u it writes the whole image over /dev/rsd0, less the
+     blocks that hold nothing.  A system that runs from another
+     disk, the SD card, refuses: -d /dev/rsd0 writes that one from
+     there, and -u the card.  It asks the server first, and
+     changes nothing when it does not answer, when what it sends is
+     not an image or when the image is larger than the disk.  Then
+     it restarts the system.  /etc/rc starts it again as soon as
+     the network is up, and it does the writing then, with its
+     progress on the console.  It leaves what is the same on the
+     disk already, and reads back what it writes.  After the last
+     block it restarts the machine from the new disk.  When the
+     connection is lost it connects again and goes on from where it
+     was, for as long as it takes.
+
+     With -d it writes the image on another disk, which must not be
+     mounted, and does not restart the system:
+
+          reimage -d /dev/mmc0a host port
+
+     Without -u EVERYTHING ON THE DISK IS REPLACED: files,
+     passwords, the host name and the keys of sshd(8) are the new
+     image's.
+
+FILES
+     /etc/manifest          the system's files and their checksums
+     /etc/reimage           the request, between the two halves
+
+SEE ALSO
+     dd(1), mmc(4), reboot(8)
+
+BUGS
+     If the power fails or the server goes away for good while it is
+     writing the whole disk, the disk does not start and must be
+     written in another machine.
+
+     A boot program that has changed, or a new device in /dev, needs
+     the whole image; -u says so and does nothing.
+
+     The image's only check on the way is TCP's.
+
+     What -d reads back from the SD card comes from memory.  The card
+     refuses a block that arrives damaged, and mmc(4) logs that: look
+     at dmesg(8), and run fsck(8) on the new disk.
+
+     This command is FGX's; 2.11BSD has none like it.
+
+
+
+Printed 12/13/26                                                8

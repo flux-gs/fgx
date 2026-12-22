@@ -1,0 +1,64 @@
+CARDCRYPT(1)      UNIX Programmer's Manual      CARDCRYPT(1)
+
+NAME
+     cardcrypt - hash and encrypt with the A2FPGA card's
+     microcontroller
+
+SYNOPSIS
+     cardcrypt
+     cardcrypt sha1 | sha256 | sha512 [ _f_i_l_e ... ]
+     cardcrypt encrypt | decrypt _i_n _o_u_t
+     cardcrypt random _b_y_t_e_s
+     cardcrypt time
+
+DESCRIPTION
+     _C_a_r_d_c_r_y_p_t passes its work through the A2FPGA card to
+     whatever is on the card's serial pins: the
+     microcontroller, or the program _c_a_r_d_m_c_u_d on a computer
+     at the card's USB port, in the card's firmware source
+     under _m_c_u_/_h_o_s_t.
+
+     With no argument it says what that is, and runs
+     published test vectors for each kind of work.
+
+     Sha1, sha256 and sha512 print each file's digest, or
+     that of the standard input.
+
+     Encrypt asks for a passphrase twice and writes _o_u_t,
+     which must not exist, with mode 600.  Decrypt asks for
+     it once.  It checks the whole file before it writes any
+     of it, and refuses one that was changed or whose
+     passphrase is another.
+
+     Random prints up to 2,046 random bytes in hexadecimal.
+
+     Time sets SHA-256 on the card beside the same in C on
+     this machine, and times AES and X25519 on the card.
+
+FILE FORMAT
+     8 bytes   FGXCRYPT
+     4         rounds of PBKDF2, low byte first (10,000)
+     16        salt
+     16        first counter
+     ...       the data, in AES-256-CTR
+     32        HMAC-SHA-256 of all of the above
+
+     PBKDF2-HMAC-SHA-256 makes 64 bytes from the passphrase
+     and the salt: the AES key, then the HMAC key.
+
+SEE ALSO
+     cardshow(1), cardtiles(1), a2fcon(4)
+
+BUGS
+     FGX: the passphrase and the keys cross the card's
+     serial link, and with _c_a_r_d_m_c_u_d the USB cable and
+     another computer, in the clear.
+
+     Of a passphrase the first 32 characters count, as in
+     getpass(3).
+
+     One runs at a time; a second waits for the first.
+
+     The card must be the console.
+
+                                                CARDCRYPT(1)

@@ -33,8 +33,8 @@
 ;   $1200-$121F  PATH_BUF (built "/LIB/MODULES/NAME" path strings)
 ;   $1800-$1BFF  UIND2_BUF (the double indirect block, UFS reader)
 ;   $1FFE        boot slot byte (set by stage 1)
-;   $2000-       stage 2 code
-;   $3000-$BFFF  KERNEL_BUFFER (72-block multipass staging)
+;   $2000-$37FF  stage 2 code
+;   $3800-$BFFF  KERNEL_BUFFER (68-block multipass staging)
 ;
 ; See plan doc docs/superpowers/specs/2026-05-17-stage2-loader-plan.md.
 ;==============================================================================
@@ -43,7 +43,7 @@
 ; CONSTANTS
 ;==============================================================================
 
-KERNEL_BUFFER   EQU     $3000
+KERNEL_BUFFER   EQU     $3800
 KERNEL_DEST     EQU     $021000         ; FGX_CODE: the page above the task table
                                         ; (32 TCBs x 64 B from $0800); lockstep
                                         ; with include/kernel.s and fgx.link.s ORG
@@ -91,9 +91,14 @@ SLOT_BYTE       EQU     $1FFE
 ; bank's :FF00.  Was $02FF00/$02FF08 — moved off bank $02 (relocation final step).
 HANDOFF_STAGE   EQU     $001FE0
 PRESTAGED_ABS   EQU     HANDOFF_STAGE+8 ; _PreStaged_Banks zero-term array (bank 0)
-MAX_PRESTAGED   EQU     16              ; matches DS 16 in memmap.s
+MAX_PRESTAGED   EQU     15              ; matches DS 15 in memmap.s
+BOOTUNIT_ABS    EQU     PRESTAGED_ABS+MAX_PRESTAGED ; memmap.s's _BootUnit: 0 the
+                                        ;   SmartPort disk, 1-4 the SD card's
+                                        ;   partition,
+BOOTUNIT_MARK   EQU     $A0             ;   with this, which a boot program that
+                                        ;   does not write it does not leave
 
-PASS_BLKS       EQU     72              ; 72 × 512 = 36 KB / pass
+PASS_BLKS       EQU     68              ; 68 x 512 = 34 KB a pass
 PASS_PAGES      EQU     PASS_BLKS*2
 
 DIR_ENTRIES     EQU     13
@@ -226,6 +231,19 @@ Stage2_Entry
                 ADC     #$00
                 STA     SPEntry+2
 
+                ; --- The SD card, when there is one to start from -----
+                ; With a /fgxunix in its active partition everything below
+                ; comes from there; otherwise from the disk that stage 1 was on.
+                JSR     SdInit
+                LDA     SdOn
+                BEQ     @s2_vol
+                JSR     ufs_probe
+                LDX     #2                          ; /fgxunix
+                JSR     SelPath
+                JSR     walk_path
+                BCS     @s2_vol
+                JSR     SdOff
+@s2_vol
                 ; --- Which filesystem is this? (campaign 2.3) ---------
                 ; ONCE, before the first walk, from the volume itself.  Every
                 ; walk_path and LoadDispatch below is unchanged and picks its
@@ -320,25 +338,46 @@ Stage2_Entry
 ;-----------------------------------------------------------------------------
 ; BootFail - print a reason on the text screen, then stop.
 ;
-; Stage 2 already painted this screen blue (BORDER_COLOR/TBCOLOR at entry), so
-; COUT lands somewhere the user is looking.  There is no console and no kernel
-; yet -- the ROM's $FDED is the only output that exists this early.
+; Stage 2 already painted this screen blue (BORDER_COLOR/TBCOLOR at entry).  The
+; ROM clears it and its COUT is not used: here it prints every line over the one
+; before.  A message is lines of at most 40 characters for rows 0 to 7, which lie
+; $80 apart.
 ;
 ; In: A = message ptr low, Y = high (bank 0), emulation mode, MX %11.
 ; Does not return.  Reuses the path-walker's zero page: nothing runs after this.
 ;-----------------------------------------------------------------------------
 BootFail        MX      %11
+                PHY
+                PHA
                 PHK
                 PLB                             ; DBR = $00 for the string read
+                JSR     $FB2F                   ; INIT: text page 1
+                JSR     $FC58                   ; HOME
+                PLA
                 STA     ZP_PATH_LO
-                STY     ZP_PATH_HI
+                PLA
+                STA     ZP_PATH_HI
+                STZ     ZP_UPTR_LO
+                LDA     #$04
+                STA     ZP_UPTR_HI
                 LDY     #0
 @bf_L           LDA     (ZP_PATH_LO),Y
                 BEQ     @bf_stop
-                ORA     #$80                    ; COUT wants high ASCII
-                JSR     $FDED
                 INY
-                BNE     @bf_L
+                CMP     #$0D
+                BEQ     @bf_line
+                ORA     #$80                    ; normal, not flashing
+                STA     (ZP_UPTR_LO)
+                INC     ZP_UPTR_LO
+                BRA     @bf_L
+@bf_line        LDA     ZP_UPTR_LO
+                AND     #$80
+                CLC
+                ADC     #$80
+                STA     ZP_UPTR_LO
+                BCC     @bf_L
+                INC     ZP_UPTR_HI
+                BRA     @bf_L
 @bf_stop        BRA     @bf_stop
 
 MsgNoMem        ASC     0D,'FGX: not enough memory to start.',0D
@@ -488,6 +527,9 @@ MsgNoUnix       ASC     0D,'FGX: no /fgxunix on the boot volume.',0D,00
                 LDX     ZP_PS_IDX
                 LDA     #$00
                 STAL    PRESTAGED_ABS,X
+                LDA     BootUnit                ; the root is on the same disk
+                ORA     #BOOTUNIT_MARK
+                STAL    BOOTUNIT_ABS
 
                 ; --- Stage the console font into (dynbank+1):KFAR_BOOT_FONT ---
                 ; THE CONSOLE CANNOT FETCH ITS OWN GLYPHS.  Con_Init runs before
@@ -1593,6 +1635,9 @@ LoadDone        CLC
 ; the kernel.  Halts on any Toolbox/PreClaim failure.
 ;------------------------------------------------------------------------------
 KernelHandoff   MX      %11
+                LDA     SdOn
+                BEQ     *+5
+                JSR     SdClose                 ; mmc.c opens it for itself
                 CLC
                 XCE                             ; → native
                 REP     #$30
@@ -2265,6 +2310,12 @@ _DoPass_MVN_op  MVN     $00,$02                 ; +1 = dst bank, patched per
 ; preceding LoadDone / _DoPassMVN sections leave it at %00.
 ;==============================================================================
 BlkRead         MX      %11
+                LDA     SdOn
+                BEQ     SPEntry
+                JSR     SdRead
+                BCC     @bk_ok
+                JSR     SdRead                  ; once more
+@bk_ok          RTS
 SPEntry         JSR     $C500                   ; patched
                 DFB     SP_READ_BLOCK
                 DW      SPParams
@@ -2278,11 +2329,299 @@ SPBlk           DFB     $02
                 DFB     $00
                 DFB     $00
 
+;==============================================================================
+; THE SD CARD in an A2FPGA card's slot, so that the kernel and the root can come
+; from there.  The registers are the card's (a2fpga/hdl/sd/sd_card.sv); what is
+; said to the SD card is mmc.c's (src/kernel/tty), which is the long form.
+;
+; THE ACTIVE PARTITION IS THE ANSWER to which disk to start from: the PC
+; partition table's own mark ($80 in an entry's first byte) for exactly that,
+; and any system's fdisk sets it.  No mark, no SD card, no /fgxunix there, or
+; the key C pressed while this runs: the disk stage 1 came from, as ever.
+;==============================================================================
+SD_SIG          EQU     $C0B0                   ; "A2FG" while it is locked
+SD_PORT         EQU     $C0B2
+SD_IDXLO        EQU     $C0B7
+SD_IDXHI        EQU     $C0BC
+SD_DATA         EQU     $C0BD
+SD_GUARD        EQU     $C0BE
+
+SdInit          MX      %11
+                LDA     $C000                   ; C or c, with the key-down bit
+                AND     #$DF
+                CMP     #$C3
+                BNE     @si_look
+@si_no          RTS
+@si_look        LDX     #3                      ; only reads until this matched
+@si_sig         LDA     SD_SIG,X
+                CMP     SdSig,X
+                BNE     @si_no
+                DEX
+                BPL     @si_sig
+                LDX     #0
+@si_key         LDA     SdKey,X
+                STA     SD_GUARD
+                INX
+                CPX     #4
+                BCC     @si_key
+                LDA     #$11                    ; feature byte 2: the SD slot
+                STA     SD_IDXLO
+                LDA     #$00
+                STA     SD_IDXHI
+                LDA     SD_DATA
+                AND     #$40
+                BEQ     SdClose
+                LDA     #$05                    ; from here on it is $05xx
+                STA     SD_IDXHI
+                LDA     #$06                    ; end what it may be doing
+                STA     SD_IDXLO
+                LDA     #4
+                STA     SD_DATA
+                JSR     SdWait
+                BCS     SdClose
+                LDA     #$00                    ; 96 clocks, not selected
+                JSR     SdCtl
+                LDY     #12
+@si_clk         JSR     SdFF
+                DEY
+                BNE     @si_clk
+                LDA     #$01
+                JSR     SdCtl
+                LDA     #20
+                STA     SdCnt
+@si_idle        LDX     #SdC0-SdCmds
+                JSR     SdCmd
+                CMP     #$01
+                BEQ     @si_there
+                DEC     SdCnt
+                BNE     @si_idle
+                BEQ     SdClose                 ; nothing in the slot
+@si_there       LDX     #SdC8-SdCmds
+                JSR     SdCmd
+                JSR     SdFF4
+                STZ     SdCnt                   ; 4096 turns, about 4 seconds
+                LDA     #16
+                STA     SdCnt+1
+@si_wait        LDX     #SdC55-SdCmds
+                JSR     SdCmd
+                LDX     #SdC41-SdCmds
+                JSR     SdCmd
+                TAY                             ; 0: it is ready
+                BEQ     @si_ready
+                DEC     SdCnt
+                BNE     @si_wait
+                DEC     SdCnt+1
+                BNE     @si_wait
+SdClose         STZ     SD_GUARD
+                RTS
+
+@si_ready       LDX     #SdC58-SdCmds
+                JSR     SdCmd
+                JSR     SdFF
+                AND     #$40                    ; 0: a card addressed by bytes
+                EOR     #$40
+                LSR
+                LSR
+                LSR
+                ORA     #$12                    ; 13.5 MHz, set up
+                PHA
+                JSR     SdFF4                   ; the answer's last three, and one
+                LDX     #SdC16-SdCmds
+                JSR     SdCmd
+                JSR     SdFF
+                PLA
+                JSR     SdCtl
+
+                STZ     SPBuf                   ; sector 0: SdStart is 0 yet
+                STZ     SPBlk
+                STZ     SPBlk+1
+                STZ     SPBlk+2
+                LDA     #>UBLK_BUF
+                STA     SPBuf+1
+                JSR     SdRead
+                BCS     SdClose
+                LDA     UBLK_BUF+510
+                CMP     #$55
+                BNE     SdClose
+                LDA     UBLK_BUF+511
+                CMP     #$AA
+                BNE     SdClose
+                LDX     #0
+                LDY     #1
+@si_part        LDA     UBLK_BUF+446,X
+                CMP     #$80
+                BEQ     @si_act
+                TXA
+                CLC
+                ADC     #16
+                TAX
+                INY
+                CPY     #5
+                BCC     @si_part
+                BRA     SdClose
+@si_act         STY     BootUnit
+                LDY     #0
+@si_lba         LDA     UBLK_BUF+446+8,X
+                STA     SdStart,Y
+                INX
+                INY
+                CPY     #4
+                BCC     @si_lba
+                INC     SdOn
+                RTS
+
+SdOff           STZ     SdOn
+                STZ     BootUnit
+                BRA     SdClose
+
+;--- SdRead: BlkRead for the SD card.  C=1 an error. ---
+SdRead          MX      %11
+                LDA     #$02
+                STA     SD_IDXLO
+                LDA     #$05
+                STA     SD_IDXHI
+                CLC
+                LDA     SPBlk
+                ADC     SdStart
+                STA     SD_DATA
+                LDA     SPBlk+1
+                ADC     SdStart+1
+                STA     SD_DATA
+                LDA     SPBlk+2
+                ADC     SdStart+2
+                STA     SD_DATA
+                LDA     #0
+                ADC     SdStart+3
+                STA     SD_DATA
+                LDA     #1                      ; read
+                STA     SD_DATA
+                JSR     SdWait
+                BCS     @sr_bad
+                BVS     @sr_bad
+                PHP
+                SEI
+                CLC
+                XCE
+                REP     #$30
+                MX      %00
+                LDX     SPBuf
+                LDY     #256
+@sr_word        LDA     SD_PORT
+                STA    |$0000,X
+                INX
+                INX
+                DEY
+                BNE     @sr_word
+                SEC
+                XCE
+                MX      %11
+                PLP
+                CLC
+                RTS
+@sr_bad         LDA     #$06                    ; let go of SD_PORT
+                STA     SD_IDXLO
+                LDA     #$05
+                STA     SD_IDXHI
+                LDA     #4
+                STA     SD_DATA
+                JSR     SdWait
+                SEC
+                RTS
+
+;--- SdWait: until the card's status, where the index is, is not "wait".  V is
+;    its error bit.  C=1: it was for two seconds or so.  Its own clock ends a wait
+;    sooner; this is for a card that does not answer at all. ---
+SdWait          LDA     #16
+                STA     SdCnt
+                LDX     #0
+                LDY     #0
+@wt_l           BIT     SD_DATA
+                BPL     @wt_ok
+                DEX
+                BNE     @wt_l
+                DEY
+                BNE     @wt_l
+                DEC     SdCnt
+                BNE     @wt_l
+                SEC
+                RTS
+@wt_ok          CLC
+                RTS
+
+;--- SdCtl: A -> the control register.  SdCmd: the six bytes at SdCmds+X, and
+;    the answer in A.  SdFF: what comes back for $FF.  SdFF4: four of them.  Y is
+;    kept, but for SdCmd's. ---
+SdCtl           STZ     SD_IDXLO
+                LDX     #$05
+                STX     SD_IDXHI
+                STA     SD_DATA
+                RTS
+
+SdCmd           JSR     SdFF
+                LDY     #6
+@sc_b           LDA     SdCmds,X
+                JSR     SdRaw
+                INX
+                DEY
+                BNE     @sc_b
+                LDY     #10
+@sc_r           JSR     SdFF
+                BPL     @sc_done
+                DEY
+                BNE     @sc_r
+@sc_done        RTS
+
+SdFF4           JSR     SdFF
+                JSR     SdFF
+                JSR     SdFF
+SdFF            LDA     #$FF
+SdRaw           PHA
+                LDA     #$05
+                STA     SD_IDXHI
+                LDA     #$01
+                STA     SD_IDXLO
+                PLA
+                STA     SD_DATA
+                LDA     #$07
+                STA     SD_IDXLO
+                STZ     SdBusy                  ; 256 looks; it takes 19 us
+@sw_busy        LDA     SD_DATA
+                AND     #$08
+                BEQ     @sw_there
+                DEC     SdBusy
+                BNE     @sw_busy
+@sw_there       LDA     #$01
+                STA     SD_IDXLO
+                LDA     SD_DATA                 ; N is its top bit
+                RTS
+
+SdCmds
+SdC0            DFB     $40,$00,$00,$00,$00,$95 ; GO_IDLE_STATE
+SdC8            DFB     $48,$00,$00,$01,$AA,$87 ; SEND_IF_COND
+SdC55           DFB     $77,$00,$00,$00,$00,$65 ; APP_CMD
+SdC41           DFB     $69,$40,$00,$00,$00,$77 ; SD_SEND_OP_COND, SDHC is fine
+SdC58           DFB     $7A,$00,$00,$00,$00,$FD ; READ_OCR
+SdC16           DFB     $50,$00,$00,$02,$00,$15 ; SET_BLOCKLEN 512
+SdSig           ASC     'A2FG'
+SdKey           DFB     $00,$A2,$5A,$C3
+SdOn            DFB     $00                     ; BlkRead is SdRead
+BootUnit        DFB     $00
+SdStart         DS      4                       ; the partition's first sector
+SdCnt           DS      2
+SdBusy          DS      1
+
 ;------------------------------------------------------------------------------
 ; LoadError - unrecoverable stage-2 load failure; hang.
 ;------------------------------------------------------------------------------
 LoadError       MX      %11                     ; reached from emulation code
+                LDA     SdOn
+                BEQ     @hang
+                LDA     #<MsgSdBad
+                LDY     #>MsgSdBad
+                JMP     BootFail
 @hang           BRA     @hang
+MsgSdBad        ASC     0D,'FGX: cannot read /fgxunix, SD card.',0D
+                ASC     'Hold C at the start for the other disk.',00
 
 ;==============================================================================
 ; THE UFS READER (campaign 2.3).  Stage 2 reads the kernel banks, /ETC's two
@@ -2996,3 +3335,6 @@ UTmp2           DW      $0000
 UISlot          DFB     $00             ; itoo(): the inode's slot in its block
 UNameLen        DFB     $00             ; the path component being looked up
 UDinode         DS      64              ; the working dinode, 2.11BSD's 64 bytes
+
+; KERNEL_BUFFER is where the next load puts its first block.
+                ERR     *-1/KERNEL_BUFFER

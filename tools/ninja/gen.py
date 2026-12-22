@@ -327,7 +327,11 @@ RAW_DISK_NODES = [(f"rsd{u}", 10 + u) for u in ROOT_BLKUNITS]
 MODULE_DEV_NODES = [("cda", 20), ("tty00", 21), ("klog", 22), ("mem", 23),
                     ("kmem", 24),
                     # pty.mod: the pairs past the two the kernel registers
-                    ("ptyp2", 25), ("ttyp2", 26), ("ptyp3", 27), ("ttyp3", 28)]
+                    ("ptyp2", 25), ("ttyp2", 26), ("ptyp3", 27), ("ttyp3", 28),
+                    ("mouse", 29), ("crypto", 30),
+                    ("random", 31), ("urandom", 31),
+                    ("ptyp4", 32), ("ttyp4", 33), ("ptyp5", 34), ("ttyp5", 35),
+                    ("ptyp6", 36), ("ttyp6", 37), ("ptyp7", 38), ("ttyp7", 39)]
 # The rest are 666, as tty01 is.  mem and kmem are 2.11BSD's 0640 root:kmem
 # (the `o' rows below give them the group).
 MODULE_DEV_MODES = {"cda": 600, "mem": 640, "kmem": 640}
@@ -476,6 +480,8 @@ def write_dev_chrtoblk_c(path="src/kernel/vfs/dev_chrtoblk.c"):
         blk = int(name[len("rsd"):])
         out.append(f"    if (dev == {chr_rdev:2d}) return ((dev_t){blk:2d});"
                    f"   /* {name} -> sd{blk} */")
+    out.append("    if (dev > 255) return (dev);         /* a block device's"
+               " own number */")
     out.append("    return ((dev_t)NODEV);")
     out.append("}")
     out.append("")
@@ -739,6 +745,9 @@ def write_dev_nodes_list(path="build/dev_nodes.list"):
     # attach (BDEV_NCD in include/fs.s), attached or not, as the sd nodes are.
     # 400: the medium is read-only.
     out += [f"b /dev/cd{u} {512 + u} 400" for u in range(4)]
+    # THE SD CARD in an A2FPGA card's slot, block major 3 (MMC_MAJOR): minor 0
+    # is the whole card and 1 to 4 are its partitions, mmc(4).
+    out += [f"b /dev/mmc0{p} {768 + i} 600" for i, p in enumerate(("", *"abcd"))]
     # The raw disks beside the block nodes they name -- see RAW_DISK_NODES.
     # 600 like the block nodes: reading a spindle past the filesystem on it is
     # root's business, which is 2.11BSD's own mode for /dev/rra0a.
@@ -1065,6 +1074,16 @@ rule fccrt
   restat = 1
   description = fcc runtime -> kernel
 
+# The far bank's copy and a C module's keep only the helpers their sources reach.
+rule fccrtfar
+  command = python3 tools/gen_fcc_rt.py $in $out --used-by $usedby
+  restat = 1
+  description = fcc runtime -> $out (the helpers it calls)
+
+rule fntbdf
+  command = python3 tools/gen_fnt.py --from-bdf $bdf --fallback-bdf $fallback --name $fname --author $author --license $license --cell-width 8 -o $fnt --emit-s $emits --s-label $label > /dev/null
+  description = 8x16 font $fname -> $fnt
+
 # THE COMPILER IS AN INPUT TO 44 EDGES AND NOTHING BUILT IT until 2026-09-10.
 # `toolchain/fcc` was named `| toolchain/fcc` on every compile, so a NEWER fcc
 # correctly rebuilt everything -- but no edge PRODUCED it, so editing
@@ -1276,7 +1295,9 @@ rule cda
 # edge takes those modules' built images as its inputs -- which is also what
 # serialises the module builds into placement order.
 rule modulec
-  command = ./toolchain/fcc -fno-safepoints --pile --kernel-bank -o $out $in
+  command = ./toolchain/fcc -fno-safepoints --pile --kernel-bank -o $out $in -MD -MF $out.d && python3 tools/check_kernelc_calls.py $out
+  depfile = $out.d
+  deps = gcc
   description = fcc module C $in
 
 rule modplace
@@ -1824,11 +1845,32 @@ def emit(tools, out_path):
     # PUTs would quietly re-grant the amnesty the day someone PUT it back.
     fdeps = " ".join(rel(d) for d in putdeps.scan(
         [os.path.join(ROOT, "src/kernel/link/far/fgxfar.link.s")],
-        generated=([os.path.join(ROOT, "src/kernel/far/kernel_exports.s")]
+        generated=([os.path.join(ROOT, "src/kernel/far/kernel_exports.s"),
+                    os.path.join(ROOT, "src/kernel/far/fcc_rt_far.s")]
                    + [os.path.join(ROOT, "src/kernel/far", _c + _x)
                       for _c in _FAR_C for _x in (".s", ".data.s")]
                    + [os.path.join(ROOT, "src/kernel/vfs", _c + _x)
                       for _c in _FAR_VFS_C for _x in (".s", ".data.s")])))
+    # Spleen in 8x16 cells: the FGXF file /lib/fonts/spleen.fnt, and the copy
+    # a2fcon embeds as the card's default.  The glyphs Spleen lacks come from
+    # Terminus, so the font is distributed under the OFL (docs/PROVENANCE.md).
+    lines.append(
+        "build build/fonts/spleen.fnt src/modules/a2fcon/spleen16.s: fntbdf "
+        "vendor/spleen/spleen-8x16.bdf vendor/terminus/ter-u16n.bdf "
+        "| tools/gen_fnt.py\n"
+        "  bdf = vendor/spleen/spleen-8x16.bdf\n"
+        "  fallback = vendor/terminus/ter-u16n.bdf\n"
+        "  fname = Spleen\n  author = 'Cambus, Zhekov'\n  license = OFL-1.1\n"
+        "  fnt = build/fonts/spleen.fnt\n"
+        "  emits = src/modules/a2fcon/spleen16.s\n  label = _a2Spleen")
+    # The far bank's fcc runtime is the helpers its sources reach -- every
+    # file it PUTs but this one -- which is why those files are its inputs.
+    _rtfar = "src/kernel/far/fcc_rt_far.s"
+    _rtuse = " ".join(d for d in fdeps.split() if d != _rtfar)
+    lines.append(
+        f"build {_rtfar}: fccrtfar toolchain/lib/fcc_runtime.s "
+        f"| tools/gen_fcc_rt.py {_rtuse}\n"
+        f"  usedby = {_rtuse}")
     # fcc's DP slot map, extracted from the compiler's own runtime.  Merlin
     # resolves PUT against the LINK file's directory, so a shared file cannot
     # be PUT from both toolchain/lib and here -- it is generated instead, the
@@ -1924,7 +1966,7 @@ def emit(tools, out_path):
 
     # The TTY BANK's kernel C.  Same rule, same flags -- a bank is a bank as far
     # as fcc is concerned; what differs is which link unit PUTs the output.
-    for _kt in ("tty_subr", "tty_conf", "tty_dev", "tty", "kern_time"):
+    for _kt in ("tty_subr", "tty_conf", "tty_dev", "tty", "kern_time", "mmc"):
         lines.append(
             f"build src/kernel/tty/{_kt}.s | src/kernel/tty/{_kt}.data.s: "
             f"kernelc src/kernel/tty/{_kt}.c | toolchain/fcc")
@@ -2003,7 +2045,9 @@ def emit(tools, out_path):
                    os.path.join(ROOT, "src/kernel/tty/tty.s"),
                    os.path.join(ROOT, "src/kernel/tty/tty.data.s"),
                    os.path.join(ROOT, "src/kernel/tty/kern_time.s"),
-                   os.path.join(ROOT, "src/kernel/tty/kern_time.data.s"),]))
+                   os.path.join(ROOT, "src/kernel/tty/kern_time.data.s"),
+                   os.path.join(ROOT, "src/kernel/tty/mmc.s"),
+                   os.path.join(ROOT, "src/kernel/tty/mmc.data.s"),]))
     lines.append(
         "build src/kernel/tty/kernel_exports.s: kexports "
         "build/fgx_S01_KernelMain_Output.txt | tools/gen_kernel_exports.py\n"
@@ -2100,7 +2144,7 @@ def emit(tools, out_path):
     # halves were outside the graph entirely, while disk_src/etc/modload.conf
     # (tracked) loads the results at boot.
     KEXPORTS = ("serial", "bpf", "net", "ramdisk", "pty", "cda", "sscon",
-                "klog", "mem")
+                "klog", "mem", "a2fcon", "mouse", "random", "cardmcu")
     cfg = _cfg_values()
     probes = any(cfg.get(g, "0") != "0" for g in _UFSPROBE_GATES)
     # A module too big for one bank is built as several images.  They are
@@ -2119,16 +2163,13 @@ def emit(tools, out_path):
     MODULES = tuple(m for m in ("serial", "bpf", "net", "ramdisk", "pty",
                                 "vfs", "ufs", "ufsprobe", "ufsdir", "prodos",
                                 "prodosw", "cda", "sscon", "klog", "mem", "fpsim",
-                                "ld", "isofs", "nfs")
+                                "ld", "isofs", "nfs", "a2fcon", "mouse",
+                                "random", "cardmcu")
                     if m != "ufsprobe" or probes)
     MODCHECK = ("bpf",)
     # Modules built from C IN PLACE: the .c compiles to <m>_c.s + <m>_c.data.s,
-    # which the module root PUTs alongside the fcc runtime.  EMPTY since
-    # 2026-09-07 -- hellokc.mod was the only one and it was a test fixture.
-    # The mechanism is kept because it is the container vfs.mod and ufs.mod
-    # rely on; theirs is the MODULEGEN path below, where the C is compiled by
-    # the same `kernelc' edges the far bank uses and merely PUT here.
-    MODULEC = ()
+    # which the module root PUTs alongside the fcc runtime.
+    MODULEC = ("cardmcu",)
     # ...and modules whose C is compiled ELSEWHERE and merely PUT here.  vfs.mod
     # carries the same generated .s files the far bank does, from the same
     # `kernelc` edges: fcc runs with identical flags for both, so a second
@@ -2158,7 +2199,13 @@ def emit(tools, out_path):
     for m in MODULEC:
         lines.append(
             f"build src/modules/{m}/{m}_c.s | src/modules/{m}/{m}_c.data.s: "
-            f"modulec src/modules/{m}/{m}.c || toolchain/fcc")
+            f"modulec src/modules/{m}/{m}.c | toolchain/fcc")
+        use = (f"src/modules/{m}/{m}_c.s src/kernel/far/fcc_ktrap.s "
+               "toolchain/lib/fcc_runtime_data.s")
+        lines.append(
+            f"build src/modules/{m}/fcc_rt_mod.s: fccrtfar "
+            f"toolchain/lib/fcc_runtime.s | tools/gen_fcc_rt.py {use}\n"
+            f"  usedby = {use}")
     for m in KEXPORTS:
         lines.append(
             f"build src/modules/{m}/kernel_exports.s: kexports "
@@ -2210,11 +2257,14 @@ def emit(tools, out_path):
                        + ([os.path.join(ROOT, f"src/modules/{m}/kernel_exports.s")]
                           if m in KEXPORTS else [])
                        + ([os.path.join(ROOT, f"src/modules/{m}/{m}_c.s"),
-                           os.path.join(ROOT, f"src/modules/{m}/{m}_c.data.s")]
+                           os.path.join(ROOT, f"src/modules/{m}/{m}_c.data.s"),
+                           os.path.join(ROOT, f"src/modules/{m}/fcc_rt_mod.s")]
                           if m in MODULEC else [])
                        + [os.path.join(ROOT, "src/kernel/vfs", _v + _x)
                           for _v in MODULE_PUTS_KERNELC.get(m, ())
                           for _x in (".s", ".data.s")]
+                       + ([os.path.join(ROOT, "src/modules/a2fcon/spleen16.s")]
+                          if m == "a2fcon" else [])
                        # fpsim PUTs the soft double the libs edge writes.
                        + [os.path.join(ROOT, "toolchain/lib/libdouble", _x)
                           for _x in ("softdouble.s", "softdouble.data.s")])))
@@ -2548,6 +2598,7 @@ def emit(tools, out_path):
     # refusing to start -- while ninja reported success.
     produced |= {p for p in list(_libs_out) + _so_out if p.endswith(".so.1.0")}
     produced.add("build/fgxmon.cda")            # the cda edge, with the modules
+    produced.add("build/fonts/spleen.fnt")      # the fntbdf edge
     seen, staged = {}, []
     for src_, dst_ in staging_map():
         if src_ not in produced and not os.path.exists(os.path.join(ROOT, src_)):
@@ -2681,7 +2732,7 @@ def emit(tools, out_path):
                  "build/.zoneinfo_staged disk_src/etc/localtime "
                  "build/loader_padded.bin build/stage2.bin "
                  "disk_src/etc/rc.in disk_src/etc/boot.conf "
-                 "tools/make_ufsboot.sh tools/fgxfs.py tools/bake_stage2.py "
+                 "tools/make_ufsboot.sh tools/fgxfs.py tools/reimage.py tools/bake_stage2.py "
                  "build/staged.list build/dev_nodes.list " +
                  " ".join(tree_inputs))
     # THE 800K FLOPPY IS PARKED (2026-09-06).  The rule, the edge and

@@ -118,13 +118,18 @@ assert a licence the source does not carry.
 
 | File | Licence | Upstream | Notes |
 |------|---------|----------|-------|
+| `src/userland/dropbear/compat.c` | `SPDX-License-Identifier: LicenseRef-Dropbear` | Dropbear 2026.95 `vendor/dropbear-2026.95/src/compat.c` (Matt Johnston; Todd C. Miller's strlcat and the Regents' getusershell keep their notices) | One delta: getusershell's reader stops when its buffer is full, 2.11BSD's fgets answering an empty string for a size of 1.  The rest of Dropbear is under "Dropbear" below |
 | `src/userland/eject/eject.c` | `SPDX-License-Identifier: LicenseRef-SunOS` | SunOS 4.1.3 `vendor/SunOS-4.1.3/usr.bin/eject.c` (Sun Microsystems, 1989; its notice retained) | eject(1).  FGX deltas: FGX's CD-ROMs `/dev/cd0`-`cd3` in place of the floppy and `sr` entries; netbsd-0-9's `CDIOCEJECT` in place of `FDKEJECT`; the BLOCK device opened, FGX having no raw CD-ROM device, so `try_unmount` runs before the open (a mounted block device cannot be opened); the mount table from getmntinfo(3) and 2.11BSD's umount(2) on the special, in place of the mtab walk and the follow-up umount(8) run; `-q` by reading the first block; `c` an int for getopt's -1 |
+| `src/userland/sdiff/sdiff.c` | `SPDX-License-Identifier: LicenseRef-SunOS` | SunOS 4.1.3 `vendor/SunOS-4.1.3/usr.bin/sdiff.c` (System V's, S5R3.1; its AT&T notice retained), page `vendor/SunOS-4.1.3/man/man1/sdiff.1v` | sdiff(1).  Verbatim but for two FGX deltas, both for a terminal only: with no `-w`, the line length is the terminal's width (TIOCGWINSZ, up to LMAX 200) in place of 130; and the gutter's mark is colored (`<` red, `>` green, `|` yellow).  Output to a file or a pipe is upstream's byte for byte, which the `sdiff` test checks against the upstream source compiled for the host (`tools/mame_test/sdiff_oracle.sh`) |
 | `src/userland/elvis/modify.c` | `SPDX-License-Identifier: LicenseRef-Elvis` | NetBSD 0.9 `vendor/netbsd-0-9/usr.bin/elvis/modify.c` (elvis 1.7, Steve Kirkendall; "freely redistributable", its README) | VERBATIM except add()'s `buf`/`linebuf` are `static` (2x2 KB out of a 4,128 B frame -- the largest in elvis, and charged to vi TWICE by stack_measure's fn-ptr + signal one-hop allowances).  add() is not recursive, so the lifetime is unchanged.  Compiled in place of the pristine TU by src/userland/elvis/tu.list, as system.c is |
 | `src/userland/elvis/blk.c` | `SPDX-License-Identifier: LicenseRef-Elvis` | NetBSD 0.9 `vendor/netbsd-0-9/usr.bin/elvis/blk.c` (elvis 1.7, Steve Kirkendall; "freely redistributable", its README) | VERBATIM except undo()'s `oldhdr` is `static` (2 KB), undo+garbage being 4,098 B of the 4,664 B subtree that sets `maxfn`, which stack_measure charges to vi twice; and blkdirty() counts a block's lines with memchr, newline to newline, where upstream tests every character |
 | `src/userland/elvis/misc.c` | `SPDX-License-Identifier: LicenseRef-Elvis` | NetBSD 0.9 `vendor/netbsd-0-9/usr.bin/elvis/misc.c` (elvis 1.7, Steve Kirkendall; "freely redistributable", its README) | VERBATIM except in fetchline(): the loop that steps over the lines before the one wanted, and the loop that copies that line out, find the newline with memchr and move the text with bcopy where upstream walks a character at a time.  Compiled in place of the pristine TU by src/userland/elvis/tu.list |
 | `src/userland/elvis/tmp.c` | `SPDX-License-Identifier: LicenseRef-Elvis` | NetBSD 0.9 `vendor/netbsd-0-9/usr.bin/elvis/tmp.c` (elvis 1.7, Steve Kirkendall; "freely redistributable", its README) | VERBATIM except in tmpstart()'s copy of the file into the temp file: a block that holds no NUL, read without the beautify option where the build has one, is taken as read where upstream copies it onto itself a character at a time, and each block's lines are counted by memchr.  Compiled in place of the pristine TU by src/userland/elvis/tu.list |
 | `src/userland/elvis/recycle.c` | `SPDX-License-Identifier: LicenseRef-Elvis` | NetBSD 0.9 `vendor/netbsd-0-9/usr.bin/elvis/recycle.c` (elvis 1.7, Steve Kirkendall; "freely redistributable", its README) | VERBATIM except garbage()'s `oldhdr` is `static` (2 KB); see blk.c's row -- same chain, same reason |
 | `src/userland/elvis/cmd1.c` | `SPDX-License-Identifier: LicenseRef-Elvis` | NetBSD 0.9 `vendor/netbsd-0-9/usr.bin/elvis/cmd1.c` (elvis 1.7, Steve Kirkendall; "freely redistributable", its README) | VERBATIM except cmd_make()'s `buf` is `static` (2 KB).  After the other three it was the deepest subtree (`maxfn` 3039, next node 970), charged to vi twice |
+| `src/modules/random/random.s` | `SPDX-License-Identifier: BSD-4-Clause` | NetBSD 4 `vendor/netbsd-4/sys/lib/libkern/arc4random.c` (1.18.2.1; the generator is Dan Moschuk's, beer-ware) | /dev/random in 65816 assembly: `arc4_init`, `arc4_randrekey` with its 1,024 bytes thrown away, `arc4_randbyte`, and `arc4random`'s and `arc4randbytes`' limits on a key's life.  FGX deltas: the key is all 256 bytes, kept and stirred rather than replaced, and comes from the Ensoniq's A/D converter, the video counter and the clock where upstream asks rnd(4); the five minutes are looked at when the device is opened |
+| `toolchain/include/crypto/cryptodev.h` | `SPDX-License-Identifier: BSD-2-Clause` | NetBSD 4 `vendor/netbsd-4/sys/opencrypto/cryptodev.h` (1.7; Angelos D. Keromytis, Theo de Raadt) | /dev/crypto's interface.  `struct crparam`, `struct crypt_kop`, the operations and the algorithms' numbers are upstream's.  FGX deltas: no sessions, so `struct crypt_op` holds what `session_op` did; a hash can come in several calls; numbers from 64 (algorithms) and 16 (keys) for what NetBSD 4 has not; the ioctls are the low 16 bits of upstream's |
+| `src/modules/cardmcu/cardmcu.c` | `SPDX-License-Identifier: BSD-2-Clause` | NetBSD 4 `vendor/netbsd-4/sys/opencrypto/cryptodev.c` (1.25; Theo de Raadt) | `cryptof_ioctl`, `cryptodev_op` and `cryptodev_key` by their meaning: which error for what, and a key operation's status in `crk_status`.  The body is new: requests to the A2FPGA card's microcontroller, where upstream queues them for crypto(9) |
 | `src/userland/man/pages/cat8/adjkerntz.0` | `SPDX-License-Identifier: BSD-2-Clause` | FreeBSD 2.2.8 `vendor/FreeBSD-2.2.8/sbin/adjkerntz/adjkerntz.8` | Formatted from FreeBSD's roff with mandoc, VERBATIM but for a BUGS section: `-i` exits after the boot adjustment, /etc/rc backgrounds it (apple/fgx#494), and machdep.adjkerntz is a long |
 | `src/userland/adjkerntz/adjkerntz.c` | `SPDX-License-Identifier: BSD-2-Clause` | FreeBSD 2.2.8 `vendor/FreeBSD-2.2.8/sbin/adjkerntz/adjkerntz.c` (1.18.2.3) | adjkerntz(8), the kernel's zone offset for a local-time battery clock (libc time zones Task 5).  Upstream's body.  FGX deltas: `__P` is defined in the file, as 2.11BSD's own ports of 4.4BSD code do (`usr.bin/id/id.c:53`, `usr.sbin/inetd/inetd.c:162`), its headers having none; `kern_offset` is a long, machdep.adjkerntz being 4 bytes (FreeBSD's 32-bit int) where fcc's int is 16 bits; `tz_minuteswest * 60` is multiplied in long for the same reason; `-i` EXITS after the boot adjustment instead of waiting in `sigsuspend()` for a shutdown's SIGTERM, a resident adjkerntz holding a process slot and three banks for the whole uptime for a DST change the machine is up across, which `adjkerntz -a` from cron covers |
 | `src/userland/adjkerntz/pathnames.h` | `SPDX-License-Identifier: BSD-2-Clause` | FreeBSD 2.2.8 `vendor/FreeBSD-2.2.8/sbin/adjkerntz/pathnames.h` | **VERBATIM.**  `_PATH_CLOCK`, /etc/wall_cmos_clock |
@@ -331,6 +336,8 @@ without opening the file it names.
 | `toolchain/include/nlist.h` | `vendor/2.11BSD/usr/include/nlist.h` | upstream's but `n_filler`, which pads a two-byte pointer to the union's four; a pointer is four bytes here |
 | `toolchain/include/sys/exec.h` | `vendor/2.11BSD/usr/sys/h/exec.h` | verbatim: the header of a 2.11BSD name list such as /netnix |
 | `src/modules/mem/mem.s` | `vendor/2.11BSD/usr/sys/pdp/mem.c` | **written for FGX** in 65816 assembly: `mmrw`'s minors 0 and 1 as one body, upstream's kmem arm (`uiomove((caddr_t)uio->uio_offset, c, uio)`), the 65816 having no MMU; FGX refuses the I/O window ($C000-$CFFF of banks $00, $01, $E0, $E1) with EFAULT and stops a move at it and at a bank's end |
+| `src/modules/mouse/mouse.s` | `vendor/4.4BSD-Lite2/sys/sparc/dev/ms.c` | /dev/mouse in 65816 assembly: `ms_rint`'s delivery half, `msopen`, `msclose`, `msread`, `msioctl` and `msselect`, with the event queue of `vendor/4.4BSD-Lite2/sys/sparc/dev/event.c` (`ev_init`, `ev_read`, `ev_select`, and `event_var.h`'s `EV_WAKEUP`).  FGX deltas: the input half reads the ADB registers once a tick in place of a serial line's five-byte packets; the queue is 64 events, a static, and not 256 from malloc; a read returns whole events only (upstream's `howmany` rounds up and loses the rest of the last one); EV_WAKEUP is marked at the interrupt and done at the deferred-work drain; FIONBIO is the driver's; no FIOASYNC or TIOCSPGRP |
+| `toolchain/include/machine/vuid_event.h` | `vendor/4.4BSD-Lite2/sys/sparc/dev/vuid_event.h` | `Firm_event` and its ids, upstream's; the two ioctls are the low 16 bits of its `_IOW` and `_IOR`.  Upstream's comment has positive deltas "left and up"; its driver passes on the Mouse Systems mouse's, right and up, which is what FGX documents and sends |
 | `toolchain/lib/libc_c/inet_lnaof.c` | `vendor/2.11BSD/usr/lib/libc/inet/inet_lnaof.c` | inet_lnaof, verbatim, for route(8) |
 | `toolchain/lib/libc_c/getnbyaddr.c` | `vendor/2.11BSD/usr/lib/libc/net/getnbyaddr.c` | getnetbyaddr, verbatim, for route(8) |
 | `toolchain/include/sys/mbuf.h` | `vendor/2.11BSD/usr/sys/h/mbuf.h` | the user-visible part, in the stack's FGX layout (`src/kernel/bsdnet/sys/mbuf.h`: four-byte pointers, `MMINOFF` 10, `MTAIL` 4, `mtod` within the bank), for route(8)'s flushroutes |
@@ -342,7 +349,7 @@ without opening the file it names.
 | `toolchain/lib/libc_c/ctime.c` | `vendor/4.3BSD-Reno/lib/libc/gen/ctime.c` (5.23, 1990/06/22) | tzset(3), localtime(3), gmtime(3), mktime(3), asctime(3) and ctime(3): Olson's time zone code as Reno ships it, reading the TZif files `tools/ninja/tz.sh` compiles into /usr/share/zoneinfo.  Ported from Reno rather than 2.11BSD: 2.11BSD's ctime.c has no `mktime` and no POSIX `TZ` strings, and no 2.11BSD patch adds `mktime`.  It replaces FGX's own UTC-only localtime (formerly in `alias.c`).  FGX deltas: the headers come from `libc_c.c`'s prologue; the `!__STDC__` block does not redeclare malloc, calloc, realloc, getenv or time, `<stdlib.h>` and `<time.h>` prototyping them (getenv's far-pointer return needs the prototype in scope); tzload's two buffers are file-scope statics (`__lc_tzpath`, `__lc_tzbuf`), a user stack being 256 bytes; `getsecs` multiplies the hours in long (`(long) num * SECSPERHOUR`), int being 16 bits and ten hours 36,000 seconds; the file's macros are `#undef`'d at its end so the members included after it do not see them; `timesub` keeps the day count in an int (a time_t lies within 24,855 days of the epoch), gets it by one long division by 675 after a shift of 7 where upstream divides and takes the remainder by `SECSPERDAY`, splits the time of day in word arithmetic, finds the month in a table of month starts (`mon_starts`) where upstream subtracts month lengths in a loop, and tries the year the last call found before walking from 1970; `localsub` tries the transition the last call stopped at before scanning the table; `detzcode` stores the four bytes in place, a long in memory being least significant byte first.  Upstream behaviour kept: `mktime` returns -1 for a local time in a spring-forward gap with `tm_isdst` -1, where later tzcode normalises it forward (tztest C2) |
 | `toolchain/lib/libutil_c/logwtmp.c` | 2.11BSD `vendor/2.11BSD/usr/usr.lib/libutil/logwtmp.c` (5.3, 4/2/89) | **VERBATIM in the body.**  logwtmp(3), the session-end and `~` records: init(8) and telnetd(8) call it as 2.11BSD rlogind does, `if (logout(line)) logwtmp(line, "", "")` (`libexec/rlogind/rlogind.c:483-484`), and init for `~`/reboot and `~`/shutdown.  A libutil member, as in 2.11BSD (`usr.lib/libutil/Makefile`), compiled standalone with its own includes |
 | `toolchain/lib/libc_c/regex.c` | 2.11BSD `vendor/2.11BSD/usr/lib/libc/gen/regex.c` (5.2 Berkeley, 3/9/86) | re_comp(3) and re_exec(3), wanted by less(1)'s searches.  **VERBATIM.**  Declared in `<unistd.h>`, where 2.11BSD declares `re_comp` |
-| `toolchain/lib/libc_c/nice.c` | 2.11BSD `vendor/2.11BSD/usr/lib/libc/compat-4.1/nice.c` (5.2 Berkeley, 3/9/86) | nice(3), wanted by ksh(1) for a background job.  **VERBATIM**: getpriority(2) and setpriority(2), which on FGX keep no priority |
+| `toolchain/lib/libc_c/nice.c` | 2.11BSD `vendor/2.11BSD/usr/lib/libc/compat-4.1/nice.c` (5.2 Berkeley, 3/9/86) | nice(3), wanted by ksh(1) for a background job.  **VERBATIM**: getpriority(2) and setpriority(2) are setpriority.c, beside it |
 | `toolchain/include/sys/times.h` | 2.11BSD `vendor/2.11BSD/usr/sys/h/times.h` (7.1 Berkeley, 6/4/86) | `struct tms`, upstream's, for libc's times(3) (syscall_misc.c), which fills the same four longs.  FGX deltas: an include guard, `<sys/types.h>` for `time_t`, and the declaration of `times` |
 | `toolchain/lib/libc_c/memccpy.c` | 2.11BSD `vendor/2.11BSD/usr/lib/libc/compat-sys5/memccpy.c` (5.2 Berkeley, 86/03/09) | memccpy(3), the one routine of `<memory.h>` libc did not have.  **VERBATIM.**  Declared in `<string.h>` |
 | `toolchain/lib/libc_c/strcspn.c` | 2.11BSD `vendor/2.11BSD/usr/lib/libc/string/strcspn.c` (8.1.1 2.11BSD, 1996/1/11) | strcspn(3), wanted by httpd(8).  Verbatim but for the return type: int, as 2.11BSD's `<string.h>` declares it and as strspn's is here, `size_t` being 32 bits on FGX |
@@ -520,9 +527,9 @@ did not write, which this registry's preamble calls the worse error.
 | `src/userland/kill/kill.c`         | 2.11BSD `kill(1)`     | 4.4.1 port, replacing a hand-rolled kill(1) whose bare atoi() turned the csh job spec `kill %` into kill(0, SIGTERM) — a fan-out over the caller's whole process group (apple/fgx#126).  Restores upstream's isdigit/'-' operand guard, -l, signal names, several pids and strerror(errno) — all of which the shipped 2.11BSD man page already documented.  Name table verbatim, so signal 6 is `IOT` not FGX's SIGABRT spelling; FGX signal numbers already match 2.11BSD one for one.  Adaptation: explicit `int` where upstream used implicit-int, errno via <errno.h> |
 | `src/userland/cat/cat.c`           | 2.11BSD `vendor/2.11BSD/usr/bin/cat.c` | **VERBATIM -- no FGX delta** but the provenance header.  The rewrite it replaced wrote one byte per write(2) under any flag, keyed lines on CR, and dropped the fstat input-is-output guard; upstream's fstat on a pipe is what found the provisional-descriptor fstat crash. |
 | `src/userland/cmp/cmp.c`           | 2.11BSD `vendor/2.11BSD/usr/bin/cmp.c` | **VERBATIM -- no FGX delta** but the provenance header.  The rewrite it replaced counted lines on CR and printed its numbers through buffered stdio after an unbuffered write (apple/fgx#510).  Gap filled in the toolchain: `MAXBSIZE` in `sys/param.h` (1024, 2.11BSD's) |
-| `src/userland/cp/cp.c`             | 2.11BSD `vendor/2.11BSD/usr/bin/cp.c` (4.13, 10/11/85) | **VERBATIM -- no FGX delta** but the provenance header.  Replaces a reduced port that created every target with mode 0 and had no -i/-r/-p, for want of opendir, fchmod and utimes, which libc now has |
+| `src/userland/cp/cp.c`             | 2.11BSD `vendor/2.11BSD/usr/bin/cp.c` (4.13, 10/11/85) | Verbatim but for the provenance header and copy()'s buffer, 16 KB and static (upstream: MAXBSIZE, on the stack).  Replaces a reduced port that created every target with mode 0 and had no -i/-r/-p, for want of opendir, fchmod and utimes, which libc now has |
 | `src/userland/rm/rm.c`             | 2.11BSD `rm(1)`       | 4.18 port; full -f/-i/-r (recursive tree delete via opendir snapshot + rmdir); upstream's lstat, the access(2) check before descending and the override-protection prompt restored (apple/fgx#530); needs SYS_RMDIR + tree-file unlink |
-| `src/userland/mv/mv.c`             | 2.11BSD `mv(1)`       | 5.3.1 port; needs SYS_RENAME (kernel/ProDOS FOP_Rename); same-parent renames atomic (files+dirs), else EXDEV→copy+unlink fallback; upstream's lstat, protection prompt, symlink re-creation, creat mode and utimes restored on the copy fallback (apple/fgx#530), the ISDEV arm still out (no mknod(2)); copy buffer static 1 KB; mtime not carried on copy fallback |
+| `src/userland/mv/mv.c`             | 2.11BSD `mv(1)`       | 5.3.1 port; needs SYS_RENAME (kernel/ProDOS FOP_Rename); same-parent renames atomic (files+dirs), else EXDEV→copy+unlink fallback; upstream's lstat, protection prompt, symlink re-creation, creat mode and utimes restored on the copy fallback (apple/fgx#530), the ISDEV arm still out (no mknod(2)); copy buffer static 16 KB; mtime not carried on copy fallback |
 | `src/userland/more/more.c`         | 2.11BSD `more(1)`     | clearing pager (stdin/pipe + file); termcap-driven geometry via tgetnum li/co + tgetstr cl; standout --More-- (so/se); tputs via libtermlib; file-only back-scroll; no /search |
 | `src/userland/od/od.c`             | 2.11BSD `od(1)`       | full conv_vec dispatch (a/b/c/d/o/x/i/l/f/e + s/p/w/v); runtime fmt table; double==float (4B); local FILE* (no freopen) |
 | `src/userland/telnet/telnet.c` | 2.11BSD `telnet(1)` | first networking client port; +#include string.h/stdlib.h (K&R far-ptr-return prototypes); needs select(2) + libc net surface (inet_addr/inet_ntoa real; getservbyname built-in services table; gethostbyname→NULL, IP-only fallback; shutdown→no-op, close does teardown); drove fcc forward-static-ref fix (prescan_static_funcs) + fd_set value-base long codegen; escape CTRL(]) K&R-substitutes correctly; DNS/hosts + SYS_SHUTDOWN half-close owed |
@@ -583,7 +590,7 @@ did not write, which this registry's preamble calls the worse error.
 | `src/userland/du/du.c` | 2.11BSD `vendor/2.11BSD/usr/bin/du.c` (4.11, 7/1/83) | Upstream's body.  FGX delta: `descend()`'s `long curoff` starts at 0, not NULL: 2.11BSD's NULL is a bare 0, FGX's is `((char *)0)`, and a pointer converts to a long only by a cast (K&R A.6.6).  Its telldir/seekdir across a closedir and reopen are libc's `telldir.c`. |
 | `src/userland/sort/sort.c` | 2.11BSD `vendor/2.11BSD/usr/usr.bin/sort.c` (4.11, 6/3/86) | Upstream's body, built with `-Dpdp11` as tcsh is: the pdp11 arms are 2.11BSD's 16-bit-int ones.  Here MEM, the in-core sort space, is 16*2048 there and 128*2048 otherwise, and 128*2048 overflows a 16-bit int to 0, which left sort looping on `brk()` forever.  Its `brk(end + MEM)` uses the linker's `end` (`fgx_static.py`, ld(1)). |
 | `src/userland/find/find.c` | 2.11BSD `vendor/2.11BSD/usr/usr.bin/find/find.c` (4.17.3, 2.11BSD GTE, 1996/10/23) | Upstream's body.  FGX delta: the twelve predicates from `glob()` to `ok()` took their node through private structs (`struct { int f, t, s; } *p`) overlaying `struct anode` on the PDP-11's equal-size function pointer, int and pointer; they take the `struct anode` mk() built and cast `L` and `R` back.  `-name` matched nothing before.  updatedb, bigram and code (the fast-find database) are not ported: updatedb is a csh script calling awk and mail, neither of which FGX has. |
-| `src/userland/xargs/xargs.c` | 2.11BSD `vendor/2.11BSD/usr/usr.bin/xargs/xargs.c` (8.1, 6/6/93) | Upstream's body and `pathnames.h`.  FGX delta: the command line may take `ARG_MAX / 2`, not `ARG_MAX - 4 * 1024`.  ARG_MAX is NCARGS, 5120 on 2.11BSD and 768 on FGX, where the subtraction went negative and every run ended "insufficient space for command". |
+| `src/userland/xargs/xargs.c` | 2.11BSD `vendor/2.11BSD/usr/usr.bin/xargs/xargs.c` (8.1, 6/6/93) | Upstream's body and `pathnames.h`.  FGX delta: the command line may take `ARG_MAX / 2`, not `ARG_MAX - 4 * 1024`.  ARG_MAX is NCARGS, 5120 on 2.11BSD and 768 on FGX, where the subtraction went negative and every run ended "insufficient space for command".  And a batch holds no more than the 16 arguments exec(2) takes (`LSARGV_MAX`), the utility's own included. |
 | `src/userland/diff/diff.c` | 2.11BSD `vendor/2.11BSD/usr/bin/diff/diff.c` (4.6, 4/3/86) | **VERBATIM** with `diffdir.c` (4.9), `diffreg.c` (4.16.1) and `diff.h`, built with `-Dpdp11` (setupdir() counts a directory's entries before allocating) and the Makefile's DIFF/DIFFH/PR paths.  `diff.h` defines its globals in every file, linked as commons.  Its binary-file test reads `<a.out.h>`, FGX's header there. |
 | `src/userland/diff/diffdir.c` | 2.11BSD `vendor/2.11BSD/usr/bin/diff/diffdir.c` (4.9, 8/28/84) | **VERBATIM**, with `diff.c` above. |
 | `src/userland/diff/diffreg.c` | 2.11BSD `vendor/2.11BSD/usr/bin/diff/diffreg.c` (4.16.1) | **VERBATIM**, with `diff.c` above. |
@@ -738,6 +745,81 @@ file) are in the public domain."  `zic` is built from `vendor/tzcode-2026d/zic.c
 and `tzdir.h` its Makefile would generate); no tzcode is compiled into FGX.
 The zone files `zic` compiles from `vendor/tzdata-2026d/` ship on the root
 under `/usr/share/zoneinfo`: data, not source, so they carry no header.
+
+## Fonts (`vendor/spleen/`, `vendor/terminus/`)
+
+**Spleen** 8x16 2.3.0, Frederic Cambus: `vendor/spleen/spleen-8x16.bdf` and its
+`LICENSE` (BSD-2-Clause), verbatim from github.com/fcambus/spleen at commit
+`64aa9c9` (the BDF's sha256
+`f74bbf03d508791629f3b0ba37926851a7c5cd78f4fc069e7a270447d82c48dd`).
+**Terminus Font** 4.49.1, Dimitar Toshkov Zhekov: `vendor/terminus/ter-u16n.bdf`
+and `OFL.TXT` (SIL Open Font License 1.1, Reserved Font Name "Terminus Font"),
+verbatim from the 4.49.1 release tarball, `terminus-font-4.49.1.tar.gz`, sha256
+`d961c1b781627bf417f9b340693d64fc219e0113ad3a3af1a3424c7aa373ef79`.
+
+`tools/gen_fnt.py --from-bdf` (the `fntbdf` edge) builds `/lib/fonts/spleen.fnt`
+and the copy a2fcon embeds as the card's default font (`src/modules/a2fcon/
+spleen16.s`, generated): Spleen's ASCII and DEC line-drawing glyphs, and the
+eleven line-drawing glyphs Spleen does not have -- U+2409, U+240A, U+240B,
+U+240C, U+240D, U+2424, U+23BA, U+23BB, U+23BC, U+23BD and U+2260 -- from
+Terminus.  With Terminus's glyphs in it the font is distributed under the OFL,
+whose clause 5 reads "The Font Software, modified or unmodified, in part or in
+whole, must be distributed entirely under this license"; clause 2's "each copy
+contains the above copyright notice and this license" is met by
+`/lib/fonts/spleen.license`, which carries both notices, Spleen's BSD terms
+and the OFL; and clause 3 is why the font is named Spleen, not Terminus.
+These are data, not source, so they carry no header.
+
+## A2FPGA card firmware (`a2fpga/`)
+
+The source of the A2N20v2 card firmware FGX publishes, vendored as one
+snapshot without history: `hdl/`, `boards/a2n20v2-GS/` (less its build
+output, `impl/pnr/`), `tools/`, `docs/setup-gowin-cli.md`, `LICENSE` and
+`LICENSES/`.  Its base is [a2fpga_core](https://github.com/a2fpga/a2fpga_core)
+at commit `5a35b0e`, whose `a2n20v2-GS` board (Ed Anuff's) carries Siris's
+GS graphics and audio extensions and FGX's console extensions on top.  Each file's
+header governs that file and `a2fpga/LICENSE` explains how they fit: most are
+MIT, and `hdl/support/via6522.vhd` (GPL-3.0) and `hdl/support/iir_filter.v`
+(GPL-2.0-or-later) are in its build project.  `a2fpga/CREDITS.md` says
+which files are a2fpga_core's, Siris's and FGX's.  None of it is
+under FGX's BSD license, none of it is built into FGX, and the release's
+firmware file is built from exactly this tree (`a2fpga/README.md`).
+
+## Dropbear (`src/userland/dropbear/`)
+
+ssh(1), sshd(8) and ssh-keygen(1) are Dropbear 2026.95 (Matt Johnston and
+others; `vendor/dropbear-2026.95/LICENSE` holds every notice), vendored from the
+release tarball less its bundled math library and the parts of its crypto
+library FGX does not read.  `src/userland/dropbear/` is a copy of the sources
+FGX builds, because a source finds its headers beside it and FGX's
+`includes.h` must be the one found; `diff -r` against the vendored `src/` shows
+the whole port.  What differs:
+
+- `config.h`, `localoptions.h`: FGX's configuration.  One key exchange
+  (curve25519-sha256), one key type (ssh-ed25519), one cipher
+  (chacha20-poly1305@openssh.com), and buffers sized for the IIgs.
+- `fgx_crypt.c`, `tomcrypt.h`, `tommath.h`: the crypto, by crypto(4) on the
+  A2FPGA card, in place of libtomcrypt, libtommath, `curve25519.c`,
+  `chachapoly.c` and `dbrandom.c`.  `ltc/` is libtomcrypt's base64.
+- `fgx_tty.c`: terminal modes over sgtty and ptys found by name, in place of
+  `sshpty.c`, `loginrec.c` and the termios code.
+- Lengths, windows, sequence numbers and rekey counts are `uint32_t` where
+  upstream holds them in an `int` or `unsigned int`, which have 16 bits here.
+
+## cardshow's pictures (`src/userland/cardshow/pics/`)
+
+Three are photographs, cropped, scaled and reduced to the card's colors:
+"Cosmic Cliffs" (NASA, ESA, CSA, STScI; public domain), Grand Prismatic Spring
+(National Park Service; public domain), and Steve Wozniak by Al Luckow (2005,
+"allows anyone to use this photo for any purpose"; the caption is FGX's).  The
+`README` there gives the source of each.  The rest are drawn by
+`tools/mkcardpics.py`, with lettering in Aileron (CC0).
+
+## The window system's letters (`src/userland/ws/art`)
+
+Made by `tools/mkwsart.py`: the interface's are Aileron (Sora Sagano; CC0), from
+the copy Pillow carries, and a terminal's are Spleen (below `vendor/spleen/`,
+under "Fonts").  The icons are drawn by the script.
 
 ## Adding a new port
 

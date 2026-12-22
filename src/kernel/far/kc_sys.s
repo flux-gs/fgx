@@ -129,6 +129,79 @@ kc_cpuspeed     MX      %00
 _cfp1112        LDAL    CPUSpeedMHz
                 RTL
 
+;------------------------------------------------------------------------------
+; kc_blanktime(set, seconds) -> seconds until an idle screen blanks, as it was
+; (tty/scrblank.s); with set not 0 it is now seconds.
+;
+; In (fcc):  4,S set   6,S seconds
+;------------------------------------------------------------------------------
+kc_blanktime    MX      %00
+_cfp1147        LDAL    _kBlankTime
+                TAX
+                LDA     4,S
+                BEQ     @kb_ret
+                LDA     6,S
+_cfp1148        STAL    _kBlankTime
+@kb_ret         TXA
+                RTL
+
+;------------------------------------------------------------------------------
+; kc_mousespeed(set, speed) -> the mouse's speed, 1 to 9, as it was
+; (mouse.mod); with set not 0 it is now speed.
+;
+; In (fcc):  4,S set   6,S speed
+;------------------------------------------------------------------------------
+kc_mousespeed   MX      %00
+_cfp1152        LDAL    _kMouseSpeed
+                TAX
+                LDA     4,S
+                BEQ     @ks_ret
+                LDA     6,S
+_cfp1153        STAL    _kMouseSpeed
+@ks_ret         TXA
+                RTL
+
+;------------------------------------------------------------------------------
+; kc_prio(pid, level) -> the process's scheduling level, 0 (runs first) to 7, as
+; it was; -1 when there is no such process.  A level of -1 only asks.  A pid is
+; its slot's number, so the row is found without a search.
+;
+; In (fcc):  4,S pid   6,S level
+;------------------------------------------------------------------------------
+kc_prio         MX      %00
+                LDA     4,S
+                DEC
+                CMP     #NPROC                  ; unsigned: pid 0 is out too
+                BCS     @kp_none
+                ASL
+                ASL
+                ASL
+                ASL
+                ASL
+                ASL                             ; * TCB_SIZE
+                ADC     #FGX_TASK_TBL_OFF       ; C is clear from the last ASL
+                TAX
+_cfp1140        LDAL    TCB_Status,X
+                BEQ     @kp_none                ; TASK_UNUSED
+                CMP     #TASK_ZOMBIE
+                BEQ     @kp_none
+_cfp1141        LDAL    TCB_Priority,X
+                AND     #$00FF
+                TAY                             ; what it was
+                LDA     6,S
+                BMI     @kp_ret
+                SEP     #$20
+                MX      %10
+_cfp1142        STAL    TCB_Priority,X
+_cfp1143        STAL    TCB_BasePriority,X
+                REP     #$20
+                MX      %00
+@kp_ret         TYA
+                RTL
+@kp_none        LDA     #$FFFF
+                RTL
+                ERR     TCB_SIZE-64
+
 kc_freekb       MX      %00
                 PHA                             ; result space
                 PHA
@@ -365,6 +438,31 @@ _cfp118         JSL     _FarSh_Halt             ; never returns
                 PLD                             ; unreachable; present so the
                 RTL                             ;   frame reads as balanced
 
+
+;------------------------------------------------------------------------------
+; kc_log(msg) - a line to the kernel log, and back: kc_panic without the halt.
+; 2 argument bytes: msg's offset, in this bank.
+;------------------------------------------------------------------------------
+kc_log          MX      %00
+                LDA     4,S
+                PHD
+                PHA
+_cfp1149        JSL     _FarSh_KernDP           ; kernel's REAL direct page
+                TCD                             ; _conStrPtr is a kernel DP cell
+                PLA
+                STA     _conStrPtr
+_cfp1150        JSL     _FarSh_LogStr           ; leaves DBR = far, on purpose
+                PLD
+                RTL
+
+;------------------------------------------------------------------------------
+; kc_bootunit() -> the disk the boot program loaded the kernel from: $A0 for
+; /dev/sd0, $A1 to $A4 for a partition of the SD card (memmap.s, _BootUnit).
+;------------------------------------------------------------------------------
+kc_bootunit     MX      %00
+_cfp1151        LDAL    _BootUnit
+                AND     #$00FF
+                RTL
 
 ;------------------------------------------------------------------------------
 ; kc_setfstime(t) -- leave the root superblock's fs_time in the core's

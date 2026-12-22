@@ -76,9 +76,11 @@ VT_PRIVATE          EQU     $03             ; CSI private marker or 0
 VT_NPARAMS          EQU     $04             ; params collected so far (0..16)
 VT_PARAM_CUR        EQU     $05             ; index currently accumulating
 VT_PARAMS           EQU     $08             ; 16 × 2 bytes, param[i] at +$08+i*2
-VT_SGR_FG           EQU     $28             ; current SGR fg (0..15 or $FF)
-VT_SGR_BG           EQU     $29             ; current SGR bg (0..15 or $FF)
-VT_SGR_FLAGS        EQU     $2A             ; bit 0=bold, 1=reverse, 2=underline, 3=blink
+VT_SGR_FG           EQU     $28             ; current SGR fg (0..15, 0..255 with 256 colors; $FF default)
+VT_SGR_BG           EQU     $29             ; current SGR bg (0..15, 0..255 with 256 colors; $FF default)
+VT_SGR_FLAGS        EQU     $2A             ; bit 0=bold, 1=reverse, 2=underline, 3=blink;
+                                            ;   4/5: VT_SGR_FG/BG's $FF is color
+                                            ;   255, not the default (256 colors)
 VT_DEF_COLOR        EQU     $2B             ; default colour pair, bg<<4 | fg (CSI 8 ])
 VT_SAVED_ROW        EQU     $2C             ; DECSC-saved cursor row
 VT_SAVED_COL        EQU     $2D             ; DECSC-saved cursor col
@@ -119,7 +121,9 @@ VT_PENDING_WRAP     EQU     $3F             ; deferred-wrap (xterm xn) flag:
                                             ;   Cleared by Con_CR, LF, BS,
                                             ;   Con_SetCursor, and the VT
                                             ;   cursor-positioning handlers.
-VT_TAB_STOPS        EQU     $40             ; 10 bytes (80 cols / 8 = 10 bytes, bit per col)
+VT_TAB_STOPS        EQU     $40             ; 20 bytes, a bit a column: 160
+                                            ;   columns, the widest display
+                                            ;   (the A2FPGA card's 160x45)
 
 ;------------------------------------------------------------------------------
 ; THE CONSOLE SCALARS -- cursor, viewport and colour.  Formerly direct page
@@ -140,38 +144,32 @@ VT_TAB_STOPS        EQU     $40             ; 10 bytes (80 cols / 8 = 10 bytes, 
 ;
 ; Freeing $C0..$CF also hands 16 bytes back to a direct page that is full.
 ;------------------------------------------------------------------------------
-VT_WRITE_PTR        EQU     $4A             ; 2 B: CharBuf write pointer
-VT_TOP_ROW          EQU     $4C             ; 2 B: first displayed row in CharBuf
-VT_FOLLOW           EQU     $4E             ; 1 B: 1 = viewport follows the cursor
-VT_CURS_SAVED_RROW  EQU     $4F             ; 1 B: RING row the cursor was drawn
+VT_WRITE_PTR        EQU     $54             ; 2 B: CharBuf write pointer
+VT_TOP_ROW          EQU     $56             ; 2 B: first displayed row in CharBuf
+VT_FOLLOW           EQU     $58             ; 1 B: 1 = viewport follows the cursor
+VT_CURS_SAVED_RROW  EQU     $59             ; 1 B: RING row the cursor was drawn
                                             ;   into, as opposed to the VIEWPORT
                                             ;   row in VT_CURS_SAVED_ROW.  It is
                                             ;   here rather than beside its two
                                             ;   siblings at $3D/$3E because this
-                                            ;   is the only free byte left inside
-                                            ;   the per-VC range, and per-VC is
-                                            ;   where it has to be: it describes
-                                            ;   one console's rendered cursor.
-                                            ;   It was _conRenderState's old slot,
-                                            ;   held as a pad so the scalar block
-                                            ;   still diffed against DP $C0..$CF
-                                            ;   after the 2026-08-13 move -- a
-                                            ;   one-off convenience, now spent.
-                                            ;   Safe to make live: every reader of
-                                            ;   VT_FOLLOW ($4E) takes it 8-bit, so
-                                            ;   nothing pulls this byte in above
+                                            ;   was the only free byte inside the
+                                            ;   per-VC range, and per-VC is where
+                                            ;   it has to be: it describes one
+                                            ;   console's rendered cursor.  Every
+                                            ;   reader of VT_FOLLOW takes it 8-bit,
+                                            ;   so nothing pulls this byte in above
                                             ;   it (the trap VT_RENDER_STATE's own
-                                            ;   pad at $5B documents).
-VT_BUF_ROWS         EQU     $50             ; 2 B: rows of scrollback in CharBuf
-VT_CUR_ROW          EQU     $52             ; 2 B: cursor row (CharBuf row)
-VT_CUR_COL          EQU     $54             ; 2 B: cursor column
-VT_FG               EQU     $56             ; 1 B: foreground colour index
-VT_FG_PAD           EQU     $57             ; 1 B: pad (was _conFgPad)
-VT_BG               EQU     $58             ; 1 B: background colour index
-VT_ATTR             EQU     $59             ; 1 B: current attribute byte
+                                            ;   pad documents).
+VT_BUF_ROWS         EQU     $5A             ; 2 B: rows of scrollback in CharBuf
+VT_CUR_ROW          EQU     $5C             ; 2 B: cursor row (CharBuf row)
+VT_CUR_COL          EQU     $5E             ; 2 B: cursor column
+VT_FG               EQU     $60             ; 1 B: foreground colour index
+VT_FG_PAD           EQU     $61             ; 1 B: pad (was _conFgPad)
+VT_BG               EQU     $62             ; 1 B: background colour index
+VT_ATTR             EQU     $63             ; 1 B: current attribute byte
 
 ;------------------------------------------------------------------------------
-; PAST HERE IS NOT PER-VC.  VCS_VT_LEN stops at $5A, so everything below is
+; PAST HERE IS NOT PER-VC.  VCS_VT_LEN stops at $64, so everything below is
 ; global to the console and survives a VC switch untouched.
 ;------------------------------------------------------------------------------
 ; _conRenderState is here rather than with the scalars above BECAUSE it is not
@@ -188,11 +186,11 @@ VT_ATTR             EQU     $59             ; 1 B: current attribute byte
 ;
 ; It is also the ONE console scalar the CORE kernel touches, from syscall.s
 ; and process.s, through patched LDAL/STAL.
-VT_RENDER_STATE     EQU     $5A             ; 1 B: 0=immediate, 1=armed (a
+VT_RENDER_STATE     EQU     $64             ; 1 B: 0=immediate, 1=armed (a
                                             ;   console write is open), 2=a
                                             ;   full-screen scroll is pending,
                                             ;   3=suspended (direct-SHR claim)
-                                            ; $5B: pad, and it is LOAD-BEARING.
+                                            ; $65: pad, and it is LOAD-BEARING.
                                             ;   Two core-bank readers take this
                                             ;   cell 16-bit and AND #$00FF, so
                                             ;   the byte above is read every
@@ -200,11 +198,10 @@ VT_RENDER_STATE     EQU     $5A             ; 1 B: 0=immediate, 1=armed (a
                                             ;   Con_Init zeroes the region; put
                                             ;   a live field here and those
                                             ;   reads start carrying it.
-VT_PEND_ROWS        EQU     $5C             ; 1 B: rows the pending scroll owes
+VT_PEND_ROWS        EQU     $66             ; 1 B: rows the pending scroll owes
                                             ;   the pixels (state 2 only)
-VT_DIRTY_LO         EQU     $5D             ; 1 B: topmost viewport row drawn
+VT_DIRTY_LO         EQU     $67             ; 1 B: topmost viewport row drawn
                                             ;   while pending, $FF for none
-; $5E..$67: free.
 VT_BRACKET_RENDER   EQU     $68             ; 1 B: VT_RENDER_STATE as it stood when
                                             ;   Con_EnterVC opened a write bracket,
                                             ;   put back by Con_LeaveVC.  GLOBAL,

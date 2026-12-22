@@ -91,7 +91,7 @@ main()
     /* 9: crypt is deterministic and carries its tag. */
     strcpy(h1, crypt("swordfish", "ab"));
     chk(9, strncmp(h1, "$f$ab$", 6) == 0);
-    chk(10, strcmp(h1, crypt("swordfish", "ab")) == 0);
+    chk(10, strcmp(h1, crypt("swordfish", h1)) == 0);     /* a stored hash is a salt */
 
     /* 11: a different password under the same salt differs. */
     chk(11, strcmp(h1, crypt("swordfisi", "ab")) != 0);
