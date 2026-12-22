@@ -183,13 +183,14 @@ load(fd)
 int fd;
 {
 	long off;
-	int k, i, n, got, blocks;
+	int k, i, n, got, blocks, scale;
 
 	for (k = 0; k < 8; k++)
 		step[k] = (unsigned)((long)hz[k] * 65536L / 26320L);
-	blocks = fd < 0 ? 4 : 0;
+	scale = fd < 0;		/* fd goes negative again at end of file */
+	blocks = scale ? 4 : 0;
 	for (off = 0; off < 4 * BLOCK; off += CHUNK) {
-		if (fd < 0) {
+		if (scale) {
 			n = (int)(off >> 14);
 			for (i = 0; i < CHUNK; i++)
 				d_buf[i] = note(n, (int)(off & 16383) + i);
