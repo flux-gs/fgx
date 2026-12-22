@@ -46,6 +46,16 @@ DESCRIPTION
      When a file for the FPGA is the program that the card has kept,
      cardflash says so.
 
+WARNING
+     Writing either program can leave the card unusable
+     ("bricked"), and getting it back may need another computer,
+     or may not be possible.  Cardflash and the programs it writes
+     come AS IS, WITHOUT WARRANTY OF ANY KIND; the authors and
+     contributors of FGX accept no liability for any damage to the
+     card, the machine or anything else.  Use it at your own risk.
+     The card's guides, a2fpga/README.md and a2fpga/mcu/INSTALL.md
+     in the FGX source, say what can go wrong.
+
 IF THE POWER FAILS
      While a file is sent, or before the FPGA is written, nothing is
      changed.  While the FPGA is written, the card goes on by itself
