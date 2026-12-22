@@ -27,9 +27,12 @@ DESCRIPTION
      makes one.  A zero sample, which would halt the DOC,
      is played as 1.
 
-     The sound is four 32K tables played one after another,
-     each by a left and a right oscillator (4-11); the bell's
-     wave and the number of oscillators are put back after.
+     The sound is four 32K tables.  Each side plays them on
+     a swap pair of oscillators, 4 and 5 left, 6 and 7
+     right, so the DOC starts each table the moment the one
+     before it ends.  Oscillators left running are halted
+     first and stay halted; the bell's wave and the number
+     of oscillators are put back after.
 
      -6   keeps everything in the lower bank, as a IIgs must.
           The second 64K lands on the first: the scale plays

@@ -13,9 +13,11 @@
  *
  * With no file it makes an eight-note scale, 16K a note, so notes 1-4 sit
  * in the lower bank and 5-8 in the upper.  A file is 8-bit unsigned samples
- * at 26320 Hz, up to 128K.  The sound is four 32K blocks, each played by a
- * one-shot pair of oscillators (left and right) and started when the one
- * before it halts.  -6 keeps everything in the lower bank, as a 64K DOC
+ * at 26320 Hz, up to 128K.  The sound is four 32K blocks.  Each side
+ * plays them on a swap pair, 4/5 left and 6/7 right: when one oscillator's
+ * block ends the DOC starts its partner on the next with no gap, and the
+ * program loads the block after that into the one that stopped.  The last
+ * block is one-shot, so it halts.  -6 keeps everything in the lower bank, as a 64K DOC
  * must: the second half lands on the first and is heard twice.
  *
  * -s takes a stereo file, left and right samples interleaved, up to 64K of
@@ -210,6 +212,32 @@ int fd;
 	return blocks;
 }
 
+/* Block k into the halted oscillator of each side's pair: swap if a block
+ * follows it, one-shot if it is the last. */
+static void
+block(k, blocks)
+int k, blocks;
+{
+	int side, o, n;
+
+	for (side = 0; side < 2; side++) {
+		o = OSC + 2 * side + (k & 1);
+		for (n = 0; n < 10000 && !(doc_rd(0xA0 + o) & 1); n++)
+			;			/* the right side ends a moment later */
+		if (stereo && low) {		/* one bank, a half each */
+			doc_wr(0x80 + o, side ? 0x80 : 0x00);
+			doc_wr(0xC0 + o, 0x3F);
+		} else if (stereo) {		/* a bank each */
+			doc_wr(0x80 + o, k & 1 ? 0x80 : 0x00);
+			doc_wr(0xC0 + o, side ? 0x7F : 0x3F);
+		} else {
+			doc_wr(0x80 + o, k & 1 ? 0x80 : 0x00);
+			doc_wr(0xC0 + o, (!low && k > 1 ? 0x40 : 0) | 0x3F);
+		}
+		doc_wr(0xA0 + o, (k + 1 < blocks ? 0x07 : 0x03) | side << 4);
+	}
+}
+
 static void
 halt_all()
 {
@@ -250,6 +278,15 @@ char **argv;
 		return 1;
 	}
 	vol = card_rd(8) & 0x0F;		/* $C0B8 */
+	/* Anything left running would play this program's data as noise.
+	 * They stay halted after: restarted, they would play it at the end. */
+	for (o = 0, k = 0; o < 32; o++)
+		if (!((a = doc_rd(0xA0 + o)) & 1)) {
+			doc_wr(0xA0 + o, a | 1);
+			k++;
+		}
+	if (k)
+		printf("doc128: halted %d running oscillators\n", k);
 	halt_all();
 	if (!banks_differ()) {
 		fprintf(stderr, "doc128: the card has one bank of sound RAM\n");
@@ -269,27 +306,14 @@ char **argv;
 		doc_wr(0x20 + o, stereo && low ? 0x01 : 0x02);
 		doc_wr(0x40 + o, 0xFF);
 	}
+	block(0, blocks);
+	if (blocks > 1)
+		block(1, blocks);
+	doc_wr(0xA0 + OSC, (blocks > 1 ? 0x06 : 0x02));		/* go */
+	doc_wr(0xA0 + OSC + 2, (blocks > 1 ? 0x06 : 0x02) | 0x10);
 	ok = 1;
 	for (k = 0; k < blocks && ok; k++) {
-		o = OSC + 2 * k;
-		if (stereo && low) {		/* one bank, a half each */
-			doc_wr(0x80 + o, 0x00);
-			doc_wr(0x80 + o + 1, 0x80);
-			doc_wr(0xC0 + o, 0x3F);
-			doc_wr(0xC0 + o + 1, 0x3F);
-		} else if (stereo) {		/* a bank each */
-			doc_wr(0x80 + o, k & 1 ? 0x80 : 0x00);
-			doc_wr(0x80 + o + 1, k & 1 ? 0x80 : 0x00);
-			doc_wr(0xC0 + o, 0x3F);
-			doc_wr(0xC0 + o + 1, 0x7F);
-		} else
-			for (a = 0; a < 2; a++) {
-				doc_wr(0x80 + o + a, k & 1 ? 0x80 : 0x00);
-				doc_wr(0xC0 + o + a,
-				    (!low && k > 1 ? 0x40 : 0) | 0x3F);
-			}
-		doc_wr(0xA0 + o, 0x02);		/* one-shot, left */
-		doc_wr(0xA0 + o + 1, 0x12);	/* one-shot, right */
+		o = OSC + (k & 1);
 		t = time((long *)0);
 		while (!(doc_rd(0xA0 + o) & 1))
 			if (time((long *)0) - t > 4) {
@@ -298,6 +322,8 @@ char **argv;
 				ok = 0;
 				break;
 			}
+		if (k + 2 < blocks)	/* its partner plays k + 1 now */
+			block(k + 2, blocks);
 	}
 	halt_all();
 	for (a = 0; a < 256; a += CHUNK) {
