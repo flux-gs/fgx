@@ -226,7 +226,15 @@ module doc5503 #(
 
     output [7:0] debug_osc_en_o,   // Debug output for oscillator enable register
     output [1:0] debug_osc_mode_o[8], // Debug output for oscillator mode register;
-    output [7:0] debug_osc_halt_o // Debug output for oscillator halt register
+    output [7:0] debug_osc_halt_o, // Debug output for oscillator halt register
+    // Wave-data fetches finished, and those that missed their slot and played
+    // $80 instead (osc_handle_data's timeout); free-running, they wrap.
+    output reg [31:0] diag_fetches_o,
+    output reg [31:0] diag_late_o,
+    // Mix updates (one per scan of the oscillators), and those whose left or
+    // right sum reaches the output's limit after the GLU's doubling.
+    output reg [23:0] diag_mixes_o,
+    output reg [31:0] diag_clips_o
 
 );
 
@@ -583,6 +591,10 @@ module doc5503 #(
             wave_address_o <= '0;
             wave_rd_o <= '0;
             loaded_wds_pending_r <= '0;
+            diag_fetches_o <= '0;
+            diag_late_o <= '0;
+            diag_mixes_o <= '0;
+            diag_clips_o <= '0;
             halt_zero_r <= 1'b0;
             halt_overflow_r <= 1'b0;
 
@@ -873,6 +885,10 @@ module doc5503 #(
             
             // Only copy the final values when processing the last channel (15)
             if (cycle_timer_r[3:0] == 4'hF) begin
+                diag_mixes_o <= diag_mixes_o + 24'd1;
+                if (next_left_mix_r >= 24'sd131072 || next_left_mix_r < -24'sd131072 ||
+                    next_right_mix_r >= 24'sd131072 || next_right_mix_r < -24'sd131072)
+                    diag_clips_o <= diag_clips_o + 32'd1;
                 mono_mix_r <= scale_mix_saturated(next_mono_mix_r);
                 left_mix_r <= scale_mix_saturated(next_left_mix_r);
                 right_mix_r <= scale_mix_saturated(next_right_mix_r);
@@ -1047,6 +1063,7 @@ module doc5503 #(
 
         if (loaded_wds_pending_r) begin
             loaded_wds_pending_r <= 1'b0;
+            diag_fetches_o <= diag_fetches_o + 32'd1;
             ram_wds_we_r <= 1'b1;
             ram_wds_din_r <= loaded_wds_r;
             curr_wds_r <= loaded_wds_r;
@@ -1058,6 +1075,8 @@ module doc5503 #(
             end
         end else if (clk_count_r == 3'd7) begin
             // If no data received, set default waveform data to 0x80
+            diag_fetches_o <= diag_fetches_o + 32'd1;
+            diag_late_o <= diag_late_o + 32'd1;
             curr_wds_r <= 8'h80;
             osc_state_r <= OSC_OUT;
         end

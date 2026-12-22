@@ -58,6 +58,20 @@ The motherboard IIgs DOC window at `$C03C-$C03F` is independent. Native DOC
 observation, when enabled at build time, does not require this key; only the
 alternate card-DOC window at `$C0B8-$C0BB` is guarded.
 
+**DOC counters** (`$00E0-$00EF`, read-only, free-running).  The card holds a
+copy still while the index is in `$00E0-$00EF`, so the bytes read in one pass
+belong together; leave the range (read `$0000`) before the next pass.
+
+| Index | Size | Count |
+|---|---|---|
+| `$00E0` | 4 | Wave-data fetches the DOC copy made from sound RAM |
+| `$00E4` | 4 | Fetches that missed their slot and played `$80` instead |
+| `$00E8` | 1 | Sound-RAM writes the GLU's queue dropped |
+| `$00E9` | 4 | Mix updates whose sum reached the output's 16-bit limit |
+| `$00ED` | 3 | Mix updates, one per scan of the oscillators |
+
+`cardsound(1)` reads them.
+
 All register descriptions and examples below assume the window has already
 been unlocked.
 
@@ -238,6 +252,7 @@ not advance the index but returns status in the high byte.
 | `$000F` | R | Number of text modes |
 | `$0010` | R | Bytes per mode-table entry, `$06` |
 | `$0011` | R | Second feature byte: 0 text over pixels, 1 pointer, 2 1280x720, 3 tile layers, 4 sprites, 5 microcontroller mailbox, 6 SD card |
+| `$00E0-$00EF` | R | The DOC copy's counters, low byte first (below; zero under MAME) |
 | `$0012-$0017` | R | Reserved, `$00` |
 | `$0018+6n` | R | Mode entry n: mode number, columns, rows, cell width, cell height, mode flags |
 | other `$00xx` | R | `$00` |

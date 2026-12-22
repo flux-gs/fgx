@@ -47,7 +47,8 @@ module indexed_framebuffer_720p #(
     output logic rd_en_o,
     output logic [7:0] write_drops_o,
     output logic [7:0] late_lines_o,
-    output logic ports_idle_o
+    output logic ports_idle_o,
+    input  logic [127:0] sound_diag_i     // {mixes, clips, GLU drops, late, fetches}
 );
 
     localparam logic [15:0] CONTROL_ADDR     = 16'hC0B0;
@@ -270,6 +271,7 @@ module indexed_framebuffer_720p #(
         .data_i(a2bus_if.data),
         .columns_i(draw_columns_w),
         .rows_i(draw_rows_w),
+        .sound_diag_i(sound_diag_i),
         .data_o(regfile_data_w),
         .palette_we_o(regfile_palette_we_w),
         .palette_index_o(regfile_palette_index_w),

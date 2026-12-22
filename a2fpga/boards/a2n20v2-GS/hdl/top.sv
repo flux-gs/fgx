@@ -569,6 +569,12 @@ module top #(
     wire [1:0] doc_osc_mode_w[8];
     wire [7:0] doc_osc_halt_w;
 
+    // The Ensoniq copy's counters, read through the register file at $00E0.
+    wire [7:0] sg_wq_drops_w;
+    wire [31:0] sg_fetches_w;
+    wire [31:0] sg_late_w;
+    wire [23:0] sg_mixes_w;
+    wire [31:0] sg_clips_w;
     sound_glu #(
         .ENABLE(ENSONIQ_ENABLE),
         .MONO_MIX(ENSONIQ_MONO_MIX),
@@ -591,7 +597,12 @@ module top #(
         .debug_osc_halt_o(doc_osc_halt_w),
 
         .glu_mem_if(mem_ports[GLU_MEM_PORT]),
-        .doc_mem_if(mem_ports[DOC_MEM_PORT])
+        .doc_mem_if(mem_ports[DOC_MEM_PORT]),
+        .glu_wq_drops_o(sg_wq_drops_w),
+        .diag_fetches_o(sg_fetches_w),
+        .diag_late_o(sg_late_w),
+        .diag_mixes_o(sg_mixes_w),
+        .diag_clips_o(sg_clips_w)
     );
 
     // Extend all the unsigned audio signals to 13 bits
@@ -792,7 +803,8 @@ module top #(
         .rd_en_o(indexed_rd_w),
         .write_drops_o(indexed_write_drops_w),
         .late_lines_o(indexed_late_w),
-        .ports_idle_o(indexed_fb_ports_idle_w)
+        .ports_idle_o(indexed_fb_ports_idle_w),
+        .sound_diag_i({sg_mixes_w, sg_clips_w, sg_wq_drops_w, sg_late_w, sg_fetches_w})
     );
 
     wire [7:0] mirror_r_w;

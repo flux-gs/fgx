@@ -52,7 +52,11 @@ module sound_glu #(
     mem_port_if.client glu_mem_if,
     mem_port_if.client doc_mem_if,
 
-    output [7:0] glu_wq_drops_o   // sound-RAM write-queue overflow drops (diagnostics)
+    output [7:0] glu_wq_drops_o,  // sound-RAM write-queue overflow drops (diagnostics)
+    output [31:0] diag_fetches_o, // the DOC's wave-data fetches, and those that were late
+    output [31:0] diag_late_o,
+    output [23:0] diag_mixes_o,   // mix updates, and those that clip at the output
+    output [31:0] diag_clips_o
     
 );
 
@@ -462,7 +466,11 @@ module sound_glu #(
         .ready_o(),
         .debug_osc_en_o(debug_doc_osc_en_w),
         .debug_osc_mode_o(debug_osc_mode_w),
-        .debug_osc_halt_o(debug_osc_halt_w)
+        .debug_osc_halt_o(debug_osc_halt_w),
+        .diag_fetches_o(diag_fetches_o),
+        .diag_late_o(diag_late_o),
+        .diag_mixes_o(diag_mixes_o),
+        .diag_clips_o(diag_clips_o)
     );
 
     // Volume is inverted for right shift (0 is min volume, 15 is max volume)
