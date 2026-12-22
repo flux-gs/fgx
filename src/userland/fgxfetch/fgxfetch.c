@@ -46,27 +46,54 @@ static char *labels[ROWS] = {
     "Load", "Login shell", "Terminal", "Disk /",
     "Mounts", ""
 };
+/* A 29-column bitmap.  Keep the same silhouette on ASCII terminals. */
 static char *logo[ROWS] = {
     "",
-    " ########   ######   ##    ##",
-    " ##        ##    ##   ##  ##",
-    " ##        ##          ####",
-    " ######    ##   ###     ##",
-    " ##        ##    ##    ####",
-    " ##        ##    ##   ##  ##",
-    " ##         ######   ##    ##",
+    "    #######  ######  ###  ###",
+    "   ###      ###  ###  ## ###",
+    "   ###     ###        #####",
+    "  ######   ### ####   ###",
+    "  ###     ###   ###  #####",
+    " ###      ###  ###  ### ###",
+    " ###       ######  ###   ###",
     "",
-    "       A p p l e  I I g s",
-    "      2.11BSD on a 65816",
+    "         Apple IIgs",
+    "      2.11BSD / 65C816",
     "",
     ""
 };
-/* The color of each logo row: green, yellow, orange, red, purple and blue
- * down the letters, as near as eight colors come. */
+/* Approximate the IIgs rainbow with the console's ANSI palette. */
 static char *hue[ROWS] = {
     "", "\033[32m", "\033[1;33m", "\033[33m", "\033[1;31m", "\033[31m",
-    "\033[35m", "\033[34m", "", "\033[36m", "\033[36m", "", ""
+    "\033[35m", "\033[36m", "", "\033[1m", "\033[36m", "", ""
 };
+
+/* Reverse spaces form solid pixels without needing a block glyph. */
+static void
+printlogo(row, color)
+int row, color;
+{
+    char *p;
+    int reverse, pixel, width;
+
+    if (!color) {
+        printf("%-29s  ", logo[row]);
+        return;
+    }
+    fputs(hue[row], stdout);
+    reverse = width = 0;
+    for (p = logo[row]; *p; p++) {
+        pixel = *p == '#';
+        if (pixel != reverse) {
+            fputs(pixel ? "\033[7m" : "\033[27m", stdout);
+            reverse = pixel;
+        }
+        putchar(pixel ? ' ' : *p);
+        width++;
+    }
+    fputs("\033[0m", stdout);
+    while (width++ < 31) putchar(' ');
+}
 
 /* Copy bounded, printable ASCII only: environment/host names are data. */
 static void
@@ -239,8 +266,7 @@ char **argv;
     collect();
     if (!plain) putchar('\n');
     for (i = 0; i < ROWS; i++) {
-        if (!plain) printf("%s%-29s%s  ", color ? hue[i] : "",
-            logo[i], color ? "\033[0m" : "");
+        if (!plain) printlogo(i, color);
         limit = available - (plain ? 0 : 31) - (*labels[i] ? 13 : 0) - 1;
         if (limit < 1) limit = 1;
         if (limit >= WIDTH) limit = WIDTH - 1;
