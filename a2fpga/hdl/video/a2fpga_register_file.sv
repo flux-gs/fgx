@@ -6,6 +6,10 @@
 //     $C0BC  index bits 15:8
 //     $C0BD  data; every read or write accesses reg[index], then index++
 //
+// An index written with bit 14 set opens the wide port: $C0BC is data as well
+// until $C0B7 is written, so that one 16-bit store to $C0BC sends two bytes
+// (feature bit 15).  Bit 14 is not part of the index.
+//
 // Index map:
 //     $0000-$00FF  read-only identity and capability table
 //     $0100-$0109  console: cursor, scroll origin, single-cell write port
@@ -56,7 +60,7 @@ module a2fpga_register_file #(
     parameter logic [55:0] BUILD_BCD = 56'h20261029201155,
     // Bit 11 says the font is written through this file.  FGX's driver takes
     // no card without it.
-    parameter logic [15:0] FEATURES  = 16'h7CDF
+    parameter logic [15:0] FEATURES  = 16'hFCDF
 ) (
     input  logic        clk_i,
     input  logic        reset_n_i,
@@ -142,6 +146,7 @@ module a2fpga_register_file #(
     endfunction
 
     logic [15:0] index_r;
+    logic wide_r;                       // $C0BC is a data port
     wire row_map_index_w = index_r[15:6] == 10'b0000_0100_00;
     logic [7:0] cell_b0_r, cell_b1_r, cell_b2_r;
     logic [7:0] palette_low_r;
@@ -218,7 +223,7 @@ module a2fpga_register_file #(
     always_comb begin
         case (addr_i)
             INDEX_LO_ADDR: data_o = index_r[7:0];
-            INDEX_HI_ADDR: data_o = index_r[15:8];
+            INDEX_HI_ADDR: data_o = {index_r[15], wide_r, index_r[13:8]};
             default:       data_o = reg_read_r;
         endcase
     end
@@ -229,7 +234,8 @@ module a2fpga_register_file #(
     logic [159:0] cells_r;              // $0150-$0163, until $0164
     wire [15:0] cells_index_w = index_r - 16'h0150;
 
-    wire data_write_w = access_i && write_i && (addr_i == DATA_ADDR);
+    wire data_write_w = access_i && write_i &&
+        ((addr_i == DATA_ADDR) || (wide_r && (addr_i == INDEX_HI_ADDR)));
     wire data_read_w = access_i && read_i && (addr_i == DATA_ADDR);
     wire [15:0] next_index_w =
         (index_r == REG_CELL_B3) ? REG_CELL_B0 : index_r + 16'd1;
@@ -239,6 +245,7 @@ module a2fpga_register_file #(
     always_ff @(posedge clk_i or negedge reset_n_i) begin
         if (!reset_n_i) begin
             index_r <= 16'd0;
+            wide_r <= 1'b0;
             cell_b0_r <= 8'd0;
             cell_b1_r <= 8'd0;
             cell_b2_r <= 8'd0;
@@ -282,6 +289,7 @@ module a2fpga_register_file #(
             ram_data_o <= 8'd0;
         end else if (clear_i) begin
             index_r <= 16'd0;
+            wide_r <= 1'b0;
             cell_b0_r <= 8'd0;
             cell_b1_r <= 8'd0;
             cell_b2_r <= 8'd0;
@@ -353,10 +361,14 @@ module a2fpga_register_file #(
             if ((cell_we_o || cell_drop_o) && (cell_col_o != 8'hFF))
                 cell_col_o <= cell_col_o + 8'd1;
 
-            if (access_i && write_i && (addr_i == INDEX_LO_ADDR))
+            if (access_i && write_i && (addr_i == INDEX_LO_ADDR)) begin
                 index_r[7:0] <= data_i;
-            if (access_i && write_i && (addr_i == INDEX_HI_ADDR))
-                index_r[15:8] <= data_i;
+                wide_r <= 1'b0;
+            end
+            if (access_i && write_i && !wide_r && (addr_i == INDEX_HI_ADDR)) begin
+                index_r[15:8] <= {data_i[7], 1'b0, data_i[5:0]};
+                wide_r <= data_i[6];
+            end
 
             if (data_read_w)
                 index_r <= next_index_w;

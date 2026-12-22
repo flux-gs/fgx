@@ -210,7 +210,7 @@ module a2fpga_register_file_tb;
                 8'h18,                            // mode table offset
                 8'h20, 8'h26, 8'h10, 8'h29,       // build timestamp
                 8'h20, 8'h11, 8'h55,
-                8'hDF, 8'h7C,                     // feature bitmap (default)
+                8'hDF, 8'hFC,                     // feature bitmap (default)
                 8'h01,                            // mode count
                 8'h06,                            // entry size
                 8'hFF,                            // second feature byte
@@ -244,6 +244,53 @@ module a2fpga_register_file_tb;
             check(last_palette_index === 8'd5, "palette index");
             check(last_palette_rgb === 12'hABC, "palette RGB444");
             check(current_index() == 16'h020C, "palette index did not advance");
+        end
+    endtask
+
+    // Index bit 14 makes $C0BC a data port until $C0B7 is written: a 16-bit
+    // store there is two bytes in a row.
+    task automatic check_wide;
+        logic [7:0] value;
+        integer before_palette, before_sprites;
+        begin
+            before_palette = palette_writes;
+            set_index(16'h4200 + 16'd20);
+            check(current_index() == 16'h0214, "bit 14 went into the index");
+            bus_read(16'hC0BC, value);
+            check(value === 8'h42, "the wide port does not read back");
+            bus_write(16'hC0BC, 8'h21);
+            bus_write(16'hC0BD, 8'h03);
+            @(negedge clk);
+            check(palette_writes == before_palette + 1, "wide pair did not commit an entry");
+            check(last_palette_index === 8'd10 && last_palette_rgb === 12'h321, "wide pair");
+            bus_write(16'hC0BC, 8'h54);
+            bus_write(16'hC0BD, 8'h06);
+            @(negedge clk);
+            check(last_palette_index === 8'd11 && last_palette_rgb === 12'h654, "second wide pair");
+            check(current_index() == 16'h0218, "wide writes did not advance the index");
+            // A data byte with bit 6 or 7 set is data, not another index.
+            before_sprites = sprite_writes;
+            set_index(16'h7000);
+            for (int i = 0; i < 8; i++) begin
+                bus_write(16'hC0BC, 8'hF0 + 8'(i));
+                @(negedge clk);
+                check(last_ram === {11'(2 * i), 8'(8'hF0 + i)}, "wide sprite byte, even");
+                bus_write(16'hC0BD, 8'h00);
+                @(negedge clk);
+                check(last_ram === {11'(2 * i + 1), 8'h00}, "wide sprite byte, odd");
+            end
+            check(sprite_writes == before_sprites + 16, "wide sprite bytes");
+            check(current_index() == 16'h3010, "wide sprite index");
+            // $C0B7 ends it, and $C0BC is the index again.
+            bus_write(16'hC0B7, 8'h12);
+            bus_write(16'hC0BC, 8'h02);
+            check(current_index() == 16'h0212, "the wide port did not close");
+            check(sprite_writes == before_sprites + 16, "a write after the wide port closed");
+            // So does an Apple Reset.
+            set_index(16'h7000);
+            @(negedge clk); clear = 1'b1; @(negedge clk); clear = 1'b0;
+            bus_write(16'hC0BC, 8'h01);
+            check(current_index() == 16'h0100, "reset left the wide port open");
         end
     endtask
 
@@ -569,6 +616,7 @@ module a2fpga_register_file_tb;
         check_cell_write();
         check_side_effects();
         check_locked();
+        check_wide();
         check_apple_reset();
         check_reset();
 

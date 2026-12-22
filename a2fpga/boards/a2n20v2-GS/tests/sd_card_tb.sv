@@ -127,6 +127,13 @@ module sd_card_tb;
       finish(1);
     end
 
+    // The register file's wide port: what goes to $C0BC and $C0BD then is not for here, whatever it looks like.
+    now = "the wide port"; idx(16'h0500); rd(16'hC0BD, st);
+    idx(16'h7000); for (int k = 0; k < 32; k++) begin wr(16'hC0BC, 8'h05); wr(16'hC0BD, 8'(k)); end
+    idx(16'h4500); for (int k = 0; k < 10; k++) wr(16'hC0BD, 8'h01);
+    wr(16'hC0B7, 8'h00); idx(16'h0500); rd(16'hC0BD, q); is(q, st, "control after it"); is(ports, 0, "the ports after it");
+    read_sector(20, 1); read_sector(21, 1);
+
     now = "left alone"; write_sector(600, 9); quiet(2500); is(card.mode, 0, "the write stream after 20 ms"); written(600, 9);
     now = "half read"; command(700, 1, st); for (int k = 0; k < 100; k++) rd(16'hC0B2, q); read_sector(700, 1); read_sector(701, 1);
     command(702, 1, st); rd(16'hC0B2, q); read_sector(50, 1);

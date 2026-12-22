@@ -143,7 +143,7 @@ constexpr u16 REG_SPRITES = 0x0149;
 constexpr u16 REG_CELL_PLACES = 0x0150;  // $0150-$0163
 constexpr u16 REG_CELLS = 0x0164;
 constexpr u16 REG_ROW_MAP = 0x0400;   // $0400-$043F, entry n = ring row n's memory row
-constexpr u16 REG_FEATURES = 0x7cdf;
+constexpr u16 REG_FEATURES = 0xfcdf;
 constexpr u8 REG_FEATURES2 = 0xff;
 
 // MAME has no gateware build, so its timestamp bytes ($06-$0C) are zero.
@@ -178,7 +178,7 @@ constexpr u8 text_ring_row(u8 rows, u8 row, u8 origin)
 }
 
 static_assert(identity_byte(0x0f) == 1);
-static_assert(identity_byte(0x0e) == 0x7c);
+static_assert(identity_byte(0x0e) == 0xfc);
 static_assert(identity_byte(0x18) == 0x08);
 static_assert(identity_byte(0x19) == 160);
 static_assert(identity_byte(0x1c) == 16);
@@ -316,6 +316,7 @@ private:
 	u8 m_pixel_data = 0;
 	u32 m_pixel_pointer = 0;
 	u16 m_reg_index = 0;
+	bool m_reg_wide = false;    // $C0BC is a data port
 	u8 m_reg_palette_low = 0;
 	u8 m_cursor_col = 0;
 	u8 m_cursor_row = 0;
@@ -589,6 +590,7 @@ void a2bus_a2fpga_device::device_start()
 	save_item(NAME(m_pixel_data));
 	save_item(NAME(m_pixel_pointer));
 	save_item(NAME(m_reg_index));
+	save_item(NAME(m_reg_wide));
 	save_item(NAME(m_reg_palette_low));
 	save_item(NAME(m_cursor_col));
 	save_item(NAME(m_cursor_row));
@@ -674,6 +676,7 @@ void a2bus_a2fpga_device::reset_registers()
 	m_pixel_data = 0;
 	m_pixel_pointer = 0;
 	m_reg_index = 0;
+	m_reg_wide = false;
 	m_reg_palette_low = 0;
 	m_cursor_col = 0;
 	m_cursor_row = 0;
@@ -1066,7 +1069,7 @@ u8 a2bus_a2fpga_device::read_c0nx(u8 offset)
 		return m_doc_address >> 8;
 
 	case 0xc:
-		return m_reg_index >> 8;
+		return (m_reg_index >> 8) | (m_reg_wide ? 0x40 : 0x00);
 
 	case 0xd:
 	{
@@ -1182,6 +1185,7 @@ void a2bus_a2fpga_device::write_c0nx(u8 offset, u8 data)
 
 	case 0x7:
 		m_reg_index = (m_reg_index & 0xff00) | data;
+		m_reg_wide = false;
 		break;
 
 	case 0x8:
@@ -1204,8 +1208,14 @@ void a2bus_a2fpga_device::write_c0nx(u8 offset, u8 data)
 		break;
 
 	case 0xc:
-		m_reg_index = (m_reg_index & 0x00ff) | (u16(data) << 8);
-		break;
+		// Index bit 14 is the wide port: data here too, until $C0B7 is written.
+		if (!m_reg_wide)
+		{
+			m_reg_index = (m_reg_index & 0x00ff) | (u16(data & 0xbf) << 8);
+			m_reg_wide = BIT(data, 6);
+			break;
+		}
+		[[fallthrough]];
 
 	case 0xd:
 		write_register_file(data);

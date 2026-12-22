@@ -159,7 +159,7 @@ shows the IIgs's own screen.
 | `$C0B4` | Streaming byte pointer bits 15:8 |
 | `$C0B6` | Streaming byte pointer high bits, or blitter commands |
 | `$C0B7` | Register-file index bits 7:0 |
-| `$C0BC` | Register-file index bits 15:8 |
+| `$C0BC` | Register-file index bits 15:8, or data (see the wide port in [Register file](#register-file)) |
 | `$C0BD` | Register-file data; each access advances the index (see [Register file](#register-file)) |
 | `$C0BE` | Queue/blitter/HDMI-VBL status; writes open and close the window and clear errors |
 
@@ -228,6 +228,16 @@ or write of `$C0BD` accesses the register at that index and then advances it.
 Use 8-bit accesses only: a 16-bit `LDA $C0BD` also reads `$C0BE`, which does
 not advance the index but returns status in the high byte.
 
+**The wide port** (feature bit 15). An index written with bit 14 set makes
+`$C0BC` a data port as well, until `$C0B7` is next written: a 16-bit store to
+`$C0BC` then writes two registers in a row, low byte first. An accelerator
+waits for the IIgs's bus once a store and not once a byte, so a long run costs
+little more than half. Bit 14 is not part of the index, and `$C0BC` reads back
+with it while the port is open. Write `$C0B7` at the end of a run, with
+interrupts off from the index to there: a driver that finds the port open and
+writes `$C0B7`, then `$C0BC`, closes it, but one that wrote `$C0BC` first would
+write data. The SD card's registers (`$0500`) are not reached through it.
+
 | Index | R/W | Contents |
 |---|---|---|
 | `$0000-$0003` | R | `$41 $32 $46 $47` (`A2FG`) |
@@ -270,7 +280,7 @@ not advance the index but returns status in the high byte.
 Feature bitmap bits: 0 cell attributes, 1 hardware cursor, 2 hardware scroll,
 3 single-cell write, 4 writable font, 6 640x360 indexed, 7 indexed blitter,
 10 card DOC, 11 font written through the register file, 12 16-row font port, 13 cell fill,
-14 row map. Bits 5 (text overlay), 8 and 9 belong to other builds and read
+14 row map, 15 wide port. Bits 5 (text overlay), 8 and 9 belong to other builds and read
 0; bit 11 also named an 8-row font port at `$1000` there. Mode-table flags: bit 0 cell attributes, bit 1 cursor, bit 2
 hardware scroll available in that mode. A driver should read the entry size
 and table offset rather than assume them, so later formats can append
