@@ -161,7 +161,9 @@ git-cliff --unreleased --tag "$VERSION" ${CLIFF_EXTRA:-} --prepend CHANGELOG.md
 set +f
 # The summary is the paragraph under the new section's heading.
 SUMMARY="$SUMMARY" perl -0pi -e 's/^(## \[\Q'"${VERSION#v}"'\E\][^\n]*\n)/$1\n$ENV{SUMMARY}\n/m' CHANGELOG.md
-tools/release_notes.sh "$VERSION" | grep -qF -- "$SUMMARY" \
+# grep reads to the end: -q would stop at the match and, under pipefail, the
+# writer's SIGPIPE (141) fails the pipeline though the summary is there.
+tools/release_notes.sh "$VERSION" | grep -F -- "$SUMMARY" >/dev/null \
   || die "the summary did not reach CHANGELOG.md's [${VERSION#v}] section"
 # The README's download button names this version's image.
 perl -pi -e 's#releases/download/v[0-9.]+/fgx-[0-9.]+\.fs#releases/download/'"$VERSION"'/fgx-'"${VERSION#v}"'.fs#g; s#Download `fgx-[0-9.]+\.fs`#Download `fgx-'"${VERSION#v}"'.fs`#g' README.md
