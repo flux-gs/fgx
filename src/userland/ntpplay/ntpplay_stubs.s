@@ -18,7 +18,6 @@ SOUND_CTL       EQU     $E1C03C
 SOUND_DATA      EQU     $E1C03D
 SOUND_ADRL      EQU     $E1C03E
 SOUND_ADRH      EQU     $E1C03F
-IRQ_VOLUME      EQU     $E100CA
 IRQ_SOUNDDATA   EQU     $E100CC                     ; OIR value the ROM saved for sound handlers
 SND_INT_PTR     EQU     $E1002C                     ; firmware sound IRQ vector
 TIMER_OSC       EQU     31                          ; osc dedicated to the ~50 Hz tick
@@ -68,10 +67,17 @@ STRM_B_SIZE     EQU     $09
 eng_doc_bringup MX      %00
                 SEP     #$20
                 MX      %10
-                LDAL    IRQ_VOLUME                  ; System Volume: the Control Panel's
-                AND     #$0F
+                REP     #$30                        ; ReadBParam($1E), Misc Tool $0C03:
+                MX      %00                         ;   the Control Panel's user volume
+                PEA     $0000                       ;   (Toolbox Ref vol 1, Table 14-3)
+                PEA     $001E
+                LDX     #$0C03
+                JSL     $E10000
+                PLA
+                AND     #$000F
                 STA:    master_vol
-                STZ:    master_vol+1
+                SEP     #$20
+                MX      %10
                 JSR     docwait
                 LDA:    master_vol
                 ORA     #$20                        ; register access, auto-increment
