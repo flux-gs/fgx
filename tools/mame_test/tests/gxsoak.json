@@ -1,0 +1,29 @@
+{
+ "name": "gxsoak",
+ "description": "gxbench Phase 0D step 5: ten minutes of the nominal combined workload after warm-up.",
+ "command": "sh /root/gxsoak.sh",
+ "timeout_s": 1700,
+ "console_cols": 160,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ]
+ },
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/gxsoak.sh",
+   "prodos_dir": "/FGX/ROOT",
+   "name": "gxsoak.sh"
+  }
+ ]
+}

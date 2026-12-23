@@ -1,0 +1,26 @@
+{
+ "name": "gxcpu0_20",
+ "description": "gxbench Phase 0C: 20 units of the recompiled-68000 workload, variant 0, with bus counts.",
+ "command": "/usr/fgx/bin/gxbench c 20 0 2>>/root/err.log; sync",
+ "timeout_s": 120,
+ "console_cols": 160,
+ "exit_on_prompt": {
+  "sentinel": "fgx#",
+  "count_delta": 1
+ },
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ]
+ },
+ "bus_count": true
+}

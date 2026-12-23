@@ -67,7 +67,8 @@ module sd_card #(
     wire at_port_w     = a2bus_if.addr[15:1] == 15'h6059;       // $C0B2, $C0B3
 
     logic [15:0] index_r;
-    wire  ours_w    = index_r[15:4] == 12'h050;
+    logic        wide_r;                    // $C0BC is the register file's data: not here
+    wire  ours_w    = index_r[15:4] == 12'h050 && !wide_r;
     wire  reg_we_w  = strobe_w && !a2bus_if.rw_n && at_data_w && ours_w;
     wire  reg_rd_w  = bus_w && a2bus_if.rw_n && at_data_w && ours_w;
     wire  port_we_w = strobe_w && !a2bus_if.rw_n && at_port_w && ports_o;
@@ -83,10 +84,18 @@ module sd_card #(
 
     // The index as the register file has it, but that it stays on the status.
     always_ff @(posedge clk)
-        if (reset_r || !system_reset_n_i) index_r <= 16'd0;
-        else if (strobe_w) begin
-            if (!a2bus_if.rw_n && at_index_lo_w) index_r[7:0]  <= a2bus_if.data;
-            if (!a2bus_if.rw_n && at_index_hi_w) index_r[15:8] <= a2bus_if.data;
+        if (reset_r || !system_reset_n_i) begin
+            index_r <= 16'd0;
+            wide_r <= 1'b0;
+        end else if (strobe_w) begin
+            if (!a2bus_if.rw_n && at_index_lo_w) begin
+                index_r[7:0] <= a2bus_if.data;
+                wide_r <= 1'b0;
+            end
+            if (!a2bus_if.rw_n && at_index_hi_w && !wide_r) begin
+                index_r[15:8] <= {a2bus_if.data[7], 1'b0, a2bus_if.data[5:0]};
+                wide_r <= a2bus_if.data[6];
+            end
             if (at_data_w && index_r != 16'h0507) index_r <= index_r + 16'd1;
         end
 

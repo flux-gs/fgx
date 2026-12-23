@@ -1,0 +1,22 @@
+{
+ "name": "gxover16",
+ "description": "gxbench Phase 0D visual: 16 sprites: exactly 64 strips, the documented limit. card.png is the card's picture at the dump.",
+ "command": "/usr/fgx/bin/gxbench o 16 999",
+ "timeout_s": 75,
+ "console_cols": 160,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ]
+ }
+}

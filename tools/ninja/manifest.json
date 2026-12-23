@@ -550,6 +550,10 @@
    "tu_list": "src/userland/cardtiles/tu.list"
   },
   {
+   "name": "gxbench",
+   "tu_list": "src/userland/gxbench/tu.list"
+  },
+  {
    "name": "cardshow",
    "tu_list": "src/userland/cardshow/tu.list"
   },
@@ -2079,6 +2083,10 @@
   {
    "src": "bin/cardtiles.bin",
    "dst": "disk_src/usr/fgx/bin/cardtiles"
+  },
+  {
+   "src": "bin/gxbench.bin",
+   "dst": "disk_src/usr/fgx/bin/gxbench"
   },
   {
    "src": "bin/cardshow.bin",

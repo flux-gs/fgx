@@ -1,0 +1,4 @@
+units=300 mame_ms_per_unit=29.56 twgs15_ms_per_unit=49.23 bytes_written_per_unit=73556 wr_per_mame_us=2.49
+68k_insns_per_s_mame=14955 68k_insns_per_s_twgs15=8979 realtime_fraction_twgs15=0.0144 (68000: 127840 cycles, about 10400 of these instructions, a frame)
+units=300 mame_ms_per_unit=25.28 twgs15_ms_per_unit=42.47 bytes_written_per_unit=64642 wr_per_mame_us=2.56
+68k_insns_per_s_mame=17486 68k_insns_per_s_twgs15=10408 realtime_fraction_twgs15=0.0167 (68000: 127840 cycles, about 10400 of these instructions, a frame)

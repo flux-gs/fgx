@@ -629,6 +629,7 @@ function fgxdebug.startplugin()
     local PC_SAMPLE_US   = 1009     -- prime
     local pc_task        = nil
     local pc_per_frame   = false    -- fallback when emu.wait is unavailable
+    local pc_silent      = 0        -- armed frames with no sample taken
 
     local function pc_take_sample()
         if not cpu then return end
@@ -1995,6 +1996,13 @@ function fgxdebug.startplugin()
                                    .. (ok and "" or (" FAILED: " .. tostring(err))))
                     break
                 end
+                -- and a slot card's own screen (the A2FPGA's), beside it
+                for tag, scr in pairs(manager.machine.screens) do
+                    if tostring(tag):match(":sl%d:") then
+                        local cp = ps.path:gsub("%.png$", "_card.png")
+                        pcall(function() scr:snapshot(cp) end)
+                    end
+                end
             end
         end
         for _, p in ipairs(poke_script) do
@@ -2532,6 +2540,20 @@ function fgxdebug.startplugin()
             -- The coroutine takes the samples; this arm runs only when it
             -- could not start.
             if pc_armed and pc_per_frame then pc_take_sample() end
+            -- A coroutine that started but is never resumed takes nothing:
+            -- on some MAME builds emu.wait parks it for good, and the run
+            -- then wrote "total":0 with no sign of why.  After two seconds of
+            -- silence, sample per frame instead, and say so.
+            if pc_armed and not pc_per_frame and pc_total == 0 then
+                pc_silent = pc_silent + 1
+                if pc_silent > 120 then
+                    pc_per_frame = true
+                    emu.print_info("fgxdebug: pc-sampler coroutine took no "
+                                   .. "samples in 120 frames -- per-frame "
+                                   .. "fallback (tick-synchronous code reads "
+                                   .. "0% or 100%)")
+                end
+            end
         end
 
         -- fbench: arm the cycle taps once the bench command has been sent (so

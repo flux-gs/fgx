@@ -1,0 +1,25 @@
+{
+ "name": "gxsmoke",
+ "description": "gxbench first light: the CPU workload's three variants (C, asm loads, RAM in a bank of its own); checksums must all be 0e26a70c.",
+ "command": "/usr/fgx/bin/gxbench c 20 0 2>>/root/err.log; /usr/fgx/bin/gxbench c 20 1 2>>/root/err.log; /usr/fgx/bin/gxbench c 20 2 2>>/root/err.log; sync",
+ "timeout_s": 120,
+ "console_cols": 160,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ]
+ },
+ "exit_on_prompt": {
+  "sentinel": "fgx#",
+  "count_delta": 1
+ }
+}

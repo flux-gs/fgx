@@ -19,8 +19,11 @@ module indexed_framebuffer_720p #(
     parameter logic [20:0] WIDE0_BASE = 21'h040000,
     parameter logic [20:0] WIDE1_BASE = 21'h080000,
     parameter logic [20:0] TILE_BASE  = 21'h0C0000,
+    parameter logic [20:0] TILE2_BASE = 21'h140000,
     parameter logic [20:0] MAP_A_BASE = 21'h0E0000,
     parameter logic [20:0] MAP_B_BASE = 21'h0E0800,
+    parameter logic [20:0] CELL_MAP_BASE = 21'h0E2000,
+    parameter logic [20:0] CELL_BASE  = 21'h100000,
     // Identity reported through the register file.
     parameter logic [55:0] BUILD_BCD = 56'h0
 ) (
@@ -180,7 +183,7 @@ module indexed_framebuffer_720p #(
     wire blitter_read_inflight_w;
     wire [3:0] blitter_packet_index_w;
     wire [2:0] text_over_w;
-    wire [1:0] stream_target_w;
+    wire [2:0] stream_target_w;
     // The text can be drawn on: in its own format, or over a picture.
     wire text_open_w = text_format_control_w || text_over_w[0];
     wire [2:0] text_mode_w = text_open_w ? MODE_TEXT : MODE_NO_TEXT;
@@ -199,15 +202,27 @@ module indexed_framebuffer_720p #(
             stream_last_r <= TEXT_LAST_BYTE;
         end else begin
             case (stream_target_w)
-                2'd0: begin
+                3'd0: begin
                     stream_base_r <= (wide_r ?
                         (control_r[4] ? WIDE1_BASE : WIDE0_BASE) :
                         (control_r[4] ? PAGE1_BASE : PAGE0_BASE)) - PORT_BASE;
                     stream_last_r <= wide_r ? WIDE_LAST_BYTE : PAGE_LAST_BYTE;
                 end
-                2'd1: begin
+                3'd1: begin
                     stream_base_r <= TILE_BASE - PORT_BASE;
                     stream_last_r <= TILES_LAST_BYTE;
+                end
+                3'd6: begin
+                    stream_base_r <= TILE2_BASE - PORT_BASE;
+                    stream_last_r <= TILES_LAST_BYTE;
+                end
+                3'd4: begin
+                    stream_base_r <= CELL_MAP_BASE - PORT_BASE;
+                    stream_last_r <= 20'd98303;     // three of 1,024 rows of 32
+                end
+                3'd5: begin
+                    stream_base_r <= CELL_BASE - PORT_BASE;
+                    stream_last_r <= 20'hFFFFF;     // 1,024 of 1,024
                 end
                 default: begin
                     stream_base_r <= (stream_target_w[0] ? MAP_B_BASE :
@@ -249,7 +264,10 @@ module indexed_framebuffer_720p #(
     wire [11:0] pointer_y_w;
     wire [1:0] pointer_ctl_w;
     wire [39:0] scrolls_w;
-    wire [3:0] layers_w;
+    wire [4:0] layers_w;
+    wire [39:0] window_w;
+    wire [71:0] cell_at_w;
+    wire [1:0] cells_w;
     wire sprite_commit_w;
     wire pointer_we_w;
     wire sprite_we_w;
@@ -297,6 +315,9 @@ module indexed_framebuffer_720p #(
         .pointer_ctl_o(pointer_ctl_w),
         .scrolls_o(scrolls_w),
         .layers_o(layers_w),
+        .window_o(window_w),
+        .cell_at_o(cell_at_w),
+        .cells_o(cells_w),
         .sprite_commit_o(sprite_commit_w),
         .pointer_we_o(pointer_we_w),
         .sprite_we_o(sprite_we_w),
@@ -1148,8 +1169,9 @@ module indexed_framebuffer_720p #(
     card_layers #(
         .PAGE0_BASE(PAGE0_BASE), .PAGE1_BASE(PAGE1_BASE),
         .WIDE0_BASE(WIDE0_BASE), .WIDE1_BASE(WIDE1_BASE),
-        .TILE_BASE(TILE_BASE),
-        .MAP_A_BASE(MAP_A_BASE), .MAP_B_BASE(MAP_B_BASE)
+        .TILE_BASE(TILE_BASE), .TILE2_BASE(TILE2_BASE),
+        .MAP_A_BASE(MAP_A_BASE), .MAP_B_BASE(MAP_B_BASE),
+        .CELL_MAP_BASE(CELL_MAP_BASE), .CELL_BASE(CELL_BASE)
     ) card_layers (
         .clk(clk),
         .clk_pixel(clk_pixel),
@@ -1162,6 +1184,10 @@ module indexed_framebuffer_720p #(
         .b_y_i(scrolls_w[19:10]),
         .a_x_i(scrolls_w[29:20]),
         .a_y_i(scrolls_w[39:30]),
+        .cells_i(cells_w[0]),
+        .a_average_i(cells_w[1]),
+        .window_i(window_w),
+        .cell_at_i(cell_at_w),
         .sprite_we_i(sprite_we_w),
         .sprite_addr_i(ram_addr_w),
         .sprite_data_i(ram_data_w),
