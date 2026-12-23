@@ -27,6 +27,7 @@
  */
 #include <stdio.h>
 #include <signal.h>
+#include <string.h>
 #include "ntpplay_tables.h"
 
 #define MAX_INS		32	/* ProTracker <=31 instruments */
@@ -214,7 +215,17 @@ static long ins_len(int k)
 	return v;
 }
 
-/* print the effect-dispatch diagnostics (the -c oracle output); was print_diag. */
+/*
+ * ins_pad - bytes from the end of instrument k's sample to the next 256.  A
+ * refill always copies 256, so the pool holds silence there, and a one-shot
+ * does not run on into the next instrument.
+ */
+static int ins_pad(int k)
+{
+	return (0 - ins_len_lo[k]) & 0xFF;
+}
+
+/* print the effect-dispatch diagnostics (the -c oracle output). */
 static void print_diag(void)
 {
 	printf("ntpplay: diag cut=%04X setv=%04X vz=%04X vsl=%04X ndl=%04X\n",
@@ -376,7 +387,7 @@ int main(int argc, char **argv)
 			continue;			/* placed in DOC RAM -> not streamed */
 		ins_pooloff_lo[k] = (int)(pool_size & 0xFFFF);
 		ins_pooloff_hi[k] = (int)((pool_size >> 16) & 0xFF);
-		pool_size = pool_size + ins_len(k);
+		pool_size = pool_size + ins_len(k) + ins_pad(k);
 	}
 	if (pool_size > 0 && eng_pool_alloc()) {
 		pool_ok = 1;
@@ -401,7 +412,7 @@ int main(int argc, char **argv)
 		if (up_write == 0) {
 			if (pool_ok)
 				pool_wr = pool_base + pool_off;
-			pool_off = pool_off + inslen;	/* next streamed instrument */
+			pool_off = pool_off + inslen + ins_pad(upidx);
 		} else {
 			endpg = up_write + (int)(inslen >> 8);	/* collision guard */
 			if (endpg > max_doc_page)
@@ -418,6 +429,12 @@ int main(int argc, char **argv)
 			else if (pool_ok)
 				eng_pool_write_chunk();
 			rem24 = rem24 - chunk;
+		}
+		if (up_write == 0 && pool_ok && rem24 == 0) {
+			chunk = ins_pad(upidx);
+			memset(upbuf, 0x80, chunk);
+			if (chunk)
+				eng_pool_write_chunk();
 		}
 	}
 	printf("uploaded\n");
