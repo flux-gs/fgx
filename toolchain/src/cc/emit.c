@@ -4083,6 +4083,10 @@ emit_air_tail(Local *lc, int idx_snap, int consumed)
             g_expr_struct_id = -1;
             return k;
         }
+        /* `small[p[x]]': reading p left p's bank there (as for a pointer
+         * base, above). */
+        if (ir_ptr_bank_clobbered_since(idx_snap))
+            emit_stage_frame_bank("_fcc_ptr+2");
         ir_record_raw(IR_LDA_DEREF, 0, 0, (void *)cellp("_fcc_ptr"));
     } else {
         ir_record_raw(IR_TAX, 0, 0, NULL);

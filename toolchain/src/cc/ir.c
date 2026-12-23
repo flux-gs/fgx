@@ -768,6 +768,7 @@ ir_ptr_bank_clobbered_since(int snap)
     if (ir_call_since(snap)) return 1;
     for (j = snap; j < g_ir_n; j++) {
         if (g_ir[j].op == IR_LOAD_PTR_LOCAL ||
+            g_ir[j].op == IR_DEREF_LOCAL ||         /* `*q', through _fcc_ptr */
             g_ir[j].op == IR_LOAD_PTR_LOCAL_IMG)    /* bank -> _fcc_ptr+2 */
             return 1;
         if (g_ir[j].op == IR_STA_CELL && g_ir[j].ptr &&

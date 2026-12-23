@@ -2414,6 +2414,13 @@ walk_stmt(int n)
         if ((lc ? ISPTR(lc->type) : is_ptr_target) && ir_ptr_bank_clobbered_since(cio_snap)) {
             if (lc) lc->raw_accessed = 1;    /* the restage reads its slot */
             emit_restage_base_bank(lc, lc ? NULL : gv);
+        } else if (lc && g_ast[n].op != TOK_EOF && ir_ptr_bank_clobbered_since(cio_snap)) {
+            /* `small[p[x]] += v' on a local array reads the element first,
+             * and the index left p's bank there.  (A plain store stages the
+             * frame's when it stores.) */
+            ir_record_raw(IR_TAY, 0, 0, NULL);
+            emit_stage_frame_bank("_fcc_ptr+2");
+            ir_record_raw(IR_TYA, 0, 0, NULL);
         }
         if (g_ast[n].op != TOK_EOF) {
             TokKind op = g_ast[n].op;
