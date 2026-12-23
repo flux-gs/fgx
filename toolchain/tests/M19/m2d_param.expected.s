@@ -17,17 +17,6 @@ sum_2x3_stkovf       JMP     _fcc_stkoflow
 sum_2x3_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      8+sum_2x3_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+sum_2x3_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+sum_2x3_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
                 DO      6+sum_2x3_FRAMESIZE/256
                 TSC
                 CLC
@@ -38,36 +27,7 @@ sum_2x3_stkok
                 ELSE
                 LDA     6+sum_2x3_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                PHA
-                LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                PHA
-                LDA     #0
-                ASL
-                CLC
-                ADC     1,S
-                STA     1,S
-                PLA
-                CLC
-                ADC     1,S
-                STA     _fcc_ptr
-                PLA
-                LDA     [_fcc_ptr]
-                PHA
-                DO      10+sum_2x3_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+sum_2x3_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+sum_2x3_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
+                STA     _fcc_img0
                 DO      8+sum_2x3_FRAMESIZE/256
                 TSC
                 CLC
@@ -76,199 +36,134 @@ sum_2x3_stkok
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     8+sum_2x3_FRAMESIZE,S   ; fccstk d=2 b=6 fs
+                LDA     8+sum_2x3_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
-                PHA
+                STA     _fcc_img1
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img0
+                STA     _fcc_fpr0
                 LDA     #0
                 ASL
                 CLC
                 ADC     #0
                 ASL
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     #0
+                ASL
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
                 PHA
+                LDA     _fcc_img1
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img0
+                STA     _fcc_fpr0
+                LDA     #0
+                ASL
+                CLC
+                ADC     #0
+                ASL
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
                 LDA     #1
                 ASL
                 CLC
-                ADC     1,S
-                STA     1,S
-                PLA
-                CLC
-                ADC     1,S
-                STA     _fcc_ptr
-                PLA
-                LDA     [_fcc_ptr]
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                DO      10+sum_2x3_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+sum_2x3_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+sum_2x3_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
-                DO      8+sum_2x3_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+sum_2x3_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+sum_2x3_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
-                PHA
+                LDA     _fcc_img1
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img0
+                STA     _fcc_fpr0
                 LDA     #0
                 ASL
                 CLC
                 ADC     #0
                 ASL
-                PHA
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
                 LDA     #2
                 ASL
                 CLC
-                ADC     1,S
-                STA     1,S
-                PLA
-                CLC
-                ADC     1,S
-                STA     _fcc_ptr
-                PLA
-                LDA     [_fcc_ptr]
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                DO      10+sum_2x3_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+sum_2x3_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+sum_2x3_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
-                DO      8+sum_2x3_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+sum_2x3_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+sum_2x3_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
-                PHA
+                LDA     _fcc_img1
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img0
+                STA     _fcc_fpr0
                 LDA     #1
                 ASL
                 INC
                 ASL
-                PHA
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
                 LDA     #0
                 ASL
                 CLC
-                ADC     1,S
-                STA     1,S
-                PLA
-                CLC
-                ADC     1,S
-                STA     _fcc_ptr
-                PLA
-                LDA     [_fcc_ptr]
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                DO      10+sum_2x3_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+sum_2x3_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+sum_2x3_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
-                DO      8+sum_2x3_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+sum_2x3_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+sum_2x3_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
-                PHA
+                LDA     _fcc_img1
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img0
+                STA     _fcc_fpr0
                 LDA     #1
                 ASL
                 INC
                 ASL
-                PHA
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
                 LDA     #1
                 ASL
                 CLC
-                ADC     1,S
-                STA     1,S
-                PLA
-                CLC
-                ADC     1,S
-                STA     _fcc_ptr
-                PLA
-                LDA     [_fcc_ptr]
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                DO      10+sum_2x3_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+sum_2x3_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+sum_2x3_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
-                DO      8+sum_2x3_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+sum_2x3_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+sum_2x3_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
-                PHA
+                LDA     _fcc_img1
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img0
+                STA     _fcc_fpr0
                 LDA     #1
                 ASL
                 INC
                 ASL
-                PHA
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
                 LDA     #2
                 ASL
                 CLC
-                ADC     1,S
-                STA     1,S
-                PLA
-                CLC
-                ADC     1,S
-                STA     _fcc_ptr
-                PLA
-                LDA     [_fcc_ptr]
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
                 PLA
                 CLC

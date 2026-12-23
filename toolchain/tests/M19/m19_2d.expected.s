@@ -165,7 +165,7 @@ _m19_2d_L7
                 ELSE
                 LDA     12+sum_grid_FRAMESIZE,S   ; fccstk d=4 b=8 fs
                 FIN
-                STA     _fcc_ptr+2
+                STA     _fcc_fpr0+2
                 DO      10+sum_grid_FRAMESIZE/256
                 TSC
                 CLC
@@ -176,7 +176,7 @@ _m19_2d_L7
                 ELSE
                 LDA     10+sum_grid_FRAMESIZE,S   ; fccstk d=4 b=6 fs
                 FIN
-                PHA
+                STA     _fcc_fpr0
                 LDA     _fcc_img16
                 STA     _fcc_tmp_b
                 ASL
@@ -184,20 +184,9 @@ _m19_2d_L7
                 ADC     _fcc_tmp_b
                 ASL
                 CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                STA     _fcc_fpr0
-                SEP     #$20
-                MX      %10
-                LDA     12+sum_grid_FRAMESIZE,S   ; fccstk d=4 b=8 fs
-                STA     _fcc_fpr0+2
-                STZ     _fcc_fpr0+3
-                REP     #$20
-                MX      %00
+                ADC     _fcc_fpr0
                 PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
+                PHA
                 FGX2_FARCALL sum_row
                 PLY
                 PLY
@@ -213,7 +202,7 @@ _m19_2d_L5
                 CLC
                 ADC     #1
                 STA     _fcc_img16
-                BRL     _m19_2d_L4
+                BRA     _m19_2d_L4
 _m19_2d_L6
                 LDA     _fcc_img17
                 TAY

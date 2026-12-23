@@ -173,7 +173,7 @@ _misc_c99_decls_L5
                 ELSE
                 LDA     10+sum2_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 FIN
-                STA     _fcc_ptr+2
+                STA     _fcc_fpr0+2
                 DO      8+sum2_FRAMESIZE/256
                 TSC
                 CLC
@@ -184,25 +184,22 @@ _misc_c99_decls_L5
                 ELSE
                 LDA     8+sum2_FRAMESIZE,S   ; fccstk d=2 b=6 fs
                 FIN
-                PHA
+                STA     _fcc_fpr0
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
                 ASL
                 CLC
                 ADC     _fcc_tmp_b
                 ASL
-                PHA
+                CLC
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
                 LDA     #2
                 ASL
                 CLC
-                ADC     1,S
-                STA     1,S
-                PLA
-                CLC
-                ADC     1,S
-                STA     _fcc_ptr
-                PLA
-                LDA     [_fcc_ptr]
+                ADC     _fcc_fpr0
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
                 PLA
                 CLC

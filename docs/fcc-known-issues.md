@@ -25,13 +25,13 @@ last fail closed with the message quoted.
 
 | Gap | Probe | fcc says |
 |-----|-------|----------|
-| A pointer to an array typedef with a further `*` or `[]`, or an array of a sizeless one (`A *p` and `A x[2]` work) | `typedef long A[4]; A *p[3];`, `typedef long B[]; B x[2];` | `a pointer to or an array of an array typedef is not supported` |
+| A pointer to an array typedef with a further `*` or `[]`, a cast to one, or an array of a sizeless one (`A *p` and `A x[2]` work, and so does the cast `(long (*)[4])v`) | `typedef long A[4]; A *p[3];`, `(A *)v`, `typedef long B[]; B x[2];` | `a pointer to or an array of an array typedef is not supported` |
 | Multi-dimensional arrays of `struct` | `struct p grid[3][4];` | `multi-dim arrays of struct not supported (M19)` |
 | A nested aggregate in a local initializer | `struct l v = {{1,2},3};` (local) | `nested aggregate in local struct initializer not supported` |
 | More than 8 parameters in a function-like macro | `#define M(a,b,c,d,e,f,g,h,i) a` | `too many params in function-like #define (max 8)` |
 | A call with more arguments than an OLD-STYLE declaration or definition in the source has parameters (K&R A.7.3.2: undefined, not an error; fcc does not record old- versus new-style, so it treats it as a prototype mismatch).  A signature from `--sigs` only warns | `f(a) int a; {}` then `f(1, 2);` | `'f' expects 1 argument, got 2` |
 | A pointer array or struct field initialised from an absolute address is refused | `char *a[] = { (char *)0xE12000L };`, `struct s v = { (char *)0xE12000L };` | a diagnostic (`char*[] init item must be ...`, `char* field init: need ...`): it fails closed.  K&R A.7.19 allows the constant; a scalar file-scope pointer takes it whole since apple/fgx#532 |
-| A parameter that points to an array has its element's size, in an old-style definition or written `A p[]`; the ANSI `f(A *p)` is right | `typedef long A[4]; f(p) A *p; { return sizeof *p; }` returns 4, and so for `long p[][4]` | nothing: `p + 1` and `sizeof *p` are silently wrong |
+| The name of an array of FOUR or more dimensions, or of what fewer subscripts than its last three leave, points to the element and not to the row | `char a[2][2][2][2]; a + 1` | nothing: 1 byte on, silently.  `a[i][j][k][l]` and `sizeof` are right |
 
 By design rather than gaps (K&R behaviour, `toolchain/README.md`):
 `__STDC__` is not defined; macro parameters are substituted inside character

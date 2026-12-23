@@ -812,5 +812,12 @@
   "explicit_schar": 42,
   "uchar_arith_int": 42,
   "ulong_lit_conv": 42,
-  "elem_addr_cse": 42
+  "elem_addr_cse": 42,
+  "sizeof_member_row": 42,
+  "far_byte_field": 42,
+  "sizeof_paren_postfix": 42,
+  "ternary_struct_deref": 42,
+  "local_array_index_deref": 42,
+  "array_rows": 42,
+  "array_row_params": 42
 }

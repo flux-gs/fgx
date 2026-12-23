@@ -452,6 +452,17 @@ ptr_stride(LocalType t)
     }
 }
 
+/* The bytes of a structure: an even number, except a row's (row_struct_intern,
+ * parse_stmt.c).  A row is an array and no object of its own, so nothing is
+ * laid out by it and `char (*p)[15]' steps by 15. */
+int
+struct_bytes(int struct_id)
+{
+    const Struct *s = &g_structs[struct_id];
+
+    return s->is_row ? s->total_size : (s->total_size + 1) & ~1;
+}
+
 int
 elem_size_for(LocalType t, int struct_id)
 {
@@ -472,7 +483,7 @@ elem_size_for(LocalType t, int struct_id)
             die(0, 0, "pointer arithmetic on a pointer to an INCOMPLETE struct "
                       "(its size is not known here, so the index cannot be "
                       "scaled)");
-        return (g_structs[struct_id].total_size + 1) & ~1;
+        return struct_bytes(struct_id);
     }
     int s = ptr_stride(t);
     return s ? s : 0;

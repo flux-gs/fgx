@@ -746,6 +746,8 @@ static void ast_type_scalar_binop(int n, int is_cmp, LocalType lt, int lu,
                                   LocalType rt, int ru);
 static void build_call_args(int *kid0, int *n_kids);
 static void set_arr_read_type(int n, Local *lc, Global *gv, int cnt, int n_dims);
+static void ast_ptr_to_array(int n, tword ary, int elem_sid, int is_unsigned,
+                             int nd, const int *d);
 static int build_struct_elem_access(Local *lc, Global *gv, LocalType atype, int asid, int line, int col);
 static int build_dot_access(Local *lc, Global *gv, int cur_sid, int line, int col);
 static int build_named_run_postincdec(void);
@@ -764,8 +766,9 @@ set_arr_read_type(int n, Local *lc, Global *gv, int cnt, int n_dims)
         int is_byte = (lc->type == LT_CHAR_ARRAY ||
                        lc->type == LT_CHAR_PTR  ||
                        lc->type == LT_VOID_PTR);
-        if (cnt < n_dims) {
-            g_ast[n].type = is_byte ? LT_CHAR_PTR : LT_INT_PTR;
+        if (cnt < n_dims) {                       /* a row, or an array of them */
+            ast_ptr_to_array(n, lc->type, lc->struct_id, lc->is_unsigned,
+                             n_dims - cnt - 1, lc->dims + cnt + 1);
         } else if (lc->type == LT_LONG_ARRAY || lc->type == LT_FLOAT_ARRAY) {
             g_ast[n].type = (lc->type == LT_FLOAT_ARRAY) ? LT_FLOAT : LT_LONG;
             g_ast[n].is_unsigned = lc->is_unsigned;   /* an unsigned long element */
@@ -791,7 +794,8 @@ set_arr_read_type(int n, Local *lc, Global *gv, int cnt, int n_dims)
     } else {
         int is_byte = (gv->type == LT_CHAR_ARRAY);
         if (cnt < n_dims) {
-            g_ast[n].type = is_byte ? LT_CHAR_PTR : LT_INT_PTR;
+            ast_ptr_to_array(n, gv->type, gv->struct_id, gv->is_unsigned,
+                             n_dims - cnt - 1, gv->dims + cnt + 1);
         } else if (gv->type == LT_LONG_ARRAY || gv->type == LT_FLOAT_ARRAY) {
             g_ast[n].type = (gv->type == LT_FLOAT_ARRAY) ? LT_FLOAT : LT_LONG;
             g_ast[n].is_unsigned = gv->is_unsigned;   /* an unsigned long element */
@@ -977,6 +981,201 @@ sizeof_deref_subarray(int total, int n_dims, const int *dims, int derefs)
     return (int)(total / div);
 }
 
+/* THE TYPE OF A POINTER TO AN ARRAY of ND dimensions D, ND = 0 an element,
+ * whose elements are those of the array type ARY: node N gets it.  Two
+ * dimensions at most, and one of structures, have a row structure
+ * (row_struct_intern, parse_stmt.c); past that N is a pointer to the element,
+ * right as an address but not to be added to. */
+static void
+ast_ptr_to_array(int n, tword ary, int elem_sid, int is_unsigned,
+                 int nd, const int *d)
+{
+    tword elem = DECREF(ary);
+    int   i;
+
+    ary = INCREF(elem, DERIV_ARY);     /* a parameter's is a pointer */
+    if (BTYPE(elem) != BT_STRUCT)
+        elem_sid = -1;
+    if (nd > 2 || (nd == 2 && elem == LT_STRUCT))
+        nd = 0;
+    for (i = 0; i < nd; i++)
+        if (d[i] <= 0)
+            nd = 0;
+    if (nd == 0) {
+        g_ast[n].type        = INCREF(elem, DERIV_PTR);
+        g_ast[n].struct_id   = elem_sid;
+        g_ast[n].is_unsigned = is_unsigned;
+        return;
+    }
+    g_ast[n].struct_id = row_struct_intern_r(ary, elem_sid,
+                                             nd == 2 ? d[0] * d[1] : d[0],
+                                             nd == 2 ? d[1] : 0, is_unsigned,
+                                             g_ast[n].line, g_ast[n].col);
+    g_ast[n].type        = LT_STRUCT_PTR;
+    g_ast[n].is_unsigned = 0;
+}
+
+/* The value of array member F: a pointer to its first element (K&R A.7.1), or
+ * to its first row (A.8.6.2). */
+static void
+ast_field_array_type(int n, const Field *f)
+{
+    int m = 0;
+
+    if (f->n_dims == 2 && f->row_stride > 0)
+        m = f->n_elems / (f->byte_size / f->row_stride);
+    ast_ptr_to_array(n, f->type, f->struct_id, f->is_unsigned, m > 0, &m);
+}
+
+/* The value or the address of a member that is a two-dimensional array, or of
+ * one of its rows, once a reader has built node N for it: the readers type
+ * either as a pointer to the element, right as an address, and an operand of
+ * `+' or `*' needs the row in it. */
+static void
+ast_member_array_type(int n)
+{
+    const Field *f = NULL;
+    int          addr = 0, h, st, d[2];
+
+    switch (g_ast[n].kind) {
+    case N_ARROW_CHAIN:
+        if (g_ast[n].n_kids > 0)
+            f = g_ast_fields[g_ast[n].kid0 + g_ast[n].n_kids - 1];
+        break;
+    case N_AV_DECAY:
+    case N_DOT_ARRAY_DECAY:
+        f = g_ast[n].sym_f;
+        break;
+    case N_ADDR_ARROW_BARE:
+        f = g_ast[n].sym_f;
+        addr = 1;
+        break;
+    case N_ADDR_LV_E:
+        h = g_ast[n].a;
+        if (h < 0 || g_ast[h].kind != N_LV_CHAIN || !ISARY(g_ast[h].type))
+            return;
+        addr = g_ast[n].type == INCREF(g_ast[h].type, DERIV_PTR);
+        f = g_ast[h].sym_f2;
+        if (f != NULL)
+            break;
+        for (st = g_ast[h].b; st >= 0 && g_ast[st].a >= 0; )
+            st = g_ast[st].a;
+        if (st >= 0 && g_ast[st].kind == N_LV_STEP_INDEX) {     /* a row */
+            int es = elem_size_for(g_ast[h].type, g_ast[h].struct_id);
+            d[0] = es > 0 ? (int)g_ast[st].val / es : 0;
+            if (addr)
+                ast_ptr_to_array(n, g_ast[h].type, g_ast[h].struct_id,
+                                 g_ast[h].is_unsigned, 1, d);
+        }
+        return;
+    default:
+        return;
+    }
+    if (f == NULL || !ISARY(f->type) || f->n_dims != 2 || f->row_stride <= 0)
+        return;                         /* `&s.a' of one dimension stays a T * */
+    if (!addr) {
+        ast_field_array_type(n, f);
+        return;
+    }
+    d[0] = f->byte_size / f->row_stride;
+    d[1] = f->n_elems / d[0];
+    ast_ptr_to_array(n, f->type, f->struct_id, f->is_unsigned, 2, d);
+}
+
+/* `*E', E a pointer to an array: `*E' IS the array, and an array in an
+ * expression is a pointer to its first element (K&R A.7.1), whose address is
+ * the one E holds.  So the node is E with that type; as a load it would have
+ * been the array's first bytes.  N is the deref just built, of either shape;
+ * anything else comes back as it is.  sizeof wants the array itself, which
+ * AF_ROW and `c', the row's structure, say. */
+static int
+ast_row_decay(int n)
+{
+    int   e, c, sid, fast = g_ast[n].kind == N_DEREF_FAST;
+    tword t;
+
+    if (!fast && g_ast[n].kind != N_DEREF_GENERAL)
+        return n;
+    e = g_ast[n].a;
+    if (fast) {
+        t   = g_ast[n].sym_lc->type;
+        sid = g_ast[n].sym_lc->struct_id;
+    } else {
+        t   = g_ast[e].type;
+        sid = g_ast[e].struct_id;
+    }
+    if (t != LT_STRUCT_PTR || sid < 0 || !g_structs[sid].is_row)
+        return n;
+    if (fast) {
+        e = ast_new(N_VAR_LOAD, g_ast[n].line, g_ast[n].col);
+        g_ast[e].sym_lc    = g_ast[n].sym_lc;
+        g_ast[e].type      = t;
+        g_ast[e].struct_id = sid;
+    }
+    c = ast_new(N_CAST, g_ast[n].line, g_ast[n].col);
+    g_ast[c].a     = e;
+    g_ast[c].c     = sid;
+    g_ast[c].flags = AF_ROW;
+    ast_field_array_type(c, &g_structs[sid].fields[0]);
+    g_ast[c].val    = (unsigned)g_ast[c].type;
+    g_ast[c].val_hi = 1;                /* a pointer */
+    return c;
+}
+
+/* The size of what COUNT `*'s before the name of a variable leave (K&R
+ * A.7.4.3, A.7.4.8): one before an array takes its first dimension off. */
+static int
+sizeof_stars(const Local *lc, const Global *gv, int count)
+{
+    LocalType t   = lc ? lc->type      : gv->type;
+    int       sid = lc ? lc->struct_id : gv->struct_id;
+    int       nd  = lc ? lc->n_dims    : gv->n_dims;
+    int       row = 0, sub;             /* row: t is the array of row SID */
+
+    sub = sizeof_deref_subarray(lc ? lc->array_bytes : (int)gv->n_bytes, nd,
+                                lc ? lc->dims : gv->dims, count);
+    if (sub > 0)
+        return sub;
+    if (ISARY(t) && nd > 1)
+        count -= nd - 1;                /* the type word has one level */
+    while (count-- > 0) {
+        if (row) {
+            const Field *f = &g_structs[sid].fields[0];
+            if (f->n_dims == 2) {
+                if (count == 0)
+                    return f->row_stride;
+                count--;
+            }
+            t   = DECREF(f->type);
+            sid = f->struct_id;
+            row = 0;
+        } else {
+            row = t == LT_STRUCT_PTR && sid >= 0 && g_structs[sid].is_row;
+            t   = DECREF(t);
+        }
+    }
+    if (t == LT_STRUCT)
+        return struct_bytes(sid);
+    return ISPTR(t) ? 4 : type_size_bytes(t, 1);
+}
+
+/* The NAME of an array of two or three dimensions, as a value: a pointer to
+ * its first row (K&R A.8.6.2, A.7.1), so that `a + 1' is the next row and `*a'
+ * the first one.  N is the N_VAR_LOAD, typed as a pointer to the element. */
+static void
+ast_array_name_type(int n)
+{
+    const Local  *lc = g_ast[n].sym_lc;
+    const Global *gv = g_ast[n].sym_gv;
+    LocalType     t  = lc ? lc->type   : gv->type;
+    int           nd = lc ? lc->n_dims : gv->n_dims;
+
+    if (ISARY(t) && nd > 1)
+        ast_ptr_to_array(n, t, lc ? lc->struct_id : gv->struct_id,
+                         lc ? lc->is_unsigned : gv->is_unsigned, nd - 1,
+                         (lc ? lc->dims : gv->dims) + 1);
+}
+
 /* The bytes an expression's value occupies, from its AST type. */
 static int
 sizeof_node_size(int e)
@@ -1006,6 +1205,9 @@ sizeof_node_size(int e)
                 return sub;
         }
     }
+
+    if (g_ast[e].kind == N_CAST && (g_ast[e].flags & AF_ROW))
+        return struct_bytes(g_ast[e].c);        /* the array (A.7.4.8) */
 
     /* `*E' has the type E points to (K&R A.7.4.3); the node's own type is
      * what a load leaves in A, which narrows a struct or a short. */
@@ -1044,7 +1246,7 @@ sizeof_node_size(int e)
     if (ISPTR(t))
         return 4;
     if (t == LT_STRUCT)
-        return (g_structs[g_ast[e].struct_id].total_size + 1) & ~1;
+        return struct_bytes(g_ast[e].struct_id);
     return type_size_bytes(t, 1);
 }
 
@@ -1077,14 +1279,14 @@ sizeof_subscripted(Local *lc, Global *gv)
          * q[i] is a row of it, not an element */
         LocalType e = DECREF(t);
         int       n = ISPTR(e) ? 4 : e == LT_STRUCT
-                      ? (g_structs[sid].total_size + 1) & ~1
+                      ? struct_bytes(sid)
                       : type_size_bytes(e, 1);
         for (int i = k; i < nd; i++) n *= dims[i];
         return n;
     }
     for (int i = 0; i < k; i++) t = DECREF(t);
     if (ISPTR(t))       return 4;
-    if (t == LT_STRUCT) return (g_structs[sid].total_size + 1) & ~1;
+    if (t == LT_STRUCT) return struct_bytes(sid);
     return type_size_bytes(t, 1);
 }
 
@@ -1155,7 +1357,7 @@ static int
 sizeof_type_bytes(LocalType t, int sid)
 {
     if (ISPTR(t) || t == LT_FN_PTR) return 4;
-    if (t == LT_STRUCT) return (g_structs[sid].total_size + 1) & ~1;
+    if (t == LT_STRUCT) return struct_bytes(sid);
     return type_size_bytes(t, 1);
 }
 
@@ -1290,7 +1492,7 @@ sizeof_operand_size(void)
                     die(g_cur.line, g_cur.col, "sizeof: undeclared identifier");
                 if (lc != NULL) {
                     if (lc->type == LT_STRUCT)
-                        sz = (g_structs[lc->struct_id].total_size + 1) & ~1;
+                        sz = struct_bytes(lc->struct_id);
                     else if (ISARY(lc->type) && lc->array_bytes > 0)
                         sz = lc->array_bytes;   /* A.7.4.8: the whole array */
                     else
@@ -1349,21 +1551,8 @@ sizeof_operand_size(void)
                 Global *pgv = (plc == NULL) ? globals_lookup(g_cur.id_ptr, g_cur.id_len) : NULL;
                 if (plc == NULL && pgv == NULL)
                     die(g_cur.line, g_cur.col, "sizeof: undeclared identifier");
-                LocalType pty = plc ? plc->type : pgv->type;
-                int       psid = plc ? plc->struct_id : pgv->struct_id;
-                int       psub = plc
-                    ? sizeof_deref_subarray(plc->array_bytes, plc->n_dims, plc->dims, derefs)
-                    : sizeof_deref_subarray((int)pgv->n_bytes, pgv->n_dims, pgv->dims, derefs);
-                for (int d = 0; d < derefs; d++) pty = DECREF(pty);
                 next_tok();
-                if (psub > 0)
-                    sz = psub;
-                else if (pty == LT_STRUCT)
-                    sz = (g_structs[psid].total_size + 1) & ~1;
-                else if (ISPTR(pty))
-                    sz = 4;
-                else
-                    sz = type_size_bytes(pty, 1);
+                sz = sizeof_stars(plc, pgv, derefs);
             } else if (g_cur.kind == TOK_STR_LIT) {
                 /* sizeof("literal") — string length + NUL (telnet's
                  * HELPINDENT = sizeof("connect")). */
@@ -1450,21 +1639,8 @@ sizeof_operand_size(void)
             Global *sgv = (slc == NULL) ? globals_lookup(g_cur.id_ptr, g_cur.id_len) : NULL;
             if (slc == NULL && sgv == NULL)
                 die(g_cur.line, g_cur.col, "sizeof: undeclared identifier");
-            LocalType sty = slc ? slc->type : sgv->type;
-            int       ssid = slc ? slc->struct_id : sgv->struct_id;
-            int       ssub = slc
-                ? sizeof_deref_subarray(slc->array_bytes, slc->n_dims, slc->dims, derefs)
-                : sizeof_deref_subarray((int)sgv->n_bytes, sgv->n_dims, sgv->dims, derefs);
-            for (int d = 0; d < derefs; d++) sty = DECREF(sty);
             next_tok();
-            if (ssub > 0)
-                sz = ssub;
-            else if (sty == LT_STRUCT)
-                sz = (g_structs[ssid].total_size + 1) & ~1;
-            else if (ISPTR(sty))
-                sz = 4;
-            else
-                sz = type_size_bytes(sty, 1);
+            sz = sizeof_stars(slc, sgv, derefs);
         } else if (g_cur.kind == TOK_IDENT) {
             const char *id_ptr = g_cur.id_ptr;
             int id_len = g_cur.id_len;
@@ -1474,7 +1650,7 @@ sizeof_operand_size(void)
                 die(g_cur.line, g_cur.col, "sizeof: undeclared identifier");
             if (lc != NULL) {
                 if (lc->type == LT_STRUCT) {
-                    sz = (g_structs[lc->struct_id].total_size + 1) & ~1;
+                    sz = struct_bytes(lc->struct_id);
                 } else if (ISARY(lc->type) && lc->array_bytes > 0) {
                     sz = lc->array_bytes;   /* A.7.4.8: the whole array */
                 } else {
@@ -1747,7 +1923,7 @@ build_addr_of_group(int line, int col)
  * historically left a field as a LEFTOVER get the nearest principled value —
  * the golden gate at the flip arbitrates any consequential divergence. */
 static int
-build_unary(void)
+build_unary_1(void)
 {
     if (g_cur.kind == TOK_SIZEOF_KW) {
         int op_line = g_cur.line, op_col = g_cur.col;
@@ -2553,6 +2729,8 @@ build_unary(void)
             LocalType chain_ty = LT_INT;
             int       chain_sid = -1;
             int       cur_sid = sid;
+            LexPeek   pk_chain;
+            lex_peek_save(&pk_chain);              /* at the first '->' */
             for (;;) {
                 next_tok();                        /* consume '->' */
                 if (g_cur.kind != TOK_IDENT)
@@ -2561,6 +2739,17 @@ build_unary(void)
                 if (f == NULL) die(g_cur.line, g_cur.col, "no such field");
                 if (f->is_bit_field) die(op_line, op_col, "'&' of a bit-field");
                 next_tok();
+                /* A member array of rank 2, or of wide elements: the walker
+                 * steps its rows (K&R A.8.6.2) and its elements. */
+                if (ISARY(f->type) &&
+                    (f->n_dims == 2 || (f->type != LT_CHAR_ARRAY &&
+                                        f->type != LT_INT_ARRAY))) {
+                    lex_peek_restore(&pk_chain);
+                    g_n_ast_fields = hop0;
+                    int an = addr_of_run(lc, gv, bt, sid, op_line, op_col);
+                    while (amp_paren-- > 0) expect(TOK_RPAREN, "')'");
+                    return an;
+                }
                 if (g_n_ast_fields >= MAX_AST_KIDS)
                     die(g_cur.line, g_cur.col, "arrow-chain hop pool overflow");
                 g_ast_fields[g_n_ast_fields++] = f; n_hops++;
@@ -2570,10 +2759,6 @@ build_unary(void)
                     chain_sid = -1;
                     break;
                 }
-                if (f->type == LT_STRUCT_ARRAY || f->type == LT_LONG_ARRAY ||
-                    f->type == LT_FLOAT_ARRAY)
-                    die(g_cur.line, g_cur.col,
-                        "chained '->' to in-struct struct/long/float array field not yet supported");
                 chain_ty = f->type; chain_sid = f->struct_id;
                 if (f->type == LT_STRUCT_PTR && g_cur.kind == TOK_ARROW) {
                     cur_sid = f->struct_id;
@@ -2835,7 +3020,7 @@ build_unary(void)
             int       es;
             LocalType rty;
             if (at == LT_STRUCT_ARRAY) {
-                es = (g_structs[sid].total_size + 1) & ~1; rty = LT_STRUCT_PTR;
+                es = struct_bytes(sid); rty = LT_STRUCT_PTR;
             } else if (at == LT_CHAR_ARRAY) {
                 es = 1; rty = LT_CHAR_PTR;
             } else if (at == LT_LONG_ARRAY) {
@@ -2912,6 +3097,8 @@ build_unary(void)
                     return an;
                 }
             }
+            LexPeek pk_run;                    /* at the '[' */
+            lex_peek_save(&pk_run);
             next_tok();                       /* consume the first '[' */
             int nd = lc ? lc->n_dims : gv->n_dims;
             int n;
@@ -2941,9 +3128,7 @@ build_unary(void)
                  *
                  * FEWER SUBSCRIPTS THAN DIMENSIONS IS LEGAL and lands here
                  * too: `&i2[1]' is the address of a row, and its type follows
-                 * set_arr_read_type's rule for the same case -- the decayed
-                 * row pointer.  This tree has no pointer-to-array type to give
-                 * it, and the VALUE is the one C specifies either way. */
+                 * A.7.4.2's: a pointer to that array (ast_ptr_to_array). */
                 int tmp[MAX_DIMS];
                 int cnt = 0;
                 tmp[cnt++] = build_comma_entry();
@@ -2965,9 +3150,10 @@ build_unary(void)
                 g_ast[n].kid0 = kid0; g_ast[n].n_kids = cnt;
                 g_ast[n].val = (unsigned)es;
                 if (cnt < nd) {
-                    g_ast[n].type = (at == LT_CHAR_ARRAY) ? LT_CHAR_PTR
-                                                          : LT_INT_PTR;
-                    g_ast[n].struct_id = -1;
+                    ast_ptr_to_array(n, at, sid,
+                                     lc ? lc->is_unsigned : gv->is_unsigned,
+                                     nd - cnt,
+                                     (lc ? lc->dims : gv->dims) + cnt);
                 } else {
                     g_ast[n].type = rty;
                     g_ast[n].struct_id = (at == LT_STRUCT_ARRAY) ? sid : -1;
@@ -2986,7 +3172,7 @@ build_unary(void)
                 int       cum  = 0;
                 int       csid = sid;
                 LocalType fty  = LT_STRUCT;
-                int       fsid = sid;
+                int       fsid = sid, rank2 = 0;
                 while (g_cur.kind == TOK_DOT) {
                     next_tok();
                     if (g_cur.kind != TOK_IDENT)
@@ -2996,6 +3182,7 @@ build_unary(void)
                     next_tok();
                     cum += ff->byte_offset;
                     fty = ff->type; fsid = ff->struct_id; csid = ff->struct_id;
+                    rank2 = ff->n_dims == 2 && ff->row_stride > 0;
                 }
                 g_ast[n].val_hi = (unsigned)cum;
                 g_ast[n].b = -2;                  /* marker: dot-chain present */
@@ -3024,6 +3211,13 @@ build_unary(void)
                  * `n_kids', both free on this node -- and the size has to be
                  * carried because it is NOT the outer array's, which `val'
                  * already holds. */
+                if (rank2 && g_cur.kind == TOK_LBRACKET) {
+                    /* a row of the member first (K&R A.8.6.2): the walker's */
+                    lex_peek_restore(&pk_run);
+                    int an = addr_of_run(lc, gv, at, sid, op_line, op_col);
+                    while (amp_paren-- > 0) expect(TOK_RPAREN, "')'");
+                    return an;
+                }
                 if ((fty == LT_CHAR_ARRAY || fty == LT_INT_ARRAY ||
                      fty == LT_LONG_ARRAY || fty == LT_FLOAT_ARRAY ||
                      fty == LT_STRUCT_ARRAY) && g_cur.kind == TOK_LBRACKET) {
@@ -3113,7 +3307,7 @@ build_unary(void)
             LocalType pt  = lc ? lc->type      : gv->type;
             int       sid = lc ? lc->struct_id : gv->struct_id;
             int es;
-            if (pt == LT_STRUCT_PTR) es = (g_structs[sid].total_size + 1) & ~1;
+            if (pt == LT_STRUCT_PTR) es = struct_bytes(sid);
             else { es = ptr_stride(pt); if (!es) es = 2; }
             next_tok();
             int idx = build_comma_entry();
@@ -3237,7 +3431,7 @@ build_unary(void)
                         if (fnptr_based(g_ast[n].type))   /* `*pp', pp a T (**)() */
                             g_ast[n].fn_sig = g_ast[a].fn_sig;
                     }
-                    return n;
+                    return ast_row_decay(n);
                 }
                 next_tok();                    /* consume IDENT (fast path) */
                 if (g_cur.kind == TOK_PLUSPLUS || g_cur.kind == TOK_MINUSMINUS) {
@@ -3263,7 +3457,7 @@ build_unary(void)
                         g_ast[d].type = deref_result_expr_type(DECREF(lc->type));
                         g_ast[d].struct_id = lc->struct_id;
                         g_ast[d].is_unsigned = lc->is_unsigned;
-                        return d;
+                        return ast_row_decay(d);
                     }
                     int n = ast_new(N_DEREF_POSTINC, op_line, op_col);
                     g_ast[n].sym_lc = lc; g_ast[n].val = (unsigned)is_inc;
@@ -3315,7 +3509,7 @@ build_unary(void)
                 g_ast[n].struct_id = lc->struct_id;
                 if (fnptr_based(g_ast[n].type))       /* `*pp', pp a T (**)() */
                     g_ast[n].fn_sig = lc->fn_sig_id;
-                return n;
+                return ast_row_decay(n);
             }
         }
         /* General path. */
@@ -3332,7 +3526,7 @@ build_unary(void)
             if (fnptr_based(g_ast[n].type))   /* `*pp', pp a T (**)() */
                 g_ast[n].fn_sig = g_ast[a].fn_sig;
         }
-        return n;
+        return ast_row_decay(n);
     }
     /* POSTFIX ++/-- ON A RUN A READER BUILT.  K&R A.7.3.4: "A postfix
      * expression followed by a ++ or -- operator is a postfix expression" --
@@ -3405,6 +3599,15 @@ value_chain_ends_in_compound_store(void)
  * flag for every full expression nested inside the operand -- a parenthesized
  * group, an argument, a subscript -- and puts it back. */
 static int g_unop_operand;
+
+static int
+build_unary(void)
+{
+    int n = build_unary_1();
+
+    ast_member_array_type(n);
+    return n;
+}
 
 static int
 build_unary_operand(void)
@@ -3991,7 +4194,7 @@ build_postfix_value_chain(int base)
                     leaf_sid = -1;
                     break;
                 }
-                if (f->type == LT_STRUCT_ARRAY || f->type == LT_FLOAT_ARRAY) {
+                if (ISARY(f->type)) {
                     to_walker = 1;
                     break;
                 }
@@ -4030,7 +4233,7 @@ build_postfix_value_chain(int base)
                 break;
             }
             /* N_ARROW_CHAIN LOADS its leaf.  A struct leaf's value is its
-             * address and a struct or float array member has no reader arm,
+             * address and an array member of another type has no reader arm,
              * so either run goes to the walker from the first '->'. */
             if (to_walker || leaf_ty == LT_STRUCT) {
                 lex_peek_restore(&pk_run);
@@ -4229,7 +4432,7 @@ walk_call_args(int kid0, int n_kids, const LocalType *ptypes,
             byval = 1;
         }
         if (byval) {
-            int nb = (g_structs[psid].total_size + 1) & ~1;
+            int nb = struct_bytes(psid);
             /* By-value copy on FPRs (P3-2.4, retires the arg copy's
              * _fcc_ptr2 staging): src = the walked &struct (struct
              * values stay carrier-carried until 2.5), dest = a
@@ -5347,12 +5550,7 @@ build_primary_ast(void)
             if (ISARY(g_ast[head].type)) {
                 int an = ast_new(N_ADDR_LV_E, line, col);
                 g_ast[an].a = head;
-                switch (g_ast[head].type) {
-                    case LT_CHAR_ARRAY:   g_ast[an].type = LT_CHAR_PTR;   break;
-                    case LT_INT_ARRAY:    g_ast[an].type = LT_INT_PTR;    break;
-                    case LT_STRUCT_ARRAY: g_ast[an].type = LT_STRUCT_PTR; break;
-                    default:              g_ast[an].type = LT_LONG_PTR;   break;
-                }
+                g_ast[an].type = INCREF(DECREF(g_ast[head].type), DERIV_PTR);
                 g_ast[an].struct_id = g_ast[head].struct_id;
                 return an;
             }
@@ -5429,6 +5627,7 @@ build_primary_ast(void)
                 g_ast[n].fn_sig = fnptr_based(gv->type) ? gv->fn_sig_id : -1;
             }
         }
+        ast_array_name_type(n);
         return n;
     }
     die(g_cur.line, g_cur.col, "expected expression");
@@ -5608,6 +5807,8 @@ build_struct_elem_access(Local *lc, Global *gv, LocalType atype, int asid,
             g_ast[g34].struct_id = f->struct_id;
             return build_postfix_value_chain(g34);
         }
+        if (ISPTR(g_ast[n].type) && g_cur.kind == TOK_LBRACKET)
+            return build_postfix_value_chain(n);     /* `p[i][j][k]' */
         return n;
     }
     /* array field decay: arr[i].field is &arr[i].field[0].
@@ -5623,13 +5824,7 @@ build_struct_elem_access(Local *lc, Global *gv, LocalType atype, int asid,
         f->type == LT_STRUCT_ARRAY || is_ptr_array(f->type)) {
         int n = ast_new(N_FIELD_DECAY, line, col);
         g_ast[n].a = base; g_ast[n].sym_f = f;
-        if (f->type == LT_CHAR_ARRAY)        g_ast[n].type = LT_CHAR_PTR;
-        else if (f->type == LT_INT_ARRAY)    g_ast[n].type = LT_INT_PTR;
-        else if (f->type == LT_LONG_ARRAY)   g_ast[n].type = LT_LONG_PTR;
-        else if (f->type == LT_FLOAT_ARRAY)  g_ast[n].type = LT_FLOAT_PTR;
-        else if (f->type == LT_STRUCT_ARRAY) g_ast[n].type = LT_STRUCT_PTR;
-        else                                 g_ast[n].type = DECREF(f->type);
-        g_ast[n].struct_id = f->struct_id;
+        ast_field_array_type(n, f);
         /* `arr[i].sa[j]': the decayed pointer subscripted (A.7.3.1) */
         return build_postfix_value_chain(n);
     }
@@ -5681,6 +5876,9 @@ build_struct_elem_access(Local *lc, Global *gv, LocalType atype, int asid,
 static int
 build_dot_access(Local *lc, Global *gv, int cur_sid, int line, int col)
 {
+    int    sid0 = cur_sid;
+    LexPeek pk_dot;
+    lex_peek_save(&pk_dot);            /* at the first '.' */
     int    cum_off = 0;
     Field *leaf    = NULL;
     while (g_cur.kind == TOK_DOT) {
@@ -5712,6 +5910,15 @@ build_dot_access(Local *lc, Global *gv, int cur_sid, int line, int col)
          leaf->type == LT_LONG_ARRAY  || leaf->type == LT_FLOAT_ARRAY ||
          leaf->type == LT_STRUCT_ARRAY) &&
         g_cur.kind == TOK_LBRACKET) {
+        if (leaf->n_dims == 2 && leaf->row_stride > 0) {
+            /* `*v.m[1] = x': the subscript takes a row, the walker's step. */
+            lex_peek_restore(&pk_dot);
+            int head = ast_new(N_LV_CHAIN, line, col);
+            g_ast[head].c = -1;
+            g_ast[head].sym_lc = lc; g_ast[head].sym_gv = gv;
+            build_lvalue_suffixes(head, LT_STRUCT, sid0);
+            return lv_chain_value(head, line, col);
+        }
         next_tok();                    /* consume '[' */
         int idx = build_comma_entry();
         expect(TOK_RBRACKET, "']'");
@@ -5975,9 +6182,10 @@ build_arrow_access(Local *lc, Global *gv, int cur_sid, int line, int col)
         int lt = leaf->type;
         /* A ROW of a rank-2 member (`f->f_un.f_uname[i]', syslogd): the walker
          * re-seeds the rank on a member step and yields &m[i][0].  The pair
-         * `m[i][j]' stays on the fold below. */
+         * `m[i][j]' of chars or ints stays on the fold below. */
         if (leaf->n_dims == 2 && g_cur.kind == TOK_LBRACKET &&
-            single_subscript_ahead())
+            ((lt != LT_CHAR_ARRAY && lt != LT_INT_ARRAY) ||
+             single_subscript_ahead()))
             return arrow_run_value(&pk_base, lc, gv, cur_sid, line, col);
         if ((lt == LT_CHAR_ARRAY || lt == LT_INT_ARRAY) &&
             g_cur.kind == TOK_LBRACKET) {
@@ -6017,6 +6225,7 @@ build_arrow_access(Local *lc, Global *gv, int cur_sid, int line, int col)
             g_ast[n].a = j;
             g_ast[n].flags = (lt == LT_CHAR_ARRAY) ? AF_IS_BYTE : 0;
             g_ast[n].type = (lt == LT_CHAR_ARRAY) ? LT_CHAR : LT_INT;
+            g_ast[n].is_unsigned = leaf->is_unsigned;
             return n;
         }
         /* apple/fgx#180's LOUD TWIN, and it is the same partial list one line
@@ -6126,10 +6335,7 @@ build_arrow_access(Local *lc, Global *gv, int cur_sid, int line, int col)
              * to NOTHING and any member resolved on it has no struct to look in. */
             g_ast[n].flags = AF_BASE_LOAD;
             g_ast[n].struct_id = leaf->struct_id;
-            if (lt == LT_LONG_ARRAY)        g_ast[n].type = LT_LONG_PTR;
-            else if (lt == LT_FLOAT_ARRAY)  g_ast[n].type = LT_FLOAT_PTR;
-            else if (lt == LT_STRUCT_ARRAY) g_ast[n].type = LT_STRUCT_PTR;
-            else                            g_ast[n].type = DECREF(lt);
+            g_ast[n].type = INCREF(DECREF(lt), DERIV_PTR);
             return n;
         }
         /* A plain POINTER leaf one or more '.' hops past an arrow, then
@@ -6266,19 +6472,13 @@ build_arrow_access(Local *lc, Global *gv, int cur_sid, int line, int col)
     }
 
     /* array member, no '[': array-to-pointer decay */
-    if (f->type == LT_CHAR_ARRAY  || f->type == LT_INT_ARRAY ||
-        f->type == LT_STRUCT_ARRAY || f->type == LT_LONG_ARRAY) {
+    if (ISARY(f->type)) {
         int n = ast_new(N_AV_DECAY, line, col);
         g_ast[n].sym_lc = lc; g_ast[n].sym_gv = gv;
         g_ast[n].val = (unsigned)f->byte_offset;
         g_ast[n].sym_f = f;
         g_ast[n].flags = AF_BASE_LOAD;   /* full-decay variant: sid := f->struct_id */
-        switch (f->type) {
-            case LT_CHAR_ARRAY:   g_ast[n].type = LT_CHAR_PTR;   break;
-            case LT_INT_ARRAY:    g_ast[n].type = LT_INT_PTR;    break;
-            case LT_STRUCT_ARRAY: g_ast[n].type = LT_STRUCT_PTR; break;
-            default:              g_ast[n].type = LT_LONG_PTR;   break;
-        }
+        g_ast[n].type = INCREF(DECREF(f->type), DERIV_PTR);
         g_ast[n].struct_id = f->struct_id;
         return n;
     }
@@ -9941,12 +10141,9 @@ walk_expr_body(int n)
         emit_fpr_add_const(k, (int)g_ast[n].val);
         g_fpr_res   = k;
         g_expr_type = g_ast[n].type;
-        if (g_ast[n].flags & AF_BASE_LOAD) {
-            g_expr_struct_id = g_ast[n].struct_id;   /* full-decay variant */
-        } else {
-            g_expr_struct_id = -1;                   /* ->structval.leaf variant */
-            g_expr_unsigned  = 0;
-        }
+        g_expr_struct_id = g_ast[n].struct_id;
+        if (!(g_ast[n].flags & AF_BASE_LOAD))
+            g_expr_unsigned  = 0;                    /* ->structval.leaf variant */
         break;
     }
     case N_AV_SCALAR: {
@@ -10047,7 +10244,7 @@ walk_expr_body(int n)
              * is materialised from the carrier as the by-value argument path
              * does. */
             int sid = dlc ? dlc->struct_id : dgv->struct_id;
-            int nb  = (g_structs[sid].total_size + 1) & ~1;
+            int nb  = struct_bytes(sid);
             int ks  = walk_struct_addr(g_ast[n].a);
             emit_fpr_struct_copy(kd, ks, nb);
             fpr_drop(ks);
@@ -10276,7 +10473,7 @@ walk_expr_body(int n)
                  * indexes through both FPRs without modifying either, so kd
                  * still holds the destination when the loop ends. */
                 int sid = g_ast[head].struct_id;
-                int nb  = (g_structs[sid].total_size + 1) & ~1;
+                int nb  = struct_bytes(sid);
                 int ks  = walk_struct_addr(g_ast[n].c);
                 emit_fpr_struct_copy(kd, ks, nb);
                 fpr_drop(ks);
@@ -10923,7 +11120,7 @@ sizeof_type_value(void)
         next_tok();
         expect(TOK_RBRACKET, "']'");
         if (t.base == LT_STRUCT && !is_ptr)
-            return (long)(((g_structs[t.struct_id].total_size + 1) & ~1) * n);
+            return (long)(struct_bytes(t.struct_id) * n);
         if (is_ptr)                                  return 4L * n;
         if (t.base == LT_CHAR)                       return (long)n;
         if (t.base == LT_INT)                        return 2L * n;
@@ -10939,13 +11136,13 @@ sizeof_type_value(void)
         if (t.ary_n == 0)
             die(g_cur.line, g_cur.col, "sizeof of an array of unknown size");
         if (et == LT_STRUCT)
-            return (long)((g_structs[t.struct_id].total_size + 1) & ~1) * t.ary_n;
+            return (long)struct_bytes(t.struct_id) * t.ary_n;
         return (long)type_size_bytes(et, 1) * t.ary_n;
     }
     if (t.base == LT_STRUCT) {
         if (g_structs[t.struct_id].is_forward)
             die(g_cur.line, g_cur.col, "sizeof of incomplete struct");
-        return (long)((g_structs[t.struct_id].total_size + 1) & ~1);
+        return (long)(struct_bytes(t.struct_id));
     }
     if (t.base == LT_VOID)
         die(g_cur.line, g_cur.col, "cannot size 'void'");
@@ -11143,6 +11340,14 @@ int
 ast_build_unary(void)
 {
     return build_unary();
+}
+
+/* The operand of a `*' that begins an assignment's left side: `*v.m[1] = x'
+ * stores through the row, and `v.m[1] = x' is not an assignment in it. */
+int
+ast_build_unary_operand(void)
+{
+    return build_unary_operand();
 }
 
 void

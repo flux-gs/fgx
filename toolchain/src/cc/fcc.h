@@ -976,6 +976,7 @@ int  ast_build_assign(void);
 int  build_syscall_builtin(const char *name_ptr, int name_len, int line, int col);
 int  ast_build_comma(void);
 int  ast_build_unary(void);
+int  ast_build_unary_operand(void);
 void ast_build_call_args(int *kid0, int *n_kids);
 void walk_stmt(int n);
 int  walk_cio(int kid0, int n_kids, int n_dims, const int *dims, int row_stride);
@@ -991,7 +992,8 @@ int  walk_cio(int kid0, int n_kids, int n_dims, const int *dims, int row_stride)
 #define AF_EL_PTR     128  /* N_STORE_ARR_ELEM: pointer base (load, not addr-of) */
 #define AF_STMT_DISCARD 256 /* call in statement context: discard-A cleanup */
 #define AF_SYSCALL_DB   512 /* N_SYSCALL: __syscall_db (DBR=bank around the call) */
-#define AF_ROW         1024 /* N_SAF_IDX: a rank-2 member's ROW -- its address, not a load */
+#define AF_ROW         1024 /* N_SAF_IDX: a rank-2 member's ROW -- its address, not a load.
+                             * N_CAST: `*p', p a pointer to a row (ast_row_decay) */
 
 
 int  ast_new(NodeKind kind, int line, int col);
@@ -1541,6 +1543,13 @@ int
 ptr_stride(LocalType t);
 int
 elem_size_for(LocalType t, int struct_id);
+/* The bytes of a structure, and the step of a pointer to one. */
+int
+struct_bytes(int struct_id);
+/* The structure that stands for the array a pointer points to (parse_stmt.c). */
+int
+row_struct_intern_r(tword row_type, int elem_sid, int n, int inner,
+                    int is_unsigned, int line, int col);
 int
 type_size_bytes(LocalType t, int n_elems);
 /* sizeof(type) helpers (shared by the runtime and constant-expression paths). */

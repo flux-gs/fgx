@@ -2881,6 +2881,16 @@ lex_insert_toks(int at, const Tok *t, int n)
     g_n_toks += n;
 }
 
+/* The token before the `*'s that end at I, which are a declarator's when it is
+ * a type (`char *(*p)[4]') and operators otherwise. */
+static int
+lex_before_stars(int i)
+{
+    while (i > 0 && g_toks[i].kind == TOK_STAR)
+        i--;
+    return i;
+}
+
 /* THE FIRST SUBSCRIPT OF A POINTER TO AN ARRAY SELECTS A ROW.  The pointer
  * is declared as a pointer to a structure whose one member, __row, is the
  * array (row_struct_intern, parse_stmt.c), so `p[i]' has to be read as
@@ -2900,7 +2910,7 @@ lex_row_subscript(void)
     if (g_tok_idx >= 2) {
         /* A member after `.' or `->', and a declarator after its type, are
          * other names than the pointer. */
-        const Tok *pv = &g_toks[g_tok_idx - 2];
+        const Tok *pv = &g_toks[lex_before_stars(g_tok_idx - 2)];
         if (pv->kind == TOK_DOT || pv->kind == TOK_ARROW ||
             pv->kind == TOK_INT_KW || pv->kind == TOK_CHAR_KW ||
             pv->kind == TOK_LONG_KW || pv->kind == TOK_VOID_KW ||
@@ -2928,6 +2938,10 @@ lex_row_subscript(void)
         else if (g_toks[i].kind == TOK_RBRACKET && --d == 0) break;
     }
     if (g_toks[i].kind != TOK_RBRACKET)
+        return;
+    /* `&p[i]' is the row's address, a pointer to a row as p is (A.7.4.2). */
+    if (g_tok_idx >= 2 && g_toks[g_tok_idx - 2].kind == TOK_AMP &&
+        g_toks[i + 1].kind != TOK_LBRACKET && g_toks[i + 1].kind != TOK_DOT)
         return;
     if (g_toks[i + 1].kind == TOK_DOT && g_toks[i + 2].kind == TOK_IDENT &&
         g_toks[i + 2].id_len == 5 &&
@@ -2968,7 +2982,7 @@ lex_row_deref(void)
      * a type word, or a struct/union/enum tag.  (A redeclaration after a `,'
      * in a list is not told apart here; it fails to parse, loudly.) */
     if (g_tok_idx >= 2) {
-        int pv = g_tok_idx - 2;
+        int pv = lex_before_stars(g_tok_idx - 2);
         TokKind pk = g_toks[pv].kind;
         if (lex_type_word(pv))
             return 0;
@@ -3196,7 +3210,7 @@ lex_row_first(void)
     int     sid;
     Tok     ins[5];
 
-    if (g_tok_idx >= 2 && lex_type_word(g_tok_idx - 2))
+    if (g_tok_idx >= 2 && lex_type_word(lex_before_stars(g_tok_idx - 2)))
         return 0;                              /* a declarator's `*' */
     while (g_toks[i].kind == TOK_LPAREN) { k++; i++; }
     if (k == 0 || g_toks[i].kind != TOK_STAR ||
