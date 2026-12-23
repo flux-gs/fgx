@@ -6,7 +6,6 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
@@ -17,8 +16,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -170,8 +167,6 @@ main_stkok        TCS
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrowdotchain_L0
@@ -191,8 +186,6 @@ _arrowdotchain_L0
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrowdotchain_L1
@@ -213,8 +206,6 @@ _arrowdotchain_L1
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrowdotchain_L2
@@ -234,8 +225,6 @@ _arrowdotchain_L2
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrowdotchain_L3
@@ -268,8 +257,6 @@ _arrowdotchain_L3
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrowdotchain_L4
@@ -290,8 +277,6 @@ _arrowdotchain_L4
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrowdotchain_L5
@@ -309,8 +294,6 @@ _arrowdotchain_L5
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrowdotchain_L6
@@ -334,8 +317,6 @@ _arrowdotchain_L6
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrowdotchain_L7
@@ -358,8 +339,6 @@ _arrowdotchain_L7
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrowdotchain_L8
@@ -389,8 +368,6 @@ _arrowdotchain_L8
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrowdotchain_L9
@@ -413,8 +390,6 @@ _arrowdotchain_L9
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrowdotchain_L10
@@ -442,8 +417,6 @@ _arrowdotchain_L10
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrowdotchain_L11
@@ -463,8 +436,6 @@ _arrowdotchain_L11
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrowdotchain_L12
@@ -482,8 +453,6 @@ _arrowdotchain_L12
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrowdotchain_L13
@@ -525,8 +494,6 @@ _arrowdotchain_L13
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrowdotchain_L14
@@ -550,8 +517,6 @@ _arrowdotchain_L14
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrowdotchain_L15
@@ -571,8 +536,6 @@ _arrowdotchain_L15
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrowdotchain_L16
@@ -586,8 +549,6 @@ _arrowdotchain_L16
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrowdotchain_L17
@@ -601,8 +562,6 @@ _arrowdotchain_L17
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrowdotchain_L18
@@ -612,8 +571,6 @@ _arrowdotchain_L18
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     12

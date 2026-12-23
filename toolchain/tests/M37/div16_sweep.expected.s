@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT refu
 refu            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      refu_STKGUARD
                 BCC     refu_stkovf
                 CMP     _fcc_stkfloor
@@ -15,21 +13,6 @@ refu            ENT
 refu_stkovf       JMP     _fcc_stkoflow
                 FIN
 refu_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+refu_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+refu_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+refu_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_img0
-                LDA     #0
-                STA     uq
                 DO      6+refu_FRAMESIZE/256
                 TSC
                 CLC
@@ -39,6 +22,19 @@ refu_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     6+refu_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                FIN
+                STA     _fcc_img0
+                LDA     #0
+                STA     uq
+                DO      4+refu_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+refu_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+refu_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 STA     ur
 _div16_sweep_L0
@@ -62,16 +58,11 @@ _div16_sweep_L0
                 BRA     _div16_sweep_L0
 _div16_sweep_L1
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 refu_FRAMESIZE   EQU     0
 refu_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img18
@@ -91,8 +82,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 STZ     _fcc_img22
                 LDA     #0
                 STA     _fcc_img16
@@ -380,8 +369,6 @@ _div16_sweep_L31
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     36

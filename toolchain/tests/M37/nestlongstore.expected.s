@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
@@ -15,8 +13,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -76,8 +72,6 @@ main_stkok
 _nestlongstore_L1
                 LDA     #1
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _nestlongstore_L0
@@ -87,8 +81,6 @@ _nestlongstore_L0
                 BEQ     _nestlongstore_L2
                 LDA     #2
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _nestlongstore_L2
@@ -98,8 +90,6 @@ _nestlongstore_L2
                 BEQ     _nestlongstore_L3
                 LDA     #3
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _nestlongstore_L3
@@ -114,8 +104,6 @@ _nestlongstore_L3
 _nestlongstore_L5
                 LDA     #4
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _nestlongstore_L4
@@ -156,8 +144,6 @@ _nestlongstore_L4
 _nestlongstore_L7
                 LDA     #5
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _nestlongstore_L6
@@ -167,8 +153,6 @@ _nestlongstore_L6
                 BEQ     _nestlongstore_L8
                 LDA     #6
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _nestlongstore_L8
@@ -210,8 +194,6 @@ _nestlongstore_L8
 _nestlongstore_L10
                 LDA     #7
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _nestlongstore_L9
@@ -221,8 +203,6 @@ _nestlongstore_L9
                 BEQ     _nestlongstore_L11
                 LDA     #8
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _nestlongstore_L11
@@ -264,8 +244,6 @@ _nestlongstore_L11
 _nestlongstore_L13
                 LDA     #9
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _nestlongstore_L12
@@ -307,8 +285,6 @@ _nestlongstore_L12
 _nestlongstore_L15
                 LDA     #10
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _nestlongstore_L14
@@ -390,8 +366,6 @@ _nestlongstore_L14
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _nestlongstore_L16
@@ -401,8 +375,6 @@ _nestlongstore_L16
                 BEQ     _nestlongstore_L17
                 LDA     #12
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _nestlongstore_L17
@@ -412,8 +384,6 @@ _nestlongstore_L17
                 BEQ     _nestlongstore_L18
                 LDA     #13
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _nestlongstore_L18
@@ -485,8 +455,6 @@ _nestlongstore_L18
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _nestlongstore_L19
@@ -504,8 +472,6 @@ _nestlongstore_L19
                 BEQ     _nestlongstore_L20
                 LDA     #15
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _nestlongstore_L20
@@ -538,8 +504,6 @@ _nestlongstore_L20
 _nestlongstore_L22
                 LDA     #16
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _nestlongstore_L21
@@ -549,15 +513,11 @@ _nestlongstore_L21
                 BEQ     _nestlongstore_L23
                 LDA     #17
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _nestlongstore_L23
                 LDA     #42
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     0

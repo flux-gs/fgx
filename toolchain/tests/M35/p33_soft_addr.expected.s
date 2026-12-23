@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT psum
 psum            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      psum_STKGUARD
                 BCC     psum_stkovf
                 CMP     _fcc_stkfloor
@@ -15,19 +13,6 @@ psum            ENT
 psum_stkovf       JMP     _fcc_stkoflow
                 FIN
 psum_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+psum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+psum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+psum_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
                 DO      6+psum_FRAMESIZE/256
                 TSC
                 CLC
@@ -38,6 +23,17 @@ psum_stkok
                 ELSE
                 LDA     6+psum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
+                STA     _fcc_fpr0+2
+                DO      4+psum_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+psum_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+psum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
@@ -47,10 +43,6 @@ psum_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 psum_FRAMESIZE   EQU     0
 psum_STKGUARD    EQU     0
@@ -999,8 +991,6 @@ crosspath_SOFTSIZE    EQU     8
 crosspath_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
@@ -1008,8 +998,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #3
                 PHA
                 FGX2_FARCALL addr_of
@@ -1018,10 +1006,6 @@ main_stkok
                 CMP     #6
                 BEQ     _p33_soft_addr_L19
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _p33_soft_addr_L19
                 LDA     #2
@@ -1039,10 +1023,6 @@ _p33_soft_addr_L19
                 BEQ     _p33_soft_addr_L20
 _p33_soft_addr_L21
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _p33_soft_addr_L20
                 LDA     #2
@@ -1053,10 +1033,6 @@ _p33_soft_addr_L20
                 CMP     #18
                 BEQ     _p33_soft_addr_L22
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _p33_soft_addr_L22
                 LDA     #2
@@ -1067,17 +1043,9 @@ _p33_soft_addr_L22
                 CMP     #9
                 BEQ     _p33_soft_addr_L23
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _p33_soft_addr_L23
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

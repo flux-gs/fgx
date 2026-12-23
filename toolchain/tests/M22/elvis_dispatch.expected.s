@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT add5
 add5            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      add5_STKGUARD
                 BCC     add5_stkovf
                 CMP     _fcc_stkfloor
@@ -15,32 +13,24 @@ add5            ENT
 add5_stkovf       JMP     _fcc_stkoflow
                 FIN
 add5_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+add5_FRAMESIZE/256
+                DO      4+add5_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+add5_FRAMESIZE
+                ADC     #4+add5_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+add5_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+add5_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 TAX
                 CLC
                 ADC     #5
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 add5_FRAMESIZE   EQU     0
 add5_STKGUARD    EQU     0
                 FGX2_EXPORT add37
 add37            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      add37_STKGUARD
                 BCC     add37_stkovf
                 CMP     _fcc_stkfloor
@@ -48,25 +38,19 @@ add37            ENT
 add37_stkovf       JMP     _fcc_stkoflow
                 FIN
 add37_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+add37_FRAMESIZE/256
+                DO      4+add37_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+add37_FRAMESIZE
+                ADC     #4+add37_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+add37_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+add37_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 TAX
                 CLC
                 ADC     #37
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 add37_FRAMESIZE   EQU     0
 add37_STKGUARD    EQU     0

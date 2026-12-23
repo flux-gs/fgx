@@ -6,7 +6,6 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
@@ -17,8 +16,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #$FFFF
                 STA     _fcc_img0
                 TAY
@@ -126,8 +123,6 @@ _signext_L1
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _signext_L0
@@ -151,8 +146,6 @@ _signext_L3
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _signext_L2
@@ -175,8 +168,6 @@ _signext_L5
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _signext_L4
@@ -199,8 +190,6 @@ _signext_L7
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _signext_L6
@@ -223,8 +212,6 @@ _signext_L9
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _signext_L8
@@ -247,8 +234,6 @@ _signext_L11
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _signext_L10
@@ -271,8 +256,6 @@ _signext_L13
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _signext_L12
@@ -300,8 +283,6 @@ _signext_L15
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _signext_L14
@@ -328,8 +309,6 @@ _signext_L17
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _signext_L16
@@ -358,8 +337,6 @@ _signext_L19
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _signext_L18
@@ -369,8 +346,6 @@ _signext_L18
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     32

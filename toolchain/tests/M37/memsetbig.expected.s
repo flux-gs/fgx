@@ -6,19 +6,25 @@
                 MX      %00
                 FGX2_EXPORT _memsetbig_check
 _memsetbig_check            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #_memsetbig_check_FRAMESIZE
+                PHA
                 DO      _memsetbig_check_STKGUARD
                 BCC     _memsetbig_check_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _memsetbig_check_stkok
 _memsetbig_check_stkovf       JMP     _fcc_stkoflow
                 FIN
-_memsetbig_check_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+_memsetbig_check_stkok
+                DO      8+_memsetbig_check_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #8+_memsetbig_check_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     8+_memsetbig_check_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                FIN
+                STA     _fcc_img1
                 DO      10+_memsetbig_check_FRAMESIZE/256
                 TSC
                 CLC
@@ -29,18 +35,18 @@ _memsetbig_check_stkok        TCS
                 ELSE
                 LDA     10+_memsetbig_check_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 FIN
-                STA     _fcc_img1
-                DO      12+_memsetbig_check_FRAMESIZE/256
+                STA     _fcc_img2
+                DO      4+_memsetbig_check_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #12+_memsetbig_check_FRAMESIZE
+                ADC     #4+_memsetbig_check_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     12+_memsetbig_check_FRAMESIZE,S   ; fccstk d=0 b=12 fs
+                LDA     4+_memsetbig_check_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
-                STA     _fcc_img2
+                STA     _fcc_img3
                 DO      6+_memsetbig_check_FRAMESIZE/256
                 TSC
                 CLC
@@ -50,17 +56,6 @@ _memsetbig_check_stkok        TCS
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     6+_memsetbig_check_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                STA     _fcc_img3
-                DO      8+_memsetbig_check_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_memsetbig_check_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_memsetbig_check_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 STA     _fcc_img4
                 LDA     #0
@@ -94,14 +89,7 @@ _memsetbig_L0
                 CMP     _fcc_tmp_b
                 BEQ     _memsetbig_L3
                 LDA     #0
-                TAY
-                TSC
-                CLC
-                ADC     #_memsetbig_check_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _memsetbig_L3
 _memsetbig_L1
@@ -109,41 +97,29 @@ _memsetbig_L1
                 BRA     _memsetbig_L0
 _memsetbig_L2
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #_memsetbig_check_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _memsetbig_check_FRAMESIZE   EQU     2
 _memsetbig_check_STKGUARD    EQU     0
                 FGX2_EXPORT _memsetbig_poison
 _memsetbig_poison            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #_memsetbig_poison_FRAMESIZE
+                PHA
                 DO      _memsetbig_poison_STKGUARD
                 BCC     _memsetbig_poison_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _memsetbig_poison_stkok
 _memsetbig_poison_stkovf       JMP     _fcc_stkoflow
                 FIN
-_memsetbig_poison_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      10+_memsetbig_poison_FRAMESIZE/256
+_memsetbig_poison_stkok
+                DO      8+_memsetbig_poison_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #10+_memsetbig_poison_FRAMESIZE
+                ADC     #8+_memsetbig_poison_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     10+_memsetbig_poison_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+_memsetbig_poison_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 STA     _fcc_img1
                 LDA     #0
@@ -158,17 +134,6 @@ _memsetbig_L4
                 TXA
                 CMP     _fcc_tmp_b
                 BCS     _memsetbig_L6
-                DO      8+_memsetbig_poison_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_memsetbig_poison_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_memsetbig_poison_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
                 DO      6+_memsetbig_poison_FRAMESIZE/256
                 TSC
                 CLC
@@ -178,6 +143,17 @@ _memsetbig_L4
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     6+_memsetbig_poison_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                FIN
+                STA     _fcc_ptr+2
+                DO      4+_memsetbig_poison_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+_memsetbig_poison_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+_memsetbig_poison_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 PHA
                 LDA     _fcc_img0
@@ -211,20 +187,12 @@ _memsetbig_L5
                 INC     _fcc_img0
                 BRA     _memsetbig_L4
 _memsetbig_L6
-                TAY
-                TSC
-                CLC
-                ADC     #_memsetbig_poison_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _memsetbig_poison_FRAMESIZE   EQU     2
 _memsetbig_poison_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
@@ -235,8 +203,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #40000
                 LDX     #0
                 STX     _fcc_long_hi
@@ -264,8 +230,6 @@ _memsetbig_L7
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _memsetbig_L8
@@ -326,8 +290,6 @@ _memsetbig_L8
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _memsetbig_L9
@@ -376,8 +338,6 @@ _memsetbig_L11
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _memsetbig_L10
@@ -429,8 +389,6 @@ _memsetbig_L10
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _memsetbig_L12
@@ -479,8 +437,6 @@ _memsetbig_L14
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _memsetbig_L13
@@ -552,8 +508,6 @@ _memsetbig_L16
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _memsetbig_L15
@@ -633,8 +587,6 @@ _memsetbig_L18
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _memsetbig_L17
@@ -717,8 +669,6 @@ _memsetbig_L20
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _memsetbig_L19
@@ -774,8 +724,6 @@ _memsetbig_L19
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _memsetbig_L21
@@ -825,8 +773,6 @@ _memsetbig_L21
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _memsetbig_L22
@@ -875,8 +821,6 @@ _memsetbig_L24
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _memsetbig_L23
@@ -886,8 +830,6 @@ _memsetbig_L23
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     8

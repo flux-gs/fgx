@@ -6,7 +6,6 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img18
@@ -20,8 +19,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     lt_hi+2
                 STA     _fcc_long_hi
                 LDA     lt_hi
@@ -36,10 +33,6 @@ main_stkok        TCS
                 BNE     _long_truth_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _long_truth_L0
                 LDA     lt_zero+2
@@ -57,10 +50,6 @@ _long_truth_L0
 _long_truth_L2
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _long_truth_L1
                 LDA     lt_hi+2
@@ -70,10 +59,6 @@ _long_truth_L1
                 BNE     _long_truth_L3
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _long_truth_L3
                 LDA     #0
@@ -90,10 +75,6 @@ _long_truth_L4
                 BNE     _long_truth_L5
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _long_truth_L5
                 LDA     lt_hi+2
@@ -111,10 +92,6 @@ _long_truth_L8
                 BEQ     _long_truth_L6
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _long_truth_L6
                 LDA     lt_hi+2
@@ -130,10 +107,6 @@ _long_truth_L6
 _long_truth_L10
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _long_truth_L9
                 LDA     lt_hi+2
@@ -148,10 +121,6 @@ _long_truth_L9
                 BNE     _long_truth_L11
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _long_truth_L11
                 LDA     lt_zero+2
@@ -161,10 +130,6 @@ _long_truth_L11
                 BEQ     _long_truth_L12
                 LDA     #8
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _long_truth_L12
                 LDA     #0
@@ -181,10 +146,6 @@ _long_truth_L13
                 BNE     _long_truth_L14
                 LDA     #9
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _long_truth_L14
                 LDA     lt_zero+2
@@ -201,10 +162,6 @@ _long_truth_L17
                 BEQ     _long_truth_L15
                 LDA     #10
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _long_truth_L15
                 LDA     lt_zero+2
@@ -219,10 +176,6 @@ _long_truth_L15
                 BEQ     _long_truth_L18
                 LDA     #11
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _long_truth_L18
                 LDA     lt_lo+2
@@ -232,10 +185,6 @@ _long_truth_L18
                 BNE     _long_truth_L19
                 LDA     #12
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _long_truth_L19
                 LDA     lt_lo+2
@@ -252,10 +201,6 @@ _long_truth_L22
                 BEQ     _long_truth_L20
                 LDA     #13
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _long_truth_L20
                 STZ     _fcc_img18
@@ -292,10 +237,6 @@ _long_truth_L24
                 BEQ     _long_truth_L25
                 LDA     #14
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _long_truth_L25
                 STZ     _fcc_img18
@@ -333,10 +274,6 @@ _long_truth_L28
                 BEQ     _long_truth_L29
                 LDA     #15
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _long_truth_L29
                 STZ     _fcc_img18
@@ -374,10 +311,6 @@ _long_truth_L32
                 BEQ     _long_truth_L33
                 LDA     #16
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _long_truth_L33
                 STZ     _fcc_img18
@@ -418,10 +351,6 @@ _long_truth_L35
                 BEQ     _long_truth_L38
                 LDA     #17
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _long_truth_L38
                 LDA     lt_negzero+6
@@ -468,10 +397,6 @@ _long_truth_L38
                 BEQ     _long_truth_L39
                 LDA     #18
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _long_truth_L39
                 LDA     lt_negzero+6
@@ -491,10 +416,6 @@ _long_truth_L39
                 BEQ     _long_truth_L40
                 LDA     #19
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _long_truth_L40
                 LDA     lt_negzero+6
@@ -514,10 +435,6 @@ _long_truth_L40
                 BEQ     _long_truth_L41
                 LDA     #20
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _long_truth_L41
                 LDA     lt_fone+6
@@ -537,10 +454,6 @@ _long_truth_L41
                 BNE     _long_truth_L42
                 LDA     #21
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _long_truth_L42
                 LDA     lt_fone+6
@@ -568,10 +481,6 @@ _long_truth_L45
                 BEQ     _long_truth_L43
                 LDA     #22
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRA     main_bandx
 _long_truth_L43
                 FGX2_FARCALL lt_ret
@@ -579,10 +488,6 @@ _long_truth_L43
                 BNE     _long_truth_L46
                 LDA     #23
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRA     main_bandx
 _long_truth_L46
                 FGX2_FARCALL lt_ret
@@ -597,10 +502,6 @@ _long_truth_L46
                 BNE     _long_truth_L47
                 LDA     #24
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRA     main_bandx
 _long_truth_L47
                 FGX2_FARCALL lt_ret
@@ -616,35 +517,27 @@ _long_truth_L50
                 BEQ     _long_truth_L48
                 LDA     #25
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRA     main_bandx
 _long_truth_L48
                 LDA     #42
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-6
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img18
                 PLA
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     14
 main_STKGUARD    EQU     0
                 FGX2_EXPORT lt_ret
 lt_ret            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      lt_ret_STKGUARD
                 BCC     lt_ret_stkovf
                 CMP     _fcc_stkfloor
@@ -652,15 +545,9 @@ lt_ret            ENT
 lt_ret_stkovf       JMP     _fcc_stkoflow
                 FIN
 lt_ret_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$0000
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 lt_ret_FRAMESIZE   EQU     0
 lt_ret_STKGUARD    EQU     0

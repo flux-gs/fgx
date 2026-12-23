@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT _c99_gaps3_twice
 _c99_gaps3_twice            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _c99_gaps3_twice_STKGUARD
                 BCC     _c99_gaps3_twice_stkovf
                 CMP     _fcc_stkfloor
@@ -15,30 +13,22 @@ _c99_gaps3_twice            ENT
 _c99_gaps3_twice_stkovf       JMP     _fcc_stkoflow
                 FIN
 _c99_gaps3_twice_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+_c99_gaps3_twice_FRAMESIZE/256
+                DO      4+_c99_gaps3_twice_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+_c99_gaps3_twice_FRAMESIZE
+                ADC     #4+_c99_gaps3_twice_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+_c99_gaps3_twice_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_c99_gaps3_twice_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 ASL
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _c99_gaps3_twice_FRAMESIZE   EQU     0
 _c99_gaps3_twice_STKGUARD    EQU     0
                 FGX2_EXPORT _c99_gaps3_getfn
 _c99_gaps3_getfn            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _c99_gaps3_getfn_STKGUARD
                 BCC     _c99_gaps3_getfn_stkovf
                 CMP     _fcc_stkfloor
@@ -46,19 +36,6 @@ _c99_gaps3_getfn            ENT
 _c99_gaps3_getfn_stkovf       JMP     _fcc_stkoflow
                 FIN
 _c99_gaps3_getfn_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+_c99_gaps3_getfn_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_c99_gaps3_getfn_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_c99_gaps3_getfn_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
                 DO      6+_c99_gaps3_getfn_FRAMESIZE/256
                 TSC
                 CLC
@@ -68,6 +45,17 @@ _c99_gaps3_getfn_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     6+_c99_gaps3_getfn_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                FIN
+                STA     _fcc_fpr0+2
+                DO      4+_c99_gaps3_getfn_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+_c99_gaps3_getfn_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+_c99_gaps3_getfn_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 STA     _fcc_fpr0
                 LDA     _c99_gaps3_FA0+2
@@ -82,17 +70,6 @@ _c99_gaps3_getfn_stkok
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                DO      12+_c99_gaps3_getfn_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+_c99_gaps3_getfn_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+_c99_gaps3_getfn_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
-                STA     _fcc_fpr0+2
                 DO      10+_c99_gaps3_getfn_FRAMESIZE/256
                 TSC
                 CLC
@@ -102,6 +79,17 @@ _c99_gaps3_getfn_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     10+_c99_gaps3_getfn_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                FIN
+                STA     _fcc_fpr0+2
+                DO      8+_c99_gaps3_getfn_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #8+_c99_gaps3_getfn_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     8+_c99_gaps3_getfn_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr1
@@ -115,10 +103,6 @@ _c99_gaps3_getfn_stkok
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _c99_gaps3_getfn_FRAMESIZE   EQU     0
 _c99_gaps3_getfn_STKGUARD    EQU     0

@@ -163,8 +163,6 @@ rec_FRAMESIZE   EQU     16
 rec_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
@@ -172,17 +170,11 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     depth
                 PHA
                 FGX2_FARCALL rec
                 PLY
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

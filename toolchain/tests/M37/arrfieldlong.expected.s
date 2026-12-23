@@ -6,7 +6,6 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
@@ -17,8 +16,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -173,8 +170,6 @@ _arrfieldlong_L5
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrfieldlong_L4
@@ -210,8 +205,6 @@ _arrfieldlong_L7
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrfieldlong_L6
@@ -247,8 +240,6 @@ _arrfieldlong_L9
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrfieldlong_L8
@@ -283,8 +274,6 @@ _arrfieldlong_L11
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrfieldlong_L10
@@ -314,8 +303,6 @@ _arrfieldlong_L10
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrfieldlong_L12
@@ -374,8 +361,6 @@ _arrfieldlong_L14
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrfieldlong_L13
@@ -411,8 +396,6 @@ _arrfieldlong_L16
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrfieldlong_L15
@@ -470,8 +453,6 @@ _arrfieldlong_L18
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrfieldlong_L17
@@ -505,8 +486,6 @@ _arrfieldlong_L20
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrfieldlong_L19
@@ -564,8 +543,6 @@ _arrfieldlong_L22
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrfieldlong_L21
@@ -603,8 +580,6 @@ _arrfieldlong_L21
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrfieldlong_L23
@@ -641,8 +616,6 @@ _arrfieldlong_L25
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrfieldlong_L24
@@ -688,8 +661,6 @@ _arrfieldlong_L24
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrfieldlong_L26
@@ -726,8 +697,6 @@ _arrfieldlong_L28
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrfieldlong_L27
@@ -755,8 +724,6 @@ _arrfieldlong_L30
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrfieldlong_L29
@@ -785,8 +752,6 @@ _arrfieldlong_L32
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrfieldlong_L31
@@ -822,8 +787,6 @@ _arrfieldlong_L34
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrfieldlong_L33
@@ -859,8 +822,6 @@ _arrfieldlong_L36
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrfieldlong_L35
@@ -896,8 +857,6 @@ _arrfieldlong_L38
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrfieldlong_L37
@@ -933,8 +892,6 @@ _arrfieldlong_L40
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arrfieldlong_L39
@@ -944,8 +901,6 @@ _arrfieldlong_L39
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     8

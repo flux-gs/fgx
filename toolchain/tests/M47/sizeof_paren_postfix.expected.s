@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT row
 row            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      row_STKGUARD
                 BCC     row_stkovf
                 CMP     _fcc_stkfloor
@@ -15,8 +13,6 @@ row            ENT
 row_stkovf       JMP     _fcc_stkoflow
                 FIN
 row_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #6
                 TAX
                 CMP     #6
@@ -27,10 +23,6 @@ row_stkok
                 BEQ     _sizeof_paren_postfix_L0
 _sizeof_paren_postfix_L1
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _sizeof_paren_postfix_L0
                 LDA     #4
@@ -38,17 +30,9 @@ _sizeof_paren_postfix_L0
                 CMP     #4
                 BEQ     _sizeof_paren_postfix_L2
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _sizeof_paren_postfix_L2
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 row_FRAMESIZE   EQU     0
 row_STKGUARD    EQU     0

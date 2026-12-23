@@ -371,19 +371,14 @@ check_FRAMESIZE   EQU     42
 check_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
+                PHA
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+main_stkok
                 FGX2_FARCALL dirty
                 FGX2_FARCALL check
                 STA     1,S   ; fccstk d=0 b=1
@@ -394,14 +389,7 @@ main_stkok        TCS
 _init_nested_local_L12
                 LDA     #42
 _init_nested_local_L13
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

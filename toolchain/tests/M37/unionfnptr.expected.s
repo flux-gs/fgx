@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT uf_one
 uf_one            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      uf_one_STKGUARD
                 BCC     uf_one_stkovf
                 CMP     _fcc_stkfloor
@@ -15,19 +13,12 @@ uf_one            ENT
 uf_one_stkovf       JMP     _fcc_stkoflow
                 FIN
 uf_one_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 uf_one_FRAMESIZE   EQU     0
 uf_one_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
@@ -38,8 +29,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #4
@@ -162,8 +151,6 @@ _unionfnptr_L5
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     2

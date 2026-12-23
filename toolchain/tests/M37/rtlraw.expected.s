@@ -6,7 +6,6 @@
                 MX      %00
                 FGX2_EXPORT vsum2
 vsum2            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #vsum2_FRAMESIZE
@@ -17,14 +16,12 @@ vsum2            ENT
 vsum2_stkovf       JMP     _fcc_stkoflow
                 FIN
 vsum2_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img0
                 STZ     _fcc_ptr+2
                 TSC
                 CLC
-                ADC     #6+vsum2_FRAMESIZE
+                ADC     #4+vsum2_FRAMESIZE
                 STA     _fcc_fpr0
                 SEP     #$20
                 MX      %10
@@ -52,29 +49,29 @@ _rtlraw_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                DO      6+vsum2_FRAMESIZE/256
+                DO      4+vsum2_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+vsum2_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+vsum2_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
+                STA     _fcc_tmp_b
+                DEC
+                DO      4+vsum2_FRAMESIZE/256
+                PHA
                 TSC
                 CLC
                 ADC     #6+vsum2_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+vsum2_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                STA     _fcc_tmp_b
-                DEC
-                DO      6+vsum2_FRAMESIZE/256
-                PHA
-                TSC
-                CLC
-                ADC     #8+vsum2_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
                 PLA
                 STA     [_fcc_fp]
                 ELSE
-                STA     6+vsum2_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     4+vsum2_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 LDA     _fcc_tmp_b
                 TAX
@@ -144,15 +141,12 @@ _rtlraw_L1
                 CLC
                 ADC     #vsum2_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 vsum2_FRAMESIZE   EQU     6
 vsum2_STKGUARD    EQU     0
                 FGX2_EXPORT probe
 probe            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #probe_FRAMESIZE
@@ -163,8 +157,6 @@ probe            ENT
 probe_stkovf       JMP     _fcc_stkoflow
                 FIN
 probe_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #7
                 STA     1,S   ; fccstk d=0 b=1
                 TAY
@@ -176,17 +168,6 @@ probe_stkok        TCS
                 STA     5,S   ; fccstk d=0 b=5
                 LDA     #4
                 STA     7,S   ; fccstk d=0 b=7
-                DO      16+probe_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #16+probe_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     16+probe_FRAMESIZE,S   ; fccstk d=0 b=16 fs
-                FIN
-                STA     _fcc_ptr+2
                 DO      14+probe_FRAMESIZE/256
                 TSC
                 CLC
@@ -196,6 +177,17 @@ probe_stkok        TCS
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     14+probe_FRAMESIZE,S   ; fccstk d=0 b=14 fs
+                FIN
+                STA     _fcc_ptr+2
+                DO      12+probe_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #12+probe_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     12+probe_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 FIN
                 PHA
                 LDA     #0
@@ -208,30 +200,19 @@ probe_stkok        TCS
                 PHA
                 LDA     9,S   ; fccstk d=2 b=7
                 PHA
-                DO      14+probe_FRAMESIZE/256
+                DO      12+probe_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #14+probe_FRAMESIZE
+                ADC     #12+probe_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     14+probe_FRAMESIZE,S   ; fccstk d=4 b=10 fs
+                LDA     12+probe_FRAMESIZE,S   ; fccstk d=4 b=8 fs
                 FIN
                 PHA
                 LDA     7,S   ; fccstk d=6 b=1
                 PHA
-                DO      16+probe_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #16+probe_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     16+probe_FRAMESIZE,S   ; fccstk d=8 b=8 fs
-                FIN
-                STA     _fcc_long_hi
                 DO      14+probe_FRAMESIZE/256
                 TSC
                 CLC
@@ -241,6 +222,17 @@ probe_stkok        TCS
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     14+probe_FRAMESIZE,S   ; fccstk d=8 b=6 fs
+                FIN
+                STA     _fcc_long_hi
+                DO      12+probe_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #12+probe_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     12+probe_FRAMESIZE,S   ; fccstk d=8 b=4 fs
                 FIN
                 PHA
                 LDA     #5
@@ -257,8 +249,6 @@ probe_stkok        TCS
                 CLC
                 ADC     #probe_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 probe_FRAMESIZE   EQU     8

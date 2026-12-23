@@ -6,19 +6,15 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
+                PHA
+                PHA
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+main_stkok
                 PHA
                 PHB
                 PHB
@@ -69,52 +65,31 @@ main_stkok        TCS
                 LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #10
                 BEQ     _pdref_store_L0
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _pdref_store_L0
                 LDX     #1
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #20
                 BEQ     _pdref_store_L1
                 LDA     #2
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _pdref_store_L1
                 LDX     #2
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #12
                 BEQ     _pdref_store_L2
                 LDA     #3
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _pdref_store_L2
                 LDA     3,S   ; fccstk d=0 b=3
@@ -141,14 +116,8 @@ _pdref_store_L2
                 BEQ     _pdref_store_L3
 _pdref_store_L4
                 LDA     #4
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _pdref_store_L3
                 LDX     #0
@@ -170,14 +139,8 @@ _pdref_store_L3
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 main_FRAMESIZE   EQU     4
 main_STKGUARD    EQU     0

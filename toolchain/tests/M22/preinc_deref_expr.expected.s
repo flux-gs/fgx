@@ -6,19 +6,15 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
+                PHA
+                PHA
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+main_stkok
                 PHA
                 PHB
                 PHB
@@ -55,7 +51,6 @@ main_stkok        TCS
                 LDX     #2
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #58
                 BNE     _preinc_deref_expr_L1
                 LDA     _fcc_img0
@@ -80,14 +75,8 @@ main_stkok        TCS
 _preinc_deref_expr_L2
 _preinc_deref_expr_L1
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _preinc_deref_expr_L0
                 LDA     _fcc_img1
@@ -114,7 +103,6 @@ _preinc_deref_expr_L0
                 LDX     #1
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #56
                 BNE     _preinc_deref_expr_L4
                 LDA     _fcc_img0
@@ -139,14 +127,8 @@ _preinc_deref_expr_L0
 _preinc_deref_expr_L5
 _preinc_deref_expr_L4
                 LDA     #2
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _preinc_deref_expr_L3
                 LDA     _fcc_img1
@@ -166,7 +148,6 @@ _preinc_deref_expr_L3
                 LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #50
                 BNE     _preinc_deref_expr_L7
                 LDA     _fcc_img0
@@ -191,25 +172,13 @@ _preinc_deref_expr_L3
 _preinc_deref_expr_L8
 _preinc_deref_expr_L7
                 LDA     #3
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _preinc_deref_expr_L6
                 LDA     #42
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 main_FRAMESIZE   EQU     4
 main_STKGUARD    EQU     0

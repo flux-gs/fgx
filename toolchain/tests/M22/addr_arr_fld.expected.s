@@ -6,7 +6,6 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
@@ -17,8 +16,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #1
                 STA     _fcc_img0
                 LDA     #0
@@ -88,8 +85,6 @@ main_stkok        TCS
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr_arr_fld_L0
@@ -125,8 +120,6 @@ _addr_arr_fld_L0
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr_arr_fld_L1
@@ -162,8 +155,6 @@ _addr_arr_fld_L1
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr_arr_fld_L2
@@ -210,8 +201,6 @@ _addr_arr_fld_L4
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr_arr_fld_L3
@@ -240,8 +229,6 @@ _addr_arr_fld_L3
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     6

@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT uret
 uret            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      uret_STKGUARD
                 BCC     uret_stkovf
                 CMP     _fcc_stkfloor
@@ -15,19 +13,12 @@ uret            ENT
 uret_stkovf       JMP     _fcc_stkoflow
                 FIN
 uret_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #36864
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 uret_FRAMESIZE   EQU     0
 uret_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
@@ -38,8 +29,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     9,S   ; fccstk d=0 b=9
                 LDA     #36864
@@ -168,8 +157,6 @@ _u_track_L6
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     10

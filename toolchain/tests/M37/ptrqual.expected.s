@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT _ptrqual_take
 _ptrqual_take            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _ptrqual_take_STKGUARD
                 BCC     _ptrqual_take_stkovf
                 CMP     _fcc_stkfloor
@@ -15,19 +13,6 @@ _ptrqual_take            ENT
 _ptrqual_take_stkovf       JMP     _fcc_stkoflow
                 FIN
 _ptrqual_take_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+_ptrqual_take_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_ptrqual_take_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_ptrqual_take_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
                 DO      6+_ptrqual_take_FRAMESIZE/256
                 TSC
                 CLC
@@ -38,6 +23,17 @@ _ptrqual_take_stkok
                 ELSE
                 LDA     6+_ptrqual_take_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
+                STA     _fcc_ptr+2
+                DO      4+_ptrqual_take_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+_ptrqual_take_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+_ptrqual_take_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
                 PHA
                 LDA     #1
                 CLC
@@ -47,6 +43,17 @@ _ptrqual_take_stkok
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 PHA
+                DO      10+_ptrqual_take_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #10+_ptrqual_take_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     10+_ptrqual_take_FRAMESIZE,S   ; fccstk d=2 b=8 fs
+                FIN
+                STA     _fcc_ptr
                 DO      12+_ptrqual_take_FRAMESIZE/256
                 TSC
                 CLC
@@ -57,34 +64,17 @@ _ptrqual_take_stkok
                 ELSE
                 LDA     12+_ptrqual_take_FRAMESIZE,S   ; fccstk d=2 b=10 fs
                 FIN
-                STA     _fcc_ptr
-                DO      14+_ptrqual_take_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+_ptrqual_take_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     14+_ptrqual_take_FRAMESIZE,S   ; fccstk d=2 b=12 fs
-                FIN
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptrqual_take_FRAMESIZE   EQU     0
 _ptrqual_take_STKGUARD    EQU     0
                 FGX2_EXPORT _ptrqual_deep
 _ptrqual_deep            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _ptrqual_deep_STKGUARD
                 BCC     _ptrqual_deep_stkovf
                 CMP     _fcc_stkfloor
@@ -92,8 +82,17 @@ _ptrqual_deep            ENT
 _ptrqual_deep_stkovf       JMP     _fcc_stkoflow
                 FIN
 _ptrqual_deep_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
+                DO      4+_ptrqual_deep_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+_ptrqual_deep_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+_ptrqual_deep_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
+                STA     _fcc_ptr
                 DO      6+_ptrqual_deep_FRAMESIZE/256
                 TSC
                 CLC
@@ -103,17 +102,6 @@ _ptrqual_deep_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     6+_ptrqual_deep_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                STA     _fcc_ptr
-                DO      8+_ptrqual_deep_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_ptrqual_deep_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_ptrqual_deep_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
@@ -142,10 +130,6 @@ _ptrqual_deep_stkok
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptrqual_deep_FRAMESIZE   EQU     0
 _ptrqual_deep_STKGUARD    EQU     0

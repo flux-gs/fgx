@@ -149,8 +149,6 @@ _ptr_bigframe_bigframe_FRAMESIZE   EQU     310
 _ptr_bigframe_bigframe_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
@@ -158,8 +156,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #9
                 SEP     #$20
                 MX      %10
@@ -200,10 +196,6 @@ main_stkok
                 PLY
                 PLY
                 PLY
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

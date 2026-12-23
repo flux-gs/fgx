@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT fill
 fill            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      fill_STKGUARD
                 BCC     fill_stkovf
                 CMP     _fcc_stkfloor
@@ -15,8 +13,6 @@ fill            ENT
 fill_stkovf       JMP     _fcc_stkoflow
                 FIN
 fill_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #tab
                 PHA
                 LDA     #0
@@ -28,17 +24,6 @@ fill_stkok
                 PLA
                 TYA
                 PHA
-                DO      10+fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+fill_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
                 DO      8+fill_FRAMESIZE/256
                 TSC
                 CLC
@@ -48,6 +33,17 @@ fill_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     8+fill_FRAMESIZE,S   ; fccstk d=2 b=6 fs
+                FIN
+                STA     _fcc_fpr0+2
+                DO      6+fill_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #6+fill_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     6+fill_FRAMESIZE,S   ; fccstk d=2 b=4 fs
                 FIN
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
@@ -76,17 +72,6 @@ fill_stkok
                 PLA
                 TYA
                 PHA
-                DO      14+fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     14+fill_FRAMESIZE,S   ; fccstk d=2 b=12 fs
-                FIN
-                STA     _fcc_fpr0+2
                 DO      12+fill_FRAMESIZE/256
                 TSC
                 CLC
@@ -96,6 +81,17 @@ fill_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     12+fill_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                FIN
+                STA     _fcc_fpr0+2
+                DO      10+fill_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #10+fill_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     10+fill_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 FIN
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
@@ -121,30 +117,22 @@ fill_stkok
                 LDA     #tab
                 STA     _fcc_fpr0
                 PLA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 fill_FRAMESIZE   EQU     0
 fill_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE-4
+                PHA
+                PHA
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+main_stkok
                 PHB
                 PHB
                 PLA
@@ -219,18 +207,12 @@ main_stkok        TCS
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
-                PLA
-                STA     _fcc_img17
-                PLA
-                STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
+                PLX
+                STX     _fcc_img17
+                PLX
+                STX     _fcc_img16
                 RTL
 main_FRAMESIZE   EQU     8
 main_STKGUARD    EQU     0

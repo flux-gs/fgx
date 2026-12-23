@@ -6,7 +6,6 @@
                 MX      %00
                 FGX2_EXPORT fill
 fill            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img18
@@ -27,8 +26,17 @@ fill            ENT
 fill_stkovf       JMP     _fcc_stkoflow
                 FIN
 fill_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                DO      4+fill_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+fill_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+fill_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
+                STA     _fcc_img16
                 DO      6+fill_FRAMESIZE/256
                 TSC
                 CLC
@@ -38,17 +46,6 @@ fill_stkok        TCS
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     6+fill_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                STA     _fcc_img16
-                DO      8+fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 STA     _fcc_img17
                 LDA     #0
@@ -515,8 +512,6 @@ _addr_member_elem_L9
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 fill_FRAMESIZE   EQU     42

@@ -6,31 +6,27 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
+                PHA
+                PHA
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+main_stkok
                 LDA     args_argc
-                DO      6+main_FRAMESIZE/256
+                DO      4+main_FRAMESIZE/256
                 PHA
                 TSC
                 CLC
-                ADC     #8+main_FRAMESIZE
+                ADC     #6+main_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 PLA
                 STA     [_fcc_fp]
                 ELSE
-                STA     6+main_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     4+main_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 LDA     #0
                 SEP     #$20
@@ -39,19 +35,6 @@ main_stkok        TCS
                 PLA
                 REP     #$20
                 MX      %00
-                DO      10+main_FRAMESIZE/256
-                PHA
-                TSC
-                CLC
-                ADC     #12+main_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                PLA
-                STA     [_fcc_fp]
-                ELSE
-                STA     10+main_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                LDA     #args_argv
                 DO      8+main_FRAMESIZE/256
                 PHA
                 TSC
@@ -64,20 +47,20 @@ main_stkok        TCS
                 ELSE
                 STA     8+main_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
-                LDA     environ+2
-                DO      14+main_FRAMESIZE/256
+                LDA     #args_argv
+                DO      6+main_FRAMESIZE/256
                 PHA
                 TSC
                 CLC
-                ADC     #16+main_FRAMESIZE
+                ADC     #8+main_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 PLA
                 STA     [_fcc_fp]
                 ELSE
-                STA     14+main_FRAMESIZE,S   ; fccstk d=0 b=14 fs
+                STA     6+main_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                LDA     environ
+                LDA     environ+2
                 DO      12+main_FRAMESIZE/256
                 PHA
                 TSC
@@ -90,19 +73,21 @@ main_stkok        TCS
                 ELSE
                 STA     12+main_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 FIN
-                LDA     #0
-                STA     _fcc_img1
-                DO      14+main_FRAMESIZE/256
+                LDA     environ
+                DO      10+main_FRAMESIZE/256
+                PHA
                 TSC
                 CLC
-                ADC     #14+main_FRAMESIZE
+                ADC     #12+main_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
+                PLA
+                STA     [_fcc_fp]
                 ELSE
-                LDA     14+main_FRAMESIZE,S   ; fccstk d=0 b=14 fs
+                STA     10+main_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 FIN
-                STA     _fcc_fpr0+2
+                LDA     #0
+                STA     _fcc_img1
                 DO      12+main_FRAMESIZE/256
                 TSC
                 CLC
@@ -112,6 +97,17 @@ main_stkok        TCS
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     12+main_FRAMESIZE,S   ; fccstk d=0 b=12 fs
+                FIN
+                STA     _fcc_fpr0+2
+                DO      10+main_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #10+main_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     10+main_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 FIN
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0
@@ -124,17 +120,6 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 BNE     _mainenvp_L0
-                DO      14+main_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+main_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     14+main_FRAMESIZE,S   ; fccstk d=0 b=14 fs
-                FIN
-                STA     _fcc_fpr0+2
                 DO      12+main_FRAMESIZE/256
                 TSC
                 CLC
@@ -144,6 +129,17 @@ main_stkok        TCS
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     12+main_FRAMESIZE,S   ; fccstk d=0 b=12 fs
+                FIN
+                STA     _fcc_fpr0+2
+                DO      10+main_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #10+main_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     10+main_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 FIN
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
@@ -162,17 +158,6 @@ _mainenvp_L1
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                DO      14+main_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+main_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     14+main_FRAMESIZE,S   ; fccstk d=0 b=14 fs
-                FIN
-                STA     _fcc_ptr+2
                 DO      12+main_FRAMESIZE/256
                 TSC
                 CLC
@@ -182,6 +167,17 @@ _mainenvp_L1
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     12+main_FRAMESIZE,S   ; fccstk d=0 b=12 fs
+                FIN
+                STA     _fcc_ptr+2
+                DO      10+main_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #10+main_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     10+main_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 FIN
                 PHA
                 LDA     _fcc_img0
@@ -214,41 +210,28 @@ _mainenvp_L2
                 BRA     _mainenvp_L1
 _mainenvp_L3
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #100
                 BVC     _mainenvp_L6
                 EOR     #$8000
 _mainenvp_L6
                 BPL     _mainenvp_L5
-                DO      6+main_FRAMESIZE/256
+                DO      4+main_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+main_FRAMESIZE
+                ADC     #4+main_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+main_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+main_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
-                TAX
                 SEC
                 SBC     #1
                 BVC     _mainenvp_L7
                 EOR     #$8000
 _mainenvp_L7
                 BMI     _mainenvp_L5
-                DO      10+main_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+main_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+main_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                STA     _fcc_ptr+2
                 DO      8+main_FRAMESIZE/256
                 TSC
                 CLC
@@ -258,6 +241,17 @@ _mainenvp_L7
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     8+main_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                FIN
+                STA     _fcc_ptr+2
+                DO      6+main_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #6+main_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     6+main_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 PHA
                 LDA     #0
@@ -278,20 +272,13 @@ _mainenvp_L7
                 ORA     _fcc_fpr0
                 BEQ     _mainenvp_L5
                 LDA     _fcc_img1
-                TAX
                 CLC
                 ADC     #21
                 STA     _fcc_img1
 _mainenvp_L5
                 LDA     _fcc_img1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 main_FRAMESIZE   EQU     4
 main_STKGUARD    EQU     0

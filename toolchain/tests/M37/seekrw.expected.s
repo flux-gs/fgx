@@ -6,34 +6,19 @@
                 MX      %00
                 FGX2_EXPORT _seekrw_filesize
 _seekrw_filesize            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #_seekrw_filesize_FRAMESIZE
+                PHA
+                PHA
                 DO      _seekrw_filesize_STKGUARD
                 BCC     _seekrw_filesize_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _seekrw_filesize_stkok
 _seekrw_filesize_stkovf       JMP     _fcc_stkoflow
                 FIN
-_seekrw_filesize_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+_seekrw_filesize_stkok
                 LDA     #0
                 PHA
                 LDA     #0
                 PHA
-                DO      12+_seekrw_filesize_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+_seekrw_filesize_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+_seekrw_filesize_FRAMESIZE,S   ; fccstk d=4 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
                 DO      10+_seekrw_filesize_FRAMESIZE/256
                 TSC
                 CLC
@@ -43,6 +28,17 @@ _seekrw_filesize_stkok        TCS
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     10+_seekrw_filesize_FRAMESIZE,S   ; fccstk d=4 b=6 fs
+                FIN
+                STA     _fcc_fpr0+2
+                DO      8+_seekrw_filesize_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #8+_seekrw_filesize_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     8+_seekrw_filesize_FRAMESIZE,S   ; fccstk d=4 b=4 fs
                 FIN
                 PEI     _fcc_fpr0+2
                 PHA
@@ -55,14 +51,8 @@ _seekrw_filesize_stkok        TCS
                 CMP     #0
                 BPL     _seekrw_L0
                 LDA     #$FFFF
-                TAY
-                TSC
-                CLC
-                ADC     #_seekrw_filesize_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _seekrw_L0
                 PEA     2
@@ -83,33 +73,23 @@ _seekrw_L0
                 FGX2_FARCALL close
                 PLY
                 LDA     3,S   ; fccstk d=0 b=3
-                TAY
-                TSC
-                CLC
-                ADC     #_seekrw_filesize_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _seekrw_filesize_FRAMESIZE   EQU     4
 _seekrw_filesize_STKGUARD    EQU     0
                 FGX2_EXPORT _seekrw_mk35
 _seekrw_mk35            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
-                TSC
-                SEC
-                SBC     #_seekrw_mk35_FRAMESIZE-2
+                PHA
+                PHA
                 DO      _seekrw_mk35_STKGUARD
                 BCC     _seekrw_mk35_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _seekrw_mk35_stkok
 _seekrw_mk35_stkovf       JMP     _fcc_stkoflow
                 FIN
-_seekrw_mk35_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+_seekrw_mk35_stkok
                 LDA     #0
                 STA     _fcc_img16
 _seekrw_L1
@@ -151,17 +131,6 @@ _seekrw_L3
                 PEA     420
                 LDA     #1537
                 PHA
-                DO      12+_seekrw_mk35_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+_seekrw_mk35_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+_seekrw_mk35_FRAMESIZE,S   ; fccstk d=4 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
                 DO      10+_seekrw_mk35_FRAMESIZE/256
                 TSC
                 CLC
@@ -171,6 +140,17 @@ _seekrw_L3
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     10+_seekrw_mk35_FRAMESIZE,S   ; fccstk d=4 b=6 fs
+                FIN
+                STA     _fcc_fpr0+2
+                DO      8+_seekrw_mk35_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #8+_seekrw_mk35_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     8+_seekrw_mk35_FRAMESIZE,S   ; fccstk d=4 b=4 fs
                 FIN
                 PEI     _fcc_fpr0+2
                 PHA
@@ -183,11 +163,6 @@ _seekrw_L3
                 CMP     #0
                 BPL     _seekrw_L5
                 LDA     #$FFFF
-                TAY
-                TSC
-                CLC
-                ADC     #_seekrw_mk35_FRAMESIZE-2
-                TCS
                 BRA     _seekrw_mk35_bandx
 _seekrw_L5
                 LDA     #35
@@ -214,23 +189,16 @@ _seekrw_L5
                 FGX2_FARCALL close
                 PLY
                 LDA     #0
-                TAY
-                TSC
-                CLC
-                ADC     #_seekrw_mk35_FRAMESIZE-2
-                TCS
 _seekrw_mk35_bandx
-                PLA
-                STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
+                PLX
+                STX     _fcc_img16
                 RTL
 _seekrw_mk35_FRAMESIZE   EQU     6
 _seekrw_mk35_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 TSC
                 SEC
@@ -242,8 +210,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 PEA     420
@@ -266,10 +232,6 @@ main_stkok        TCS
                 BPL     _seekrw_L6
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _seekrw_L6
                 LDA     #0
@@ -957,15 +919,13 @@ _seekrw_L21
                 PLY
                 LDA     1,S   ; fccstk d=0 b=1
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-2
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     14

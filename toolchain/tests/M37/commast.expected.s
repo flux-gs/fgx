@@ -6,7 +6,6 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 TSC
@@ -19,8 +18,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     13,S   ; fccstk d=0 b=13
                 LDA     #3
@@ -185,16 +182,12 @@ _commast_L3
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     18
 main_STKGUARD    EQU     0
                 FGX2_EXPORT xstty
 xstty            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      xstty_STKGUARD
                 BCC     xstty_stkovf
                 CMP     _fcc_stkfloor
@@ -202,20 +195,7 @@ xstty            ENT
 xstty_stkovf       JMP     _fcc_stkoflow
                 FIN
 xstty_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 INC     nxstty
-                DO      10+xstty_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+xstty_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+xstty_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                STA     _fcc_fpr0+2
                 DO      8+xstty_FRAMESIZE/256
                 TSC
                 CLC
@@ -226,9 +206,7 @@ xstty_stkok
                 ELSE
                 LDA     8+xstty_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
-                STA     seen_flags
+                STA     _fcc_fpr0+2
                 DO      6+xstty_FRAMESIZE/256
                 TSC
                 CLC
@@ -239,10 +217,19 @@ xstty_stkok
                 ELSE
                 LDA     6+xstty_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                STA     _fcc_fpr0
+                LDA     [_fcc_fpr0]
+                STA     seen_flags
+                DO      4+xstty_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+xstty_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+xstty_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
                 RTL
 xstty_FRAMESIZE   EQU     0
 xstty_STKGUARD    EQU     0

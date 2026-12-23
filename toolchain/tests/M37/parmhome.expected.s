@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT touch
 touch            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      touch_STKGUARD
                 BCC     touch_stkovf
                 CMP     _fcc_stkfloor
@@ -15,19 +13,6 @@ touch            ENT
 touch_stkovf       JMP     _fcc_stkoflow
                 FIN
 touch_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+touch_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+touch_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
                 DO      6+touch_FRAMESIZE/256
                 TSC
                 CLC
@@ -37,6 +22,17 @@ touch_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     6+touch_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                FIN
+                STA     _fcc_ptr+2
+                DO      4+touch_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+touch_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+touch_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 PHA
                 LDA     #0
@@ -50,15 +46,15 @@ touch_stkok
                 PHA
                 TYA
                 PHA
-                DO      14+touch_FRAMESIZE/256
+                DO      12+touch_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #14+touch_FRAMESIZE
+                ADC     #12+touch_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     14+touch_FRAMESIZE,S   ; fccstk d=4 b=10 fs
+                LDA     12+touch_FRAMESIZE,S   ; fccstk d=4 b=8 fs
                 FIN
                 AND     #$00FF
                 TAY
@@ -75,17 +71,6 @@ touch_stkok
                 PLA
                 PLA
                 TYA
-                DO      8+touch_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+touch_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
                 DO      6+touch_FRAMESIZE/256
                 TSC
                 CLC
@@ -96,6 +81,17 @@ touch_stkok
                 ELSE
                 LDA     6+touch_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
+                STA     _fcc_ptr+2
+                DO      4+touch_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+touch_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+touch_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
                 PHA
                 LDA     #0
                 CLC
@@ -104,10 +100,6 @@ touch_stkok
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 touch_FRAMESIZE   EQU     0
 touch_STKGUARD    EQU     0
@@ -264,10 +256,6 @@ _parmhome_L2
 _parmhome_L1
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #kinds_FRAMESIZE-10
-                TCS
                 BRL     kinds_bandx
 _parmhome_L0
                 LDA     1,S   ; fccstk d=0 b=1
@@ -328,10 +316,6 @@ _parmhome_L5
 _parmhome_L4
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #kinds_FRAMESIZE-10
-                TCS
                 BRL     kinds_bandx
 _parmhome_L3
 _parmhome_L6
@@ -380,10 +364,6 @@ _parmhome_L7
 _parmhome_L9
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #kinds_FRAMESIZE-10
-                TCS
                 BRL     kinds_bandx
 _parmhome_L8
 _parmhome_L10
@@ -458,10 +438,6 @@ _parmhome_L11
 _parmhome_L13
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #kinds_FRAMESIZE-10
-                TCS
                 BRA     kinds_bandx
 _parmhome_L12
                 LDA     #0
@@ -491,11 +467,11 @@ _parmhome_L14
                 LDA     #5
 _parmhome_L15
                 TAY
+kinds_bandx
                 TSC
                 CLC
                 ADC     #kinds_FRAMESIZE-10
                 TCS
-kinds_bandx
                 PLA
                 STA     _fcc_img20
                 PLA

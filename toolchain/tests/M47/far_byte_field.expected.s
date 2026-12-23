@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT fill
 fill            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      fill_STKGUARD
                 BCC     fill_stkovf
                 CMP     _fcc_stkfloor
@@ -15,17 +13,15 @@ fill            ENT
 fill_stkovf       JMP     _fcc_stkoflow
                 FIN
 fill_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      10+fill_FRAMESIZE/256
+                DO      8+fill_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #10+fill_FRAMESIZE
+                ADC     #8+fill_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     10+fill_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 STA     _fcc_img0
 _far_byte_field_L0
@@ -38,17 +34,6 @@ _far_byte_field_L0
                 STA     _fcc_img0
                 LDA     _fcc_tmp_b
                 BEQ     _far_byte_field_L1
-                DO      8+fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
                 DO      6+fill_FRAMESIZE/256
                 TSC
                 CLC
@@ -58,6 +43,17 @@ _far_byte_field_L0
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     6+fill_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                FIN
+                STA     _fcc_ptr+2
+                DO      4+fill_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+fill_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+fill_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 PHA
                 LDA     _fcc_img0
@@ -89,10 +85,6 @@ _far_byte_field_L0
                 BRA     _far_byte_field_L0
 _far_byte_field_L1
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 fill_FRAMESIZE   EQU     0
 fill_STKGUARD    EQU     0
@@ -448,19 +440,14 @@ second_FRAMESIZE   EQU     720
 second_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
+                PHA
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+main_stkok
                 FGX2_FARCALL first
                 FGX2_FARCALL second
                 STA     1,S   ; fccstk d=0 b=1
@@ -471,14 +458,7 @@ main_stkok        TCS
 _far_byte_field_L12
                 LDA     #42
 _far_byte_field_L13
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

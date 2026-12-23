@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT onint
 onint            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      onint_STKGUARD
                 BCC     onint_stkovf
                 CMP     _fcc_stkfloor
@@ -15,22 +13,15 @@ onint            ENT
 onint_stkovf       JMP     _fcc_stkoflow
                 FIN
 onint_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     hits
                 TAX
                 INC
                 STA     hits
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 onint_FRAMESIZE   EQU     0
 onint_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
@@ -41,8 +32,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     5,S   ; fccstk d=0 b=5
                 PHA
@@ -221,8 +210,6 @@ _ttyops_L7
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     6

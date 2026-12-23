@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
@@ -15,8 +13,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PEA     3
                 LDA     #2
                 PHA
@@ -27,24 +23,14 @@ main_stkok
                 CMP     #235
                 BNE     _krvarencl_L0
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _krvarencl_L0
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0
                 FGX2_EXPORT relay
 relay            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      relay_STKGUARD
                 BCC     relay_stkovf
                 CMP     _fcc_stkfloor
@@ -52,47 +38,39 @@ relay            ENT
 relay_stkovf       JMP     _fcc_stkoflow
                 FIN
 relay_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #5
                 PHA
-                DO      10+relay_FRAMESIZE/256
+                DO      8+relay_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #10+relay_FRAMESIZE
+                ADC     #8+relay_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     10+relay_FRAMESIZE,S   ; fccstk d=2 b=8 fs
+                LDA     8+relay_FRAMESIZE,S   ; fccstk d=2 b=6 fs
                 FIN
                 PHA
-                DO      10+relay_FRAMESIZE/256
+                DO      8+relay_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #10+relay_FRAMESIZE
+                ADC     #8+relay_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     10+relay_FRAMESIZE,S   ; fccstk d=4 b=6 fs
+                LDA     8+relay_FRAMESIZE,S   ; fccstk d=4 b=4 fs
                 FIN
                 PHA
                 FGX2_FARCALL mix3
                 PLY
                 PLY
                 PLY
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 relay_FRAMESIZE   EQU     0
 relay_STKGUARD    EQU     0
                 FGX2_EXPORT mix3
 mix3            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      mix3_STKGUARD
                 BCC     mix3_stkovf
                 CMP     _fcc_stkfloor
@@ -100,8 +78,28 @@ mix3            ENT
 mix3_stkovf       JMP     _fcc_stkoflow
                 FIN
 mix3_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
+                DO      4+mix3_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+mix3_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+mix3_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
+                STA     _fcc_tmp_b
+                ASL
+                CLC
+                ADC     _fcc_tmp_b
+                ASL
+                ASL
+                ASL
+                CLC
+                ADC     _fcc_tmp_b
+                ASL
+                ASL
+                TAX
                 DO      6+mix3_FRAMESIZE/256
                 TSC
                 CLC
@@ -114,15 +112,14 @@ mix3_stkok
                 FIN
                 STA     _fcc_tmp_b
                 ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
                 ASL
                 CLC
                 ADC     _fcc_tmp_b
                 ASL
-                ASL
+                STA     _fcc_tmp_b
+                TXA
+                CLC
+                ADC     _fcc_tmp_b
                 TAX
                 DO      8+mix3_FRAMESIZE/256
                 TSC
@@ -135,34 +132,9 @@ mix3_stkok
                 LDA     8+mix3_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 STA     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                STA     _fcc_tmp_b
                 TXA
                 CLC
                 ADC     _fcc_tmp_b
-                TAX
-                DO      10+mix3_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+mix3_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+mix3_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                STA     _fcc_tmp_b
-                TXA
-                CLC
-                ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 mix3_FRAMESIZE   EQU     0
 mix3_STKGUARD    EQU     0

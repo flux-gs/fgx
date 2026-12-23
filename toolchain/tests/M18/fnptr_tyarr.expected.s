@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT _fnptr_tyarr_f0
 _fnptr_tyarr_f0            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _fnptr_tyarr_f0_STKGUARD
                 BCC     _fnptr_tyarr_f0_stkovf
                 CMP     _fcc_stkfloor
@@ -15,20 +13,12 @@ _fnptr_tyarr_f0            ENT
 _fnptr_tyarr_f0_stkovf       JMP     _fcc_stkoflow
                 FIN
 _fnptr_tyarr_f0_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #10
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_tyarr_f0_FRAMESIZE   EQU     0
 _fnptr_tyarr_f0_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_tyarr_f1
 _fnptr_tyarr_f1            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _fnptr_tyarr_f1_STKGUARD
                 BCC     _fnptr_tyarr_f1_stkovf
                 CMP     _fcc_stkfloor
@@ -36,20 +26,12 @@ _fnptr_tyarr_f1            ENT
 _fnptr_tyarr_f1_stkovf       JMP     _fcc_stkoflow
                 FIN
 _fnptr_tyarr_f1_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #12
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_tyarr_f1_FRAMESIZE   EQU     0
 _fnptr_tyarr_f1_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_tyarr_f2
 _fnptr_tyarr_f2            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _fnptr_tyarr_f2_STKGUARD
                 BCC     _fnptr_tyarr_f2_stkovf
                 CMP     _fcc_stkfloor
@@ -57,19 +39,12 @@ _fnptr_tyarr_f2            ENT
 _fnptr_tyarr_f2_stkovf       JMP     _fcc_stkoflow
                 FIN
 _fnptr_tyarr_f2_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #20
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_tyarr_f2_FRAMESIZE   EQU     0
 _fnptr_tyarr_f2_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
@@ -80,8 +55,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 ASL
                 ASL
@@ -199,8 +172,6 @@ _fnptr_tyarr_L2
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     12

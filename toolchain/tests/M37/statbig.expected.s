@@ -38,10 +38,6 @@ main_stkok        TCS
                 BPL     _statbig_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _statbig_L0
                 LDA     #0
@@ -117,10 +113,6 @@ _statbig_L3
                 PLY
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRA     main_bandx
 _statbig_L5
                 LDA     25,S   ; fccstk d=0 b=25
@@ -156,19 +148,15 @@ _statbig_L5
 _statbig_L7
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRA     main_bandx
 _statbig_L6
                 LDA     #42
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-2
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img16
                 PLA

@@ -6,7 +6,6 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img18
@@ -21,8 +20,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     15,S   ; fccstk d=0 b=15
                 LDA     #rows
@@ -701,16 +698,12 @@ _pstore1_L3
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     24
 main_STKGUARD    EQU     0
                 FGX2_EXPORT pick
 pick            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      pick_STKGUARD
                 BCC     pick_stkovf
                 CMP     _fcc_stkfloor
@@ -718,8 +711,6 @@ pick            ENT
 pick_stkovf       JMP     _fcc_stkoflow
                 FIN
 pick_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -728,10 +719,6 @@ pick_stkok
                 LDA     #rc
                 STA     _fcc_fpr0
                 PLA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 pick_FRAMESIZE   EQU     0
 pick_STKGUARD    EQU     0

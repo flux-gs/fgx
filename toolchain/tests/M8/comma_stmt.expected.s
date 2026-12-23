@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT _comma_stmt_bump
 _comma_stmt_bump            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _comma_stmt_bump_STKGUARD
                 BCC     _comma_stmt_bump_stkovf
                 CMP     _fcc_stkfloor
@@ -15,17 +13,11 @@ _comma_stmt_bump            ENT
 _comma_stmt_bump_stkovf       JMP     _fcc_stkoflow
                 FIN
 _comma_stmt_bump_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     g
                 TAX
                 CLC
                 ADC     #5
                 STA     g
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _comma_stmt_bump_FRAMESIZE   EQU     0
 _comma_stmt_bump_STKGUARD    EQU     0

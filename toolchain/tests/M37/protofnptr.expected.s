@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT _protofnptr_twice
 _protofnptr_twice            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _protofnptr_twice_STKGUARD
                 BCC     _protofnptr_twice_stkovf
                 CMP     _fcc_stkfloor
@@ -15,44 +13,36 @@ _protofnptr_twice            ENT
 _protofnptr_twice_stkovf       JMP     _fcc_stkoflow
                 FIN
 _protofnptr_twice_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+_protofnptr_twice_FRAMESIZE/256
+                DO      4+_protofnptr_twice_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+_protofnptr_twice_FRAMESIZE
+                ADC     #4+_protofnptr_twice_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+_protofnptr_twice_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_protofnptr_twice_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 TAX
-                DO      6+_protofnptr_twice_FRAMESIZE/256
+                DO      4+_protofnptr_twice_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+_protofnptr_twice_FRAMESIZE
+                ADC     #4+_protofnptr_twice_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+_protofnptr_twice_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_protofnptr_twice_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 STA     _fcc_tmp_b
                 TXA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _protofnptr_twice_FRAMESIZE   EQU     0
 _protofnptr_twice_STKGUARD    EQU     0
                 FGX2_EXPORT _protofnptr_neg
 _protofnptr_neg            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _protofnptr_neg_STKGUARD
                 BCC     _protofnptr_neg_stkovf
                 CMP     _fcc_stkfloor
@@ -60,24 +50,18 @@ _protofnptr_neg            ENT
 _protofnptr_neg_stkovf       JMP     _fcc_stkoflow
                 FIN
 _protofnptr_neg_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+_protofnptr_neg_FRAMESIZE/256
+                DO      4+_protofnptr_neg_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+_protofnptr_neg_FRAMESIZE
+                ADC     #4+_protofnptr_neg_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+_protofnptr_neg_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_protofnptr_neg_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 EOR     #$FFFF
                 INC
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _protofnptr_neg_FRAMESIZE   EQU     0
 _protofnptr_neg_STKGUARD    EQU     0

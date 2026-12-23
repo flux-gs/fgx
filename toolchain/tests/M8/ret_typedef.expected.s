@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT getmsg
 getmsg            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      getmsg_STKGUARD
                 BCC     getmsg_stkovf
                 CMP     _fcc_stkfloor
@@ -15,8 +13,6 @@ getmsg            ENT
 getmsg_stkovf       JMP     _fcc_stkoflow
                 FIN
 getmsg_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -25,17 +21,11 @@ getmsg_stkok
                 LDA     #_ret_typedef_msg
                 STA     _fcc_fpr0
                 PLA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 getmsg_FRAMESIZE   EQU     0
 getmsg_STKGUARD    EQU     0
                 FGX2_EXPORT getbox
 getbox            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      getbox_STKGUARD
                 BCC     getbox_stkovf
                 CMP     _fcc_stkfloor
@@ -43,8 +33,6 @@ getbox            ENT
 getbox_stkovf       JMP     _fcc_stkoflow
                 FIN
 getbox_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -53,17 +41,11 @@ getbox_stkok
                 LDA     #_ret_typedef_box
                 STA     _fcc_fpr0
                 PLA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 getbox_FRAMESIZE   EQU     0
 getbox_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
@@ -71,8 +53,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #40
                 SEP     #$20
                 MX      %10
@@ -95,10 +75,6 @@ main_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

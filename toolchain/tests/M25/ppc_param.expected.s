@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT deref2
 deref2            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      deref2_STKGUARD
                 BCC     deref2_stkovf
                 CMP     _fcc_stkfloor
@@ -15,8 +13,17 @@ deref2            ENT
 deref2_stkovf       JMP     _fcc_stkoflow
                 FIN
 deref2_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
+                DO      4+deref2_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+deref2_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+deref2_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
+                STA     _fcc_ptr
                 DO      6+deref2_FRAMESIZE/256
                 TSC
                 CLC
@@ -26,17 +33,6 @@ deref2_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     6+deref2_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                STA     _fcc_ptr
-                DO      8+deref2_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+deref2_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+deref2_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
@@ -58,17 +54,11 @@ deref2_stkok
                 MX      %00
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 deref2_FRAMESIZE   EQU     0
 deref2_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
@@ -76,8 +66,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -91,10 +79,6 @@ main_stkok
                 FGX2_FARCALL deref2
                 PLY
                 PLY
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT bump
 bump            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      bump_STKGUARD
                 BCC     bump_stkovf
                 CMP     _fcc_stkfloor
@@ -15,23 +13,15 @@ bump            ENT
 bump_stkovf       JMP     _fcc_stkoflow
                 FIN
 bump_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     g
                 TAX
                 INC
                 STA     g
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 bump_FRAMESIZE   EQU     0
 bump_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
@@ -39,17 +29,11 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #40
                 STA     g
                 FGX2_FARCALL bump
                 FGX2_FARCALL bump
                 LDA     g
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

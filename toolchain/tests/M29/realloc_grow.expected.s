@@ -6,7 +6,6 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img18
@@ -20,8 +19,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #16
                 JSR     _fcc_long_from_int
                 PEI     _fcc_long_hi
@@ -39,10 +36,6 @@ main_stkok        TCS
                 BNE     _realloc_grow_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _realloc_grow_L0
                 LDA     #0
@@ -119,10 +112,6 @@ _realloc_grow_L3
                 BNE     _realloc_grow_L5
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _realloc_grow_L5
                 LDA     #0
@@ -161,10 +150,6 @@ _realloc_grow_L9
                 BEQ     _realloc_grow_L10
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _realloc_grow_L10
 _realloc_grow_L7
@@ -258,10 +243,6 @@ _realloc_grow_L18
                 BEQ     _realloc_grow_L19
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _realloc_grow_L19
 _realloc_grow_L16
@@ -290,10 +271,6 @@ _realloc_grow_L17
                 BNE     _realloc_grow_L20
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _realloc_grow_L20
                 LDA     #0
@@ -332,10 +309,6 @@ _realloc_grow_L24
                 BEQ     _realloc_grow_L25
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _realloc_grow_L25
 _realloc_grow_L22
@@ -372,10 +345,6 @@ _realloc_grow_L23
                 BNE     _realloc_grow_L26
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _realloc_grow_L26
                 LDA     _fcc_img17
@@ -455,10 +424,6 @@ _realloc_grow_L26
                 BEQ     _realloc_grow_L27
                 LDA     #8
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRA     main_bandx
 _realloc_grow_L27
                 LDA     _fcc_img17
@@ -478,10 +443,6 @@ _realloc_grow_L27
                 BEQ     _realloc_grow_L28
                 LDA     #9
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRA     main_bandx
 _realloc_grow_L28
                 LDA     _fcc_img16
@@ -492,19 +453,17 @@ _realloc_grow_L28
                 PLY
                 LDA     #42
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-6
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img18
                 PLA
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     12

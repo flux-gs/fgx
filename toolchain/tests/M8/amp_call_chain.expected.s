@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT pick
 pick            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      pick_STKGUARD
                 BCC     pick_stkovf
                 CMP     _fcc_stkfloor
@@ -15,17 +13,15 @@ pick            ENT
 pick_stkovf       JMP     _fcc_stkoflow
                 FIN
 pick_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+pick_FRAMESIZE/256
+                DO      4+pick_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+pick_FRAMESIZE
+                ADC     #4+pick_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+pick_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 STA     slot+0
                 PHA
@@ -36,16 +32,11 @@ pick_stkok
                 LDA     #slot
                 STA     _fcc_fpr0
                 PLA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 pick_FRAMESIZE   EQU     0
 pick_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 TSC
@@ -58,8 +49,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     9,S   ; fccstk d=0 b=9
                 LDA     #4
@@ -146,8 +135,6 @@ _amp_call_chain_L2
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     14

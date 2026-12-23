@@ -6,7 +6,6 @@
                 MX      %00
                 FGX2_EXPORT fill
 fill            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #fill_FRAMESIZE
@@ -17,8 +16,17 @@ fill            ENT
 fill_stkovf       JMP     _fcc_stkoflow
                 FIN
 fill_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                DO      4+fill_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+fill_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+fill_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
+                STA     _fcc_img2
                 DO      6+fill_FRAMESIZE/256
                 TSC
                 CLC
@@ -28,17 +36,6 @@ fill_stkok        TCS
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     6+fill_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                STA     _fcc_img2
-                DO      8+fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 STA     _fcc_img3
                 LDA     [_fcc_img2]
@@ -129,8 +126,6 @@ fill_stkok        TCS
                 CLC
                 ADC     #fill_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 fill_FRAMESIZE   EQU     8
@@ -219,10 +214,6 @@ main_stkok        TCS
                 BEQ     _ampderefmember_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _ampderefmember_L0
                 LDA     #1
@@ -254,10 +245,6 @@ _ampderefmember_L0
 _ampderefmember_L2
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _ampderefmember_L1
                 LDX     #5
@@ -268,10 +255,6 @@ _ampderefmember_L1
                 BEQ     _ampderefmember_L3
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _ampderefmember_L3
                 LDA     #0
@@ -304,10 +287,6 @@ _ampderefmember_L3
 _ampderefmember_L5
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _ampderefmember_L4
                 LDA     [_fcc_img16]
@@ -341,10 +320,6 @@ _ampderefmember_L4
                 BEQ     _ampderefmember_L6
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _ampderefmember_L6
                 LDA     [_fcc_img16]
@@ -400,10 +375,6 @@ _ampderefmember_L6
 _ampderefmember_L8
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRA     main_bandx
 _ampderefmember_L7
                 PHA
@@ -452,19 +423,15 @@ _ampderefmember_L7
                 BEQ     _ampderefmember_L9
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRA     main_bandx
 _ampderefmember_L9
                 LDA     #42
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-8
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img19
                 PLA

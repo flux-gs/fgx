@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT _struct_elem_assign_padof
 _struct_elem_assign_padof            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _struct_elem_assign_padof_STKGUARD
                 BCC     _struct_elem_assign_padof_stkovf
                 CMP     _fcc_stkfloor
@@ -15,22 +13,16 @@ _struct_elem_assign_padof            ENT
 _struct_elem_assign_padof_stkovf       JMP     _fcc_stkoflow
                 FIN
 _struct_elem_assign_padof_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      10+_struct_elem_assign_padof_FRAMESIZE/256
+                DO      8+_struct_elem_assign_padof_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #10+_struct_elem_assign_padof_FRAMESIZE
+                ADC     #8+_struct_elem_assign_padof_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     10+_struct_elem_assign_padof_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+_struct_elem_assign_padof_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _struct_elem_assign_padof_FRAMESIZE   EQU     0
 _struct_elem_assign_padof_STKGUARD    EQU     0
@@ -271,10 +263,6 @@ _struct_elem_assign_L2
 _struct_elem_assign_L4
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _struct_elem_assign_L3
                 STZ     _fcc_fpr0+2
@@ -358,10 +346,6 @@ _struct_elem_assign_L7
 _struct_elem_assign_L6
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _struct_elem_assign_L5
                 LDA     ip_srcrt+16
@@ -383,10 +367,6 @@ _struct_elem_assign_L5
 _struct_elem_assign_L9
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _struct_elem_assign_L8
                 LDA     ip_srcrt+4
@@ -417,10 +397,6 @@ _struct_elem_assign_L12
 _struct_elem_assign_L11
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _struct_elem_assign_L10
                 STZ     _fcc_fpr0+2
@@ -501,19 +477,15 @@ _struct_elem_assign_L16
 _struct_elem_assign_L14
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRA     main_bandx
 _struct_elem_assign_L13
                 LDA     #42
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-4
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img17
                 PLA

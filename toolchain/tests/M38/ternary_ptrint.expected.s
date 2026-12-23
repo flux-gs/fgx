@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT _ternary_ptrint_iv
 _ternary_ptrint_iv            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _ternary_ptrint_iv_STKGUARD
                 BCC     _ternary_ptrint_iv_stkovf
                 CMP     _fcc_stkfloor
@@ -15,22 +13,16 @@ _ternary_ptrint_iv            ENT
 _ternary_ptrint_iv_stkovf       JMP     _fcc_stkoflow
                 FIN
 _ternary_ptrint_iv_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+_ternary_ptrint_iv_FRAMESIZE/256
+                DO      4+_ternary_ptrint_iv_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+_ternary_ptrint_iv_FRAMESIZE
+                ADC     #4+_ternary_ptrint_iv_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+_ternary_ptrint_iv_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_ternary_ptrint_iv_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ternary_ptrint_iv_FRAMESIZE   EQU     0
 _ternary_ptrint_iv_STKGUARD    EQU     0

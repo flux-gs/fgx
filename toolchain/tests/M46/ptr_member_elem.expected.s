@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT set
 set            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      set_STKGUARD
                 BCC     set_stkovf
                 CMP     _fcc_stkfloor
@@ -15,17 +13,15 @@ set            ENT
 set_stkovf       JMP     _fcc_stkoflow
                 FIN
 set_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+set_FRAMESIZE/256
+                DO      4+set_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+set_FRAMESIZE
+                ADC     #4+set_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+set_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+set_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 STA     _fcc_tmp_b
                 ASL
@@ -43,17 +39,6 @@ set_stkok
                 PLA
                 STA     _fcc_fpr0+2
                 LDA     _fcc_fpr0
-                DO      10+set_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+set_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+set_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                STA     _fcc_fpr1+2
                 DO      8+set_FRAMESIZE/256
                 TSC
                 CLC
@@ -63,6 +48,17 @@ set_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     8+set_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                FIN
+                STA     _fcc_fpr1+2
+                DO      6+set_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #6+set_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     6+set_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 STA     _fcc_fpr1
                 STA     [_fcc_fpr0]
@@ -74,15 +70,15 @@ set_stkok
                 REP     #$20
                 MX      %00
                 LDA     _fcc_fpr1+2
-                DO      6+set_FRAMESIZE/256
+                DO      4+set_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+set_FRAMESIZE
+                ADC     #4+set_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+set_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+set_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 STA     _fcc_tmp_b
                 ASL
@@ -103,17 +99,6 @@ set_stkok
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                DO      14+set_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+set_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     14+set_FRAMESIZE,S   ; fccstk d=0 b=14 fs
-                FIN
-                STA     _fcc_fpr1+2
                 DO      12+set_FRAMESIZE/256
                 TSC
                 CLC
@@ -123,6 +108,17 @@ set_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     12+set_FRAMESIZE,S   ; fccstk d=0 b=12 fs
+                FIN
+                STA     _fcc_fpr1+2
+                DO      10+set_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #10+set_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     10+set_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 FIN
                 STA     _fcc_fpr1
                 STA     [_fcc_fpr0]
@@ -134,15 +130,15 @@ set_stkok
                 REP     #$20
                 MX      %00
                 LDA     _fcc_fpr1+2
-                DO      6+set_FRAMESIZE/256
+                DO      4+set_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+set_FRAMESIZE
+                ADC     #4+set_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+set_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+set_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 STA     _fcc_tmp_b
                 ASL
@@ -163,17 +159,6 @@ set_stkok
                 CLC
                 ADC     #8
                 STA     _fcc_fpr0
-                DO      10+set_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+set_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+set_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                STA     _fcc_fpr1+2
                 DO      8+set_FRAMESIZE/256
                 TSC
                 CLC
@@ -183,6 +168,17 @@ set_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     8+set_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                FIN
+                STA     _fcc_fpr1+2
+                DO      6+set_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #6+set_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     6+set_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 STA     _fcc_fpr1
                 STA     [_fcc_fpr0]
@@ -194,15 +190,15 @@ set_stkok
                 REP     #$20
                 MX      %00
                 LDA     _fcc_fpr1+2
-                DO      6+set_FRAMESIZE/256
+                DO      4+set_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+set_FRAMESIZE
+                ADC     #4+set_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+set_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+set_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 STA     _fcc_tmp_b
                 ASL
@@ -225,17 +221,11 @@ set_stkok
                 STA     _fcc_fpr0
                 LDA     #7
                 STA     [_fcc_fpr0]
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 set_FRAMESIZE   EQU     0
 set_STKGUARD    EQU     0
                 FGX2_EXPORT aset
 aset            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      aset_STKGUARD
                 BCC     aset_stkovf
                 CMP     _fcc_stkfloor
@@ -243,8 +233,17 @@ aset            ENT
 aset_stkovf       JMP     _fcc_stkoflow
                 FIN
 aset_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
+                DO      4+aset_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+aset_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+aset_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
+                STA     _fcc_img0
                 DO      6+aset_FRAMESIZE/256
                 TSC
                 CLC
@@ -255,7 +254,12 @@ aset_stkok
                 ELSE
                 LDA     6+aset_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                STA     _fcc_img0
+                STA     _fcc_img1
+                STA     _fcc_fpr0+2
+                LDA     _fcc_img0
+                INC
+                INC
+                STA     _fcc_fpr0
                 DO      8+aset_FRAMESIZE/256
                 TSC
                 CLC
@@ -265,22 +269,6 @@ aset_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     8+aset_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                INC
-                INC
-                STA     _fcc_fpr0
-                DO      10+aset_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+aset_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+aset_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 FIN
                 STA     _fcc_tmp_b
                 ASL
@@ -293,17 +281,6 @@ aset_stkok
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
-                DO      14+aset_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+aset_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     14+aset_FRAMESIZE,S   ; fccstk d=0 b=14 fs
-                FIN
-                STA     _fcc_fpr1+2
                 DO      12+aset_FRAMESIZE/256
                 TSC
                 CLC
@@ -313,6 +290,17 @@ aset_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     12+aset_FRAMESIZE,S   ; fccstk d=0 b=12 fs
+                FIN
+                STA     _fcc_fpr1+2
+                DO      10+aset_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #10+aset_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     10+aset_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 FIN
                 STA     _fcc_fpr1
                 STA     [_fcc_fpr0]
@@ -329,15 +317,15 @@ aset_stkok
                 INC
                 INC
                 STA     _fcc_fpr0
-                DO      10+aset_FRAMESIZE/256
+                DO      8+aset_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #10+aset_FRAMESIZE
+                ADC     #8+aset_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     10+aset_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+aset_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 STA     _fcc_tmp_b
                 ASL
@@ -352,17 +340,6 @@ aset_stkok
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                DO      18+aset_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #18+aset_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     18+aset_FRAMESIZE,S   ; fccstk d=0 b=18 fs
-                FIN
-                STA     _fcc_fpr1+2
                 DO      16+aset_FRAMESIZE/256
                 TSC
                 CLC
@@ -372,6 +349,17 @@ aset_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     16+aset_FRAMESIZE,S   ; fccstk d=0 b=16 fs
+                FIN
+                STA     _fcc_fpr1+2
+                DO      14+aset_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #14+aset_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     14+aset_FRAMESIZE,S   ; fccstk d=0 b=14 fs
                 FIN
                 STA     _fcc_fpr1
                 STA     [_fcc_fpr0]
@@ -388,15 +376,15 @@ aset_stkok
                 INC
                 INC
                 STA     _fcc_fpr0
-                DO      10+aset_FRAMESIZE/256
+                DO      8+aset_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #10+aset_FRAMESIZE
+                ADC     #8+aset_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     10+aset_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+aset_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 STA     _fcc_tmp_b
                 ASL
@@ -426,15 +414,15 @@ aset_stkok
                 INC
                 INC
                 STA     _fcc_fpr0
-                DO      10+aset_FRAMESIZE/256
+                DO      8+aset_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #10+aset_FRAMESIZE
+                ADC     #8+aset_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     10+aset_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+aset_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 STA     _fcc_tmp_b
                 ASL
@@ -451,10 +439,6 @@ aset_stkok
                 STA     _fcc_fpr0
                 LDA     #9
                 STA     [_fcc_fpr0]
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 aset_FRAMESIZE   EQU     0
 aset_STKGUARD    EQU     0

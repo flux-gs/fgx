@@ -61,7 +61,6 @@ base_FRAMESIZE   EQU     0
 base_STKGUARD    EQU     0
                 FGX2_EXPORT f
 f            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img18
@@ -77,8 +76,17 @@ f            ENT
 f_stkovf       JMP     _fcc_stkoflow
                 FIN
 f_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                DO      6+f_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #6+f_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     6+f_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                FIN
+                STA     _fcc_img16
                 DO      8+f_FRAMESIZE/256
                 TSC
                 CLC
@@ -88,17 +96,6 @@ f_stkok        TCS
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     8+f_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_img16
-                DO      10+f_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+f_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+f_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 FIN
                 STA     _fcc_img17
                 STA     _fcc_ptr+2
@@ -194,15 +191,15 @@ _ptrptr_index_regptr_L2
                 BEQ     _ptrptr_index_regptr_L6
                 BRL     _ptrptr_index_regptr_L5
 _ptrptr_index_regptr_L6
-                DO      6+f_FRAMESIZE/256
+                DO      4+f_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+f_FRAMESIZE
+                ADC     #4+f_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+f_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+f_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 PHA
                 FGX2_FARCALL base
@@ -285,10 +282,6 @@ _ptrptr_index_regptr_L9
 _ptrptr_index_regptr_L8
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #f_FRAMESIZE-10
-                TCS
                 BRL     f_bandx
 _ptrptr_index_regptr_L7
                 LDA     #0
@@ -363,10 +356,6 @@ _ptrptr_index_regptr_L13
                 TAX
                 INC
                 TAY
-                TSC
-                CLC
-                ADC     #f_FRAMESIZE-10
-                TCS
                 BRA     f_bandx
 _ptrptr_index_regptr_L14
 _ptrptr_index_regptr_L11
@@ -375,10 +364,6 @@ _ptrptr_index_regptr_L11
 _ptrptr_index_regptr_L12
                 LDA     #0
                 TAY
-                TSC
-                CLC
-                ADC     #f_FRAMESIZE-10
-                TCS
                 BRA     f_bandx
 _ptrptr_index_regptr_L5
                 LDA     _fcc_img19
@@ -403,11 +388,11 @@ _ptrptr_index_regptr_L15
                 LDA     #1
 _ptrptr_index_regptr_L16
                 TAY
+f_bandx
                 TSC
                 CLC
                 ADC     #f_FRAMESIZE-10
                 TCS
-f_bandx
                 PLA
                 STA     _fcc_img20
                 PLA
@@ -418,8 +403,6 @@ f_bandx
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 f_FRAMESIZE   EQU     26

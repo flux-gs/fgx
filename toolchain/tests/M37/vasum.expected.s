@@ -6,7 +6,6 @@
                 MX      %00
                 FGX2_EXPORT vsum
 vsum            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #vsum_FRAMESIZE
@@ -17,14 +16,12 @@ vsum            ENT
 vsum_stkovf       JMP     _fcc_stkoflow
                 FIN
 vsum_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img0
                 STZ     _fcc_ptr+2
                 TSC
                 CLC
-                ADC     #6+vsum_FRAMESIZE
+                ADC     #4+vsum_FRAMESIZE
                 STA     _fcc_fpr0
                 SEP     #$20
                 MX      %10
@@ -52,29 +49,29 @@ _vasum_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                DO      6+vsum_FRAMESIZE/256
+                DO      4+vsum_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+vsum_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+vsum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
+                STA     _fcc_tmp_b
+                DEC
+                DO      4+vsum_FRAMESIZE/256
+                PHA
                 TSC
                 CLC
                 ADC     #6+vsum_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+vsum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                STA     _fcc_tmp_b
-                DEC
-                DO      6+vsum_FRAMESIZE/256
-                PHA
-                TSC
-                CLC
-                ADC     #8+vsum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
                 PLA
                 STA     [_fcc_fp]
                 ELSE
-                STA     6+vsum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     4+vsum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 LDA     _fcc_tmp_b
                 TAX
@@ -264,16 +261,12 @@ _vasum_L4
                 CLC
                 ADC     #vsum_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 vsum_FRAMESIZE   EQU     14
 vsum_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
@@ -281,8 +274,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHB
                 PHB
                 PLA
@@ -306,10 +297,6 @@ main_stkok
                 CLC
                 ADC     #16
                 TCS
-                TYA
-                TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     0

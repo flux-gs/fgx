@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT nullslot
 nullslot            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      nullslot_STKGUARD
                 BCC     nullslot_stkovf
                 CMP     _fcc_stkfloor
@@ -15,8 +13,17 @@ nullslot            ENT
 nullslot_stkovf       JMP     _fcc_stkoflow
                 FIN
 nullslot_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
+                DO      4+nullslot_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+nullslot_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+nullslot_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
+                STA     _fcc_img0
                 DO      6+nullslot_FRAMESIZE/256
                 TSC
                 CLC
@@ -27,30 +34,19 @@ nullslot_stkok
                 ELSE
                 LDA     6+nullslot_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                STA     _fcc_img0
-                DO      8+nullslot_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+nullslot_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+nullslot_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_img1
                 STA     _fcc_ptr+2
                 LDA     _fcc_img0
                 PHA
-                DO      12+nullslot_FRAMESIZE/256
+                DO      10+nullslot_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #12+nullslot_FRAMESIZE
+                ADC     #10+nullslot_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     12+nullslot_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     10+nullslot_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 FIN
                 ASL
                 ASL
@@ -150,10 +146,6 @@ nullslot_stkok
 _tar_ctor_L0
                 LDA     #0
 _tar_ctor_L1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 nullslot_FRAMESIZE   EQU     0
 nullslot_STKGUARD    EQU     0

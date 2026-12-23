@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT add40
 add40            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      add40_STKGUARD
                 BCC     add40_stkovf
                 CMP     _fcc_stkfloor
@@ -15,25 +13,19 @@ add40            ENT
 add40_stkovf       JMP     _fcc_stkoflow
                 FIN
 add40_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+add40_FRAMESIZE/256
+                DO      4+add40_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+add40_FRAMESIZE
+                ADC     #4+add40_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+add40_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+add40_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 TAX
                 CLC
                 ADC     #40
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 add40_FRAMESIZE   EQU     0
 add40_STKGUARD    EQU     0

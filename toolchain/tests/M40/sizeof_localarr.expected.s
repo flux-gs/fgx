@@ -6,7 +6,6 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
@@ -17,8 +16,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #5
                 TAX
                 CMP     #5
@@ -38,8 +35,6 @@ _sizeof_localarr_L1
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _sizeof_localarr_L0
@@ -53,8 +48,6 @@ _sizeof_localarr_L0
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _sizeof_localarr_L2
@@ -77,8 +70,6 @@ _sizeof_localarr_L4
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _sizeof_localarr_L3
@@ -97,8 +88,6 @@ _sizeof_localarr_L6
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _sizeof_localarr_L5
@@ -112,8 +101,6 @@ _sizeof_localarr_L5
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _sizeof_localarr_L7
@@ -132,8 +119,6 @@ _sizeof_localarr_L9
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _sizeof_localarr_L8
@@ -147,8 +132,6 @@ _sizeof_localarr_L8
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _sizeof_localarr_L10
@@ -167,8 +150,6 @@ _sizeof_localarr_L12
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _sizeof_localarr_L11
@@ -187,8 +168,6 @@ _sizeof_localarr_L14
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _sizeof_localarr_L13
@@ -211,8 +190,6 @@ _sizeof_localarr_L16
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _sizeof_localarr_L15
@@ -226,8 +203,6 @@ _sizeof_localarr_L15
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _sizeof_localarr_L17
@@ -237,8 +212,6 @@ _sizeof_localarr_L17
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     104

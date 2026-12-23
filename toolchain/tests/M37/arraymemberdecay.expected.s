@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT _arraymemberdecay_firstlong
 _arraymemberdecay_firstlong            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _arraymemberdecay_firstlong_STKGUARD
                 BCC     _arraymemberdecay_firstlong_stkovf
                 CMP     _fcc_stkfloor
@@ -15,8 +13,17 @@ _arraymemberdecay_firstlong            ENT
 _arraymemberdecay_firstlong_stkovf       JMP     _fcc_stkoflow
                 FIN
 _arraymemberdecay_firstlong_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
+                DO      4+_arraymemberdecay_firstlong_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+_arraymemberdecay_firstlong_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+_arraymemberdecay_firstlong_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
+                STA     _fcc_ptr
                 DO      6+_arraymemberdecay_firstlong_FRAMESIZE/256
                 TSC
                 CLC
@@ -27,26 +34,11 @@ _arraymemberdecay_firstlong_stkok
                 ELSE
                 LDA     6+_arraymemberdecay_firstlong_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                STA     _fcc_ptr
-                DO      8+_arraymemberdecay_firstlong_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_arraymemberdecay_firstlong_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_arraymemberdecay_firstlong_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_ptr+2
                 LDY     #2
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_ptr]
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _arraymemberdecay_firstlong_FRAMESIZE   EQU     0
 _arraymemberdecay_firstlong_STKGUARD    EQU     0

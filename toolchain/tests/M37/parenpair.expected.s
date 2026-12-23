@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT _parenpair_one
 _parenpair_one            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _parenpair_one_STKGUARD
                 BCC     _parenpair_one_stkovf
                 CMP     _fcc_stkfloor
@@ -15,28 +13,21 @@ _parenpair_one            ENT
 _parenpair_one_stkovf       JMP     _fcc_stkoflow
                 FIN
 _parenpair_one_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+_parenpair_one_FRAMESIZE/256
+                DO      4+_parenpair_one_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+_parenpair_one_FRAMESIZE
+                ADC     #4+_parenpair_one_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+_parenpair_one_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_parenpair_one_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _parenpair_one_FRAMESIZE   EQU     0
 _parenpair_one_STKGUARD    EQU     0
                 FGX2_EXPORT _parenpair_sum
 _parenpair_sum            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #_parenpair_sum_FRAMESIZE
@@ -47,8 +38,6 @@ _parenpair_sum            ENT
 _parenpair_sum_stkovf       JMP     _fcc_stkoflow
                 FIN
 _parenpair_sum_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img2
                 TAY
@@ -59,7 +48,7 @@ _parenpair_sum_stkok        TCS
                 STZ     _fcc_ptr+2
                 TSC
                 CLC
-                ADC     #6+_parenpair_sum_FRAMESIZE
+                ADC     #4+_parenpair_sum_FRAMESIZE
                 STA     _fcc_fpr0
                 SEP     #$20
                 MX      %10
@@ -87,29 +76,29 @@ _parenpair_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                DO      6+_parenpair_sum_FRAMESIZE/256
+                DO      4+_parenpair_sum_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+_parenpair_sum_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+_parenpair_sum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
+                STA     _fcc_tmp_b
+                DEC
+                DO      4+_parenpair_sum_FRAMESIZE/256
+                PHA
                 TSC
                 CLC
                 ADC     #6+_parenpair_sum_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+_parenpair_sum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                STA     _fcc_tmp_b
-                DEC
-                DO      6+_parenpair_sum_FRAMESIZE/256
-                PHA
-                TSC
-                CLC
-                ADC     #8+_parenpair_sum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
                 PLA
                 STA     [_fcc_fp]
                 ELSE
-                STA     6+_parenpair_sum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     4+_parenpair_sum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 LDA     _fcc_tmp_b
                 TAX
@@ -197,15 +186,12 @@ _parenpair_L1
                 CLC
                 ADC     #_parenpair_sum_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _parenpair_sum_FRAMESIZE   EQU     8
 _parenpair_sum_STKGUARD    EQU     0
                 FGX2_EXPORT _parenpair_mixed
 _parenpair_mixed            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #_parenpair_mixed_FRAMESIZE
@@ -216,12 +202,10 @@ _parenpair_mixed            ENT
 _parenpair_mixed_stkovf       JMP     _fcc_stkoflow
                 FIN
 _parenpair_mixed_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 STZ     _fcc_ptr+2
                 TSC
                 CLC
-                ADC     #6+_parenpair_mixed_FRAMESIZE
+                ADC     #4+_parenpair_mixed_FRAMESIZE
                 STA     _fcc_fpr0
                 SEP     #$20
                 MX      %10
@@ -356,8 +340,6 @@ _parenpair_mixed_stkok        TCS
                 CLC
                 ADC     #_parenpair_mixed_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _parenpair_mixed_FRAMESIZE   EQU     8

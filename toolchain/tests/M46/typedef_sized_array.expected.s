@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT third
 third            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      third_STKGUARD
                 BCC     third_stkovf
                 CMP     _fcc_stkfloor
@@ -15,19 +13,6 @@ third            ENT
 third_stkovf       JMP     _fcc_stkoflow
                 FIN
 third_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+third_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+third_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+third_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
                 DO      6+third_FRAMESIZE/256
                 TSC
                 CLC
@@ -37,6 +22,17 @@ third_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     6+third_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                FIN
+                STA     _fcc_ptr+2
+                DO      4+third_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+third_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+third_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 PHA
                 LDA     #2
@@ -67,10 +63,6 @@ third_stkok
                 STA     _fcc_tmp_b
                 PLA
                 JSR     _fcc_eq16
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 third_FRAMESIZE   EQU     0
 third_STKGUARD    EQU     0

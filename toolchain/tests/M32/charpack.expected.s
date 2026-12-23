@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT fret
 fret            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      fret_STKGUARD
                 BCC     fret_stkovf
                 CMP     _fcc_stkfloor
@@ -15,20 +13,12 @@ fret            ENT
 fret_stkovf       JMP     _fcc_stkoflow
                 FIN
 fret_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 fret_FRAMESIZE   EQU     0
 fret_STKGUARD    EQU     0
                 FGX2_EXPORT take
 take            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      take_STKGUARD
                 BCC     take_stkovf
                 CMP     _fcc_stkfloor
@@ -36,17 +26,15 @@ take            ENT
 take_stkovf       JMP     _fcc_stkoflow
                 FIN
 take_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+take_FRAMESIZE/256
+                DO      4+take_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+take_FRAMESIZE
+                ADC     #4+take_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+take_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+take_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 AND     #$00FF
                 STA     _fcc_tmp_b
@@ -56,25 +44,21 @@ take_stkok
                 ADC     _fcc_tmp_b
                 ASL
                 PHA
-                DO      9+take_FRAMESIZE/256
+                DO      7+take_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #9+take_FRAMESIZE
+                ADC     #7+take_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     9+take_FRAMESIZE,S   ; fccstk d=2 b=7 fs
+                LDA     7+take_FRAMESIZE,S   ; fccstk d=2 b=5 fs
                 FIN
                 AND     #$00FF
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 take_FRAMESIZE   EQU     0
 take_STKGUARD    EQU     0

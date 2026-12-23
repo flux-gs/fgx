@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT setup
 setup            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      setup_STKGUARD
                 BCC     setup_stkovf
                 CMP     _fcc_stkfloor
@@ -15,8 +13,6 @@ setup            ENT
 setup_stkovf       JMP     _fcc_stkoflow
                 FIN
 setup_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 CLC
                 ADC     #storage+4
@@ -39,16 +35,11 @@ setup_stkok
                 LDA     #storage
                 STA     _fcc_fpr0
                 PLA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 setup_FRAMESIZE   EQU     0
 setup_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
@@ -59,8 +50,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #0
@@ -95,8 +84,6 @@ main_stkok        TCS
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     8

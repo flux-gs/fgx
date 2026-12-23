@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT _init_md_elide_sl
 _init_md_elide_sl            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _init_md_elide_sl_STKGUARD
                 BCC     _init_md_elide_sl_stkovf
                 CMP     _fcc_stkfloor
@@ -15,8 +13,6 @@ _init_md_elide_sl            ENT
 _init_md_elide_sl_stkovf       JMP     _fcc_stkoflow
                 FIN
 _init_md_elide_sl_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 ASL
                 CLC
@@ -66,10 +62,6 @@ _init_md_elide_sl_stkok
                 BEQ     _init_md_elide_L0
 _init_md_elide_L1
                 LDA     #13
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _init_md_elide_L0
                 LDA     #6
@@ -122,10 +114,6 @@ _init_md_elide_L0
                 BEQ     _init_md_elide_L2
 _init_md_elide_L3
                 LDA     #14
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _init_md_elide_L2
                 LDA     #1
@@ -176,10 +164,6 @@ _init_md_elide_L2
                 BEQ     _init_md_elide_L4
 _init_md_elide_L5
                 LDA     #15
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _init_md_elide_L4
                 LDA     #8
@@ -217,17 +201,9 @@ _init_md_elide_L4
                 BEQ     _init_md_elide_L6
 _init_md_elide_L7
                 LDA     #16
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _init_md_elide_L6
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _init_md_elide_sl_FRAMESIZE   EQU     0
 _init_md_elide_sl_STKGUARD    EQU     0

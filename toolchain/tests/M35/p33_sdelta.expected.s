@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT g
 g            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      g_STKGUARD
                 BCC     g_stkovf
                 CMP     _fcc_stkfloor
@@ -15,31 +13,23 @@ g            ENT
 g_stkovf       JMP     _fcc_stkoflow
                 FIN
 g_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+g_FRAMESIZE/256
+                DO      4+g_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+g_FRAMESIZE
+                ADC     #4+g_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+g_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+g_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 TAX
                 INC
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 g_FRAMESIZE   EQU     0
 g_STKGUARD    EQU     0
                 FGX2_EXPORT add3
 add3            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      add3_STKGUARD
                 BCC     add3_stkovf
                 CMP     _fcc_stkfloor
@@ -47,8 +37,17 @@ add3            ENT
 add3_stkovf       JMP     _fcc_stkoflow
                 FIN
 add3_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
+                DO      4+add3_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+add3_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+add3_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
+                TAX
                 DO      6+add3_FRAMESIZE/256
                 TSC
                 CLC
@@ -59,6 +58,10 @@ add3_stkok
                 ELSE
                 LDA     6+add3_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
+                STA     _fcc_tmp_b
+                TXA
+                CLC
+                ADC     _fcc_tmp_b
                 TAX
                 DO      8+add3_FRAMESIZE/256
                 TSC
@@ -74,31 +77,11 @@ add3_stkok
                 TXA
                 CLC
                 ADC     _fcc_tmp_b
-                TAX
-                DO      10+add3_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+add3_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+add3_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                STA     _fcc_tmp_b
-                TXA
-                CLC
-                ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 add3_FRAMESIZE   EQU     0
 add3_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
@@ -109,8 +92,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #10
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #3
@@ -144,8 +125,6 @@ main_stkok        TCS
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _p33_sdelta_L0
@@ -177,8 +156,6 @@ _p33_sdelta_L0
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _p33_sdelta_L1
@@ -214,8 +191,6 @@ _p33_sdelta_L1
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _p33_sdelta_L2
@@ -234,8 +209,6 @@ _p33_sdelta_L4
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _p33_sdelta_L3
@@ -245,8 +218,6 @@ _p33_sdelta_L3
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     6

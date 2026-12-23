@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT viaptr
 viaptr            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      viaptr_STKGUARD
                 BCC     viaptr_stkovf
                 CMP     _fcc_stkfloor
@@ -15,19 +13,6 @@ viaptr            ENT
 viaptr_stkovf       JMP     _fcc_stkoflow
                 FIN
 viaptr_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+viaptr_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+viaptr_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+viaptr_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
                 DO      6+viaptr_FRAMESIZE/256
                 TSC
                 CLC
@@ -38,16 +23,27 @@ viaptr_stkok
                 ELSE
                 LDA     6+viaptr_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                PHA
-                DO      12+viaptr_FRAMESIZE/256
+                STA     _fcc_ptr+2
+                DO      4+viaptr_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #12+viaptr_FRAMESIZE
+                ADC     #4+viaptr_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     12+viaptr_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     4+viaptr_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
+                PHA
+                DO      10+viaptr_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #10+viaptr_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     10+viaptr_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 FIN
                 ASL
                 CLC
@@ -57,16 +53,11 @@ viaptr_stkok
                 LDA     [_fcc_ptr]
                 LDX     #0
                 STX     _fcc_long_hi
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 viaptr_FRAMESIZE   EQU     0
 viaptr_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
@@ -77,8 +68,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -221,8 +210,6 @@ _ptee_unsigned_L3
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     10

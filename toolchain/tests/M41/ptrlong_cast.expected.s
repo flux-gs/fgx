@@ -6,7 +6,6 @@
                 MX      %00
                 FGX2_EXPORT f
 f            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #f_FRAMESIZE
@@ -17,8 +16,6 @@ f            ENT
 f_stkovf       JMP     _fcc_stkoflow
                 FIN
 f_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -114,16 +111,12 @@ _ptrlong_cast_L1
                 CLC
                 ADC     #f_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 f_FRAMESIZE   EQU     8
 f_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
@@ -131,8 +124,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 FGX2_FARCALL f
                 LDX     #0
                 STX     _fcc_long_b_lo
@@ -193,10 +184,6 @@ _ptrlong_cast_L4
 _ptrlong_cast_L2
                 LDA     #7
 _ptrlong_cast_L3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

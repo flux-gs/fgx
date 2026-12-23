@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT bump
 bump            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      bump_STKGUARD
                 BCC     bump_stkovf
                 CMP     _fcc_stkfloor
@@ -15,19 +13,6 @@ bump            ENT
 bump_stkovf       JMP     _fcc_stkoflow
                 FIN
 bump_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+bump_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+bump_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+bump_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
                 DO      6+bump_FRAMESIZE/256
                 TSC
                 CLC
@@ -38,14 +23,21 @@ bump_stkok
                 ELSE
                 LDA     6+bump_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
+                STA     _fcc_fpr0+2
+                DO      4+bump_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+bump_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+bump_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
                 STA     _fcc_fpr0
                 LDA     #30
                 STA     [_fcc_fpr0]
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 bump_FRAMESIZE   EQU     0
 bump_STKGUARD    EQU     0

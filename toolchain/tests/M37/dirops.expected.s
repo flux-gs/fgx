@@ -6,19 +6,25 @@
                 MX      %00
                 FGX2_EXPORT nameis
 nameis            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #nameis_FRAMESIZE
+                PHA
                 DO      nameis_STKGUARD
                 BCC     nameis_stkovf
                 CMP     _fcc_stkfloor
                 BCS     nameis_stkok
 nameis_stkovf       JMP     _fcc_stkoflow
                 FIN
-nameis_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+nameis_stkok
+                DO      4+nameis_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+nameis_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+nameis_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
+                STA     _fcc_img1
                 DO      6+nameis_FRAMESIZE/256
                 TSC
                 CLC
@@ -29,7 +35,7 @@ nameis_stkok        TCS
                 ELSE
                 LDA     6+nameis_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                STA     _fcc_img1
+                STA     _fcc_img2
                 DO      8+nameis_FRAMESIZE/256
                 TSC
                 CLC
@@ -40,7 +46,7 @@ nameis_stkok        TCS
                 ELSE
                 LDA     8+nameis_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
-                STA     _fcc_img2
+                STA     _fcc_img3
                 DO      10+nameis_FRAMESIZE/256
                 TSC
                 CLC
@@ -50,17 +56,6 @@ nameis_stkok        TCS
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     10+nameis_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                STA     _fcc_img3
-                DO      12+nameis_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+nameis_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+nameis_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 FIN
                 STA     _fcc_img4
                 LDA     #0
@@ -137,20 +132,12 @@ _dirops_L1
                 STA     _fcc_tmp_b
                 PLA
                 JSR     _fcc_eq16
-                TAY
-                TSC
-                CLC
-                ADC     #nameis_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 nameis_FRAMESIZE   EQU     2
 nameis_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img18
@@ -168,8 +155,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     13,S   ; fccstk d=0 b=13
                 LDA     #0
@@ -200,10 +185,6 @@ main_stkok        TCS
                 BNE     _dirops_L2
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-14
-                TCS
                 BRL     main_bandx
 _dirops_L2
                 PHB
@@ -462,11 +443,11 @@ _dirops_L17
 _dirops_L16
                 LDA     21,S   ; fccstk d=0 b=21
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-14
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img22
                 PLA
@@ -481,8 +462,6 @@ main_bandx
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     36

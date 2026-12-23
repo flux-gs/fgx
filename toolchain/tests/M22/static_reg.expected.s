@@ -6,19 +6,14 @@
                 MX      %00
                 FGX2_EXPORT accum
 accum            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #accum_FRAMESIZE
+                PHA
                 DO      accum_STKGUARD
                 BCC     accum_stkovf
                 CMP     _fcc_stkfloor
                 BCS     accum_stkok
 accum_stkovf       JMP     _fcc_stkoflow
                 FIN
-accum_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+accum_stkok
                 LDA     #7
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     accum_sl_calls
@@ -30,49 +25,29 @@ accum_stkok        TCS
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_mul16
-                TAY
-                TSC
-                CLC
-                ADC     #accum_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 accum_FRAMESIZE   EQU     2
 accum_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
+                PHA
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+main_stkok
                 FGX2_FARCALL accum
                 STA     1,S   ; fccstk d=0 b=1
                 FGX2_FARCALL accum
                 STA     1,S   ; fccstk d=0 b=1
                 FGX2_FARCALL accum
                 STA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #21
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

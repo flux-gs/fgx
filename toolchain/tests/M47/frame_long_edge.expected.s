@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT _frame_long_edge_touch
 _frame_long_edge_touch            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _frame_long_edge_touch_STKGUARD
                 BCC     _frame_long_edge_touch_stkovf
                 CMP     _fcc_stkfloor
@@ -15,19 +13,6 @@ _frame_long_edge_touch            ENT
 _frame_long_edge_touch_stkovf       JMP     _fcc_stkoflow
                 FIN
 _frame_long_edge_touch_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+_frame_long_edge_touch_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_frame_long_edge_touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
                 DO      6+_frame_long_edge_touch_FRAMESIZE/256
                 TSC
                 CLC
@@ -37,6 +22,17 @@ _frame_long_edge_touch_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     6+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                FIN
+                STA     _fcc_ptr+2
+                DO      4+_frame_long_edge_touch_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+_frame_long_edge_touch_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 PHA
                 LDA     #0
@@ -65,17 +61,6 @@ _frame_long_edge_touch_stkok
                 PLA
                 PLA
                 TYA
-                DO      8+_frame_long_edge_touch_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_frame_long_edge_touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
                 DO      6+_frame_long_edge_touch_FRAMESIZE/256
                 TSC
                 CLC
@@ -86,16 +71,27 @@ _frame_long_edge_touch_stkok
                 ELSE
                 LDA     6+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                PHA
-                DO      12+_frame_long_edge_touch_FRAMESIZE/256
+                STA     _fcc_ptr+2
+                DO      4+_frame_long_edge_touch_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #12+_frame_long_edge_touch_FRAMESIZE
+                ADC     #4+_frame_long_edge_touch_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     12+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     4+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
+                PHA
+                DO      10+_frame_long_edge_touch_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #10+_frame_long_edge_touch_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     10+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 FIN
                 DEC
                 CLC
@@ -123,17 +119,6 @@ _frame_long_edge_touch_stkok
                 PLA
                 PLA
                 TYA
-                DO      8+_frame_long_edge_touch_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_frame_long_edge_touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
                 DO      6+_frame_long_edge_touch_FRAMESIZE/256
                 TSC
                 CLC
@@ -144,6 +129,17 @@ _frame_long_edge_touch_stkok
                 ELSE
                 LDA     6+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
+                STA     _fcc_ptr+2
+                DO      4+_frame_long_edge_touch_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+_frame_long_edge_touch_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
                 PHA
                 LDA     #0
                 CLC
@@ -153,17 +149,6 @@ _frame_long_edge_touch_stkok
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 PHA
-                DO      10+_frame_long_edge_touch_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_frame_long_edge_touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
                 DO      8+_frame_long_edge_touch_FRAMESIZE/256
                 TSC
                 CLC
@@ -174,16 +159,27 @@ _frame_long_edge_touch_stkok
                 ELSE
                 LDA     8+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=2 b=6 fs
                 FIN
-                PHA
-                DO      14+_frame_long_edge_touch_FRAMESIZE/256
+                STA     _fcc_ptr+2
+                DO      6+_frame_long_edge_touch_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #14+_frame_long_edge_touch_FRAMESIZE
+                ADC     #6+_frame_long_edge_touch_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     14+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=4 b=10 fs
+                LDA     6+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=2 b=4 fs
+                FIN
+                PHA
+                DO      12+_frame_long_edge_touch_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #12+_frame_long_edge_touch_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     12+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=4 b=8 fs
                 FIN
                 TAX
                 DEC
@@ -197,10 +193,6 @@ _frame_long_edge_touch_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _frame_long_edge_touch_FRAMESIZE   EQU     0
 _frame_long_edge_touch_STKGUARD    EQU     0
@@ -2891,19 +2883,15 @@ _frame_long_edge_f242_FRAMESIZE   EQU     280
 _frame_long_edge_f242_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
+                PHA
+                PHA
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+main_stkok
                 FGX2_FARCALL _frame_long_edge_f234
                 PEI     _fcc_long_hi
                 PHA
@@ -2977,14 +2965,8 @@ _frame_long_edge_L5
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
 _frame_long_edge_L6
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 main_FRAMESIZE   EQU     4
 main_STKGUARD    EQU     0

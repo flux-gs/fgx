@@ -58,10 +58,6 @@ main_stkok        TCS
 _row_rank2_L1
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _row_rank2_L0
                 LDA     #512
@@ -771,11 +767,11 @@ _row_rank2_L20
 _row_rank2_L21
                 LDA     1,S   ; fccstk d=0 b=1
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-4
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img17
                 PLA

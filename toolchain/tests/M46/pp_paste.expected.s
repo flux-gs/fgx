@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT _pp_paste_same
 _pp_paste_same            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _pp_paste_same_STKGUARD
                 BCC     _pp_paste_same_stkovf
                 CMP     _fcc_stkfloor
@@ -15,8 +13,17 @@ _pp_paste_same            ENT
 _pp_paste_same_stkovf       JMP     _fcc_stkoflow
                 FIN
 _pp_paste_same_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
+                DO      4+_pp_paste_same_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+_pp_paste_same_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+_pp_paste_same_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
+                STA     _fcc_img0
                 DO      6+_pp_paste_same_FRAMESIZE/256
                 TSC
                 CLC
@@ -27,7 +34,7 @@ _pp_paste_same_stkok
                 ELSE
                 LDA     6+_pp_paste_same_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                STA     _fcc_img0
+                STA     _fcc_img1
                 DO      8+_pp_paste_same_FRAMESIZE/256
                 TSC
                 CLC
@@ -38,7 +45,7 @@ _pp_paste_same_stkok
                 ELSE
                 LDA     8+_pp_paste_same_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
-                STA     _fcc_img1
+                STA     _fcc_img2
                 DO      10+_pp_paste_same_FRAMESIZE/256
                 TSC
                 CLC
@@ -48,17 +55,6 @@ _pp_paste_same_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     10+_pp_paste_same_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                STA     _fcc_img2
-                DO      12+_pp_paste_same_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+_pp_paste_same_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+_pp_paste_same_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 FIN
                 STA     _fcc_img3
 _pp_paste_L0
@@ -113,28 +109,19 @@ _pp_paste_L1
                 STA     _fcc_tmp_b
                 PLA
                 JSR     _fcc_eq16
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _pp_paste_same_FRAMESIZE   EQU     0
 _pp_paste_same_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
+                PHA
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+main_stkok
                 LDA     var123
                 CLC
                 ADC     xONE
@@ -165,14 +152,7 @@ main_stkok        TCS
                 CMP     #0
                 BNE     _pp_paste_L2
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _pp_paste_L2
                 PHB
@@ -197,14 +177,7 @@ _pp_paste_L2
                 CMP     #0
                 BNE     _pp_paste_L3
                 LDA     #2
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _pp_paste_L3
                 PHB
@@ -229,30 +202,15 @@ _pp_paste_L3
                 CMP     #0
                 BNE     _pp_paste_L4
                 LDA     #3
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _pp_paste_L4
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
                 ADC     cat3_obj
-                TAX
                 SEC
                 SBC     #3
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

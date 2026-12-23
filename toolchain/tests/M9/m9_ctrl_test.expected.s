@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT classify
 classify            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      classify_STKGUARD
                 BCC     classify_stkovf
                 CMP     _fcc_stkfloor
@@ -15,17 +13,15 @@ classify            ENT
 classify_stkovf       JMP     _fcc_stkoflow
                 FIN
 classify_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+classify_FRAMESIZE/256
+                DO      4+classify_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+classify_FRAMESIZE
+                ADC     #4+classify_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+classify_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+classify_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 CMP     #97
                 BEQ     _m9_ctrl_test_L1
@@ -43,60 +39,36 @@ classify_stkok
 _m9_ctrl_test_L1
 _m9_ctrl_test_L2
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _m9_ctrl_test_L3
 _m9_ctrl_test_L4
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _m9_ctrl_test_L5
 _m9_ctrl_test_L6
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _m9_ctrl_test_L7
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _m9_ctrl_test_L0
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 classify_FRAMESIZE   EQU     0
 classify_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE-4
+                PHA
+                PHA
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+main_stkok
                 STZ     _fcc_img17
                 LDA     #0
                 STA     _fcc_img16
@@ -105,7 +77,6 @@ _m9_ctrl_test_L8
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #10
                 BVC     _m9_ctrl_test_L11
@@ -118,7 +89,6 @@ _m9_ctrl_test_L11
                 BRA     _m9_ctrl_test_L9
 _m9_ctrl_test_L12
                 LDA     _fcc_img16
-                TAX
                 CMP     #5
                 BNE     _m9_ctrl_test_L13
                 BRA     _m9_ctrl_test_L10
@@ -167,18 +137,12 @@ _m9_ctrl_test_L10
                 ASL
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
-                PLA
-                STA     _fcc_img17
-                PLA
-                STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
+                PLX
+                STX     _fcc_img17
+                PLX
+                STX     _fcc_img16
                 RTL
 main_FRAMESIZE   EQU     8
 main_STKGUARD    EQU     0

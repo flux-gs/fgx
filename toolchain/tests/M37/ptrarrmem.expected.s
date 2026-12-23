@@ -6,7 +6,6 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
@@ -17,8 +16,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #11
                 STA     _ptrarrmem_a+0
                 LDA     #22
@@ -68,8 +65,6 @@ main_stkok        TCS
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ptrarrmem_L0
@@ -112,8 +107,6 @@ _ptrarrmem_L0
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ptrarrmem_L1
@@ -160,8 +153,6 @@ _ptrarrmem_L1
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ptrarrmem_L2
@@ -175,8 +166,6 @@ _ptrarrmem_L2
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ptrarrmem_L3
@@ -190,8 +179,6 @@ _ptrarrmem_L3
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ptrarrmem_L4
@@ -209,8 +196,6 @@ _ptrarrmem_L4
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ptrarrmem_L5
@@ -248,8 +233,6 @@ _ptrarrmem_L5
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ptrarrmem_L6
@@ -267,8 +250,6 @@ _ptrarrmem_L6
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ptrarrmem_L7
@@ -359,8 +340,6 @@ _ptrarrmem_L7
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ptrarrmem_L8
@@ -393,8 +372,6 @@ _ptrarrmem_L8
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ptrarrmem_L9
@@ -435,8 +412,6 @@ _ptrarrmem_L9
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ptrarrmem_L10
@@ -469,8 +444,6 @@ _ptrarrmem_L10
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ptrarrmem_L11
@@ -540,8 +513,6 @@ _ptrarrmem_L11
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ptrarrmem_L12
@@ -559,8 +530,6 @@ _ptrarrmem_L12
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ptrarrmem_L13
@@ -628,8 +597,6 @@ _ptrarrmem_L13
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ptrarrmem_L14
@@ -639,8 +606,6 @@ _ptrarrmem_L14
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     6

@@ -6,7 +6,6 @@
                 MX      %00
                 FGX2_EXPORT bigfield
 bigfield            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #bigfield_FRAMESIZE
@@ -17,8 +16,6 @@ bigfield            ENT
 bigfield_stkovf       JMP     _fcc_stkoflow
                 FIN
 bigfield_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #2
                 STA     1,S   ; fccstk d=0 b=1
                 PEA     20
@@ -46,8 +43,6 @@ bigfield_stkok        TCS
                 CLC
                 ADC     #bigfield_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 bigfield_FRAMESIZE   EQU     304

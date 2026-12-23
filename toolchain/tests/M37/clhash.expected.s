@@ -6,7 +6,6 @@
                 MX      %00
                 FGX2_EXPORT cl_hash_idiom
 cl_hash_idiom            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #cl_hash_idiom_FRAMESIZE
@@ -17,23 +16,10 @@ cl_hash_idiom            ENT
 cl_hash_idiom_stkovf       JMP     _fcc_stkoflow
                 FIN
 cl_hash_idiom_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     htab+2
                 STA     _fcc_fpr0+2
                 LDA     htab
                 STA     _fcc_fpr0
-                DO      8+cl_hash_idiom_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+cl_hash_idiom_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+cl_hash_idiom_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_long_hi
                 DO      6+cl_hash_idiom_FRAMESIZE/256
                 TSC
                 CLC
@@ -43,6 +29,17 @@ cl_hash_idiom_stkok        TCS
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     6+cl_hash_idiom_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                FIN
+                STA     _fcc_long_hi
+                DO      4+cl_hash_idiom_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+cl_hash_idiom_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+cl_hash_idiom_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 ASL
                 ASL
@@ -60,17 +57,6 @@ cl_hash_idiom_stkok        TCS
                 LDA     _fcc_long_hi
                 STA     _fcc_img1
                 TYA
-                DO      8+cl_hash_idiom_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+cl_hash_idiom_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+cl_hash_idiom_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_long_hi
                 DO      6+cl_hash_idiom_FRAMESIZE/256
                 TSC
                 CLC
@@ -80,6 +66,17 @@ cl_hash_idiom_stkok        TCS
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     6+cl_hash_idiom_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                FIN
+                STA     _fcc_long_hi
+                DO      4+cl_hash_idiom_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+cl_hash_idiom_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+cl_hash_idiom_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 SEC
                 SBC     #16
@@ -552,28 +549,21 @@ _clhash_L7
                 CLC
                 ADC     #cl_hash_idiom_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 cl_hash_idiom_FRAMESIZE   EQU     12
 cl_hash_idiom_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE-2
+                PHA
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+main_stkok
                 LDA     #0
                 STA     _fcc_img16
 _clhash_L9
@@ -653,11 +643,6 @@ _clhash_L11
                 BEQ     _clhash_L13
 _clhash_L14
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _clhash_L13
                 LDA     #5004
@@ -678,12 +663,7 @@ _clhash_L13
                 BEQ     _clhash_L15
 _clhash_L16
                 LDA     #2
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
-                BRL     main_bandx
+                BRA     main_bandx
 _clhash_L15
                 LDA     #5005
                 ASL
@@ -703,11 +683,6 @@ _clhash_L15
                 BEQ     _clhash_L17
 _clhash_L18
                 LDA     #3
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRA     main_bandx
 _clhash_L17
                 LDA     #0
@@ -717,7 +692,6 @@ _clhash_L19
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #5003
                 BVC     _clhash_L22
@@ -744,11 +718,6 @@ _clhash_L22
                 BEQ     _clhash_L23
 _clhash_L24
                 LDA     #4
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRA     main_bandx
 _clhash_L23
 _clhash_L20
@@ -756,17 +725,10 @@ _clhash_L20
                 BRA     _clhash_L19
 _clhash_L21
                 LDA     #42
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
 main_bandx
-                PLA
-                STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
+                STX     _fcc_img16
                 RTL
 main_FRAMESIZE   EQU     4
 main_STKGUARD    EQU     0

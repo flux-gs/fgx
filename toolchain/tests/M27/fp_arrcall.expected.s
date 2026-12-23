@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT dbl
 dbl            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      dbl_STKGUARD
                 BCC     dbl_stkovf
                 CMP     _fcc_stkfloor
@@ -15,30 +13,22 @@ dbl            ENT
 dbl_stkovf       JMP     _fcc_stkoflow
                 FIN
 dbl_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+dbl_FRAMESIZE/256
+                DO      4+dbl_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+dbl_FRAMESIZE
+                ADC     #4+dbl_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+dbl_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+dbl_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 ASL
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 dbl_FRAMESIZE   EQU     0
 dbl_STKGUARD    EQU     0
                 FGX2_EXPORT trp
 trp            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      trp_STKGUARD
                 BCC     trp_stkovf
                 CMP     _fcc_stkfloor
@@ -46,33 +36,25 @@ trp            ENT
 trp_stkovf       JMP     _fcc_stkoflow
                 FIN
 trp_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+trp_FRAMESIZE/256
+                DO      4+trp_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+trp_FRAMESIZE
+                ADC     #4+trp_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+trp_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+trp_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 STA     _fcc_tmp_b
                 ASL
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 trp_FRAMESIZE   EQU     0
 trp_STKGUARD    EQU     0
                 FGX2_EXPORT add4
 add4            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      add4_STKGUARD
                 BCC     add4_stkovf
                 CMP     _fcc_stkfloor
@@ -80,31 +62,24 @@ add4            ENT
 add4_stkovf       JMP     _fcc_stkoflow
                 FIN
 add4_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+add4_FRAMESIZE/256
+                DO      4+add4_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+add4_FRAMESIZE
+                ADC     #4+add4_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+add4_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+add4_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 TAX
                 CLC
                 ADC     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 add4_FRAMESIZE   EQU     0
 add4_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
@@ -115,8 +90,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #20
                 STA     5,S   ; fccstk d=0 b=5
                 LDA     #0
@@ -258,8 +231,6 @@ _fp_arrcall_L2
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     6

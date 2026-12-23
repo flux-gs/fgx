@@ -6,19 +6,15 @@
                 MX      %00
                 FGX2_EXPORT bump
 bump            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #bump_FRAMESIZE
+                PHA
+                PHA
                 DO      bump_STKGUARD
                 BCC     bump_stkovf
                 CMP     _fcc_stkfloor
                 BCS     bump_stkok
 bump_stkovf       JMP     _fcc_stkoflow
                 FIN
-bump_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+bump_stkok
                 PHA
                 PHB
                 PHB
@@ -40,17 +36,10 @@ bump_stkok        TCS
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 SEC
                 SBC     #10
-                TAY
-                TSC
-                CLC
-                ADC     #bump_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 bump_FRAMESIZE   EQU     4
 bump_STKGUARD    EQU     0
@@ -221,10 +210,6 @@ main_stkok        TCS
                 BEQ     _ptr_stride_struct_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L0
                 PHA
@@ -258,10 +243,6 @@ _ptr_stride_struct_L0
                 BEQ     _ptr_stride_struct_L1
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L1
                 PHA
@@ -295,10 +276,6 @@ _ptr_stride_struct_L1
                 BEQ     _ptr_stride_struct_L2
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L2
                 PHA
@@ -333,10 +310,6 @@ _ptr_stride_struct_L2
                 BEQ     _ptr_stride_struct_L3
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L3
                 PHA
@@ -373,10 +346,6 @@ _ptr_stride_struct_L3
                 BEQ     _ptr_stride_struct_L4
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L4
                 PHA
@@ -411,10 +380,6 @@ _ptr_stride_struct_L4
                 BEQ     _ptr_stride_struct_L5
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L5
                 PHA
@@ -448,10 +413,6 @@ _ptr_stride_struct_L5
                 BEQ     _ptr_stride_struct_L6
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L6
                 PHA
@@ -487,10 +448,6 @@ _ptr_stride_struct_L6
                 BEQ     _ptr_stride_struct_L7
                 LDA     #8
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L7
                 PHA
@@ -527,10 +484,6 @@ _ptr_stride_struct_L7
                 BEQ     _ptr_stride_struct_L8
                 LDA     #9
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L8
                 PHA
@@ -569,10 +522,6 @@ _ptr_stride_struct_L8
                 BEQ     _ptr_stride_struct_L9
                 LDA     #10
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L9
                 PHA
@@ -606,10 +555,6 @@ _ptr_stride_struct_L9
                 BEQ     _ptr_stride_struct_L10
                 LDA     #11
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L10
                 PHA
@@ -645,10 +590,6 @@ _ptr_stride_struct_L10
                 BEQ     _ptr_stride_struct_L11
                 LDA     #12
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L11
                 PHA
@@ -690,10 +631,6 @@ _ptr_stride_struct_L11
                 BEQ     _ptr_stride_struct_L12
                 LDA     #13
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L12
                 PHA
@@ -729,10 +666,6 @@ _ptr_stride_struct_L12
                 BEQ     _ptr_stride_struct_L13
                 LDA     #14
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L13
                 PHA
@@ -774,10 +707,6 @@ _ptr_stride_struct_L13
                 BEQ     _ptr_stride_struct_L14
                 LDA     #15
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L14
                 PHA
@@ -825,10 +754,6 @@ _ptr_stride_struct_L14
                 BEQ     _ptr_stride_struct_L15
                 LDA     #16
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L15
                 PHA
@@ -868,10 +793,6 @@ _ptr_stride_struct_L15
                 BEQ     _ptr_stride_struct_L16
                 LDA     #17
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L16
                 PHA
@@ -904,10 +825,6 @@ _ptr_stride_struct_L16
                 BEQ     _ptr_stride_struct_L17
                 LDA     #18
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L17
                 PHA
@@ -946,10 +863,6 @@ _ptr_stride_struct_L17
                 BEQ     _ptr_stride_struct_L18
                 LDA     #19
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L18
                 PHA
@@ -982,10 +895,6 @@ _ptr_stride_struct_L18
                 BEQ     _ptr_stride_struct_L19
                 LDA     #20
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L19
                 PHA
@@ -1039,10 +948,6 @@ _ptr_stride_struct_L19
                 BEQ     _ptr_stride_struct_L20
                 LDA     #21
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L20
                 PHA
@@ -1096,10 +1001,6 @@ _ptr_stride_struct_L20
                 BEQ     _ptr_stride_struct_L21
                 LDA     #22
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L21
                 PHA
@@ -1164,10 +1065,6 @@ _ptr_stride_struct_L21
                 BEQ     _ptr_stride_struct_L22
                 LDA     #23
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L22
                 PHA
@@ -1214,10 +1111,6 @@ _ptr_stride_struct_L22
                 BEQ     _ptr_stride_struct_L23
                 LDA     #24
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L23
                 PHA
@@ -1258,10 +1151,6 @@ _ptr_stride_struct_L23
                 BEQ     _ptr_stride_struct_L24
                 LDA     #25
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L24
                 PHA
@@ -1309,10 +1198,6 @@ _ptr_stride_struct_L24
                 BEQ     _ptr_stride_struct_L25
                 LDA     #26
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L25
                 LDA     #2
@@ -1349,10 +1234,6 @@ _ptr_stride_struct_L25
                 BEQ     _ptr_stride_struct_L26
                 LDA     #27
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L26
                 PHA
@@ -1390,10 +1271,6 @@ _ptr_stride_struct_L26
                 BEQ     _ptr_stride_struct_L27
                 LDA     #28
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L27
                 LDA     #2
@@ -1437,10 +1314,6 @@ _ptr_stride_struct_L27
                 BEQ     _ptr_stride_struct_L28
                 LDA     #29
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L28
                 PHA
@@ -1479,10 +1352,6 @@ _ptr_stride_struct_L28
                 BEQ     _ptr_stride_struct_L29
                 LDA     #30
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L29
                 PHA
@@ -1542,10 +1411,6 @@ _ptr_stride_struct_L29
                 BEQ     _ptr_stride_struct_L30
                 LDA     #31
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L30
                 PHA
@@ -1592,10 +1457,6 @@ _ptr_stride_struct_L30
                 BEQ     _ptr_stride_struct_L31
                 LDA     #32
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L31
                 PHA
@@ -1644,10 +1505,6 @@ _ptr_stride_struct_L31
                 BEQ     _ptr_stride_struct_L32
                 LDA     #33
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L32
                 LDA     #2
@@ -1691,10 +1548,6 @@ _ptr_stride_struct_L32
                 BEQ     _ptr_stride_struct_L33
                 LDA     #34
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L33
                 PHA
@@ -1733,10 +1586,6 @@ _ptr_stride_struct_L33
                 BEQ     _ptr_stride_struct_L34
                 LDA     #35
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L34
                 PHA
@@ -1796,10 +1645,6 @@ _ptr_stride_struct_L34
                 BEQ     _ptr_stride_struct_L35
                 LDA     #36
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L35
                 PHA
@@ -1846,10 +1691,6 @@ _ptr_stride_struct_L35
                 BEQ     _ptr_stride_struct_L36
                 LDA     #37
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L36
                 PHA
@@ -1896,10 +1737,6 @@ _ptr_stride_struct_L36
                 BEQ     _ptr_stride_struct_L37
                 LDA     #38
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L37
                 PHA
@@ -1944,10 +1781,6 @@ _ptr_stride_struct_L37
                 BEQ     _ptr_stride_struct_L38
                 LDA     #39
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L38
                 PHA
@@ -1993,10 +1826,6 @@ _ptr_stride_struct_L38
                 BEQ     _ptr_stride_struct_L39
                 LDA     #40
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L39
                 PHA
@@ -2042,10 +1871,6 @@ _ptr_stride_struct_L39
                 BEQ     _ptr_stride_struct_L40
                 LDA     #41
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L40
                 LDA     #70
@@ -2117,10 +1942,6 @@ _ptr_stride_struct_L40
                 BEQ     _ptr_stride_struct_L41
                 LDA     #43
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L41
                 PHA
@@ -2153,10 +1974,6 @@ _ptr_stride_struct_L41
                 BEQ     _ptr_stride_struct_L42
                 LDA     #44
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L42
                 PHA
@@ -2192,10 +2009,6 @@ _ptr_stride_struct_L42
                 BEQ     _ptr_stride_struct_L43
                 LDA     #45
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L43
                 PHA
@@ -2233,10 +2046,6 @@ _ptr_stride_struct_L43
                 BEQ     _ptr_stride_struct_L44
                 LDA     #46
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L44
                 PHA
@@ -2283,10 +2092,6 @@ _ptr_stride_struct_L44
                 BEQ     _ptr_stride_struct_L45
                 LDA     #47
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L45
                 PHA
@@ -2336,10 +2141,6 @@ _ptr_stride_struct_L45
                 BEQ     _ptr_stride_struct_L46
                 LDA     #48
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L46
                 PHA
@@ -2378,10 +2179,6 @@ _ptr_stride_struct_L46
                 BEQ     _ptr_stride_struct_L47
                 LDA     #49
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L47
                 PHA
@@ -2449,10 +2246,6 @@ _ptr_stride_struct_L47
                 BEQ     _ptr_stride_struct_L48
                 LDA     #50
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L48
                 LDA     #2
@@ -2541,10 +2334,6 @@ _ptr_stride_struct_L48
                 BEQ     _ptr_stride_struct_L49
                 LDA     #51
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L49
                 LDA     #parr
@@ -2631,10 +2420,6 @@ _ptr_stride_struct_L49
                 BEQ     _ptr_stride_struct_L50
                 LDA     #52
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L50
                 LDA     #parr
@@ -2721,10 +2506,6 @@ _ptr_stride_struct_L50
                 BEQ     _ptr_stride_struct_L51
                 LDA     #53
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L51
                 LDA     #tarr
@@ -2812,10 +2593,6 @@ _ptr_stride_struct_L51
                 BEQ     _ptr_stride_struct_L52
                 LDA     #54
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L52
                 LDA     #tarr
@@ -2905,10 +2682,6 @@ _ptr_stride_struct_L52
                 BEQ     _ptr_stride_struct_L53
                 LDA     #55
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L53
                 LDA     #iarr
@@ -2994,10 +2767,6 @@ _ptr_stride_struct_L53
                 BEQ     _ptr_stride_struct_L54
                 LDA     #56
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L54
                 LDA     #iarr
@@ -3083,10 +2852,6 @@ _ptr_stride_struct_L54
                 BEQ     _ptr_stride_struct_L55
                 LDA     #57
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L55
                 PHA
@@ -3168,10 +2933,6 @@ _ptr_stride_struct_L55
                 BEQ     _ptr_stride_struct_L56
                 LDA     #58
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L56
                 LDA     #1
@@ -3233,10 +2994,6 @@ _ptr_stride_struct_L56
 _ptr_stride_struct_L58
                 LDA     #59
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L57
                 LDY     #8
@@ -3269,10 +3026,6 @@ _ptr_stride_struct_L57
                 BEQ     _ptr_stride_struct_L59
                 LDA     #60
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L59
                 LDY     #8
@@ -3318,10 +3071,6 @@ _ptr_stride_struct_L59
 _ptr_stride_struct_L61
                 LDA     #61
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L60
                 LDY     #8
@@ -3355,10 +3104,6 @@ _ptr_stride_struct_L60
                 BEQ     _ptr_stride_struct_L62
                 LDA     #62
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L62
                 PHA
@@ -3415,10 +3160,6 @@ _ptr_stride_struct_L62
 _ptr_stride_struct_L64
                 LDA     #63
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L63
                 LDA     [_fcc_img16]
@@ -3448,10 +3189,6 @@ _ptr_stride_struct_L63
                 BEQ     _ptr_stride_struct_L65
                 LDA     #64
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L65
                 PHA
@@ -3521,10 +3258,6 @@ _ptr_stride_struct_L65
 _ptr_stride_struct_L67
                 LDA     #65
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L66
                 LDY     #4
@@ -3567,10 +3300,6 @@ _ptr_stride_struct_L66
                 BEQ     _ptr_stride_struct_L68
                 LDA     #66
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L68
                 PHA
@@ -3620,10 +3349,6 @@ _ptr_stride_struct_L68
 _ptr_stride_struct_L70
                 LDA     #67
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L69
                 LDA     gh+10
@@ -3653,10 +3378,6 @@ _ptr_stride_struct_L69
                 BEQ     _ptr_stride_struct_L71
                 LDA     #68
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L71
                 LDA     #2
@@ -3715,10 +3436,6 @@ _ptr_stride_struct_L71
 _ptr_stride_struct_L73
                 LDA     #69
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L72
                 LDY     #12
@@ -3751,10 +3468,6 @@ _ptr_stride_struct_L72
                 BEQ     _ptr_stride_struct_L74
                 LDA     #70
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L74
                 LDA     #1
@@ -3832,10 +3545,6 @@ _ptr_stride_struct_L74
 _ptr_stride_struct_L76
                 LDA     #71
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L75
                 LDA     gp+2
@@ -3874,10 +3583,6 @@ _ptr_stride_struct_L75
                 BEQ     _ptr_stride_struct_L77
                 LDA     #72
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRL     main_bandx
 _ptr_stride_struct_L77
                 PHA
@@ -3936,10 +3641,6 @@ _ptr_stride_struct_L77
 _ptr_stride_struct_L79
                 LDA     #73
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRA     main_bandx
 _ptr_stride_struct_L78
                 STZ     _fcc_fpr0+2
@@ -3979,19 +3680,15 @@ _ptr_stride_struct_L78
                 BEQ     _ptr_stride_struct_L80
                 LDA     #74
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-32
-                TCS
                 BRA     main_bandx
 _ptr_stride_struct_L80
                 LDA     #42
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-32
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img31
                 PLA

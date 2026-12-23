@@ -6,41 +6,14 @@
                 MX      %00
                 FGX2_EXPORT dim
 dim            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #dim_FRAMESIZE
+                PHA
                 DO      dim_STKGUARD
                 BCC     dim_stkovf
                 CMP     _fcc_stkfloor
                 BCS     dim_stkok
 dim_stkovf       JMP     _fcc_stkoflow
                 FIN
-dim_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      10+dim_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+dim_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+dim_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                STA     _fcc_img1
-                DO      6+dim_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+dim_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+dim_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                STA     _fcc_img2
+dim_stkok
                 DO      8+dim_FRAMESIZE/256
                 TSC
                 CLC
@@ -50,6 +23,28 @@ dim_stkok        TCS
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     8+dim_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                FIN
+                STA     _fcc_img1
+                DO      4+dim_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+dim_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+dim_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
+                STA     _fcc_img2
+                DO      6+dim_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #6+dim_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     6+dim_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 STA     _fcc_img3
                 LDA     #0
@@ -104,20 +99,12 @@ _array_typedefs_L2
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                TAY
-                TSC
-                CLC
-                ADC     #dim_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 dim_FRAMESIZE   EQU     2
 dim_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img18
@@ -132,8 +119,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #0
@@ -706,8 +691,6 @@ _array_typedefs_L26
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     18

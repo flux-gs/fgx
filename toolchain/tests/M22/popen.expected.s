@@ -50,10 +50,6 @@ main_stkok        TCS
                 BNE     _popen_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _popen_L0
                 LDA     _fcc_img16
@@ -80,10 +76,6 @@ _popen_L0
                 BNE     _popen_L1
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _popen_L1
                 STZ     _fcc_ptr+2
@@ -134,10 +126,6 @@ _popen_L1
 _popen_L3
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _popen_L2
                 LDA     _fcc_img16
@@ -164,10 +152,6 @@ _popen_L2
                 BEQ     _popen_L4
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _popen_L4
                 LDA     _fcc_img16
@@ -180,10 +164,6 @@ _popen_L4
                 BEQ     _popen_L5
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _popen_L5
                 PHB
@@ -215,10 +195,6 @@ _popen_L5
                 BNE     _popen_L6
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _popen_L6
                 LDA     _fcc_img16
@@ -246,10 +222,6 @@ _popen_L6
                 BEQ     _popen_L7
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _popen_L7
                 PHB
@@ -281,10 +253,6 @@ _popen_L7
                 BNE     _popen_L8
                 LDA     #8
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRA     main_bandx
 _popen_L8
                 LDA     _fcc_img16
@@ -309,10 +277,6 @@ _popen_L8
                 BEQ     _popen_L9
                 LDA     #9
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRA     main_bandx
 _popen_L9
                 PHA
@@ -332,19 +296,15 @@ _popen_L9
                 BEQ     _popen_L10
                 LDA     #10
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRA     main_bandx
 _popen_L10
                 LDA     #42
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-4
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img17
                 PLA

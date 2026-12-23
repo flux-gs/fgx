@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT double_it
 double_it            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      double_it_STKGUARD
                 BCC     double_it_stkovf
                 CMP     _fcc_stkfloor
@@ -15,30 +13,22 @@ double_it            ENT
 double_it_stkovf       JMP     _fcc_stkoflow
                 FIN
 double_it_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+double_it_FRAMESIZE/256
+                DO      4+double_it_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+double_it_FRAMESIZE
+                ADC     #4+double_it_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+double_it_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+double_it_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 ASL
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 double_it_FRAMESIZE   EQU     0
 double_it_STKGUARD    EQU     0
                 FGX2_EXPORT triple_it
 triple_it            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      triple_it_STKGUARD
                 BCC     triple_it_stkovf
                 CMP     _fcc_stkfloor
@@ -46,33 +36,25 @@ triple_it            ENT
 triple_it_stkovf       JMP     _fcc_stkoflow
                 FIN
 triple_it_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+triple_it_FRAMESIZE/256
+                DO      4+triple_it_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+triple_it_FRAMESIZE
+                ADC     #4+triple_it_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+triple_it_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+triple_it_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 STA     _fcc_tmp_b
                 ASL
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 triple_it_FRAMESIZE   EQU     0
 triple_it_STKGUARD    EQU     0
                 FGX2_EXPORT identity
 identity            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      identity_STKGUARD
                 BCC     identity_stkovf
                 CMP     _fcc_stkfloor
@@ -80,22 +62,16 @@ identity            ENT
 identity_stkovf       JMP     _fcc_stkoflow
                 FIN
 identity_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+identity_FRAMESIZE/256
+                DO      4+identity_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+identity_FRAMESIZE
+                ADC     #4+identity_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+identity_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+identity_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 identity_FRAMESIZE   EQU     0
 identity_STKGUARD    EQU     0
@@ -170,7 +146,6 @@ apply_FRAMESIZE   EQU     0
 apply_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
@@ -181,8 +156,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     _m18_fnptr_FA1+2
                 STA     _fcc_fpr0+2
                 LDA     _m18_fnptr_FA1
@@ -295,8 +268,6 @@ _m18_fnptr_L7
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     14

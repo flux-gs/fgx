@@ -6,19 +6,25 @@
                 MX      %00
                 FGX2_EXPORT slen
 slen            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #slen_FRAMESIZE
+                PHA
                 DO      slen_STKGUARD
                 BCC     slen_stkovf
                 CMP     _fcc_stkfloor
                 BCS     slen_stkok
 slen_stkovf       JMP     _fcc_stkoflow
                 FIN
-slen_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+slen_stkok
+                DO      4+slen_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+slen_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+slen_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
+                STA     _fcc_img1
                 DO      6+slen_FRAMESIZE/256
                 TSC
                 CLC
@@ -28,17 +34,6 @@ slen_stkok        TCS
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     6+slen_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                STA     _fcc_img1
-                DO      8+slen_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+slen_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+slen_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 STA     _fcc_img2
                 LDA     #0
@@ -64,21 +59,12 @@ _static_charptr_str_L0
                 BRA     _static_charptr_str_L0
 _static_charptr_str_L1
                 LDA     _fcc_img0
-                TAY
-                TSC
-                CLC
-                ADC     #slen_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 slen_FRAMESIZE   EQU     2
 slen_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
@@ -86,8 +72,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     main_sl_fmts+2
                 STA     _fcc_fpr0+2
                 LDA     main_sl_fmts
@@ -125,10 +109,6 @@ main_stkok
                 TAX
                 CLC
                 ADC     #26
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

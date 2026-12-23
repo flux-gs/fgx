@@ -6,30 +6,15 @@
                 MX      %00
                 FGX2_EXPORT _llong_store_put
 _llong_store_put            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #_llong_store_put_FRAMESIZE
+                PHA
+                PHA
                 DO      _llong_store_put_STKGUARD
                 BCC     _llong_store_put_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _llong_store_put_stkok
 _llong_store_put_stkovf       JMP     _fcc_stkoflow
                 FIN
-_llong_store_put_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+_llong_store_put_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_llong_store_put_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_llong_store_put_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
+_llong_store_put_stkok
                 DO      6+_llong_store_put_FRAMESIZE/256
                 TSC
                 CLC
@@ -39,6 +24,17 @@ _llong_store_put_stkok        TCS
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     6+_llong_store_put_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                FIN
+                STA     _fcc_fpr0+2
+                DO      4+_llong_store_put_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+_llong_store_put_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+_llong_store_put_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
@@ -62,17 +58,6 @@ _llong_store_put_stkok        TCS
                 PHA
                 TYA
                 PHA
-                DO      20+_llong_store_put_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #20+_llong_store_put_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     20+_llong_store_put_FRAMESIZE,S   ; fccstk d=4 b=16 fs
-                FIN
-                STA     _fcc_long_hi
                 DO      18+_llong_store_put_FRAMESIZE/256
                 TSC
                 CLC
@@ -82,6 +67,17 @@ _llong_store_put_stkok        TCS
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     18+_llong_store_put_FRAMESIZE,S   ; fccstk d=4 b=14 fs
+                FIN
+                STA     _fcc_long_hi
+                DO      16+_llong_store_put_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #16+_llong_store_put_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     16+_llong_store_put_FRAMESIZE,S   ; fccstk d=4 b=12 fs
                 FIN
                 STA     _fcc_tmp_b
                 LDA     1,S
@@ -112,17 +108,6 @@ _llong_store_put_stkok        TCS
                 PHA
                 TYA
                 PHA
-                DO      16+_llong_store_put_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #16+_llong_store_put_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     16+_llong_store_put_FRAMESIZE,S   ; fccstk d=4 b=12 fs
-                FIN
-                STA     _fcc_long_hi
                 DO      14+_llong_store_put_FRAMESIZE/256
                 TSC
                 CLC
@@ -132,6 +117,17 @@ _llong_store_put_stkok        TCS
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     14+_llong_store_put_FRAMESIZE,S   ; fccstk d=4 b=10 fs
+                FIN
+                STA     _fcc_long_hi
+                DO      12+_llong_store_put_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #12+_llong_store_put_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     12+_llong_store_put_FRAMESIZE,S   ; fccstk d=4 b=8 fs
                 FIN
                 STA     _fcc_tmp_b
                 LDA     1,S
@@ -145,36 +141,26 @@ _llong_store_put_stkok        TCS
                 STA     [_fcc_ptr],Y
                 PLA
                 PLA
-                TAY
-                TSC
-                CLC
-                ADC     #_llong_store_put_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _llong_store_put_FRAMESIZE   EQU     4
 _llong_store_put_STKGUARD    EQU     0
                 FGX2_EXPORT _llong_store_is
 _llong_store_is            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #_llong_store_is_FRAMESIZE
+                PHA
+                PHA
                 DO      _llong_store_is_STKGUARD
                 BCC     _llong_store_is_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _llong_store_is_stkok
 _llong_store_is_stkovf       JMP     _fcc_stkoflow
                 FIN
-_llong_store_is_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+_llong_store_is_stkok
                 STZ     _fcc_ptr+2
                 TSC
                 CLC
-                ADC     #6+_llong_store_is_FRAMESIZE
+                ADC     #4+_llong_store_is_FRAMESIZE
                 STA     _fcc_fpr0
                 SEP     #$20
                 MX      %10
@@ -208,17 +194,6 @@ _llong_store_is_stkok        TCS
                 LDA     _fcc_long_b_lo
                 PEI     _fcc_long_hi
                 PHA
-                DO      24+_llong_store_is_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #24+_llong_store_is_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     24+_llong_store_is_FRAMESIZE,S   ; fccstk d=4 b=20 fs
-                FIN
-                STA     _fcc_long_hi
                 DO      22+_llong_store_is_FRAMESIZE/256
                 TSC
                 CLC
@@ -228,6 +203,17 @@ _llong_store_is_stkok        TCS
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     22+_llong_store_is_FRAMESIZE,S   ; fccstk d=4 b=18 fs
+                FIN
+                STA     _fcc_long_hi
+                DO      20+_llong_store_is_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #20+_llong_store_is_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     20+_llong_store_is_FRAMESIZE,S   ; fccstk d=4 b=16 fs
                 FIN
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
@@ -264,17 +250,6 @@ _llong_store_is_stkok        TCS
                 LDA     _fcc_long_b_lo
                 PEI     _fcc_long_hi
                 PHA
-                DO      20+_llong_store_is_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #20+_llong_store_is_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     20+_llong_store_is_FRAMESIZE,S   ; fccstk d=4 b=16 fs
-                FIN
-                STA     _fcc_long_hi
                 DO      18+_llong_store_is_FRAMESIZE/256
                 TSC
                 CLC
@@ -284,6 +259,17 @@ _llong_store_is_stkok        TCS
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     18+_llong_store_is_FRAMESIZE,S   ; fccstk d=4 b=14 fs
+                FIN
+                STA     _fcc_long_hi
+                DO      16+_llong_store_is_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #16+_llong_store_is_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     16+_llong_store_is_FRAMESIZE,S   ; fccstk d=4 b=12 fs
                 FIN
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
@@ -303,20 +289,13 @@ _llong_store_is_stkok        TCS
 _llong_store_L0
                 LDA     #0
 _llong_store_L1
-                TAY
-                TSC
-                CLC
-                ADC     #_llong_store_is_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _llong_store_is_FRAMESIZE   EQU     4
 _llong_store_is_STKGUARD    EQU     0
                 FGX2_EXPORT _llong_store_pass
 _llong_store_pass            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #_llong_store_pass_FRAMESIZE
@@ -327,19 +306,6 @@ _llong_store_pass            ENT
 _llong_store_pass_stkovf       JMP     _fcc_stkoflow
                 FIN
 _llong_store_pass_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      12+_llong_store_pass_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+_llong_store_pass_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+_llong_store_pass_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
-                STA     _fcc_q3
                 DO      10+_llong_store_pass_FRAMESIZE/256
                 TSC
                 CLC
@@ -350,7 +316,7 @@ _llong_store_pass_stkok        TCS
                 ELSE
                 LDA     10+_llong_store_pass_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 FIN
-                STA     _fcc_q2
+                STA     _fcc_q3
                 DO      8+_llong_store_pass_FRAMESIZE/256
                 TSC
                 CLC
@@ -361,7 +327,7 @@ _llong_store_pass_stkok        TCS
                 ELSE
                 LDA     8+_llong_store_pass_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
-                STA     _fcc_long_hi
+                STA     _fcc_q2
                 DO      6+_llong_store_pass_FRAMESIZE/256
                 TSC
                 CLC
@@ -371,6 +337,17 @@ _llong_store_pass_stkok        TCS
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     6+_llong_store_pass_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                FIN
+                STA     _fcc_long_hi
+                DO      4+_llong_store_pass_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+_llong_store_pass_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+_llong_store_pass_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 STA     1,S   ; fccstk d=0 b=1
                 TAY
@@ -393,16 +370,12 @@ _llong_store_pass_stkok        TCS
                 CLC
                 ADC     #_llong_store_pass_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _llong_store_pass_FRAMESIZE   EQU     8
 _llong_store_pass_STKGUARD    EQU     0
                 FGX2_EXPORT twice_arg
 twice_arg            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      twice_arg_STKGUARD
                 BCC     twice_arg_stkovf
                 CMP     _fcc_stkfloor
@@ -410,19 +383,6 @@ twice_arg            ENT
 twice_arg_stkovf       JMP     _fcc_stkoflow
                 FIN
 twice_arg_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      20+twice_arg_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #20+twice_arg_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     20+twice_arg_FRAMESIZE,S   ; fccstk d=0 b=20 fs
-                FIN
-                STA     _fcc_q3
                 DO      18+twice_arg_FRAMESIZE/256
                 TSC
                 CLC
@@ -433,7 +393,7 @@ twice_arg_stkok
                 ELSE
                 LDA     18+twice_arg_FRAMESIZE,S   ; fccstk d=0 b=18 fs
                 FIN
-                STA     _fcc_q2
+                STA     _fcc_q3
                 DO      16+twice_arg_FRAMESIZE/256
                 TSC
                 CLC
@@ -444,7 +404,7 @@ twice_arg_stkok
                 ELSE
                 LDA     16+twice_arg_FRAMESIZE,S   ; fccstk d=0 b=16 fs
                 FIN
-                STA     _fcc_long_hi
+                STA     _fcc_q2
                 DO      14+twice_arg_FRAMESIZE/256
                 TSC
                 CLC
@@ -455,10 +415,17 @@ twice_arg_stkok
                 ELSE
                 LDA     14+twice_arg_FRAMESIZE,S   ; fccstk d=0 b=14 fs
                 FIN
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                STA     _fcc_long_hi
+                DO      12+twice_arg_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #12+twice_arg_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     12+twice_arg_FRAMESIZE,S   ; fccstk d=0 b=12 fs
+                FIN
                 RTL
 twice_arg_FRAMESIZE   EQU     0
 twice_arg_STKGUARD    EQU     0

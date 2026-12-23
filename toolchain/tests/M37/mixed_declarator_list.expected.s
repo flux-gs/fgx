@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT seven
 seven            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      seven_STKGUARD
                 BCC     seven_stkovf
                 CMP     _fcc_stkfloor
@@ -15,20 +13,12 @@ seven            ENT
 seven_stkovf       JMP     _fcc_stkoflow
                 FIN
 seven_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 seven_FRAMESIZE   EQU     0
 seven_STKGUARD    EQU     0
                 FGX2_EXPORT eleven
 eleven            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      eleven_STKGUARD
                 BCC     eleven_stkovf
                 CMP     _fcc_stkfloor
@@ -36,19 +26,12 @@ eleven            ENT
 eleven_stkovf       JMP     _fcc_stkoflow
                 FIN
 eleven_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #11
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 eleven_FRAMESIZE   EQU     0
 eleven_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
@@ -59,8 +42,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     _mixed_declarator_list_FA0+2
                 STA     15,S   ; fccstk d=0 b=15
                 LDA     _mixed_declarator_list_FA0
@@ -343,8 +324,6 @@ _mixed_declarator_list_L10
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     20

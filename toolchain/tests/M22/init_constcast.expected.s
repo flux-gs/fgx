@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
@@ -15,8 +13,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDX     #2
                 LDA:    cols,X
                 AND     #$00FF
@@ -25,10 +21,6 @@ main_stkok
                 CMP     #255
                 BEQ     _init_constcast_L0
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _init_constcast_L0
                 LDA     #0
@@ -39,10 +31,6 @@ _init_constcast_L0
                 CMP     #16
                 BEQ     _init_constcast_L1
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _init_constcast_L1
                 LDA     #1
@@ -53,10 +41,6 @@ _init_constcast_L1
                 CMP     #21
                 BEQ     _init_constcast_L2
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _init_constcast_L2
                 LDA     #1
@@ -90,10 +74,6 @@ _init_constcast_L2
                 CMP     #120
                 BEQ     _init_constcast_L3
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _init_constcast_L3
                 LDA     #1
@@ -114,10 +94,6 @@ _init_constcast_L3
                 CMP     #5
                 BEQ     _init_constcast_L4
                 LDA     #5
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _init_constcast_L4
                 LDA     #0
@@ -147,10 +123,6 @@ _init_constcast_L4
                 ORA     _fcc_fpr0
                 BEQ     _init_constcast_L5
                 LDA     #6
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _init_constcast_L5
                 LDA     #0
@@ -178,17 +150,9 @@ _init_constcast_L5
                 ORA     _fcc_fpr0
                 BEQ     _init_constcast_L6
                 LDA     #7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _init_constcast_L6
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

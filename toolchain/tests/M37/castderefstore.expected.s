@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT _castderefstore_store
 _castderefstore_store            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _castderefstore_store_STKGUARD
                 BCC     _castderefstore_store_stkovf
                 CMP     _fcc_stkfloor
@@ -15,19 +13,6 @@ _castderefstore_store            ENT
 _castderefstore_store_stkovf       JMP     _fcc_stkoflow
                 FIN
 _castderefstore_store_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+_castderefstore_store_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_castderefstore_store_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_castderefstore_store_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
                 DO      6+_castderefstore_store_FRAMESIZE/256
                 TSC
                 CLC
@@ -37,6 +22,17 @@ _castderefstore_store_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     6+_castderefstore_store_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                FIN
+                STA     _fcc_fpr0+2
+                DO      4+_castderefstore_store_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+_castderefstore_store_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+_castderefstore_store_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 INC
                 INC
@@ -52,17 +48,6 @@ _castderefstore_store_stkok
                 STA     _fcc_fpr0
                 LDA     #7
                 STA     [_fcc_fpr0]
-                DO      8+_castderefstore_store_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_castderefstore_store_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_castderefstore_store_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
                 DO      6+_castderefstore_store_FRAMESIZE/256
                 TSC
                 CLC
@@ -72,6 +57,17 @@ _castderefstore_store_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     6+_castderefstore_store_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                FIN
+                STA     _fcc_fpr0+2
+                DO      4+_castderefstore_store_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+_castderefstore_store_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+_castderefstore_store_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 INC
                 INC
@@ -85,16 +81,11 @@ _castderefstore_store_stkok
                 STA     _fcc_fpr0
                 LDY     #10
                 LDA     [_fcc_fpr0],Y
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _castderefstore_store_FRAMESIZE   EQU     0
 _castderefstore_store_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
@@ -105,8 +96,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
@@ -364,8 +353,6 @@ _castderefstore_L6
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     6

@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT lookup
 lookup            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      lookup_STKGUARD
                 BCC     lookup_stkovf
                 CMP     _fcc_stkfloor
@@ -15,17 +13,15 @@ lookup            ENT
 lookup_stkovf       JMP     _fcc_stkoflow
                 FIN
 lookup_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+lookup_FRAMESIZE/256
+                DO      4+lookup_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+lookup_FRAMESIZE
+                ADC     #4+lookup_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+lookup_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+lookup_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 STA     _fcc_tmp_b
                 ASL
@@ -43,17 +39,11 @@ lookup_stkok
                 PLA
                 STA     _fcc_fpr0+2
                 LDA     _fcc_fpr0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 lookup_FRAMESIZE   EQU     0
 lookup_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
@@ -61,8 +51,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #1
                 STA     _fcc_tmp_b
                 ASL
@@ -113,10 +101,6 @@ main_stkok
                 PLY
                 LDY     #12
                 LDA     [_fcc_fpr0],Y
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

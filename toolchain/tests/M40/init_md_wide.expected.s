@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
@@ -15,8 +13,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 ASL
                 ASL
@@ -71,8 +67,6 @@ _init_md_wide_L2
 _init_md_wide_L1
                 LDA     #1
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _init_md_wide_L0
@@ -130,8 +124,6 @@ _init_md_wide_L5
 _init_md_wide_L4
                 LDA     #2
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _init_md_wide_L3
@@ -253,8 +245,6 @@ _init_md_wide_L7
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _init_md_wide_L6
@@ -368,15 +358,11 @@ _init_md_wide_L9
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _init_md_wide_L8
                 LDA     #42
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     0

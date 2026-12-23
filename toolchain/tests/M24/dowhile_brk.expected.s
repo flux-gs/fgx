@@ -6,19 +6,14 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
+                PHA
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+main_stkok
                 LDA     #0
                 STA     _fcc_img0
 _dowhile_brk_L0
@@ -28,7 +23,6 @@ _dowhile_brk_L0
                 LDA     _fcc_img0
                 INC
                 STA     _fcc_img0
-                TAX
                 CMP     #3
                 BNE     _dowhile_brk_L3
                 BRA     _dowhile_brk_L2
@@ -45,14 +39,7 @@ _dowhile_brk_L4
                 BRA     _dowhile_brk_L0
 _dowhile_brk_L2
                 LDA     _fcc_img0
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

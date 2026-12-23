@@ -6,20 +6,16 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE-2
+                PHA
+                PHA
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+main_stkok
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #7
@@ -195,39 +191,28 @@ _vspf_L5
                 LDX     #0
                 LDA:    ov,X
                 AND     #$00FF
-                TAX
                 CMP     #68
                 BNE     _vspf_L6
                 LDX     #1
                 LDA:    ov,X
                 AND     #$00FF
-                TAX
                 CMP     #69
                 BNE     _vspf_L6
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #11
                 STA     1,S   ; fccstk d=0 b=1
 _vspf_L6
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
-                PLA
-                STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
+                PLX
+                STX     _fcc_img16
                 RTL
 main_FRAMESIZE   EQU     6
 main_STKGUARD    EQU     0
                 FGX2_EXPORT fmtit
 fmtit            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      fmtit_STKGUARD
                 BCC     fmtit_stkovf
                 CMP     _fcc_stkfloor
@@ -235,12 +220,10 @@ fmtit            ENT
 fmtit_stkovf       JMP     _fcc_stkoflow
                 FIN
 fmtit_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 STZ     _fcc_ptr+2
                 TSC
                 CLC
-                ADC     #10+fmtit_FRAMESIZE
+                ADC     #8+fmtit_FRAMESIZE
                 STA     _fcc_fpr0
                 SEP     #$20
                 MX      %10
@@ -251,17 +234,6 @@ fmtit_stkok
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                DO      12+fmtit_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+fmtit_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+fmtit_FRAMESIZE,S   ; fccstk d=4 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
                 DO      10+fmtit_FRAMESIZE/256
                 TSC
                 CLC
@@ -271,6 +243,17 @@ fmtit_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     10+fmtit_FRAMESIZE,S   ; fccstk d=4 b=6 fs
+                FIN
+                STA     _fcc_fpr0+2
+                DO      8+fmtit_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #8+fmtit_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     8+fmtit_FRAMESIZE,S   ; fccstk d=4 b=4 fs
                 FIN
                 PEI     _fcc_fpr0+2
                 PHA
@@ -290,10 +273,6 @@ fmtit_stkok
                 CLC
                 ADC     #12
                 TCS
-                TYA
-                TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 fmtit_FRAMESIZE   EQU     0

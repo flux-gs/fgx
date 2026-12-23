@@ -305,8 +305,6 @@ sum_FRAMESIZE   EQU     24
 sum_STKGUARD    EQU     1
                 FGX2_EXPORT viap
 viap            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      viap_STKGUARD
                 BCC     viap_stkovf
                 CMP     _fcc_stkfloor
@@ -314,19 +312,6 @@ viap            ENT
 viap_stkovf       JMP     _fcc_stkoflow
                 FIN
 viap_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      12+viap_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+viap_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+viap_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
-                STA     _fcc_fpr0+2
                 DO      10+viap_FRAMESIZE/256
                 TSC
                 CLC
@@ -337,7 +322,7 @@ viap_stkok
                 ELSE
                 LDA     10+viap_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 FIN
-                STA     _fcc_fpr0
+                STA     _fcc_fpr0+2
                 DO      8+viap_FRAMESIZE/256
                 TSC
                 CLC
@@ -348,7 +333,7 @@ viap_stkok
                 ELSE
                 LDA     8+viap_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
-                STA     _fcc_fpr1+2
+                STA     _fcc_fpr0
                 DO      6+viap_FRAMESIZE/256
                 TSC
                 CLC
@@ -358,6 +343,17 @@ viap_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     6+viap_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                FIN
+                STA     _fcc_fpr1+2
+                DO      4+viap_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+viap_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+viap_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 STA     _fcc_fpr1
                 LDY     #6
@@ -371,17 +367,11 @@ _struct_ret_L5
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr1+2
                 STA     _fcc_fpr0+2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 viap_FRAMESIZE   EQU     0
 viap_STKGUARD    EQU     0
                 FGX2_EXPORT viacast
 viacast            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      viacast_STKGUARD
                 BCC     viacast_stkovf
                 CMP     _fcc_stkfloor
@@ -389,12 +379,10 @@ viacast            ENT
 viacast_stkovf       JMP     _fcc_stkoflow
                 FIN
 viacast_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 STZ     _fcc_ptr+2
                 TSC
                 CLC
-                ADC     #10+viacast_FRAMESIZE
+                ADC     #8+viacast_FRAMESIZE
                 STA     _fcc_fpr0
                 SEP     #$20
                 MX      %10
@@ -403,17 +391,6 @@ viacast_stkok
                 REP     #$20
                 MX      %00
                 LDA     _fcc_fpr0
-                DO      8+viacast_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+viacast_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+viacast_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_fpr1+2
                 DO      6+viacast_FRAMESIZE/256
                 TSC
                 CLC
@@ -423,6 +400,17 @@ viacast_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     6+viacast_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                FIN
+                STA     _fcc_fpr1+2
+                DO      4+viacast_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+viacast_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+viacast_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 STA     _fcc_fpr1
                 LDY     #6
@@ -436,10 +424,6 @@ _struct_ret_L6
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr1+2
                 STA     _fcc_fpr0+2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 viacast_FRAMESIZE   EQU     0
 viacast_STKGUARD    EQU     0

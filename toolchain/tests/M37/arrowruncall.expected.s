@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT ar_get
 ar_get            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      ar_get_STKGUARD
                 BCC     ar_get_stkovf
                 CMP     _fcc_stkfloor
@@ -15,19 +13,6 @@ ar_get            ENT
 ar_get_stkovf       JMP     _fcc_stkoflow
                 FIN
 ar_get_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+ar_get_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+ar_get_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+ar_get_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
                 DO      6+ar_get_FRAMESIZE/256
                 TSC
                 CLC
@@ -38,22 +23,27 @@ ar_get_stkok
                 ELSE
                 LDA     6+ar_get_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
+                STA     _fcc_fpr0+2
+                DO      4+ar_get_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+ar_get_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+ar_get_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
                 STA     _fcc_fpr0
                 LDY     #6
                 LDA     [_fcc_fpr0],Y
                 TAX
                 INC
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ar_get_FRAMESIZE   EQU     0
 ar_get_STKGUARD    EQU     0
                 FGX2_EXPORT ar_twice
 ar_twice            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      ar_twice_STKGUARD
                 BCC     ar_twice_stkovf
                 CMP     _fcc_stkfloor
@@ -61,29 +51,22 @@ ar_twice            ENT
 ar_twice_stkovf       JMP     _fcc_stkoflow
                 FIN
 ar_twice_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+ar_twice_FRAMESIZE/256
+                DO      4+ar_twice_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+ar_twice_FRAMESIZE
+                ADC     #4+ar_twice_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+ar_twice_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+ar_twice_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 ASL
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ar_twice_FRAMESIZE   EQU     0
 ar_twice_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 TSC
@@ -96,8 +79,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #20
                 STA     ar_p+6
                 LDA     _arrowruncall_FA0+2
@@ -265,8 +246,6 @@ _arrowruncall_L3
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     10

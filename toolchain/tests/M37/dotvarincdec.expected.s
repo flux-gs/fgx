@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT clear
 clear            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      clear_STKGUARD
                 BCC     clear_stkovf
                 CMP     _fcc_stkfloor
@@ -15,8 +13,6 @@ clear            ENT
 clear_stkovf       JMP     _fcc_stkoflow
                 FIN
 clear_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #65
                 STA     gi+0
                 LDA     #4
@@ -74,10 +70,6 @@ clear_stkok
                 STZ     clocks+2
                 STZ     clocks+4
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 clear_FRAMESIZE   EQU     0
 clear_STKGUARD    EQU     0

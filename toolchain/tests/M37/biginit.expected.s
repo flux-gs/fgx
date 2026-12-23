@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
@@ -15,8 +13,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 ASL
                 TAX
@@ -25,10 +21,6 @@ main_stkok
                 CMP     #3
                 BEQ     _biginit_L0
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _biginit_L0
                 LDA     #1
@@ -39,10 +31,6 @@ _biginit_L0
                 CMP     #10
                 BEQ     _biginit_L1
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _biginit_L1
                 LDA     #1099
@@ -67,10 +55,6 @@ _biginit_L1
                 CMP     _fcc_tmp_b
                 BEQ     _biginit_L2
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _biginit_L2
                 LDA     #1023
@@ -95,10 +79,6 @@ _biginit_L2
                 CMP     _fcc_tmp_b
                 BEQ     _biginit_L3
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _biginit_L3
                 LDA     #1024
@@ -123,17 +103,9 @@ _biginit_L3
                 CMP     _fcc_tmp_b
                 BEQ     _biginit_L4
                 LDA     #5
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _biginit_L4
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

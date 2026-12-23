@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT get
 get            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      get_STKGUARD
                 BCC     get_stkovf
                 CMP     _fcc_stkfloor
@@ -15,19 +13,6 @@ get            ENT
 get_stkovf       JMP     _fcc_stkoflow
                 FIN
 get_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+get_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+get_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+get_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
                 DO      6+get_FRAMESIZE/256
                 TSC
                 CLC
@@ -38,16 +23,27 @@ get_stkok
                 ELSE
                 LDA     6+get_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                PHA
-                DO      12+get_FRAMESIZE/256
+                STA     _fcc_ptr+2
+                DO      4+get_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #12+get_FRAMESIZE
+                ADC     #4+get_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     12+get_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     4+get_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
+                PHA
+                DO      10+get_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #10+get_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     10+get_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 FIN
                 CLC
                 ADC     1,S
@@ -55,10 +51,6 @@ get_stkok
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 get_FRAMESIZE   EQU     0
 get_STKGUARD    EQU     0
@@ -696,10 +688,6 @@ _local_array_index_deref_L10
 _local_array_index_deref_L13
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _local_array_index_deref_L12
                 STZ     _fcc_ptr+2
@@ -758,10 +746,6 @@ _local_array_index_deref_L12
 _local_array_index_deref_L15
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _local_array_index_deref_L14
                 STZ     _fcc_ptr+2
@@ -814,10 +798,6 @@ _local_array_index_deref_L14
 _local_array_index_deref_L17
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _local_array_index_deref_L16
                 STZ     _fcc_ptr+2
@@ -864,10 +844,6 @@ _local_array_index_deref_L16
 _local_array_index_deref_L19
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _local_array_index_deref_L18
                 STZ     _fcc_ptr+2
@@ -935,10 +911,6 @@ _local_array_index_deref_L18
 _local_array_index_deref_L21
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _local_array_index_deref_L20
                 STZ     _fcc_ptr+2
@@ -1026,10 +998,6 @@ _local_array_index_deref_L20
 _local_array_index_deref_L23
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _local_array_index_deref_L22
                 STZ     _fcc_fpr0+2
@@ -1126,10 +1094,6 @@ _local_array_index_deref_L26
 _local_array_index_deref_L25
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _local_array_index_deref_L24
                 STZ     _fcc_ptr+2
@@ -1168,10 +1132,6 @@ _local_array_index_deref_L24
                 BEQ     _local_array_index_deref_L27
                 LDA     #8
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _local_array_index_deref_L27
                 STZ     _fcc_ptr+2
@@ -1228,10 +1188,6 @@ _local_array_index_deref_L27
                 BEQ     _local_array_index_deref_L28
                 LDA     #9
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _local_array_index_deref_L28
                 STZ     _fcc_ptr+2
@@ -1295,10 +1251,6 @@ _local_array_index_deref_L28
                 BEQ     _local_array_index_deref_L29
                 LDA     #21
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _local_array_index_deref_L29
                 STZ     _fcc_ptr+2
@@ -1441,10 +1393,6 @@ _local_array_index_deref_L29
 _local_array_index_deref_L31
                 LDA     #22
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _local_array_index_deref_L30
                 STZ     _fcc_ptr+2
@@ -1527,10 +1475,6 @@ _local_array_index_deref_L30
                 BEQ     _local_array_index_deref_L32
                 LDA     #23
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _local_array_index_deref_L32
                 STZ     _fcc_fpr0+2
@@ -1574,10 +1518,6 @@ _local_array_index_deref_L32
                 BEQ     _local_array_index_deref_L33
                 LDA     #24
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _local_array_index_deref_L33
                 STZ     _fcc_fpr0+2
@@ -1627,10 +1567,6 @@ _local_array_index_deref_L33
 _local_array_index_deref_L35
                 LDA     #10
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _local_array_index_deref_L34
                 STZ     _fcc_ptr+2
@@ -1703,10 +1639,6 @@ _local_array_index_deref_L34
                 BEQ     _local_array_index_deref_L36
                 LDA     #11
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _local_array_index_deref_L36
                 STZ     _fcc_ptr+2
@@ -1783,10 +1715,6 @@ _local_array_index_deref_L36
                 BEQ     _local_array_index_deref_L37
                 LDA     #12
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _local_array_index_deref_L37
                 LDA     _fcc_img16
@@ -1829,10 +1757,6 @@ _local_array_index_deref_L39
                 BEQ     _local_array_index_deref_L41
                 LDA     #13
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _local_array_index_deref_L41
                 STZ     _fcc_ptr+2
@@ -1877,10 +1801,6 @@ _local_array_index_deref_L41
                 BEQ     _local_array_index_deref_L42
                 LDA     #14
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _local_array_index_deref_L42
                 LDA     #5
@@ -1993,10 +1913,6 @@ _local_array_index_deref_L45
 _local_array_index_deref_L44
                 LDA     #15
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _local_array_index_deref_L43
                 LDA     21,S   ; fccstk d=0 b=21
@@ -2076,10 +1992,6 @@ _local_array_index_deref_L43
 _local_array_index_deref_L47
                 LDA     #16
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _local_array_index_deref_L46
                 LDA     9,S   ; fccstk d=0 b=9
@@ -2115,10 +2027,6 @@ _local_array_index_deref_L46
 _local_array_index_deref_L49
                 LDA     #17
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _local_array_index_deref_L48
                 LDA     21,S   ; fccstk d=0 b=21
@@ -2178,10 +2086,6 @@ _local_array_index_deref_L48
 _local_array_index_deref_L51
                 LDA     #18
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _local_array_index_deref_L50
                 STZ     _fcc_fpr0+2
@@ -2247,19 +2151,15 @@ _local_array_index_deref_L50
 _local_array_index_deref_L53
                 LDA     #19
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRA     main_bandx
 _local_array_index_deref_L52
                 LDA     #42
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-2
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img16
                 PLA

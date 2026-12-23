@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT _bitfield_access_ok
 _bitfield_access_ok            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _bitfield_access_ok_STKGUARD
                 BCC     _bitfield_access_ok_stkovf
                 CMP     _fcc_stkfloor
@@ -15,19 +13,6 @@ _bitfield_access_ok            ENT
 _bitfield_access_ok_stkovf       JMP     _fcc_stkoflow
                 FIN
 _bitfield_access_ok_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+_bitfield_access_ok_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_bitfield_access_ok_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_bitfield_access_ok_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
                 DO      6+_bitfield_access_ok_FRAMESIZE/256
                 TSC
                 CLC
@@ -37,6 +22,17 @@ _bitfield_access_ok_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     6+_bitfield_access_ok_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                FIN
+                STA     _fcc_fpr0+2
+                DO      4+_bitfield_access_ok_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+_bitfield_access_ok_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+_bitfield_access_ok_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
@@ -62,10 +58,6 @@ _bitfield_access_ok_stkok
 _bitfield_access_L0
                 LDA     #0
 _bitfield_access_L1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _bitfield_access_ok_FRAMESIZE   EQU     0
 _bitfield_access_ok_STKGUARD    EQU     0
@@ -280,10 +272,6 @@ main_stkok        TCS
 _bitfield_access_L3
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _bitfield_access_L2
                 LDA     #4
@@ -338,10 +326,6 @@ _bitfield_access_L2
 _bitfield_access_L5
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _bitfield_access_L4
                 LDA     hp+2
@@ -404,10 +388,6 @@ _bitfield_access_L4
 _bitfield_access_L7
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _bitfield_access_L6
                 LDA     hhp+2
@@ -488,10 +468,6 @@ _bitfield_access_L6
 _bitfield_access_L9
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _bitfield_access_L8
                 LDA     hp+2
@@ -554,10 +530,6 @@ _bitfield_access_L8
 _bitfield_access_L11
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _bitfield_access_L10
                 STZ     _fcc_fpr0+2
@@ -637,10 +609,6 @@ _bitfield_access_L10
 _bitfield_access_L13
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _bitfield_access_L12
                 LDA     hp+2
@@ -715,10 +683,6 @@ _bitfield_access_L12
 _bitfield_access_L15
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _bitfield_access_L14
                 LDA     #31
@@ -760,10 +724,6 @@ _bitfield_access_L14
 _bitfield_access_L17
                 LDA     #8
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _bitfield_access_L16
                 LDA     _fcc_img17
@@ -817,10 +777,6 @@ _bitfield_access_L16
 _bitfield_access_L19
                 LDA     #9
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _bitfield_access_L18
                 LDA     _fcc_img17
@@ -878,10 +834,6 @@ _bitfield_access_L18
 _bitfield_access_L21
                 LDA     #10
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _bitfield_access_L20
                 LDA     gh+2
@@ -933,10 +885,6 @@ _bitfield_access_L20
 _bitfield_access_L23
                 LDA     #11
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRA     main_bandx
 _bitfield_access_L22
                 LDA     hp+2
@@ -994,19 +942,15 @@ _bitfield_access_L22
 _bitfield_access_L25
                 LDA     #12
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRA     main_bandx
 _bitfield_access_L24
                 LDA     #42
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-4
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img17
                 PLA

@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT f7
 f7            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      f7_STKGUARD
                 BCC     f7_stkovf
                 CMP     _fcc_stkfloor
@@ -15,13 +13,7 @@ f7            ENT
 f7_stkovf       JMP     _fcc_stkoflow
                 FIN
 f7_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 f7_FRAMESIZE   EQU     0
 f7_STKGUARD    EQU     0
@@ -190,10 +182,6 @@ main_stkok        TCS
 _declinit_ptr_L2
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _declinit_ptr_L1
                 STZ     _fcc_ptr+2
@@ -229,10 +217,6 @@ _declinit_ptr_L1
                 BEQ     _declinit_ptr_L3
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _declinit_ptr_L3
                 LDA     3,S   ; fccstk d=0 b=3
@@ -264,10 +248,6 @@ _declinit_ptr_L3
 _declinit_ptr_L5
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _declinit_ptr_L4
                 LDA     3,S   ; fccstk d=0 b=3
@@ -288,10 +268,6 @@ _declinit_ptr_L4
                 BEQ     _declinit_ptr_L6
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _declinit_ptr_L6
                 LDA     9,S   ; fccstk d=0 b=9
@@ -316,10 +292,6 @@ _declinit_ptr_L8
                 BEQ     _declinit_ptr_L7
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _declinit_ptr_L7
                 LDA     #10
@@ -351,10 +323,6 @@ _declinit_ptr_L7
                 BEQ     _declinit_ptr_L9
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _declinit_ptr_L9
                 PHA
@@ -401,10 +369,6 @@ _declinit_ptr_L9
                 BEQ     _declinit_ptr_L10
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _declinit_ptr_L10
                 STZ     _fcc_fpr0+2
@@ -459,10 +423,6 @@ _declinit_ptr_L10
 _declinit_ptr_L12
                 LDA     #8
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _declinit_ptr_L11
                 STZ     _fcc_ptr+2
@@ -496,10 +456,6 @@ _declinit_ptr_L11
                 BEQ     _declinit_ptr_L13
                 LDA     #9
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _declinit_ptr_L13
                 LDA     #1
@@ -609,10 +565,6 @@ _declinit_ptr_L13
 _declinit_ptr_L15
                 LDA     #10
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _declinit_ptr_L14
                 STZ     _fcc_fpr0+2
@@ -717,19 +669,15 @@ _declinit_ptr_L14
 _declinit_ptr_L17
                 LDA     #11
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRA     main_bandx
 _declinit_ptr_L16
                 LDA     #42
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-4
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img17
                 PLA

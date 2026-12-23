@@ -196,8 +196,6 @@ ref_FRAMESIZE   EQU     22
 ref_STKGUARD    EQU     0
                 FGX2_EXPORT same
 same            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      same_STKGUARD
                 BCC     same_stkovf
                 CMP     _fcc_stkfloor
@@ -205,8 +203,17 @@ same            ENT
 same_stkovf       JMP     _fcc_stkoflow
                 FIN
 same_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
+                DO      8+same_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #8+same_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     8+same_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                FIN
+                TAX
                 DO      10+same_FRAMESIZE/256
                 TSC
                 CLC
@@ -216,17 +223,6 @@ same_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     10+same_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                TAX
-                DO      12+same_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+same_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+same_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 FIN
                 STA     _fcc_tmp_b
                 TXA
@@ -261,15 +257,15 @@ same_stkok
                 BEQ     _pffast_L0
 _pffast_L1
                 INC     bad
-                DO      12+same_FRAMESIZE/256
+                DO      10+same_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #12+same_FRAMESIZE
+                ADC     #10+same_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     12+same_FRAMESIZE,S   ; fccstk d=0 b=12 fs
+                LDA     10+same_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 FIN
                 PHA
                 PHA
@@ -282,15 +278,15 @@ _pffast_L1
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                DO      16+same_FRAMESIZE/256
+                DO      14+same_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #16+same_FRAMESIZE
+                ADC     #14+same_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     16+same_FRAMESIZE,S   ; fccstk d=6 b=10 fs
+                LDA     14+same_FRAMESIZE,S   ; fccstk d=6 b=8 fs
                 FIN
                 PHA
                 PHA
@@ -303,17 +299,6 @@ _pffast_L1
                 PLA
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                DO      20+same_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #20+same_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     20+same_FRAMESIZE,S   ; fccstk d=12 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
                 DO      18+same_FRAMESIZE/256
                 TSC
                 CLC
@@ -323,6 +308,17 @@ _pffast_L1
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     18+same_FRAMESIZE,S   ; fccstk d=12 b=6 fs
+                FIN
+                STA     _fcc_fpr0+2
+                DO      16+same_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #16+same_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     16+same_FRAMESIZE,S   ; fccstk d=12 b=4 fs
                 FIN
                 PEI     _fcc_fpr0+2
                 PHA
@@ -339,16 +335,11 @@ _pffast_L1
                 ADC     #20
                 TCS
 _pffast_L0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 same_FRAMESIZE   EQU     0
 same_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img18
@@ -365,8 +356,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img21
 _pffast_L2
@@ -1433,8 +1422,6 @@ _pffast_L38
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     24

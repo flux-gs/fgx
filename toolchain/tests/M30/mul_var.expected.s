@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT _mul_var_iv
 _mul_var_iv            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _mul_var_iv_STKGUARD
                 BCC     _mul_var_iv_stkovf
                 CMP     _fcc_stkfloor
@@ -15,29 +13,21 @@ _mul_var_iv            ENT
 _mul_var_iv_stkovf       JMP     _fcc_stkoflow
                 FIN
 _mul_var_iv_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+_mul_var_iv_FRAMESIZE/256
+                DO      4+_mul_var_iv_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+_mul_var_iv_FRAMESIZE
+                ADC     #4+_mul_var_iv_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+_mul_var_iv_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_mul_var_iv_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_iv_FRAMESIZE   EQU     0
 _mul_var_iv_STKGUARD    EQU     0
                 FGX2_EXPORT _mul_var_uv
 _mul_var_uv            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _mul_var_uv_STKGUARD
                 BCC     _mul_var_uv_stkovf
                 CMP     _fcc_stkfloor
@@ -45,29 +35,21 @@ _mul_var_uv            ENT
 _mul_var_uv_stkovf       JMP     _fcc_stkoflow
                 FIN
 _mul_var_uv_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+_mul_var_uv_FRAMESIZE/256
+                DO      4+_mul_var_uv_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+_mul_var_uv_FRAMESIZE
+                ADC     #4+_mul_var_uv_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+_mul_var_uv_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_mul_var_uv_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_uv_FRAMESIZE   EQU     0
 _mul_var_uv_STKGUARD    EQU     0
                 FGX2_EXPORT _mul_var_lv
 _mul_var_lv            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _mul_var_lv_STKGUARD
                 BCC     _mul_var_lv_stkovf
                 CMP     _fcc_stkfloor
@@ -75,19 +57,6 @@ _mul_var_lv            ENT
 _mul_var_lv_stkovf       JMP     _fcc_stkoflow
                 FIN
 _mul_var_lv_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+_mul_var_lv_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_mul_var_lv_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_mul_var_lv_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_long_hi
                 DO      6+_mul_var_lv_FRAMESIZE/256
                 TSC
                 CLC
@@ -98,10 +67,17 @@ _mul_var_lv_stkok
                 ELSE
                 LDA     6+_mul_var_lv_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                STA     _fcc_long_hi
+                DO      4+_mul_var_lv_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+_mul_var_lv_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+_mul_var_lv_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
                 RTL
 _mul_var_lv_FRAMESIZE   EQU     0
 _mul_var_lv_STKGUARD    EQU     0

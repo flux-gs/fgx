@@ -6,19 +6,14 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
+                PHA
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+main_stkok
                 PHA
                 PHB
                 PHB
@@ -44,35 +39,19 @@ main_stkok        TCS
                 MX      %00
                 AND     #$00FF
                 STA     1,S   ; fccstk d=0 b=1
-                TAX
                 CMP     #65
                 BEQ     _deref_store_gp_L0
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _deref_store_gp_L0
                 LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #65
                 BEQ     _deref_store_gp_L1
                 LDA     #2
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _deref_store_gp_L1
                 LDA     #1
@@ -95,14 +74,7 @@ _deref_store_gp_L1
                 BEQ     _deref_store_gp_L2
 _deref_store_gp_L3
                 LDA     #3
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _deref_store_gp_L2
                 LDA     gp+2
@@ -118,35 +90,19 @@ _deref_store_gp_L2
                 REP     #$20
                 MX      %00
                 AND     #$00FF
-                TAX
                 CMP     #66
                 BEQ     _deref_store_gp_L4
                 LDA     #4
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _deref_store_gp_L4
                 LDX     #1
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #66
                 BEQ     _deref_store_gp_L5
                 LDA     #5
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _deref_store_gp_L5
                 PHA
@@ -169,36 +125,20 @@ _deref_store_gp_L5
                 STA     ip
                 LDA     #1000
                 STA     [_fcc_fpr0]
-                TAX
                 CMP     #1000
                 BEQ     _deref_store_gp_L6
                 LDA     #6
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _deref_store_gp_L6
                 LDA     #0
                 ASL
                 TAX
                 LDA:    ibuf,X
-                TAX
                 CMP     #1000
                 BEQ     _deref_store_gp_L7
                 LDA     #7
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _deref_store_gp_L7
                 LDA     #1
@@ -222,25 +162,11 @@ _deref_store_gp_L7
                 BEQ     _deref_store_gp_L8
 _deref_store_gp_L9
                 LDA     #8
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _deref_store_gp_L8
                 LDA     #42
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT add7
 add7            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      add7_STKGUARD
                 BCC     add7_stkovf
                 CMP     _fcc_stkfloor
@@ -15,35 +13,27 @@ add7            ENT
 add7_stkovf       JMP     _fcc_stkoflow
                 FIN
 add7_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #7
                 TAX
-                DO      6+add7_FRAMESIZE/256
+                DO      4+add7_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+add7_FRAMESIZE
+                ADC     #4+add7_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     6+add7_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+add7_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 STA     _fcc_tmp_b
                 TXA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 add7_FRAMESIZE   EQU     0
 add7_STKGUARD    EQU     0
                 FGX2_EXPORT noop
 noop            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      noop_STKGUARD
                 BCC     noop_stkovf
                 CMP     _fcc_stkfloor
@@ -51,19 +41,11 @@ noop            ENT
 noop_stkovf       JMP     _fcc_stkoflow
                 FIN
 noop_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 noop_FRAMESIZE   EQU     0
 noop_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
@@ -71,17 +53,11 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 FGX2_FARCALL noop
                 LDA     #35
                 PHA
                 FGX2_FARCALL add7
                 PLY
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

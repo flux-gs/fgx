@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT clear
 clear            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      clear_STKGUARD
                 BCC     clear_stkovf
                 CMP     _fcc_stkfloor
@@ -15,8 +13,6 @@ clear            ENT
 clear_stkovf       JMP     _fcc_stkoflow
                 FIN
 clear_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #65
                 SEP     #$20
                 MX      %10
@@ -104,16 +100,11 @@ clear_stkok
                 REP     #$20
                 MX      %00
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 clear_FRAMESIZE   EQU     0
 clear_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img18
@@ -128,8 +119,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     9,S   ; fccstk d=0 b=9
                 PHA
@@ -812,8 +801,6 @@ _charincdec_L15
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     26

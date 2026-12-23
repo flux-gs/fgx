@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT _array_param_sum
 _array_param_sum            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _array_param_sum_STKGUARD
                 BCC     _array_param_sum_stkovf
                 CMP     _fcc_stkfloor
@@ -15,19 +13,6 @@ _array_param_sum            ENT
 _array_param_sum_stkovf       JMP     _fcc_stkoflow
                 FIN
 _array_param_sum_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+_array_param_sum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_array_param_sum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_array_param_sum_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
                 DO      6+_array_param_sum_FRAMESIZE/256
                 TSC
                 CLC
@@ -38,6 +23,17 @@ _array_param_sum_stkok
                 ELSE
                 LDA     6+_array_param_sum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
+                STA     _fcc_ptr+2
+                DO      4+_array_param_sum_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+_array_param_sum_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+_array_param_sum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
                 PHA
                 LDA     #0
                 ASL
@@ -47,17 +43,6 @@ _array_param_sum_stkok
                 PLA
                 LDA     [_fcc_ptr]
                 PHA
-                DO      10+_array_param_sum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_array_param_sum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+_array_param_sum_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
                 DO      8+_array_param_sum_FRAMESIZE/256
                 TSC
                 CLC
@@ -67,6 +52,17 @@ _array_param_sum_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     8+_array_param_sum_FRAMESIZE,S   ; fccstk d=2 b=6 fs
+                FIN
+                STA     _fcc_ptr+2
+                DO      6+_array_param_sum_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #6+_array_param_sum_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     6+_array_param_sum_FRAMESIZE,S   ; fccstk d=2 b=4 fs
                 FIN
                 PHA
                 LDA     #1
@@ -80,17 +76,11 @@ _array_param_sum_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _array_param_sum_FRAMESIZE   EQU     0
 _array_param_sum_STKGUARD    EQU     0
                 FGX2_EXPORT _array_param_pick
 _array_param_pick            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _array_param_pick_STKGUARD
                 BCC     _array_param_pick_stkovf
                 CMP     _fcc_stkfloor
@@ -98,19 +88,6 @@ _array_param_pick            ENT
 _array_param_pick_stkovf       JMP     _fcc_stkoflow
                 FIN
 _array_param_pick_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+_array_param_pick_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_array_param_pick_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_array_param_pick_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
                 DO      6+_array_param_pick_FRAMESIZE/256
                 TSC
                 CLC
@@ -121,16 +98,27 @@ _array_param_pick_stkok
                 ELSE
                 LDA     6+_array_param_pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
-                PHA
-                DO      12+_array_param_pick_FRAMESIZE/256
+                STA     _fcc_ptr+2
+                DO      4+_array_param_pick_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #12+_array_param_pick_FRAMESIZE
+                ADC     #4+_array_param_pick_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     12+_array_param_pick_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     4+_array_param_pick_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
+                PHA
+                DO      10+_array_param_pick_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #10+_array_param_pick_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     10+_array_param_pick_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 FIN
                 ASL
                 ASL
@@ -153,17 +141,11 @@ _array_param_pick_stkok
                 TAX
                 SEC
                 SBC     #48
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _array_param_pick_FRAMESIZE   EQU     0
 _array_param_pick_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
@@ -171,8 +153,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #20
                 STA     arr+0
                 LDA     #15
@@ -275,10 +255,6 @@ main_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

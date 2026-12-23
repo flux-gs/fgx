@@ -6,7 +6,6 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 TSC
                 SEC
@@ -18,8 +17,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
                 LDA     #2
@@ -160,10 +157,6 @@ _fprloop_L3
                 BNE     _fprloop_L4
                 LDA     #9
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _fprloop_L4
                 LDA     3,S   ; fccstk d=0 b=3
@@ -372,15 +365,13 @@ _fprloop_L11
 _fprloop_L12
                 LDA     7,S   ; fccstk d=0 b=7
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-2
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     10

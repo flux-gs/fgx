@@ -2344,6 +2344,376 @@ pat_density(Line *lines, size_t n)
 }
 
 
+/* === frames ================================================================
+ *
+ * Every function is recorded with the whole frame: the caller's _fcc_fb
+ * pushed, _fcc_fb = S + 1, and both undone at each return.  _fcc_fb is there
+ * for `&local' alone (`LDA _fcc_fb / CLC / ADC #n'), which most functions
+ * never form: locals and parameters are `n,S'.  This pass takes a frame base
+ * nothing reads out of a function,
+ *
+ *      PEI _fcc_fb ... STA _fcc_fb / INC _fcc_fb ... PLA / STA _fcc_fb
+ *
+ * and lowers its parameters' `N+f_FRAMESIZE' by the two bytes no longer
+ * pushed (the `b=' of stack_check.py's note with them).  A callee that leaves
+ * _fcc_fb alone preserves it, so a caller that does form an address still
+ * finds its own; setjmp's copy is the nearest such caller's, as before.
+ *
+ * With the seed gone nothing needs S in A, and a frame of one or two words
+ * whose guard is off is pushed and pulled by the word:
+ *
+ *      TSC / SEC / SBC #f_FRAMESIZE / f_stkok TCS   ->  PHA / f_stkok
+ *      TAY / TSC / CLC / ADC #f_FRAMESIZE / TCS / PLA / STA img / TYA / RTL
+ *                                       ->  PLX / PLX / STX img / RTL
+ *
+ * A then holds the return value throughout.  X and Y belong to the callee.
+ * The last word on what a function looks like is stack_check.py's: it counts
+ * what the prologue pushes and what each return pulls. */
+
+#define FR_MAXRET 512
+
+/* Is the identifier `id' in the line's code (not its comment)?  Its offset
+ * from `from', or -1. */
+static long
+fr_find(const char *raw, const char *id, size_t from)
+{
+    size_t l = strlen(id), i, end;
+    const char *sc = strchr(raw, ';');
+    end = sc ? (size_t)(sc - raw) : strlen(raw);
+    for (i = from; i + l <= end; i++) {
+        if (strncmp(raw + i, id, l)) continue;
+        if (i > 0 && (isalnum((unsigned char)raw[i - 1]) || raw[i - 1] == '_')) continue;
+        if (isalnum((unsigned char)raw[i + l]) || raw[i + l] == '_') continue;
+        return (long)i;
+    }
+    return -1;
+}
+
+/* `N+f_FRAMESIZE' at each mention of `fs' in the line: 1 if every mention has
+ * that form with N >= 6, and with `by', N is lowered by it (and the b= of the
+ * line's stack_check note). */
+static int
+fr_param_refs(Line *L, const char *fs, int by)
+{
+    long at;
+    size_t from = 0, l = strlen(fs);
+    while ((at = fr_find(L->raw, fs, from)) >= 0) {
+        size_t d = (size_t)at;
+        long v;
+        if (d < 2 || L->raw[d - 1] != '+') return 0;
+        d--;
+        while (d > 0 && isdigit((unsigned char)L->raw[d - 1])) d--;
+        if (d == (size_t)at - 1) return 0;
+        if (d > 0 && (isalnum((unsigned char)L->raw[d - 1]) || strchr("_+-$%", L->raw[d - 1])))
+            return 0;
+        v = strtol(L->raw + d, NULL, 10);
+        if (v < 6) return 0;
+        if (by) {
+            char  *r = malloc(strlen(L->raw) + 1);
+            size_t w;
+            if (!r) return 0;
+            w = (size_t)sprintf(r, "%.*s%ld", (int)d, L->raw, v - by);
+            strcpy(r + w, L->raw + at - 1);
+            free(L->raw);
+            L->raw = r;
+            from = w + 1 + l;
+        } else
+            from = (size_t)at + l;
+    }
+    if (by) {
+        char *b = strstr(L->raw, "; fccstk d="), *e, lab[PH_TOK];
+        if (b && (b = strstr(b, " b=")) != NULL && (e = strstr(b, " fs")) != NULL) {
+            long v = strtol(b + 3, NULL, 10);
+            char *r = malloc(strlen(L->raw) + 1);
+            if (r) {
+                sprintf(r, "%.*s b=%ld%s", (int)(b - L->raw), L->raw, v - by, e);
+                free(L->raw);
+                L->raw = r;
+            }
+        }
+        /* a sentinel or real label stays what it was */
+        memcpy(lab, L->label, sizeof lab);
+        parse_fields(L);
+        memcpy(L->label, lab, sizeof lab);
+    }
+    return 1;
+}
+
+static int
+fr_is(const Line *L, const char *mn, const char *op)
+{
+    return strcmp(L->mnem, mn) == 0 && strcmp(L->operand, op) == 0;
+}
+
+/* `#f_FRAMESIZE' or `#f_FRAMESIZE-n': n, or -1. */
+static long
+fr_size_op(const char *op, const char *fs)
+{
+    size_t l = strlen(fs);
+    if (op[0] != '#' || strncmp(op + 1, fs, l)) return -1;
+    op += 1 + l;
+    if (*op == '\0') return 0;
+    if (*op != '-' || !isdigit((unsigned char)op[1])) return -1;
+    return strtol(op + 1, NULL, 10);
+}
+
+static void
+fr_function(Line *lines, size_t n, size_t s, size_t e)
+{
+    char   fn[PH_TOK], fs[PH_TOK + 16], lab[PH_TOK + 16], bandx[PH_TOK + 16];
+    struct { long tay, tsc, brl, pull, npull, fb, tya; } r[FR_MAXRET];
+    size_t i;
+    long   j, k, pei, ok = -1, seed = -1, inc = -1, frame, guard, sub, tail = -1;
+    long   ptsc = -1, psec = -1, psbc = -1, words;
+    int    nr = 0, band = 0, used = 0, soft = 0, small, t;
+
+    snprintf(fn, sizeof fn, "%s", lines[s].label);
+    if (strlen(fn) + 14 >= PH_TOK) return;       /* its operands may be cut */
+    snprintf(fs, sizeof fs, "%s_FRAMESIZE", fn);
+    snprintf(bandx, sizeof bandx, "%s_bandx", fn);
+
+    /* ---- the prologue: PEI _fcc_fb, the band, the locals, the seed */
+    pei = next_real(lines, n, s + 1);
+    if (pei < 0 || (size_t)pei >= e || !fr_is(&lines[pei], "PEI", "_fcc_fb")) return;
+    j = next_real(lines, n, (size_t)pei + 1);
+    while (j >= 0 && strcmp(lines[j].mnem, "PEI") == 0 &&
+           strncmp(lines[j].operand, "_fcc_img", 8) == 0) {
+        band++;
+        j = next_real(lines, n, (size_t)j + 1);
+    }
+    if (j < 0 || strcmp(lines[j].mnem, "TSC")) return;
+    ptsc = j;
+    j = next_real(lines, n, (size_t)j + 1);
+    if (j < 0) return;
+    if (strcmp(lines[j].mnem, "SEC") == 0) {
+        psec = j;
+        j = next_real(lines, n, (size_t)j + 1);
+        if (j < 0 || strcmp(lines[j].mnem, "SBC") ||
+            fr_size_op(lines[j].operand, fs) != 2 * band) return;
+        psbc = j;
+    }
+    snprintf(lab, sizeof lab, "%s_stkok", fn);
+    for (i = (size_t)j; i < e; i++)
+        if (!lines[i].dead && strcmp(lines[i].label, lab) == 0) { ok = (long)i; break; }
+    if (ok < 0) return;
+    if (lines[ok].mnem[0] && strcmp(lines[ok].mnem, "TCS")) return;
+    if ((psbc >= 0) != (lines[ok].mnem[0] != '\0')) return;
+    seed = next_real(lines, n, (size_t)ok + 1);
+    if (seed < 0 || !fr_is(&lines[seed], "STA", "_fcc_fb")) return;
+    inc = next_real(lines, n, (size_t)seed + 1);
+    if (inc < 0 || !fr_is(&lines[inc], "INC", "_fcc_fb")) return;
+
+    frame = frame_size_of(lines, n, fn, "FRAMESIZE");
+    guard = frame_size_of(lines, n, fn, "STKGUARD");
+    sub = frame - 2 * band;                      /* the locals' bytes */
+    if (frame < 0 || guard < 0 || sub < 0 || (psbc < 0 && sub != 0)) return;
+
+    /* ---- the returns, and every other mention of _fcc_fb and FRAMESIZE */
+    for (i = (size_t)inc + 1; i < e; i++) {
+        Line *L = &lines[i];
+        if (L->dead || !L->mnem[0]) {
+            if (!L->dead && strcmp(L->label, bandx) == 0) tail = (long)i;
+            continue;
+        }
+        if (strstr(L->raw, "_SOFTSIZE")) soft = 1;
+        if (fr_is(L, "STA", "_fcc_fb")) {
+            /* PLA / STA _fcc_fb / TYA / RTL */
+            long a = (long)i, y, x;
+            while (--a > inc && (lines[a].dead || !lines[a].mnem[0]))
+                if (!lines[a].dead && lines[a].label[0]) return;
+            if (a <= inc || strcmp(lines[a].mnem, "PLA") || lines[a].label[0] || L->label[0])
+                return;
+            y = next_real(lines, n, i + 1);
+            if (y < 0 || strcmp(lines[y].mnem, "TYA")) return;
+            x = next_real(lines, n, (size_t)y + 1);
+            if (x < 0 || (strcmp(lines[x].mnem, "RTL") && strcmp(lines[x].mnem, "RTS"))) return;
+            if (nr >= FR_MAXRET) return;
+            r[nr].fb = a;
+            r[nr].tya = y;
+            r[nr].brl = -1;
+            nr++;
+        } else if (fr_find(L->raw, "_fcc_fb", 0) >= 0) {
+            used = 1;
+        }
+    }
+    if (used || nr == 0) return;
+    /* a function with a shared tail has the one return */
+    if (tail >= 0 && nr != 1) return;
+    for (i = (size_t)inc + 1; i < e; i++) {
+        Line *L = &lines[i];
+        if (L->dead || !L->mnem[0]) continue;
+        if (fr_find(L->raw, fs, 0) < 0) continue;
+        if (strcmp(L->label, fs) == 0) continue;                     /* the EQU */
+        if (strcmp(L->mnem, "ADC") == 0 && fr_size_op(L->operand, fs) == 2 * band) continue;
+        if (!fr_param_refs(L, fs, 0)) return;
+    }
+
+    /* ---- what each return pulls: back from the PLA of _fcc_fb over the band
+     * and the ADC that frees the locals, to the TAY */
+    small = guard == 0 && !soft && sub <= 4;
+    for (t = 0; t < nr; t++) {
+        long at = r[t].fb;
+        int  b;
+        r[t].tay = r[t].tsc = -1;
+        r[t].pull = at;
+        for (b = 0; b < band; b++) {
+            long st = at, pl;
+            while (--st > inc && (lines[st].dead || !lines[st].mnem[0]))
+                if (!lines[st].dead && lines[st].label[0]) return;
+            pl = st;
+            while (--pl > inc && (lines[pl].dead || !lines[pl].mnem[0]))
+                if (!lines[pl].dead && lines[pl].label[0]) return;
+            if (pl <= inc || strcmp(lines[st].mnem, "STA") ||
+                strncmp(lines[st].operand, "_fcc_img", 8) || strcmp(lines[pl].mnem, "PLA"))
+                return;
+            at = pl;
+        }
+        r[t].pull = at;
+    }
+    /* the frees: each ADC #f_FRAMESIZE[-n], TSC / CLC before it, TCS after,
+     * then the pulls of some return, or the shared tail's label */
+    if (psbc >= 0) {
+        int nfree = 0;
+        for (i = (size_t)inc + 1; i < e; i++) {
+            long c, p, x, nx;
+            if (lines[i].dead || strcmp(lines[i].mnem, "ADC") ||
+                fr_size_op(lines[i].operand, fs) != 2 * band) continue;
+            c = (long)i;
+            do c--; while (c > inc && lines[c].dead);
+            p = c;
+            do p--; while (p > inc && lines[p].dead);
+            x = next_real(lines, n, i + 1);
+            if (c <= inc || p <= inc || strcmp(lines[c].mnem, "CLC") ||
+                strcmp(lines[p].mnem, "TSC") || x < 0 || strcmp(lines[x].mnem, "TCS")) return;
+            if (lines[p].label[0] || lines[c].label[0] || lines[i].label[0]) return;
+            nx = next_real(lines, n, (size_t)x + 1);
+            for (t = 0; t < nr; t++)
+                if (r[t].pull == nx) break;
+            if (nx < 0 || t == nr) return;
+            r[t].tsc = p;
+            nfree++;
+        }
+        if (nfree != nr) return;
+    }
+    /* the TAY of each: right before the free, or before the branch to the
+     * shared tail */
+    if (small && tail < 0)
+        for (t = 0; t < nr; t++) {
+            long y = r[t].tsc >= 0 ? r[t].tsc : r[t].pull;
+            do y--; while (y > inc && (lines[y].dead || (!lines[y].mnem[0] && !lines[y].label[0])));
+            if (y <= inc || strcmp(lines[y].mnem, "TAY")) { small = 0; break; }
+            r[t].tay = y;
+        }
+    if (small && tail >= 0)
+        for (i = (size_t)inc + 1; i < e; i++) {
+            long y;
+            if (lines[i].dead) continue;
+            if ((long)i == tail) {                    /* falls into the tail */
+                y = (long)i;
+                do y--; while (y > inc && (lines[y].dead || (!lines[y].mnem[0] && !lines[y].label[0])));
+                if (y <= inc || strcmp(lines[y].mnem, "BRL") == 0 ||
+                    strcmp(lines[y].mnem, "BRA") == 0) continue;
+            } else {
+                if (strcmp(lines[i].operand, bandx)) continue;
+                if (strcmp(lines[i].mnem, "BRL") && strcmp(lines[i].mnem, "BRA")) { small = 0; break; }
+                y = (long)i;
+                do y--; while (y > inc && (lines[y].dead || (!lines[y].mnem[0] && !lines[y].label[0])));
+            }
+            if (y <= inc || strcmp(lines[y].mnem, "TAY") || lines[y].label[0]) { small = 0; break; }
+        }
+    /* nothing may count its way over a line that goes */
+    for (t = 0; t < nr; t++)
+        for (j = r[t].tay >= 0 ? r[t].tay : r[t].tsc >= 0 ? r[t].tsc : r[t].pull; j <= r[t].tya; j++)
+            if (!lines[j].dead && lines[j].mnem[0] && !no_skip_across(lines, n, (size_t)j)) return;
+
+    /* ==== nothing below fails ==== */
+    lines[pei].dead = lines[seed].dead = lines[inc].dead = 1;
+    for (i = (size_t)inc + 1; i < e; i++) {
+        Line *L = &lines[i];
+        if (L->dead || !L->mnem[0] || strcmp(L->label, fs) == 0) continue;
+        if (fr_find(L->raw, fs, 0) < 0) continue;
+        if (strcmp(L->mnem, "ADC") == 0 && fr_size_op(L->operand, fs) >= 0) continue;
+        fr_param_refs(L, fs, 2);
+    }
+    words = sub / 2;
+    if (guard == 0 && sub <= 4) {
+        if (words > 0) set_insn(&lines[ptsc], "PHA", "");
+        else           lines[ptsc].dead = 1;
+        if (psbc >= 0) {
+            if (words > 1) set_insn(&lines[psec], "PHA", "");
+            else           lines[psec].dead = 1;
+            lines[psbc].dead = 1;
+            if (lines[ok].mnem[0]) {                  /* the label stays: the guard names it */
+                char *d = dup_range(lab, strlen(lab));
+                if (d) {
+                    free(lines[ok].raw);
+                    lines[ok].raw = d;
+                    lines[ok].mnem[0] = lines[ok].operand[0] = '\0';
+                }
+            }
+        }
+    }
+    for (t = 0; t < nr; t++) {
+        long st;
+        lines[r[t].fb].dead = 1;                      /* PLA / STA _fcc_fb */
+        lines[next_real(lines, n, (size_t)r[t].fb + 1)].dead = 1;
+        if (!small) continue;
+        for (j = r[t].pull; j < r[t].fb; j++) {       /* the band, by X */
+            if (lines[j].dead || !lines[j].mnem[0]) continue;
+            st = next_real(lines, n, (size_t)j + 1);
+            set_insn(&lines[j], "PLX", "");
+            {
+                char op[PH_TOK];
+                snprintf(op, sizeof op, "%s", lines[st].operand);
+                set_insn(&lines[st], "STX", op);
+            }
+            j = st;
+        }
+        if (r[t].tsc >= 0) {
+            long c = next_real(lines, n, (size_t)r[t].tsc + 1);
+            long a = next_real(lines, n, (size_t)c + 1), x = next_real(lines, n, (size_t)a + 1);
+            if (words > 0) set_insn(&lines[r[t].tsc], "PLX", "");
+            else           lines[r[t].tsc].dead = 1;
+            if (words > 1) set_insn(&lines[c], "PLX", "");
+            else           lines[c].dead = 1;
+            lines[a].dead = lines[x].dead = 1;
+        }
+        lines[r[t].tya].dead = 1;
+        if (r[t].tay >= 0) {
+            if (lines[r[t].tay].label[0]) {
+                char *d = dup_range(lines[r[t].tay].label, strlen(lines[r[t].tay].label));
+                if (d) {
+                    free(lines[r[t].tay].raw);
+                    lines[r[t].tay].raw = d;
+                    lines[r[t].tay].mnem[0] = '\0';
+                }
+            } else
+                lines[r[t].tay].dead = 1;
+        }
+    }
+    if (small && tail >= 0)
+        for (i = (size_t)inc + 1; i <= (size_t)tail; i++) {
+            if (lines[i].dead || ((long)i != tail && strcmp(lines[i].operand, bandx))) continue;
+            k = (long)i;
+            do k--; while (k > inc && (lines[k].dead || (!lines[k].mnem[0] && !lines[k].label[0])));
+            if (k > inc && strcmp(lines[k].mnem, "TAY") == 0 && !lines[k].label[0]) lines[k].dead = 1;
+        }
+}
+
+static void
+pat_frames(Line *lines, size_t n)
+{
+    size_t i, e;
+    if (getenv("FCC_NO_FRAMES")) return;
+    for (i = 0; i < n; i = e) {
+        e = i + 1;
+        if (lines[i].dead || strcmp(lines[i].mnem, "ENT") || !lines[i].label[0]) continue;
+        while (e < n && (lines[e].dead || strcmp(lines[e].mnem, "ENT"))) e++;
+        fr_function(lines, n, i, e);
+    }
+}
+
+
 /* === element-address CSE (OpenTyrian: `enemy[i].f' everywhere) =============
  *
  * fcc builds the address of a data-bank array element from scratch for every
@@ -2817,6 +3187,8 @@ peephole_optimize(const char *asm_text)
     }
     if (have_labels && !getenv("FCC_NO_DENSITY"))
         pat_density(lines, n);
+    if (have_labels)
+        pat_frames(lines, n);
     pat_bra_to_next(lines, n);
     pat_neg_const(lines, n);
     if (tmpb_block_local(lines, n)) {

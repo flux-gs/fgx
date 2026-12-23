@@ -6,19 +6,15 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
+                PHA
+                PHA
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+main_stkok
                 STZ     errno
                 LDA     #0
                 PHA
@@ -37,14 +33,8 @@ main_stkok        TCS
                 CMP     #$FFFF
                 BEQ     _lc_errno_L0
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _lc_errno_L0
                 LDA     errno
@@ -52,14 +42,8 @@ _lc_errno_L0
                 CMP     #2
                 BEQ     _lc_errno_L1
                 LDA     #2
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _lc_errno_L1
                 LDA     #0
@@ -87,14 +71,8 @@ _lc_errno_L1
                 CMP     #0
                 BEQ     _lc_errno_L2
                 LDA     #3
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _lc_errno_L2
                 LDA     errno
@@ -102,14 +80,8 @@ _lc_errno_L2
                 CMP     #2
                 BEQ     _lc_errno_L3
                 LDA     #4
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _lc_errno_L3
                 PHB
@@ -133,14 +105,8 @@ _lc_errno_L3
                 CMP     #0
                 BEQ     _lc_errno_L4
                 LDA     #5
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _lc_errno_L4
                 PHB
@@ -164,14 +130,8 @@ _lc_errno_L4
                 CMP     #0
                 BEQ     _lc_errno_L5
                 LDA     #6
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _lc_errno_L5
                 PHB
@@ -195,14 +155,8 @@ _lc_errno_L5
                 CMP     #0
                 BEQ     _lc_errno_L6
                 LDA     #7
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _lc_errno_L6
                 PHB
@@ -226,14 +180,8 @@ _lc_errno_L6
                 CMP     #0
                 BEQ     _lc_errno_L7
                 LDA     #8
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _lc_errno_L7
                 PHB
@@ -247,14 +195,8 @@ _lc_errno_L7
                 PLY
                 PLY
                 LDA     #42
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 main_FRAMESIZE   EQU     4
 main_STKGUARD    EQU     0

@@ -6,41 +6,15 @@
                 MX      %00
                 FGX2_EXPORT sum_row
 sum_row            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #sum_row_FRAMESIZE
+                PHA
+                PHA
                 DO      sum_row_STKGUARD
                 BCC     sum_row_stkovf
                 CMP     _fcc_stkfloor
                 BCS     sum_row_stkok
 sum_row_stkovf       JMP     _fcc_stkoflow
                 FIN
-sum_row_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      10+sum_row_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+sum_row_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+sum_row_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                STA     _fcc_img2
-                DO      6+sum_row_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+sum_row_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+sum_row_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                STA     _fcc_img3
+sum_row_stkok
                 DO      8+sum_row_FRAMESIZE/256
                 TSC
                 CLC
@@ -50,6 +24,28 @@ sum_row_stkok        TCS
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     8+sum_row_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                FIN
+                STA     _fcc_img2
+                DO      4+sum_row_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+sum_row_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+sum_row_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                FIN
+                STA     _fcc_img3
+                DO      6+sum_row_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #6+sum_row_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     6+sum_row_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 FIN
                 STA     _fcc_img4
                 STZ     _fcc_img1
@@ -96,34 +92,24 @@ _m19_2d_L1
                 BRA     _m19_2d_L0
 _m19_2d_L2
                 LDA     _fcc_img1
-                TAY
-                TSC
-                CLC
-                ADC     #sum_row_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 sum_row_FRAMESIZE   EQU     4
 sum_row_STKGUARD    EQU     0
                 FGX2_EXPORT sum_grid
 sum_grid            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
-                TSC
-                SEC
-                SBC     #sum_grid_FRAMESIZE-4
+                PHA
+                PHA
                 DO      sum_grid_STKGUARD
                 BCC     sum_grid_stkovf
                 CMP     _fcc_stkfloor
                 BCS     sum_grid_stkok
 sum_grid_stkovf       JMP     _fcc_stkoflow
                 FIN
-sum_grid_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+sum_grid_stkok
                 STZ     _fcc_img17
                 LDA     #0
                 STA     _fcc_img16
@@ -133,15 +119,15 @@ _m19_2d_L4
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
                 TAX
-                DO      10+sum_grid_FRAMESIZE/256
+                DO      8+sum_grid_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #10+sum_grid_FRAMESIZE
+                ADC     #8+sum_grid_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
                 ELSE
-                LDA     10+sum_grid_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+sum_grid_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 FIN
                 STA     _fcc_tmp_b
                 TXA
@@ -155,17 +141,6 @@ _m19_2d_L7
                 PHA
                 LDA     #3
                 PHA
-                DO      12+sum_grid_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+sum_grid_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+sum_grid_FRAMESIZE,S   ; fccstk d=4 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
                 DO      10+sum_grid_FRAMESIZE/256
                 TSC
                 CLC
@@ -175,6 +150,17 @@ _m19_2d_L7
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     10+sum_grid_FRAMESIZE,S   ; fccstk d=4 b=6 fs
+                FIN
+                STA     _fcc_fpr0+2
+                DO      8+sum_grid_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #8+sum_grid_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     8+sum_grid_FRAMESIZE,S   ; fccstk d=4 b=4 fs
                 FIN
                 STA     _fcc_fpr0
                 LDA     _fcc_img16
@@ -205,36 +191,25 @@ _m19_2d_L5
                 BRA     _m19_2d_L4
 _m19_2d_L6
                 LDA     _fcc_img17
-                TAY
-                TSC
-                CLC
-                ADC     #sum_grid_FRAMESIZE-4
-                TCS
-                PLA
-                STA     _fcc_img17
-                PLA
-                STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
+                PLX
+                STX     _fcc_img17
+                PLX
+                STX     _fcc_img16
                 RTL
 sum_grid_FRAMESIZE   EQU     8
 sum_grid_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
+                PHA
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+main_stkok
                 LDA     #3
                 PHA
                 PHA
@@ -271,14 +246,7 @@ main_stkok        TCS
                 PLA
                 SEC
                 SBC     _fcc_tmp_b
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

@@ -6,8 +6,6 @@
                 MX      %00
                 FGX2_EXPORT _longswitch_pick
 _longswitch_pick            ENT
-                PEI     _fcc_fb
-                TSC
                 DO      _longswitch_pick_STKGUARD
                 BCC     _longswitch_pick_stkovf
                 CMP     _fcc_stkfloor
@@ -15,19 +13,6 @@ _longswitch_pick            ENT
 _longswitch_pick_stkovf       JMP     _fcc_stkoflow
                 FIN
 _longswitch_pick_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+_longswitch_pick_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_longswitch_pick_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_longswitch_pick_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_long_hi
                 DO      6+_longswitch_pick_FRAMESIZE/256
                 TSC
                 CLC
@@ -37,6 +22,17 @@ _longswitch_pick_stkok
                 LDA     [_fcc_fp]
                 ELSE
                 LDA     6+_longswitch_pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                FIN
+                STA     _fcc_long_hi
+                DO      4+_longswitch_pick_FRAMESIZE/256
+                TSC
+                CLC
+                ADC     #4+_longswitch_pick_FRAMESIZE
+                STA     _fcc_fp
+                STZ     _fcc_fp+2
+                LDA     [_fcc_fp]
+                ELSE
+                LDA     4+_longswitch_pick_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 FIN
                 STA     _fcc_long_b_lo
                 LDA     _fcc_long_hi
@@ -76,58 +72,29 @@ _longswitch_L11
                 BRA     _longswitch_L6
 _longswitch_L1
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _longswitch_L2
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _longswitch_L3
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _longswitch_L4
                 LDA     #8
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _longswitch_L5
                 LDA     #16
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _longswitch_L6
                 LDA     #32
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _longswitch_L0
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _longswitch_pick_FRAMESIZE   EQU     0
 _longswitch_pick_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
@@ -138,8 +105,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #$FFFE
                 STA     1,S   ; fccstk d=0 b=1
                 TAY
@@ -187,8 +152,6 @@ main_stkok        TCS
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _longswitch_L12
@@ -224,8 +187,6 @@ _longswitch_L12
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _longswitch_L13
@@ -261,8 +222,6 @@ _longswitch_L13
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _longswitch_L14
@@ -282,8 +241,6 @@ _longswitch_L14
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _longswitch_L15
@@ -304,8 +261,6 @@ _longswitch_L15
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _longswitch_L16
@@ -341,8 +296,6 @@ _longswitch_L16
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _longswitch_L17
@@ -363,8 +316,6 @@ _longswitch_L17
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _longswitch_L18
@@ -374,8 +325,6 @@ _longswitch_L18
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     8

@@ -6,23 +6,19 @@
                 MX      %00
                 FGX2_EXPORT sum
 sum            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #sum_FRAMESIZE
+                PHA
+                PHA
                 DO      sum_STKGUARD
                 BCC     sum_stkovf
                 CMP     _fcc_stkfloor
                 BCS     sum_stkok
 sum_stkovf       JMP     _fcc_stkoflow
                 FIN
-sum_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+sum_stkok
                 STZ     _fcc_ptr+2
                 TSC
                 CLC
-                ADC     #6+sum_FRAMESIZE
+                ADC     #4+sum_FRAMESIZE
                 STA     _fcc_fpr0
                 SEP     #$20
                 MX      %10
@@ -93,14 +89,8 @@ sum_stkok        TCS
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                TSC
-                CLC
-                ADC     #sum_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 sum_FRAMESIZE   EQU     4
 sum_STKGUARD    EQU     0

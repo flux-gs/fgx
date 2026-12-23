@@ -6,19 +6,14 @@
                 MX      %00
                 FGX2_EXPORT _addrarrowdot_clear
 _addrarrowdot_clear            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #_addrarrowdot_clear_FRAMESIZE
+                PHA
                 DO      _addrarrowdot_clear_STKGUARD
                 BCC     _addrarrowdot_clear_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _addrarrowdot_clear_stkok
 _addrarrowdot_clear_stkovf       JMP     _fcc_stkoflow
                 FIN
-_addrarrowdot_clear_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+_addrarrowdot_clear_stkok
                 LDA     #31354
                 STA     gt+0
                 LDA     #31611
@@ -171,20 +166,12 @@ _addrarrowdot_L6
                 STA     gh+4
                 TYA
                 LDA     #0
-                TAY
-                TSC
-                CLC
-                ADC     #_addrarrowdot_clear_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _addrarrowdot_clear_FRAMESIZE   EQU     2
 _addrarrowdot_clear_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img18
@@ -203,8 +190,6 @@ main            ENT
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     29,S   ; fccstk d=0 b=29
                 PHA
@@ -1036,8 +1021,6 @@ _addrarrowdot_L27
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     46

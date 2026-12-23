@@ -6,20 +6,16 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE-2
+                PHA
+                PHA
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+main_stkok
                 LDA     #0
                 STA     _fcc_img16
 _getfsstat_room_L0
@@ -103,11 +99,6 @@ _getfsstat_room_L7
                 CMP     _fcc_tmp_b
                 BEQ     _getfsstat_room_L8
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRA     main_bandx
 _getfsstat_room_L8
 _getfsstat_room_L5
@@ -115,7 +106,6 @@ _getfsstat_room_L5
                 BRA     _getfsstat_room_L4
 _getfsstat_room_L6
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CMP     #1
                 BNE     _getfsstat_room_L9
                 LDA     #42
@@ -123,17 +113,11 @@ _getfsstat_room_L6
 _getfsstat_room_L9
                 LDA     #2
 _getfsstat_room_L10
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
 main_bandx
-                PLA
-                STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
+                PLX
+                STX     _fcc_img16
                 RTL
 main_FRAMESIZE   EQU     6
 main_STKGUARD    EQU     0

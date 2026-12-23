@@ -6,19 +6,15 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
+                PHA
+                PHA
                 DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
                 FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+main_stkok
                 LDA     #$0080
                 STA     _fcc_long_hi
                 LDA     #$0000
@@ -42,14 +38,8 @@ main_stkok        TCS
                 BEQ     _longbitnot_L0
 _longbitnot_L1
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _longbitnot_L0
                 STZ     _fcc_long_hi
@@ -74,14 +64,8 @@ _longbitnot_L0
                 BEQ     _longbitnot_L2
 _longbitnot_L3
                 LDA     #2
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _longbitnot_L2
                 LDA     #$0080
@@ -118,14 +102,8 @@ _longbitnot_L2
                 BEQ     _longbitnot_L4
 _longbitnot_L5
                 LDA     #10
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _longbitnot_L4
                 LDA     #$0080
@@ -163,14 +141,8 @@ _longbitnot_L4
                 BEQ     _longbitnot_L6
 _longbitnot_L7
                 LDA     #11
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _longbitnot_L6
                 LDA     #$0080
@@ -208,14 +180,8 @@ _longbitnot_L6
                 BEQ     _longbitnot_L8
 _longbitnot_L9
                 LDA     #12
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _longbitnot_L8
                 LDA     #$0080
@@ -249,14 +215,8 @@ _longbitnot_L8
                 BEQ     _longbitnot_L10
 _longbitnot_L11
                 LDA     #20
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _longbitnot_L10
                 LDA     #$0F0F
@@ -290,14 +250,8 @@ _longbitnot_L10
                 BEQ     _longbitnot_L12
 _longbitnot_L13
                 LDA     #21
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _longbitnot_L12
                 LDA     #$003C
@@ -335,14 +289,8 @@ _longbitnot_L12
                 BEQ     _longbitnot_L14
 _longbitnot_L15
                 LDA     #30
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _longbitnot_L14
                 LDA     #240
@@ -354,29 +302,16 @@ _longbitnot_L14
                 PLA
                 AND     _fcc_tmp_b
                 STA     sh
-                TAX
                 CMP     #240
                 BEQ     _longbitnot_L16
                 LDA     #40
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _longbitnot_L16
                 LDA     #42
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 main_FRAMESIZE   EQU     4
 main_STKGUARD    EQU     0
