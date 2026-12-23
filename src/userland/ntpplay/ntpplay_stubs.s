@@ -971,6 +971,18 @@ irq_handler     MX      %11
                 LDA:    irq_second
                 JSR     ih_dispatch
 @ih_next        MX      %11
+                JSR     ih_drain
+                PLD
+                PLB
+                CLC
+                RTL
+
+;------------------------------------------------------------------------------
+; ih_drain - serve every oscillator interrupt that is pending.  MX %11.  Leaves
+; register access selected.  At the end of the handler, and in the middle of a
+; tick (trigger_stream).
+;------------------------------------------------------------------------------
+ih_drain        MX      %11
                 ; --- drain $E0 for any OTHER still-pending oscs (the ROM ACKed only
                 ;     the one it passed in A); each $E0 read ACKs the osc it returns.
                 ;     GLU pipeline-delay dance. ---
@@ -994,12 +1006,9 @@ irq_handler     MX      %11
                 LDAL    SOUND_DATA                   ; A = $E0 (reading ACKs the osc)
                 BMI     @ih_done                     ; bit7=1 -> none left -> done
                 JSR     ih_dispatch                  ; A = osc-interrupt value -> dispatch
-                BRA     @ih_next
-@ih_done        MX      %11
-                PLD
-                PLB
-                CLC
-                RTL
+                BRA     ih_drain
+@ih_done        RTS
+
 ih_dispatch     MX      %11
                 AND     #$3E
                 LSR
@@ -1008,11 +1017,21 @@ ih_dispatch     MX      %11
                 LDA:    osc_job_tbl,X
                 CMP     #JOB_TICK
                 BNE     @id_stream
-                REP     #$30                         ; tick job (osc 31): run the engine
+                LDA:    in_tick                      ; tick job (osc 31): run the engine
+                BEQ     @id_tick
+                INC:    tick_due                     ; from a tick's own drain: when
+                RTS                                  ;   that tick is over
+@id_tick        INC:    in_tick
+@id_tickL       REP     #$30
                 MX      %00
                 JSR     do_one_tick
                 SEP     #$30
                 MX      %11
+                LDA:    tick_due
+                BEQ     @id_tickEnd
+                DEC:    tick_due
+                BRA     @id_tickL
+@id_tickEnd     STZ:    in_tick
                 RTS
 @id_stream      CMP     #JOB_STREAM
                 BNE     @id_done                     ; NONE/unknown -> already acked, ignore
@@ -2112,8 +2131,35 @@ trigger_stream  MX      %10
                 INC:    voc
                 LDX     #$A0
                 JSR     haltosc                     ; B, the sample
-                REP     #$20
+                ; --- the last note's timer may have asked for a refill that is
+                ;     still pending.  Served after the start, it would fill the
+                ;     half being played, and the halves would be the wrong way
+                ;     round for the whole of this note.  With the job gone it is
+                ;     taken and ignored; the other voices' are served, so that
+                ;     they do not wait for every note this tick starts. ---
+                REP     #$30
                 MX      %00
+                PHY
+                LDA:    cur_osc
+                AND     #$00FF
+                TAX
+                SEP     #$20
+                MX      %10
+                STZ:    osc_job_tbl,X
+                LDA:    in_tick                     ; not from the foreground's ticks
+                BEQ     @tsDrained
+                SEP     #$30
+                MX      %11
+                JSR     ih_drain
+                REP     #$10
+                MX      %10
+                JSR     docwait
+                LDA:    master_vol                  ; register access + autoinc again
+                ORA     #$20
+                STAL    SOUND_CTL
+@tsDrained      REP     #$30
+                MX      %00
+                PLY
                 ; --- fill both buffer pages (512 B) from the pool ---
                 LDA:    strm_base_pg,Y
                 STA:    strm_dst_pg

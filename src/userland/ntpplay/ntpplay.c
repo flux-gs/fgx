@@ -81,6 +81,8 @@ long mm_handle;			/* resident-block MM handle (offset+bank) */
 int  old_vec[2];		/* saved $E1002C vector (IRQ teardown) */
 unsigned char osc_job_tbl[NUM_OSC];	/* per-osc IRQ job (JOB_*) */
 int  irq_osc;			/* osc# of the IRQ being dispatched */
+unsigned char in_tick;		/* do_one_tick is running, in the interrupt */
+unsigned char tick_due;		/* ticks that came meanwhile */
 unsigned char irq_first;	/* the interrupt value the ROM passed on */
 unsigned char irq_second;	/* and one it may have taken with it */
 int  irq_ticks;			/* engine ticks since the song started */
