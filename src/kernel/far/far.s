@@ -416,8 +416,16 @@
                 JMP     _Far_ConCardVideo       ; slot 94
                 DFB     0
 
-                ; --- slots 95.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
-                LUP     KFAR_SLOT_COUNT-95
+                ; --- slots 95-97: SYS_SOUND_TICK ---
+                JMP     Sound_Tick              ; slot 95
+                DFB     0
+                JMP     Sound_TickSet           ; slot 96
+                DFB     0
+                JMP     Sound_TickExec          ; slot 97
+                DFB     0
+
+                ; --- slots 98.. unassigned, stride 4 (3-byte JMP + 1 pad) ---
+                LUP     KFAR_SLOT_COUNT-98
                 JMP     _Far_StubHalt
                 DFB     0
                 --^

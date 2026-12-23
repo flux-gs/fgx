@@ -934,6 +934,9 @@
    "name": "cloexec"
   },
   {
+   "name": "soundtick"
+  },
+  {
    "name": "execat"
   },
   {
@@ -2216,6 +2219,10 @@
   {
    "src": "bin/cloexec.bin",
    "dst": "disk_src/testbin/cloexec"
+  },
+  {
+   "src": "bin/soundtick.bin",
+   "dst": "disk_src/testbin/soundtick"
   },
   {
    "src": "bin/execat.bin",

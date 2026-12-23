@@ -3112,6 +3112,7 @@ _kfp958         JSL     KFAR_LOADER_STAGEARGS
                 ; hazard _Sys_CloseAllFds records.
                 JSR     _Fd_TableOfCur
                 JSR     _Fd_CloseOnExec
+_kfp1025        JSL     KFAR_SOUND_TICKEXEC     ; a SYS_SOUND_TICK goes with its image
                 ; ld.mod: the old image's library uses go (shared libc SP4);
                 ; the new image's binder acquires its own.
                 LDA     _curTask
@@ -3601,8 +3602,7 @@ _Exit_Core      ENT
                 ; Only TERMINATION reaches here, so a player's audio stops on kill/
                 ; exit but keeps playing when backgrounded or ^Z-stopped (neither
                 ; reaches _Exit_Core).  _curTask = the dying pid = _docOwner's value.
-                LDA     _docOwner
-                BEQ     @psx_noDoc
+                LDA     _docOwner               ; 0, nobody, is no dying pid
                 CMP     _curTask
                 BNE     @psx_noDoc
 _kfp013         JSL     KFAR_SOUND_STOPDOC      ; far bank; bank byte patched by Far_Init
@@ -3610,8 +3610,7 @@ _kfp013         JSL     KFAR_SOUND_STOPDOC      ; far bank; bank byte patched by
 @psx_noDoc
                 ; If the dying task owns the SCREEN (SYS_SCREEN_CTL), restore the
                 ; console so a killed gfx tool doesn't leave it suspended.
-                LDA     _screenOwner
-                BEQ     @psx_noScr
+                LDA     _screenOwner            ; (0 likewise)
                 CMP     _curTask
                 BNE     @psx_noScr
                 JSR     _Scr_Release

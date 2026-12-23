@@ -1165,6 +1165,7 @@ _Syscall_Table  DA      _Sys_Stub               ; 0:  unused
                 DA      _Sys_SyncStep           ; 134: SYS_SYNCSTEP (far slot 84)
                 DA      _thunk_Ru               ; 135: SYS_RUTIME (tty slot 68)
                 DA      _Sys_ExecLoad           ; 136: SYS_EXECLOAD (sched.s)
+                DA      _Sys_SoundTick          ; 137: SYS_SOUND_TICK
 
 ;------------------------------------------------------------------------------
 ; _Sys_ScreenCtl (SYS_SCREEN_CTL = 101) - console screen claim.  A = 1 claims
@@ -3240,9 +3241,7 @@ _Sys_GetRlimit  MX      %00
                 INX
                 CPX     #U_RLIM_ENTLEN
                 BCC     @grl_L
-                LDA     #0
-                SEC
-                RTS
+                BRA     @grl_ok
 ; No u-area is the boot context, which has no limits to report.  Answer
 ; "unlimited" rather than an error, the same shape _Sys_GetUid uses when it has
 ; no u-area: the neutral value, not a failure a caller must handle.
@@ -3257,7 +3256,7 @@ _Sys_GetRlimit  MX      %00
                 STA     [_libcTmp2],Y
                 LDY     #6
                 STA     [_libcTmp2],Y
-                LDA     #0
+@grl_ok         LDA     #0
                 SEC
                 RTS
 
@@ -3297,9 +3296,7 @@ _Sys_SetRlimit  MX      %00
                 INX
                 CPX     #U_RLIM_ENTLEN
                 BCC     @srl_L
-@srl_nouarea    LDA     #0                      ; boot context: accept, discard
-                SEC
-                RTS
+@srl_nouarea    BRA     _Sys_Ret0               ; boot context: accept, discard
 
 ;------------------------------------------------------------------------------
 ; _Sys_Umask (#104) - set the file-creation mask, return the previous one.
@@ -3340,7 +3337,8 @@ _Sys_Umask      MX      %00
 ; _Sys_GetUid gives in the same situation: the neutral value, not an error.
 ; umask(2) has no failure return in any BSD -- it cannot fail -- so inventing
 ; one here would be a shape no caller checks for.
-@um_nouarea     LDA     #0
+@um_nouarea
+_Sys_Ret0       LDA     #0
                 SEC
                 RTS
 
@@ -6627,7 +6625,13 @@ _Sys_PollKey    ENT
 ; _curTask and _docOwner.  Moving it needs the core-side thunk mechanism, which
 ; the BRAM clock task builds.  The DOC-programming routines it is named after
 ; touch neither static, which is what made the split clean.
+;
+; _Sys_SoundTick (SYS_SOUND_TICK = 137) - the same, and the heartbeat calls the
+; caller's routine X:A every tick from now on (X = 0: no longer): sound.s, far.
 ;------------------------------------------------------------------------------
+_Sys_SoundTick  MX      %00
+_kfp1024        JSL     KFAR_SOUND_TICKSET      ; slot 96; bank byte patched
+                ; falls through: the ticker is the claimer
 _Sys_SoundClaim ENT
                 MX      %00
                 LDA     _curTask
@@ -7047,9 +7051,7 @@ _Sys_SetPal     MX      %00
                 BCC     @sysp_L
                 REP     #$20
                 MX      %00
-                LDA     #0
-                SEC
-                RTS
+                BRA     _Sys_FontOk             ; A = 0, C = 1
 
 ;------------------------------------------------------------------------------
 ; Palette-0 slot offsets, indexed by 640-mode pixel-position group.
@@ -7098,9 +7100,7 @@ _kfp127         JSL     KFAR_CON_LOADFONTFROMFILE ; C=0 ok, C=1 fail (note inver
                 CLC
                 RTS
 @sfl_ok         JSR     _Sys_FontStoreBasename
-                LDA     #0
-                SEC
-                RTS
+                BRA     _Sys_FontOk
 
 ;------------------------------------------------------------------------------
 ; _Sys_FontStoreBasename - walk _Sys_PathBuf, find the last component (after
@@ -7161,7 +7161,7 @@ _Sys_FontStoreBasename MX %00
 ;------------------------------------------------------------------------------
 _Sys_FontRevert MX      %00
 _kfp128         JSL     KFAR_CON_REVERTTODEFAULT
-                LDA     #0
+_Sys_FontOk     LDA     #0
                 SEC
                 RTS
 

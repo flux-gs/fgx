@@ -138,6 +138,30 @@ Sound_Init      ENT
                 BNE     @si_irqL
 @si_irqDone
 
+                JSR     _SoundBeepSet
+
+                ; Snapshot the firmware sound-IRQ vector ($E1002C, a 4-byte JML)
+                ; so Sound_StopDoc can restore it when a DOC-owning task is killed
+                ; (its handler lived in a now-freed user bank).
+                LDAL    $E1002C
+                STA     _docVecSave
+                LDAL    $E1002D
+                STA     _docVecSave+1
+                LDAL    $E1002E
+                STA     _docVecSave+2
+                LDAL    $E1002F
+                STA     _docVecSave+3
+
+                PLB                             ; restore caller's DBR (pushed
+                PLP                             ;   AFTER P, so it pulls FIRST)
+                SEC                             ; after PLP: SEC is the return value
+                RTL
+
+;------------------------------------------------------------------------------
+; _SoundBeepSet - the alert tone's oscillators, 0 and 1, and its wave: at boot,
+; and again when the DOC comes back from a task that used it.  M=X=1 in/out.
+;------------------------------------------------------------------------------
+_SoundBeepSet   MX      %11
                 ; --- Enable 18 oscillators: per-oscillator sample rate
                 ;     ≈ 44.7 kHz.  Matches morse_gs's pitch reference so the
                 ;     freq-register values below behave the same as their
@@ -203,29 +227,68 @@ Sound_Init      ENT
                 BCC     @si_waveL
                 SEP     #$10
                 MX      %11
+                RTS
 
-                ; Snapshot the firmware sound-IRQ vector ($E1002C, a 4-byte JML)
-                ; so Sound_StopDoc can restore it when a DOC-owning task is killed
-                ; (its handler lived in a now-freed user bank).
-                LDAL    $E1002C
-                STA     _docVecSave
-                LDAL    $E1002D
-                STA     _docVecSave+1
-                LDAL    $E1002E
-                STA     _docVecSave+2
-                LDAL    $E1002F
-                STA     _docVecSave+3
+;------------------------------------------------------------------------------
+; SYS_SOUND_TICK's routine: the DOC's owner runs code of its own 60 times a
+; second, in the heartbeat's interrupt, and needs no interrupt from the DOC,
+; which would go through the whole of the ROM's dispatch.
+;
+; Sound_Tick - called by _HBTickTask every tick.  It is an RTL, or, while there
+; is a routine, a JML to it, whose RTL then goes back to the heartbeat.
+;
+; Sound_TickSet - A = the routine's offset, X = its bank, 0 for none; the
+; running task's.  Sound_TickExec - the running task execs: if the routine is
+; its, it goes, for the bank it is in is freed.  Sound_StopDoc, when the owner
+; terminates, does the same.  MX %00, D = the kernel's; A and X change.
+;------------------------------------------------------------------------------
+Sound_Tick      ENT
+                HEX     6B000000                ; RTL, or $5C: JML
 
-                PLB                             ; restore caller's DBR (pushed
-                PLP                             ;   AFTER P, so it pulls FIRST)
-                SEC                             ; after PLP: SEC is the return value
+Sound_TickExec  ENT
+                MX      %00
+                PHB
+                PHK
+                PLB
+                LDA     _sndTickPid
+                PLB
+                CMP     _curTask
+                BNE     @ste_done
+                LDX     #0
+                BRA     Sound_TickSet
+@ste_done       RTL
+
+Sound_TickSet   ENT
+                MX      %00
+                PHP
+                PHB
+                PHK
+                PLB
+                SEI                             ; the four bytes are one thing
+                STA     Sound_Tick+1
+                SEP     #$20
+                MX      %10
+                TXA
+                STA     Sound_Tick+3
+                BEQ     @sts_off
+                LDA     #$5C                    ; JML
+                BRA     @sts_set
+@sts_off        LDA     #$6B                    ; RTL
+@sts_set        STA     Sound_Tick
+                REP     #$20
+                MX      %00
+                LDA     _curTask
+                STA     _sndTickPid
+                PLB
+                PLP
                 RTL
 
 ;------------------------------------------------------------------------------
-; Sound_StopDoc - silence the DOC: halt all 32 oscillators, zero their volumes,
-; and restore the firmware sound-IRQ vector.  Called from _Exit_Core when the
-; DOC-owning task (SYS_SOUND_CLAIM) terminates, so a player's audio stops on
-; kill/exit but keeps running when backgrounded or stopped.  MX %00 in/out.
+; Sound_StopDoc - silence the DOC: no more ticks, halt all 32 oscillators, zero
+; their volumes, set the bell's up again, and restore the firmware sound-IRQ
+; vector.  Called from _Exit_Core when the DOC-owning task (SYS_SOUND_CLAIM)
+; terminates, so a player's audio stops on kill/exit but keeps running when
+; backgrounded or stopped.  MX %00 in/out.
 ;------------------------------------------------------------------------------
 Sound_StopDoc   ENT
                 MX      %00
@@ -235,6 +298,8 @@ Sound_StopDoc   ENT
                 PLB                             ;   _docVecSave block) is HERE
                 SEP     #$30
                 MX      %11
+                LDA     #$6B                    ; no more ticks: RTL
+                STA     Sound_Tick
                 ; halt all 32 oscillators (control regs $A0..$BF; bit 0 = halt)
                 JSR     _SoundDocMode
                 LDA     #$A0
@@ -253,6 +318,7 @@ Sound_StopDoc   ENT
                 STAL    SND_DATA
                 DEX
                 BNE     @ssd_vol
+                JSR     _SoundBeepSet           ; or the next bell has no volume
                 ; restore the firmware sound-IRQ vector (de-risk a stray IRQ into
                 ; the killed player's freed bank)
                 LDA     _docVecSave
@@ -361,6 +427,7 @@ SoundBeepWave   DS      128,$E0
 ; them as BRK.  Boot hung with the console still repainting, which looked like a
 ; cross-bank call failure and was nothing of the kind.
 ;------------------------------------------------------------------------------
+_sndTickPid     DS      2               ; whose routine Sound_Tick goes to
 _docVecSave     DS      4               ; boot snapshot of the firmware sound-IRQ
                                         ; vector ($E1002C); Sound_StopDoc restores
                                         ; it so a killed player's freed-bank

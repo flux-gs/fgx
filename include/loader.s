@@ -881,7 +881,15 @@ SYS_EXECLOAD    EQU     136                 ; execload(): the caller's next exec
                                             ; status 0 where the image would
                                             ; have started.  C=1 + A = 0.  FGX's
                                             ; own, for preload(8).
-SYS_NUM_MAX     EQU     SYS_EXECLOAD        ; highest implemented (136)
+SYS_SOUND_TICK  EQU     137                 ; sound_tick(fn): claim the DOC, as
+                                            ; SYS_SOUND_CLAIM, and have the 60 Hz
+                                            ; tick JSL fn: A = its offset, X = its
+                                            ; bank, X = 0 for no more.  It is called
+                                            ; in the interrupt, native, MX %00, with
+                                            ; any D and B, and gives back D and the
+                                            ; stack.  Off when the caller exits or
+                                            ; execs.  C=1 + A = 0.  FGX's own.
+SYS_NUM_MAX     EQU     SYS_SOUND_TICK      ; highest implemented (137)
 
 ; fcntl(2)'s commands (Reno sys/fcntl.h:26-40), the flags it touches -- FNDELAY
 ; (Reno's O_NONBLOCK, src/kernel/vfs/file.h), FCNTLCANT (Reno sys/file.h:70:
