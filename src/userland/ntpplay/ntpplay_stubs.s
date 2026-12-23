@@ -943,8 +943,33 @@ irq_handler     MX      %11
                 ;     as NinjaTrackerPlus and Apple's own sound handlers do: A holds
                 ;     it only when nothing is chained in front of this handler, and a
                 ;     CDA such as DocVue wraps the vector.  Dispatch that osc's job. ---
+                ;     THE ROM MAY HAVE TAKEN TWO.  It reads the data register twice
+                ;     with $E0 selected, once for the pipeline and once for the
+                ;     value, and each read fetches $E0 and ACKs an oscillator.
+                ;     The second one's value is then still in the pipeline: with
+                ;     another register selected, so that a third is not taken, the
+                ;     next read returns it.  It counts when it names an oscillator
+                ;     (bit 7 clear) other than the ROM's; a GLU that fetched once
+                ;     gives the ROM's again.  Lost, that voice's buffer halves
+                ;     would be the wrong way round for the rest of its note. ---
+@ih_r0          LDAL    SOUND_CTL
+                BMI     @ih_r0
+                LDA     #$00
+                STAL    SOUND_ADRL
+@ih_r1          LDAL    SOUND_CTL
+                BMI     @ih_r1
+                LDAL    SOUND_DATA
+                STA:    irq_second
                 LDAL    IRQ_SOUNDDATA
+                STA:    irq_first
                 JSR     ih_dispatch                  ; A = osc-interrupt value
+                LDA:    irq_second
+                BMI     @ih_next
+                EOR:    irq_first
+                AND     #$3E
+                BEQ     @ih_next
+                LDA:    irq_second
+                JSR     ih_dispatch
 @ih_next        MX      %11
                 ; --- drain $E0 for any OTHER still-pending oscs (the ROM ACKed only
                 ;     the one it passed in A); each $E0 read ACKs the osc it returns.
