@@ -2175,8 +2175,16 @@ trigger_stream  MX      %10
 ;------------------------------------------------------------------------------
 ; strm_copy - copy strm_cnt bytes (256 or 512) from the pool (strm_ptr[Y], 24-bit;
 ; may span banks) to DOC RAM from page strm_dst_pg, then advance strm_ptr[Y].
-; Y = track*2.  Caller MX %10 (16-bit X/Y).  Leaves DOC in RAM-access mode.
+; Y = track*2, kept.  Caller MX %10 (16-bit X/Y).  Leaves DOC in RAM-access mode.
+;
+; It runs with interrupts off, up to about 300 times a second, so the copy is
+; unrolled and stores through the direct page at $C000, as NinjaTracker+'s
+; stream_copy does.  32 bytes a pass, not its 256: an accelerator whose cache
+; has lost the code pays for every byte of it again.
 ;------------------------------------------------------------------------------
+SOUND_DATA_DP   EQU     $3D                         ; $C03D, with D = $C000
+STC_PASS        EQU     32                          ; bytes a pass
+
 strm_copy       MX      %10
                 JSR     docwait
                 LDA:    master_vol                  ; RAM access + autoinc
@@ -2188,26 +2196,53 @@ strm_copy       MX      %10
                 JSR     docwait
                 LDA:    strm_dst_pg                 ; high byte of the DOC address = page
                 STAL    SOUND_ADRH
-                REP     #$20                        ; self-patch source operand from strm_ptr[Y]
-                MX      %00
-                LDA:    strm_ptr_lo,Y               ; read the 24-bit pool src into regs, then
-                LDX:    strm_ptr_hi,Y               ;   flip DBR->seg0 to patch the LDAL operand
+                PHY
+                PHD
                 PHB
-                PHK
-                PLB                                 ; DBR = seg0 (operand lives in code)
-                STA:    @stc_src+1
+                REP     #$20
+                MX      %00
+                LDX:    strm_ptr_lo,Y               ; X = source offset
+                LDA:    strm_ptr_hi,Y               ; source bank, for the PLB below
+                PHA
+                LDA:    strm_cnt                    ; Y = passes
+                LSR
+                LSR
+                LSR
+                LSR
+                LSR
+                TAY
+                LDA     #$C000
+                TCD
+                PLB                                 ; DBR = source bank (a zero stays pushed)
                 SEP     #$20
                 MX      %10
+@stc_loop
+]stc_off        =       0
+                LUP     STC_PASS
+                LDA:    ]stc_off,X                  ; carries into the next bank by itself
+                STA     SOUND_DATA_DP               ; DOC RAM write (autoincrements)
+]stc_off        =       ]stc_off+1
+                --^
+                REP     #$21                        ; 16-bit A, carry clear
+                MX      %00
                 TXA
-                STA:    @stc_src+3
+                ADC     #STC_PASS
+                TAX
+                SEP     #$20
+                MX      %10
+                BCC     @stc_bank
+                PHB                                 ; the offset wrapped: next bank
+                PLA
+                INC
+                PHA
+                PLB
+@stc_bank       DEY
+                BEQ     @stc_done
+                BRL     @stc_loop
+@stc_done       PLA                                 ; the zero
                 PLB                                 ; DBR = seg1
-                LDX     #0
-@stc_loop       MX      %10
-@stc_src        LDAL    $000000,X                   ; [strm_ptr + X], operand self-patched
-                STAL    SOUND_DATA                  ; DOC RAM write (autoincrements)
-                INX
-                CPX:    strm_cnt
-                BCC     @stc_loop
+                PLD
+                PLY
                 REP     #$30                        ; strm_ptr[Y] += strm_cnt
                 MX      %00
                 CLC
