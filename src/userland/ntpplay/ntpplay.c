@@ -33,11 +33,11 @@
 #include <sys/ioctl.h>
 #include "ntpplay_tables.h"
 
-#define MAX_INS		32	/* ProTracker <=31 instruments */
-#define MAX_TRACKS	16	/* ProTracker <=9 tracks */
+#define MAX_INS		64	/* ProTracker's 31, some split into head and loop */
+#define MAX_TRACKS	16	/* two of the DOC's 32 oscillators a track */
+#define INS_STREAM	8	/* in ins_type: streamed from memory */
 #define NUM_OSC		32	/* DOC oscillator count */
 #define UPBUF_SZ	4096	/* disk-read + DOC/pool drain block */
-#define STREAM_BUF_TOP	0xFC	/* track t stream buffer = pages (FC-t*2)/(+1) */
 #define INSPECT_INS	3	/* -i: instrument# to audition solo (1-based) */
 #define INSPECT_NOTE	37	/* -i: note index */
 
@@ -50,7 +50,7 @@ unsigned char magicbuf[5];
 unsigned char verbuf[2];
 unsigned char cntbuf[6];
 int  namelen;
-unsigned char namebuf[64];
+unsigned char namebuf[256];
 int  ntracks;
 int  ninstr;
 int  npat;
@@ -58,7 +58,7 @@ int  norder;
 unsigned char trkbuf[4];
 unsigned char insbuf[16];
 int  skiplen;
-unsigned char skipbuf[64];
+unsigned char skipbuf[256];
 
 /* ---- per-instrument arrays (indexed by instrument#, word stride) ---- */
 int ins_type[MAX_INS];
@@ -118,7 +118,7 @@ long pool_wr;			/* running pool write pointer */
 long pool_size;
 int  pool_ok;
 int  ppidx;
-unsigned char pattbuf[2304];	/* one pattern (ntracks*256, ntracks<=9) */
+unsigned char pattbuf[MAX_TRACKS * 256];	/* one pattern (ntracks*256) */
 int track_osc[MAX_TRACKS];
 int track_chan[MAX_TRACKS];
 
@@ -153,7 +153,6 @@ int vibrato_pos[MAX_TRACKS];
 int trigcnt;
 int upidx;
 int up_dotcnt;
-int max_doc_page;
 int up_write;			/* upload: nonzero doc_ptr = write to DOC RAM */
 int songpos;
 int cur_pat;
@@ -343,7 +342,7 @@ static void pause_song(void)
 
 int main(int argc, char **argv)
 {
-	int i, k, t, endpg;
+	int i, k, t, streamed;
 	long pool_off, inslen;
 	char *o, *path;
 
@@ -403,6 +402,14 @@ int main(int argc, char **argv)
 	npat    = cntbuf[2];
 	norder  = cntbuf[3];
 	namelen = cntbuf[4];
+	/* Versions 0 and 1 of the format have shorter records.  A song that does
+	 * not fit the tables is refused; an instrument past them is silent. */
+	if (verbuf[0] != 2 || ntracks < 1 || ntracks > MAX_TRACKS || norder < 1) {
+		printf("ntpplay: version %d, %d tracks: cannot play this\n",
+		    verbuf[0], ntracks);
+		fclose(fp);
+		return 1;
+	}
 	if (!rd(namebuf, namelen))
 		goto shorterr;
 
@@ -412,6 +419,7 @@ int main(int argc, char **argv)
 			goto shorterr;
 		if (t < MAX_TRACKS) {
 			track_osc[t]  = trkbuf[2] & 0x1F;		/* base oscillator */
+			strm_base_pg[t] = trkbuf[1];			/* its stream buffer, 2 pages */
 			track_chan[t] = (trkbuf[0] & 0x07) << 4;	/* channel -> ctl bits 4-6 */
 		}
 	}
@@ -484,8 +492,8 @@ int main(int argc, char **argv)
 	pool_ok = 0;
 	pool_size = 0;
 	for (k = 0; k < ninstr && k < MAX_INS; k++) {
-		if ((ins_docptr[k] & 0xFF) != 0)
-			continue;			/* placed in DOC RAM -> not streamed */
+		if (!(ins_type[k] & INS_STREAM))
+			continue;			/* placed in DOC RAM */
 		ins_pooloff_lo[k] = (int)(pool_size & 0xFFFF);
 		ins_pooloff_hi[k] = (int)((pool_size >> 16) & 0xFF);
 		pool_size = pool_size + ins_len(k) + ins_pad(k);
@@ -504,20 +512,17 @@ int main(int argc, char **argv)
 	 * the 16-bit ins_pooloff_lo, which sign-extends for offsets >= 0x8000
 	 * (a multi-instrument pool >32 KB) and would produce a wild cross-bank
 	 * write that corrupts the resident patterns. */
-	max_doc_page = 0;
 	pool_off = 0;
 	for (upidx = 0; upidx < ninstr && upidx < MAX_INS; upidx++) {
 		inslen = ins_len(upidx);
 		rem24 = inslen;
 		up_write = ins_docptr[upidx] & 0xFF;
-		if (up_write == 0) {
+		streamed = ins_type[upidx] & INS_STREAM;
+		if (streamed) {
 			if (pool_ok)
 				pool_wr = pool_base + pool_off;
 			pool_off = pool_off + inslen + ins_pad(upidx);
 		} else {
-			endpg = up_write + (int)(inslen >> 8);	/* collision guard */
-			if (endpg > max_doc_page)
-				max_doc_page = endpg;
 			eng_doc_addr();			/* select DOC RAM autoinc at up_write */
 		}
 		while (rem24 > 0 && !g_abort) {
@@ -525,13 +530,13 @@ int main(int argc, char **argv)
 			chunk = fread(upbuf, 1, chunk, fp);
 			if (chunk == 0)
 				break;			/* EOF/short -> stop this instrument */
-			if (up_write)
+			if (!streamed)
 				eng_doc_write_chunk();
 			else if (pool_ok)
 				eng_pool_write_chunk();
 			rem24 = rem24 - chunk;
 		}
-		if (up_write == 0 && pool_ok && rem24 == 0) {
+		if (streamed && pool_ok && rem24 == 0) {
 			chunk = ins_pad(upidx);
 			memset(upbuf, 0x80, chunk);
 			if (chunk)
@@ -551,7 +556,6 @@ loaded:
 	for (t = 0; t < MAX_TRACKS; t++)
 		last_ins[t] = 0;		/* persisted instrument (whole song) */
 	for (t = 0; t < MAX_TRACKS; t++) {
-		strm_base_pg[t] = (STREAM_BUF_TOP - t * 2) & 0xFF;	/* 2-page stream buffer */
 		strm_pg_off[t] = 0;
 	}
 	for (i = 0; i < NUM_OSC; i++)

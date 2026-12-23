@@ -30,7 +30,7 @@ SYS_NANOSLEEP   EQU     83
 ; (SYS_YIELD EQU comes from fcc_runtime.s since the loop-safepoints
 ;  toolchain — a local copy is a merlin duplicate-equivalence error.)
 ; engine geometry / job / streaming constants (mirror ntpplay.s)
-MAX_INS         EQU     32
+MAX_INS         EQU     64
 MAX_TRACKS      EQU     16
 NUM_OSC         EQU     32
 SPEED           EQU     6
@@ -39,7 +39,6 @@ LOOP_SONG       EQU     0
 JOB_NONE        EQU     0
 JOB_TICK        EQU     2
 JOB_STREAM      EQU     6
-STREAM_BUF_TOP  EQU     $FC
 STRM_A_CTL      EQU     $08
 STRM_A_SIZE     EQU     $00
 STRM_B_SIZE     EQU     $09
@@ -553,29 +552,31 @@ do_row_tick0    MX      %00
 @tgD            LDA:    cur_ins
                 ASL
                 TAX
-@tInsSel        LDA:    ins_docptr,X                ; doc_ptr 0 = streamed (not in DOC RAM)
-                AND     #$00FF
-                BNE     @tPlaced                    ; placed -> normal voice
+@tInsSel        LDA:    ins_type,X                  ; bit 3: streamed, not in DOC RAM
+                AND     #$0008
+                BEQ     @tPlaced                    ; placed -> normal voice
                 ; --- v1a.3c streamed: stream it if its sample data is in the pool ---
                 LDA:    pool_ok
                 BNE     @tStreamed
                 BRL     @tNext                      ; no pool -> skip this voice (silent)
-@tStreamed      ; collision guard: skip streaming if this track's 2-page DOC stream
-                ;   buffer would overlap the uploaded sample pages (big modules)
+@tStreamed      ; the 2 pages of DOC RAM the file keeps for this track's stream
                 LDA:    trkidx2
                 ASL
                 TAX
                 LDA:    strm_base_pg,X
                 AND     #$00FF
-                CMP:    max_doc_page
-                BCC     @tStrSkip                   ; base < max uploaded page -> overlap
-                BEQ     @tStrSkip                   ; base == max uploaded page -> overlap
+                BEQ     @tStrSkip                   ; it keeps none
+                LDA:    cur_ins                     ; X = cur_ins*2 again: the volume and
+                ASL                                 ;   finetune below are the instrument's
+                TAX
                 LDA     #1
                 STA:    strm_active
                 STZ:    cur_docptr                  ; (overridden to the stream buffer below)
                 BRA     @tPlayBody
-@tStrSkip       BRL     @tNext                      ; buffer collides with samples -> silent
-@tPlaced        STA:    cur_docptr                  ; placed: doc_ptr (DOC page)
+@tStrSkip       BRL     @tNext                      ; silent
+@tPlaced        LDA:    ins_docptr,X
+                AND     #$00FF
+                STA:    cur_docptr                  ; placed: doc_ptr (DOC page)
                 STZ:    strm_active
 @tPlayBody      LDA:    ins_finetune,X
                 STA:    cur_finetune
