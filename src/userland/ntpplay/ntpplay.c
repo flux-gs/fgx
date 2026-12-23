@@ -307,15 +307,15 @@ static void poll_keys(void)
 
 /*
  * The time played, and where in the song that is: place in the order list and
- * row.  From the engine's own ticks, 51.517 a second (oscillator 31: 894886 Hz
- * / 33 slots * 249 / 131072).
+ * row.  From the engine's own ticks, 50 a second: oscillator 31 at 894886 Hz /
+ * 34 (32 oscillators and the DOC's two idle slots) * 249 / 131072.
  */
 static void show_time(void)
 {
 	static int last = -1;
 	int sec;
 
-	sec = (int)((irq_ticks & 0xFFFFL) * 1000L / 51517L);
+	sec = (int)((irq_ticks & 0xFFFFL) / 50L);
 	if (sec == last || !tty_ours || !isatty(1))
 		return;
 	last = sec;
