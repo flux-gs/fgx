@@ -1053,6 +1053,14 @@
    "name": "viewer",
    "main": "src/userland/ws/viewer.c",
    "tu_list": "src/userland/ws/viewer.list"
+  },
+  {
+   "name": "tyrian",
+   "main": "vendor/opentyrian/src/opentyr.c",
+   "tu_list": "src/userland/tyrian/tu.list",
+   "flags": "--explicit-signed-char -DNDEBUG -DTARGET_UNIX -DTYR_TIMING -DTYRIAN_DIR=\\\"/root/tyrian21\\\" -include fgx_port.h -I vendor/opentyrian/fgx/port -I vendor/opentyrian/fgx/port/include -I vendor/opentyrian/src",
+   "split_tus": ["animlib", "arg_parse", "backgrnd", "config_file", "config", "demo", "editship", "episodes", "file", "font", "fonthand", "game_menu", "helptext", "fgx_joystick", "jukebox", "keyboard", "logging", "fgx_loudness", "fgx_page", "lvllib", "mainint", "memreader", "memwriter", "menus", "mouse", "mtrand", "network", "nortsong", "nortvars", "palette", "params", "pcxload", "picload", "player", "shots", "sprite", "tyrian2", "varz", "vga256d", "xmas", "fgx_far", "fgx_sdl", "fgx_video", "fgx_trace", "fgx_math", "fgx_card"], "order": "src/userland/tyrian/link.order", "pack": true,
+   "commons": true
   }
  ],
  "staging": [
