@@ -36,6 +36,7 @@
  */
 #include <stdio.h>
 #include <stdlib.h>	/* atoi */
+#include <signal.h>
 
 #define DOC_SCAN_RATE	26320L	/* per-osc DOC service rate, 32 oscs enabled */
 #define MAX_PLACED	32768	/* one oscillator addresses a 32 KB wavetable */
@@ -66,6 +67,7 @@ int  snd_dst_pg;			/* engine scratch: refill target DOC page */
 int  snd_cnt;				/* engine scratch: bytes per copy */
 int  snd_drain;				/* end-of-stream drain countdown (2 -> 0) */
 int  snd_done;				/* IRQ sets 1 when the stream has finished */
+int  quit;				/* a signal asked us to stop */
 int  old_vec[2];			/* saved $E1002C firmware sound vector */
 
 /* streamed-stereo state (M6): two rate-locked sample voices + one timer.  The
@@ -404,7 +406,7 @@ int rate;
 	snd_page = 0;
 	eng_doc_ram_addr();
 	total = 0;
-	while (total < samples) {
+	while (total < samples && !quit) {
 		snd_chunk = cook_read(snd_buf, UPBUF_SZ);
 		if (snd_chunk <= 0)
 			break;
@@ -432,7 +434,7 @@ int rate;
 	cap = expect * 2L + 60L;
 	t0 = eng_ticks();
 	halted = 0;
-	for (n = 0; n < cap; n++) {
+	for (n = 0; n < cap && !quit; n++) {
 		if (eng_osc_halted()) {
 			halted = 1;
 			break;
@@ -445,7 +447,7 @@ int rate;
 
 	eng_doc_halt();
 	printf("ensoniqplay: %s after %ld ticks (expected ~%ld)\n",
-	       halted ? "halted" : "timed out", elapsed, expect);
+	       quit ? "stopped" : halted ? "halted" : "timed out", elapsed, expect);
 	return 0;
 }
 
@@ -473,7 +475,7 @@ int rate;
 		snd_page = chan ? 0x80 : 0x00;	/* left @ $0000, right @ $8000 */
 		eng_doc_ram_addr();
 		total = 0;
-		while (total < samples) {
+		while (total < samples && !quit) {
 			snd_chunk = cook_read(snd_buf, UPBUF_SZ);
 			if (snd_chunk <= 0)
 				break;
@@ -501,7 +503,7 @@ int rate;
 	cap = expect * 2L + 60L;
 	t0 = eng_ticks();
 	halted = 0;
-	for (n = 0; n < cap; n++) {
+	for (n = 0; n < cap && !quit; n++) {
 		if (eng_osc_halted() && eng_osc_halted_r()) {
 			halted = 1;
 			break;
@@ -513,7 +515,7 @@ int rate;
 		elapsed = elapsed + 65536L;
 	eng_doc_halt();
 	printf("ensoniqplay: %s after %ld ticks (expected ~%ld)\n",
-	       halted ? "halted" : "timed out", elapsed, expect);
+	       quit ? "stopped" : halted ? "halted" : "timed out", elapsed, expect);
 	return 0;
 }
 
@@ -546,7 +548,7 @@ int rate;
 	poolend = snd_pool_base + poolsize;
 	if (fmt_identity) {
 		rem = samples;			/* identity: samples == data bytes */
-		while (rem > 0) {
+		while (rem > 0 && !quit) {
 			want = (rem < (long)UPBUF_SZ) ? (int)rem : UPBUF_SZ;
 			got = (int)fread((unsigned char *)dst, 1, want, fp);
 			if (got <= 0)
@@ -557,7 +559,7 @@ int rate;
 	} else {
 		for (;;) {
 			got = cook_read(snd_buf, UPBUF_SZ);
-			if (got <= 0)
+			if (got <= 0 || quit)
 				break;
 			for (i = 0; i < got; i++)
 				*(unsigned char *)(dst + i) = snd_buf[i];
@@ -591,7 +593,7 @@ int rate;
 	expect = (samples * 60L) / rate;
 	cap = expect * 2L + 120L;
 	t0 = eng_ticks();
-	for (n = 0; n < cap; n++) {
+	for (n = 0; n < cap && !quit; n++) {
 		if (snd_done)
 			break;
 		eng_sleep1();
@@ -604,7 +606,7 @@ int rate;
 	mm_free(handle);		/* MM blocks are kernel resources, not auto-freed */
 
 	printf("ensoniqplay: %s after %ld ticks (expected ~%ld)\n",
-	       snd_done ? "finished" : "timed out", elapsed, expect);
+	       quit ? "stopped" : snd_done ? "finished" : "timed out", elapsed, expect);
 	return 0;
 }
 
@@ -643,7 +645,7 @@ int rate;
 		endp = dst + poolsize;
 		for (;;) {
 			got = cook_read(snd_buf, UPBUF_SZ);
-			if (got <= 0)
+			if (got <= 0 || quit)
 				break;
 			for (i = 0; i < got; i++)
 				*(unsigned char *)(dst + i) = snd_buf[i];
@@ -678,7 +680,7 @@ int rate;
 	expect = (samples * 60L) / rate;
 	cap = expect * 2L + 120L;
 	t0 = eng_ticks();
-	for (n = 0; n < cap; n++) {
+	for (n = 0; n < cap && !quit; n++) {
 		if (snd_done)
 			break;
 		eng_sleep1();
@@ -691,7 +693,7 @@ int rate;
 	mm_free(handle);
 
 	printf("ensoniqplay: %s after %ld ticks (expected ~%ld)\n",
-	       snd_done ? "finished" : "timed out", elapsed, expect);
+	       quit ? "stopped" : snd_done ? "finished" : "timed out", elapsed, expect);
 	return 0;
 }
 
@@ -744,7 +746,7 @@ int rate;
 
 	/* Prefill a cushion (or until EOF). */
 	eof = 0;
-	while (!eof) {
+	while (!eof && !quit) {
 		ct = (ring_wr_pg - ring_rd_pg) & 0xFF;
 		if (ct >= PREFILL_PAGES)
 			break;
@@ -778,7 +780,7 @@ int rate;
 
 	t0 = eng_ticks();
 	/* Keep the ring fed until stdin ends (or the IRQ engine stops us). */
-	while (!eof && !snd_done) {
+	while (!eof && !snd_done && !quit) {
 		ct = (ring_wr_pg - ring_rd_pg) & 0xFF;
 		if (ct >= RING_MAX)
 			eng_sleep1();		/* ring full: let the IRQ drain it */
@@ -789,7 +791,7 @@ int rate;
 
 	/* Wait for the consumer to empty the ring and finish, capped. */
 	cap = 1200L;
-	for (n = 0; n < cap; n++) {
+	for (n = 0; n < cap && !quit; n++) {
 		if (snd_done)
 			break;
 		eng_sleep1();
@@ -802,8 +804,16 @@ int rate;
 	mm_free(handle);
 
 	printf("ensoniqplay: %s after %ld ticks, %d underruns\n",
-	       snd_done ? "finished" : "timed out", elapsed, snd_underruns);
+	       quit ? "stopped" : snd_done ? "finished" : "timed out", elapsed, snd_underruns);
 	return 0;
+}
+
+/* SIGINT, SIGHUP and SIGTERM end the sound through the usual teardown: the
+ * kernel does not free a mm_alloc block when its owner dies. */
+static void onquit(sig)
+int sig;
+{
+	quit = 1;
 }
 
 int main(argc, argv)
@@ -814,6 +824,10 @@ char **argv;
 	int   rate, srate_i, i, rc, force_sign, detect, force_mono;
 	long  freq, filesize, srcrate, databytes, frames, samples, effrate;
 	long  bytes_per_frame;
+
+	signal(SIGINT, onquit);
+	signal(SIGHUP, onquit);
+	signal(SIGTERM, onquit);
 
 	rate = 22050;			/* raw default rate */
 	force_sign = -1;		/* -1 none, 0 unsigned, 1 signed (raw) */

@@ -27,6 +27,7 @@ TIMER_PAGE      EQU     $FF
 ; syscalls the engine control path uses
 SYS_TICKS       EQU     52
 SYS_POLLKEY     EQU     66
+SYS_NANOSLEEP   EQU     83
 ; (SYS_YIELD EQU comes from fcc_runtime.s since the loop-safepoints
 ;  toolchain — a local copy is a merlin duplicate-equivalence error.)
 ; engine geometry / job / streaming constants (mirror ntpplay.s)
@@ -448,12 +449,13 @@ eng_poll_keyboard JSR   poll_keyboard               ; sets g_abort / adjusts mas
 eng_wait_tick   JSR     wait_one_tick               ; foreground pacing (no-op under -c)
                 RTL
 
-; eng_wait_irq - sleep until the next sound IRQ, yield to the scheduler, and
-; return the engine tick count (for the -Q autoquit check in C).
+; eng_wait_irq - sleep for a tick and return the engine tick count (for the -Q
+; autoquit check in C).  The song runs from the sound IRQ, so nothing here has to
+; keep time; blocking, not yielding, is what leaves the system its idle time, and
+; the network with it.
                 FGX2_EXPORT eng_wait_irq
 eng_wait_irq    MX      %00
-                WAI
-                JSR     yield_cpu
+                JSR     sleep_tick
                 LDA:    irq_ticks
                 RTL
 
@@ -1131,8 +1133,7 @@ wait_one_tick   MX      %00
                 LDA:    tbuf
                 STA:    tstart
 @wt_wait        MX      %00
-                WAI
-                JSR     yield_cpu                   ; bg: hand the fg shell the CPU between ticks
+                JSR     sleep_tick
                 LDA     #tbuf
                 JSL     SYS_TRAMP
                 DFB     SYS_TICKS
@@ -1142,9 +1143,10 @@ wait_one_tick   MX      %00
                 CMP     #1
                 BCC     @wt_wait
                 RTS
-yield_cpu       MX      %00
+sleep_tick      MX      %00
+                LDA     #1                          ; one 60 Hz tick
                 JSL     SYS_TRAMP
-                DFB     SYS_YIELD
+                DFB     SYS_NANOSLEEP
                 RTS
 handle_effects_track MX  %00
                 LDA:    trkidx2

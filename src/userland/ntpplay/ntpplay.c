@@ -26,6 +26,7 @@
  *   asm helpers.  The play control loop + engine arrive in increment 3.
  */
 #include <stdio.h>
+#include <signal.h>
 #include "ntpplay_tables.h"
 
 #define MAX_INS		32	/* ProTracker <=31 instruments */
@@ -221,11 +222,22 @@ static void print_diag(void)
 	       d_su, d_sd, d_porta, d_arp, d_vib, d_c5, d_c6);
 }
 
+/* SIGINT, SIGHUP and SIGTERM end the song through the usual teardown, as q does:
+ * the kernel does not free the Memory Manager blocks when their owner dies. */
+static void onquit(int sig)
+{
+	g_abort = 1;
+}
+
 int main(int argc, char **argv)
 {
 	int i, k, t, endpg;
 	long pool_off, inslen;
 	char *o, *path;
+
+	signal(SIGINT, onquit);
+	signal(SIGHUP, onquit);
+	signal(SIGTERM, onquit);
 
 	printf("\033[2J\033[H");			/* clear + home */
 
@@ -394,7 +406,7 @@ int main(int argc, char **argv)
 				max_doc_page = endpg;
 			eng_doc_addr();			/* select DOC RAM autoinc at up_write */
 		}
-		while (rem24 > 0) {
+		while (rem24 > 0 && !g_abort) {
 			chunk = (rem24 > UPBUF_SZ) ? UPBUF_SZ : (int)rem24;
 			chunk = fread(upbuf, 1, chunk, fp);
 			if (chunk == 0)
@@ -435,7 +447,6 @@ loaded:
 		goto songend;
 	ttick = 0;
 	g_done = 0;
-	g_abort = 0;
 
 	if (!g_check && res_ok) {
 		/* engine-in-IRQ: the osc-31 timer handler drives do_one_tick ~50 Hz;
