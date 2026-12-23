@@ -590,9 +590,8 @@ module doc5503 #(
 
     // A copy of every oscillator's control register, kept from the writes to
     // the register RAM, so that a CPU write can be compared with the value it
-    // replaces: the accumulator is cleared only when a halted oscillator is
-    // started, and a running swap-mode oscillator halted by the CPU starts its
-    // partner (MAME's es5503.cpp, the $A0 write and halt_osc).
+    // replaces: a running swap-mode oscillator halted by the CPU starts its
+    // partner (MAME's es5503.cpp, halt_osc).
     reg [7:0] ctl_mirror_r[32];
     always_ff @(posedge clk_i)
         if (ram_control_we_r) ctl_mirror_r[ram_control_osc_r] <= ram_control_din_r;
@@ -780,12 +779,9 @@ module doc5503 #(
                             ram_control_osc_r <= host_addr_r[4:0];
                             ram_control_din_r <= host_data_r;
                             ram_control_we_r <= 1'b1;
-                            if (old_w[0] && !host_data_r[0]) begin
-                                // Key on: a halted oscillator starts from the top.
-                                ram_acc_osc_r <= host_addr_r[4:0];
-                                ram_acc_din_r <= '0;
-                                ram_acc_we_r <= 1'b1;
-                            end
+                            // The accumulator is left alone: an oscillator halted
+                            // with $01 goes on from where it was, and one halted
+                            // in one-shot mode is cleared each scan below.
                             if (!old_w[0] && host_data_r[0] && host_data_r[1] &&
                                 old_w[2:1] == MODE_SWAP) begin
                                 host_followup_r <= 1'b1;

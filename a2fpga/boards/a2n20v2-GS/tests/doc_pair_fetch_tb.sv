@@ -91,7 +91,7 @@ module doc_pair_fetch_tb;
         logic [23:0] last_mix;
         logic signed [23:0] want;
         begin
-            for (k = 0; k < 16; k++) wr(8'hA0 + k, 8'h01);
+            for (k = 0; k < 16; k++) wr(8'hA0 + k, 8'h03);   // halt, at the start
             for (k = 4; k <= 5; k++) begin
                 wr(8'h00 + k, 8'h00);
                 wr(8'h20 + k, 8'h02);       // 512: a byte a scan
