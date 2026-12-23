@@ -31,6 +31,10 @@
 #include <sgtty.h>
 #include <unistd.h>
 #include <sys/ioctl.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <sys/dir.h>
+#include <stdlib.h>
 #include "ntpplay_tables.h"
 
 #define MAX_INS		64	/* ProTracker's 31, some split into head and loop */
@@ -50,7 +54,7 @@ unsigned char magicbuf[5];
 unsigned char verbuf[2];
 unsigned char cntbuf[6];
 int  namelen;
-unsigned char namebuf[256];
+unsigned char namebuf[257];
 int  ntracks;
 int  ninstr;
 int  npat;
@@ -150,13 +154,15 @@ int vibrato_rate[MAX_TRACKS];
 int vibrato_pos[MAX_TRACKS];
 
 /* ---- upload / playback control ---- */
+int vis_note[MAX_TRACKS];	/* the engine -> the screen: a note started */
+int vis_ins[MAX_TRACKS];	/*   and its instrument */
 int trigcnt;
 int upidx;
 int up_dotcnt;
 int up_write;			/* upload: nonzero doc_ptr = write to DOC RAM */
 int songpos;
 int cur_pat;
-int master_vol;
+int master_vol = -1;		/* 0-15; -1: not read yet */
 long rem24;			/* upload bytes-remaining (24-bit) */
 int chunk;
 int fillcnt;
@@ -200,6 +206,12 @@ int  eng_wait_irq(void);	/* WAI + yield; returns the engine tick count */
 void eng_inspect_run(void);	/* -i audition mode (currently a no-op) */
 
 static FILE *fp;
+static int g_quit;		/* no more songs */
+
+#define MAX_SONGS	400
+static char *songs[MAX_SONGS];
+static int nsongs;
+static int ui_use;		/* the screen is wanted */
 
 /* read n bytes into b; advance the manual filepos; 1 = full read, 0 = short. */
 static int rd(unsigned char *b, int n)
@@ -246,8 +258,10 @@ static void print_diag(void)
  * the kernel does not free the Memory Manager blocks when their owner dies. */
 static void onquit(int sig)
 {
-	g_abort = 1;
+	g_abort = g_quit = 1;
 }
+
+#include "ntpplay_ui.h"
 
 /*
  * The keys come from the standard input, a character at a time and without
@@ -258,6 +272,8 @@ static void onquit(int sig)
 static struct sgttyb tty_was;	/* the modes to put back */
 static int tty_ours;		/* they are set */
 static int g_stop;		/* ^Z */
+static int g_skip;		/* the next (1) or the last (-1) song */
+static int g_pause;
 
 int getpgrp();
 
@@ -288,19 +304,45 @@ static void tty_give(void)
 	tty_ours = 0;
 }
 
-static void poll_keys(void)
+static int getkey(void)
 {
 	char c;
 	long n;
 
-	pk_key = -1;
-	if (foreground()) {
-		tty_take();
-		n = 0;
-		if (ioctl(0, FIONREAD, &n) == 0 && n > 0 && read(0, &c, 1) == 1)
-			pk_key = c & 0x7F;
-	} else
+	if (!foreground()) {
 		tty_ours = 0;
+		return -1;
+	}
+	tty_take();
+	n = 0;
+	if (ioctl(0, FIONREAD, &n) == 0 && n > 0 && read(0, &c, 1) == 1)
+		return c & 0x7F;
+	return -1;
+}
+
+/* n and p end the song, for another; q and Esc the program.  1: it was one. */
+static int skip_key(int k)
+{
+	if (k == 'n' || k == 'N')
+		g_skip = 1;
+	else if (k == 'p' || k == 'P')
+		g_skip = -1;
+	else
+		return 0;
+	g_abort = 1;
+	return 1;
+}
+
+static void poll_keys(void)
+{
+	pk_key = getkey();
+	if (g_esc_state == 0) {
+		if (pk_key == ' ') {
+			g_pause = !g_pause;
+			pk_key = -1;
+		} else if (skip_key(pk_key))
+			return;
+	}
 	eng_poll_keyboard();
 }
 
@@ -315,7 +357,7 @@ static void show_time(void)
 	int sec;
 
 	sec = (int)((irq_ticks & 0xFFFFL) / 50L);
-	if (sec == last || !tty_ours || !isatty(1))
+	if (ui_on || sec == last || !tty_ours || !isatty(1))
 		return;
 	last = sec;
 	printf("\r%d:%02d  position %d/%d row %d  ", sec / 60, sec % 60,
@@ -329,60 +371,119 @@ static void onstop(int sig)
 	g_stop = 1;
 }
 
-static void pause_song(void)
+static void stop_song(void)
 {
+	int shown;
+
 	g_stop = 0;
+	shown = ui_on;
 	eng_irq_uninstall();
+	ui_close();
 	tty_give();
 	signal(SIGTSTP, SIG_DFL);
 	kill(getpid(), SIGTSTP);
 	signal(SIGTSTP, onstop);	/* here again: continued */
+	if (shown) {
+		ui_open();
+		ui_draw();
+	}
 	eng_irq_install();
 }
 
-int main(int argc, char **argv)
+/* Space: silence, until space again or the end. */
+static void pause_song(void)
+{
+	eng_irq_uninstall();
+	if (ui_on) {
+		ui_header("PAUSED");
+		ui_flush();
+	}
+	while (g_pause && !g_abort) {
+		poll_keys();
+		if (g_stop) {
+			stop_song();
+			eng_irq_uninstall();
+			if (ui_on)
+				ui_header("PAUSED");
+		}
+		if (ui_on) {
+			ui_status();
+			ui_flush();
+		}
+		eng_wait_irq();
+	}
+	g_pause = 0;
+	if (ui_on)
+		ui_header("playing");
+	eng_irq_install();
+}
+
+/* The last song's state: every one starts as the first did. */
+static void reset_song(void)
+{
+	int t;
+
+	for (t = 0; t < MAX_TRACKS; t++) {
+		last_ins[t] = curr_vol[t] = vol_delta[t] = note_cut[t] = 0;
+		note_delay[t] = trk_nosc[t] = curr_eff[t] = curr_val[t] = 0;
+		curr_ptr[t] = slide_delta[t] = slide_target[t] = 0;
+		arp_phase[t] = arp_ptr1[t] = arp_ptr2[t] = arp_ptr3[t] = 0;
+		vibrato_voff[t] = vibrato_rate[t] = vibrato_pos[t] = 0;
+		vis_note[t] = 0;
+	}
+	g_abort = g_done = g_pause = g_skip = g_esc_state = 0;
+	irq_ticks = ttick = songpos = trigcnt = 0;
+	pend_jump = pend_jump_param = start_row = 0;
+	speed = 6;
+	res_ok = pool_ok = 0;
+}
+
+static char *why;		/* a song could not be played */
+
+static void say(char *m)
+{
+	if (!ui_on)
+		printf("%s", m);
+}
+
+static int fail(char *path, char *m)
+{
+	int i;
+
+	why = m;
+	if (ui_on) {
+		ui_header(m);
+		ui_flush();
+		if (nsongs > 1)			/* time to read it */
+			for (i = 0; i < 90 && !g_quit; i++)
+				eng_wait_irq();
+	} else if (nsongs > 1)
+		printf("ntpplay: %s: %s\n", path, m);
+	return 1;
+}
+
+/* The keys that do something while a song loads. */
+static void load_key(void)
+{
+	int k;
+
+	k = getkey();
+	if (!skip_key(k) && (k == 'q' || k == 'Q'))
+		g_abort = 1;
+}
+
+static int play(char *path)
 {
 	int i, k, t, streamed;
 	long pool_off, inslen;
-	char *o, *path;
 
-	signal(SIGINT, onquit);
-	signal(SIGHUP, onquit);
-	signal(SIGTERM, onquit);
-	if (signal(SIGTSTP, SIG_IGN) != SIG_IGN)	/* a shell without job control */
-		signal(SIGTSTP, onstop);		/*   has it ignored */
-
-	printf("\033[2J\033[H");			/* clear + home */
-
-	g_check = g_trace = g_inspect = g_autoquit = 0;
-	path = NULL;
-	for (i = 1; i < argc; i++) {
-		if (argv[i][0] == '-') {
-			o = argv[i] + 1;
-			while (*o) {
-				if (*o == 'c')
-					g_check = 1;
-				else if (*o == 't')
-					g_trace = 1;
-				else if (*o == 'i')
-					g_inspect = 1;
-				else if (*o == 'Q')
-					g_autoquit = 1;
-				o++;
-			}
-		} else if (path == NULL) {
-			path = argv[i];
-		}
-	}
-	if (path == NULL) {
-		printf("usage: ntpplay [-c] [-t] file\n");
-		return 1;
-	}
-
+	reset_song();
+	ui_file = path;
+	if (ui_on)
+		ui_loading();
 	fp = fopen(path, "r");
 	if (fp == NULL) {
-		printf("cannot open\n");
-		return 1;
+		return fail(path, "cannot open it");
 	}
 	filepos = 0;
 
@@ -391,9 +492,8 @@ int main(int argc, char **argv)
 		goto shorterr;
 	if (magicbuf[0] != 'n' || magicbuf[1] != 'f' ||
 	    magicbuf[2] != 'c' || magicbuf[3] != '!') {
-		printf("bad magic\n");
 		fclose(fp);
-		return 1;
+		return fail(path, "not an NTP song");
 	}
 	if (!rd(verbuf, 1) || !rd(cntbuf, 5))
 		goto shorterr;
@@ -405,13 +505,14 @@ int main(int argc, char **argv)
 	/* Versions 0 and 1 of the format have shorter records.  A song that does
 	 * not fit the tables is refused; an instrument past them is silent. */
 	if (verbuf[0] != 2 || ntracks < 1 || ntracks > MAX_TRACKS || norder < 1) {
-		printf("ntpplay: version %d, %d tracks: cannot play this\n",
-		    verbuf[0], ntracks);
 		fclose(fp);
-		return 1;
+		return fail(path, verbuf[0] != 2 ? "an old version of the format" :
+		    "too many tracks");
 	}
 	if (!rd(namebuf, namelen))
 		goto shorterr;
+	namebuf[namelen] = 0;
+	ui_size = ui_strm = 0;
 
 	/* ---- track table: ntracks * 3 bytes ---- */
 	for (t = 0; t < ntracks; t++) {
@@ -444,6 +545,13 @@ int main(int argc, char **argv)
 		skiplen = insbuf[14];
 		if (skiplen && !rd(skipbuf, skiplen))
 			goto shorterr;
+		if (k < MAX_INS) {
+			memset(ui_names + k * 23, 0, 23);
+			memcpy(ui_names + k * 23, skipbuf, skiplen < 22 ? skiplen : 22);
+			ui_size += ins_len(k);
+			if (ins_type[k] & INS_STREAM)
+				ui_strm += ins_len(k);
+		}
 	}
 
 	/* ---- order table ---- */
@@ -456,7 +564,7 @@ int main(int argc, char **argv)
 	patbase = filepos;				/* pattern region begins here */
 	mm_size = (long)npat * patstep;
 	sampoff = patbase + mm_size;			/* sample data follows all patterns */
-	printf("ntpplay: parsed\n");
+	say("ntpplay: parsed\n");
 
 	/* ==== resident pattern block: load every pattern into MM RAM so the IRQ
 	 * engine reads patterns with no disk.  On any failure res_ok stays 0. ==== */
@@ -475,9 +583,9 @@ int main(int argc, char **argv)
 			eng_pat_to_res();
 		}
 		if (res_ok)
-			printf("ntpplay: resident\n");
+			say("ntpplay: resident\n");
 	} else if (npat > 0) {
-		printf("ntpplay: mm ALLOC fail\n");
+		say("ntpplay: mm ALLOC fail\n");
 	}
 	fseek(fp, sampoff, SEEK_SET);			/* rewind to the sample tail */
 
@@ -500,9 +608,9 @@ int main(int argc, char **argv)
 	}
 	if (pool_size > 0 && eng_pool_alloc()) {
 		pool_ok = 1;
-		printf("ntpplay: pool\n");
+		say("ntpplay: pool\n");
 	} else if (pool_size > 0) {
-		printf("ntpplay: pool ALLOC fail\n");
+		say("ntpplay: pool ALLOC fail\n");
 	}
 
 	/* ==== upload every instrument to its doc_ptr page (or the pool) ====
@@ -526,6 +634,7 @@ int main(int argc, char **argv)
 			eng_doc_addr();			/* select DOC RAM autoinc at up_write */
 		}
 		while (rem24 > 0 && !g_abort) {
+			load_key();
 			chunk = (rem24 > UPBUF_SZ) ? UPBUF_SZ : (int)rem24;
 			chunk = fread(upbuf, 1, chunk, fp);
 			if (chunk == 0)
@@ -543,10 +652,12 @@ int main(int argc, char **argv)
 				eng_pool_write_chunk();
 		}
 	}
-	printf("uploaded\n");
+	say("uploaded\n");
 
 loaded:
-	printf("ntpplay: play\n");
+	say("ntpplay: play\n");
+	if (ui_on && !g_abort)
+		ui_draw();
 
 	/* ---- song init ---- */
 	rowstep = ntracks * 4;			/* bytes per row across all tracks */
@@ -578,8 +689,17 @@ loaded:
 		eng_irq_install();
 		while (!g_abort && !g_done) {
 			poll_keys();
-			show_time();
+			if (ui_use && !ui_on && foreground()) {
+				ui_open();	/* back from the background */
+				ui_draw();
+			}
+			if (ui_on)
+				ui_frame();
+			else
+				show_time();
 			if (g_stop)
+				stop_song();
+			if (g_pause && !g_abort)
 				pause_song();
 			if (g_autoquit) {
 				if (eng_wait_irq() >= 200)	/* -Q: self-abort ~4 s in */
@@ -608,12 +728,13 @@ loaded:
 	}
 
 songend:
-	if (tty_ours)
-		printf("\n");
-	tty_give();
-	print_diag();
-	printf("ntpplay: trig %02X\n", trigcnt & 0xFF);
-	printf("ntpplay: done\n");
+	if (!ui_on) {
+		if (tty_ours)
+			printf("\n");
+		print_diag();
+		printf("ntpplay: trig %02X\n", trigcnt & 0xFF);
+		printf("ntpplay: done\n");
+	}
 	fclose(fp);
 	if (res_ok)
 		eng_res_free();			/* MM blocks are userID-owned, not auto-freed */
@@ -622,7 +743,119 @@ songend:
 	return 0;
 
 shorterr:
-	printf("short read\n");
 	fclose(fp);
-	return 1;
+	return fail(path, "the file is cut short");
+}
+
+/* ---- the jukebox: what is on the command line, and what is in a folder ---- */
+
+static int is_ntp(char *n)
+{
+	int l;
+
+	l = strlen(n);
+	return l > 4 && strcasecmp(n + l - 4, ".ntp") == 0;
+}
+
+static void add_song(char *dir, char *name)
+{
+	char *p;
+
+	if (nsongs >= MAX_SONGS)
+		return;
+	p = malloc(strlen(dir) + strlen(name) + 2);
+	if (p == NULL)
+		return;
+	strcpy(p, dir);
+	if (*dir && dir[strlen(dir) - 1] != '/')
+		strcat(p, "/");
+	strcat(p, name);
+	songs[nsongs++] = p;
+}
+
+/* A folder's songs, in order of name. */
+static void add_folder(char *dir, DIR *d)
+{
+	struct direct *e;
+	char *p;
+	int first, i, j;
+
+	first = nsongs;
+	while ((e = readdir(d)) != NULL)
+		if (is_ntp(e->d_name))
+			add_song(dir, e->d_name);
+	for (i = first + 1; i < nsongs; i++) {
+		p = songs[i];
+		for (j = i; j > first && strcmp(songs[j - 1], p) > 0; j--)
+			songs[j] = songs[j - 1];
+		songs[j] = p;
+	}
+}
+
+int main(int argc, char **argv)
+{
+	struct winsize ws;
+	struct stat sb;
+	DIR *d;
+	char *o;
+	int i, bad, plain;
+
+	signal(SIGINT, onquit);
+	signal(SIGHUP, onquit);
+	signal(SIGTERM, onquit);
+	if (signal(SIGTSTP, SIG_IGN) != SIG_IGN)	/* a shell without job control */
+		signal(SIGTSTP, onstop);		/*   has it ignored */
+
+	plain = 0;
+	for (i = 1; i < argc; i++) {
+		if (argv[i][0] == '-') {
+			for (o = argv[i] + 1; *o; o++) {
+				if (*o == 'c')
+					g_check = 1;
+				else if (*o == 't')
+					g_trace = 1;
+				else if (*o == 'i')
+					g_inspect = 1;
+				else if (*o == 'Q')
+					g_autoquit = 1;
+				else if (*o == 'p')
+					plain = 1;
+			}
+		} else if (stat(argv[i], &sb) == 0 &&
+		    (sb.st_mode & S_IFMT) == S_IFDIR) {
+			d = opendir(argv[i]);
+			if (d != NULL) {
+				add_folder(argv[i], d);
+				closedir(d);
+			}
+		} else
+			add_song("", argv[i]);
+	}
+	if (nsongs == 0) {
+		printf("usage: ntpplay [-p] song.ntp ... | folder ...\n");
+		return 1;
+	}
+	ui_use = !g_check && !g_inspect && !plain && isatty(1) && foreground() &&
+	    ioctl(1, TIOCGWINSZ, &ws) == 0 &&
+	    (ws.ws_col == 0 || (ws.ws_col >= 80 && ws.ws_row >= 24));
+	if (ui_use)
+		ui_open();
+	ui_songs = nsongs;
+	bad = 0;
+	for (i = 0; i < nsongs && !g_quit; ) {
+		ui_song = i + 1;
+		if (play(songs[i]))
+			bad = 1;
+		else if (g_abort && g_skip == 0 && !g_autoquit)
+			break;				/* q */
+		if (g_skip < 0)
+			i = i > 0 ? i - 1 : 0;
+		else
+			i++;
+	}
+	ui_close();
+	tty_give();
+	if (why && nsongs == 1)
+		printf("ntpplay: %s: %s\n", songs[0], why);
+	return bad;
 }

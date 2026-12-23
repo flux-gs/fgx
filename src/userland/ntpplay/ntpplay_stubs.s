@@ -65,10 +65,10 @@ STRM_B_SIZE     EQU     $09
 ;------------------------------------------------------------------------------
                 FGX2_EXPORT eng_doc_bringup
 eng_doc_bringup MX      %00
-                SEP     #$20
-                MX      %10
-                REP     #$30                        ; ReadBParam($1E), Misc Tool $0C03:
-                MX      %00                         ;   the Control Panel's user volume
+                REP     #$30
+                LDA:    master_vol                  ; the volume of the song before, or
+                BPL     @bu_volOK                   ;   ReadBParam($1E), Misc Tool $0C03:
+                                                    ;   the Control Panel's user volume
                 PEA     $0000                       ;   (Toolbox Ref vol 1, Table 14-3)
                 PEA     $001E
                 LDX     #$0C03
@@ -76,7 +76,7 @@ eng_doc_bringup MX      %00
                 PLA
                 AND     #$000F
                 STA:    master_vol
-                SEP     #$20
+@bu_volOK       SEP     #$20
                 MX      %10
                 STAL    IRQ_VOLUME                  ; the ROM's sound IRQ dispatcher sets the
                                                     ;   GLU volume from here, going in and out
@@ -658,8 +658,15 @@ do_row_tick0    MX      %00
                 JSR     trigger_stream
                 BRA     @tTrigDone
 @tDoVoice       JSR     trigger_voice
-@tTrigDone      REP     #$20
+@tTrigDone      REP     #$30
                 MX      %00
+                LDA:    trkidx2                     ; for the screen: this note, and whose
+                ASL
+                TAX
+                LDA:    cur_ins
+                STA:    vis_ins,X
+                LDA:    noteidx
+                STA:    vis_note,X
 @tSkipDoc       MX      %00
                 LDA:    trigcnt                     ; count triggered notes (diagnostic)
                 INC
