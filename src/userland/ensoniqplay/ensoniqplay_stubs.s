@@ -87,10 +87,19 @@ eng_doc_bringup MX      %00
                 STAL    SOUND_ADRH
                 LDX     #32
                 LDA     #$01
-@bu_halt        JSR     docwait
+@bu_halt         JSR     docwait
                 STAL    SOUND_DATA
                 DEX
                 BNE     @bu_halt
+                JSR     docwait                     ; and again with $03: position to 0
+                LDA     #$A0
+                STAL    SOUND_ADRL
+                LDX     #32
+                LDA     #$03
+@bu_halt3        JSR     docwait
+                STAL    SOUND_DATA
+                DEX
+                BNE     @bu_halt3
                 JSR     docwait
                 LDA     #$40                        ; vol regs $40..$5F <- $00
                 STAL    SOUND_ADRL
@@ -190,8 +199,7 @@ eng_osc_start   MX      %00
                 ORA     #$20
                 STAL    SOUND_CTL
                 LDX     #$A0                        ; halt osc 0 first (clean start)
-                LDA     #$01
-                JSR     setreg
+                JSR     haltreg
                 LDX     #$00                        ; freq low
                 LDA:    snd_freq
                 JSR     setreg
@@ -228,8 +236,7 @@ eng_osc_start_r MX      %00
                 ORA     #$20
                 STAL    SOUND_CTL
                 LDX     #$A1                        ; halt osc 1 first
-                LDA     #$01
-                JSR     setreg
+                JSR     haltreg
                 LDX     #$01                        ; freq low
                 LDA:    snd_freq
                 JSR     setreg
@@ -320,10 +327,19 @@ eng_doc_halt    MX      %00
                 STAL    SOUND_ADRH
                 LDX     #32
                 LDA     #$01
-@dh_halt        JSR     docwait
+@dh_halt         JSR     docwait
                 STAL    SOUND_DATA
                 DEX
                 BNE     @dh_halt
+                JSR     docwait                     ; and again with $03: position to 0
+                LDA     #$A0
+                STAL    SOUND_ADRL
+                LDX     #32
+                LDA     #$03
+@dh_halt3        JSR     docwait
+                STAL    SOUND_DATA
+                DEX
+                BNE     @dh_halt3
                 JSR     docwait
                 LDA     #$40                        ; vol regs $40..$5F <- $00
                 STAL    SOUND_ADRL
@@ -442,8 +458,7 @@ eng_stream_prime MX     %00
                 ORA     #$20
                 STAL    SOUND_CTL
                 LDX     #$A0+SAMPLE_OSC              ; halt B first (clean start)
-                LDA     #$01
-                JSR     setreg
+                JSR     haltreg
                 LDX     #$00+SAMPLE_OSC             ; freq lo
                 LDA:    snd_freq
                 JSR     setreg
@@ -461,8 +476,7 @@ eng_stream_prime MX     %00
                 JSR     setreg
                 ; --- program osc A (timer): freq (same), vol 0, timer wave, size 0 ---
                 LDX     #$A0+TIMER_OSC              ; halt A first
-                LDA     #$01
-                JSR     setreg
+                JSR     haltreg
                 LDX     #$00+TIMER_OSC
                 LDA:    snd_freq
                 JSR     setreg
@@ -579,8 +593,7 @@ eng_stream_prime_stereo MX %00
                 ORA     #$20
                 STAL    SOUND_CTL
                 LDX     #$A0
-                LDA     #$01
-                JSR     setreg
+                JSR     haltreg
                 LDX     #$00
                 LDA:    snd_freq
                 JSR     setreg
@@ -598,8 +611,7 @@ eng_stream_prime_stereo MX %00
                 JSR     setreg
                 ; --- program osc 1 (right, channel 1) ---
                 LDX     #$A1
-                LDA     #$01
-                JSR     setreg
+                JSR     haltreg
                 LDX     #$01
                 LDA:    snd_freq
                 JSR     setreg
@@ -617,8 +629,7 @@ eng_stream_prime_stereo MX %00
                 JSR     setreg
                 ; --- program osc 2 (timer, silent) ---
                 LDX     #$A2
-                LDA     #$01
-                JSR     setreg
+                JSR     haltreg
                 LDX     #$02
                 LDA:    snd_freq
                 JSR     setreg
@@ -688,10 +699,19 @@ eng_stream_stop MX      %00
                 STAL    SOUND_ADRH
                 LDX     #32
                 LDA     #$01
-@es_halt        JSR     docwait
+@es_halt         JSR     docwait
                 STAL    SOUND_DATA
                 DEX
                 BNE     @es_halt
+                JSR     docwait                     ; and again with $03: position to 0
+                LDA     #$A0
+                STAL    SOUND_ADRL
+                LDX     #32
+                LDA     #$03
+@es_halt3        JSR     docwait
+                STAL    SOUND_DATA
+                DEX
+                BNE     @es_halt3
                 JSR     docwait                      ; drain $E0: ack any latched osc IRQ
                 LDA:    sys_vol                         ; register access, no auto-increment
                 STAL    SOUND_CTL
@@ -917,14 +937,11 @@ stream_halt_oscs MX     %10
                 ORA     #$20
                 STAL    SOUND_CTL
                 LDX     #$A0                         ; halt oscs 0,1,2 (L, R, timer)
-                LDA     #$01
-                JSR     setreg
+                JSR     haltreg
                 LDX     #$A1
-                LDA     #$01
-                JSR     setreg
+                JSR     haltreg
                 LDX     #$A2
-                LDA     #$01
-                JSR     setreg
+                JSR     haltreg
                 RTS
 
 ;------------------------------------------------------------------------------
@@ -1134,6 +1151,21 @@ docwait         MX      %10
                 BMI     @dw
                 PLA
                 RTS
+
+;------------------------------------------------------------------------------
+; haltreg - halt the oscillator whose control register is X, and put it back at
+; the start of its table.  A halt with $01 keeps the oscillator's position, and
+; the next start goes on from there; $03 (halted, one-shot) clears it.  $01 goes
+; first, so that a running swap-mode oscillator is not seen as finishing, which
+; would start its partner.  Caller MX %10.
+;------------------------------------------------------------------------------
+haltreg         MX      %10
+                PHX
+                LDA     #$01
+                JSR     setreg
+                PLX
+                LDA     #$03
+                JMP     setreg
 
 ;------------------------------------------------------------------------------
 ; setreg - write DOC register: X.lo = reg#, A.lo = value. Caller MX %10,

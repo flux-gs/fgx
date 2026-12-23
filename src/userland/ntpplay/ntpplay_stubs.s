@@ -93,10 +93,19 @@ eng_doc_bringup MX      %00
                 STAL    SOUND_ADRH
                 LDX     #32
                 LDA     #$01
-@bu_halt        JSR     docwait
+@bu_halt         JSR     docwait
                 STAL    SOUND_DATA
                 DEX
                 BNE     @bu_halt
+                JSR     docwait                     ; and again with $03: position to 0
+                LDA     #$A0
+                STAL    SOUND_ADRL
+                LDX     #32
+                LDA     #$03
+@bu_halt3        JSR     docwait
+                STAL    SOUND_DATA
+                DEX
+                BNE     @bu_halt3
                 JSR     docwait
                 LDA     #$40                        ; vol regs $40..$5F <- $00
                 STAL    SOUND_ADRL
@@ -262,10 +271,19 @@ eng_doc_halt    MX      %00
                 STAL    SOUND_ADRH
                 LDX     #32
                 LDA     #$01
-@dh_halt        JSR     docwait
+@dh_halt         JSR     docwait
                 STAL    SOUND_DATA
                 DEX
                 BNE     @dh_halt
+                JSR     docwait                     ; and again with $03: position to 0
+                LDA     #$A0
+                STAL    SOUND_ADRL
+                LDX     #32
+                LDA     #$03
+@dh_halt3        JSR     docwait
+                STAL    SOUND_DATA
+                DEX
+                BNE     @dh_halt3
                 JSR     docwait
                 LDA     #$40                        ; vol regs $40..$5F <- $00
                 STAL    SOUND_ADRL
@@ -1036,8 +1054,7 @@ interrupt_stream MX     %00
                 CLC
                 ADC     #$A0
                 TAX
-                LDA     #$01
-                JSR     setreg
+                JSR     haltreg
                 REP     #$30
                 MX      %00
                 RTS
@@ -1066,10 +1083,19 @@ irq_uninstall   MX      %00
                 STAL    SOUND_ADRH
                 LDX     #32
                 LDA     #$01
-@iu_halt        JSR     docwait
+@iu_halt         JSR     docwait
                 STAL    SOUND_DATA
                 DEX
                 BNE     @iu_halt
+                JSR     docwait                     ; and again with $03: position to 0
+                LDA     #$A0
+                STAL    SOUND_ADRL
+                LDX     #32
+                LDA     #$03
+@iu_halt3        JSR     docwait
+                STAL    SOUND_DATA
+                DEX
+                BNE     @iu_halt3
                 JSR     docwait                      ; drain $E0: ack any latched osc IRQ
                 LDA:    master_vol                  ; register access, no auto-increment
                 STAL    SOUND_CTL
@@ -1907,8 +1933,7 @@ trigger_voice   MX      %10
                 LDA:    cur_osc
                 STA:    voc
                 LDX     #$A0                        ; halt A first (clean retrigger)
-                LDA     #$01
-                JSR     setosc
+                JSR     haltosc
                 LDX     #$00                        ; freq low
                 LDA:    curfreq
                 JSR     setosc
@@ -1936,8 +1961,7 @@ trigger_voice   MX      %10
                 INC
                 STA:    voc                         ; voc = base+1
                 LDX     #$A0                        ; halt B first
-                LDA     #$01
-                JSR     setosc
+                JSR     haltosc
                 LDX     #$00
                 LDA:    curfreq
                 JSR     setosc
@@ -2057,8 +2081,7 @@ trigger_stream  MX      %10
                 LDA:    cur_osc
                 STA:    voc
                 LDX     #$A0
-                LDA     #$01                        ; halt A first
-                JSR     setosc
+                JSR     haltosc
                 LDX     #$00
                 LDA:    curfreq
                 JSR     setosc
@@ -2079,8 +2102,7 @@ trigger_stream  MX      %10
                 INC
                 STA:    voc                         ; voc = osc B = base+1
                 LDX     #$A0
-                LDA     #$01                        ; halt B first
-                JSR     setosc
+                JSR     haltosc
                 LDX     #$00
                 LDA:    curfreq
                 JSR     setosc
@@ -2189,6 +2211,31 @@ docwait         MX      %10
                 BMI     @dw
                 PLA
                 RTS
+
+;------------------------------------------------------------------------------
+; haltreg - halt the oscillator whose control register is X, and put it back at
+; the start of its table.  A halt with $01 keeps the oscillator's position, and
+; the next start goes on from there; $03 (halted, one-shot) clears it.  $01 goes
+; first, so that a running swap-mode oscillator is not seen as finishing, which
+; would start its partner.  Caller MX %10.
+;------------------------------------------------------------------------------
+haltreg         MX      %10
+                PHX
+                LDA     #$01
+                JSR     setreg
+                PLX
+                LDA     #$03
+                JMP     setreg
+
+;------------------------------------------------------------------------------
+; haltosc - haltreg for oscillator voc.  X = $A0, as setosc.  Caller MX %10.
+;------------------------------------------------------------------------------
+haltosc         MX      %10
+                LDA     #$01
+                JSR     setosc
+                LDX     #$A0
+                LDA     #$03
+                JMP     setosc
 
 ;------------------------------------------------------------------------------
 ; setreg - write DOC register: X.lo = reg#, A.lo = value. Caller MX %10,
