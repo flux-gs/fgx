@@ -2065,6 +2065,19 @@ trigger_stream  MX      %10
 @tsEndDone      MX      %00
                 LDA     #0                          ; (STZ abs,Y not a valid mode)
                 STA:    strm_pg_off,Y
+                ; --- stop the track's last note, which may still be playing from the
+                ;     buffer about to be filled ---
+                SEP     #$20
+                MX      %10
+                LDA:    cur_osc
+                STA:    voc
+                LDX     #$A0
+                JSR     haltosc                     ; A, the timer
+                INC:    voc
+                LDX     #$A0
+                JSR     haltosc                     ; B, the sample
+                REP     #$20
+                MX      %00
                 ; --- fill both buffer pages (512 B) from the pool ---
                 LDA:    strm_base_pg,Y
                 STA:    strm_dst_pg
@@ -2080,8 +2093,6 @@ trigger_stream  MX      %10
                 ; --- program osc A (timer): $FF wave, 256B/res0, free-run+IE, vol 0 ---
                 LDA:    cur_osc
                 STA:    voc
-                LDX     #$A0
-                JSR     haltosc
                 LDX     #$00
                 LDA:    curfreq
                 JSR     setosc
@@ -2101,8 +2112,6 @@ trigger_stream  MX      %10
                 LDA:    cur_osc
                 INC
                 STA:    voc                         ; voc = osc B = base+1
-                LDX     #$A0
-                JSR     haltosc
                 LDX     #$00
                 LDA:    curfreq
                 JSR     setosc
