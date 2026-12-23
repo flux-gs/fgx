@@ -32,6 +32,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <errno.h>
+#include <signal.h>
 
 #define TRIES 3
 /* Discarded lines (empty, or longer than nbuf) are refunded rather than charged
@@ -288,6 +289,7 @@ main(argc, argv)
 	av[0] = arg0;
 	av[1] = (char *)0;
 
+	signal(SIGTSTP, SIG_IGN);	/* 2.11BSD login.c:428: for a shell without job control */
 	execve(shell, av, environ);
 
 	/* ENOMEM here means the bank-0 stack arena cannot fund this shell.
