@@ -28,6 +28,9 @@
 #include <stdio.h>
 #include <signal.h>
 #include <string.h>
+#include <sgtty.h>
+#include <unistd.h>
+#include <sys/ioctl.h>
 #include "ntpplay_tables.h"
 
 #define MAX_INS		32	/* ProTracker <=31 instruments */
@@ -191,7 +194,8 @@ int  eng_load_pattern(void);	/* load pattern at songpos; 1 ok / 0 song-end */
 void eng_do_one_tick(void);	/* advance the engine one tick (foreground path) */
 void eng_irq_install(void);	/* arm osc-31 timer + $E1002C handler (engine-in-IRQ) */
 void eng_irq_uninstall(void);	/* halt oscs + restore the vector */
-void eng_poll_keyboard(void);	/* ^C/q/ESC -> g_abort; arrows -> master_vol */
+int  pk_key;			/* the key eng_poll_keyboard acts on; -1 = none */
+void eng_poll_keyboard(void);	/* q/ESC -> g_abort; arrows -> master_vol */
 void eng_wait_tick(void);	/* foreground pacing (no-op under -c) */
 int  eng_wait_irq(void);	/* WAI + yield; returns the engine tick count */
 void eng_inspect_run(void);	/* -i audition mode (currently a no-op) */
@@ -246,6 +250,97 @@ static void onquit(int sig)
 	g_abort = 1;
 }
 
+/*
+ * The keys come from the standard input, a character at a time and without
+ * echo, so they work on any terminal.  Only while the player is its terminal's
+ * foreground job: a job put in the background leaves the keys and the modes to
+ * the shell, and takes them up again when it comes back.
+ */
+static struct sgttyb tty_was;	/* the modes to put back */
+static int tty_ours;		/* they are set */
+static int g_stop;		/* ^Z */
+
+int getpgrp();
+
+static int foreground(void)
+{
+	int pgrp;
+
+	return ioctl(0, TIOCGPGRP, &pgrp) == 0 && pgrp == getpgrp(0);
+}
+
+static void tty_take(void)
+{
+	struct sgttyb tb;
+
+	if (tty_ours || gtty(0, &tty_was) < 0)
+		return;
+	tb = tty_was;
+	tb.sg_flags |= CBREAK;
+	tb.sg_flags &= ~ECHO;
+	stty(0, &tb);
+	tty_ours = 1;
+}
+
+static void tty_give(void)
+{
+	if (tty_ours && foreground())
+		stty(0, &tty_was);
+	tty_ours = 0;
+}
+
+static void poll_keys(void)
+{
+	char c;
+	long n;
+
+	pk_key = -1;
+	if (foreground()) {
+		tty_take();
+		n = 0;
+		if (ioctl(0, FIONREAD, &n) == 0 && n > 0 && read(0, &c, 1) == 1)
+			pk_key = c & 0x7F;
+	} else
+		tty_ours = 0;
+	eng_poll_keyboard();
+}
+
+/*
+ * The time played, and where in the song that is: place in the order list and
+ * row.  From the engine's own ticks, 51.517 a second (oscillator 31: 894886 Hz
+ * / 33 slots * 249 / 131072).
+ */
+static void show_time(void)
+{
+	static int last = -1;
+	int sec;
+
+	sec = (int)((irq_ticks & 0xFFFFL) * 1000L / 51517L);
+	if (sec == last || !tty_ours || !isatty(1))
+		return;
+	last = sec;
+	printf("\r%d:%02d  position %d/%d row %d  ", sec / 60, sec % 60,
+	    songpos + 1, norder, row);
+	fflush(stdout);
+}
+
+/* ^Z: the song stops with the player, and goes on with it. */
+static void onstop(int sig)
+{
+	g_stop = 1;
+}
+
+static void pause_song(void)
+{
+	g_stop = 0;
+	eng_irq_uninstall();
+	tty_give();
+	signal(SIGTSTP, SIG_DFL);
+	kill(getpid(), SIGTSTP);
+	signal(SIGTSTP, onstop);	/* here again: continued */
+	eng_irq_install();
+}
+
 int main(int argc, char **argv)
 {
 	int i, k, t, endpg;
@@ -255,6 +350,8 @@ int main(int argc, char **argv)
 	signal(SIGINT, onquit);
 	signal(SIGHUP, onquit);
 	signal(SIGTERM, onquit);
+	if (signal(SIGTSTP, SIG_IGN) != SIG_IGN)	/* a shell without job control */
+		signal(SIGTSTP, onstop);		/*   has it ignored */
 
 	printf("\033[2J\033[H");			/* clear + home */
 
@@ -476,7 +573,10 @@ loaded:
 		 * the foreground just polls keys and sleeps between ticks. */
 		eng_irq_install();
 		while (!g_abort && !g_done) {
-			eng_poll_keyboard();
+			poll_keys();
+			show_time();
+			if (g_stop)
+				pause_song();
 			if (g_autoquit) {
 				if (eng_wait_irq() >= 200)	/* -Q: self-abort ~4 s in */
 					g_abort = 1;
@@ -488,7 +588,10 @@ loaded:
 	} else {
 		/* foreground tick loop (-c headless / non-resident): do_one_tick here. */
 		while (!g_abort) {
-			eng_poll_keyboard();
+			if (g_check)
+				pk_key = -1, eng_poll_keyboard();
+			else
+				poll_keys();
 			if (g_abort)
 				break;
 			eng_do_one_tick();
@@ -501,6 +604,9 @@ loaded:
 	}
 
 songend:
+	if (tty_ours)
+		printf("\n");
+	tty_give();
 	print_diag();
 	printf("ntpplay: trig %02X\n", trigcnt & 0xFF);
 	printf("ntpplay: done\n");

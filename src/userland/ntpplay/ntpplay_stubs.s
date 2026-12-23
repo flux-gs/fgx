@@ -26,7 +26,6 @@ REF_FREQ        EQU     249
 TIMER_PAGE      EQU     $FF
 ; syscalls the engine control path uses
 SYS_TICKS       EQU     52
-SYS_POLLKEY     EQU     66
 SYS_NANOSLEEP   EQU     83
 ; (SYS_YIELD EQU comes from fcc_runtime.s since the loop-safepoints
 ;  toolchain — a local copy is a merlin duplicate-equivalence error.)
@@ -674,10 +673,8 @@ do_row_tick0    MX      %00
                 STA:    trkidx2
                 BRL     @trackLoop
 poll_keyboard   MX      %00
-                LDA     #0
-                JSL     SYS_TRAMP
-                DFB     SYS_POLLKEY                  ; C=1 + A=key, or C=0 (no key)
-                BCC     @pk_nokey                   ; no key this poll
+                LDA:    pk_key                       ; read by C: a key, or -1
+                BMI     @pk_nokey                   ; no key this poll
                 AND     #$00FF
                 ; -- vt100 arrow decode.  Arrows arrive as ESC [ C/D (right/
                 ; left) — the kernel heartbeat enqueues the 3 bytes atomically,
