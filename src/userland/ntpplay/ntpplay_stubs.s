@@ -612,7 +612,11 @@ do_row_tick0    MX      %00
                 LDA     #2
                 BRA     @tNsSet
 @tNs1           LDA     #1
-@tNsSet         STA:    trk_nosc,X
+@tNsSet         PHA
+                LDA:    trk_nosc,X                  ; the last note's, to stop all of it
+                STA:    old_nosc
+                PLA
+                STA:    trk_nosc,X
                 LDA:    track_osc,X
                 STA:    cur_osc
                 LDA:    track_chan,X
@@ -1004,7 +1008,13 @@ interrupt_stream MX     %00
                 MX      %00
                 AND     #$00FF
                 TAY                                 ; Y = track*2
-                ; --- refill target page = strm_base_pg[Y] + strm_pg_off[Y] ---
+                LDA:    strm_drain,Y                ; the sample's end is in the buffer:
+                BEQ     @is_fill                    ;   count off the halves still to play
+                DEC
+                STA:    strm_drain,Y
+                BEQ     @is_halt
+                RTS
+@is_fill        ; --- refill target page = strm_base_pg[Y] + strm_pg_off[Y] ---
                 SEP     #$20
                 MX      %10
                 CLC
@@ -1029,10 +1039,10 @@ interrupt_stream MX     %00
                 CMP:    strm_end_lo,Y
                 BCC     @is_more
 @is_end         ; --- end of sample: looped -> loop back by rep_len + keep going;
-                ;     not looped -> halt (one-shot) ---
+                ;     not looped -> play out the buffer, then halt (one-shot) ---
                 LDA:    strm_looped,Y
                 AND     #$00FF
-                BEQ     @is_halt
+                BEQ     @is_last
                 SEC                                 ; strm_ptr[Y] -= strm_replen[Y]
                 LDA:    strm_ptr_lo,Y
                 SBC:    strm_replen_lo,Y
@@ -1041,7 +1051,11 @@ interrupt_stream MX     %00
                 SBC:    strm_replen_hi,Y
                 STA:    strm_ptr_hi,Y
                 BRA     @is_more                    ; continue streaming (toggle page)
-@is_halt        ; --- one-shot end: clear the job + halt the timer osc ---
+@is_last        LDA     #2                          ; one-shot: osc B has the other half
+                STA:    strm_drain,Y                ;   and then this one to play
+                RTS
+@is_halt        ; --- one-shot over: clear the job + halt the timer osc (A), then
+                ;     the sample osc (B), which would repeat the buffer for ever ---
                 LDA:    irq_osc
                 AND     #$00FF
                 TAX
@@ -1056,6 +1070,10 @@ interrupt_stream MX     %00
                 CLC
                 ADC     #$A0
                 TAX
+                PHX
+                JSR     haltreg
+                PLX
+                INX                                 ; osc B = A+1
                 JSR     haltreg
                 REP     #$30
                 MX      %00
@@ -1912,25 +1930,15 @@ trigger_voice   MX      %10
                 SEP     #$20
                 MX      %10
                 STZ:    osc_job_tbl,X               ; clear osc A's job
-                REP     #$30
-                MX      %00
-                LDA:    trkidx2
-                ASL
-                TAX
-                LDA:    trk_nosc,X                  ; swap pair -> clear osc A+1 too
-                CMP     #2
-                BNE     @tv_jobDone
-                LDA:    cur_osc
+                LDA:    old_nosc                    ; the last note had osc A+1 too (a
+                CMP     #2                          ;   streamed sample or a swap pair):
+                BNE     @tv_oldDone                 ;   stop it, or it plays on under this
+                LDA:    cur_osc                     ;   note
                 INC
-                AND     #$00FF
-                TAX
-                SEP     #$20
-                MX      %10
-                STZ:    osc_job_tbl,X
-                REP     #$30
-                MX      %00
-@tv_jobDone     SEP     #$20
-                MX      %10
+                STA:    voc
+                LDX     #$A0
+                JSR     haltosc
+@tv_oldDone     MX      %10
                 ; ---- program oscillator A (base) ----
                 LDA:    cur_osc
                 STA:    voc
@@ -2067,6 +2075,7 @@ trigger_stream  MX      %10
 @tsEndDone      MX      %00
                 LDA     #0                          ; (STZ abs,Y not a valid mode)
                 STA:    strm_pg_off,Y
+                STA:    strm_drain,Y
                 ; --- stop the track's last note, which may still be playing from the
                 ;     buffer about to be filled ---
                 SEP     #$20

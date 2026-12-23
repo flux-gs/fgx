@@ -92,6 +92,7 @@ int strm_replen_hi[MAX_TRACKS];
 int strm_looped[MAX_TRACKS];
 int strm_base_pg[MAX_TRACKS];
 int strm_pg_off[MAX_TRACKS];
+int strm_drain[MAX_TRACKS];	/* buffer halves left to play after the last refill */
 unsigned char osc_strm_trk[NUM_OSC];	/* stream osc# -> owning track (for the IRQ) */
 int strm_active;
 int strm_dst_pg;
@@ -125,6 +126,7 @@ int curr_vol[MAX_TRACKS];
 int vol_delta[MAX_TRACKS];
 int note_cut[MAX_TRACKS];
 int note_delay[MAX_TRACKS];
+int old_nosc;			/* trk_nosc of the note being replaced */
 int trk_nosc[MAX_TRACKS];
 int curr_eff[MAX_TRACKS];
 int curr_val[MAX_TRACKS];
