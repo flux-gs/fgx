@@ -558,6 +558,10 @@
    "tu_list": "src/userland/drywell/tu.list"
   },
   {
+   "name": "tumble",
+   "tu_list": "src/userland/tumble/tu.list"
+  },
+  {
    "name": "gxbench",
    "tu_list": "src/userland/gxbench/tu.list"
   },
@@ -2147,6 +2151,14 @@
   {
    "src": "src/userland/drywell/drywell.dat",
    "dst": "disk_src/usr/fgx/lib/drywell.dat"
+  },
+  {
+   "src": "bin/tumble.bin",
+   "dst": "disk_src/usr/fgx/bin/tumble"
+  },
+  {
+   "src": "src/userland/tumble/tumble.dat",
+   "dst": "disk_src/usr/fgx/lib/tumble.dat"
   },
   {
    "src": "bin/gxbench.bin",

@@ -1,0 +1,59 @@
+TUMBLE(1)            UNIX Programmer's Manual            TUMBLE(1)
+
+NAME
+     tumble - things that fall, swing, roll and break
+
+SYNOPSIS
+     tumble [ -dqv ] [ -t _s_e_c_o_n_d_s ] [ 1-4 ]
+
+DESCRIPTION
+     _T_u_m_b_l_e shows four scenes of things with weight, to music: a crane
+     with a ball on a chain and a stack of crates; a truck on springs
+     and a bridge of planks; five dolls and a floor that throws them;
+     and a drum full of balls, dice and wedges.
+
+     The IIgs works none of it out.  It sends the A2FPGA card's
+     microcontroller a description of the scene, and then, for each
+     picture, what the keys ask for.  It gets back where everything
+     is, how it is turned, and the hardest blows, which are heard on
+     the side where they fell.
+
+     The keys:
+
+     left, right move the crane, drive the truck, turn the paddles
+                 or the drum
+     down        stop it
+     up          kick the ball, drop one on the bridge, throw the
+                 dolls, turn the drum fast
+     1 to 4      a scene
+     r           this one again
+     q           quit
+
+     The options:
+
+     -d          it plays by itself, one scene after another
+     -q          no sound
+     -t _s_e_c_o_n_d_s  end by itself
+     -v          say how many pictures there were, and how much of the
+                 time was to spare
+
+     The card must be the console (a2fcon(4)).  Its microcontroller
+     must have version 0.6 of FGX's program.
+
+FILES
+     /usr/fgx/lib/tumble.dat       the scenes, their pictures and the
+                                  music, made by tools/mktumble.py
+     /dev/crypto                   the microcontroller
+
+SEE ALSO
+     drywell(1), pinwheel(1), a2fcon(4)
+
+BUGS
+     FGX: after a kill -9 the picture is the console's again but the
+     keyboard is not: type stty -cbreak echo.  Its colors are the
+     show's until a show or cardtiles(1) has ended by itself.
+
+     FGX: there is one world on the card.  Two of these at once would
+     each find the other's.
+
+                                                         TUMBLE(1)

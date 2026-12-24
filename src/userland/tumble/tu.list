@@ -1,0 +1,3 @@
+# tumble's translation units after tumble.c.
+src/userland/card/card.c
+src/userland/cardplay/tune.c
