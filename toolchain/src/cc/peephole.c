@@ -1075,6 +1075,98 @@ static const char *const ph_cond_br[] = {
     "BEQ","BNE","BCC","BCS","BMI","BPL","BVC","BVS", NULL
 };
 
+/* === direct-page globals (fcc --dp) ========================================
+ *
+ * A global in the direct page is read and written in two bytes and four clocks
+ * where the data bank takes three and five, and a pointer there needs no copy
+ * in a far-pointer register to be read through (pat_img_fpr_alias).  It has no
+ * address a data pointer could hold and no indexed form, so it is a scalar
+ * whose address the program does not take: dp_misuse says where it does. */
+static struct { char name[PH_TOK]; int size; } g_dpg[64];
+static int g_n_dpg;
+
+const char *
+dp_list_load(const char *path)
+{
+    char line[256];
+    int at = DP_FIRST;
+    FILE *f = fopen(path, "r");
+    if (!f) return "cannot be read";
+    while (fgets(line, sizeof line, f)) {
+        char nm[PH_TOK], rest[8];
+        int size, k;
+        char *h = strchr(line, '#');
+        if (h) *h = '\0';
+        k = sscanf(line, "%63s %d %7s", nm, &size, rest);
+        if (k <= 0) continue;
+        if (k != 2 || size < 1 || size > 4) { fclose(f); return "has a line that is not `name size'"; }
+        if (dp_global(nm)) { fclose(f); return "names a global twice"; }
+        if (g_n_dpg >= 64 || at + size > DP_LIMIT) { fclose(f); return "has more than $10-$6D holds"; }
+        strcpy(g_dpg[g_n_dpg].name, nm);
+        g_dpg[g_n_dpg++].size = size;
+        at += size;
+    }
+    fclose(f);
+    return NULL;
+}
+
+int
+dp_global(const char *name)
+{
+    int i;
+    for (i = 0; i < g_n_dpg; i++)
+        if (strcmp(g_dpg[i].name, name) == 0) return g_dpg[i].size;
+    return 0;
+}
+
+const char *
+dp_misuse(const char *asm_text, char *buf, size_t bn)
+{
+    static const char *const ok[] = {
+        "LDA","STA","STZ","INC","DEC","CMP","ADC","SBC","AND","ORA","EOR",
+        "LDX","LDY","STX","STY","CPX","CPY","BIT","ASL","LSR","ROL","ROR",
+        "TSB","TRB","PEI", NULL
+    };
+    size_t n, i;
+    Line *lines;
+    const char *bad = NULL;
+    if (!g_n_dpg || (lines = split_lines(asm_text, &n)) == NULL) return NULL;
+    for (i = 0; i < n && !bad; i++) {
+        Line *L = &lines[i];
+        const char *p = L->operand;
+        while (*p && !bad) {
+            char nm[PH_TOK];
+            size_t l = 0;
+            int size;
+            while (*p && !(isalpha((unsigned char)*p) || *p == '_')) p++;
+            while (isalnum((unsigned char)p[l]) || p[l] == '_') l++;
+            if (l == 0) break;
+            snprintf(nm, sizeof nm, "%.*s", (int)l, p);
+            size = dp_global(nm);
+            if (size) {
+                const char *o = L->operand, *e = p + l;
+                long k = 0;
+                int fine = mn_is(L->mnem, ok);
+                if (*o == '[') {                      /* [p] or [p],Y */
+                    fine = fine && p == o + 1 && size == 4 &&
+                           (strcmp(e, "]") == 0 || strcmp(e, "],Y") == 0);
+                } else {
+                    if (*e == '+') k = strtol(e + 1, (char **)&e, 10);
+                    fine = fine && p == o && *e == '\0' && k >= 0 && k < size;
+                }
+                if (!fine) { snprintf(buf, bn, "%s %s", L->mnem, L->operand); bad = buf; }
+            }
+            p += l;
+        }
+        if (!bad && L->label[0] && dp_global(L->label) && strcmp(L->mnem, "EQU")) {
+            snprintf(buf, bn, "%s as a label", L->label);
+            bad = buf;
+        }
+    }
+    free_lines(lines, n);
+    return bad;
+}
+
 /* The runtime's direct-page cells (fcc_runtime.s): an operand naming one,
  * with or without a +k, assembles to a one-byte address. */
 static int
@@ -1094,6 +1186,7 @@ dp_operand(const char *o)
     if ((strncmp(nm, "_fcc_fpr", 8) == 0 && nm[8] >= '0' && nm[8] <= '7' && !nm[9]) ||
         (strncmp(nm, "_fcc_img", 8) == 0 && isdigit((unsigned char)nm[8])))
         return 1;
+    if (dp_global(nm)) return 1;
     return mn_is(nm, dp);
 }
 
@@ -1797,18 +1890,35 @@ pat_img_fpr_alias(Line *lines, size_t n)
     size_t i;
     for (i = 0; i + 3 < n; i++) {
         Line *a = &lines[i], *b = &lines[i + 1], *c = &lines[i + 2], *d = &lines[i + 3];
-        char k[PH_TOK], s0[PH_TOK], s1[PH_TOK];
+        char k[PH_TOK], s0[PH_TOK], s1[PH_TOK + 2];
         unsigned sn, kn;
-        size_t j, e, back, rd[256];
-        int nrd = 0, ok = 1, form, noted = 0, in_cmp = 0;
+        size_t j, e, back, rd[256], last = i + 3;
+        int nrd = 0, ok = 1, form, noted = 0, in_cmp = 0, t;
+        if (g_n_dpg && strcmp(a->mnem, "SEP") == 0 && i + 7 < n) {
+            /* the global pointer's load: SEP #$20 / MX / LDA g+2 / STA r+2 /
+             * REP #$20 / MX / LDA g / STA r */
+            if (strcmp(a->operand, "#$20") || strcmp(b->mnem, "MX") ||
+                strcmp(lines[i + 4].mnem, "REP") || strcmp(lines[i + 4].operand, "#$20") ||
+                strcmp(lines[i + 5].mnem, "MX") || dp_global(lines[i + 6].operand) != 4)
+                continue;
+            for (t = 0; t < 8 && !lines[i + (size_t)t].dead && !lines[i + (size_t)t].label[0]; t++) ;
+            if (t < 8) continue;
+            a = &lines[i + 2]; b = &lines[i + 3]; c = &lines[i + 6]; d = &lines[i + 7];
+            last = i + 7;
+        }
         if (a->dead || b->dead || c->dead || d->dead) continue;
         if (a->label[0] || b->label[0] || c->label[0] || d->label[0]) continue;
         if (strcmp(a->mnem, "LDA") || strcmp(b->mnem, "STA") ||
             strcmp(c->mnem, "LDA") || strcmp(d->mnem, "STA")) continue;
-        if (sscanf(c->operand, "_fcc_img%u", &sn) != 1 ||
-            sscanf(d->operand, "_fcc_fpr%u", &kn) != 1) continue;
-        snprintf(s0, sizeof s0, "_fcc_img%u", sn);
-        snprintf(s1, sizeof s1, "_fcc_img%u", sn + 1);
+        if (sscanf(d->operand, "_fcc_fpr%u", &kn) != 1) continue;
+        if (dp_global(c->operand) == 4) {
+            snprintf(s0, sizeof s0, "%s", c->operand);
+            snprintf(s1, sizeof s1, "%s+2", c->operand);
+        } else {
+            if (sscanf(c->operand, "_fcc_img%u", &sn) != 1) continue;
+            snprintf(s0, sizeof s0, "_fcc_img%u", sn);
+            snprintf(s1, sizeof s1, "_fcc_img%u", sn + 1);
+        }
         snprintf(k, sizeof k, "_fcc_fpr%u", kn);
         snprintf(g_al_lo, sizeof g_al_lo, "%s", k);
         snprintf(g_al_hi, sizeof g_al_hi, "%s+2", k);
@@ -1820,7 +1930,7 @@ pat_img_fpr_alias(Line *lines, size_t n)
             if (lines[back - 1].operand[0] == '*' &&
                 !skip_lands_by(lines, n, back - 1, i)) { ok = 0; break; }
         if (!ok) continue;
-        for (j = i + 4; j < n; j++) {
+        for (j = last + 1; j < n; j++) {
             Line *L = &lines[j];
             if (L->label[0]) break;
             if (!L->dead && fpr_dead_note(L, kn)) { noted = 1; break; }
@@ -1872,8 +1982,9 @@ pat_img_fpr_alias(Line *lines, size_t n)
                      form == 2 ? s1 : s0);
             set_insn(L, L->mnem, op);
         }
-        a->dead = b->dead = d->dead = 1;               /* c keeps A = offset */
-        i += 3;
+        for (j = i; j <= last; j++)
+            if (&lines[j] != c) lines[j].dead = 1;     /* c keeps A = offset */
+        i = last;
     }
 }
 

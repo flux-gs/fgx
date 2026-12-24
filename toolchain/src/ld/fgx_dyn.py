@@ -243,6 +243,8 @@ def link_data(d, data_rows, libs, shift, shadowed, gen):
         for n, (a, _sz) in sorted(libs.data.items()):
             if n not in shadowed:
                 f.write("%-18s EQU    $%04X\n" % (n, a - shift))
+        for n, a in DP.items():
+            f.write("%-18s EQU    $%02X\n" % (n, a))
     with open(os.path.join(d, "prog.data.s"), "w") as f:
         f.write("\n".join(data_rows) + "\n")
     # The 256-byte pad keeps every data label at $0100 or above, as every
@@ -272,6 +274,28 @@ def seg0_puts(code):
 
 # --order's units by bank: {bank: [unit, ...]}, set by main.
 ORDER = {}
+
+# --dp's globals: {assembly name: direct-page address}, set by main.
+DP = {}
+
+
+def read_dp(path):
+    """fcc's --dp file (src/cc/peephole.c, dp_list_load, reads it the same
+    way): `name size' a line, one after another from $10 to $6D."""
+    at, out = 0x10, {}
+    for n, line in enumerate(read(path), 1):
+        f = line.split("#", 1)[0].split()
+        if not f:
+            continue
+        if len(f) != 2 or not f[1].isdigit() or not 1 <= int(f[1]) <= 4:
+            die("%s:%d: not `name size'" % (path, n))
+        if f[0] in out:
+            die("%s:%d: %s twice" % (path, n, f[0]))
+        out[f[0]] = at
+        at += int(f[1])
+        if at > 0x6E:
+            die("%s:%d: past $6D" % (path, n))
+    return out
 
 
 def read_order(path):
@@ -867,7 +891,11 @@ def main():
     ap.add_argument("--order", metavar="FILE",
                     help="the packed units that open each bank, in order "
                     "(read_order); the rest are packed after them")
+    ap.add_argument("--dp", metavar="FILE",
+                    help="the globals fcc --dp put in the direct page")
     a = ap.parse_args()
+    if a.dp:
+        DP.update(read_dp(a.dp))
     if a.order:
         ORDER.update(read_order(a.order))
     code = [os.path.abspath(p) for p in a.code.split(",")]
