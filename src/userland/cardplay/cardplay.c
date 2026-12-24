@@ -20,11 +20,16 @@
 #include <string.h>
 #include <fcntl.h>
 #include <signal.h>
+#include <errno.h>
 #include <unistd.h>
+#include <sys/time.h>
+#include <sys/resource.h>
 #include <sys/wait.h>
 #include <fgx.h>
 #include "../card/card.h"
 #include "tune.h"
+
+#define MP3PLAY	"/usr/fgx/bin/mp3play"
 
 #define CT_LIVING 7
 #define CR_LIVE	0x0170
@@ -134,6 +139,7 @@ static unsigned long objbank[NBANK];	/* all of them, 64K in each */
 static unsigned char mark[(NLIVE + 1) * (sizeof nx / 2)], stamp;
 static char music[64];			/* the MP3 it was made to, or none */
 static int player;
+static char mute[100];			/* why it is not heard */
 static unsigned char sent[26];		/* where the layers were last put */
 static int anew;			/* and that they are to be put again, or sprites */
 
@@ -631,34 +637,62 @@ blank()
 	polls += card_blank();
 }
 
-/* An MP3 beside the show: mp3play(1), which says when it is heard.  0 if it is. */
-static int
+/* An MP3 beside the show: mp3play(1), which sends a zero when it is heard, or says
+ * why it will not be.  What it said is kept: nobody sees it under the picture. */
+static void
 play(file)
 char *file;
 {
-	char where[8], c;
-	int p[2], k;
+	int p[2], k, n;
 
-	if (access(file, 4) < 0 || pipe(p) < 0)
-		return (-1);
-	sprintf(where, "%d", p[1]);
+	mute[0] = 0;
+	player = 0;
+	if (access(file, 4) < 0) {
+		sprintf(mute, "%.40s: %s\n", file, strerror(errno));
+		return;
+	}
+	if (pipe(p) < 0) {
+		sprintf(mute, "pipe: %s\n", strerror(errno));
+		return;
+	}
 	if ((player = vfork()) == 0) {
 		close(p[0]);
-		execl("/usr/fgx/bin/mp3play", "mp3play", "-s", where, file, (char *)0);
+		dup2(p[1], 2);
+		close(p[1]);
+		execl(MP3PLAY, "mp3play", "-s", "2", file, (char *)0);
+		lack = errno;			/* the memory is ours */
 		_exit(1);
 	}
 	close(p[1]);
-	k = player > 0 ? read(p[0], &c, 1) : -1;
+	if (player < 0) {
+		sprintf(mute, "vfork: %s\n", strerror(errno));
+		close(p[0]);
+		return;
+	}
+	for (n = 0; n < sizeof mute - 1; n += k)
+		if ((k = read(p[0], mute + n, sizeof mute - 1 - n)) <= 0 || mute[0] == 0)
+			break;
+	if (n == 0 && k <= 0)
+		sprintf(mute, "%s: %s\n", MP3PLAY, lack ? strerror(lack) : "it ended");
+	else
+		mute[n] = 0;
+	lack = 0;
 	close(p[0]);
-	return (k == 1 ? 0 : -1);
 }
 
 static void
 unplay()
 {
+	int how;
+
 	if (player > 0) {
-		kill(player, SIGTERM);
-		wait((int *)0);
+		if (wait3(&how, WNOHANG, (struct rusage *)0) == player) {
+			if (how && mute[0] == 0)	/* since it was heard */
+				sprintf(mute, "%s: ended with %d\n", MP3PLAY, how);
+		} else {
+			kill(player, SIGTERM);
+			wait((int *)0);
+		}
 	}
 	player = 0;
 }
@@ -817,6 +851,8 @@ again:
 	tune_play(0, 0);
 	card_reg(0x016C, 0);
 	card_close();
+	if (mute[0])
+		fprintf(stderr, "%s: no music: %s", name, mute);
 	if (tell)
 		printf("%s: %ld pictures in %ld ticks, %ld%% of the time to spare\n", name,
 		    frames_, start, whole && frames_ > 100 ? polls / (whole * frames_ / 100) : 0L);
