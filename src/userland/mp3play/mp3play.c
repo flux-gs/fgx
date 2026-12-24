@@ -3,25 +3,32 @@
  * FGX-Provenance: none.  Original FGX code.  The card's end of it is minimp3
  * (a2fpga/mcu/minimp3, CC0).
  *
- * The file goes to the card a piece at a time and comes back as samples (CIOCCARD of
- * /dev/crypto; a2fpga/mcu/PROTOCOL.md, "MP3"), which ensoniqplay(1) plays from a pipe.
+ * The file goes to the card a piece at a time (CIOCCARD of /dev/crypto;
+ * a2fpga/mcu/PROTOCOL.md, "MP3").  The card puts the sound into the HDMI picture's
+ * by itself; or it comes back as samples, which ensoniqplay(1) plays from a pipe.
  */
 #include <sys/types.h>
 #include <sys/ioctl.h>
+#include <sys/time.h>
 #include <crypto/cryptodev.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <signal.h>
 #include <string.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <unistd.h>
 #include <fgx.h>
 
 #define PIECE	1800
 #define WANT	2036
+#define HDMI	16			/* begin()'s form */
 #define PLAYER	"/usr/fgx/bin/ensoniqplay"
 
 static unsigned char req[4 + PIECE], ans[2048];
 static struct card_op op;
-static int mcu;
+static int mcu, loud = 60, form = HDMI;
+static int stop;
 
 static int
 ask(what, len)
@@ -52,10 +59,15 @@ int n;
 	return (got);
 }
 
+static void
+stopped()
+{
+	stop = 1;
+}
+
 /* The card as it is asked for. */
 static int
-begin(form)
-int form;
+begin()
 {
 	if ((mcu = open("/dev/crypto", O_RDWR)) < 0) {
 		perror("/dev/crypto");
@@ -66,7 +78,8 @@ int form;
 		return (-1);
 	}
 	req[0] = form;
-	if (ask(CO_MP3, 1) < 0) {
+	req[1] = (unsigned)loud * 255 / 100;
+	if (ask(CO_MP3, form == HDMI ? 2 : 1) < 0) {
 		perror("mp3play: the card's microcontroller");
 		return (-1);
 	}
@@ -89,6 +102,66 @@ int fd;
 		if ((k = take(fd, &req[4], n > PIECE ? PIECE : (int)n)) <= 0)
 			return (k);
 	return (0);
+}
+
+/* The card has it all, but for what is in the file: a piece whenever there is room. */
+static int
+hdmi(fd, name)
+int fd;
+char *name;
+{
+	static int num;
+	struct timeval tv;
+	int k, had, last = 0, room = PIECE, all = 0;
+
+	had = start(fd);
+	while (!stop) {
+		if (had >= 0 && !last && had < PIECE) {
+			if ((k = take(fd, &req[4 + had], PIECE - had)) < 0)
+				had = -1;
+			else {
+				last = k < PIECE - had;
+				had += k;
+			}
+		}
+		if (had < 0) {
+			perror(name);
+			break;
+		}
+		k = room >= had ? had : 0;
+		req[0] = ++num;
+		req[1] = last && k == had;
+		*(int *)&req[2] = 0;
+		if (ask(CO_MP3MORE, 4 + k) < 0) {
+			if (errno == EINTR)
+				continue;
+			perror("mp3play: the card's microcontroller");
+			break;
+		}
+		if (k)
+			had = 0;
+		room = *(int *)&ans[4];
+		if (ans[1] == 2) {
+			fprintf(stderr, "mp3play: the card's FPGA has no program for this; try -e\n");
+			break;
+		}
+		if (all == 0 || room > all)
+			all = room;		/* what there is when it is empty */
+		if (last && had == 0 && *(int *)&ans[6] == 0 && room >= all) {
+			if (*(int *)&ans[2] == 0) {
+				fprintf(stderr, "mp3play: %s: no MP3 in it\n", name);
+				return (1);
+			}
+			return (0);
+		}
+		if (room < PIECE || last) {	/* a piece takes 45 ms at the least */
+			tv.tv_sec = 0;
+			tv.tv_usec = 30000;
+			select(0, (void *)0, (void *)0, (void *)0, &tv);
+		}
+	}
+	begin();				/* silence */
+	return (1);
 }
 
 static int
@@ -175,25 +248,40 @@ char **argv;
 {
 	int fd, e = 0, time_ = 0;
 
-	if (argc > 1 && strcmp(argv[1], "-b") == 0) {
-		time_ = 1;
-		argc--;
-		argv++;
-	}
-	if (argc < 2 || argv[1][0] == '-' && argv[1][1]) {
-		fprintf(stderr, "usage: mp3play [-b] file ...\n");
+	/* -b and -e: both channels in one, 8 bits, half as many */
+	for (; argc > 1 && argv[1][0] == '-' && argv[1][1]; argc--, argv++)
+		if (strcmp(argv[1], "-b") == 0) {
+			time_ = 1;
+			form = 4;
+		} else if (strcmp(argv[1], "-e") == 0)
+			form = 4;
+		else if (strcmp(argv[1], "-l") == 0 && argc > 2) {
+			loud = atoi(argv[2]);
+			if (loud < 0 || loud > 100)
+				loud = 100;
+			argc--;
+			argv++;
+		} else
+			argc = 0;
+	if (argc < 2) {
+		fprintf(stderr, "usage: mp3play [-be] [-l loudness] file ...\n");
 		return (1);
 	}
-	while (--argc > 0) {
+	if (form == HDMI) {
+		signal(SIGINT, stopped);
+		signal(SIGTERM, stopped);
+		signal(SIGHUP, stopped);
+	}
+	while (--argc > 0 && !stop) {
 		fd = strcmp(*++argv, "-") ? open(*argv, O_RDONLY) : 0;
 		if (fd < 0) {
 			perror(*argv);
 			e = 1;
 			continue;
 		}
-		if (begin(4) < 0)		/* both channels in one, 8 bits, half */
+		if (begin() < 0)
 			return (1);
-		if (play(fd, *argv, time_))
+		if (form == HDMI ? hdmi(fd, *argv) : play(fd, *argv, time_))
 			e = 1;
 		close(mcu);
 		close(fd);

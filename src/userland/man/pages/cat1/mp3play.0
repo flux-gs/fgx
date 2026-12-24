@@ -4,22 +4,27 @@ NAME
      mp3play - play MP3 files
 
 SYNOPSIS
-     mp3play [ -b ] _f_i_l_e ...
+     mp3play [ -be ] [ -l _l_o_u_d_n_e_s_s ] _f_i_l_e ...
 
 DESCRIPTION
-     _M_p_3_p_l_a_y plays each _f_i_l_e, an MP3, through the Ensoniq.  The IIgs
-     does not decode it: the A2FPGA card's microcontroller does, a
-     piece at a time, and ensoniqplay(1) plays what comes back, both
-     channels in one, 8 bits, at half the file's samples a second.
-     A _f_i_l_e of - is the standard input.
+     _M_p_3_p_l_a_y plays each _f_i_l_e, an MP3, over HDMI.  The IIgs only reads
+     it: the A2FPGA card's microcontroller decodes it, 16 bits and
+     both channels, and the card adds that to the Ensoniq's sound on
+     its way to the display.  The IIgs's own speaker and sound jack
+     do not have it.  Other programs can run meanwhile, and make
+     sounds with the Ensoniq.  A _f_i_l_e of - is the standard input.
 
-     The option:
+     The options:
 
-     -b          do not play: decode it as fast as that goes, and say
-                 how long it took
+     -l _l_o_u_d_n_e_s_s from 0 to 100; 60 without it
+     -e          through the Ensoniq in place of HDMI: one channel, 8
+                 bits, half the file's samples a second.  A fast
+                 machine does not quite keep up with it.
+     -b          do not play: decode it as for -e, as fast as that
+                 goes, and say how long it took
 
-     The card's microcontroller must have version 0.8 of FGX's
-     program, or a later one.
+     The card's microcontroller must have version 0.9 of FGX's
+     program, or a later one, and its FPGA one with card_sound.
 
 FILES
      /usr/fgx/lib/moonmere.mp3     half a minute of moonmere(1)'s
@@ -30,6 +35,10 @@ SEE ALSO
      ensoniqplay(1), ntpplay(1), crypto(4)
 
 BUGS
+     FGX: the sound takes most of what the microcontroller's wire
+     carries.  Much encryption at the same time, as when ssh(1) copies
+     a large file, can make holes in it.
+
      FGX: the card decodes one file at a time.  Two of these at once
      would each get some of the other's.
 
