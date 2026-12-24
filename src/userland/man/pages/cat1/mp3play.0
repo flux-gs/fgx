@@ -1,0 +1,36 @@
+MP3PLAY(1)           UNIX Programmer's Manual           MP3PLAY(1)
+
+NAME
+     mp3play - play MP3 files
+
+SYNOPSIS
+     mp3play [ -b ] _f_i_l_e ...
+
+DESCRIPTION
+     _M_p_3_p_l_a_y plays each _f_i_l_e, an MP3, through the Ensoniq.  The IIgs
+     does not decode it: the A2FPGA card's microcontroller does, a
+     piece at a time, and ensoniqplay(1) plays what comes back, both
+     channels in one, 8 bits, at half the file's samples a second.
+     A _f_i_l_e of - is the standard input.
+
+     The option:
+
+     -b          do not play: decode it as fast as that goes, and say
+                 how long it took
+
+     The card's microcontroller must have version 0.8 of FGX's
+     program, or a later one.
+
+FILES
+     /usr/fgx/lib/moonmere.mp3     half a minute of moonmere(1)'s
+                                   music
+     /dev/crypto                   the microcontroller
+
+SEE ALSO
+     ensoniqplay(1), ntpplay(1), crypto(4)
+
+BUGS
+     FGX: the card decodes one file at a time.  Two of these at once
+     would each get some of the other's.
+
+                                                        MP3PLAY(1)

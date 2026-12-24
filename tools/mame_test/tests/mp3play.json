@@ -1,0 +1,28 @@
+{
+ "name": "mp3play",
+ "description": "mp3play(1): THE CARD DECODES AN MP3, once as fast as it goes and then played.  RUN IT WITH A MAME THAT HAS a2fpga/emulation's CARD.  Not a gate test.",
+ "timeout_s": 130,
+ "command": "mp3play -b /usr/fgx/lib/moonmere.mp3; mp3play /usr/fgx/lib/moonmere.mp3; S=OK; echo MP $S",
+ "console_cols": 160,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "microcontroller",
+   "no MP3",
+   "not found"
+  ],
+  "screen_contains": [
+   "seconds of music",
+   "MP OK"
+  ]
+ }
+}
