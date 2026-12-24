@@ -2072,15 +2072,21 @@ def run_mame(*, manifest, mode, debug=False, headless=True, scratch=None):
         env["SDL_VIDEODRIVER"] = "dummy"
     # sd_card: an SD card in the A2FPGA card's slot, holding a PC partition
     # table and this test's own boot volume as its first, active partition.
-    # The machine starts from it, mmc(4).
+    # The machine starts from it, mmc(4).  In place of true, the path of another
+    # volume: that is /dev/mmc0b.
     if manifest.get("sd_card"):
         vol = test_disk.read_bytes()
         mbr = bytearray(512)
         struct.pack_into("<B3sB3sII", mbr, 446, 0x80, b"\xfe\xff\xff", 0x9F,
                          b"\xfe\xff\xff", 2048, len(vol) // 512)
+        more = b""
+        if isinstance(manifest["sd_card"], str):
+            more = (REPO / manifest["sd_card"]).read_bytes()
+            struct.pack_into("<B3sB3sII", mbr, 462, 0, b"\xfe\xff\xff", 0x9F,
+                             b"\xfe\xff\xff", 2048 + len(vol) // 512, len(more) // 512)
         mbr[510:] = b"\x55\xaa"
         sd = scratch / "sdcard.img"
-        sd.write_bytes(bytes(mbr).ljust(2048 * 512, b"\0") + vol)
+        sd.write_bytes(bytes(mbr).ljust(2048 * 512, b"\0") + vol + more)
         env["A2FPGA_SD"] = str(sd)
     with open(stdout, "w") as so, open(stderr, "w") as se:
         proc = subprocess.Popen(args, stdout=so, stderr=se, env=env)
