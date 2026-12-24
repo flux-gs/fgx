@@ -417,10 +417,12 @@ _ldouble_const_L3
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _ldouble_const_L5
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_const_L6
+_ldouble_const_L5
                 LDA     #1
+_ldouble_const_L6
                 CMP     #0
                 BEQ     _ldouble_const_L4
                 LDA     #3
@@ -499,7 +501,7 @@ _ldouble_const_L4
                 ADC     #12
                 TCS
                 TYA
-                BNE     _ldouble_const_L5
+                BNE     _ldouble_const_L7
                 LDA     #4
                 TAY
                 TSC
@@ -510,7 +512,7 @@ _ldouble_const_L4
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L5
+_ldouble_const_L7
                 LDA     #16313
                 STA     _fcc_q3
                 LDA     #39321
@@ -555,7 +557,7 @@ _ldouble_const_L5
                 ADC     #12
                 TCS
                 TYA
-                BNE     _ldouble_const_L6
+                BNE     _ldouble_const_L8
                 LDA     #5
                 TAY
                 TSC
@@ -566,7 +568,7 @@ _ldouble_const_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L6
+_ldouble_const_L8
                 LDA     #16313
                 STA     _fcc_q3
                 LDA     #39321
@@ -606,7 +608,7 @@ _ldouble_const_L6
                 ADC     #12
                 TCS
                 TYA
-                BNE     _ldouble_const_L7
+                BNE     _ldouble_const_L9
                 LDA     #6
                 TAY
                 TSC
@@ -617,7 +619,7 @@ _ldouble_const_L6
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L7
+_ldouble_const_L9
                 LDA     #$3DCC
                 STA     _fcc_long_hi
                 LDA     #$CCCD
@@ -655,7 +657,7 @@ _ldouble_const_L7
                 TCS
                 TYA
                 CMP     #0
-                BNE     _ldouble_const_L8
+                BNE     _ldouble_const_L10
                 LDA     #31
                 TAY
                 TSC
@@ -666,7 +668,7 @@ _ldouble_const_L7
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L8
+_ldouble_const_L10
                 LDA     #16352
                 STA     _fcc_q3
                 STZ     _fcc_q2
@@ -695,7 +697,7 @@ _ldouble_const_L8
                 TYA
                 JSR     _fcc_fne
                 CMP     #0
-                BEQ     _ldouble_const_L9
+                BEQ     _ldouble_const_L11
                 LDA     #7
                 TAY
                 TSC
@@ -706,32 +708,17 @@ _ldouble_const_L8
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L9
+_ldouble_const_L11
                 LDA     #8
                 TAX
                 CMP     #8
-                BNE     _ldouble_const_L11
+                BNE     _ldouble_const_L13
                 PEA     8
                 PLA
                 CMP     #8
-                BEQ     _ldouble_const_L10
-_ldouble_const_L11
-                LDA     #8
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
-                RTL
-_ldouble_const_L10
-                LDA     #4
-                TAX
-                CMP     #4
                 BEQ     _ldouble_const_L12
-                LDA     #9
+_ldouble_const_L13
+                LDA     #8
                 TAY
                 TSC
                 CLC
@@ -742,6 +729,21 @@ _ldouble_const_L10
                 TYA
                 RTL
 _ldouble_const_L12
+                LDA     #4
+                TAX
+                CMP     #4
+                BEQ     _ldouble_const_L14
+                LDA     #9
+                TAY
+                TSC
+                CLC
+                ADC     #main_FRAMESIZE
+                TCS
+                PLA
+                STA     _fcc_fb
+                TYA
+                RTL
+_ldouble_const_L14
                 LDA     #$9999
                 STA     _fcc_long_hi
                 LDA     #$999A
@@ -769,7 +771,7 @@ _ldouble_const_L12
                 ADC     #12
                 TCS
                 TYA
-                BNE     _ldouble_const_L13
+                BNE     _ldouble_const_L15
                 LDA     #10
                 TAY
                 TSC
@@ -780,7 +782,7 @@ _ldouble_const_L12
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L13
+_ldouble_const_L15
                 STZ     _fcc_long_hi
                 LDA     #$0000
                 PEI     _fcc_long_hi
@@ -807,7 +809,7 @@ _ldouble_const_L13
                 ADC     #12
                 TCS
                 TYA
-                BNE     _ldouble_const_L14
+                BNE     _ldouble_const_L16
                 LDA     #11
                 TAY
                 TSC
@@ -818,7 +820,7 @@ _ldouble_const_L13
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L14
+_ldouble_const_L16
                 STZ     _fcc_long_hi
                 LDA     #$0000
                 PEI     _fcc_long_hi
@@ -845,7 +847,7 @@ _ldouble_const_L14
                 ADC     #12
                 TCS
                 TYA
-                BNE     _ldouble_const_L15
+                BNE     _ldouble_const_L17
                 LDA     #12
                 TAY
                 TSC
@@ -856,7 +858,7 @@ _ldouble_const_L14
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L15
+_ldouble_const_L17
                 STZ     _fcc_long_hi
                 LDA     #$0000
                 PEI     _fcc_long_hi
@@ -883,7 +885,7 @@ _ldouble_const_L15
                 ADC     #12
                 TCS
                 TYA
-                BNE     _ldouble_const_L16
+                BNE     _ldouble_const_L18
                 LDA     #13
                 TAY
                 TSC
@@ -894,7 +896,7 @@ _ldouble_const_L15
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L16
+_ldouble_const_L18
                 STZ     _fcc_long_hi
                 LDA     #$0000
                 PEI     _fcc_long_hi
@@ -921,7 +923,7 @@ _ldouble_const_L16
                 ADC     #12
                 TCS
                 TYA
-                BNE     _ldouble_const_L17
+                BNE     _ldouble_const_L19
                 LDA     #14
                 TAY
                 TSC
@@ -932,7 +934,7 @@ _ldouble_const_L16
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L17
+_ldouble_const_L19
                 STZ     _fcc_long_hi
                 LDA     #$0000
                 PEI     _fcc_long_hi
@@ -959,7 +961,7 @@ _ldouble_const_L17
                 ADC     #12
                 TCS
                 TYA
-                BNE     _ldouble_const_L18
+                BNE     _ldouble_const_L20
                 LDA     #15
                 TAY
                 TSC
@@ -970,7 +972,7 @@ _ldouble_const_L17
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L18
+_ldouble_const_L20
                 STZ     _fcc_long_hi
                 LDA     #$0000
                 PEI     _fcc_long_hi
@@ -997,7 +999,7 @@ _ldouble_const_L18
                 ADC     #12
                 TCS
                 TYA
-                BNE     _ldouble_const_L19
+                BNE     _ldouble_const_L21
                 LDA     #16
                 TAY
                 TSC
@@ -1008,7 +1010,7 @@ _ldouble_const_L18
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L19
+_ldouble_const_L21
                 STZ     _fcc_long_hi
                 LDA     #$0000
                 PEI     _fcc_long_hi
@@ -1035,7 +1037,7 @@ _ldouble_const_L19
                 ADC     #12
                 TCS
                 TYA
-                BNE     _ldouble_const_L20
+                BNE     _ldouble_const_L22
                 LDA     #17
                 TAY
                 TSC
@@ -1046,7 +1048,7 @@ _ldouble_const_L19
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L20
+_ldouble_const_L22
                 LDA     #$8800
                 STA     _fcc_long_hi
                 LDA     #$759C
@@ -1074,8 +1076,7 @@ _ldouble_const_L20
                 ADC     #12
                 TCS
                 TYA
-                CMP     #0
-                BNE     _ldouble_const_L21
+                BNE     _ldouble_const_L23
                 LDA     #18
                 TAY
                 TSC
@@ -1086,7 +1087,7 @@ _ldouble_const_L20
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L21
+_ldouble_const_L23
                 LDA     #16313
                 STA     _fcc_q3
                 LDA     #39321
@@ -1143,11 +1144,14 @@ _ldouble_const_L21
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _ldouble_const_L25
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_const_L26
+_ldouble_const_L25
                 LDA     #1
-                BEQ     _ldouble_const_L22
+_ldouble_const_L26
+                CMP     #0
+                BEQ     _ldouble_const_L24
                 LDA     #19
                 TAY
                 TSC
@@ -1158,7 +1162,7 @@ _ldouble_const_L21
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L22
+_ldouble_const_L24
                 STZ     _fcc_long_hi
                 LDA     #$0000
                 PEI     _fcc_long_hi
@@ -1185,7 +1189,7 @@ _ldouble_const_L22
                 ADC     #12
                 TCS
                 TYA
-                BNE     _ldouble_const_L23
+                BNE     _ldouble_const_L27
                 LDA     #20
                 TAY
                 TSC
@@ -1196,7 +1200,7 @@ _ldouble_const_L22
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L23
+_ldouble_const_L27
                 LDA     #$9999
                 STA     _fcc_long_hi
                 LDA     #$999A
@@ -1224,7 +1228,7 @@ _ldouble_const_L23
                 ADC     #12
                 TCS
                 TYA
-                BNE     _ldouble_const_L24
+                BNE     _ldouble_const_L28
                 LDA     #21
                 TAY
                 TSC
@@ -1235,7 +1239,7 @@ _ldouble_const_L23
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L24
+_ldouble_const_L28
                 STZ     _fcc_long_hi
                 LDA     #$0000
                 PEI     _fcc_long_hi
@@ -1262,7 +1266,7 @@ _ldouble_const_L24
                 ADC     #12
                 TCS
                 TYA
-                BNE     _ldouble_const_L25
+                BNE     _ldouble_const_L29
                 LDA     #22
                 TAY
                 TSC
@@ -1273,7 +1277,7 @@ _ldouble_const_L24
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L25
+_ldouble_const_L29
                 STZ     _fcc_long_hi
                 LDA     #$0000
                 PEI     _fcc_long_hi
@@ -1314,7 +1318,7 @@ _ldouble_const_L25
                 ADC     #12
                 TCS
                 TYA
-                BNE     _ldouble_const_L26
+                BNE     _ldouble_const_L30
                 LDA     #23
                 TAY
                 TSC
@@ -1325,7 +1329,7 @@ _ldouble_const_L25
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L26
+_ldouble_const_L30
                 STZ     _fcc_long_hi
                 LDA     #$0000
                 PEI     _fcc_long_hi
@@ -1366,7 +1370,7 @@ _ldouble_const_L26
                 ADC     #12
                 TCS
                 TYA
-                BNE     _ldouble_const_L27
+                BNE     _ldouble_const_L31
                 LDA     #24
                 TAY
                 TSC
@@ -1377,11 +1381,11 @@ _ldouble_const_L26
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L27
+_ldouble_const_L31
                 LDA     #24
                 TAX
                 CMP     #24
-                BNE     _ldouble_const_L29
+                BNE     _ldouble_const_L33
                 STZ     _fcc_long_hi
                 LDA     #$0000
                 PEI     _fcc_long_hi
@@ -1408,8 +1412,8 @@ _ldouble_const_L27
                 ADC     #12
                 TCS
                 TYA
-                BNE     _ldouble_const_L28
-_ldouble_const_L29
+                BNE     _ldouble_const_L32
+_ldouble_const_L33
                 LDA     #25
                 TAY
                 TSC
@@ -1420,11 +1424,11 @@ _ldouble_const_L29
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L28
+_ldouble_const_L32
                 LDA     gs+0
                 TAX
                 CMP     #5
-                BNE     _ldouble_const_L31
+                BNE     _ldouble_const_L35
                 LDA     #$9999
                 STA     _fcc_long_hi
                 LDA     #$999A
@@ -1452,8 +1456,8 @@ _ldouble_const_L28
                 ADC     #12
                 TCS
                 TYA
-                BNE     _ldouble_const_L30
-_ldouble_const_L31
+                BNE     _ldouble_const_L34
+_ldouble_const_L35
                 LDA     #26
                 TAY
                 TSC
@@ -1464,7 +1468,7 @@ _ldouble_const_L31
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L30
+_ldouble_const_L34
                 FGX2_FARCALL _ldouble_const_local_static
                 STA     1,S   ; fccstk d=0 b=1
                 TAY
@@ -1498,7 +1502,7 @@ _ldouble_const_L30
                 ADC     #12
                 TCS
                 TYA
-                BNE     _ldouble_const_L32
+                BNE     _ldouble_const_L36
                 LDA     #27
                 TAY
                 TSC
@@ -1509,11 +1513,11 @@ _ldouble_const_L30
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L32
+_ldouble_const_L36
                 LDA     gi
                 TAX
                 CMP     #2
-                BEQ     _ldouble_const_L33
+                BEQ     _ldouble_const_L37
                 LDA     #28
                 TAY
                 TSC
@@ -1524,7 +1528,7 @@ _ldouble_const_L32
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L33
+_ldouble_const_L37
                 LDA     gf+2
                 STA     _fcc_long_hi
                 LDA     gf
@@ -1542,7 +1546,7 @@ _ldouble_const_L33
                 TYA
                 JSR     _fcc_fne
                 CMP     #0
-                BEQ     _ldouble_const_L34
+                BEQ     _ldouble_const_L38
                 LDA     #29
                 TAY
                 TSC
@@ -1553,7 +1557,7 @@ _ldouble_const_L33
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L34
+_ldouble_const_L38
                 LDA     #$B505
                 STA     _fcc_long_hi
                 LDA     #$6E17
@@ -1581,7 +1585,7 @@ _ldouble_const_L34
                 ADC     #12
                 TCS
                 TYA
-                BNE     _ldouble_const_L35
+                BNE     _ldouble_const_L39
                 LDA     #30
                 TAY
                 TSC
@@ -1592,7 +1596,7 @@ _ldouble_const_L34
                 STA     _fcc_fb
                 TYA
                 RTL
-_ldouble_const_L35
+_ldouble_const_L39
                 LDA     #42
                 TAY
                 TSC

@@ -766,10 +766,12 @@ _llong_printf_L7
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BNE     *+7
+                BNE     _llong_printf_L10
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_printf_L11
+_llong_printf_L10
                 LDA     #1
+_llong_printf_L11
                 CMP     #0
                 BEQ     *+5
                 BRL     _llong_printf_L9
@@ -845,10 +847,12 @@ _llong_printf_L7
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BPL     *+7
+                BPL     _llong_printf_L12
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_printf_L13
+_llong_printf_L12
                 LDA     #1
+_llong_printf_L13
                 CMP     #0
                 BEQ     *+5
                 BRL     _llong_printf_L9
@@ -957,10 +961,12 @@ _llong_printf_L7
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BNE     *+7
+                BNE     _llong_printf_L14
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_printf_L15
+_llong_printf_L14
                 LDA     #1
+_llong_printf_L15
                 CMP     #0
                 BNE     _llong_printf_L9
                 LDA     #65535
@@ -1003,10 +1009,13 @@ _llong_printf_L7
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BNE     *+7
+                BNE     _llong_printf_L16
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_printf_L17
+_llong_printf_L16
                 LDA     #1
+_llong_printf_L17
+                CMP     #0
                 BEQ     _llong_printf_L8
 _llong_printf_L9
                 LDA     #9

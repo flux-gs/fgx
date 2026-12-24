@@ -596,10 +596,13 @@ _f_cmp_L14
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BMI     *+7
+                BMI     _f_cmp_L16
                 LDA     #0
-                BRA     *+5
+                BRA     _f_cmp_L17
+_f_cmp_L16
                 LDA     #1
+_f_cmp_L17
+                CMP     #0
                 BEQ     _f_cmp_L15
                 LDA     #16
                 TAY

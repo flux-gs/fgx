@@ -71,10 +71,13 @@ _ternary_balance_L1
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BEQ     *+7
+                BEQ     _ternary_balance_L3
                 LDA     #0
-                BRA     *+5
+                BRA     _ternary_balance_L4
+_ternary_balance_L3
                 LDA     #1
+_ternary_balance_L4
+                CMP     #0
                 BEQ     _ternary_balance_L2
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
@@ -84,15 +87,15 @@ _ternary_balance_L1
 _ternary_balance_L2
                 LDA     one
                 CMP     #0
-                BEQ     _ternary_balance_L3
+                BEQ     _ternary_balance_L5
                 LDA     #1
                 JSR     _fcc_itof
-                BRA     _ternary_balance_L4
-_ternary_balance_L3
+                BRA     _ternary_balance_L6
+_ternary_balance_L5
                 LDA     f+2
                 STA     _fcc_long_hi
                 LDA     f
-_ternary_balance_L4
+_ternary_balance_L6
                 STA     1,S   ; fccstk d=0 b=1
                 TAY
                 LDA     _fcc_long_hi
@@ -132,28 +135,31 @@ _ternary_balance_L4
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BEQ     *+7
+                BEQ     _ternary_balance_L8
                 LDA     #0
-                BRA     *+5
+                BRA     _ternary_balance_L9
+_ternary_balance_L8
                 LDA     #1
-                BEQ     _ternary_balance_L5
+_ternary_balance_L9
+                CMP     #0
+                BEQ     _ternary_balance_L7
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 CLC
                 ADC     #10
                 STA     9,S   ; fccstk d=0 b=9
-_ternary_balance_L5
+_ternary_balance_L7
                 LDA     one
                 CMP     #0
-                BEQ     _ternary_balance_L6
+                BEQ     _ternary_balance_L10
                 LDA     big+2
                 STA     _fcc_long_hi
                 LDA     big
-                BRA     _ternary_balance_L7
-_ternary_balance_L6
+                BRA     _ternary_balance_L11
+_ternary_balance_L10
                 LDA     #1
                 JSR     _fcc_long_from_int
-_ternary_balance_L7
+_ternary_balance_L11
                 STA     5,S   ; fccstk d=0 b=5
                 TAY
                 LDA     _fcc_long_hi
@@ -167,27 +173,27 @@ _ternary_balance_L7
                 LDX     #1
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _ternary_balance_L8
+                BNE     _ternary_balance_L12
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _ternary_balance_L8
+                BNE     _ternary_balance_L12
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 CLC
                 ADC     #11
                 STA     9,S   ; fccstk d=0 b=9
-_ternary_balance_L8
+_ternary_balance_L12
                 LDA     one
                 CMP     #0
-                BEQ     _ternary_balance_L9
+                BEQ     _ternary_balance_L13
                 LDA     #1
                 JSR     _fcc_long_from_int
-                BRA     _ternary_balance_L10
-_ternary_balance_L9
+                BRA     _ternary_balance_L14
+_ternary_balance_L13
                 LDA     big+2
                 STA     _fcc_long_hi
                 LDA     big
-_ternary_balance_L10
+_ternary_balance_L14
                 STA     5,S   ; fccstk d=0 b=5
                 TAY
                 LDA     _fcc_long_hi
@@ -201,16 +207,16 @@ _ternary_balance_L10
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _ternary_balance_L11
+                BNE     _ternary_balance_L15
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _ternary_balance_L11
+                BNE     _ternary_balance_L15
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 CLC
                 ADC     #11
                 STA     9,S   ; fccstk d=0 b=9
-_ternary_balance_L11
+_ternary_balance_L15
                 LDA     9,S   ; fccstk d=0 b=9
                 TAY
                 TSC

@@ -373,10 +373,12 @@ _f_round_L3
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _f_round_L5
                 LDA     #0
-                BRA     *+5
+                BRA     _f_round_L6
+_f_round_L5
                 LDA     #1
+_f_round_L6
                 CMP     #0
                 BEQ     _f_round_L4
                 LDA     #5
@@ -472,11 +474,14 @@ _f_round_L4
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _f_round_L8
                 LDA     #0
-                BRA     *+5
+                BRA     _f_round_L9
+_f_round_L8
                 LDA     #1
-                BEQ     _f_round_L5
+_f_round_L9
+                CMP     #0
+                BEQ     _f_round_L7
                 LDA     #6
                 TAY
                 TSC
@@ -487,7 +492,7 @@ _f_round_L4
                 STA     _fcc_fb
                 TYA
                 RTL
-_f_round_L5
+_f_round_L7
                 LDA     #42
                 TAY
                 TSC

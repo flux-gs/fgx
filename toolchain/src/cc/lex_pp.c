@@ -391,8 +391,11 @@ ev_atom(EvCur *c)
         if (tk->is_llong)
             v |= ((unsigned long long)(tk->value2 & 0xFFFFu) << 32) |
                  ((unsigned long long)(tk->value3 & 0xFFFFu) << 48);
-        /* unsigned by its suffix, or because intmax_t cannot hold it */
-        return ppv(v, tk->is_unsigned || v > 0x7FFFFFFFFFFFFFFFULL);
+        /* Unsigned by its suffix, or because intmax_t cannot hold it, and not
+         * by the type it has elsewhere: 0xFFFF is an unsigned int there, but
+         * here "each integer constant is considered to be suffixed with L"
+         * (K&R A.12.5). */
+        return ppv(v, tk->has_u || v > 0x7FFFFFFFFFFFFFFFULL);
     }
     if (tk->kind == TOK_CHAR_LIT) {
         c->i++;
@@ -1479,6 +1482,7 @@ scan_tok(void)
              * last rung K&R's lists give (unsigned long).  Both lists below
              * then continue with long long and unsigned long long -- appended
              * to K&R's order, which is kept as written. */
+            g_cur.has_u       = has_u_suffix;
             g_cur.is_llong    = (has_l_suffix >= 2 || lv > 0xFFFFFFFFUL);
             if (g_cur.is_llong) {
                 g_cur.is_long     = 0;

@@ -195,10 +195,13 @@ main_stkok        TCS
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _deref_store_L1
                 LDA     #0
-                BRA     *+5
+                BRA     _deref_store_L2
+_deref_store_L1
                 LDA     #1
+_deref_store_L2
+                CMP     #0
                 BEQ     _deref_store_L0
                 LDA     #1
                 TAY
@@ -274,12 +277,14 @@ _deref_store_L0
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _deref_store_L4
                 LDA     #0
-                BRA     *+5
+                BRA     _deref_store_L5
+_deref_store_L4
                 LDA     #1
+_deref_store_L5
                 CMP     #0
-                BEQ     _deref_store_L1
+                BEQ     _deref_store_L3
                 LDA     #2
                 TAY
                 TSC
@@ -287,7 +292,7 @@ _deref_store_L0
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_deref_store_L1
+_deref_store_L3
                 LDA     _deref_store_dpp+2
                 STA     _fcc_fpr0+2
                 LDA     _deref_store_dpp
@@ -398,12 +403,14 @@ _deref_store_L1
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _deref_store_L7
                 LDA     #0
-                BRA     *+5
+                BRA     _deref_store_L8
+_deref_store_L7
                 LDA     #1
+_deref_store_L8
                 CMP     #0
-                BEQ     _deref_store_L2
+                BEQ     _deref_store_L6
                 LDA     #3
                 TAY
                 TSC
@@ -411,7 +418,7 @@ _deref_store_L1
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_deref_store_L2
+_deref_store_L6
                 LDA     _deref_store_dpp+2
                 STA     _fcc_fpr0+2
                 LDA     _deref_store_dpp
@@ -516,12 +523,14 @@ _deref_store_L2
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _deref_store_L11
                 LDA     #0
-                BRA     *+5
+                BRA     _deref_store_L12
+_deref_store_L11
                 LDA     #1
+_deref_store_L12
                 CMP     #0
-                BNE     _deref_store_L4
+                BNE     _deref_store_L10
                 LDA     _deref_store_dv+6
                 STA     _fcc_q3
                 LDA     _deref_store_dv+4
@@ -559,12 +568,15 @@ _deref_store_L2
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _deref_store_L13
                 LDA     #0
-                BRA     *+5
+                BRA     _deref_store_L14
+_deref_store_L13
                 LDA     #1
-                BEQ     _deref_store_L3
-_deref_store_L4
+_deref_store_L14
+                CMP     #0
+                BEQ     _deref_store_L9
+_deref_store_L10
                 LDA     #4
                 TAY
                 TSC
@@ -572,7 +584,7 @@ _deref_store_L4
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_deref_store_L3
+_deref_store_L9
                 LDA     _deref_store_dp+2
                 STA     _fcc_fpr0+2
                 LDA     _deref_store_dp
@@ -660,12 +672,14 @@ _deref_store_L3
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _deref_store_L16
                 LDA     #0
-                BRA     *+5
+                BRA     _deref_store_L17
+_deref_store_L16
                 LDA     #1
+_deref_store_L17
                 CMP     #0
-                BEQ     _deref_store_L5
+                BEQ     _deref_store_L15
                 LDA     #5
                 TAY
                 TSC
@@ -673,7 +687,7 @@ _deref_store_L3
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_deref_store_L5
+_deref_store_L15
                 PHA
                 PHB
                 PHB
@@ -769,12 +783,14 @@ _deref_store_L5
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _deref_store_L19
                 LDA     #0
-                BRA     *+5
+                BRA     _deref_store_L20
+_deref_store_L19
                 LDA     #1
+_deref_store_L20
                 CMP     #0
-                BEQ     _deref_store_L6
+                BEQ     _deref_store_L18
                 LDA     #6
                 TAY
                 TSC
@@ -782,7 +798,7 @@ _deref_store_L5
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_deref_store_L6
+_deref_store_L18
                 LDA     [_fcc_img16]
                 PHA
                 LDY     #2
@@ -851,12 +867,14 @@ _deref_store_L6
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _deref_store_L22
                 LDA     #0
-                BRA     *+5
+                BRA     _deref_store_L23
+_deref_store_L22
                 LDA     #1
+_deref_store_L23
                 CMP     #0
-                BEQ     _deref_store_L7
+                BEQ     _deref_store_L21
                 LDA     #7
                 TAY
                 TSC
@@ -864,7 +882,7 @@ _deref_store_L6
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_deref_store_L7
+_deref_store_L21
                 STZ     _fcc_q3
                 LDA     #18
                 STA     _fcc_q2
@@ -950,11 +968,14 @@ _deref_store_L7
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BNE     *+7
+                BNE     _deref_store_L25
                 LDA     #0
-                BRA     *+5
+                BRA     _deref_store_L26
+_deref_store_L25
                 LDA     #1
-                BEQ     _deref_store_L8
+_deref_store_L26
+                CMP     #0
+                BEQ     _deref_store_L24
                 LDA     #8
                 TAY
                 TSC
@@ -962,7 +983,7 @@ _deref_store_L7
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_deref_store_L8
+_deref_store_L24
                 LDA     _deref_store_qp+2
                 STA     _fcc_fpr0+2
                 LDA     _deref_store_qp
@@ -1067,11 +1088,14 @@ _deref_store_L8
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BNE     *+7
+                BNE     _deref_store_L28
                 LDA     #0
-                BRA     *+5
+                BRA     _deref_store_L29
+_deref_store_L28
                 LDA     #1
-                BEQ     _deref_store_L9
+_deref_store_L29
+                CMP     #0
+                BEQ     _deref_store_L27
                 LDA     #9
                 TAY
                 TSC
@@ -1079,7 +1103,7 @@ _deref_store_L8
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_deref_store_L9
+_deref_store_L27
                 LDA     _deref_store_ipp+2
                 STA     _fcc_fpr0+2
                 LDA     _deref_store_ipp
@@ -1096,15 +1120,15 @@ _deref_store_L9
                 STA     25,S   ; fccstk d=0 b=25
                 TAX
                 CMP     #7
-                BNE     _deref_store_L11
+                BNE     _deref_store_L31
                 LDA     #0
                 ASL
                 TAX
                 LDA:    _deref_store_iv,X
                 TAX
                 CMP     #7
-                BEQ     _deref_store_L10
-_deref_store_L11
+                BEQ     _deref_store_L30
+_deref_store_L31
                 LDA     #10
                 TAY
                 TSC
@@ -1112,7 +1136,7 @@ _deref_store_L11
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_deref_store_L10
+_deref_store_L30
                 LDA     _deref_store_ip+2
                 STA     _fcc_fpr0+2
                 LDA     _deref_store_ip
@@ -1127,15 +1151,15 @@ _deref_store_L10
                 STA     25,S   ; fccstk d=0 b=25
                 TAX
                 CMP     #9
-                BNE     _deref_store_L13
+                BNE     _deref_store_L33
                 LDA     #1
                 ASL
                 TAX
                 LDA:    _deref_store_iv,X
                 TAX
                 CMP     #9
-                BEQ     _deref_store_L12
-_deref_store_L13
+                BEQ     _deref_store_L32
+_deref_store_L33
                 LDA     #11
                 TAY
                 TSC
@@ -1143,7 +1167,7 @@ _deref_store_L13
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_deref_store_L12
+_deref_store_L32
                 LDA     _deref_store_lp+2
                 STA     _fcc_fpr0+2
                 LDA     _deref_store_lp
@@ -1175,11 +1199,11 @@ _deref_store_L12
                 LDX     #1
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _deref_store_L15
+                BNE     _deref_store_L35
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _deref_store_L14
-_deref_store_L15
+                BEQ     _deref_store_L34
+_deref_store_L35
                 LDA     #12
                 TAY
                 TSC
@@ -1187,7 +1211,7 @@ _deref_store_L15
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_deref_store_L14
+_deref_store_L34
                 LDA     _deref_store_fp+2
                 STA     _fcc_fpr0+2
                 LDA     _deref_store_fp
@@ -1229,7 +1253,7 @@ _deref_store_L14
                 TYA
                 JSR     _fcc_fne
                 CMP     #0
-                BNE     _deref_store_L17
+                BNE     _deref_store_L37
                 LDA     #1
                 ASL
                 ASL
@@ -1251,8 +1275,8 @@ _deref_store_L14
                 TYA
                 JSR     _fcc_fne
                 CMP     #0
-                BEQ     _deref_store_L16
-_deref_store_L17
+                BEQ     _deref_store_L36
+_deref_store_L37
                 LDA     #13
                 TAY
                 TSC
@@ -1260,7 +1284,7 @@ _deref_store_L17
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRL     main_bandx
-_deref_store_L16
+_deref_store_L36
                 LDA     _deref_store_fp+2
                 STA     _fcc_fpr0+2
                 LDA     _deref_store_fp
@@ -1333,7 +1357,7 @@ _deref_store_L16
                 TYA
                 JSR     _fcc_fne
                 CMP     #0
-                BEQ     _deref_store_L18
+                BEQ     _deref_store_L38
                 LDA     #14
                 TAY
                 TSC
@@ -1341,7 +1365,7 @@ _deref_store_L16
                 ADC     #main_FRAMESIZE-4
                 TCS
                 BRA     main_bandx
-_deref_store_L18
+_deref_store_L38
                 LDA     #42
                 TAY
                 TSC

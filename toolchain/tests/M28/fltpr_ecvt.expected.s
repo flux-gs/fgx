@@ -1101,10 +1101,12 @@ _fltpr_ecvt_L16
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _fltpr_ecvt_L18
                 LDA     #0
-                BRA     *+5
+                BRA     _fltpr_ecvt_L19
+_fltpr_ecvt_L18
                 LDA     #1
+_fltpr_ecvt_L19
                 CMP     #0
                 BEQ     _fltpr_ecvt_L17
                 LDA     #13
@@ -1157,12 +1159,14 @@ _fltpr_ecvt_L17
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _fltpr_ecvt_L21
                 LDA     #0
-                BRA     *+5
+                BRA     _fltpr_ecvt_L22
+_fltpr_ecvt_L21
                 LDA     #1
+_fltpr_ecvt_L22
                 CMP     #0
-                BEQ     _fltpr_ecvt_L18
+                BEQ     _fltpr_ecvt_L20
                 LDA     #14
                 TAY
                 TSC
@@ -1173,7 +1177,7 @@ _fltpr_ecvt_L17
                 STA     _fcc_fb
                 TYA
                 RTL
-_fltpr_ecvt_L18
+_fltpr_ecvt_L20
                 PHB
                 PHB
                 PLA
@@ -1220,11 +1224,14 @@ _fltpr_ecvt_L18
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _fltpr_ecvt_L24
                 LDA     #0
-                BRA     *+5
+                BRA     _fltpr_ecvt_L25
+_fltpr_ecvt_L24
                 LDA     #1
-                BEQ     _fltpr_ecvt_L19
+_fltpr_ecvt_L25
+                CMP     #0
+                BEQ     _fltpr_ecvt_L23
                 LDA     #15
                 TAY
                 TSC
@@ -1235,7 +1242,7 @@ _fltpr_ecvt_L18
                 STA     _fcc_fb
                 TYA
                 RTL
-_fltpr_ecvt_L19
+_fltpr_ecvt_L23
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -1304,12 +1311,14 @@ _fltpr_ecvt_L19
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _fltpr_ecvt_L28
                 LDA     #0
-                BRA     *+5
+                BRA     _fltpr_ecvt_L29
+_fltpr_ecvt_L28
                 LDA     #1
+_fltpr_ecvt_L29
                 CMP     #0
-                BNE     _fltpr_ecvt_L21
+                BNE     _fltpr_ecvt_L27
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_q3
                 LDA     13,S   ; fccstk d=0 b=13
@@ -1353,12 +1362,15 @@ _fltpr_ecvt_L19
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _fltpr_ecvt_L30
                 LDA     #0
-                BRA     *+5
+                BRA     _fltpr_ecvt_L31
+_fltpr_ecvt_L30
                 LDA     #1
-                BEQ     _fltpr_ecvt_L20
-_fltpr_ecvt_L21
+_fltpr_ecvt_L31
+                CMP     #0
+                BEQ     _fltpr_ecvt_L26
+_fltpr_ecvt_L27
                 LDA     #16
                 TAY
                 TSC
@@ -1369,7 +1381,7 @@ _fltpr_ecvt_L21
                 STA     _fcc_fb
                 TYA
                 RTL
-_fltpr_ecvt_L20
+_fltpr_ecvt_L26
                 PEA     4
                 LDA     #16392
                 STA     _fcc_q3
@@ -1422,11 +1434,14 @@ _fltpr_ecvt_L20
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _fltpr_ecvt_L33
                 LDA     #0
-                BRA     *+5
+                BRA     _fltpr_ecvt_L34
+_fltpr_ecvt_L33
                 LDA     #1
-                BEQ     _fltpr_ecvt_L22
+_fltpr_ecvt_L34
+                CMP     #0
+                BEQ     _fltpr_ecvt_L32
                 LDA     #17
                 TAY
                 TSC
@@ -1437,7 +1452,7 @@ _fltpr_ecvt_L20
                 STA     _fcc_fb
                 TYA
                 RTL
-_fltpr_ecvt_L22
+_fltpr_ecvt_L32
                 LDA     #16419
                 STA     _fcc_q3
                 LDA     #65535
@@ -1499,7 +1514,7 @@ _fltpr_ecvt_L22
                 PLY
                 PLY
                 CMP     #0
-                BNE     _fltpr_ecvt_L23
+                BNE     _fltpr_ecvt_L35
                 LDA     #18
                 TAY
                 TSC
@@ -1510,7 +1525,7 @@ _fltpr_ecvt_L22
                 STA     _fcc_fb
                 TYA
                 RTL
-_fltpr_ecvt_L23
+_fltpr_ecvt_L35
                 LDA     #32311
                 STA     _fcc_q3
                 LDA     #58428
@@ -1572,7 +1587,7 @@ _fltpr_ecvt_L23
                 PLY
                 PLY
                 CMP     #0
-                BNE     _fltpr_ecvt_L24
+                BNE     _fltpr_ecvt_L36
                 LDA     #19
                 TAY
                 TSC
@@ -1583,7 +1598,7 @@ _fltpr_ecvt_L23
                 STA     _fcc_fb
                 TYA
                 RTL
-_fltpr_ecvt_L24
+_fltpr_ecvt_L36
                 LDA     #42
                 TAY
                 TSC

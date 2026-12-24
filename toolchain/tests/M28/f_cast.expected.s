@@ -55,10 +55,12 @@ main_stkok        TCS
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _f_cast_L1
                 LDA     #0
-                BRA     *+5
+                BRA     _f_cast_L2
+_f_cast_L1
                 LDA     #1
+_f_cast_L2
                 CMP     #0
                 BEQ     _f_cast_L0
                 LDA     #1
@@ -106,11 +108,14 @@ _f_cast_L0
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _f_cast_L4
                 LDA     #0
-                BRA     *+5
+                BRA     _f_cast_L5
+_f_cast_L4
                 LDA     #1
-                BEQ     _f_cast_L1
+_f_cast_L5
+                CMP     #0
+                BEQ     _f_cast_L3
                 LDA     #2
                 TAY
                 TSC
@@ -121,7 +126,7 @@ _f_cast_L0
                 STA     _fcc_fb
                 TYA
                 RTL
-_f_cast_L1
+_f_cast_L3
                 LDA     #16453
                 STA     _fcc_q3
                 LDA     #16384
@@ -134,11 +139,11 @@ _f_cast_L1
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _f_cast_L3
+                BNE     _f_cast_L7
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _f_cast_L2
-_f_cast_L3
+                BEQ     _f_cast_L6
+_f_cast_L7
                 LDA     #3
                 TAY
                 TSC
@@ -149,7 +154,7 @@ _f_cast_L3
                 STA     _fcc_fb
                 TYA
                 RTL
-_f_cast_L2
+_f_cast_L6
                 LDA     #16632
                 STA     _fcc_q3
                 LDA     #27136
@@ -162,11 +167,11 @@ _f_cast_L2
                 LDX     #1
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _f_cast_L5
+                BNE     _f_cast_L9
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _f_cast_L4
-_f_cast_L5
+                BEQ     _f_cast_L8
+_f_cast_L9
                 LDA     #4
                 TAY
                 TSC
@@ -177,7 +182,7 @@ _f_cast_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_f_cast_L4
+_f_cast_L8
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$1170
@@ -204,11 +209,11 @@ _f_cast_L4
                 LDX     #1
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _f_cast_L7
+                BNE     _f_cast_L11
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _f_cast_L6
-_f_cast_L7
+                BEQ     _f_cast_L10
+_f_cast_L11
                 LDA     #5
                 TAY
                 TSC
@@ -219,7 +224,7 @@ _f_cast_L7
                 STA     _fcc_fb
                 TYA
                 RTL
-_f_cast_L6
+_f_cast_L10
                 LDA     #42
                 TAY
                 TSC

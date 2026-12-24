@@ -182,10 +182,13 @@ _init_md_wide_L3
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _init_md_wide_L8
                 LDA     #0
-                BRA     *+5
+                BRA     _init_md_wide_L9
+_init_md_wide_L8
                 LDA     #1
+_init_md_wide_L9
+                CMP     #0
                 BEQ     *+5
                 BRL     _init_md_wide_L7
                 LDA     #0
@@ -241,18 +244,17 @@ _init_md_wide_L3
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _init_md_wide_L10
                 LDA     #0
-                BRA     *+5
+                BRA     _init_md_wide_L11
+_init_md_wide_L10
                 LDA     #1
+_init_md_wide_L11
+                CMP     #0
                 BEQ     _init_md_wide_L6
 _init_md_wide_L7
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -305,11 +307,14 @@ _init_md_wide_L6
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _init_md_wide_L14
                 LDA     #0
-                BRA     *+5
+                BRA     _init_md_wide_L15
+_init_md_wide_L14
                 LDA     #1
-                BNE     _init_md_wide_L9
+_init_md_wide_L15
+                CMP     #0
+                BNE     _init_md_wide_L13
                 LDA     #1
                 ASL
                 ASL
@@ -356,23 +361,22 @@ _init_md_wide_L6
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _init_md_wide_L16
                 LDA     #0
-                BRA     *+5
+                BRA     _init_md_wide_L17
+_init_md_wide_L16
                 LDA     #1
-                BEQ     _init_md_wide_L8
-_init_md_wide_L9
+_init_md_wide_L17
+                CMP     #0
+                BEQ     _init_md_wide_L12
+_init_md_wide_L13
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
-_init_md_wide_L8
+_init_md_wide_L12
                 LDA     #42
                 TAY
                 PLA

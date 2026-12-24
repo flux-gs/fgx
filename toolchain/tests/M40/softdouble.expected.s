@@ -96,10 +96,13 @@ _softdouble_dpack_stkok        TCS
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BEQ     *+7
+                BEQ     _softdouble_L1
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L2
+_softdouble_L1
                 LDA     #1
+_softdouble_L2
+                CMP     #0
                 BEQ     _softdouble_L0
                 DO      12+_softdouble_dpack_FRAMESIZE/256
                 TSC
@@ -175,10 +178,10 @@ _softdouble_L0
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _softdouble_L2
+                BVC     _softdouble_L4
                 EOR     #$8000
-_softdouble_L2
-                BMI     _softdouble_L1
+_softdouble_L4
+                BMI     _softdouble_L3
                 DO      12+_softdouble_dpack_FRAMESIZE/256
                 TSC
                 CLC
@@ -231,15 +234,15 @@ _softdouble_L2
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L1
+_softdouble_L3
                 LDA     1,S   ; fccstk d=0 b=1
                 SEC
                 SBC     #2047
-                BVC     _softdouble_L4
+                BVC     _softdouble_L6
                 EOR     #$8000
-_softdouble_L4
+_softdouble_L6
                 BPL     *+5
-                BRL     _softdouble_L3
+                BRL     _softdouble_L5
                 DO      12+_softdouble_dpack_FRAMESIZE/256
                 TSC
                 CLC
@@ -322,7 +325,7 @@ _softdouble_L4
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L3
+_softdouble_L5
                 DO      12+_softdouble_dpack_FRAMESIZE/256
                 TSC
                 CLC
@@ -864,7 +867,7 @@ _softdouble_dclass_stkok        TCS
                 TYA
                 LDA     1,S   ; fccstk d=0 b=1
                 CMP     #0
-                BNE     _softdouble_L5
+                BNE     _softdouble_L7
                 DO      20+_softdouble_dclass_FRAMESIZE/256
                 TSC
                 CLC
@@ -921,11 +924,11 @@ _softdouble_dclass_stkok        TCS
                 ADC     #_softdouble_dclass_FRAMESIZE-4
                 TCS
                 BRL     _softdouble_dclass_bandx
-_softdouble_L5
+_softdouble_L7
                 LDA     1,S   ; fccstk d=0 b=1
                 CMP     #2047
                 BEQ     *+5
-                BRL     _softdouble_L6
+                BRL     _softdouble_L8
                 DO      20+_softdouble_dclass_FRAMESIZE/256
                 TSC
                 CLC
@@ -1015,23 +1018,26 @@ _softdouble_L5
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BEQ     *+7
+                BEQ     _softdouble_L11
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L12
+_softdouble_L11
                 LDA     #1
-                BEQ     _softdouble_L7
+_softdouble_L12
+                CMP     #0
+                BEQ     _softdouble_L9
                 LDA     #2
-                BRA     _softdouble_L8
-_softdouble_L7
+                BRA     _softdouble_L10
+_softdouble_L9
                 LDA     #3
-_softdouble_L8
+_softdouble_L10
                 TAY
                 TSC
                 CLC
                 ADC     #_softdouble_dclass_FRAMESIZE-4
                 TCS
                 BRL     _softdouble_dclass_bandx
-_softdouble_L6
+_softdouble_L8
                 DO      20+_softdouble_dclass_FRAMESIZE/256
                 TSC
                 CLC
@@ -1301,7 +1307,7 @@ __adddf3_stkok        TCS
                 TYA
                 STA     39,S   ; fccstk d=0 b=39
                 LDA     37,S   ; fccstk d=0 b=37
-                BNE     _softdouble_L9
+                BNE     _softdouble_L13
                 DO      20+__adddf3_FRAMESIZE/256
                 TSC
                 CLC
@@ -1354,9 +1360,9 @@ __adddf3_stkok        TCS
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L9
+_softdouble_L13
                 LDA     39,S   ; fccstk d=0 b=39
-                BNE     _softdouble_L10
+                BNE     _softdouble_L14
                 DO      12+__adddf3_FRAMESIZE/256
                 TSC
                 CLC
@@ -1409,7 +1415,7 @@ _softdouble_L9
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L10
+_softdouble_L14
                 LDA     23,S   ; fccstk d=0 b=23
                 STA     _fcc_q3
                 LDA     21,S   ; fccstk d=0 b=21
@@ -1494,11 +1500,11 @@ _softdouble_L10
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _softdouble_L12
+                BVC     _softdouble_L16
                 EOR     #$8000
-_softdouble_L12
+_softdouble_L16
                 BMI     *+5
-                BRL     _softdouble_L11
+                BRL     _softdouble_L15
                 LDA     33,S   ; fccstk d=0 b=33
                 SEC
                 SBC     35,S   ; fccstk d=0 b=35
@@ -1508,10 +1514,10 @@ _softdouble_L12
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _softdouble_L14
+                BVC     _softdouble_L18
                 EOR     #$8000
-_softdouble_L14
-                BPL     _softdouble_L13
+_softdouble_L18
+                BPL     _softdouble_L17
                 DO      12+__adddf3_FRAMESIZE/256
                 TSC
                 CLC
@@ -1564,7 +1570,7 @@ _softdouble_L14
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L13
+_softdouble_L17
                 LDA     #0
                 JSR     _fcc_long_from_int
                 LDX     #0
@@ -1588,26 +1594,26 @@ _softdouble_L13
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _softdouble_L16
+                BVC     _softdouble_L20
                 EOR     #$8000
-_softdouble_L16
+_softdouble_L20
                 BMI     *+5
-                BRL     _softdouble_L15
+                BRL     _softdouble_L19
                 LDA     41,S   ; fccstk d=0 b=41
                 TAX
                 SEC
                 SBC     #64
-                BVC     _softdouble_L19
+                BVC     _softdouble_L23
                 EOR     #$8000
-_softdouble_L19
-                BMI     _softdouble_L17
+_softdouble_L23
+                BMI     _softdouble_L21
                 STZ     _fcc_q3
                 STZ     _fcc_q2
                 STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_ll_com
-                BRL     _softdouble_L18
-_softdouble_L17
+                BRL     _softdouble_L22
+_softdouble_L21
                 STZ     _fcc_q3
                 STZ     _fcc_q2
                 STZ     _fcc_long_hi
@@ -1667,7 +1673,7 @@ _softdouble_L17
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_sub
-_softdouble_L18
+_softdouble_L22
                 STA     51,S   ; fccstk d=0 b=51
                 TAY
                 LDA     _fcc_long_hi
@@ -1720,12 +1726,12 @@ _softdouble_L18
                 ORA     _fcc_long_hi
                 ORA     _fcc_q2
                 ORA     _fcc_q3
-                BEQ     _softdouble_L20
+                BEQ     _softdouble_L24
                 LDA     #1
-                BRA     _softdouble_L21
-_softdouble_L20
+                BRA     _softdouble_L25
+_softdouble_L24
                 LDA     #0
-_softdouble_L21
+_softdouble_L25
                 JSR     _fcc_long_from_int
                 LDX     #0
                 BIT     _fcc_long_hi
@@ -1742,15 +1748,15 @@ _softdouble_L21
                 LDA     _fcc_q3
                 STA     49,S   ; fccstk d=0 b=49
                 TYA
-_softdouble_L15
+_softdouble_L19
                 LDA     41,S   ; fccstk d=0 b=41
                 TAX
                 SEC
                 SBC     #64
-                BVC     _softdouble_L24
+                BVC     _softdouble_L28
                 EOR     #$8000
-_softdouble_L24
-                BMI     _softdouble_L22
+_softdouble_L28
+                BMI     _softdouble_L26
                 LDA     #0
                 JSR     _fcc_long_from_int
                 LDX     #0
@@ -1759,8 +1765,8 @@ _softdouble_L24
                 LDX     #$FFFF
                 STX     _fcc_q2
                 STX     _fcc_q3
-                BRA     _softdouble_L23
-_softdouble_L22
+                BRA     _softdouble_L27
+_softdouble_L26
                 LDA     31,S   ; fccstk d=0 b=31
                 STA     _fcc_q3
                 LDA     29,S   ; fccstk d=0 b=29
@@ -1789,7 +1795,7 @@ _softdouble_L22
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_shru
-_softdouble_L23
+_softdouble_L27
                 STA     25,S   ; fccstk d=0 b=25
                 TAY
                 LDA     _fcc_long_hi
@@ -1850,8 +1856,8 @@ _softdouble_L23
                 TYA
                 LDA     33,S   ; fccstk d=0 b=33
                 STA     35,S   ; fccstk d=0 b=35
-                BRL     _softdouble_L25
-_softdouble_L11
+                BRL     _softdouble_L29
+_softdouble_L15
                 LDA     35,S   ; fccstk d=0 b=35
                 TAX
                 LDA     33,S   ; fccstk d=0 b=33
@@ -1862,11 +1868,11 @@ _softdouble_L11
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _softdouble_L27
+                BVC     _softdouble_L31
                 EOR     #$8000
-_softdouble_L27
+_softdouble_L31
                 BMI     *+5
-                BRL     _softdouble_L26
+                BRL     _softdouble_L30
                 LDA     35,S   ; fccstk d=0 b=35
                 SEC
                 SBC     33,S   ; fccstk d=0 b=33
@@ -1876,10 +1882,10 @@ _softdouble_L27
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _softdouble_L29
+                BVC     _softdouble_L33
                 EOR     #$8000
-_softdouble_L29
-                BPL     _softdouble_L28
+_softdouble_L33
+                BPL     _softdouble_L32
                 DO      20+__adddf3_FRAMESIZE/256
                 TSC
                 CLC
@@ -1932,7 +1938,7 @@ _softdouble_L29
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L28
+_softdouble_L32
                 LDA     #0
                 JSR     _fcc_long_from_int
                 LDX     #0
@@ -1956,26 +1962,26 @@ _softdouble_L28
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _softdouble_L31
+                BVC     _softdouble_L35
                 EOR     #$8000
-_softdouble_L31
+_softdouble_L35
                 BMI     *+5
-                BRL     _softdouble_L30
+                BRL     _softdouble_L34
                 LDA     59,S   ; fccstk d=0 b=59
                 TAX
                 SEC
                 SBC     #64
-                BVC     _softdouble_L34
+                BVC     _softdouble_L38
                 EOR     #$8000
-_softdouble_L34
-                BMI     _softdouble_L32
+_softdouble_L38
+                BMI     _softdouble_L36
                 STZ     _fcc_q3
                 STZ     _fcc_q2
                 STZ     _fcc_long_hi
                 LDA     #0
                 FGX2_FARCALL _fcc_ll_com
-                BRL     _softdouble_L33
-_softdouble_L32
+                BRL     _softdouble_L37
+_softdouble_L36
                 STZ     _fcc_q3
                 STZ     _fcc_q2
                 STZ     _fcc_long_hi
@@ -2035,7 +2041,7 @@ _softdouble_L32
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_sub
-_softdouble_L33
+_softdouble_L37
                 STA     69,S   ; fccstk d=0 b=69
                 TAY
                 LDA     _fcc_long_hi
@@ -2088,12 +2094,12 @@ _softdouble_L33
                 ORA     _fcc_long_hi
                 ORA     _fcc_q2
                 ORA     _fcc_q3
-                BEQ     _softdouble_L35
+                BEQ     _softdouble_L39
                 LDA     #1
-                BRA     _softdouble_L36
-_softdouble_L35
+                BRA     _softdouble_L40
+_softdouble_L39
                 LDA     #0
-_softdouble_L36
+_softdouble_L40
                 JSR     _fcc_long_from_int
                 LDX     #0
                 BIT     _fcc_long_hi
@@ -2110,15 +2116,15 @@ _softdouble_L36
                 LDA     _fcc_q3
                 STA     67,S   ; fccstk d=0 b=67
                 TYA
-_softdouble_L30
+_softdouble_L34
                 LDA     59,S   ; fccstk d=0 b=59
                 TAX
                 SEC
                 SBC     #64
-                BVC     _softdouble_L39
+                BVC     _softdouble_L43
                 EOR     #$8000
-_softdouble_L39
-                BMI     _softdouble_L37
+_softdouble_L43
+                BMI     _softdouble_L41
                 LDA     #0
                 JSR     _fcc_long_from_int
                 LDX     #0
@@ -2127,8 +2133,8 @@ _softdouble_L39
                 LDX     #$FFFF
                 STX     _fcc_q2
                 STX     _fcc_q3
-                BRA     _softdouble_L38
-_softdouble_L37
+                BRA     _softdouble_L42
+_softdouble_L41
                 LDA     23,S   ; fccstk d=0 b=23
                 STA     _fcc_q3
                 LDA     21,S   ; fccstk d=0 b=21
@@ -2157,7 +2163,7 @@ _softdouble_L37
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_shru
-_softdouble_L38
+_softdouble_L42
                 STA     17,S   ; fccstk d=0 b=17
                 TAY
                 LDA     _fcc_long_hi
@@ -2218,8 +2224,8 @@ _softdouble_L38
                 TYA
                 LDA     35,S   ; fccstk d=0 b=35
                 STA     33,S   ; fccstk d=0 b=33
-_softdouble_L26
-_softdouble_L25
+_softdouble_L30
+_softdouble_L29
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_q3
                 LDA     5,S   ; fccstk d=0 b=5
@@ -2260,13 +2266,15 @@ _softdouble_L25
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BEQ     *+7
+                BEQ     _softdouble_L45
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L46
+_softdouble_L45
                 LDA     #1
+_softdouble_L46
                 CMP     #0
                 BNE     *+5
-                BRL     _softdouble_L40
+                BRL     _softdouble_L44
                 LDA     23,S   ; fccstk d=0 b=23
                 STA     _fcc_q3
                 LDA     21,S   ; fccstk d=0 b=21
@@ -2332,8 +2340,8 @@ _softdouble_L25
                 LDA     _fcc_q3
                 STA     91,S   ; fccstk d=0 b=91
                 TYA
-                BRL     _softdouble_L41
-_softdouble_L40
+                BRL     _softdouble_L47
+_softdouble_L44
                 LDA     23,S   ; fccstk d=0 b=23
                 STA     _fcc_q3
                 LDA     21,S   ; fccstk d=0 b=21
@@ -2374,13 +2382,15 @@ _softdouble_L40
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BPL     *+7
+                BPL     _softdouble_L49
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L50
+_softdouble_L49
                 LDA     #1
+_softdouble_L50
                 CMP     #0
                 BNE     *+5
-                BRL     _softdouble_L42
+                BRL     _softdouble_L48
                 LDA     23,S   ; fccstk d=0 b=23
                 STA     _fcc_q3
                 LDA     21,S   ; fccstk d=0 b=21
@@ -2446,8 +2456,8 @@ _softdouble_L40
                 LDA     _fcc_q3
                 STA     91,S   ; fccstk d=0 b=91
                 TYA
-                BRL     _softdouble_L43
-_softdouble_L42
+                BRL     _softdouble_L51
+_softdouble_L48
                 LDA     31,S   ; fccstk d=0 b=31
                 STA     _fcc_q3
                 LDA     29,S   ; fccstk d=0 b=29
@@ -2513,8 +2523,8 @@ _softdouble_L42
                 LDA     _fcc_q3
                 STA     91,S   ; fccstk d=0 b=91
                 TYA
-_softdouble_L43
-_softdouble_L41
+_softdouble_L51
+_softdouble_L47
                 LDA     83,S   ; fccstk d=0 b=83
                 STA     _fcc_q3
                 LDA     81,S   ; fccstk d=0 b=81
@@ -2556,12 +2566,14 @@ _softdouble_L41
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BEQ     *+7
+                BEQ     _softdouble_L53
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L54
+_softdouble_L53
                 LDA     #1
+_softdouble_L54
                 CMP     #0
-                BEQ     _softdouble_L44
+                BEQ     _softdouble_L52
                 LDA     #0
                 JSR     _fcc_long_from_int
                 LDX     #0
@@ -2579,7 +2591,7 @@ _softdouble_L41
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L44
+_softdouble_L52
                 LDA     83,S   ; fccstk d=0 b=83
                 STA     _fcc_q3
                 LDA     81,S   ; fccstk d=0 b=81
@@ -2677,8 +2689,8 @@ _softdouble_L44
                 ORA     _fcc_q2
                 ORA     _fcc_q3
                 BNE     *+5
-                BRL     _softdouble_L45
-_softdouble_L46
+                BRL     _softdouble_L55
+_softdouble_L56
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -2806,7 +2818,7 @@ _softdouble_L46
                 CLC
                 ADC     #1
                 STA     33,S   ; fccstk d=0 b=33
-_softdouble_L47
+_softdouble_L57
                 LDA     83,S   ; fccstk d=0 b=83
                 STA     _fcc_q3
                 LDA     81,S   ; fccstk d=0 b=81
@@ -2903,10 +2915,10 @@ _softdouble_L47
                 ORA     _fcc_long_hi
                 ORA     _fcc_q2
                 ORA     _fcc_q3
-                BEQ     _softdouble_L48
-                BRL     _softdouble_L46
-_softdouble_L48
-_softdouble_L45
+                BEQ     _softdouble_L58
+                BRL     _softdouble_L56
+_softdouble_L58
+_softdouble_L55
                 LDA     83,S   ; fccstk d=0 b=83
                 STA     _fcc_q3
                 LDA     81,S   ; fccstk d=0 b=81
@@ -2999,13 +3011,15 @@ _softdouble_L45
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BEQ     *+7
+                BEQ     _softdouble_L60
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L61
+_softdouble_L60
                 LDA     #1
+_softdouble_L61
                 CMP     #0
                 BNE     *+5
-                BRL     _softdouble_L49
+                BRL     _softdouble_L59
                 LDA     83,S   ; fccstk d=0 b=83
                 STA     _fcc_q3
                 LDA     81,S   ; fccstk d=0 b=81
@@ -3047,14 +3061,16 @@ _softdouble_L45
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BNE     *+7
+                BNE     _softdouble_L62
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L63
+_softdouble_L62
                 LDA     #1
+_softdouble_L63
                 CMP     #0
                 BNE     *+5
-                BRL     _softdouble_L49
-_softdouble_L50
+                BRL     _softdouble_L59
+_softdouble_L64
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -3099,7 +3115,7 @@ _softdouble_L50
                 SEC
                 SBC     #1
                 STA     33,S   ; fccstk d=0 b=33
-_softdouble_L51
+_softdouble_L65
                 LDA     83,S   ; fccstk d=0 b=83
                 STA     _fcc_q3
                 LDA     81,S   ; fccstk d=0 b=81
@@ -3192,12 +3208,14 @@ _softdouble_L51
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BEQ     *+7
+                BEQ     _softdouble_L67
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L68
+_softdouble_L67
                 LDA     #1
+_softdouble_L68
                 CMP     #0
-                BEQ     _softdouble_L52
+                BEQ     _softdouble_L66
                 LDA     83,S   ; fccstk d=0 b=83
                 STA     _fcc_q3
                 LDA     81,S   ; fccstk d=0 b=81
@@ -3239,15 +3257,17 @@ _softdouble_L51
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BNE     *+7
+                BNE     _softdouble_L69
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L70
+_softdouble_L69
                 LDA     #1
+_softdouble_L70
                 CMP     #0
-                BEQ     _softdouble_L52
-                BRL     _softdouble_L50
-_softdouble_L52
-_softdouble_L49
+                BEQ     _softdouble_L66
+                BRL     _softdouble_L64
+_softdouble_L66
+_softdouble_L59
                 LDA     83,S   ; fccstk d=0 b=83
                 STA     _fcc_q3
                 LDA     81,S   ; fccstk d=0 b=81
@@ -3455,13 +3475,13 @@ _softdouble_L49
                 TYA
                 LDA     101,S   ; fccstk d=0 b=101
                 BNE     *+5
-                BRL     _softdouble_L53
+                BRL     _softdouble_L71
                 LDA     103,S   ; fccstk d=0 b=103
-                BNE     _softdouble_L54
+                BNE     _softdouble_L72
                 LDA     105,S   ; fccstk d=0 b=105
                 BNE     *+5
-                BRL     _softdouble_L53
-_softdouble_L54
+                BRL     _softdouble_L71
+_softdouble_L72
                 LDA     83,S   ; fccstk d=0 b=83
                 STA     _fcc_q3
                 LDA     81,S   ; fccstk d=0 b=81
@@ -3567,7 +3587,7 @@ _softdouble_L54
                 ORA     _fcc_long_hi
                 ORA     _fcc_q2
                 ORA     _fcc_q3
-                BEQ     _softdouble_L55
+                BEQ     _softdouble_L73
                 LDA     83,S   ; fccstk d=0 b=83
                 STA     _fcc_q3
                 LDA     81,S   ; fccstk d=0 b=81
@@ -3608,8 +3628,8 @@ _softdouble_L54
                 LDA     33,S   ; fccstk d=0 b=33
                 INC
                 STA     33,S   ; fccstk d=0 b=33
-_softdouble_L55
-_softdouble_L53
+_softdouble_L73
+_softdouble_L71
                 LDA     83,S   ; fccstk d=0 b=83
                 STA     _fcc_q3
                 LDA     81,S   ; fccstk d=0 b=81
@@ -4708,7 +4728,7 @@ _softdouble_mulhi64Aligned_stkok        TCS
                 ORA     _fcc_q2
                 ORA     _fcc_q3
                 BNE     *+5
-                BRL     _softdouble_L56
+                BRL     _softdouble_L74
                 DO      24+_softdouble_mulhi64Aligned_FRAMESIZE/256
                 TSC
                 CLC
@@ -4922,10 +4942,12 @@ _softdouble_mulhi64Aligned_stkok        TCS
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BNE     *+7
+                BNE     _softdouble_L75
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L76
+_softdouble_L75
                 LDA     #1
+_softdouble_L76
                 STA     75,S   ; fccstk d=0 b=75
                 DO      28+_softdouble_mulhi64Aligned_FRAMESIZE/256
                 TSC
@@ -5044,7 +5066,7 @@ _softdouble_mulhi64Aligned_stkok        TCS
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L56
+_softdouble_L74
                 DO      24+_softdouble_mulhi64Aligned_FRAMESIZE/256
                 TSC
                 CLC
@@ -5258,10 +5280,12 @@ _softdouble_L56
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BNE     *+7
+                BNE     _softdouble_L77
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L78
+_softdouble_L77
                 LDA     #1
+_softdouble_L78
                 STA     79,S   ; fccstk d=0 b=79
                 DO      28+_softdouble_mulhi64Aligned_FRAMESIZE/256
                 TSC
@@ -5603,10 +5627,10 @@ __muldf3_stkok        TCS
                 STA     47,S   ; fccstk d=0 b=47
                 TYA
                 LDA     37,S   ; fccstk d=0 b=37
-                BEQ     _softdouble_L58
+                BEQ     _softdouble_L80
                 LDA     39,S   ; fccstk d=0 b=39
-                BNE     _softdouble_L57
-_softdouble_L58
+                BNE     _softdouble_L79
+_softdouble_L80
                 LDA     47,S   ; fccstk d=0 b=47
                 STA     _fcc_q3
                 LDA     45,S   ; fccstk d=0 b=45
@@ -5623,7 +5647,7 @@ _softdouble_L58
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L57
+_softdouble_L79
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -5700,10 +5724,10 @@ _softdouble_L57
                 STA     65,S   ; fccstk d=0 b=65
                 LDA     63,S   ; fccstk d=0 b=63
                 BNE     *+5
-                BRL     _softdouble_L59
+                BRL     _softdouble_L81
                 LDA     65,S   ; fccstk d=0 b=65
                 CMP     #0
-                BNE     _softdouble_L60
+                BNE     _softdouble_L82
                 LDA     59,S   ; fccstk d=0 b=59
                 STA     _fcc_q3
                 LDA     57,S   ; fccstk d=0 b=57
@@ -5749,8 +5773,8 @@ _softdouble_L57
                 ORA     _fcc_q2
                 ORA     _fcc_q3
                 BNE     *+5
-                BRL     _softdouble_L59
-_softdouble_L60
+                BRL     _softdouble_L81
+_softdouble_L82
                 LDA     59,S   ; fccstk d=0 b=59
                 STA     _fcc_q3
                 LDA     57,S   ; fccstk d=0 b=57
@@ -5856,7 +5880,7 @@ _softdouble_L60
                 ORA     _fcc_long_hi
                 ORA     _fcc_q2
                 ORA     _fcc_q3
-                BEQ     _softdouble_L61
+                BEQ     _softdouble_L83
                 LDA     59,S   ; fccstk d=0 b=59
                 STA     _fcc_q3
                 LDA     57,S   ; fccstk d=0 b=57
@@ -5897,8 +5921,8 @@ _softdouble_L60
                 LDA     61,S   ; fccstk d=0 b=61
                 INC
                 STA     61,S   ; fccstk d=0 b=61
-_softdouble_L61
-_softdouble_L59
+_softdouble_L83
+_softdouble_L81
                 LDA     59,S   ; fccstk d=0 b=59
                 STA     _fcc_q3
                 LDA     57,S   ; fccstk d=0 b=57
@@ -6173,7 +6197,7 @@ __divdf3_stkok        TCS
                 STA     47,S   ; fccstk d=0 b=47
                 TYA
                 LDA     37,S   ; fccstk d=0 b=37
-                BNE     _softdouble_L62
+                BNE     _softdouble_L84
                 LDA     47,S   ; fccstk d=0 b=47
                 STA     _fcc_q3
                 LDA     45,S   ; fccstk d=0 b=45
@@ -6187,9 +6211,9 @@ __divdf3_stkok        TCS
                 ADC     #__divdf3_FRAMESIZE-2
                 TCS
                 BRL     __divdf3_bandx
-_softdouble_L62
+_softdouble_L84
                 LDA     39,S   ; fccstk d=0 b=39
-                BNE     _softdouble_L63
+                BNE     _softdouble_L85
                 LDA     47,S   ; fccstk d=0 b=47
                 STA     _fcc_q3
                 LDA     45,S   ; fccstk d=0 b=45
@@ -6233,7 +6257,7 @@ _softdouble_L62
                 ADC     #__divdf3_FRAMESIZE-2
                 TCS
                 BRL     __divdf3_bandx
-_softdouble_L63
+_softdouble_L85
                 LDA     33,S   ; fccstk d=0 b=33
                 SEC
                 SBC     35,S   ; fccstk d=0 b=35
@@ -6278,12 +6302,14 @@ _softdouble_L63
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BMI     *+7
+                BMI     _softdouble_L87
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L88
+_softdouble_L87
                 LDA     #1
+_softdouble_L88
                 CMP     #0
-                BEQ     _softdouble_L64
+                BEQ     _softdouble_L86
                 LDA     23,S   ; fccstk d=0 b=23
                 STA     _fcc_q3
                 LDA     21,S   ; fccstk d=0 b=21
@@ -6325,7 +6351,7 @@ _softdouble_L63
                 SEC
                 SBC     #1
                 STA     49,S   ; fccstk d=0 b=49
-_softdouble_L64
+_softdouble_L86
                 LDA     #16
                 STA     _fcc_q3
                 STZ     _fcc_q2
@@ -6391,14 +6417,13 @@ _softdouble_L64
                 TYA
                 LDA     #51
                 STA     _fcc_img16
-_softdouble_L65
+_softdouble_L89
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                CMP     #0
                 BPL     *+5
-                BRL     _softdouble_L67
+                BRL     _softdouble_L91
                 LDA     65,S   ; fccstk d=0 b=65
                 STA     _fcc_q3
                 LDA     63,S   ; fccstk d=0 b=63
@@ -6476,13 +6501,15 @@ _softdouble_L65
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BPL     *+7
+                BPL     _softdouble_L93
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L94
+_softdouble_L93
                 LDA     #1
+_softdouble_L94
                 CMP     #0
                 BNE     *+5
-                BRL     _softdouble_L68
+                BRL     _softdouble_L92
                 LDA     65,S   ; fccstk d=0 b=65
                 STA     _fcc_q3
                 LDA     63,S   ; fccstk d=0 b=63
@@ -6599,11 +6626,11 @@ _softdouble_L65
                 LDA     _fcc_q3
                 STA     57,S   ; fccstk d=0 b=57
                 TYA
-_softdouble_L68
-_softdouble_L66
+_softdouble_L92
+_softdouble_L90
                 DEC     _fcc_img16
-                BRL     _softdouble_L65
-_softdouble_L67
+                BRL     _softdouble_L89
+_softdouble_L91
                 LDA     65,S   ; fccstk d=0 b=65
                 STA     _fcc_q3
                 LDA     63,S   ; fccstk d=0 b=63
@@ -6681,19 +6708,22 @@ _softdouble_L67
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BPL     *+7
+                BPL     _softdouble_L97
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L98
+_softdouble_L97
                 LDA     #1
-                BEQ     _softdouble_L69
+_softdouble_L98
+                CMP     #0
+                BEQ     _softdouble_L95
                 LDA     #1
-                BRA     _softdouble_L70
-_softdouble_L69
+                BRA     _softdouble_L96
+_softdouble_L95
                 LDA     #0
-_softdouble_L70
+_softdouble_L96
                 STA     69,S   ; fccstk d=0 b=69
                 CMP     #0
-                BEQ     _softdouble_L71
+                BEQ     _softdouble_L99
                 LDA     65,S   ; fccstk d=0 b=65
                 STA     _fcc_q3
                 LDA     63,S   ; fccstk d=0 b=63
@@ -6743,7 +6773,7 @@ _softdouble_L70
                 LDA     _fcc_q3
                 STA     65,S   ; fccstk d=0 b=65
                 TYA
-_softdouble_L71
+_softdouble_L99
                 LDA     65,S   ; fccstk d=0 b=65
                 STA     _fcc_q3
                 LDA     63,S   ; fccstk d=0 b=63
@@ -6785,23 +6815,26 @@ _softdouble_L71
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BNE     *+7
+                BNE     _softdouble_L102
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L103
+_softdouble_L102
                 LDA     #1
-                BEQ     _softdouble_L72
+_softdouble_L103
+                CMP     #0
+                BEQ     _softdouble_L100
                 LDA     #1
-                BRA     _softdouble_L73
-_softdouble_L72
+                BRA     _softdouble_L101
+_softdouble_L100
                 LDA     #0
-_softdouble_L73
+_softdouble_L101
                 STA     71,S   ; fccstk d=0 b=71
                 LDA     69,S   ; fccstk d=0 b=69
                 BNE     *+5
-                BRL     _softdouble_L74
+                BRL     _softdouble_L104
                 LDA     71,S   ; fccstk d=0 b=71
                 CMP     #0
-                BNE     _softdouble_L75
+                BNE     _softdouble_L105
                 LDA     57,S   ; fccstk d=0 b=57
                 STA     _fcc_q3
                 LDA     55,S   ; fccstk d=0 b=55
@@ -6847,8 +6880,8 @@ _softdouble_L73
                 ORA     _fcc_q2
                 ORA     _fcc_q3
                 BNE     *+5
-                BRL     _softdouble_L74
-_softdouble_L75
+                BRL     _softdouble_L104
+_softdouble_L105
                 LDA     57,S   ; fccstk d=0 b=57
                 STA     _fcc_q3
                 LDA     55,S   ; fccstk d=0 b=55
@@ -6954,7 +6987,7 @@ _softdouble_L75
                 ORA     _fcc_long_hi
                 ORA     _fcc_q2
                 ORA     _fcc_q3
-                BEQ     _softdouble_L76
+                BEQ     _softdouble_L106
                 LDA     57,S   ; fccstk d=0 b=57
                 STA     _fcc_q3
                 LDA     55,S   ; fccstk d=0 b=55
@@ -6995,8 +7028,8 @@ _softdouble_L75
                 LDA     49,S   ; fccstk d=0 b=49
                 INC
                 STA     49,S   ; fccstk d=0 b=49
-_softdouble_L76
-_softdouble_L74
+_softdouble_L106
+_softdouble_L104
                 LDA     57,S   ; fccstk d=0 b=57
                 STA     _fcc_q3
                 LDA     55,S   ; fccstk d=0 b=55
@@ -7271,13 +7304,15 @@ __cmpdf2_stkok        TCS
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BNE     *+7
+                BNE     _softdouble_L108
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L109
+_softdouble_L108
                 LDA     #1
+_softdouble_L109
                 CMP     #0
                 BNE     *+5
-                BRL     _softdouble_L77
+                BRL     _softdouble_L107
                 DO      12+__cmpdf2_FRAMESIZE/256
                 TSC
                 CLC
@@ -7445,11 +7480,14 @@ __cmpdf2_stkok        TCS
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BEQ     *+7
+                BEQ     _softdouble_L111
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L112
+_softdouble_L111
                 LDA     #1
-                BEQ     _softdouble_L78
+_softdouble_L112
+                CMP     #0
+                BEQ     _softdouble_L110
                 LDA     #0
                 TAY
                 TSC
@@ -7460,7 +7498,7 @@ __cmpdf2_stkok        TCS
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L78
+_softdouble_L110
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_q3
                 LDA     5,S   ; fccstk d=0 b=5
@@ -7471,12 +7509,12 @@ _softdouble_L78
                 ORA     _fcc_long_hi
                 ORA     _fcc_q2
                 ORA     _fcc_q3
-                BEQ     _softdouble_L79
+                BEQ     _softdouble_L113
                 LDA     #$FFFF
-                BRA     _softdouble_L80
-_softdouble_L79
+                BRA     _softdouble_L114
+_softdouble_L113
                 LDA     #1
-_softdouble_L80
+_softdouble_L114
                 TAY
                 TSC
                 CLC
@@ -7486,7 +7524,7 @@ _softdouble_L80
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L77
+_softdouble_L107
                 DO      12+__cmpdf2_FRAMESIZE/256
                 TSC
                 CLC
@@ -7599,12 +7637,14 @@ _softdouble_L77
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BEQ     *+7
+                BEQ     _softdouble_L116
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L117
+_softdouble_L116
                 LDA     #1
+_softdouble_L117
                 CMP     #0
-                BEQ     _softdouble_L81
+                BEQ     _softdouble_L115
                 LDA     #0
                 TAY
                 TSC
@@ -7615,7 +7655,7 @@ _softdouble_L77
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L81
+_softdouble_L115
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_q3
                 LDA     5,S   ; fccstk d=0 b=5
@@ -7627,7 +7667,7 @@ _softdouble_L81
                 ORA     _fcc_q2
                 ORA     _fcc_q3
                 BNE     *+5
-                BRL     _softdouble_L82
+                BRL     _softdouble_L118
                 DO      12+__cmpdf2_FRAMESIZE/256
                 TSC
                 CLC
@@ -7740,16 +7780,19 @@ _softdouble_L81
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BMI     *+7
+                BMI     _softdouble_L121
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L122
+_softdouble_L121
                 LDA     #1
-                BEQ     _softdouble_L83
+_softdouble_L122
+                CMP     #0
+                BEQ     _softdouble_L119
                 LDA     #1
-                BRA     _softdouble_L84
-_softdouble_L83
+                BRA     _softdouble_L120
+_softdouble_L119
                 LDA     #$FFFF
-_softdouble_L84
+_softdouble_L120
                 TAY
                 TSC
                 CLC
@@ -7759,7 +7802,7 @@ _softdouble_L84
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L82
+_softdouble_L118
                 DO      12+__cmpdf2_FRAMESIZE/256
                 TSC
                 CLC
@@ -7872,16 +7915,19 @@ _softdouble_L82
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BMI     *+7
+                BMI     _softdouble_L125
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L126
+_softdouble_L125
                 LDA     #1
-                BEQ     _softdouble_L85
+_softdouble_L126
+                CMP     #0
+                BEQ     _softdouble_L123
                 LDA     #$FFFF
-                BRA     _softdouble_L86
-_softdouble_L85
+                BRA     _softdouble_L124
+_softdouble_L123
                 LDA     #1
-_softdouble_L86
+_softdouble_L124
                 TAY
                 TSC
                 CLC
@@ -8163,13 +8209,15 @@ __unorddf2_stkok        TCS
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BEQ     *+7
+                BEQ     _softdouble_L128
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L129
+_softdouble_L128
                 LDA     #1
+_softdouble_L129
                 CMP     #0
                 BNE     *+5
-                BRL     _softdouble_L87
+                BRL     _softdouble_L127
                 DO      12+__unorddf2_FRAMESIZE/256
                 TSC
                 CLC
@@ -8280,12 +8328,14 @@ __unorddf2_stkok        TCS
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BNE     *+7
+                BNE     _softdouble_L130
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L131
+_softdouble_L130
                 LDA     #1
+_softdouble_L131
                 CMP     #0
-                BEQ     _softdouble_L87
+                BEQ     _softdouble_L127
                 LDA     #1
                 TAY
                 TSC
@@ -8296,7 +8346,7 @@ __unorddf2_stkok        TCS
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L87
+_softdouble_L127
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_q3
                 LDA     13,S   ; fccstk d=0 b=13
@@ -8338,13 +8388,15 @@ _softdouble_L87
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BEQ     *+7
+                BEQ     _softdouble_L133
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L134
+_softdouble_L133
                 LDA     #1
+_softdouble_L134
                 CMP     #0
                 BNE     *+5
-                BRL     _softdouble_L88
+                BRL     _softdouble_L132
                 DO      20+__unorddf2_FRAMESIZE/256
                 TSC
                 CLC
@@ -8455,11 +8507,14 @@ _softdouble_L87
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BNE     *+7
+                BNE     _softdouble_L135
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L136
+_softdouble_L135
                 LDA     #1
-                BEQ     _softdouble_L88
+_softdouble_L136
+                CMP     #0
+                BEQ     _softdouble_L132
                 LDA     #1
                 TAY
                 TSC
@@ -8470,7 +8525,7 @@ _softdouble_L87
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L88
+_softdouble_L132
                 LDA     #0
                 TAY
                 TSC
@@ -9457,7 +9512,7 @@ __extendsfdf2_stkok        TCS
                 STA     13,S   ; fccstk d=0 b=13
                 TYA
                 LDA     9,S   ; fccstk d=0 b=9
-                BNE     _softdouble_L89
+                BNE     _softdouble_L137
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_q3
                 LDA     5,S   ; fccstk d=0 b=5
@@ -9474,11 +9529,11 @@ __extendsfdf2_stkok        TCS
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L89
+_softdouble_L137
                 LDA     9,S   ; fccstk d=0 b=9
                 CMP     #255
                 BEQ     *+5
-                BRL     _softdouble_L90
+                BRL     _softdouble_L138
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_q3
                 LDA     5,S   ; fccstk d=0 b=5
@@ -9577,7 +9632,7 @@ _softdouble_L89
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L90
+_softdouble_L138
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 SEC
@@ -9987,7 +10042,7 @@ __truncdfsf2_stkok        TCS
                 STA     17,S   ; fccstk d=0 b=17
                 TYA
                 LDA     9,S   ; fccstk d=0 b=9
-                BNE     _softdouble_L91
+                BNE     _softdouble_L139
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_q3
                 LDA     5,S   ; fccstk d=0 b=5
@@ -10004,12 +10059,12 @@ __truncdfsf2_stkok        TCS
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L91
+_softdouble_L139
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 CMP     #2047
                 BEQ     *+5
-                BRL     _softdouble_L92
+                BRL     _softdouble_L140
                 LDA     17,S   ; fccstk d=0 b=17
                 STA     _fcc_q3
                 LDA     15,S   ; fccstk d=0 b=15
@@ -10084,12 +10139,14 @@ _softdouble_L91
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BNE     *+7
+                BNE     _softdouble_L142
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L143
+_softdouble_L142
                 LDA     #1
+_softdouble_L143
                 CMP     #0
-                BEQ     _softdouble_L93
+                BEQ     _softdouble_L141
                 LDA     21,S   ; fccstk d=0 b=21
                 STA     _fcc_long_hi
                 LDA     19,S   ; fccstk d=0 b=19
@@ -10098,10 +10155,10 @@ _softdouble_L91
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _softdouble_L93
+                BNE     _softdouble_L141
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _softdouble_L93
+                BNE     _softdouble_L141
                 LDA     #$0040
                 STA     _fcc_long_hi
                 LDA     #$0000
@@ -10110,7 +10167,7 @@ _softdouble_L91
                 LDA     _fcc_long_hi
                 STA     21,S   ; fccstk d=0 b=21
                 TYA
-_softdouble_L93
+_softdouble_L141
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_q3
                 LDA     5,S   ; fccstk d=0 b=5
@@ -10146,7 +10203,7 @@ _softdouble_L93
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L92
+_softdouble_L140
                 LDA     9,S   ; fccstk d=0 b=9
                 SEC
                 SBC     #1023
@@ -10162,10 +10219,10 @@ _softdouble_L92
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _softdouble_L95
+                BVC     _softdouble_L145
                 EOR     #$8000
-_softdouble_L95
-                BMI     _softdouble_L94
+_softdouble_L145
+                BMI     _softdouble_L144
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_q3
                 LDA     5,S   ; fccstk d=0 b=5
@@ -10182,7 +10239,7 @@ _softdouble_L95
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L94
+_softdouble_L144
                 LDA     17,S   ; fccstk d=0 b=17
                 STA     _fcc_q3
                 LDA     15,S   ; fccstk d=0 b=15
@@ -10245,7 +10302,7 @@ _softdouble_L94
                 CMP     _fcc_long_gts_tmp_lo
                 LDA     _fcc_long_b_hi
                 SBC     _fcc_long_hi
-                BCC     _softdouble_L97
+                BCC     _softdouble_L147
                 LDA     33,S   ; fccstk d=0 b=33
                 STA     _fcc_long_hi
                 LDA     31,S   ; fccstk d=0 b=31
@@ -10254,18 +10311,18 @@ _softdouble_L94
                 LDX     #4096
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _softdouble_L96
+                BNE     _softdouble_L146
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _softdouble_L96
+                BNE     _softdouble_L146
                 LDA     29,S   ; fccstk d=0 b=29
                 STA     _fcc_long_hi
                 LDA     27,S   ; fccstk d=0 b=27
                 AND     #1
                 STZ     _fcc_long_hi
                 ORA     _fcc_long_hi
-                BEQ     _softdouble_L96
-_softdouble_L97
+                BEQ     _softdouble_L146
+_softdouble_L147
                 LDA     #1
                 JSR     _fcc_long_from_int
                 STA     _fcc_long_b_lo
@@ -10288,10 +10345,10 @@ _softdouble_L97
                 LDX     #128
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _softdouble_L98
+                BNE     _softdouble_L148
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _softdouble_L98
+                BNE     _softdouble_L148
                 LDA     #0
                 STA     27,S   ; fccstk d=0 b=27
                 TAY
@@ -10302,16 +10359,16 @@ _softdouble_L97
                 LDA     25,S   ; fccstk d=0 b=25
                 INC
                 STA     25,S   ; fccstk d=0 b=25
-_softdouble_L98
-_softdouble_L96
+_softdouble_L148
+_softdouble_L146
                 LDA     25,S   ; fccstk d=0 b=25
                 TAX
                 SEC
                 SBC     #255
-                BVC     _softdouble_L100
+                BVC     _softdouble_L150
                 EOR     #$8000
-_softdouble_L100
-                BMI     _softdouble_L99
+_softdouble_L150
+                BMI     _softdouble_L149
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_q3
                 LDA     5,S   ; fccstk d=0 b=5
@@ -10333,7 +10390,7 @@ _softdouble_L100
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L99
+_softdouble_L149
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_q3
                 LDA     5,S   ; fccstk d=0 b=5
@@ -10431,10 +10488,10 @@ __floatsidf_stkok        TCS
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _softdouble_L101
+                BNE     _softdouble_L151
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _softdouble_L101
+                BNE     _softdouble_L151
                 LDA     #0
                 JSR     _fcc_long_from_int
                 LDX     #0
@@ -10452,7 +10509,7 @@ __floatsidf_stkok        TCS
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L101
+_softdouble_L151
                 DO      8+__floatsidf_FRAMESIZE/256
                 TSC
                 CLC
@@ -10481,17 +10538,17 @@ _softdouble_L101
                 CMP     _fcc_long_b_lo
                 LDA     _fcc_long_hi
                 SBC     _fcc_long_b_hi
-                BVC     _softdouble_L104
+                BVC     _softdouble_L154
                 EOR     #$8000
-_softdouble_L104
-                BPL     _softdouble_L102
+_softdouble_L154
+                BPL     _softdouble_L152
                 LDA     #32768
                 STA     _fcc_q3
                 STZ     _fcc_q2
                 STZ     _fcc_long_hi
                 LDA     #0
-                BRA     _softdouble_L103
-_softdouble_L102
+                BRA     _softdouble_L153
+_softdouble_L152
                 LDA     #0
                 JSR     _fcc_long_from_int
                 LDX     #0
@@ -10500,7 +10557,7 @@ _softdouble_L102
                 LDX     #$FFFF
                 STX     _fcc_q2
                 STX     _fcc_q3
-_softdouble_L103
+_softdouble_L153
                 STA     1,S   ; fccstk d=0 b=1
                 TAY
                 LDA     _fcc_long_hi
@@ -10574,10 +10631,10 @@ _softdouble_L103
                 CMP     _fcc_long_b_lo
                 LDA     _fcc_long_hi
                 SBC     _fcc_long_b_hi
-                BVC     _softdouble_L106
+                BVC     _softdouble_L156
                 EOR     #$8000
-_softdouble_L106
-                BPL     _softdouble_L105
+_softdouble_L156
+                BPL     _softdouble_L155
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_q3
                 LDA     13,S   ; fccstk d=0 b=13
@@ -10595,10 +10652,10 @@ _softdouble_L106
                 LDA     _fcc_q3
                 STA     15,S   ; fccstk d=0 b=15
                 TYA
-_softdouble_L105
+_softdouble_L155
                 LDA     #0
                 STA     17,S   ; fccstk d=0 b=17
-_softdouble_L107
+_softdouble_L157
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -10673,11 +10730,14 @@ _softdouble_L107
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BEQ     *+7
+                BEQ     _softdouble_L159
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L160
+_softdouble_L159
                 LDA     #1
-                BEQ     _softdouble_L108
+_softdouble_L160
+                CMP     #0
+                BEQ     _softdouble_L158
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_q3
                 LDA     13,S   ; fccstk d=0 b=13
@@ -10719,8 +10779,8 @@ _softdouble_L107
                 SEC
                 SBC     #1
                 STA     17,S   ; fccstk d=0 b=17
-                BRL     _softdouble_L107
-_softdouble_L108
+                BRL     _softdouble_L157
+_softdouble_L158
                 LDA     17,S   ; fccstk d=0 b=17
                 TAX
                 LDA     #31
@@ -10826,10 +10886,10 @@ __floatunsidf_stkok        TCS
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _softdouble_L109
+                BNE     _softdouble_L161
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _softdouble_L109
+                BNE     _softdouble_L161
                 LDA     #0
                 JSR     _fcc_long_from_int
                 LDX     #0
@@ -10847,7 +10907,7 @@ __floatunsidf_stkok        TCS
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L109
+_softdouble_L161
                 DO      8+__floatunsidf_FRAMESIZE/256
                 TSC
                 CLC
@@ -10882,7 +10942,7 @@ _softdouble_L109
                 TYA
                 LDA     #0
                 STA     9,S   ; fccstk d=0 b=9
-_softdouble_L110
+_softdouble_L162
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -10957,11 +11017,14 @@ _softdouble_L110
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BEQ     *+7
+                BEQ     _softdouble_L164
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L165
+_softdouble_L164
                 LDA     #1
-                BEQ     _softdouble_L111
+_softdouble_L165
+                CMP     #0
+                BEQ     _softdouble_L163
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_q3
                 LDA     5,S   ; fccstk d=0 b=5
@@ -11003,8 +11066,8 @@ _softdouble_L110
                 SEC
                 SBC     #1
                 STA     9,S   ; fccstk d=0 b=9
-                BRL     _softdouble_L110
-_softdouble_L111
+                BRL     _softdouble_L162
+_softdouble_L163
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 LDA     #31
@@ -11267,7 +11330,7 @@ __fixdfsi_stkok        TCS
                 FGX2_FARCALL _fcc_ll_and
                 STA     9,S   ; fccstk d=0 b=9
                 CMP     #0
-                BNE     _softdouble_L112
+                BNE     _softdouble_L166
                 LDA     #0
                 JSR     _fcc_long_from_int
                 TAY
@@ -11279,11 +11342,11 @@ __fixdfsi_stkok        TCS
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L112
+_softdouble_L166
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 CMP     #2047
-                BNE     _softdouble_L113
+                BNE     _softdouble_L167
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_q3
                 LDA     5,S   ; fccstk d=0 b=5
@@ -11294,16 +11357,16 @@ _softdouble_L112
                 ORA     _fcc_long_hi
                 ORA     _fcc_q2
                 ORA     _fcc_q3
-                BEQ     _softdouble_L114
+                BEQ     _softdouble_L168
                 LDA     #$8000
                 STA     _fcc_long_hi
                 LDA     #$0000
-                BRA     _softdouble_L115
-_softdouble_L114
+                BRA     _softdouble_L169
+_softdouble_L168
                 LDA     #$7FFF
                 STA     _fcc_long_hi
                 LDA     #$FFFF
-_softdouble_L115
+_softdouble_L169
                 TAY
                 TSC
                 CLC
@@ -11313,14 +11376,14 @@ _softdouble_L115
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L113
+_softdouble_L167
                 LDA     9,S   ; fccstk d=0 b=9
                 TAX
                 SEC
                 SBC     #1023
                 STA     11,S   ; fccstk d=0 b=11
                 CMP     #0
-                BPL     _softdouble_L116
+                BPL     _softdouble_L170
                 LDA     #0
                 JSR     _fcc_long_from_int
                 TAY
@@ -11332,17 +11395,17 @@ _softdouble_L113
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L116
+_softdouble_L170
                 LDA     11,S   ; fccstk d=0 b=11
                 LDX     #30
                 STA     _fcc_tmp_b
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _softdouble_L118
+                BVC     _softdouble_L172
                 EOR     #$8000
-_softdouble_L118
-                BPL     _softdouble_L117
+_softdouble_L172
+                BPL     _softdouble_L171
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_q3
                 LDA     5,S   ; fccstk d=0 b=5
@@ -11353,16 +11416,16 @@ _softdouble_L118
                 ORA     _fcc_long_hi
                 ORA     _fcc_q2
                 ORA     _fcc_q3
-                BEQ     _softdouble_L119
+                BEQ     _softdouble_L173
                 LDA     #$8000
                 STA     _fcc_long_hi
                 LDA     #$0000
-                BRA     _softdouble_L120
-_softdouble_L119
+                BRA     _softdouble_L174
+_softdouble_L173
                 LDA     #$7FFF
                 STA     _fcc_long_hi
                 LDA     #$FFFF
-_softdouble_L120
+_softdouble_L174
                 TAY
                 TSC
                 CLC
@@ -11372,7 +11435,7 @@ _softdouble_L120
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L117
+_softdouble_L171
                 DO      12+__fixdfsi_FRAMESIZE/256
                 TSC
                 CLC
@@ -11493,7 +11556,7 @@ _softdouble_L117
                 SBC     11,S   ; fccstk d=0 b=11
                 STA     21,S   ; fccstk d=0 b=21
                 CMP     #0
-                BMI     _softdouble_L121
+                BMI     _softdouble_L175
                 LDA     19,S   ; fccstk d=0 b=19
                 STA     _fcc_q3
                 LDA     17,S   ; fccstk d=0 b=17
@@ -11531,8 +11594,8 @@ _softdouble_L117
                 LDA     _fcc_q3
                 STA     19,S   ; fccstk d=0 b=19
                 TYA
-                BRA     _softdouble_L122
-_softdouble_L121
+                BRA     _softdouble_L176
+_softdouble_L175
                 LDA     19,S   ; fccstk d=0 b=19
                 STA     _fcc_q3
                 LDA     17,S   ; fccstk d=0 b=17
@@ -11572,7 +11635,7 @@ _softdouble_L121
                 LDA     _fcc_q3
                 STA     19,S   ; fccstk d=0 b=19
                 TYA
-_softdouble_L122
+_softdouble_L176
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_q3
                 LDA     5,S   ; fccstk d=0 b=5
@@ -11583,7 +11646,7 @@ _softdouble_L122
                 ORA     _fcc_long_hi
                 ORA     _fcc_q2
                 ORA     _fcc_q3
-                BEQ     _softdouble_L123
+                BEQ     _softdouble_L177
                 LDA     19,S   ; fccstk d=0 b=19
                 STA     _fcc_q3
                 LDA     17,S   ; fccstk d=0 b=17
@@ -11592,8 +11655,8 @@ _softdouble_L122
                 STA     _fcc_long_hi
                 LDA     13,S   ; fccstk d=0 b=13
                 JSR     _fcc_long_neg
-                BRA     _softdouble_L124
-_softdouble_L123
+                BRA     _softdouble_L178
+_softdouble_L177
                 LDA     19,S   ; fccstk d=0 b=19
                 STA     _fcc_q3
                 LDA     17,S   ; fccstk d=0 b=17
@@ -11601,7 +11664,7 @@ _softdouble_L123
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_long_hi
                 LDA     13,S   ; fccstk d=0 b=13
-_softdouble_L124
+_softdouble_L178
                 TAY
                 TSC
                 CLC
@@ -11704,7 +11767,7 @@ __fixunsdfsi_stkok        TCS
                 ORA     _fcc_long_hi
                 ORA     _fcc_q2
                 ORA     _fcc_q3
-                BEQ     _softdouble_L125
+                BEQ     _softdouble_L179
                 LDA     #0
                 JSR     _fcc_long_from_int
                 TAY
@@ -11716,7 +11779,7 @@ __fixunsdfsi_stkok        TCS
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L125
+_softdouble_L179
                 DO      12+__fixunsdfsi_FRAMESIZE/256
                 TSC
                 CLC
@@ -11817,7 +11880,7 @@ _softdouble_L125
                 FGX2_FARCALL _fcc_ll_and
                 STA     1,S   ; fccstk d=0 b=1
                 CMP     #0
-                BNE     _softdouble_L126
+                BNE     _softdouble_L180
                 LDA     #0
                 JSR     _fcc_long_from_int
                 TAY
@@ -11829,11 +11892,11 @@ _softdouble_L125
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L126
+_softdouble_L180
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CMP     #2047
-                BNE     _softdouble_L127
+                BNE     _softdouble_L181
                 LDA     #$FFFF
                 STA     _fcc_long_hi
                 LDA     #$FFFF
@@ -11846,14 +11909,14 @@ _softdouble_L126
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L127
+_softdouble_L181
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 SEC
                 SBC     #1023
                 STA     3,S   ; fccstk d=0 b=3
                 CMP     #0
-                BPL     _softdouble_L128
+                BPL     _softdouble_L182
                 LDA     #0
                 JSR     _fcc_long_from_int
                 TAY
@@ -11865,17 +11928,17 @@ _softdouble_L127
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L128
+_softdouble_L182
                 LDA     3,S   ; fccstk d=0 b=3
                 LDX     #31
                 STA     _fcc_tmp_b
                 TXA
                 SEC
                 SBC     _fcc_tmp_b
-                BVC     _softdouble_L130
+                BVC     _softdouble_L184
                 EOR     #$8000
-_softdouble_L130
-                BPL     _softdouble_L129
+_softdouble_L184
+                BPL     _softdouble_L183
                 LDA     #$FFFF
                 STA     _fcc_long_hi
                 LDA     #$FFFF
@@ -11888,7 +11951,7 @@ _softdouble_L130
                 STA     _fcc_fb
                 TYA
                 RTL
-_softdouble_L129
+_softdouble_L183
                 DO      12+__fixunsdfsi_FRAMESIZE/256
                 TSC
                 CLC
@@ -12008,10 +12071,10 @@ _softdouble_L129
                 TAX
                 SEC
                 SBC     #52
-                BVC     _softdouble_L132
+                BVC     _softdouble_L186
                 EOR     #$8000
-_softdouble_L132
-                BMI     _softdouble_L131
+_softdouble_L186
+                BMI     _softdouble_L185
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_q3
                 LDA     9,S   ; fccstk d=0 b=9
@@ -12052,8 +12115,8 @@ _softdouble_L132
                 LDA     _fcc_q3
                 STA     11,S   ; fccstk d=0 b=11
                 TYA
-                BRA     _softdouble_L133
-_softdouble_L131
+                BRA     _softdouble_L187
+_softdouble_L185
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_q3
                 LDA     9,S   ; fccstk d=0 b=9
@@ -12093,7 +12156,7 @@ _softdouble_L131
                 LDA     _fcc_q3
                 STA     11,S   ; fccstk d=0 b=11
                 TYA
-_softdouble_L133
+_softdouble_L187
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_q3
                 LDA     9,S   ; fccstk d=0 b=9
@@ -12132,7 +12195,7 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img18
-_softdouble_L134
+_softdouble_L188
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -12140,7 +12203,7 @@ _softdouble_L134
                 TAX
                 CMP     #48
                 BCC     *+5
-                BRL     _softdouble_L136
+                BRL     _softdouble_L190
                 LDA     _fcc_img18
                 STA     _fcc_tmp_b
                 ASL
@@ -12251,27 +12314,26 @@ _softdouble_L134
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BNE     *+7
+                BNE     _softdouble_L193
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L194
+_softdouble_L193
                 LDA     #1
+_softdouble_L194
+                CMP     #0
                 BEQ     *+5
-                BRL     _softdouble_L138
-                LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
+                BRL     _softdouble_L192
                 LDY     #14
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img16],Y
                 STA     _fcc_q3
                 LDY     #12
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img16],Y
                 STA     _fcc_q2
                 LDY     #10
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img16],Y
                 STA     _fcc_long_hi
                 LDY     #8
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img16],Y
                 TAY
                 LDA     _fcc_q3
                 PHA
@@ -12349,27 +12411,26 @@ _softdouble_L134
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BNE     *+7
+                BNE     _softdouble_L195
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L196
+_softdouble_L195
                 LDA     #1
+_softdouble_L196
+                CMP     #0
                 BEQ     *+5
-                BRL     _softdouble_L138
-                LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
+                BRL     _softdouble_L192
                 LDY     #14
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img16],Y
                 STA     _fcc_q3
                 LDY     #12
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img16],Y
                 STA     _fcc_q2
                 LDY     #10
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img16],Y
                 STA     _fcc_long_hi
                 LDY     #8
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img16],Y
                 TAY
                 LDA     _fcc_q3
                 PHA
@@ -12447,27 +12508,26 @@ _softdouble_L134
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BNE     *+7
+                BNE     _softdouble_L197
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L198
+_softdouble_L197
                 LDA     #1
+_softdouble_L198
+                CMP     #0
                 BEQ     *+5
-                BRL     _softdouble_L138
-                LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
+                BRL     _softdouble_L192
                 LDY     #14
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img16],Y
                 STA     _fcc_q3
                 LDY     #12
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img16],Y
                 STA     _fcc_q2
                 LDY     #10
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img16],Y
                 STA     _fcc_long_hi
                 LDY     #8
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img16],Y
                 TAY
                 LDA     _fcc_q3
                 PHA
@@ -12545,37 +12605,40 @@ _softdouble_L134
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BNE     *+7
+                BNE     _softdouble_L199
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L200
+_softdouble_L199
                 LDA     #1
-                BEQ     _softdouble_L137
-_softdouble_L138
+_softdouble_L200
+                CMP     #0
+                BEQ     _softdouble_L191
+_softdouble_L192
                 LDA     _fcc_img18
                 INC
                 SEC
                 SBC     #42
-                BVC     _softdouble_L141
+                BVC     _softdouble_L203
                 EOR     #$8000
-_softdouble_L141
-                BMI     _softdouble_L139
+_softdouble_L203
+                BMI     _softdouble_L201
                 LDA     _fcc_img18
                 TAX
                 INC
                 INC
-                BRA     _softdouble_L140
-_softdouble_L139
+                BRA     _softdouble_L202
+_softdouble_L201
                 LDA     _fcc_img18
                 TAX
                 INC
-_softdouble_L140
+_softdouble_L202
                 TAY
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-6
                 TCS
                 BRL     main_bandx
-_softdouble_L137
+_softdouble_L191
                 LDY     #14
                 LDA     [_fcc_img16],Y
                 STA     _fcc_q3
@@ -12633,7 +12696,7 @@ _softdouble_L137
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
-                BEQ     _softdouble_L142
+                BEQ     _softdouble_L204
                 LDA     #101
                 CLC
                 ADC     _fcc_img18
@@ -12643,14 +12706,14 @@ _softdouble_L137
                 ADC     #main_FRAMESIZE-6
                 TCS
                 BRL     main_bandx
-_softdouble_L142
-_softdouble_L135
+_softdouble_L204
+_softdouble_L189
                 INC     _fcc_img18
-                BRL     _softdouble_L134
-_softdouble_L136
+                BRL     _softdouble_L188
+_softdouble_L190
                 LDA     #0
                 STA     _fcc_img18
-_softdouble_L143
+_softdouble_L205
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -12658,7 +12721,7 @@ _softdouble_L143
                 TAX
                 CMP     #9
                 BCC     *+5
-                BRL     _softdouble_L145
+                BRL     _softdouble_L207
                 LDA     _fcc_img18
                 ASL
                 ASL
@@ -12729,12 +12792,15 @@ _softdouble_L143
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BNE     *+7
+                BNE     _softdouble_L210
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L211
+_softdouble_L210
                 LDA     #1
+_softdouble_L211
+                CMP     #0
                 BEQ     *+5
-                BRL     _softdouble_L147
+                BRL     _softdouble_L209
                 LDA     _fcc_img18
                 ASL
                 ASL
@@ -12800,12 +12866,12 @@ _softdouble_L143
                 STA     _fcc_long_hi
                 TYA
                 CMP     _fcc_long_b_lo
-                BNE     _softdouble_L148
+                BNE     _softdouble_L212
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _softdouble_L146
-_softdouble_L148
-_softdouble_L147
+                BEQ     _softdouble_L208
+_softdouble_L212
+_softdouble_L209
                 LDA     #201
                 CLC
                 ADC     _fcc_img18
@@ -12815,14 +12881,14 @@ _softdouble_L147
                 ADC     #main_FRAMESIZE-6
                 TCS
                 BRL     main_bandx
-_softdouble_L146
-_softdouble_L144
+_softdouble_L208
+_softdouble_L206
                 INC     _fcc_img18
-                BRL     _softdouble_L143
-_softdouble_L145
+                BRL     _softdouble_L205
+_softdouble_L207
                 LDA     #0
                 STA     _fcc_img18
-_softdouble_L149
+_softdouble_L213
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -12830,7 +12896,7 @@ _softdouble_L149
                 TAX
                 CMP     #5
                 BCC     *+5
-                BRL     _softdouble_L151
+                BRL     _softdouble_L215
                 LDA     _fcc_img18
                 ASL
                 ASL
@@ -12901,12 +12967,15 @@ _softdouble_L149
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BNE     *+7
+                BNE     _softdouble_L218
                 LDA     #0
-                BRA     *+5
+                BRA     _softdouble_L219
+_softdouble_L218
                 LDA     #1
+_softdouble_L219
+                CMP     #0
                 BEQ     *+5
-                BRL     _softdouble_L153
+                BRL     _softdouble_L217
                 LDA     _fcc_img18
                 ASL
                 ASL
@@ -12972,12 +13041,12 @@ _softdouble_L149
                 STA     _fcc_long_hi
                 TYA
                 CMP     _fcc_long_b_lo
-                BNE     _softdouble_L154
+                BNE     _softdouble_L220
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _softdouble_L152
-_softdouble_L154
-_softdouble_L153
+                BEQ     _softdouble_L216
+_softdouble_L220
+_softdouble_L217
                 LDA     #211
                 CLC
                 ADC     _fcc_img18
@@ -12987,11 +13056,11 @@ _softdouble_L153
                 ADC     #main_FRAMESIZE-6
                 TCS
                 BRA     main_bandx
-_softdouble_L152
-_softdouble_L150
+_softdouble_L216
+_softdouble_L214
                 INC     _fcc_img18
-                BRL     _softdouble_L149
-_softdouble_L151
+                BRL     _softdouble_L213
+_softdouble_L215
                 LDA     #42
                 TAY
                 TSC

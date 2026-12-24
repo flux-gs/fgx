@@ -661,10 +661,12 @@ main_stkok        TCS
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _float_promote_L5
                 LDA     #0
-                BRA     *+5
+                BRA     _float_promote_L6
+_float_promote_L5
                 LDA     #1
+_float_promote_L6
                 CMP     #0
                 BEQ     _float_promote_L4
                 LDA     #1
@@ -777,7 +779,7 @@ _float_promote_L4
                 TYA
                 JSR     _fcc_fne
                 CMP     #0
-                BEQ     _float_promote_L5
+                BEQ     _float_promote_L7
                 LDA     #2
                 TAY
                 TSC
@@ -788,7 +790,7 @@ _float_promote_L4
                 STA     _fcc_fb
                 TYA
                 RTL
-_float_promote_L5
+_float_promote_L7
                 LDA     #$3FA0
                 STA     _fcc_long_hi
                 LDA     #$0000
@@ -821,7 +823,7 @@ _float_promote_L5
                 TYA
                 JSR     _fcc_fne
                 CMP     #0
-                BEQ     _float_promote_L6
+                BEQ     _float_promote_L8
                 LDA     #3
                 TAY
                 TSC
@@ -832,7 +834,7 @@ _float_promote_L5
                 STA     _fcc_fb
                 TYA
                 RTL
-_float_promote_L6
+_float_promote_L8
                 LDA     #3
                 JSR     _fcc_long_from_int
                 FGX2_FARCALL _fcc_dfroml
@@ -864,7 +866,7 @@ _float_promote_L6
                 TYA
                 JSR     _fcc_fne
                 CMP     #0
-                BEQ     _float_promote_L7
+                BEQ     _float_promote_L9
                 LDA     #4
                 TAY
                 TSC
@@ -875,7 +877,7 @@ _float_promote_L6
                 STA     _fcc_fb
                 TYA
                 RTL
-_float_promote_L7
+_float_promote_L9
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$86A0
@@ -911,11 +913,11 @@ _float_promote_L7
                 LDX     #1
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _float_promote_L9
+                BNE     _float_promote_L11
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _float_promote_L8
-_float_promote_L9
+                BEQ     _float_promote_L10
+_float_promote_L11
                 LDA     #5
                 TAY
                 TSC
@@ -926,7 +928,7 @@ _float_promote_L9
                 STA     _fcc_fb
                 TYA
                 RTL
-_float_promote_L8
+_float_promote_L10
                 LDA     #$4000
                 STA     _fcc_long_hi
                 LDA     #$0000
@@ -945,7 +947,7 @@ _float_promote_L8
                 LDA     25,S   ; fccstk d=8 b=17
                 STA     _fcc_fpr0
                 PHK
-                PEA     _float_promote_L11-1
+                PEA     _float_promote_L13-1
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
@@ -956,7 +958,7 @@ _float_promote_L8
                 DEC
                 PHA
                 RTL
-_float_promote_L11
+_float_promote_L13
                 PLY
                 PLY
                 PLY
@@ -975,7 +977,7 @@ _float_promote_L11
                 TYA
                 JSR     _fcc_fne
                 CMP     #0
-                BEQ     _float_promote_L10
+                BEQ     _float_promote_L12
                 LDA     #6
                 TAY
                 TSC
@@ -986,7 +988,7 @@ _float_promote_L11
                 STA     _fcc_fb
                 TYA
                 RTL
-_float_promote_L10
+_float_promote_L12
                 LDA     #42
                 TAY
                 TSC

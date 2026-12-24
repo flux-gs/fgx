@@ -6427,10 +6427,12 @@ _llong_muldiv_L44
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BNE     *+7
+                BNE     _llong_muldiv_L47
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_muldiv_L48
+_llong_muldiv_L47
                 LDA     #1
+_llong_muldiv_L48
                 CMP     #0
                 BEQ     *+5
                 BRL     _llong_muldiv_L46
@@ -6508,15 +6510,16 @@ _llong_muldiv_L44
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BNE     *+7
+                BNE     _llong_muldiv_L49
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_muldiv_L50
+_llong_muldiv_L49
                 LDA     #1
+_llong_muldiv_L50
                 CMP     #0
                 BEQ     *+5
                 BRL     _llong_muldiv_L46
-                LDA     #3
-                PHA
+                PEA     3
                 LDA     a+6
                 STA     _fcc_q3
                 LDA     a+4
@@ -6573,18 +6576,17 @@ _llong_muldiv_L44
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BNE     *+7
+                BNE     _llong_muldiv_L51
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_muldiv_L52
+_llong_muldiv_L51
                 LDA     #1
+_llong_muldiv_L52
+                CMP     #0
                 BEQ     _llong_muldiv_L45
 _llong_muldiv_L46
                 LDA     #43
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -6656,15 +6658,14 @@ _llong_muldiv_L45
                 ADC     #16
                 TCS
                 TYA
-                CMP     #0
-                BNE     _llong_muldiv_L47
+                BNE     _llong_muldiv_L53
                 LDA     #44
                 TAY
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
-_llong_muldiv_L47
+_llong_muldiv_L53
                 LDA     a+6
                 STA     _fcc_q3
                 LDA     a+4
@@ -6787,13 +6788,15 @@ _llong_muldiv_L47
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BNE     *+7
+                BNE     _llong_muldiv_L56
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_muldiv_L57
+_llong_muldiv_L56
                 LDA     #1
+_llong_muldiv_L57
                 CMP     #0
                 BEQ     *+5
-                BRL     _llong_muldiv_L49
+                BRL     _llong_muldiv_L55
                 LDA     a+6
                 STA     _fcc_q3
                 LDA     a+4
@@ -6868,13 +6871,15 @@ _llong_muldiv_L47
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BNE     *+7
+                BNE     _llong_muldiv_L58
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_muldiv_L59
+_llong_muldiv_L58
                 LDA     #1
+_llong_muldiv_L59
                 CMP     #0
                 BEQ     *+5
-                BRL     _llong_muldiv_L49
+                BRL     _llong_muldiv_L55
                 LDA     a+6
                 STA     _fcc_q3
                 LDA     a+4
@@ -7015,23 +7020,22 @@ _llong_muldiv_L47
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BNE     *+7
+                BNE     _llong_muldiv_L60
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_muldiv_L61
+_llong_muldiv_L60
                 LDA     #1
-                BEQ     _llong_muldiv_L48
-_llong_muldiv_L49
+_llong_muldiv_L61
+                CMP     #0
+                BEQ     _llong_muldiv_L54
+_llong_muldiv_L55
                 LDA     #45
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
                 RTL
-_llong_muldiv_L48
+_llong_muldiv_L54
                 LDA     #42
                 TAY
                 PLA

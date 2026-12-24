@@ -185,10 +185,12 @@ _ulong_lit_conv_L1
                 TYA
                 FGX2_FARCALL _fcc_dcmp
                 CMP     #1
-                BEQ     *+7
+                BEQ     _ulong_lit_conv_L3
                 LDA     #0
-                BRA     *+5
+                BRA     _ulong_lit_conv_L4
+_ulong_lit_conv_L3
                 LDA     #1
+_ulong_lit_conv_L4
                 CMP     #0
                 BNE     _ulong_lit_conv_L2
                 LDA     25,S   ; fccstk d=0 b=25
@@ -213,7 +215,7 @@ _ulong_lit_conv_L2
                 TYA
                 JSR     _fcc_fgt
                 CMP     #0
-                BEQ     _ulong_lit_conv_L4
+                BEQ     _ulong_lit_conv_L6
                 LDA     23,S   ; fccstk d=0 b=23
                 STA     _fcc_long_hi
                 LDA     21,S   ; fccstk d=0 b=21
@@ -232,12 +234,12 @@ _ulong_lit_conv_L2
                 TYA
                 JSR     _fcc_flt
                 CMP     #0
-                BNE     _ulong_lit_conv_L3
-_ulong_lit_conv_L4
+                BNE     _ulong_lit_conv_L5
+_ulong_lit_conv_L6
                 LDA     25,S   ; fccstk d=0 b=25
                 ORA     #8
                 STA     25,S   ; fccstk d=0 b=25
-_ulong_lit_conv_L3
+_ulong_lit_conv_L5
                 LDA     #$7FFF
                 STA     _fcc_long_hi
                 LDA     #$FFFF
@@ -246,15 +248,15 @@ _ulong_lit_conv_L3
                 LDX     #32767
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _ulong_lit_conv_L6
+                BNE     _ulong_lit_conv_L8
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _ulong_lit_conv_L5
-_ulong_lit_conv_L6
+                BEQ     _ulong_lit_conv_L7
+_ulong_lit_conv_L8
                 LDA     25,S   ; fccstk d=0 b=25
                 ORA     #16
                 STA     25,S   ; fccstk d=0 b=25
-_ulong_lit_conv_L5
+_ulong_lit_conv_L7
                 LDA     #$FFFF
                 STA     _fcc_long_hi
                 LDA     #$FFFF
@@ -267,11 +269,11 @@ _ulong_lit_conv_L5
                 CMP     _fcc_long_gts_tmp_lo
                 LDA     _fcc_long_b_hi
                 SBC     _fcc_long_hi
-                BCC     _ulong_lit_conv_L7
+                BCC     _ulong_lit_conv_L9
                 LDA     25,S   ; fccstk d=0 b=25
                 ORA     #32
                 STA     25,S   ; fccstk d=0 b=25
-_ulong_lit_conv_L7
+_ulong_lit_conv_L9
                 LDA     #$8000
                 STA     _fcc_long_hi
                 LDA     _fcc_long_hi
@@ -296,23 +298,23 @@ _ulong_lit_conv_L7
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _ulong_lit_conv_L9
+                BNE     _ulong_lit_conv_L11
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _ulong_lit_conv_L8
-_ulong_lit_conv_L9
+                BEQ     _ulong_lit_conv_L10
+_ulong_lit_conv_L11
                 LDA     25,S   ; fccstk d=0 b=25
                 TAX
                 ORA     #64
                 STA     25,S   ; fccstk d=0 b=25
-_ulong_lit_conv_L8
-                LDA     25,S   ; fccstk d=0 b=25
-                BEQ     _ulong_lit_conv_L10
-                LDA     25,S   ; fccstk d=0 b=25
-                BRA     _ulong_lit_conv_L11
 _ulong_lit_conv_L10
+                LDA     25,S   ; fccstk d=0 b=25
+                BEQ     _ulong_lit_conv_L12
+                LDA     25,S   ; fccstk d=0 b=25
+                BRA     _ulong_lit_conv_L13
+_ulong_lit_conv_L12
                 LDA     #42
-_ulong_lit_conv_L11
+_ulong_lit_conv_L13
                 TAY
                 TSC
                 CLC

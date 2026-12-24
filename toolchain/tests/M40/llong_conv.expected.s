@@ -1506,7 +1506,6 @@ _llong_conv_L24
                 ADC     #16
                 TCS
                 TYA
-                CMP     #0
                 BNE     _llong_conv_L25
                 LDA     #12
                 TAY
@@ -1554,10 +1553,13 @@ _llong_conv_L25
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BMI     *+7
+                BMI     _llong_conv_L27
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_conv_L28
+_llong_conv_L27
                 LDA     #1
+_llong_conv_L28
+                CMP     #0
                 BNE     _llong_conv_L26
                 LDA     #13
                 TAY
@@ -1667,7 +1669,7 @@ _llong_conv_L26
                 ADC     #16
                 TCS
                 TYA
-                BNE     _llong_conv_L27
+                BNE     _llong_conv_L29
                 LDA     #14
                 TAY
                 TSC
@@ -1675,7 +1677,7 @@ _llong_conv_L26
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_llong_conv_L27
+_llong_conv_L29
                 LDA     b+6
                 STA     _fcc_q3
                 LDA     b+4
@@ -1755,7 +1757,7 @@ _llong_conv_L27
                 TCS
                 TYA
                 CMP     #0
-                BNE     _llong_conv_L28
+                BNE     _llong_conv_L30
                 LDA     #15
                 TAY
                 TSC
@@ -1763,7 +1765,7 @@ _llong_conv_L27
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_llong_conv_L28
+_llong_conv_L30
                 STZ     _fcc_long_hi
                 LDA     #$0002
                 JSR     _fcc_long_neg
@@ -1815,19 +1817,18 @@ _llong_conv_L28
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
                 CMP     #1
-                BEQ     *+7
+                BEQ     _llong_conv_L33
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_conv_L34
+_llong_conv_L33
                 LDA     #1
+_llong_conv_L34
                 CMP     #0
-                BEQ     _llong_conv_L30
+                BEQ     _llong_conv_L32
                 LDA     13,S   ; fccstk d=0 b=13
                 STA     _fcc_long_hi
                 LDA     11,S   ; fccstk d=0 b=11
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     a+6
                 STA     _fcc_q3
@@ -1855,12 +1856,15 @@ _llong_conv_L28
                 STX     _fcc_q2
                 STX     _fcc_q3
                 FGX2_FARCALL _fcc_ll_cmps
-                BMI     *+7
+                BMI     _llong_conv_L35
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_conv_L36
+_llong_conv_L35
                 LDA     #1
-                BNE     _llong_conv_L29
-_llong_conv_L30
+_llong_conv_L36
+                CMP     #0
+                BNE     _llong_conv_L31
+_llong_conv_L32
                 LDA     #16
                 TAY
                 TSC
@@ -1868,7 +1872,7 @@ _llong_conv_L30
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_llong_conv_L29
+_llong_conv_L31
                 STZ     _fcc_long_hi
                 LDA     #$0001
                 PEI     _fcc_long_hi
@@ -1935,11 +1939,14 @@ _llong_conv_L29
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
                 CMP     #1
-                BEQ     *+7
+                BEQ     _llong_conv_L38
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_conv_L39
+_llong_conv_L38
                 LDA     #1
-                BEQ     _llong_conv_L31
+_llong_conv_L39
+                CMP     #0
+                BEQ     _llong_conv_L37
                 LDA     #17
                 TAY
                 TSC
@@ -1947,7 +1954,7 @@ _llong_conv_L29
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_llong_conv_L31
+_llong_conv_L37
                 LDA     a+6
                 STA     _fcc_q3
                 LDA     a+4
@@ -1989,11 +1996,14 @@ _llong_conv_L31
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
                 CMP     #1
-                BEQ     *+7
+                BEQ     _llong_conv_L41
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_conv_L42
+_llong_conv_L41
                 LDA     #1
-                BNE     _llong_conv_L32
+_llong_conv_L42
+                CMP     #0
+                BNE     _llong_conv_L40
                 LDA     #18
                 TAY
                 TSC
@@ -2001,7 +2011,7 @@ _llong_conv_L31
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_llong_conv_L32
+_llong_conv_L40
                 LDA     #$FFFD
                 STA     1,S   ; fccstk d=0 b=1
                 STZ     _fcc_long_hi
@@ -2031,7 +2041,7 @@ _llong_conv_L32
                 TYA
                 LDA     3,S   ; fccstk d=0 b=3
                 CMP     #0
-                BEQ     _llong_conv_L33
+                BEQ     _llong_conv_L43
                 LDA     b+6
                 STA     _fcc_q3
                 LDA     b+4
@@ -2039,8 +2049,8 @@ _llong_conv_L32
                 LDA     b+2
                 STA     _fcc_long_hi
                 LDA     b
-                BRA     _llong_conv_L34
-_llong_conv_L33
+                BRA     _llong_conv_L44
+_llong_conv_L43
                 LDA     1,S   ; fccstk d=0 b=1
                 JSR     _fcc_long_from_int
                 LDX     #0
@@ -2049,7 +2059,7 @@ _llong_conv_L33
                 LDX     #$FFFF
                 STX     _fcc_q2
                 STX     _fcc_q3
-_llong_conv_L34
+_llong_conv_L44
                 STA     r
                 TAY
                 LDA     _fcc_long_hi
@@ -2090,7 +2100,7 @@ _llong_conv_L34
                 ADC     #16
                 TCS
                 TYA
-                BNE     _llong_conv_L35
+                BNE     _llong_conv_L45
                 LDA     #19
                 TAY
                 TSC
@@ -2098,10 +2108,10 @@ _llong_conv_L34
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_llong_conv_L35
+_llong_conv_L45
                 LDA     5,S   ; fccstk d=0 b=5
                 CMP     #0
-                BEQ     _llong_conv_L36
+                BEQ     _llong_conv_L46
                 LDA     b+6
                 STA     _fcc_q3
                 LDA     b+4
@@ -2109,8 +2119,8 @@ _llong_conv_L35
                 LDA     b+2
                 STA     _fcc_long_hi
                 LDA     b
-                BRA     _llong_conv_L37
-_llong_conv_L36
+                BRA     _llong_conv_L47
+_llong_conv_L46
                 LDA     1,S   ; fccstk d=0 b=1
                 JSR     _fcc_long_from_int
                 LDX     #0
@@ -2119,7 +2129,7 @@ _llong_conv_L36
                 LDX     #$FFFF
                 STX     _fcc_q2
                 STX     _fcc_q3
-_llong_conv_L37
+_llong_conv_L47
                 STA     r
                 TAY
                 LDA     _fcc_long_hi
@@ -2165,7 +2175,7 @@ _llong_conv_L37
                 ADC     #16
                 TCS
                 TYA
-                BNE     _llong_conv_L38
+                BNE     _llong_conv_L48
                 LDA     #20
                 TAY
                 TSC
@@ -2173,10 +2183,10 @@ _llong_conv_L37
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_llong_conv_L38
+_llong_conv_L48
                 LDA     3,S   ; fccstk d=0 b=3
                 CMP     #0
-                BEQ     _llong_conv_L39
+                BEQ     _llong_conv_L49
                 LDA     1,S   ; fccstk d=0 b=1
                 JSR     _fcc_long_from_int
                 LDX     #0
@@ -2185,8 +2195,8 @@ _llong_conv_L38
                 LDX     #$FFFF
                 STX     _fcc_q2
                 STX     _fcc_q3
-                BRA     _llong_conv_L40
-_llong_conv_L39
+                BRA     _llong_conv_L50
+_llong_conv_L49
                 LDA     b+6
                 STA     _fcc_q3
                 LDA     b+4
@@ -2194,7 +2204,7 @@ _llong_conv_L39
                 LDA     b+2
                 STA     _fcc_long_hi
                 LDA     b
-_llong_conv_L40
+_llong_conv_L50
                 STA     r
                 TAY
                 LDA     _fcc_long_hi
@@ -2240,7 +2250,7 @@ _llong_conv_L40
                 ADC     #16
                 TCS
                 TYA
-                BNE     _llong_conv_L41
+                BNE     _llong_conv_L51
                 LDA     #21
                 TAY
                 TSC
@@ -2248,12 +2258,12 @@ _llong_conv_L40
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_llong_conv_L41
+_llong_conv_L51
                 STZ     _fcc_long_hi
                 LDA     #$9C40
                 STA     9,S   ; fccstk d=0 b=9
                 LDA     5,S   ; fccstk d=0 b=5
-                BEQ     _llong_conv_L42
+                BEQ     _llong_conv_L52
                 LDA     b+6
                 STA     _fcc_q3
                 LDA     b+4
@@ -2261,14 +2271,14 @@ _llong_conv_L41
                 LDA     b+2
                 STA     _fcc_long_hi
                 LDA     b
-                BRA     _llong_conv_L43
-_llong_conv_L42
+                BRA     _llong_conv_L53
+_llong_conv_L52
                 LDA     9,S   ; fccstk d=0 b=9
                 LDX     #0
                 STX     _fcc_long_hi
                 STZ     _fcc_q2
                 STZ     _fcc_q3
-_llong_conv_L43
+_llong_conv_L53
                 STA     r
                 TAY
                 LDA     _fcc_long_hi
@@ -2310,7 +2320,7 @@ _llong_conv_L43
                 TCS
                 TYA
                 CMP     #0
-                BNE     _llong_conv_L44
+                BNE     _llong_conv_L54
                 LDA     #22
                 TAY
                 TSC
@@ -2318,7 +2328,7 @@ _llong_conv_L43
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_llong_conv_L44
+_llong_conv_L54
                 STZ     _fcc_long_hi
                 LDA     #$0001
                 JSR     _fcc_long_neg
@@ -2372,7 +2382,7 @@ _llong_conv_L44
                 PLY
                 TAX
                 CMP     #1
-                BEQ     _llong_conv_L45
+                BEQ     _llong_conv_L55
                 LDA     #23
                 TAY
                 TSC
@@ -2380,7 +2390,7 @@ _llong_conv_L44
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_llong_conv_L45
+_llong_conv_L55
                 STZ     _fcc_long_hi
                 LDA     #$0005
                 PEI     _fcc_long_hi
@@ -2429,7 +2439,7 @@ _llong_conv_L45
                 PLY
                 TAX
                 CMP     #2
-                BEQ     _llong_conv_L46
+                BEQ     _llong_conv_L56
                 LDA     #24
                 TAY
                 TSC
@@ -2437,7 +2447,7 @@ _llong_conv_L45
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_llong_conv_L46
+_llong_conv_L56
                 LDA     #$FFFF
                 STA     _fcc_long_hi
                 LDA     #$FFFF
@@ -2487,7 +2497,7 @@ _llong_conv_L46
                 PLY
                 TAX
                 CMP     #3
-                BEQ     _llong_conv_L47
+                BEQ     _llong_conv_L57
                 LDA     #25
                 TAY
                 TSC
@@ -2495,7 +2505,7 @@ _llong_conv_L46
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_llong_conv_L47
+_llong_conv_L57
                 LDA     #$7FFF
                 STA     _fcc_long_hi
                 LDA     #$FFFF
@@ -2545,7 +2555,7 @@ _llong_conv_L47
                 PLY
                 TAX
                 CMP     #4
-                BEQ     _llong_conv_L48
+                BEQ     _llong_conv_L58
                 LDA     #26
                 TAY
                 TSC
@@ -2553,7 +2563,7 @@ _llong_conv_L47
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_llong_conv_L48
+_llong_conv_L58
                 STZ     _fcc_long_hi
                 LDA     #$0005
                 PEI     _fcc_long_hi
@@ -2602,7 +2612,7 @@ _llong_conv_L48
                 PLY
                 TAX
                 CMP     #9
-                BEQ     _llong_conv_L49
+                BEQ     _llong_conv_L59
                 LDA     #27
                 TAY
                 TSC
@@ -2610,7 +2620,7 @@ _llong_conv_L48
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_llong_conv_L49
+_llong_conv_L59
                 LDA     #$FFFF
                 STA     _fcc_long_hi
                 LDA     #$FFFF
@@ -2661,7 +2671,7 @@ _llong_conv_L49
                 PLY
                 TAX
                 CMP     #9
-                BEQ     _llong_conv_L50
+                BEQ     _llong_conv_L60
                 LDA     #28
                 TAY
                 TSC
@@ -2669,7 +2679,7 @@ _llong_conv_L49
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_llong_conv_L50
+_llong_conv_L60
                 LDA     #$89AB
                 STA     _fcc_long_hi
                 LDA     #$CDEF
@@ -2709,7 +2719,7 @@ _llong_conv_L50
                 PLY
                 TAX
                 CMP     #52719
-                BEQ     _llong_conv_L51
+                BEQ     _llong_conv_L61
                 LDA     #29
                 TAY
                 TSC
@@ -2717,7 +2727,7 @@ _llong_conv_L50
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_llong_conv_L51
+_llong_conv_L61
                 LDA     a+6
                 STA     _fcc_q3
                 LDA     a+4
@@ -2735,11 +2745,11 @@ _llong_conv_L51
                 LDX     #35243
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _llong_conv_L53
+                BNE     _llong_conv_L63
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _llong_conv_L52
-_llong_conv_L53
+                BEQ     _llong_conv_L62
+_llong_conv_L63
                 LDA     #30
                 TAY
                 TSC
@@ -2747,7 +2757,7 @@ _llong_conv_L53
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_llong_conv_L52
+_llong_conv_L62
                 LDA     a+6
                 STA     _fcc_q3
                 LDA     a+4
@@ -2771,7 +2781,7 @@ _llong_conv_L52
                 PLY
                 TAX
                 CMP     #52719
-                BEQ     _llong_conv_L54
+                BEQ     _llong_conv_L64
                 LDA     #31
                 TAY
                 TSC
@@ -2779,7 +2789,7 @@ _llong_conv_L52
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_llong_conv_L54
+_llong_conv_L64
                 LDA     #$FFF9
                 STA     1,S   ; fccstk d=0 b=1
                 STZ     _fcc_long_hi
@@ -2836,7 +2846,7 @@ _llong_conv_L54
                 ADC     #16
                 TCS
                 TYA
-                BNE     _llong_conv_L55
+                BNE     _llong_conv_L65
                 LDA     #32
                 TAY
                 TSC
@@ -2844,7 +2854,7 @@ _llong_conv_L54
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_llong_conv_L55
+_llong_conv_L65
                 LDA     #$FFFF
                 STA     _fcc_long_hi
                 LDA     #$FFFF
@@ -2897,7 +2907,7 @@ _llong_conv_L55
                 ADC     #16
                 TCS
                 TYA
-                BNE     _llong_conv_L56
+                BNE     _llong_conv_L66
                 LDA     #33
                 TAY
                 TSC
@@ -2905,7 +2915,7 @@ _llong_conv_L55
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRL     main_bandx
-_llong_conv_L56
+_llong_conv_L66
                 STZ     _fcc_long_hi
                 LDA     #$0000
                 PEI     _fcc_long_hi
@@ -2959,7 +2969,7 @@ _llong_conv_L56
                 TYA
                 LDA     #0
                 STA     _fcc_img16
-_llong_conv_L57
+_llong_conv_L67
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -2974,21 +2984,21 @@ _llong_conv_L57
                 ORA     _fcc_q2
                 ORA     _fcc_q3
                 BNE     *+5
-                BRL     _llong_conv_L58
+                BRL     _llong_conv_L68
                 LDA     _fcc_img16
                 SEC
                 SBC     #3
-                BVC     _llong_conv_L59
+                BVC     _llong_conv_L69
                 EOR     #$8000
-_llong_conv_L59
+_llong_conv_L69
                 BMI     *+5
-                BRL     _llong_conv_L58
+                BRL     _llong_conv_L68
                 INC     _fcc_img16
                 LDA     _fcc_img16
                 TAX
                 CMP     #2
                 BEQ     *+5
-                BRL     _llong_conv_L60
+                BRL     _llong_conv_L70
                 LDA     a+6
                 STA     _fcc_q3
                 LDA     a+4
@@ -3038,13 +3048,13 @@ _llong_conv_L59
                 LDA     _fcc_q3
                 STA     a+6
                 TYA
-_llong_conv_L60
-                BRL     _llong_conv_L57
-_llong_conv_L58
+_llong_conv_L70
+                BRL     _llong_conv_L67
+_llong_conv_L68
                 LDA     _fcc_img16
                 TAX
                 CMP     #2
-                BEQ     _llong_conv_L61
+                BEQ     _llong_conv_L71
                 LDA     #34
                 TAY
                 TSC
@@ -3052,7 +3062,7 @@ _llong_conv_L58
                 ADC     #main_FRAMESIZE-2
                 TCS
                 BRA     main_bandx
-_llong_conv_L61
+_llong_conv_L71
                 LDA     #42
                 TAY
                 TSC

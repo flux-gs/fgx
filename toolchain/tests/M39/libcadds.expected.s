@@ -295,10 +295,13 @@ _libcadds_L4
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _libcadds_L6
                 LDA     #0
-                BRA     *+5
+                BRA     _libcadds_L7
+_libcadds_L6
                 LDA     #1
+_libcadds_L7
+                CMP     #0
                 BEQ     _libcadds_L5
                 LDA     #5
                 TAY

@@ -253,10 +253,12 @@ _fconv_unsigned_L3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
                 CMP     #1
-                BEQ     *+7
+                BEQ     _fconv_unsigned_L5
                 LDA     #0
-                BRA     *+5
+                BRA     _fconv_unsigned_L6
+_fconv_unsigned_L5
                 LDA     #1
+_fconv_unsigned_L6
                 CMP     #0
                 BEQ     _fconv_unsigned_L4
                 LDA     5,S   ; fccstk d=0 b=5
@@ -295,10 +297,12 @@ _fconv_unsigned_L3
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BMI     *+7
+                BMI     _fconv_unsigned_L7
                 LDA     #0
-                BRA     *+5
+                BRA     _fconv_unsigned_L8
+_fconv_unsigned_L7
                 LDA     #1
+_fconv_unsigned_L8
                 CMP     #0
                 BEQ     _fconv_unsigned_L4
                 LDA     1,S   ; fccstk d=0 b=1
@@ -347,16 +351,16 @@ _fconv_unsigned_L4
                 STA     _fcc_long_hi
                 TYA
                 CMP     _fcc_long_b_lo
-                BNE     _fconv_unsigned_L5
+                BNE     _fconv_unsigned_L9
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _fconv_unsigned_L5
+                BNE     _fconv_unsigned_L9
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
                 ADC     #32
                 STA     1,S   ; fccstk d=0 b=1
-_fconv_unsigned_L5
+_fconv_unsigned_L9
                 LDA     #16870
                 STA     _fcc_q3
                 LDA     #23051
@@ -387,16 +391,16 @@ _fconv_unsigned_L5
                 LDX     #45776
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _fconv_unsigned_L6
+                BNE     _fconv_unsigned_L10
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _fconv_unsigned_L6
+                BNE     _fconv_unsigned_L10
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
                 ADC     #64
                 STA     1,S   ; fccstk d=0 b=1
-_fconv_unsigned_L6
+_fconv_unsigned_L10
                 LDA     U
                 JSR     _fcc_utof
                 PEI     _fcc_long_hi
@@ -410,16 +414,16 @@ _fconv_unsigned_L6
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _fconv_unsigned_L7
+                BNE     _fconv_unsigned_L11
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _fconv_unsigned_L7
+                BNE     _fconv_unsigned_L11
                 LDA     1,S   ; fccstk d=0 b=1
                 TAX
                 CLC
                 ADC     #128
                 STA     1,S   ; fccstk d=0 b=1
-_fconv_unsigned_L7
+_fconv_unsigned_L11
                 LDA     1,S   ; fccstk d=0 b=1
                 TAY
                 TSC

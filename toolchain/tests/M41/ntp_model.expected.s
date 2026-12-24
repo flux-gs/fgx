@@ -563,10 +563,13 @@ _ntp_model_mag_stkok
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BMI     *+7
+                BMI     _ntp_model_L2
                 LDA     #0
-                BRA     *+5
+                BRA     _ntp_model_L3
+_ntp_model_L2
                 LDA     #1
+_ntp_model_L3
+                CMP     #0
                 BEQ     _ntp_model_L0
                 DO      12+_ntp_model_mag_FRAMESIZE/256
                 TSC
@@ -689,7 +692,7 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img18
-_ntp_model_L2
+_ntp_model_L4
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
@@ -697,11 +700,11 @@ _ntp_model_L2
                 TAX
                 SEC
                 SBC     #64
-                BVC     _ntp_model_L5
+                BVC     _ntp_model_L7
                 EOR     #$8000
-_ntp_model_L5
+_ntp_model_L7
                 BMI     *+5
-                BRL     _ntp_model_L4
+                BRL     _ntp_model_L6
                 LDA     #14
                 STA     _fcc_q3
                 LDA     #6833
@@ -1459,11 +1462,14 @@ _ntp_model_L5
                 TYA
                 FGX2_FARCALL _fcc_dcmp
                 CMP     #1
-                BEQ     *+7
+                BEQ     _ntp_model_L9
                 LDA     #0
-                BRA     *+5
+                BRA     _ntp_model_L10
+_ntp_model_L9
                 LDA     #1
-                BEQ     _ntp_model_L6
+_ntp_model_L10
+                CMP     #0
+                BEQ     _ntp_model_L8
                 LDA     #1
                 TAY
                 TSC
@@ -1471,7 +1477,7 @@ _ntp_model_L5
                 ADC     #main_FRAMESIZE-6
                 TCS
                 BRL     main_bandx
-_ntp_model_L6
+_ntp_model_L8
                 LDA     79,S   ; fccstk d=0 b=79
                 STA     _fcc_q3
                 LDA     77,S   ; fccstk d=0 b=77
@@ -1558,11 +1564,14 @@ _ntp_model_L6
                 TYA
                 FGX2_FARCALL _fcc_dcmp
                 CMP     #1
-                BEQ     *+7
+                BEQ     _ntp_model_L12
                 LDA     #0
-                BRA     *+5
+                BRA     _ntp_model_L13
+_ntp_model_L12
                 LDA     #1
-                BEQ     _ntp_model_L7
+_ntp_model_L13
+                CMP     #0
+                BEQ     _ntp_model_L11
                 LDA     #2
                 TAY
                 TSC
@@ -1570,7 +1579,7 @@ _ntp_model_L6
                 ADC     #main_FRAMESIZE-6
                 TCS
                 BRL     main_bandx
-_ntp_model_L7
+_ntp_model_L11
                 LDA     19,S   ; fccstk d=0 b=19
                 STA     _fcc_long_hi
                 LDA     17,S   ; fccstk d=0 b=17
@@ -1645,11 +1654,11 @@ _ntp_model_L7
                 STA     _fcc_long_hi
                 TYA
                 CMP     _fcc_long_b_lo
-                BNE     _ntp_model_L9
+                BNE     _ntp_model_L15
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _ntp_model_L8
-_ntp_model_L9
+                BEQ     _ntp_model_L14
+_ntp_model_L15
                 LDA     #3
                 TAY
                 TSC
@@ -1657,11 +1666,11 @@ _ntp_model_L9
                 ADC     #main_FRAMESIZE-6
                 TCS
                 BRA     main_bandx
-_ntp_model_L8
-_ntp_model_L3
+_ntp_model_L14
+_ntp_model_L5
                 INC     _fcc_img18
-                BRL     _ntp_model_L2
-_ntp_model_L4
+                BRL     _ntp_model_L4
+_ntp_model_L6
                 LDA     #42
                 TAY
                 TSC
