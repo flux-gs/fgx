@@ -9,6 +9,15 @@ find_package(bouffalo_sdk REQUIRED HINTS $ENV{BL_SDK_BASE})
 get_property(ld_in GLOBAL PROPERTY LINKER_SCRIPT_IN)
 file(READ ${ld_in} ld)
 string(REPLACE ". = . + 0x1000;" ". = . + 0x2000;" ld "${ld}")
+# The world of things runs from RAM: it is 50 KB, and the processor's cache of the
+# flash is 32.
+string(REPLACE "*(.tcm_code*)" "*(.tcm_code*)
+        *cp[A-Z]*.c.o*(.text*)
+        *chipmunk.c.o*(.text*)
+        *phys.c.o*(.text*)
+        *libm*.a:*(.text*)
+        *memcpy*.o*(.text*)
+        *memset*.o*(.text*)" ld "${ld}")
 file(WRITE ${CMAKE_BINARY_DIR}/cardmcu.ld.in "${ld}")
 sdk_set_linker_script_macro(${CMAKE_BINARY_DIR}/cardmcu.ld.in)
 
@@ -32,7 +41,7 @@ file(GLOB chipmunk ../chipmunk/*.c)
 target_sources(app PRIVATE ${chipmunk})
 sdk_add_include_directories(../chipmunk/include)
 set_source_files_properties(${chipmunk} ../core/phys.c PROPERTIES COMPILE_FLAGS
-    "-include ${CMAKE_CURRENT_SOURCE_DIR}/../chipmunk/config.h -w -ffp-contract=off")
+    "-include ${CMAKE_CURRENT_SOURCE_DIR}/../chipmunk/config.h -w -O3 -ffp-contract=off -fbuiltin -fno-math-errno")
 sdk_set_main_file(main.c)
 
 project(cardmcu)
