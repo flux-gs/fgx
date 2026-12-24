@@ -244,8 +244,12 @@ _Mmc_Say        MX      %00
 ;------------------------------------------------------------------------------
 _Mmc_Open       MX      %00
                 STZ     _mmcShut
-                LDAL    MMC_SIG
-                CMP     #$3241                  ; "A2"
+                SEP     #$20                    ; "A" alone: the byte after it is
+                MX      %10                     ;   the mailbox's when it is open,
+                LDAL    MMC_SIG                 ;   and to read it takes one of
+                CMP     #'A'                    ;   the microcontroller's answer
+                REP     #$20
+                MX      %00
                 BNE     @mo_open
                 LDAL    MMC_SIG+2
                 CMP     #$4746                  ; "FG"
