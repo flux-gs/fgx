@@ -23,12 +23,12 @@ DESCRIPTION
                     which is best for a disk without a head to move.
 
 EXAMPLES
-     The second partition of an SD card, 256 MB, for music:
+     The second partition of an SD card, 256 MB, for large files:
 
           fdisk /dev/mmc0
           mkfs -s 262144 -i 65535 -m 1 /dev/mmc0b
-          mkdir /music
-          mount /dev/mmc0b /music
+          mkdir /data
+          mount /dev/mmc0b /data
 
 SEE ALSO
      fdisk(8), fsck(8), mmc(4), mount(8), fstab(5)
