@@ -19,6 +19,7 @@
  * without the wire that HCI is made for.
  */
 #include <stdbool.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "bflb_core.h"
@@ -144,6 +145,23 @@ void
 btblecontroller_free(void *p)
 {
         (void)p;
+}
+
+/* The C library's want a heap, which this program has none of.  The controller spreads its
+ * moments with them; nothing secret comes from here. */
+static uint32_t dice;
+
+void
+srand(unsigned seed)
+{
+        dice = seed;
+}
+
+int
+rand(void)
+{
+        dice = dice * 1103515245u + 12345;
+        return (int)(dice >> 1);
 }
 
 int
