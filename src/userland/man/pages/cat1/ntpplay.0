@@ -1,0 +1,60 @@
+NTPPLAY(1)            UNIX Programmer's Manual            NTPPLAY(1)
+
+NAME
+     ntpplay - play NinjaTracker+ music through the Ensoniq
+
+SYNOPSIS
+     ntpplay [ -p ] _s_o_n_g._n_t_p ...
+     ntpplay [ -p ] _f_o_l_d_e_r ...
+
+DESCRIPTION
+     Ntpplay plays songs in the NinjaTracker+ format, version 2,
+     of up to 16 tracks.  Given more than one song it plays them
+     one after another.  A song it cannot play is passed over.
+
+     Given a _f_o_l_d_e_r it shows what is in it.  Return opens a
+     folder or plays a song, and then those after it; the first
+     line plays them all.  The left arrow goes to the folder
+     above, space and - a page down and up, and a letter to the
+     next name that starts with it.  Beside the list is what the
+     song under the bar is.  q quits, and while a song plays it
+     goes back to the list.
+
+     On a terminal of at least 80 columns by 24 rows it shows
+     the song's title and what it is made of, a meter for each
+     channel with the note and instrument that started last, a
+     bar for each pitch, low notes on the left, and the time
+     and place in the song.  Where there are 132 columns and 36
+     rows, as on the A2FPGA card's console, a2fcon(4), it lists
+     the instruments too, and lights the ones that play.  The
+     colors are xterm's 256.
+
+     These keys work while it plays:
+
+     space            pause, and go on
+     left, right      volume down, up
+     n, p             the next song, the one before
+     q, Esc           quit
+
+     Under a shell with job control ^Z stops the song with the
+     player, and it goes on in the foreground or background.
+
+     With -p, or when its output is not a terminal or it is in
+     the background, it prints a few lines instead, and plays a
+     folder's songs in order of name.
+
+     The volume starts at the Control Panel's.
+
+FILES
+     /root/ntp        a few songs
+
+SEE ALSO
+     ensoniqplay(1), a2fcon(4)
+
+BUGS
+     FGX: a command gets at most 16 arguments, so a pattern like
+     *.ntp fails in a big folder; name the folder.
+
+     Versions 0 and 1 of the format are not played.
+
+     The time restarts after 21 minutes.

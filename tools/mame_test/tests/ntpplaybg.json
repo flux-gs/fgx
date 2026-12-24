@@ -1,0 +1,11 @@
+{
+ "name": "ntpplaybg",
+ "description": "A SOUND PLAYER IN THE BACKGROUND DOES NOT STOP THE OTHER PROGRAMS.  The player owns the DOC, and its bank-0 stack can share addresses with a program started later; the scheduler parks it like any other sleeper.  With the DOC's owner never parked, a program placed over it did not run until the song ended, and the shell waited for it.",
+ "command": "ntpplay /root/ntp/beatbox.ntp >/dev/null & sleep 12; date; ps; echo PL`ps | grep -c ntpplay`; ls /bin | wc; kill $!; wait; echo BG''OK",
+ "timeout_s": 60,
+ "exit_on_prompt": false,
+ "expect": {
+  "screen_contains": [ "PL1", "stack arena:", "BGOK" ],
+  "screen_lacks": [ "BRK", "PANIC", "no holder" ]
+ }
+}

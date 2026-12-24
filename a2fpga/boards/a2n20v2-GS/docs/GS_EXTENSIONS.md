@@ -58,6 +58,33 @@ The motherboard IIgs DOC window at `$C03C-$C03F` is independent. Native DOC
 observation, when enabled at build time, does not require this key; only the
 alternate card-DOC window at `$C0B8-$C0BB` is guarded.
 
+The DOC copy's output follows the system volume, bits 3-0 of the Sound Control
+register: the whole sum of the oscillators is scaled by (volume + 1) / 16 and
+then limited to 16 bits, so at volume `$F` eight oscillators at full volume and
+amplitude on one side reach the limit.  The speaker and the copy are added in
+18 bits and limited, so a loud peak clips rather than wrapping.
+
+**Unified or split** (`$00F0`, read/write).  Bit 0 clear, the power-on
+state, is unified: the DOC copy follows every write to the native GLU at
+`$C03C-$C03F`.  Bit 0 set is split: the copy ignores the native window and is
+a second DOC, reached only through `$C0B8-$C0BB`, while the motherboard DOC
+plays through the motherboard's outputs alone.  Apple Reset keeps the bit.
+Switching does not copy sound RAM.
+
+**DOC counters** (`$00E0-$00EF`, read-only, free-running).  The card holds a
+copy still while the index is in `$00E0-$00EF`, so the bytes read in one pass
+belong together; leave the range (read `$0000`) before the next pass.
+
+| Index | Size | Count |
+|---|---|---|
+| `$00E0` | 4 | Wave-data fetches the DOC copy made from sound RAM |
+| `$00E4` | 4 | Fetches that missed their slot and played `$80` instead |
+| `$00E8` | 1 | Sound-RAM writes the GLU's queue dropped |
+| `$00E9` | 4 | Mix updates whose sum reached the output's limit at volume `$F` |
+| `$00ED` | 3 | Mix updates, one per scan of the oscillators |
+
+`cardsound(1)` reads them.
+
 All register descriptions and examples below assume the window has already
 been unlocked.
 
@@ -248,6 +275,8 @@ write data. The SD card's registers (`$0500`) are not reached through it.
 | `$000F` | R | Number of text modes |
 | `$0010` | R | Bytes per mode-table entry, `$06` |
 | `$0011` | R | Second feature byte: 0 text over pixels, 1 pointer, 2 1280x720, 3 tile layers, 4 sprites, 5 microcontroller mailbox, 6 SD card, 7 cells |
+| `$00E0-$00EF` | R | The DOC copy's counters, low byte first (below; zero under MAME) |
+| `$00F0` | R/W | Bit 0: the DOC copy is split from the native GLU (below) |
 | `$0012-$0017` | R | Reserved, `$00` |
 | `$0018+6n` | R | Mode entry n: mode number, columns, rows, cell width, cell height, mode flags |
 | other `$00xx` | R | `$00` |

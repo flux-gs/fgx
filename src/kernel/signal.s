@@ -508,7 +508,14 @@ _Kill_Apply     MX      %00
                 BEQ     @ka_unstop
                 CMP     #SIGKILL
                 BNE     @ka_post
-@ka_unstop      LDA:    TCB_Status,X
+@ka_unstop      ; A stop still pending is dropped, or the target would stop
+                ; again at once: 2.11BSD's psignal, `if (prop & SA_CONT)
+                ; p->p_sig &= ~stopsigmask' (sys/kern_sig.c:240).  Byte 2, bits
+                ; 1, 2, 5 and 6 are SIGSTOP, SIGTSTP, SIGTTIN and SIGTTOU.
+                LDA:    TCB_PendingSig+2,X
+                AND     #$FF99
+                STA:    TCB_PendingSig+2,X
+                LDA:    TCB_Status,X
                 AND     #$00FF
                 CMP     #TASK_STOPPED
                 BNE     @ka_post
@@ -527,29 +534,15 @@ _Kill_Apply     MX      %00
                 AND     #$FFFD                      ; clear SEF_STOPREPORTED ($0002)
                 STA     [_schedTblPtr],Y
 @ka_post        ; OR the bit into TCB_PendingSig[byteidx].
+                TXA
+                CLC
+                ADC     _kSigByteIdx
+                TAY
                 SEP     #$20
                 MX      %10
-                LDA     _kSigByteIdx
-                BEQ     @ka_b0
-                CMP     #1
-                BEQ     @ka_b1
-                CMP     #2
-                BEQ     @ka_b2
-                LDA:    TCB_PendingSig+3,X
+                LDA:    TCB_PendingSig,Y
                 ORA     _kSigMask
-                STA:    TCB_PendingSig+3,X
-                BRA     @ka_posted
-@ka_b0          LDA:    TCB_PendingSig,X
-                ORA     _kSigMask
-                STA:    TCB_PendingSig,X
-                BRA     @ka_posted
-@ka_b1          LDA:    TCB_PendingSig+1,X
-                ORA     _kSigMask
-                STA:    TCB_PendingSig+1,X
-                BRA     @ka_posted
-@ka_b2          LDA:    TCB_PendingSig+2,X
-                ORA     _kSigMask
-                STA:    TCB_PendingSig+2,X
+                STA:    TCB_PendingSig,Y
 @ka_posted      REP     #$20
                 MX      %00
                 ; Wake a blocked target so an interruptible _sleep re-checks.
