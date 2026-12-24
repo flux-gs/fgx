@@ -550,8 +550,8 @@
    "tu_list": "src/userland/cardtiles/tu.list"
   },
   {
-   "name": "starfall",
-   "tu_list": "src/userland/starfall/tu.list"
+   "name": "cardplay",
+   "tu_list": "src/userland/cardplay/tu.list"
   },
   {
    "name": "gxbench",
@@ -2097,11 +2097,11 @@
    "dst": "disk_src/usr/fgx/bin/cardtiles"
   },
   {
-   "src": "bin/starfall.bin",
+   "src": "bin/cardplay.bin",
    "dst": "disk_src/usr/fgx/bin/starfall"
   },
   {
-   "src": "src/userland/starfall/starfall.dat",
+   "src": "src/userland/cardplay/starfall.dat",
    "dst": "disk_src/usr/fgx/lib/starfall.dat"
   },
   {

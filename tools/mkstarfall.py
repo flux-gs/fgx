@@ -5,37 +5,20 @@
 
     tools/mkstarfall.py [-w music.wav] [-p previews] [out]
 
-Everything is drawn and composed here; there is no other source.  It needs numpy
-and Pillow, which building FGX does not: the file is committed, as cardshow's
-pictures are (src/userland/starfall/starfall.dat).
-
-THE CLOCK.  One tick is 1/60 s.  A sixteenth note is 8 ticks and a bar 128, so
-the 32 bars are 4,096 ticks, and then all of it begins again.  The flight is
-worked out to the same clock: a bolt's sound is a note in the music.
-
-THE FILE is chunks: a type byte, a zero, the address (4 bytes, little-endian),
-the length (4 bytes), and that many bytes.
-
-    1, 4, 5, 6  the card's stream target, at the address: tiles, the cell
-             layers' maps, cells, tiles from 2,048
-    0        rows of the bitmap, likewise
-    16       the DOC's memory
-    17       the music: for each tick a count, and so many of register, value
-    18       animations, 8 bytes each (anim())
-    19       objects, 16 bytes each, in the order they begin (Script.add())
-    20       paths: 2 words of place for each point
-    23       paths: for each point which way it heads there, a frame's number
-    21       where each path begins in 20 (a word), and its step's log (a word)
-    22       palettes of 512 bytes: 8 from black to full, then 4 on to white
-    0xFF     the end
+Everything is drawn and composed here; there is no other source.  cardplay.py
+describes the file.  A sixteenth note is 8 ticks and a bar 128, so the 32 bars
+are 4,096 ticks, and then all of it begins again.
 """
 import math
 import pathlib
-import struct
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter
+
+import cardplay
+from cardplay import (A as LA, ACROSS, B as LB, BAYER, C as LC, CELLREG, DOWN, FADE, LAYERS, NOTE, SS, Doc, Model, Show,
+                      Sound, glow, noise, saw, shade, square)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TICKS = 4096
@@ -67,92 +50,11 @@ STOPS = {
 }
 
 
-def palette():
-    pal = np.zeros((256, 3))
-    for hue, stops in STOPS.items():
-        for s in range(16):
-            at = s / 15 * (len(stops) - 1)
-            k = min(int(at), len(stops) - 2)
-            pal[hue * 16 + s] = np.array(stops[k]) + (at - k) * (
-                np.array(stops[k + 1], float) - np.array(stops[k]))
-    pal[0] = 0
-    return np.rint(pal / 17).astype(int)
-
-
-PAL = palette()
+PAL = cardplay.palette(STOPS)
 
 # ----------------------------------------------------------------- drawing ---
-SS = 6                          # drawn so many times as large
-BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16
-
-
-def shade(level, hue, solid, dither=0.55):
-    """Shades 0 to 15 (float) and hues to palette indices; 0 where not solid."""
-    h, w = level.shape
-    b = np.tile(BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w]
-    s = np.clip(np.floor(level + 0.5 + (b - 0.5) * dither), 1, 15).astype(int)
-    return np.where(solid, hue * 16 + s, 0).astype(np.uint8)
-
-
-class Model:
-    """A thing seen from above: shapes with a height, lit from the upper left."""
-
-    def __init__(self, w, h):
-        self.w, self.h, self.parts = w, h, []
-
-    def poly(self, points, height, hue, tone=9.0, bevel=1.4, mirror=False, glow=False):
-        self.parts.append((points, height, hue, tone, bevel, glow))
-        if mirror:
-            self.parts.append(([(-x, y) for x, y in points], height, hue, tone, bevel, glow))
-        return self
-
-    def oval(self, x, y, rx, ry, height, hue, tone=9.0, bevel=None, mirror=False, glow=False):
-        pts = [(x + rx * math.cos(a * math.pi / 16), y + ry * math.sin(a * math.pi / 16))
-               for a in range(32)]
-        return self.poly(pts, height, hue, tone, min(rx, ry) * .9 if bevel is None else bevel,
-                         mirror, glow)
-
-    def draw(self, turn=0.0, roll=0.0):
-        W, H = self.w * SS, self.h * SS
-        height = np.zeros((H, W))
-        hue = np.zeros((H, W), int)
-        tone = np.zeros((H, W))
-        solid = np.zeros((H, W), bool)
-        lit = np.zeros((H, W), bool)
-        c, s = math.cos(turn), math.sin(turn)
-        for pts, high, hu, tn, bevel, glow in self.parts:
-            im = Image.new("L", (W, H))
-            out = []
-            for x, y in pts:
-                x = x * math.cos(roll) + high * math.sin(roll) * .5
-                out.append(((x * c - y * s + self.w / 2) * SS, (x * s + y * c + self.h / 2) * SS))
-            ImageDraw.Draw(im).polygon(out, fill=255)
-            mask = np.asarray(im) > 0
-            round_ = np.asarray(im.filter(ImageFilter.GaussianBlur(bevel * SS * .6)), float) / 255
-            top = high * np.clip(round_ * 2 - .75, 0, 1) + high * .25
-            over = mask & (top >= height * .55)
-            height = np.where(over, np.maximum(top, height * .6), height)
-            hue = np.where(over, hu, hue)
-            tone = np.where(over, tn, tone)
-            lit = np.where(over, glow, lit)
-            solid |= mask
-        gy, gx = np.gradient(height)
-        n = np.sqrt(gx ** 2 + gy ** 2 + .30)
-        light = (-gx * (-.55 - math.sin(roll) * .5) - gy * -.62 + .55 * .55) / n
-        level = np.where(lit, tone, tone * (.42 + .62 * light) + 5 * np.clip(light - .82, 0, 1) * 5)
-        box = lambda a: a.reshape(self.h, SS, self.w, SS).mean((1, 3))
-        cover = box(solid.astype(float))
-        lev = box(level * solid) / np.maximum(cover, 1e-6)
-        mid = hue.reshape(self.h, SS, self.w, SS).transpose(0, 2, 1, 3).reshape(self.h, self.w, -1)
-        hu = np.zeros((self.h, self.w), int)
-        cnt = np.zeros((self.h, self.w))
-        ok = solid.reshape(self.h, SS, self.w, SS).transpose(0, 2, 1, 3).reshape(self.h, self.w, -1)
-        for k in range(16):
-            c_ = ((mid == k) & ok).sum(2)
-            hu = np.where(c_ > cnt, k, hu)
-            cnt = np.maximum(cnt, c_)
-        edge = (cover < .85) & (cover >= .45)
-        return shade(np.where(edge, lev * .55, lev), hu, cover >= .45, .35)
+SHOW = Show(TICKS, PAL)
+cell, cut, tiles, anim = SHOW.cell, SHOW.cut, SHOW.tiles, SHOW.anim
 
 
 def fighter():
@@ -211,21 +113,6 @@ def mothership():
     return m
 
 
-def noise(h, w, step, seed, across=None):
-    """Smooth, and the same at both edges where the steps go into the size."""
-    r = np.random.default_rng(seed)
-    across = across or step
-    g = r.random((h // step, w // across))
-    ys, xs = np.arange(h) / step, np.arange(w) / across
-    y0, x0 = ys.astype(int), xs.astype(int)
-    fy, fx = ys - y0, xs - x0
-    fy, fx = (3 - 2 * fy) * fy * fy, (3 - 2 * fx) * fx * fx
-    G = lambda a, b: g[a % g.shape[0]][:, b % g.shape[1]]
-    top = G(y0, x0) * (1 - fx) + G(y0, x0 + 1) * fx
-    bot = G(y0 + 1, x0) * (1 - fx) + G(y0 + 1, x0 + 1) * fx
-    return top * (1 - fy)[:, None] + bot * fy[:, None]
-
-
 def asteroid(turn, size=32):
     """A lumpy ball, turned about an upright axis."""
     n = size * 3
@@ -266,15 +153,6 @@ def blast(k, size=48, frames=8):
     body = (d < edge * (.6 + .55 * n)) & (d > hole * (.4 + .8 * n))
     heat = 15 * (1.25 - t) * (1.15 - d * .7) * (.7 + .5 * n)
     return shade(np.clip(heat, 2, 15), np.full(d.shape, FIRE), body, 1.0)
-
-
-def glow(w, h, hue, power=1.4, top=15, seed=None, floor=.12):
-    """A soft light, for the mode that averages: thinned out toward its edge."""
-    y, x = np.mgrid[0:h, 0:w]
-    d = np.hypot((x - w / 2 + .5) / (w / 2), (y - h / 2 + .5) / (h / 2))
-    v = np.clip(1 - d, 0, 1) ** power
-    b = np.tile(BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w]
-    return shade(v * top + 1, np.full((h, w), hue), v > floor * b * 2.2 + .01, .8)
 
 
 def flame(k):
@@ -355,18 +233,6 @@ def letters(text):
 
 
 # ------------------------------------------------------------- cells, maps ---
-CELLS = [np.zeros((28, 24), np.uint8)]
-
-
-def cell(a):
-    CELLS.append(a.astype(np.uint8))
-    return len(CELLS) - 1
-
-
-def cut(a):
-    """A picture of whole cells to a table of their numbers."""
-    h, w = a.shape[0] // 28, a.shape[1] // 24
-    return np.array([[cell(a[y * 28:y * 28 + 28, x * 24:x * 24 + 24]) for x in range(w)] for y in range(h)])
 
 
 def star_cells():
@@ -581,36 +447,6 @@ def planet(size=320):
 
 
 # ------------------------------------------------------------- the DOC's RAM ---
-RATE = 26320                    # 32 oscillators
-NOTE = lambda n: 440 * 2 ** ((n - 69) / 12)
-FREQ = lambda hz: max(1, min(65535, int(round(hz * 131072 / RATE))))     # a one-page wave
-
-
-class Sound:
-    def __init__(self):
-        self.ram = np.full(65536, 128, np.uint8)
-
-    def wave(self, page, harm):
-        t = np.arange(256) / 256 * 2 * math.pi
-        a = sum(v * np.sin(t * k + p) for k, v, p in harm)
-        a = a / np.abs(a).max()
-        self.ram[page * 256:page * 256 + 256] = np.clip(np.rint(128 + 126 * a), 1, 255)
-
-    def sample(self, page, a, size):
-        b = np.full(size, 128.0)
-        b[:len(a)] = 128 + 126 * np.clip(a[:size], -1, 1)
-        b[-8:] = 128
-        self.ram[page * 256:page * 256 + size] = np.clip(np.rint(b), 1, 255)
-
-
-def saw(n):
-    return [(k, 1 / k * (1 - k / (n + 1)) ** .6, 0) for k in range(1, n + 1)]
-
-
-def square(n, duty=.5):
-    return [(k, math.sin(math.pi * k * duty) / k * (1 - k / (n + 1)) ** .6, math.pi / 2) for k in range(1, n + 1)]
-
-
 W_SAW = 1                       # eight of these, from dull to bright
 W_PULSE = 9                     # four
 W_SOFT = 13
@@ -627,7 +463,7 @@ def instruments():
     s.wave(W_SOFT, [(1, 1, 0), (2, .35, .3), (3, .12, 0)])
     s.wave(W_BELL, [(1, 1, 0), (3, .3, 1), (4, .5, 0), (7, .22, 0), (11, .1, 0)])
     r = np.random.default_rng(9)
-    t = np.arange(4096) / RATE
+    t = np.arange(4096) / cardplay.RATE
     kick = np.sin(2 * math.pi * (47 * t + 7.5 * (1 - np.exp(-t * 34)) / 3.0)) * np.exp(-t * 17)
     kick += r.normal(0, .5, 4096) * np.exp(-t * 900)
     s.sample(S_KICK, np.tanh(kick * 1.5), 4096)
@@ -637,8 +473,8 @@ def instruments():
     nz = r.normal(0, .5, 2048)
     s.sample(S_HAT, np.tanh((nz - np.roll(nz, 1)) * .9) * np.exp(-t[:2048] * 75), 2048)
     f = 190 + 1500 * np.exp(-t * 26)
-    s.sample(S_ZAP, np.sign(np.sin(2 * math.pi * np.cumsum(f) / RATE)) * .5 * np.exp(-t * 24), 4096)
-    t = np.arange(16384) / RATE
+    s.sample(S_ZAP, np.sign(np.sin(2 * math.pi * np.cumsum(f) / cardplay.RATE)) * .5 * np.exp(-t * 24), 4096)
+    t = np.arange(16384) / cardplay.RATE
     nz = np.cumsum(r.normal(0, 1, 16384))
     nz = nz - np.convolve(nz, np.ones(161) / 161, "same")
     s.sample(S_BOOM, np.tanh(nz / nz.std() * .9) * np.exp(-t * 6.5) * (1 - np.exp(-t * 300)), 16384)
@@ -650,33 +486,6 @@ def instruments():
 
 
 # ---------------------------------------------------------------- the music ---
-class Doc:
-    """What the DOC's registers are to be, tick by tick."""
-
-    def __init__(self):
-        self.w = [[] for _ in range(TICKS)]
-        self.now = {}
-
-    def set(self, t, reg, v):
-        self.w[t % TICKS].append((reg, int(v) & 255))
-
-    def stream(self):
-        out = bytearray()
-        for t in range(TICKS):          # the first tick sets everything, each time round
-            n, puts = 0, bytearray()
-            for reg, v in self.w[t]:
-                if reg < 0xA0 or reg >= 0xC0:
-                    if self.now.get(reg) == v:
-                        continue
-                    self.now[reg] = v
-                puts += bytes((reg, v))
-                n += 1
-            assert n < 256
-            out.append(n)
-            out += puts
-        return bytes(out)
-
-
 CHORDS = {"Am": (57, 60, 64), "F": (53, 57, 60), "C": (55, 60, 64), "G": (55, 59, 62), "Dm": (57, 62, 65),
           "Bb": (58, 62, 65), "E": (56, 59, 64), "Em": (55, 59, 64)}
 ROOTS = {"Am": 33, "F": 29, "C": 36, "G": 31, "Dm": 38, "Bb": 34, "E": 28, "Em": 28}
@@ -684,28 +493,8 @@ SONG = ("Am Am F G " "Am Am F F C C G G " "Dm Dm Bb Bb F F E E " "Am F C G Am F 
 
 
 def music(script):
-    d = Doc()
-    osc_ch = {}
-
-    def start(o, page, size, ch, vol=0):
-        d.set(0, 0x80 + o, page)
-        d.set(0, 0xC0 + o, size)
-        osc_ch[o] = ch
-
-    def tune(t, o, hz):
-        f = FREQ(hz)
-        d.set(t, o, f & 255)
-        d.set(t, 0x20 + o, f >> 8)
-
-    def vol(t, o, v):
-        d.set(t, 0x40 + o, max(0, min(255, int(v))) & 0xFC)
-
-    def hit(t, o, v, rate=512):
-        d.set(t, o, rate & 255)
-        d.set(t, 0x20 + o, rate >> 8)
-        vol(t, o, v)
-        d.set(t, 0xA0 + o, 0x03 | osc_ch[o] << 4)
-        d.set(t, 0xA0 + o, 0x02 | osc_ch[o] << 4)
+    d = Doc(TICKS)
+    start, tune, vol, hit = d.start, d.tune, d.vol, d.hit
 
     # Oscillators.  0 and 1, and page 0, are the kernel's bell.
     PAD, BASS, ARP, ECHO, LEAD, LECHO = range(2, 8), (8, 9), 10, 11, (12, 13), 14
@@ -728,7 +517,7 @@ def music(script):
     start(WIND, S_WIND, 0x36, 1)
     for o in (*PAD, *BASS, ARP, ECHO, *LEAD, LECHO, WIND):
         vol(0, o, 0)
-        d.set(0, 0xA0 + o, osc_ch[o] << 4)
+        d.free(o)
     d.set(0, WIND, 0)
     d.set(0, 0x20 + WIND, 1)
 
@@ -855,99 +644,9 @@ def music(script):
     return d.stream()
 
 
-def render(ram, stream):
-    """The music as a DOC would play it, to look at: stereo, -1 to 1 where 1 is
-    eight oscillators flat out."""
-    reg = np.zeros(256, int)
-    reg[0xA0:0xC0] = 1
-    acc = np.zeros(32, np.int64)
-    out = np.zeros((int(TICKS * RATE / 59.92) + 2, 2))
-    at = p = 0
-    for t in range(TICKS):
-        n = stream[p]
-        for k in range(n):
-            r, v = stream[p + 1 + 2 * k], stream[p + 2 + 2 * k]
-            reg[r] = v
-            if 0xA0 <= r < 0xC0 and v & 1:
-                acc[r - 0xA0] = 0
-        p += 1 + 2 * n
-        end = int((t + 1) * RATE / 59.92)
-        m = end - at
-        for o in range(2, 25):
-            ctl = reg[0xA0 + o]
-            if ctl & 1:
-                continue
-            f, size, res = reg[o] | reg[0x20 + o] << 8, reg[0xC0 + o] >> 3 & 7, reg[0xC0 + o] & 7
-            a = acc[o] + f * np.arange(1, m + 1)
-            span = 1 << (17 + res)
-            idx = (a % span) >> (9 + res - size)
-            wave = ram[(reg[0x80 + o] * 256 + idx) & 65535].astype(float) - 128
-            if ctl >> 1 & 3 == 1:
-                wave[a >= span] = 0
-                if a[-1] >= span:
-                    reg[0xA0 + o] |= 1
-            acc[o] = a[-1]
-            out[at:end, 1 - (ctl >> 4 & 1)] += wave * reg[0x40 + o] / (128 * 255 * 8)
-        at = end
-    return out[:at]
-
-
 # --------------------------------------------------------------- the flight ---
-ANIMS = []                      # (tile, size, frames, log ticks a frame, tiles a frame, mode, flags)
-TILES = [np.zeros((16, 16), np.uint8)]
-HIGH = []                       # tiles from 2,048
-
-
-def tiles(frames, high=False):
-    """Pictures of whole tiles into the store; the number of the first."""
-    store = HIGH if high else TILES
-    first = len(store) + (2048 if high else 0)
-    for a in frames:
-        for y in range(0, a.shape[0], 16):
-            for x in range(0, a.shape[1], 16):
-                store.append(a[y:y + 16, x:x + 16])
-    return first
-
-
-def anim(frames, log=2, mode=0, shadow=False, turns=False, once=False, high=False, first=None):
-    """mode: 0 cover, 1 shadow, 2 average, 3 the object's own hue."""
-    h, w = frames[0].shape
-    n = first if first is not None else tiles(frames, high)
-    ANIMS.append(struct.pack("<HBBBBBB", n, (w // 16 - 1) | (h // 16 - 1) << 2 | (n >> 11) << 4, len(frames),
-                             log, w * h // 256, mode, shadow | turns << 1 | once << 2))
-    return len(ANIMS) - 1
-
-
-class Script:
-    """Objects: what is where from when to when."""
-
-    def __init__(self):
-        self.obj, self.paths, self.sounds = [], [], []
-
-    def path(self, points, log):
-        self.paths.append((points, log))
-        return len(self.paths)
-
-    def at(self, path, age):
-        pts, log = self.paths[path - 1]
-        k = min(age >> log, len(pts) - 2)
-        f = (age - (k << log)) / (1 << log)
-        return tuple(pts[k][i] + (pts[k + 1][i] - pts[k][i]) * min(f, 1) for i in (0, 1))
-
-    def add(self, t, life, a, x=0, y=0, vx=0, vy=0, path=0, late=0, hue=0, front=1, bits=0):
-        """vx, vy in 1/16 dot a tick; late: how far along its path it begins;
-        front: 0 to 3, 0 before all; bits: the card's depth bits."""
-        assert -128 <= vx < 128 and -128 <= vy < 128 and max(abs(vx), abs(vy)) * life < 32768, (t, life, vx, vy)
-        assert 0 <= t and t + life <= TICKS, (t, life)
-        if path:                             # and a point beyond, to go toward
-            pts, log = self.paths[path - 1]
-            assert (late + life - 1 >> log) + 1 < len(pts), (t, life, path, len(pts))
-        self.obj.append((int(t), struct.pack("<HHhhbbBBBBH", int(t), int(life), int(round(x)), int(round(y)), vx, vy,
-                                             path, a, hue, front | bits, late)))
-
-
 def flight():
-    s = Script()
+    s = SHOW
     ship = fighter()
     A = {}
     A["ship"] = anim([ship.draw(roll=r) for r in (-.75, -.4, 0, .4, .75)], shadow=True, turns=True)
@@ -991,7 +690,7 @@ def flight():
             out = 0 if left > 48 else (48 - left) ** 2 * .11
             pts.append((x, 128 + drop + wave - out))
         p = s.path(pts, 2)
-        s.add(t0, 560 - t0 + 20, A["word"][k], path=p, hue=0x80 | k, front=0)
+        s.add(t0, 560 - t0 + 20, A["word"][k], path=p, rainbow=k, front=0)
     for k in range(3):                       # a light sweeps along them
         s.add(260 + k * 14, 110, A["flash"], 40, 128, vx=82, front=0, hue=0)
 
@@ -1135,8 +834,9 @@ def flight():
     Y = smooth([w[2] for w in merged])
     START, END = 472, 3960
     step = 8
-    sp = s.path([(X[t], Y[t]) for t in range(START, END + 2 * step, step)], 3)
-    s.ship = s.paths[sp - 1][0]
+    where = range(START, END + 2 * step, step)
+    sp = s.path([(X[t], Y[t]) for t in where], 3,       # it banks
+                [int(np.clip(round(2 + (X[min(t + step, TICKS)] - X[t - step]) / 14), 0, 4)) for t in where])
     s.add(START, END - START, A["ship"], path=sp, front=2, bits=8)
     s.add(START, END - START, A["flame"], 0, 33, path=sp, front=2, bits=8)
     for t, long_ in ((1480, 90), (2380, 100), (3000, 76), (3276, 80), (3700, 190)):
@@ -1152,8 +852,28 @@ def flight():
                 s.add(b, n, A["bolt"], X[b], Y[b] - 24, vx=max(-60, min(60, vx)), vy=max(-127, vy), front=1, bits=8)
         s.add(go, 5, A["muzzle"], 0, -26, path=sp, late=go - START, front=1, bits=8)
         s.sounds.append((go, "zap", int(x > 320)))
-    s.obj.sort(key=lambda o: o[0])
-    return s
+
+    # --- the layers: down at 1, 2 and 4 dots a tick, and a little across with the ship
+    for n, layer in enumerate((LB, LA, LC)):
+        s.move(0, DOWN + layer, TICKS << n, -(1 << n))
+        for t in range(0, TICKS, 32):
+            at = lambda u: 192 + (X[min(u, TICKS)] - 320 if START <= u < END else 0) / (16 >> n)
+            s.move(t, ACROSS + layer, at(t), (at(t + 32) - at(t)) / 32)
+    s.move(0, CELLREG, 3)                    # layer A averages
+    s.move(0, LAYERS, 31)
+    s.move(3904, LAYERS, 30)                 # the planet is left behind
+    for t, first_, last in ((0, 0, 7), (3556, 11, 7), (3896, 11, 7), (4040, 7, 0)):
+        d = 1 if last > first_ else -1
+        for k, f in enumerate(range(first_, last + d, d)):
+            s.move(t + 8 * k, FADE, f)
+    for t, line in ((0, ""), (100, "the A2FPGA card, FGX, and an Apple IIgs"),
+                    (500, "clouds that average with the stars behind them"),
+                    (900, "one set of tiles, a hue for every squadron"),
+                    (1500, "shadows: sprites that halve what is under them"),
+                    (1770, "three layers of cells: the bridges pass over the ships"),
+                    (2640, "2,048 more tiles, for the mothership"), (2990, "light that averages"), (3560, ""),
+                    (3720, "the card draws all of it again 60 times a second"), (3896, "")):
+        s.say(t, line)
 
 
 # -------------------------------------------------------------------- files ---
@@ -1183,71 +903,7 @@ def maps():
     for t in (1760, 2010, 2060, 2300, 2520):
         y = row(4, t)
         c[y:y + 3] = g
-    assert len(CELLS) <= 1024 and b.max() < 1024
     return b, a, c
-
-
-def chunk(kind, at, data):
-    return struct.pack("<BBII", kind, 0, at, len(data)) + bytes(data)
-
-
-def build():
-    script = flight()
-    b, a, c = maps()
-    fades = [np.rint(PAL * k / 7) for k in range(8)] + [np.rint(PAL + (15 - PAL) * k / 4) for k in range(1, 5)]
-    out = chunk(22, 0, b"".join(struct.pack("<H", int(r) << 8 | int(g) << 4 | int(bl))
-                                for f in fades for r, g, bl in f))
-    out += chunk(1, 256, b"".join(t.tobytes() for t in TILES[1:]))
-    out += chunk(6, 0, b"".join(t.tobytes() for t in HIGH))
-    cells = np.zeros((len(CELLS), 32, 32), np.uint8)
-    for n, k in enumerate(CELLS):
-        cells[n, :28, :24] = k
-    out += chunk(5, 0, cells.tobytes())
-    for k, m in enumerate((b, a, c)):
-        out += chunk(4, 32768 * k, m.astype("<u2").tobytes())
-    p = planet()
-    x0, y0 = 640 - p.shape[1], 360 - p.shape[0]
-    for y in range(p.shape[0]):
-        on = np.flatnonzero(p[y])
-        if len(on):
-            out += chunk(0, (y0 + y) * 640 + x0 + on[0], p[y, on[0]:].tobytes())
-    ram = instruments()
-    song = music(script)
-    out += chunk(16, 256, ram[256:].tobytes())
-    out += chunk(17, 0, song)
-    out += chunk(18, 0, b"".join(ANIMS))
-    out += chunk(19, 0, b"".join(o for _, o in script.obj))
-    pts, index, heads = b"", b"", b""
-    for path, log in script.paths:
-        index += struct.pack("<HH", len(pts) // 4, log)
-        pts += b"".join(struct.pack("<hh", int(round(x)), int(round(y))) for x, y in path)
-        for k in range(len(path)):
-            (x0, y0), (x1, y1) = path[max(0, k - 1)][:2], path[min(len(path) - 1, k + 1)][:2]
-            if path is script.ship:                         # it banks
-                heads += bytes([int(np.clip(round(2 + (x1 - x0) / 14), 0, 4))])
-            else:                                           # drawn heading down, and turned clockwise
-                heads += bytes([int(round(math.atan2(x0 - x1, y1 - y0) / (math.pi / 8))) % 16])
-    out += chunk(20, 0, pts) + chunk(21, 0, index) + chunk(23, 0, heads) + chunk(255, 0, b"")
-    live = np.zeros(TICKS + 1, int)
-    for t, o in script.obj:
-        n = struct.unpack_from("<H", o, 2)[0]
-        live[t:t + n] += 1
-    # What starfall.c has room for.
-    assert len(ANIMS) <= 64 and len(script.obj) <= 1024 and len(pts) <= 4 * 2500 and len(script.paths) <= 32
-    assert live.max() <= 64 and len(song) < 65000 and len(TILES) <= 2048 and len(HIGH) <= 2048
-    print("tiles %d + %d  cells %d  music %d  objects %d (most at once %d, at %d)  points %d  in all %d" % (
-        len(TILES), len(HIGH), len(CELLS), len(song), len(script.obj), live.max(), live.argmax(), len(pts) // 4,
-        len(out)))
-    return out, ram, song, script
-
-
-def sheet(tiles_, across=32):
-    rows = -(-len(tiles_) // across)
-    h, w = tiles_[0].shape
-    a = np.zeros((rows * h, across * w), np.uint8)
-    for n, t in enumerate(tiles_):
-        a[n // across * h:n // across * h + h, n % across * w:n % across * w + w] = t
-    return a
 
 
 def main():
@@ -1258,27 +914,18 @@ def main():
         else:
             prev = pathlib.Path(args[1])
         args = args[2:]
-    out, ram, song, _ = build()
-    dst = pathlib.Path(args[0]) if args else ROOT / "src/userland/starfall/starfall.dat"
-    dst.write_bytes(out)
+    flight()
+    SHOW.maps = maps()
+    p = planet()
+    SHOW.bitmap = np.zeros((360, 640), np.uint8)
+    SHOW.bitmap[360 - p.shape[0]:, 640 - p.shape[1]:] = p
+    ram, song = instruments(), music(SHOW)
+    dst = pathlib.Path(args[0]) if args else ROOT / "src/userland/cardplay/starfall.dat"
+    dst.write_bytes(SHOW.build(ram, song))
     if prev:
-        prev.mkdir(parents=True, exist_ok=True)
-        rgb = (PAL * 17).astype(np.uint8)
-        for name, a in (("tiles", sheet(TILES, 48)), ("high", sheet(HIGH, 16)), ("cells", sheet(CELLS, 32)),
-                        ("planet", planet())):
-            Image.fromarray(rgb[a]).resize((a.shape[1] * 2, a.shape[0] * 2), 0).save(prev / (name + ".png"))
-        for name, m in (("mother", mothership()), ("ship", fighter()), ("gunship", gunship())):
-            a = m.draw()
-            Image.fromarray(rgb[a]).resize((a.shape[1] * 6, a.shape[0] * 6), 0).save(prev / (name + ".png"))
+        SHOW.previews(prev, (("planet", p), ("mother", mothership().draw())))
     if wav:
-        import wave
-        pcm = render(ram, song)
-        print("music: peak %.2f  rms %.3f %.3f" % (np.abs(pcm).max(), *np.sqrt((pcm ** 2).mean(0))))
-        with wave.open(wav, "wb") as f:
-            f.setnchannels(2)
-            f.setsampwidth(2)
-            f.setframerate(RATE)
-            f.writeframes((np.clip(pcm, -1, 1) * 32767).astype("<i2").tobytes())
+        cardplay.write_wav(wav, ram, song, TICKS)
 
 
 if __name__ == "__main__":

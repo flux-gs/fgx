@@ -1,18 +1,14 @@
-/* starfall -- a flight through space, to music, on the A2FPGA card.
+/* cardplay -- starfall(1) and moonmere(1): shows for the A2FPGA card, to music.
  *
  * FGX-Provenance: none.  Original FGX code.
  *
- * The card's three layers of cells are the stars and a station (B), clouds
- * that average with what is under them (A), and bridges over everything (C);
- * the bitmap is a planet.  Its sprites are the rest: shadows that darken the
- * station, squadrons that are one set of tiles in other hues, lights that
- * average, hits that brighten.  The music is the IIgs's own Ensoniq's.
+ * The program plays the file /usr/fgx/lib/NAME.dat, NAME being what it was
+ * called by.  Nothing is decided here: tools/mkstarfall.py and mkmoonmere.py
+ * have worked out who is where at each tick, how the layers move, and what the
+ * Ensoniq is told; tools/cardplay.py describes the file.
  *
- * Nothing is decided here.  tools/mkstarfall.py has worked out who is where
- * at each of 4,096 ticks and what the Ensoniq is told at each, in
- * starfall.dat; its comment describes the file.  The kernel's 60 Hz tick
- * plays the music and counts, and the picture is drawn for that count, so a
- * slow machine shows fewer pictures and not a slower flight.
+ * The kernel's 60 Hz tick plays the music and counts, and the picture is drawn
+ * for that count, so a slow machine shows fewer pictures and not a slower show.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,71 +18,131 @@
 #include <fgx.h>
 #include "../card/card.h"
 
-#define DATA	"/usr/fgx/lib/starfall.dat"
-#define TICKS	4096
 #define SONG	16			/* where the music begins in its bank */
 
 #define CR_LAYERS	0x0148
 #define CR_CELLS	0x0150		/* the window, the starts, and $0164 */
+#define CR_LINEAT	0x0168		/* pan, phase, step, and $016C */
 #define WIDE		0x4000		/* index bit 14: $C0BC takes data too */
 
 extern int __asm_w0, __asm_w1;
 extern long __syscall();
 extern int __syscall_c();
 
+/* The file's records, which the assembly in draw() knows by their offsets. */
 struct anim {
-	unsigned tile;
+	unsigned frames;		/* where its tiles are in frames[], times 2 */
 	unsigned char size;		/* the sprite's byte 6 */
-	unsigned char frames, log;	/* 1 << log ticks to a frame */
-	unsigned char step;		/* tiles to a frame */
-	unsigned char mode, flags;
+	unsigned char last;		/* the last frame's number */
+	unsigned char log;		/* 1 << log ticks to a frame */
+	unsigned char flags;		/* 2 the frame is the path's, 4 once, 8 one frame */
+	unsigned spare;
 };
-#define AF_SHADOW	1
-#define AF_HEADS	2		/* the frame is which way it heads */
-#define AF_ONCE		4
-
 struct object {
-	unsigned t0, life;
+	unsigned t0, end;
 	int x, y;
-	unsigned char vx, vy;		/* signed, 1/16 dot a tick */
-	unsigned char path, anim, hue, bits;
-	unsigned late;
+	unsigned v;			/* across and down, signed, 1/16 dot a tick; or, */
+					/* on a path, how far along it is at t0 */
+	unsigned anim;			/* times 8 */
+	unsigned path;			/* times 4, or 0 */
+	unsigned b5;			/* more for the sprite's byte 5, times 256 */
+	unsigned char bits;		/* 0-7 the band, $10 a shadow, $20 a reflection, */
+	unsigned char b7;		/* $80 every hue in turn */
+};
+struct step {				/* from t a value moves by rate a tick */
+	unsigned t;
+	unsigned char what, spare;
+	int rate;			/* 1/256 */
+	long value;			/* 1/256 */
+};
+struct store {				/* at t these go to the card's registers */
+	unsigned t, index, from, n;
+};
+struct caption {
+	unsigned t;
+	char s[62];
 };
 
-/* No more than these of each; mkstarfall.py knows them. */
+/* No more than these of each; tools/cardplay.py knows them. */
 #define NANIM	64
+#define NFRAME	400
 #define NOBJ	1024
-#define NPOINT	2500
-#define NPATH	32
+#define NPOINT	2600
+#define NPATH	48
+#define NSTEP	800
+#define NSTORE	80
+#define NCAPTION 24
 #define NLIVE	64
 
 struct anim anims[NANIM];
+unsigned frames[NFRAME];
 struct object objs[NOBJ];
 int points[NPOINT * 2];
 unsigned char heads[NPOINT];
 unsigned paths[NPATH * 2];
+struct step steps[NSTEP];
+struct store stores[NSTORE];
+struct caption captions[NCAPTION];
 unsigned char fades[12 * 512];
-int nobj;
+struct {
+	int ticks;			/* how long it is */
+	int across, down;		/* where a shadow falls */
+	int mirror;			/* twice the water's edge */
+	int step;			/* the sine's, from a row to the next */
+} set;
+int nobj, nstep, nstore, ncaption;
 
-/* The sprite table, in the order things are in front of each other. */
+#define V_ACROSS 0			/* layers B, A, C */
+#define V_DOWN	3
+#define V_PAN	6
+#define V_PHASE	7
+#define NMOVE	8			/* those that move by themselves */
+#define V_LAYERS 8
+#define V_CELLS	9
+#define V_LINES	10
+#define V_FADE	11
+static long value[NMOVE];
+static int rate[NMOVE];
+static int now[12];
+
+/* The sprite table, in the order things are in front of each other: three
+ * bands, the shadows and reflections, and one behind them. */
 #define NBAND	5
 #define B_SHADOW 3
-static int first[NBAND + 1] = { 0, 32, 80, 128, 160, 192 };
-static int used[NBAND], was[NBAND];
-unsigned char table[192 * 8];
+#define NSPRITE	192
+int b_first[NBAND + 1] = { 0, 32 * 8, 80 * 8, 128 * 8, 160 * 8, NSPRITE * 8 };
+int b_at[NBAND];
+static int was[NBAND];
+unsigned char table[NSPRITE * 8];
 
-static char *live[NLIVE];		/* the objects there are now */
-static int nlive, next;
+/* The objects there are now: which, and where a straight one is, in 1/16 dot,
+ * and what it moves by; or when one on a path would have begun it. */
+int l_obj[NLIVE + 1], l_x[NLIVE + 1], l_y[NLIVE + 1], l_a[NLIVE + 1], l_b[NLIVE + 1];
+int nlive, d_t, d_dt;
+static int nextobj, nextstep, nextstore, shown;
 
+int halfw[16] = { 8, 16, 24, 32, 8, 16, 24, 32, 8, 16, 24, 32, 8, 16, 24, 32 };
+int halfh[16] = { 8, 8, 8, 8, 16, 16, 16, 16, 24, 24, 24, 24, 32, 32, 32, 32 };
+int masks[5] = { 0, 1, 3, 7, 15 };	/* by a path's log */
+int hues[8] = { 0x2300, 0x3300, 0x4300, 0x5300, 0x6300, 0x7300, 0x8300, 0x9300 };
+
+/* x to a cell's column and the pixel across it; 256 y and y to its row. */
+static unsigned char xcol[768], xpix[768];
+static unsigned char yrow[284], ypix[284], hpix[128];
+static int hrow[128];
+
+static char name[80];
 static int fd = -1;
 static long block;			/* the music's memory, and its bank */
 static unsigned long song;
+static unsigned blob;			/* what is stored later, after the music */
 static int playing;
 static long began;
+static long polls;
 
-int w_i, w_n, w_o, snd_bank, d_ctl, d_ptr;
+int w_i, w_n, w_o, snd_bank, d_ptr;
 
-/* n bytes, an even number, of table from o to the card's registers at index:
+/* n bytes, a multiple of 8, of table from o to the card's registers at index:
  * two to a store, 64 with interrupts off. */
 static void
 wide(index, o, n)
@@ -99,8 +155,29 @@ int index, o, n;
 		__asm("PHP", "SEI", "SEP #$20", "MX %10",
 		    "LDA w_i", "STAL $E0C0B7", "LDA w_i+1", "STAL $E0C0BC",
 		    "REP #$20", "MX %00", "LDX w_o",
-		    "@w_l", "LDA table,X", "STAL $E0C0BC", "INX", "INX",
-		    "CPX w_n", "BCC @w_l",
+		    "@w_l", "LDA table,X", "STAL $E0C0BC", "LDA table+2,X", "STAL $E0C0BC",
+		    "LDA table+4,X", "STAL $E0C0BC", "LDA table+6,X", "STAL $E0C0BC",
+		    "TXA", "CLC", "ADC #8", "TAX", "CPX w_n", "BCC @w_l",
+		    "SEP #$20", "LDA #0", "STAL $E0C0B7", "PLP", "MX %00");
+		w_o = w_n;
+		index += 64;
+		n -= 64;
+	}
+}
+
+/* The same from card_buf. */
+static void
+widebuf(index, n)
+int index, n;
+{
+	w_o = 0;
+	while (n > 0) {
+		w_i = index | WIDE;
+		w_n = w_o + (n > 64 ? 64 : n);
+		__asm("PHP", "SEI", "SEP #$20", "MX %10",
+		    "LDA w_i", "STAL $E0C0B7", "LDA w_i+1", "STAL $E0C0BC",
+		    "REP #$20", "MX %00", "LDX w_o",
+		    "@w_b", "LDA card_buf,X", "STAL $E0C0BC", "INX", "INX", "CPX w_n", "BCC @w_b",
 		    "SEP #$20", "LDA #0", "STAL $E0C0B7", "PLP", "MX %00");
 		w_o = w_n;
 		index += 64;
@@ -110,10 +187,10 @@ int index, o, n;
 
 /* --- the sound ------------------------------------------------------------ */
 
-/* The music's bank: the tick's count at 0, where it reads at 2, a counter at 4
- * and the volume at 5; from SONG, for each tick, how many registers are set,
- * and each one's number and value.  The routine is called in the interrupt
- * with any D and B, so it sets its own. */
+/* The music's bank: the tick's count at 0, where it reads at 2, a counter at
+ * 4, the volume at 5, and how many ticks there are at 6; from SONG, for each
+ * tick, how many registers are set, and each one's number and value.  The
+ * routine is called in the interrupt with any D and B, so it sets its own. */
 static void
 where()
 {
@@ -127,7 +204,7 @@ where()
 	    "@each", "LDA |$0000,X", "STA $3E", "LDA |$0001,X", "STA $3D",
 	    "INX", "INX", "@w2", "LDA $3C", "BMI @w2", "DEC |$0004", "BNE @each",
 	    "@none", "REP #$20", "MX %00", "STX |$0002",
-	    "LDA |$0000", "INC", "CMP #4096", "BCC @on",
+	    "LDA |$0000", "INC", "CMP |$0006", "BCC @on",
 	    "LDA #16", "STA |$0002", "LDA #0", "@on", "STA |$0000",
 	    "PLD", "PLB", "RTL",
 	    "@in", "PHB", "LDA snd_bank", "PHK", "PLB", "SEP #$20", "MX %10", "STA |@bank+1",
@@ -174,16 +251,16 @@ static void
 play(on)
 int on;
 {
-	if (!song || playing == on)
+	if (!snd_bank || playing == on)
 		return;
 	if (on) {
 		*(unsigned *)song = 0;
 		*(unsigned *)(song + 2) = SONG;
-		snd_bank = (int)(song >> 16);
+		*(unsigned *)(song + 6) = set.ticks;
 		where();
 		__syscall(137, __asm_w0, __asm_w1, 0);	/* SYS_SOUND_TICK */
 		if (__syscall_c() == 0) {
-			song = 0;
+			snd_bank = 0;
 			return;
 		}
 	} else {
@@ -193,12 +270,12 @@ int on;
 	playing = on;
 }
 
-static unsigned
+static int
 clock()
 {
 	if (playing)
-		return *(volatile unsigned *)song;
-	return (unsigned)(ticks() - began) & (TICKS - 1);
+		return *(volatile int *)song;
+	return (int)((ticks() - began) % set.ticks);
 }
 
 /* --- the file ------------------------------------------------------------- */
@@ -228,13 +305,19 @@ long len;
 	char *p;
 	long room;
 
+#define IS(a)	p = (char *)a; room = sizeof a; break
 	switch (kind) {
-	case 18: p = (char *)anims; room = sizeof anims; break;
-	case 19: p = (char *)objs; room = sizeof objs; nobj = (int)(len / sizeof objs[0]); break;
-	case 20: p = (char *)points; room = sizeof points; break;
-	case 21: p = (char *)paths; room = sizeof paths; break;
-	case 22: p = (char *)fades; room = sizeof fades; break;
-	case 23: p = (char *)heads; room = sizeof heads; break;
+	case 18: IS(anims);
+	case 19: nobj = (int)(len / sizeof objs[0]); IS(objs);
+	case 20: IS(points);
+	case 21: IS(paths);
+	case 22: IS(fades);
+	case 23: IS(heads);
+	case 24: ncaption = (int)(len / sizeof captions[0]); IS(captions);
+	case 25: nstep = (int)(len / sizeof steps[0]); IS(steps);
+	case 26: nstore = (int)(len / sizeof stores[0]); IS(stores);
+	case 28: IS(frames);
+	case 29: p = (char *)&set; room = sizeof set; break;
 	default: return (NULL);
 	}
 	return (len <= room ? p : NULL);
@@ -257,102 +340,39 @@ load()
 		len = *(long *)&head[6];
 		if (kind == 0xFF)
 			return (0);
-		if (kind >= 18) {
+		if (kind >= 18 && kind != 27) {
 			if ((p = place(kind, len)) == NULL || take(p, (int)len) < 0)
 				return (-1);
 			if (kind == 22) {	/* the first: something to look at */
 				memcpy(card_buf, fades + 7 * 512, 512);
 				card_palette(1);
-				card_text(4, 42, 11, 0, CF_CLEAR, "s t a r f a l l");
+				card_text(4, 42, 11, 0, CF_CLEAR, name);
 			}
 			continue;
 		}
 		if (kind < 16)
 			card_target(kind);
+		if (kind == 27)
+			blob = SONG + at;
+		if (kind == 17 || kind == 27)
+			at += song + SONG;
 		for (; len > 0; len -= n) {
 			n = len > 4096 ? 4096 : (int)len;
 			if (take(card_buf, n) < 0)
 				return (-1);
 			if (kind < 16)
 				card_stream(at, n);
-			else if (kind == 16 && song)
-				sound_ram((unsigned)at, n);
-			else if (kind == 17 && song)
-				memcpy((char *)(song + SONG + at), card_buf, n);
+			else if (kind == 16) {
+				if (snd_bank)
+					sound_ram((unsigned)at, n);
+			} else
+				memcpy((char *)at, card_buf, n);
 			at += n;
 		}
 	}
 }
 
 /* --- the picture ---------------------------------------------------------- */
-
-struct line {
-	unsigned t;
-	char *s;
-};
-static struct line lines[] = {
-	{ 0, "" },
-	{ 100, " the A2FPGA card, FGX, and an Apple IIgs " },
-	{ 500, " clouds that average with the stars behind them " },
-	{ 900, " one set of tiles, a hue for every squadron " },
-	{ 1500, " shadows: sprites that halve what is under them " },
-	{ 1770, " three layers of cells: the bridges pass over the ships " },
-	{ 2640, " 2,048 more tiles, for the mothership " },
-	{ 2990, " light that averages " },
-	{ 3560, "" },
-	{ 3720, " the card draws all of it again 60 times a second " },
-	{ 3896, "" },
-	{ 9999, "" },
-};
-static int shown = -1, level = -1, layers;
-
-static void
-caption(t)
-unsigned t;
-{
-	static char blank[72];
-	int n;
-
-	for (n = 0; lines[n + 1].t <= t; n++)
-		;
-	if (n == shown)
-		return;
-	if (shown < 0)
-		memset(blank, ' ', sizeof blank - 1);
-	shown = n;
-	card_text(4, 42, 11, 0, CF_CLEAR, blank);
-	if (*lines[n].s)
-		card_text(4, 42, 11, 0, CF_PLAIN, lines[n].s);
-}
-
-/* From black, a flash as the mothership goes and one for the jump, to black. */
-static void
-fade(t)
-unsigned t;
-{
-	int n;
-
-	if (t < 56)
-		n = t >> 3;
-	else if (t >= 3556 && t < 3588)
-		n = 11 - ((t - 3556) >> 3);
-	else if (t >= 3896 && t < 3928)
-		n = 11 - ((t - 3896) >> 3);
-	else if (t >= 4040)
-		n = 7 - ((t - 4040) >> 3);
-	else
-		n = 7;
-	/* The planet is left behind in the second. */
-	if ((t >= 3904 ? 30 : 31) != layers) {
-		layers = t >= 3904 ? 30 : 31;
-		card_reg(CR_LAYERS, layers);
-	}
-	if (n == level)
-		return;
-	level = n;
-	memcpy(card_buf, fades + n * 512, 512);
-	card_palette(1);
-}
 
 static void
 begin()
@@ -361,7 +381,6 @@ begin()
 	card_reg(CR_LAYERS, 1);			/* the bitmap alone, and black */
 	memset(card_buf, 0, 512);
 	card_palette(1);
-	level = shown = -1;
 	card_fill(0, 0, 640, 360, 0);
 	card_wait();
 	memset(table, 0, sizeof table);
@@ -373,14 +392,68 @@ begin()
 	card_vblank();
 }
 
-static int ship;				/* its place across, from the middle */
+static void
+caption(t)
+int t;
+{
+	static char blank[64];
+	int n;
+
+	for (n = ncaption - 1; n > 0 && captions[n].t > t; n--)
+		;
+	if (n == shown)
+		return;
+	if (!blank[0])
+		memset(blank, ' ', sizeof blank - 1);
+	shown = n;
+	card_text(4, 42, 11, 0, CF_CLEAR, blank);
+	if (captions[n].s[0])
+		card_text(4, 42, 11, 0, CF_PLAIN, captions[n].s);
+}
+
+/* What moves by itself goes on, and what is to change by t does.  Each is
+ * written only when it is new. */
+static void
+moves(t, dt)
+int t, dt;
+{
+	struct step *s;
+	struct store *r;
+	int n, v;
+
+	while (dt-- > 0)
+		for (n = 0; n < NMOVE; n++)
+			if (rate[n])
+				value[n] += rate[n];
+	while (nextstep < nstep && steps[nextstep].t <= t) {
+		s = &steps[nextstep++];
+		n = s->what;
+		if (n < NMOVE) {
+			rate[n] = s->rate;
+			value[n] = s->value + (long)s->rate * (t - (int)s->t);
+			continue;
+		}
+		v = (int)(s->value >> 8);
+		if (v == now[n])
+			continue;
+		now[n] = v;
+		if (n == V_FADE) {
+			memcpy(card_buf, fades + v * 512, 512);
+			card_palette(1);
+		} else if (n == V_LAYERS)
+			card_reg(CR_LAYERS, v);
+	}
+	while (nextstore < nstore && stores[nextstore].t <= t) {
+		r = &stores[nextstore++];
+		memcpy(card_buf, (char *)(song + blob + r->from), r->n);
+		widebuf(r->index, r->n);
+	}
+}
 
 static void
-scroll(t)
-unsigned t;
+scroll()
 {
-	int n, x;
-	unsigned y;
+	int n, x, h, lo;
 	unsigned char *p;
 
 	memset(card_buf, 0, 8);
@@ -388,116 +461,137 @@ unsigned t;
 	*(int *)&card_buf[6] = 360;
 	p = &card_buf[8];
 	for (n = 0; n < 3; n++) {
-		y = (TICKS - t) << n;
-		x = 192 + (ship >> (4 - n));
-		*p++ = x % 24;
-		*p++ = x / 24;
-		x = y / 28;
+		x = (int)(value[V_ACROSS + n] >> 8);
+		while (x < 0)
+			x += 768;
+		while (x >= 768)
+			x -= 768;
+		*p++ = xpix[x];
+		*p++ = xcol[x];
+		x = (int)(value[V_DOWN + n] >> 8);
+		h = x >> 8 & 127;
+		lo = (x & 255) + hpix[h];
+		x = hrow[h] + yrow[lo];
 		*p++ = x;
-		*p++ = x >> 8 | (y - x * 28) << 3;
+		*p++ = x >> 8 | ypix[lo] << 3;
 	}
-	*p = 3;				/* cells, and layer A averages */
+	*p = now[V_CELLS];
 	card_regs(CR_CELLS, 21);
+	if (now[V_LINES]) {
+		*(int *)&card_buf[0] = (int)(value[V_PAN] >> 8);
+		card_buf[2] = (int)(value[V_PHASE] >> 8);
+		card_buf[3] = set.step;
+		card_buf[4] = now[V_LINES];
+		card_regs(CR_LINEAT, 5);
+	}
 }
 
-static char hues[8] = { 2, 3, 4, 5, 6, 7, 8, 9 };	/* a rainbow */
-
 static void
-draw(t)
-unsigned t;
+arrive(t, dt)
+int t, dt;
 {
 	struct object *o;
-	struct anim *a;
-	unsigned age, k;
-	int n, m, x, y, f, tile, band, b5, b7;
-	int *p;
-	unsigned char *q;
+	int age, vx, vy;
 
-	while (next < nobj && objs[next].t0 <= t) {
-		if (nlive < NLIVE)
-			live[nlive++] = (char *)&objs[next];
-		next++;
-	}
-	for (n = 0; n < NBAND; n++)
-		used[n] = 0;
-	for (n = m = 0; n < nlive; n++) {
-		o = (struct object *)live[n];
-		age = t - o->t0;
-		if (age >= o->life)
+	for (; nextobj < nobj && objs[nextobj].t0 <= t; nextobj++) {
+		o = &objs[nextobj];
+		if (nlive == NLIVE || o->end <= t)
 			continue;
-		live[m++] = (char *)o;
-		a = &anims[o->anim];
-		x = o->x;
-		y = o->y;
-		f = 0;
-		if (o->path) {
-			k = o->path * 2 - 2;
-			age += o->late;
-			f = age & ((1 << paths[k + 1]) - 1);
-			k = paths[k] + (age >> paths[k + 1]);
-			p = &points[k * 2];
-			if (f) {
-				tile = paths[o->path * 2 - 1];
-				x += p[0] + (((p[2] - p[0]) * f) >> tile);
-				y += p[1] + (((p[3] - p[1]) * f) >> tile);
-			} else {
-				x += p[0];
-				y += p[1];
-			}
-			f = heads[k];
-		} else {
-			if (o->vx)
-				x += (((o->vx ^ 0x80) - 0x80) * (int)age) >> 4;
-			if (o->vy)
-				y += (((o->vy ^ 0x80) - 0x80) * (int)age) >> 4;
+		l_obj[nlive] = nextobj * sizeof objs[0];
+		age = t - (int)o->t0;
+		if (o->path)
+			l_a[nlive] = (int)o->t0 - (int)o->v;
+		else {				/* draw() will move it on by dt */
+			vx = (o->v & 255 ^ 128) - 128;
+			vy = (o->v >> 8 ^ 128) - 128;
+			l_x[nlive] = (o->x << 4) + vx * (age - dt);
+			l_y[nlive] = (o->y << 4) + vy * (age - dt);
+			l_a[nlive] = vx;
+			l_b[nlive] = vy;
 		}
-		if (o->anim == 0)
-			ship = x - 320;
-		if (!(a->flags & AF_HEADS)) {
-			f = age >> a->log;
-			if (a->flags & AF_ONCE) {
-				if (f >= a->frames)
-					f = a->frames - 1;
-			} else
-				f &= a->frames - 1;
-		}
-		tile = a->tile;
-		if (f)
-			tile += f * a->step;
-		x -= ((a->size & 3) << 3) + 8;
-		y -= ((a->size & 12) << 1) + 8;
-		b5 = (tile >> 8 & 7) | (o->bits & 8) | 0x80;
-		if (a->mode != 3)
-			b7 = a->mode;
-		else if (o->hue & 0x80 && o->bits == 0)
-			b7 = hues[(o->hue + (t >> 3)) & 7] << 4 | 3;
-		else
-			b7 = o->hue | 3;
-		band = o->bits & 3;
-		if (band == 3)
-			band = 4;
-		k = first[band] + used[band];
-		if (k < first[band + 1]) {
-			used[band]++;
-			q = &table[k << 3];
-			((int *)q)[0] = x;
-			((int *)q)[1] = y;
-			q[4] = tile;
-			q[5] = b5;
-			q[6] = a->size;
-			q[7] = b7;
-		}
-		if (a->flags & AF_SHADOW && used[B_SHADOW] < first[B_SHADOW + 1] - first[B_SHADOW]) {
-			q = &table[(first[B_SHADOW] + used[B_SHADOW]++) << 3];
-			((int *)q)[0] = x + 13;
-			((int *)q)[1] = y + 17;
-			q[4] = tile;
-			q[5] = b5;
-			q[6] = a->size;
-			q[7] = 1;
-		}
+		nlive++;
 	}
-	nlive = m;
+}
+
+/* Every object there is into the sprite table.  Direct page $10-$3F, which the
+ * runtime leaves alone (toolchain/lib/fcc_runtime.s):
+ *   10 t  12 dt  14 the object read, 16 where it is kept, 18 the end
+ *   1A its record  1C x  1E y  2A how old  2C its point  2E, 30, 32 its path
+ *   34, 36, 38 scratch  3A its anim  3C bytes 6 and 7  3E bytes 4 and 5 */
+static void
+draw()
+{
+	__asm("LDA d_t", "STA $10", "LDA d_dt", "STA $12",
+	    "LDX #8", "@db", "LDA b_first,X", "STA b_at,X", "DEX", "DEX", "BPL @db",
+	    "STZ $14", "STZ $16", "LDA nlive", "ASL", "STA $18",
+	    "@dnext", "LDY $14", "CPY $18", "BCC @dgo", "BRL @dfin",
+	    "@dgo", "LDX l_obj,Y", "LDA $10", "CMP objs+2,X", "BCC @dlive",
+	    "INC $14", "INC $14", "BRA @dnext",
+	    /* it is kept, in the first place that is free */
+	    "@dlive", "STX $1A", "CPY $16", "BEQ @dkept", "LDX $16",
+	    "LDA l_obj,Y", "STA l_obj,X", "LDA l_x,Y", "STA l_x,X", "LDA l_y,Y", "STA l_y,X",
+	    "LDA l_a,Y", "STA l_a,X", "LDA l_b,Y", "STA l_b,X", "TXY", "LDX $1A",
+	    "@dkept", "LDA objs+12,X", "BNE @dpath",
+	    /* straight on */
+	    "LDA l_x,Y", "STA $1C", "LDA l_y,Y", "STA $1E", "LDX $12",
+	    "@don", "LDA $1C", "CLC", "ADC l_a,Y", "STA $1C", "LDA $1E", "CLC", "ADC l_b,Y", "STA $1E",
+	    "DEX", "BNE @don",
+	    "LDA $1E", "STA l_y,Y",
+	    "CMP #$8000", "ROR", "CMP #$8000", "ROR", "CMP #$8000", "ROR", "CMP #$8000", "ROR", "STA $1E",
+	    "LDA $1C", "STA l_x,Y",
+	    "CMP #$8000", "ROR", "CMP #$8000", "ROR", "CMP #$8000", "ROR", "CMP #$8000", "ROR", "STA $1C",
+	    "LDX $1A", "BRL @dage",
+	    /* on a path: its point, and what part of the way to the next */
+	    "@dpath", "TAX", "LDA paths,X", "STA $2E", "LDA paths+2,X", "STA $30",
+	    "LDA $10", "SEC", "SBC l_a,Y", "STA $2A", "LDX $30", "AND masks,X", "STA $32", "LDA $2A",
+	    "@dsh", "LSR", "DEX", "DEX", "BNE @dsh",
+	    "ASL", "ASL", "CLC", "ADC $2E", "TAX", "LSR", "LSR", "STA $2C",
+	    "LDA points,X", "STA $1C", "LDA points+2,X", "STA $1E",
+	    "LDA $32", "BEQ @dthere",
+	    "LDA points+4,X", "SEC", "SBC $1C", "JSR @dpart", "CLC", "ADC $1C", "STA $1C",
+	    "LDA points+6,X", "SEC", "SBC $1E", "JSR @dpart", "CLC", "ADC $1E", "STA $1E",
+	    "@dthere", "LDX $1A", "LDA $1C", "CLC", "ADC objs+4,X", "STA $1C",
+	    "LDA $1E", "CLC", "ADC objs+6,X", "STA $1E",
+	    "@dage", "LDA $10", "SEC", "SBC objs,X", "STA $2A",
+	    /* which of its frames */
+	    "LDA objs+10,X", "TAX", "STX $3A", "LDA anims+5,X",
+	    "BIT #8", "BEQ @dmany", "LDA anims,X", "BRA @dframe",
+	    "@dmany", "BIT #2", "BEQ @dtimed", "LDY $2C", "LDA heads,Y", "AND #$00FF", "BRA @dwhich",
+	    "@dtimed", "STA $38", "LDA anims+3,X", "AND #$00FF", "STA $34",
+	    "LDA anims+4,X", "AND #$00FF", "TAY", "BEQ @dold", "LDA $2A", "@dol", "LSR", "DEY", "BNE @dol", "BRA @doo",
+	    "@dold", "LDA $2A", "@doo", "STA $36", "LDA $38", "BIT #4", "BEQ @dround",
+	    "LDA $36", "CMP $34", "BCC @dwhich", "LDA $34", "BRA @dwhich",
+	    "@dround", "LDA $36", "AND $34",
+	    "@dwhich", "ASL", "CLC", "ADC anims,X",
+	    "@dframe", "TAY", "LDA frames,Y", "LDX $1A", "ORA objs+14,X", "STA $3E",
+	    /* from its middle to its corner */
+	    "LDX $3A", "LDA anims+2,X", "AND #$00FF", "STA $34", "AND #$000F", "ASL", "TAY",
+	    "LDA $1C", "SEC", "SBC halfw,Y", "STA $1C", "LDA halfh,Y", "STA $38",
+	    "LDA $1E", "SEC", "SBC $38", "STA $1E",
+	    "LDX $1A", "LDA objs+16,X", "STA $36", "BIT #$0080", "BNE @dhues",
+	    "AND #$FF00", "BRA @dbytes",
+	    "@dhues", "XBA", "AND #$00FF", "STA $3C", "LDA $10", "LSR", "LSR", "LSR", "CLC", "ADC $3C",
+	    "AND #7", "ASL", "TAY", "LDA hues,Y",
+	    "@dbytes", "ORA $34", "STA $3C",
+	    "LDA $36", "AND #7", "ASL", "TAY", "LDA b_at,Y", "CMP b_first+2,Y", "BCS @dfull",
+	    "TAX", "ADC #8", "STA b_at,Y",
+	    "LDA $1C", "STA table,X", "LDA $1E", "STA table+2,X", "LDA $3E", "STA table+4,X",
+	    "LDA $3C", "STA table+6,X",
+	    "@dfull", "LDA $36", "BIT #$0030", "BEQ @ddone",
+	    /* and its shadow, or itself in the water */
+	    "LDA b_at+6", "CMP b_first+8", "BCS @ddone", "TAX", "ADC #8", "STA b_at+6",
+	    "LDA $36", "BIT #$0010", "BEQ @dwater",
+	    "LDA $1C", "CLC", "ADC set+2", "STA table,X", "LDA $1E", "CLC", "ADC set+4", "STA table+2,X",
+	    "LDA $3E", "STA table+4,X", "LDA $34", "ORA #$0100", "STA table+6,X", "BRA @ddone",
+	    "@dwater", "LDA $1C", "STA table,X", "LDA set+6", "SEC", "SBC $1E", "SEC", "SBC $38", "SEC", "SBC $38",
+	    "STA table+2,X", "LDA $3E", "EOR #$2000", "STA table+4,X", "LDA $34", "ORA #$0200", "STA table+6,X",
+	    "@ddone", "INC $14", "INC $14", "INC $16", "INC $16", "BRL @dnext",
+	    /* A times $32 over 1 << a path's log; X stays */
+	    "@dpart", "STA $34", "STZ $36", "LDA $32",
+	    "@dp1", "LSR", "TAY", "BCC @dp2", "LDA $36", "CLC", "ADC $34", "STA $36",
+	    "@dp2", "ASL $34", "TYA", "BNE @dp1",
+	    "LDY $30", "LDA $36", "@dp3", "CMP #$8000", "ROR", "DEY", "DEY", "BNE @dp3", "RTS",
+	    "@dfin", "LDA $16", "LSR", "STA nlive");
 }
 
 /* What is in the table, and nothing where something was. */
@@ -507,16 +601,49 @@ send()
 	int n, k, end;
 
 	for (n = 0; n < NBAND; n++) {
-		k = first[n] + used[n];
-		end = first[n] + was[n];
-		for (; k < end; k++)
-			table[(k << 3) + 5] = 0;
-		end = used[n] > was[n] ? used[n] : was[n];
-		was[n] = used[n];
-		if (end)
-			wide(CR_TABLE + (first[n] << 3), first[n] << 3, end << 3);
+		k = b_at[n];
+		for (end = was[n]; end > k; ) {
+			end -= 8;
+			*(int *)&table[end + 4] = 0;
+		}
+		end = k > was[n] ? k : was[n];
+		was[n] = k;
+		if (end > b_first[n])
+			wide(CR_TABLE + b_first[n], b_first[n], end - b_first[n]);
 	}
 	card_reg(CR_SPRITES, 0);
+}
+
+/* The next blank has begun.  How often it asked says how long there was. */
+int p_n;
+
+static void
+blank()
+{
+	__asm("SEP #$20", "MX %10", "LDX #0",
+	    "@dv1", "LDAL $E0C0BE", "AND #$04", "BNE @dv1",
+	    "@dv2", "INX", "LDAL $E0C0BE", "AND #$04", "BEQ @dv2",
+	    "STX p_n", "REP #$20", "MX %00");
+	polls += (unsigned)p_n;
+}
+
+static void
+tables()
+{
+	int n, k;
+
+	for (n = 0; n < 768; n++) {
+		xcol[n] = n / 24;
+		xpix[n] = n % 24;
+	}
+	for (n = 0; n < 284; n++) {
+		yrow[n] = n / 28;
+		ypix[n] = n % 28;
+	}
+	for (n = k = 0; n < 128; n++) {
+		hrow[n] = (int)((long)n * 256 / 28);
+		hpix[n] = (int)((long)n * 256 % 28);
+	}
 }
 
 int
@@ -524,13 +651,17 @@ main(argc, argv)
 int argc;
 char **argv;
 {
-	unsigned t, last;
+	int t, last, k, quiet, tell, n;
 	unsigned long base;
-	long start, frames, limit;
-	int k, quiet, tell;
-	char *name;
+	long start, frames_, limit, whole;
+	char file[96], *p;
 
-	name = DATA;
+	if ((p = strrchr(argv[0], '/')) != NULL)
+		p++;
+	else
+		p = argv[0];
+	strncpy(name, p, 60);
+	sprintf(file, "/usr/fgx/lib/%s.dat", name);
 	quiet = tell = 0;
 	limit = 0;
 	while (argc > 1 && argv[1][0] == '-') {
@@ -548,35 +679,51 @@ char **argv;
 		argv++;
 	}
 	if (argc > 1) {
-		fprintf(stderr, "usage: starfall [-qv] [-t seconds]\n");
+		fprintf(stderr, "usage: %s [-qv] [-t seconds]\n", name);
 		return (1);
 	}
-	if ((fd = open(name, O_RDONLY)) < 0) {
-		perror(name);
-		return (1);
-	}
-	if (card_open("starfall") < 0)
-		return (1);
-	if (!(card_get(0x0E) & 0x80) || !(card_get(0x11) & 0x80)) {
-		card_close();
-		fprintf(stderr, "starfall: the card's firmware is too old for this\n");
+	if ((fd = open(file, O_RDONLY)) < 0) {
+		perror(file);
 		return (1);
 	}
 	/* A bank to itself, wherever the 128K begin. */
-	if (!quiet && (block = mm_alloc(131072L, &base)) != 0)
-		song = (base + 65535L) & 0xFF0000L;
+	if ((block = mm_alloc(131072L, &base)) == 0) {
+		fprintf(stderr, "%s: not enough memory\n", name);
+		return (1);
+	}
+	song = (base + 65535L) & 0xFF0000L;
+	if (!quiet)
+		snd_bank = (int)(song >> 16);
+	if (card_open(name) < 0)
+		return (1);
+	if (!(card_get(0x0E) & 0x80) || !(card_get(0x11) & 0x80)) {
+		card_close();
+		fprintf(stderr, "%s: the card's firmware is too old for this\n", name);
+		return (1);
+	}
+	tables();
 	begin();
-	if (song)
+	if (snd_bank)
 		halt();
+	blank();				/* what a whole one is */
+	polls = 0;
+	for (n = 0; n < 8; n++)
+		blank();
+	whole = polls / 8;
 	if (load() < 0)
 		goto bad;
+	if (nstep && steps[0].what == V_LINES && !(card_get(0x12) & 1)) {
+		card_close();
+		fprintf(stderr, "%s: the card's firmware is too old for this\n", name);
+		return (1);
+	}
+	polls = 0;
 again:
 	card_target(CT_PAGE);
-	layers = 0;
 	start = began = ticks();
 	play(1);
-	frames = 0;
-	last = TICKS;
+	frames_ = 0;
+	last = set.ticks;
 	for (;;) {
 		k = card_key();
 		if (k == 'q' || k == 27)
@@ -589,31 +736,44 @@ again:
 			goto again;
 		}
 		t = clock();
-		if (t < last)
-			next = nlive = ship = 0;
+		if (t == last) {		/* the same moment again */
+			blank();
+			continue;
+		}
+		if (t < last) {			/* from the beginning */
+			nextobj = nextstep = nextstore = nlive = 0;
+			shown = -1;
+			memset(rate, 0, sizeof rate);
+			memset(now, 0xFF, sizeof now);
+			last = t - 1;
+		}
+		d_t = t;
+		d_dt = t - last;
 		last = t;
-		draw(t);
+		arrive(t, d_dt);
+		draw();
 		while (card_rd(14) & 0x04)	/* the last one is being taken */
 			;
 		send();
-		scroll(t);
-		fade(t);
+		moves(t, d_dt);
+		scroll();
 		caption(t);
-		card_vblank();
-		frames++;
+		blank();
+		frames_++;
 		if (limit && ticks() - start >= limit)
 			break;
 	}
 	start = ticks() - start;
 	play(0);
+	card_reg(0x016C, 0);
 	card_close();
-	if (block)
-		mm_free(block);
+	mm_free(block);
 	if (tell)
-		printf("starfall: %ld pictures in %ld ticks\n", frames, start);
+		printf("%s: %ld pictures in %ld ticks, %ld%% of the time to spare\n", name,
+		    frames_, start, whole ? polls * 100 / whole / frames_ : 0L);
 	return (0);
 bad:
 	card_close();
-	fprintf(stderr, "starfall: %s is not what this program was made with\n", name);
+	fprintf(stderr, "%s: %s is not what this program was made with\n", name, file);
 	return (1);
 }
