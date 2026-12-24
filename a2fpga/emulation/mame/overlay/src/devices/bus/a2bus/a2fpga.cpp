@@ -17,6 +17,9 @@
     A2FPGA_MCU_LOSS=n in the environment every nth answer goes wrong: in turn
     it never comes, or it has one byte changed.
 
+    The living layer and the wires from the sound are a2fpga_effects.ipp, which
+    the gateware's testbenches hold the hardware to.
+
     It takes new programs for the card's chips, as that code does, into two
     arrays.  While the FPGA would be down the card is dark for 30 seconds: what
     is read from it is noise.  A program with the bytes NOLOAD at 64 does not
@@ -46,6 +49,7 @@
 
 // Outside the namespace: it includes the standard headers.
 #include "a2fpga_mcu.ipp"
+#include "a2fpga_effects.ipp"
 
 
 namespace {
@@ -69,6 +73,7 @@ constexpr u32 MAP_B = 0x0e0800 * 4;
 constexpr u32 CELLS = 0x100000 * 4;
 constexpr u32 CELL_MAPS = 0x0e2000 * 4;
 constexpr u32 CELL_MAP_BYTES = 0x8000;
+constexpr u32 LIVE_CELLS = 0x160000 * 4;       // the living layer, 320x180
 constexpr unsigned SPRITE_STRIPS = 64;      // tile rows of sprites on a line
 constexpr u32 SHR_SCB_OFFSET = 0x7d00;
 constexpr u32 SHR_PALETTE_OFFSET = 0x7e00;
@@ -144,6 +149,14 @@ constexpr u16 REG_CELL_PLACES = 0x0150;  // $0150-$0163
 constexpr u16 REG_CELLS = 0x0164;
 constexpr u16 REG_LINE_AT = 0x0168;      // $0168-$016B: pan, phase, step
 constexpr u16 REG_LINES = 0x016c;
+constexpr u16 REG_LIVE = 0x0170;
+constexpr u16 REG_LIVE_EDGE = 0x0171;
+constexpr u16 REG_WIRES = 0x0172;
+constexpr u16 REG_WAVE = 0x0173;         // $0173-$0177: size and rate, oscillators
+constexpr u16 REG_MATERIALS = 0x0180;    // 16 of 8 bytes
+constexpr u16 REG_REACTIONS = 0x9000;    // 256
+constexpr u16 REG_SOURCES = 0x9100;      // 16 of 8
+constexpr u16 REG_WIRE_TABLE = 0x9200;   // 32 of 8
 constexpr u16 REG_ROWS = 0x8000;         // 8 bytes a row
 constexpr u16 REG_ROW_COLORS = 0x8c00;   // 2
 constexpr u16 REG_ROW_MAP = 0x0400;   // $0400-$043F, entry n = ring row n's memory row
@@ -155,7 +168,7 @@ constexpr u8 REG_IDENTITY[] = {
 	0x41, 0x32, 0x46, 0x47, 0x01, 0x18,
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 	u8(REG_FEATURES), u8(REG_FEATURES >> 8), 1, 6,
-	REG_FEATURES2, 1, 0, 0, 0, 0, 0,
+	REG_FEATURES2, 7, 0, 0, 0, 0, 0,
 	// Mode 8 and up are extended: write the number to $010A, then enable
 	// format 111.
 	0x08, 160, 45, 8, 16, 0x07,
@@ -263,6 +276,11 @@ private:
 
 	TIMER_CALLBACK_MEMBER(guard_timeout);
 	void vblank_w(int state);
+	TIMER_CALLBACK_MEMBER(listen);
+	int angle_sine(int line) const;
+	int aim(unsigned n) const { return m_wires.aim[n]; }
+	rgb_t shown_rgb(u8 index) const;
+	void draw_living_line(int line, u8 *output);
 	u32 screen_update(
 			screen_device &screen,
 			bitmap_rgb32 &bitmap,
@@ -303,6 +321,7 @@ private:
 
 	required_device<screen_device> m_screen;
 	required_device<es5503_device> m_doc;
+	es5503_device *m_native_doc = nullptr;  // the IIgs's own
 	memory_share_creator<u8> m_docram;
 	std::unique_ptr<u8[]> m_sdram;
 	std::array<u8, 0x800> m_character_set{};
@@ -355,12 +374,22 @@ private:
 		std::array<u8, 20> places{};    // $0150-$0163 as they were then
 		u8 lines = 0;                   // $016C
 		std::array<u8, 4> line_at{};    // $0168-$016B
+		u8 live = 0;                    // $0170
+		u8 edge_cell = 0;               // $0171
+		u8 wires = 0;                   // $0172
+		std::array<u8, 5> wave{};       // $0173-$0177
 		int edge(unsigned n) const      // left, right, top, bottom
 		{
 			return (places[2 * n] | (places[2 * n + 1] << 8)) & 0x3ff;
 		}
 	};
 	over m_over;
+	living m_living{};
+	wires m_wires{};
+	emu_timer *m_listen_timer = nullptr;
+	std::array<std::array<s8, 256>, 2> m_waves{};
+	bool m_wave_shown = false, m_wave_done = false, m_wave_filling = false, m_wave_low = false;
+	u8 m_wave_at = 0, m_wave_turn = 0;
 	bool m_wide = false;            // format 111 is 1280x720
 	std::array<u8, 4> m_pointer_bytes{};
 	s16 m_pointer_x = 0;
@@ -497,6 +526,9 @@ void a2bus_a2fpga_device::device_start()
 	m_sdram = make_unique_clear<u8[]>(SDRAM_BYTES);
 	cardmcu_init(&m_mcu, "MAME cardmcu 0.4",
 			&a2bus_a2fpga_device::mcu_random, this, 1'000'000);
+	m_native_doc = machine().root_device().subdevice<es5503_device>("doc");
+	m_living.cells = &m_sdram[LIVE_CELLS];
+	m_living.rnd = 0x9e3779b97f4a7c15U;
 	m_mcu_flash = std::make_unique<u8[]>(MCU_FLASH_BYTES);
 	std::fill_n(m_mcu_flash.get(), MCU_FLASH_BYTES, 0xff);
 	if (const char *const name = std::getenv("A2FPGA_SD"))
@@ -556,6 +588,9 @@ void a2bus_a2fpga_device::device_start()
 	m_update_timer = timer_alloc(
 			FUNC(a2bus_a2fpga_device::update_tick), this);
 	m_update_timer->adjust(attotime::from_msec(200), 0, attotime::from_msec(200));
+	m_listen_timer = timer_alloc(
+			FUNC(a2bus_a2fpga_device::listen), this);
+	m_listen_timer->adjust(attotime::from_msec(1));
 	m_light_timer = timer_alloc(
 			FUNC(a2bus_a2fpga_device::light), this);
 
@@ -574,7 +609,26 @@ void a2bus_a2fpga_device::device_start()
 		save_item(NAME(o->places), index);
 		save_item(NAME(o->lines), index);
 		save_item(NAME(o->line_at), index);
+		save_item(NAME(o->live), index);
+		save_item(NAME(o->edge_cell), index);
+		save_item(NAME(o->wires), index);
+		save_item(NAME(o->wave), index);
 	}
+	save_item(NAME(m_living.mat));
+	save_item(NAME(m_living.react));
+	save_item(NAME(m_living.emit));
+	save_item(NAME(m_living.rnd));
+	save_item(NAME(m_wires.table));
+	save_item(NAME(m_wires.level));
+	save_item(NAME(m_wires.held));
+	save_item(NAME(m_wires.aim));
+	save_item(NAME(m_waves));
+	save_item(NAME(m_wave_shown));
+	save_item(NAME(m_wave_done));
+	save_item(NAME(m_wave_filling));
+	save_item(NAME(m_wave_low));
+	save_item(NAME(m_wave_at));
+	save_item(NAME(m_wave_turn));
 	save_item(NAME(m_wide));
 	save_item(NAME(m_pointer_bytes));
 	save_item(NAME(m_pointer_x));
@@ -862,6 +916,8 @@ u8 a2bus_a2fpga_device::read_register_file()
 	case REG_LAYERS: return m_over.layers;
 	case REG_CELLS: return m_over.cells;
 	case REG_LINES: return m_over.lines;
+	case REG_LIVE: return m_over.live;
+	case REG_WIRES: return m_over.wires;
 	case REG_CELL_B0:
 	case REG_CELL_B0 + 1:
 	case REG_CELL_B0 + 2:
@@ -908,7 +964,7 @@ void a2bus_a2fpga_device::write_register_file(u8 data)
 	case REG_LAYERS:
 		for (int n = 0; n < 4; n++)
 			m_over.scroll[n] = (m_scroll_bytes[2 * n] | (m_scroll_bytes[2 * n + 1] << 8)) & 0x3ff;
-		m_over.layers = data & 0x1f;
+		m_over.layers = data & 0x3f;
 		break;
 	case REG_SPRITES: m_sprites_commit = true; break;
 	case REG_CELLS:
@@ -917,7 +973,13 @@ void a2bus_a2fpga_device::write_register_file(u8 data)
 		break;
 	case REG_LINES:
 		m_over.line_at = m_line_at;
-		m_over.lines = data & 0x03;
+		m_over.lines = data & 0x0f;
+		break;
+	case REG_LIVE: m_over.live = data & 0x01; break;
+	case REG_LIVE_EDGE: m_over.edge_cell = data; break;
+	case REG_WIRES: m_over.wires = data & 0x01; break;
+	case REG_WAVE: case REG_WAVE + 1: case REG_WAVE + 2: case REG_WAVE + 3: case REG_WAVE + 4:
+		m_over.wave[m_reg_index - REG_WAVE] = data;
 		break;
 	case REG_CELL_B0:
 	case REG_CELL_B0 + 1:
@@ -950,6 +1012,14 @@ void a2bus_a2fpga_device::write_register_file(u8 data)
 			m_scroll_bytes[m_reg_index & 7] = data;
 		else if ((m_reg_index >= REG_CELL_PLACES) && (m_reg_index < REG_CELLS))
 			m_cell_places[m_reg_index - REG_CELL_PLACES] = data;
+		else if ((m_reg_index & 0xff80) == REG_MATERIALS)
+			m_living.mat[m_reg_index & 0x7f] = data;
+		else if ((m_reg_index & 0xff00) == REG_REACTIONS)
+			m_living.react[m_reg_index & 0xff] = data;
+		else if ((m_reg_index & 0xff80) == REG_SOURCES)
+			m_living.emit[m_reg_index & 0x7f] = data;
+		else if ((m_reg_index & 0xff00) == REG_WIRE_TABLE)
+			m_wires.table[m_reg_index & 0xff] = data;
 		else if ((m_reg_index & 0xfffc) == REG_LINE_AT)
 			m_line_at[m_reg_index & 3] = data;
 		else if ((m_reg_index & 0xfc00) == REG_ROW_COLORS)
@@ -1378,6 +1448,7 @@ std::pair<u32, u32> a2bus_a2fpga_device::stream_target() const
 	case 4: return { CELL_MAPS, 3 * CELL_MAP_BYTES - 1 };
 	case 6: return { TILES2, 2048 * 256 - 1 };
 	case 5: return { CELLS, 1024 * 1024 - 1 };
+	case 7: return { LIVE_CELLS, LIVE_W * LIVE_H - 1 };
 	default: return { (m_over.stream & 1) ? MAP_B : MAP_A, 64 * 64 * 2 - 1 };
 	}
 }
@@ -1765,7 +1836,90 @@ void a2bus_a2fpga_device::vblank_w(int state)
 		m_display_cursor_row = m_cursor_row;
 		m_display_cursor_ctl = m_cursor_ctl;
 		m_display_switches = m_switches;
+
+		// What the sound comes to, and then the living layer's four steps.
+		const bool on = BIT(m_control, 7);
+		wires_frame(&m_wires, on && BIT(m_over.wires, 0));
+		if (m_wave_done)
+		{
+			m_wave_shown = !m_wave_shown;
+			m_wave_done = m_wave_low = false;
+			m_wave_at = 0;
+		}
+		if (on && BIT(m_over.live, 0))
+		{
+			for (int n = 0; n < 16; n++)
+				m_living.aim[n] = aim(0x30 + n);
+			m_living.edge = m_over.edge_cell;
+			living_frame(&m_living);
+		}
 	}
+}
+
+
+// A scan of the Ensoniq's oscillators, as doc5503.sv gives them to
+// sound_wires.sv.  Nothing is listened to while nothing is made of it.  The
+// card's Ensoniq is a copy of the IIgs's; here that one itself is heard.
+TIMER_CALLBACK_MEMBER(a2bus_a2fpga_device::listen)
+{
+	const bool wanted = BIT(m_control, 7) && (BIT(m_over.wires, 0) || BIT(m_over.lines, 2));
+	if (!wanted)
+	{
+		m_listen_timer->adjust(attotime::from_msec(1));
+		return;
+	}
+	es5503_device &doc = m_native_doc ? *m_native_doc : *m_doc;
+	const int count = doc.read(0xe1) / 2 + 1;
+	const u32 mask = m_over.wave[1] | (m_over.wave[2] << 8) | (m_over.wave[3] << 16) | (u32(m_over.wave[4]) << 24);
+	int mix = 0;
+	for (int n = 0; n < count; n++)
+	{
+		const u8 control = doc.read(0xa0 + n);
+		const bool quiet = BIT(control, 0) || (((control & 6) == 4) && BIT(n, 0));
+		const int sound = quiet ? 0 : (int(doc.read(0x60 + n)) - 128) * doc.read(0x40 + n);
+		wires_sound(&m_wires, n, sound);
+		if (BIT(mask, n))
+			mix += sound;
+	}
+	if (m_wave_turn++ >= (m_over.wave[0] >> 4))
+	{
+		m_wave_turn = 0;
+		const s8 sample = std::clamp(mix >> (10 - (m_over.wave[0] & 7)), -127, 127);
+		if (!m_wave_done)
+		{
+			if (m_wave_filling)
+			{
+				m_waves[!m_wave_shown][m_wave_at++] = sample;
+				if (!m_wave_at)
+				{
+					m_wave_done = true;
+					m_wave_filling = false;
+				}
+			}
+			else if ((m_wave_low && (sample >= 0)) || (m_wave_at++ == 255))
+			{
+				m_wave_filling = true;
+				m_wave_at = 0;
+			}
+			m_wave_low = sample < 0;
+		}
+	}
+	m_listen_timer->adjust(attotime::from_ticks(8 * (count + 2), DOC_CLOCK));
+}
+
+
+// A palette entry as its hue is now, 6 bits a color.
+rgb_t a2bus_a2fpga_device::shown_rgb(u8 index) const
+{
+	const int gain = 64 + std::clamp(aim(0x10 + (index >> 4)), -64, 191);
+	const auto color =
+			[gain] (unsigned c) -> u8
+			{
+				const int v = std::min((int((c << 2) | (c >> 2)) * gain) >> 6, 63);
+				return (v << 2) | ((v >> 2) & 3);
+			};
+	const u16 packed = m_palette[index];
+	return rgb_t(color((packed >> 8) & 15), color((packed >> 4) & 15), color(packed & 15));
 }
 
 
@@ -1901,6 +2055,9 @@ void a2bus_a2fpga_device::render_card(
 {
 	const bool text = ((m_display_control & 7) == MODE_EXTENDED) && !m_display_wide;
 	std::array<u8, 640> picture;
+	std::array<rgb_t, 256> shown;
+	for (int n = 0; n < 256; n++)
+		shown[n] = shown_rgb(n);
 	std::array<u8, 1280> output;
 	int drawn = -1;
 	for (int y = cliprect.top(); y <= cliprect.bottom(); y++)
@@ -1932,8 +2089,8 @@ void a2bus_a2fpga_device::render_card(
 			draw_pointer_line(y, output.data());
 		u32 *const pixels = &bitmap.pix(y);
 		for (int x = cliprect.left(); x <= cliprect.right(); x++)
-			pixels[x] = rgb444((!output[x] && BIT(m_display_over.lines, 1)) ?
-					m_row_colors[y >> 1] : m_palette[output[x]]);
+			pixels[x] = (!output[x] && BIT(m_display_over.lines, 1)) ?
+					rgb444(m_row_colors[y >> 1]) : shown[output[x]];
 	}
 }
 
@@ -1960,7 +2117,9 @@ void a2bus_a2fpga_device::draw_picture_line(int line, u8 *output)
 			draw_cell_line(line, 0, inside.data());
 		if (BIT(o.layers, 3))
 			draw_sprite_line(line, 1, inside.data());
-		if (BIT(o.layers, 2))
+		if (BIT(o.layers, 5))
+			draw_living_line(line, inside.data());
+		else if (BIT(o.layers, 2))
 			draw_cell_line(line, 1, inside.data());
 		if (BIT(o.layers, 3))
 			draw_sprite_line(line, 2, inside.data());
@@ -1976,7 +2135,9 @@ void a2bus_a2fpga_device::draw_picture_line(int line, u8 *output)
 		draw_layer_line(line, MAP_B, o.scroll[0], o.scroll[1], output);
 	if (BIT(o.layers, 3))
 		draw_sprite_line(line, 1, output);
-	if (BIT(o.layers, 2))
+	if (BIT(o.layers, 5))
+		draw_living_line(line, output);
+	else if (BIT(o.layers, 2))
 		draw_layer_line(line, MAP_A, o.scroll[2], o.scroll[3], output);
 	if (BIT(o.layers, 3))
 		draw_sprite_line(line, 0, output);
@@ -2030,6 +2191,28 @@ void a2bus_a2fpga_device::draw_layer_line(
 
 
 // A layer of cells (0 B, 1 A, 2 C) from where it starts in the window.
+// Layer A as cells that live: each is 2 by 2.
+void a2bus_a2fpga_device::draw_living_line(int line, u8 *output)
+{
+	std::array<u8, 640> row;
+	const u8 *const from = &m_sdram[LIVE_CELLS + (line >> 1) * LIVE_W];
+	for (int x = 0; x < 640; x++)
+		row[x] = from[x >> 1];
+	draw_pixels(row.data(), 640, false, 0, output, ((m_display_over.cells & 3) == 3) ? 2 : 0);
+}
+
+
+// What moves a row: the sine, or the sound's picture.
+int a2bus_a2fpga_device::angle_sine(int line) const
+{
+	const over &o = m_display_over;
+	const int turned = o.line_at[3] * line, phase = o.line_at[2] + aim(0x21);
+	if (BIT(o.lines, 2))
+		return m_waves[m_wave_shown][(phase + (turned >> 6)) & 0xff];
+	return int(std::lround(127.0 * std::sin(((phase + turned) & 0xff) * M_PI / 128)));
+}
+
+
 void a2bus_a2fpga_device::draw_cell_line(int line, unsigned layer, u8 *output)
 {
 	const over &o = m_display_over;
@@ -2041,9 +2224,8 @@ void a2bus_a2fpga_device::draw_cell_line(int line, unsigned layer, u8 *output)
 	if (BIT(o.lines, 0))
 	{
 		const u8 *const row = &m_rows[line * 6];
-		const int pan = o.line_at[0] | (o.line_at[1] << 8);
-		const u8 angle = o.line_at[2] + o.line_at[3] * line;
-		const int sine = int(std::lround(127.0 * std::sin(angle * M_PI / 128)));
+		const int pan = ((o.line_at[0] | (o.line_at[1] << 8)) + aim(0x20)) & 0xffff;
+		const int sine = (angle_sine(line) * ((BIT(o.lines, 3) ? 0 : 64) + aim(0x22))) >> 6;
 		const int wave = BIT(row[4], 4 + layer) ? ((row[5] * sine) >> 10) : 0;
 		across += ((s8(row[layer]) * pan) >> 6) + wave;
 		if (BIT(row[4], 1 + layer))
@@ -2051,6 +2233,8 @@ void a2bus_a2fpga_device::draw_cell_line(int line, unsigned layer, u8 *output)
 		if (BIT(row[4], 7))
 			down += wave >> 1;
 	}
+	across += aim(0x24 + 2 * layer);
+	down += aim(0x25 + 2 * layer);
 	across = (across + 256 * 768) % (columns * 24);
 	down = (down + 2 * 28672) % (rows * 28);
 	const unsigned y = down;
@@ -2082,8 +2266,8 @@ void a2bus_a2fpga_device::draw_sprite_line(int line, unsigned depth, u8 *output)
 	for (unsigned n = 0; n < 256; n++)
 	{
 		const u8 *const sprite = &m_display_sprites[n * 8];
-		const int x = s16(sprite[0] | (sprite[1] << 8));
-		const int y = line - s16(sprite[2] | (sprite[3] << 8));
+		const int x = s16((sprite[0] | (sprite[1] << 8)) + aim(0x40 + (n >> 4)));
+		const int y = line - s16((sprite[2] | (sprite[3] << 8)) + aim(0x50 + (n >> 4)));
 		const u8 flags = sprite[5];
 		const int width = (sprite[6] & 3) + 1;
 		const int height = ((sprite[6] >> 2) & 3) + 1;
@@ -2095,8 +2279,8 @@ void a2bus_a2fpga_device::draw_sprite_line(int line, unsigned depth, u8 *output)
 			const int at = x + column * 16;
 			if ((at > left - 16) && (at < right) && (count < SPRITE_STRIPS))
 				strips[count++] = {
-						sprite[4] + (flags & 7) * 256U + BIT(sprite[6], 4) * 2048U + (row >> 4) * width +
-							(BIT(flags, 6) ? (width - 1 - column) : column),
+						((sprite[4] + (flags & 7) * 256U + aim(0x60 + (n >> 4)) * width * height) & 0x7ff) + BIT(sprite[6], 4) * 2048U +
+							(row >> 4) * width + (BIT(flags, 6) ? (width - 1 - column) : column),
 						unsigned(row & 15), bool(BIT(flags, 6)), (BIT(flags, 4) ? 1U : 0U) | ((cells && BIT(flags, 3)) ? 2U : 0U),
 						at, sprite[7] };
 		}

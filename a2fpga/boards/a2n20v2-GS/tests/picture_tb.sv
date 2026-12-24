@@ -10,11 +10,12 @@
 //     hdl/video/enhanced_text_cell_fill.sv hdl/video/a2fpga_register_file.sv \
 //     hdl/video/a2fpga_control_valid.sv hdl/video/indexed_framebuffer_blitter.sv \
 //     hdl/video/card_layers.sv hdl/video/card_pointer.sv \
+//     hdl/video/living.sv hdl/video/sound_wires.sv \
 //     hdl/video/indexed_framebuffer_720p.sv \
 //     boards/a2n20v2-GS/tests/sdram_model.sv boards/a2n20v2-GS/tests/picture_tb.sv
 // cd hdl/video && /tmp/picture_tb/Vpicture_tb
 //
-// The console with the card's own SDRAM controller and all eight ports busy:
+// The console with the card's own SDRAM controller and all nine ports busy:
 // whole frames of every kind of picture against one worked out here, at the
 // HDMI output, set up through $C0B0-$C0BF as a program does it.
 
@@ -23,10 +24,10 @@ module picture_tb;
   always #4.63 c108 = ~c108;
   logic half = 0; always @(posedge c108) begin half <= ~half; c54 <= ~half; end
   always #6.734 cpx = ~cpx;
-  mem_port_if #(.PORT_ADDR_WIDTH(21), .DATA_WIDTH(32), .DQM_WIDTH(4), .PORT_OUTPUT_WIDTH(32)) p[7:0](), s[7:0]();
+  mem_port_if #(.PORT_ADDR_WIDTH(21), .DATA_WIDTH(32), .DQM_WIDTH(4), .PORT_OUTPUT_WIDTH(32)) p[8:0](), s[8:0]();
   wire [31:0] dq; wire [10:0] sa; wire [3:0] dqm; wire [1:0] ba; wire ncs, nwe, nras, ncas, cke, sclk, initc;
-  sdram_ports #(.CLOCK_SPEED_MHZ(108), .NUM_PORTS(8), .PORT_ADDR_WIDTH(21), .PORT_OUTPUT_WIDTH(32),
-    .PORT_BASE_ADDR('{21'h10000, 21'h0, 21'h0, 21'h180000, 21'h0, 21'h0, 21'h180000, 21'h10000}), .CAS_LATENCY(2),
+  sdram_ports #(.CLOCK_SPEED_MHZ(108), .NUM_PORTS(9), .PORT_ADDR_WIDTH(21), .PORT_OUTPUT_WIDTH(32),
+    .PORT_BASE_ADDR('{21'h10000, 21'h0, 21'h0, 21'h180000, 21'h0, 21'h0, 21'h180000, 21'h10000, 21'h0}), .CAS_LATENCY(2),
     .SETTING_REFRESH_TIMER_NANO_SEC(15000), .SETTING_T_WR_MIN_WRITE_AUTO_PRECHARGE_RECOVERY_NANO_SEC(16),
     .SETTING_USE_FAST_INPUT_REGISTER(1), .BURST_LENGTH(2), .READ_BURST_LENGTH(8), .PORT_BURST_LENGTH(1),
     .DATA_WIDTH(32), .ROW_WIDTH(11), .COL_WIDTH(8), .PRECHARGE_BIT(10), .DQM_WIDTH(4)) sp(
@@ -35,7 +36,7 @@ module picture_tb;
     .SDRAM_nRAS(nras), .SDRAM_nCAS(ncas), .SDRAM_CKE(cke), .SDRAM_CLK(sclk));
   sdram_model #(.ROWS(2048), .REPORT(0)) model(.clk(c108), .cke(cke), .ncs(ncs), .nras(nras), .ncas(ncas),
     .nwe(nwe), .ba(ba), .a(sa), .dqm(dqm), .dq(dq));
-  for (genvar i = 0; i < 8; i++) begin : cdc
+  for (genvar i = 0; i < 9; i++) begin : cdc
     mem_port_cdc #(.PORT_ADDR_WIDTH(21), .DATA_WIDTH(32), .DQM_WIDTH(4), .PORT_OUTPUT_WIDTH(32))
       u(.clk_client(c54), .clk_sdram(c108), .rst_n(rst_n), .client(p[i]), .sdram(s[i]));
   end
@@ -50,6 +51,9 @@ module picture_tb;
     end
   end
 
+  // One oscillator that sounds, 20,000 of 32,640.
+  logic turn = 0, sounding = 0; int tc = 0; always @(posedge c54) begin tc <= tc == 2039 ? 0 : tc + 1; turn <= sounding && tc == 0; end
+  int lived = 0, longest = 0, passes = 0; always @(posedge c54) if (con.living.busy_o) lived <= lived + 1; else begin if (lived > longest) longest <= lived; if (lived != 0) passes <= passes + 1; lived <= 0; end
   a2bus_if a2(); logic [15:0] addr = 0; logic [7:0] data = 0; logic wr = 0, strobe = 0;
   assign a2.clk_logic = c54, a2.system_reset_n = rst_n, a2.device_reset_n = rst_n, a2.addr = addr, a2.data = data,
          a2.rw_n = !wr, a2.m2b0 = 0, a2.m2sel_n = !wr, a2.data_in_strobe = strobe, a2.phi0 = 1, a2.clk_pixel = cpx;
@@ -57,7 +61,7 @@ module picture_tb;
   always @(posedge cpx) if (cx == 1649) begin cx <= 0; cy <= cy == 749 ? 0 : cy + 1; end else cx <= cx + 1;
   wire [7:0] r, g, b, dout, drops, late; wire on, rden, idle;
   indexed_framebuffer_720p con(.clk(c54), .clk_pixel(cpx), .rst_n(rst_n), .port_enable_i(on), .access_enable_i(1'b1), .a2bus_if(a2),
-    .fb_write_port(p[6]), .fb_read_port(p[3]), .layer0_port(p[1]), .layer1_port(p[2]), .hdmi_cx(cx), .hdmi_cy(cy),
+    .fb_write_port(p[6]), .fb_read_port(p[3]), .layer0_port(p[1]), .layer1_port(p[2]), .living_port(p[8]), .turn_i(turn), .turn_osc_i(5'd3), .turn_sound_i(18'sd20000), .turn_last_i(1'b0), .hdmi_cx(cx), .hdmi_cy(cy),
     .r_o(r), .g_o(g), .b_o(b), .mode_enable_o(on), .data_o(dout), .rd_en_o(rden), .write_drops_o(drops), .late_lines_o(late), .ports_idle_o(idle));
 
   task automatic w(input [15:0] a, input [7:0] v);
@@ -69,7 +73,7 @@ module picture_tb;
   task automatic at(input int a); w(16'hC0B3, a[7:0]); w(16'hC0B4, a[15:8]); w(16'hC0B6, {4'h0, a[19:16]}); endtask
 
   // What the program asked for, for the reference picture.
-  bit wide = 0, page = 0, over = 0, tpage = 0, words = 0; logic [3:0] layers = 1; int ax = 0, ay = 0, bx = 0, by = 0, mx = 0, my = 0; bit mshow = 0, mshape = 0;
+  bit wide = 0, page = 0, over = 0, tpage = 0, words = 0; logic [5:0] layers = 1; int gain [0:15]; bit moving = 0; int ax = 0, ay = 0, bx = 0, by = 0, mx = 0, my = 0; bit mshow = 0, mshape = 0;
   logic [7:0] tab [0:2047], shape [0:2047], font [0:4095]; logic [11:0] pal [0:255];
   function automatic logic [7:0] m8(input int word, input int n); return model.mem[word + n/4][8*(n % 4) +: 8]; endfunction
   function automatic logic [7:0] tile_px(input int t, input int x, input int y); return m8('h0C0000 + t*64, y*16 + x); endfunction
@@ -98,7 +102,7 @@ module picture_tb;
     if (wide) return m8((page ? 'h080000 : 'h040000) + y*320, x);
     x /= 2; y /= 2;
     if (layers[3]) begin c = sprite_px(x, y, 0); if (c != 0) return c; end
-    if (layers[2]) begin c = layer_px('h0E0000, x + ax, y + ay); if (c != 0) return c; end
+    if (layers[5]) begin c = m8('h160000 + y/2*80, x/2); if (c != 0) return c; end else if (layers[2]) begin c = layer_px('h0E0000, x + ax, y + ay); if (c != 0) return c; end
     if (layers[3]) begin c = sprite_px(x, y, 1); if (c != 0) return c; end
     if (layers[1]) begin c = layer_px('h0E0800, x + bx, y + by); if (c != 0) return c; end
     return layers[0] ? m8((page ? 'h1B0000 : 'h1A0000) + y*160, x) : 8'd0;
@@ -109,7 +113,9 @@ module picture_tb;
     automatic int x = cx >= 1648 ? cx - 1648 : cx + 2, y = cx >= 1648 ? (cy == 749 ? 0 : cy + 1) : cy;
     if (cmp && x < 1280 && y < 720 && ((x + y/2) % 2 == 0 || x < 40)) begin
       automatic logic [11:0] c = pal[want(x, y)];
-      if ({r, g, b} !== {{2{c[11:8]}}, {2{c[7:4]}}, {2{c[3:0]}}}) begin if (wrong < 3) $display("  at %0d,%0d: %h%h%h, not %h", x, y, r, g, b, c); wrong++; end
+      automatic logic [23:0] e; automatic int hue = int'(want(x, y))/16;
+      for (int k = 0; k < 3; k++) begin automatic int v = int'({c[4*k +: 4], c[4*k + 2 +: 2]})*(64 + gain[hue]) >> 6; if (v > 63) v = 63; e[8*k +: 8] = 8'({6'(v), 2'(v >> 2)}); end
+      if (!moving && {r, g, b} !== e) begin if (wrong < 3) $display("  at %0d,%0d: %h%h%h, not %h", x, y, r, g, b, c); wrong++; end
     end
   end
   task automatic blank; @(posedge cpx iff (cy == 722 && cx == 0)); endtask
@@ -125,14 +131,14 @@ module picture_tb;
     w(16'hC0B6, 8'h80); for (int k = 0; k < 12; k++) w(16'hC0B2, v[k/2][8*(k % 2) +: 8]); w(16'hC0B2, c); w(16'hC0B6, 8'hC0 | op);
   endtask
   function automatic bit dout_busy; return con.blitter_busy_w; endfunction
-  task automatic show_layers(input [3:0] v); ri(16'h0140);
+  task automatic show_layers(input [5:0] v); ri(16'h0140);
     w(16'hC0BD, 8'(bx)); w(16'hC0BD, 8'(bx >> 8)); w(16'hC0BD, 8'(by)); w(16'hC0BD, 8'(by >> 8));
     w(16'hC0BD, 8'(ax)); w(16'hC0BD, 8'(ax >> 8)); w(16'hC0BD, 8'(ay)); w(16'hC0BD, 8'(ay >> 8)); w(16'hC0BD, 8'(v)); layers = v; endtask
   task automatic pointer(input int x, input int y, input bit show, input bit sh); ri(16'h0120);
     w(16'hC0BD, 8'(x)); w(16'hC0BD, 8'(x >> 8)); w(16'hC0BD, 8'(y)); w(16'hC0BD, 8'(y >> 8)); w(16'hC0BD, {6'd0, sh, show}); mx = x; my = y; mshow = show; mshape = sh; endtask
 
   initial begin
-    $readmemh("enhanced_text_font16.hex", font);
+    $readmemh("enhanced_text_font16.hex", font); foreach (gain[k]) gain[k] = 0;
     repeat (20) @(posedge c54); rst_n = 1; wait (initc); repeat (50) @(posedge c54);
     for (int k = 'h040000; k < 'h1E0000; k++) model.mem[k] = $urandom;
     for (int k = 'h0C0000; k < 'h0E0000; k++) if (($urandom & 3) < 2) model.mem[k] = 0;
@@ -149,10 +155,25 @@ module picture_tb;
     rw(16'h0130, 1); at(5*256); for (int k = 0; k < 256; k++) w(16'hC0B2, 8'(k)); rw(16'h0130, 2); at(2*(64*3 + 7)); w(16'hC0B2, 5); w(16'hC0B2, 8'h40);
     rw(16'h0130, 3); at(8190); w(16'hC0B2, 5); w(16'hC0B2, 8'h80); repeat (200) @(posedge c54);
     if (model.mem['h0C0000 + 5*64 + 63] !== 32'hFFFEFDFC || model.mem['h0E0000 + 3*32 + 3][31:16] !== 16'h4005 || model.mem['h0E0800 + 2047][31:16] !== 16'h8005) begin errors++; $display("bad: the stream's tiles or maps"); end
-    ax = 1000; ay = 33; bx = 7; by = 900; show_layers(4'b0111); check("bitmap, two layers, text and pointer");
+    ax = 1000; ay = 33; bx = 7; by = 900; show_layers(6'b000111); check("bitmap, two layers, text and pointer");
     for (int n = 0; n < 256; n++) begin automatic int sx = (n % 16)*40 - 14, sy = (n/16)*23 - 5, t = $urandom % 2048;
       {tab[n*8 + 1], tab[n*8]} = 16'(sx); {tab[n*8 + 3], tab[n*8 + 2]} = 16'(sy); tab[n*8 + 4] = 8'(t); tab[n*8 + 5] = 8'(t >> 8) | 8'h80 | (8'($urandom) & 8'h70); tab[n*8 + 6] = 8'(n % 16 == 0 ? 10 : 0); tab[n*8 + 7] = 0; end
-    ri(16'h3000); for (int k = 0; k < 2048; k++) w(16'hC0BD, tab[k]); rw(16'h0149, 0); show_layers(4'b1111); check("256 sprites as well");
+    ri(16'h3000); for (int k = 0; k < 2048; k++) w(16'hC0BD, tab[k]); rw(16'h0149, 0); show_layers(6'b001111); check("256 sprites as well");
+    // The living layer: shown, then alive under all of it, each pass over within
+    // its frame and no line late.
+    rw(16'h0130, 7); at(57596); for (int k = 0; k < 4; k++) w(16'hC0B2, 8'h31 + 8'(k)); repeat (200) @(posedge c54);
+    if (model.mem['h160000 + 14399] !== 32'h34333231) begin errors++; $display("bad: the stream's living cells"); end
+    show_layers(6'b101011); check("the living layer in A's place");
+    ri(16'h0180); for (int k = 0; k < 128; k++) w(16'hC0BD, k % 8 == 0 ? 8'h70 | 8'(k/8) : k % 8 == 1 ? 8'h0F : 8'h00);
+    ri(16'h9000); for (int k = 0; k < 256; k++) w(16'hC0BD, 8'h00);
+    ri(16'h9100); for (int k = 0; k < 128; k++) w(16'hC0BD, 8'h00);
+    moving = 1; longest = 0; passes = 0; rw(16'h0170, 1); check("and alive"); rw(16'h0170, 0); blank(); moving = 0;
+    if (passes < 2 || longest > 900000 || longest < 100000) begin errors++; $display("bad: %0d passes", passes); end
+    $display("a pass of the living layer with everything shown: %0d of 900,000 clocks", longest);
+    check("still again"); show_layers(6'b001111);
+    // The sound brightens hue 3 and darkens hue 9.
+    ri(16'h9200); for (int k = 0; k < 256; k++) w(16'hC0BD, k == 0 || k == 8 ? 8'h08 : k == 4 ? 8'h13 : k == 5 ? 8'd64 : k == 12 ? 8'h19 : k == 13 ? 8'hF0 : 8'h00);
+    sounding = 1; rw(16'h0172, 1); blank(); gain[3] = 156; gain[9] = -39; check("hues that the sound moves"); rw(16'h0172, 0); sounding = 0; gain[3] = 0; gain[9] = 0; blank(); check("and lets go");
     // All of it while the blitter copies in the page that is not shown.
     blit(0, 0, 640, 360, 0, 0, 0, 8'h32); w(16'hC0BE, 1); check("and while the blitter copies");
     begin automatic longint t = $time; while (dout_busy()) @(posedge c54); t = $time;

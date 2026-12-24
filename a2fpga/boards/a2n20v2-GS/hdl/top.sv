@@ -192,7 +192,8 @@ module top #(
     localparam SHADOW_WRITE_PORT = 5;   // The IIgs's writes to its screen memory
     localparam FB_WRITE_PORT     = 6;   // Text, pixel and tile writes
     localparam GLU_MEM_PORT      = 7;   // GLU write to sound memory
-    localparam NUM_PORTS         = 8;
+    localparam LIVING_PORT       = 8;   // The living layer, when nobody else asks
+    localparam NUM_PORTS         = 9;
 
     localparam PORT_ADDR_WIDTH = 21;
     localparam DATA_WIDTH = 32;
@@ -236,7 +237,8 @@ module top #(
             SHADOW_WORD_BASE,   // [4] Shadow read
             SHADOW_WORD_BASE,   // [5] Shadow write
             FB_WORD_BASE,       // [6] FB write
-            ENSONIQ_WORD_BASE   // [7] GLU write
+            ENSONIQ_WORD_BASE,  // [7] GLU write
+            21'h000000          // [8] living layer, absolute
         }),
         .CAS_LATENCY(2),
         .SETTING_REFRESH_TIMER_NANO_SEC(15000),
@@ -576,6 +578,10 @@ module top #(
     wire [23:0] sg_mixes_w;
     wire [31:0] sg_clips_w;
     wire sg_split_w;              // $00F0 bit 0, from the register file
+    wire sg_turn_w;               // each oscillator's turn, for sound_wires
+    wire [4:0] sg_turn_osc_w;
+    wire signed [17:0] sg_turn_sound_w;
+    wire sg_turn_last_w;
     sound_glu #(
         .ENABLE(ENSONIQ_ENABLE),
         .MONO_MIX(ENSONIQ_MONO_MIX),
@@ -601,6 +607,10 @@ module top #(
         .glu_mem_if(mem_ports[GLU_MEM_PORT]),
         .doc_mem_if(mem_ports[DOC_MEM_PORT]),
         .glu_wq_drops_o(sg_wq_drops_w),
+        .turn_o(sg_turn_w),
+        .turn_osc_o(sg_turn_osc_w),
+        .turn_sound_o(sg_turn_sound_w),
+        .turn_last_o(sg_turn_last_w),
         .diag_fetches_o(sg_fetches_w),
         .diag_late_o(sg_late_w),
         .diag_mixes_o(sg_mixes_w),
@@ -814,6 +824,7 @@ module top #(
         .fb_read_port(mem_ports[FB_READ_PORT]),
         .layer0_port(mem_ports[LAYER0_PORT]),
         .layer1_port(mem_ports[LAYER1_PORT]),
+        .living_port(mem_ports[LIVING_PORT]),
         .hdmi_cx(hdmi_x),
         .hdmi_cy(hdmi_y),
         .r_o(indexed_r_w),
@@ -826,7 +837,11 @@ module top #(
         .late_lines_o(indexed_late_w),
         .ports_idle_o(indexed_fb_ports_idle_w),
         .sound_diag_i({sg_mixes_w, sg_clips_w, sg_wq_drops_w, sg_late_w, sg_fetches_w}),
-        .sound_split_o(sg_split_w)
+        .sound_split_o(sg_split_w),
+        .turn_i(sg_turn_w),
+        .turn_osc_i(sg_turn_osc_w),
+        .turn_sound_i(sg_turn_sound_w),
+        .turn_last_i(sg_turn_last_w)
     );
 
     wire [7:0] mirror_r_w;

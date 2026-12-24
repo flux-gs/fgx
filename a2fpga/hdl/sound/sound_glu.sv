@@ -56,6 +56,10 @@ module sound_glu #(
     output [7:0] glu_wq_drops_o,  // sound-RAM write-queue overflow drops (diagnostics)
     output [31:0] diag_fetches_o, // the DOC's wave-data fetches, and those that were late
     output [31:0] diag_late_o,
+    output turn_o,                // each oscillator's turn (doc5503.sv)
+    output [4:0] turn_osc_o,
+    output signed [17:0] turn_sound_o,
+    output turn_last_o,
     output [23:0] diag_mixes_o,   // mix updates, and those that clip at the output
     output [31:0] diag_clips_o
     
@@ -477,7 +481,11 @@ module sound_glu #(
         .diag_clips_o(diag_clips_o),
         .left_sum_o(left_sum_w),
         .right_sum_o(right_sum_w),
-        .mono_sum_o(mono_sum_w)
+        .mono_sum_o(mono_sum_w),
+        .turn_o(turn_o),
+        .turn_osc_o(turn_osc_o),
+        .turn_sound_o(turn_sound_o),
+        .turn_last_o(turn_last_o)
     );
 
     

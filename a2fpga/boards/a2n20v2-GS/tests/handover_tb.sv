@@ -10,7 +10,7 @@
 //     hdl/video/enhanced_text_ring_row.sv hdl/video/enhanced_text_attributes.sv \
 //     hdl/video/enhanced_text_cell_fill.sv hdl/video/a2fpga_register_file.sv \
 //     hdl/video/a2fpga_control_valid.sv hdl/video/indexed_framebuffer_blitter.sv \
-//     hdl/video/card_layers.sv hdl/video/card_pointer.sv \
+//     hdl/video/card_layers.sv hdl/video/living.sv hdl/video/sound_wires.sv hdl/video/card_pointer.sv \
 //     hdl/video/indexed_framebuffer_720p.sv hdl/video/indexed_visible_select.sv \
 //     boards/a2n20v2-GS/tests/sdram_model.sv boards/a2n20v2-GS/tests/handover_tb.sv
 // cd hdl/video && /tmp/handover_tb/Vhandover_tb [+points=N] [+format=N]
@@ -27,10 +27,10 @@ module handover_tb;
   logic half = 0; always @(posedge c108) begin half <= ~half; c54 <= ~half; end
   always #6.734 cpx = ~cpx;
 
-  mem_port_if #(.PORT_ADDR_WIDTH(21), .DATA_WIDTH(32), .DQM_WIDTH(4), .PORT_OUTPUT_WIDTH(32)) p[7:0](), s[7:0]();
+  mem_port_if #(.PORT_ADDR_WIDTH(21), .DATA_WIDTH(32), .DQM_WIDTH(4), .PORT_OUTPUT_WIDTH(32)) p[8:0](), s[8:0]();
   wire [31:0] dq; wire [10:0] sa; wire [3:0] dqm; wire [1:0] ba; wire ncs, nwe, nras, ncas, cke, sclk, initc;
-  sdram_ports #(.CLOCK_SPEED_MHZ(108), .NUM_PORTS(8), .PORT_ADDR_WIDTH(21), .PORT_OUTPUT_WIDTH(32),
-    .PORT_BASE_ADDR('{21'h10000, 21'h0, 21'h0, 21'h180000, 21'h0, 21'h0, 21'h180000, 21'h10000}), .CAS_LATENCY(2),
+  sdram_ports #(.CLOCK_SPEED_MHZ(108), .NUM_PORTS(9), .PORT_ADDR_WIDTH(21), .PORT_OUTPUT_WIDTH(32),
+    .PORT_BASE_ADDR('{21'h10000, 21'h0, 21'h0, 21'h180000, 21'h0, 21'h0, 21'h180000, 21'h10000, 21'h0}), .CAS_LATENCY(2),
     .SETTING_REFRESH_TIMER_NANO_SEC(15000), .SETTING_T_WR_MIN_WRITE_AUTO_PRECHARGE_RECOVERY_NANO_SEC(16),
     .SETTING_USE_FAST_INPUT_REGISTER(1), .BURST_LENGTH(2), .READ_BURST_LENGTH(8), .PORT_BURST_LENGTH(1),
     .DATA_WIDTH(32), .ROW_WIDTH(11), .COL_WIDTH(8), .PRECHARGE_BIT(10), .DQM_WIDTH(4)) sp(
@@ -39,7 +39,7 @@ module handover_tb;
     .SDRAM_nRAS(nras), .SDRAM_nCAS(ncas), .SDRAM_CKE(cke), .SDRAM_CLK(sclk));
   sdram_model #(.ROWS(2048), .REPORT(0)) model(.clk(c108), .cke(cke), .ncs(ncs), .nras(nras), .ncas(ncas),
     .nwe(nwe), .ba(ba), .a(sa), .dqm(dqm), .dq(dq));
-  for (genvar i = 0; i < 8; i++) begin : cdc
+  for (genvar i = 0; i < 9; i++) begin : cdc
     mem_port_cdc #(.PORT_ADDR_WIDTH(21), .DATA_WIDTH(32), .DQM_WIDTH(4), .PORT_OUTPUT_WIDTH(32))
       u(.clk_client(c54), .clk_sdram(c108), .rst_n(rst_n), .client(p[i]), .sdram(s[i]));
   end
@@ -98,7 +98,7 @@ module handover_tb;
   wire want_w = sys_n && imode;
   always @(posedge c54 or negedge rst_n) if (!rst_n) console_on_r <= 0; else if (want_w || idle_w) console_on_r <= want_w;
   indexed_framebuffer_720p con(.clk(c54), .clk_pixel(cpx), .rst_n(rst_n),
-    .port_enable_i(console_on_r), .access_enable_i(1'b1), .a2bus_if(a2), .fb_write_port(p[6]), .fb_read_port(p[3]), .layer0_port(p[1]), .layer1_port(p[2]), .hdmi_cx(cx), .hdmi_cy(cy),
+    .port_enable_i(console_on_r), .access_enable_i(1'b1), .a2bus_if(a2), .fb_write_port(p[6]), .fb_read_port(p[3]), .layer0_port(p[1]), .layer1_port(p[2]), .living_port(p[8]), .turn_i(1'b0), .turn_osc_i(5'd0), .turn_sound_i(18'sd0), .turn_last_i(1'b0), .hdmi_cx(cx), .hdmi_cy(cy),
     .r_o(ir), .g_o(ig), .b_o(ib), .mode_enable_o(imode), .data_o(ido), .rd_en_o(ird), .write_drops_o(idrop), .late_lines_o(clate), .ports_idle_o(idle_w));
   indexed_visible_select sel(.clk_pixel_i(cpx), .system_reset_n_i(sys_n), .indexed_port_selected_i(console_on_r), .indexed_mode_i(imode), .indexed_visible_o(vis));
   wire [23:0] out = vis ? {ir,ig,ib} : {r,g,b};

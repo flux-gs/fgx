@@ -56,6 +56,8 @@
         <File path="../../hdl/video/enhanced_text_attributes.sv" type="file.verilog" enable="1"/>
         <File path="../../hdl/video/indexed_framebuffer_blitter.sv" type="file.verilog" enable="1"/>
         <File path="../../hdl/video/card_layers.sv" type="file.verilog" enable="1"/>
+        <File path="../../hdl/video/living.sv" type="file.verilog" enable="1"/>
+        <File path="../../hdl/video/sound_wires.sv" type="file.verilog" enable="1"/>
         <File path="../../hdl/video/card_pointer.sv" type="file.verilog" enable="1"/>
         <File path="../../hdl/video/indexed_framebuffer_720p.sv" type="file.verilog" enable="1"/>
         <File path="../../hdl/video/indexed_visible_select.sv" type="file.verilog" enable="1"/>

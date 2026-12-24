@@ -17,16 +17,19 @@ module card_layers_tb;
   logic [10:0] cx = 0; logic [9:0] cy = 700;
   always @(posedge px) if (cx == 1649) begin cx <= 0; cy <= cy == 749 ? 0 : cy + 1; end else cx <= cx + 1;
 
-  logic en = 1, wide = 0, page = 0, commit = 0, we = 0; logic [4:0] layers = 1;
+  logic en = 1, wide = 0, page = 0, commit = 0, we = 0; logic [5:0] layers = 1;
   logic [9:0] ax = 0, ay = 0, bx = 0, by = 0; logic [10:0] sa = 0; logic [7:0] sd = 0, index, late; logic idle;
   logic cells = 0, aver = 0; int wl = 0, wr = 640, wt0 = 0, wb = 360; int cr [3], cc [3], cu [3], cv [3];
   wire [39:0] window = {10'(wb), 10'(wt0), 10'(wr), 10'(wl)};
   wire [74:0] cell_at = {5'(cv[2]), 10'(cr[2]), 5'(cc[2]), 5'(cu[2]), 5'(cv[1]), 10'(cr[1]), 5'(cc[1]), 5'(cu[1]), 5'(cv[0]), 10'(cr[0]), 5'(cc[0]), 5'(cu[0])};
   // The rows' table as it was written, and what moves with it.
   logic wmap = 0, lines = 0, lwe = 0; logic [8:0] la = 0; logic [47:0] ld = 0, ltab [0:511]; int pan = 0, phase = 0, step = 0;
+  // What the wires add, by number, and the sound's picture.
+  logic snd = 0, still = 0, awe = 0; logic [6:0] aa = 0; logic signed [11:0] ad = 0; logic [7:0] wa; logic signed [7:0] wq, wram [0:255]; int aim [0:127];
+  always @(posedge clk) wq <= wram[wa];
   mem_port_if #(.PORT_ADDR_WIDTH(21), .DATA_WIDTH(32), .DQM_WIDTH(4), .PORT_OUTPUT_WIDTH(32)) m0(), m1();
   card_layers dut(.clk(clk), .clk_pixel(px), .rst_n(rst_n), .enable_i(en), .wide_i(wide), .page_i(page), .layers_i(layers),
-    .a_x_i(ax), .a_y_i(ay), .b_x_i(bx), .b_y_i(by), .cells_i(cells), .a_average_i(aver), .window_i(window), .cell_at_i(cell_at), .wide_map_i(wmap), .lines_i(lines), .line_at_i({8'(step), 8'(phase), 16'(pan)}), .line_we_i(lwe), .line_addr_i(la), .line_data_i(ld), .sprite_we_i(we), .sprite_addr_i(sa), .sprite_data_i(sd), .sprite_commit_i(commit),
+    .a_x_i(ax), .a_y_i(ay), .b_x_i(bx), .b_y_i(by), .cells_i(cells), .a_average_i(aver), .window_i(window), .cell_at_i(cell_at), .wide_map_i(wmap), .lines_i(lines), .line_at_i({8'(step), 8'(phase), 16'(pan)}), .sounding_i(snd), .still_i(still), .wave_addr_o(wa), .wave_i(wq), .aim_we_i(awe), .aim_addr_i(aa), .aim_data_i(ad), .frame_o(), .line_we_i(lwe), .line_addr_i(la), .line_data_i(ld), .sprite_we_i(we), .sprite_addr_i(sa), .sprite_data_i(sd), .sprite_commit_i(commit),
     .read0_if(m0), .read1_if(m1), .hdmi_cx(cx), .hdmi_cy(cy), .index_o(index), .late_lines_o(late), .idle_o(idle));
 
   // Memory: 8 words on each port, the first `lat` clocks after the request;
@@ -67,12 +70,13 @@ module card_layers_tb;
     if (lines) begin
       automatic logic [47:0] l = ltab[y];
       automatic int rate = (int'(l[8*n +: 8]) ^ 128) - 128, down = (int'(l[32:24]) ^ 256) - 256;
-      automatic int sn = int'(127.0 * $sin(6.283185307179586 * real'((phase + step*y) % 256) / 256.0));
-      automatic int wave = (int'(l[47:40]) * sn) >>> 10;
-      u += (rate * pan) >>> 6;
+      automatic int sn = snd ? int'(wram[(phase + aim[33] + 256 + (step*y)/64) % 256]) : int'(127.0 * $sin(6.283185307179586 * real'((phase + aim[33] + 2560 + step*y) % 256) / 256.0));
+      automatic int wave = (int'(l[47:40]) * ((sn * ((still ? 0 : 64) + aim[34])) >>> 6)) >>> 10;
+      u += (rate * ((pan + aim[32]) & 65535)) >>> 6;
       if (l[33 + n]) v += down;
       if (l[36 + n]) begin u += wave; if (l[39]) v += wave >>> 1; end
     end
+    u += aim[36 + 2*n]; v += aim[37 + 2*n];
     u = ((u % (cols*24)) + cols*24) % (cols*24) + x - wl; v = ((v % (rows*28)) + rows*28) % (rows*28);
     col = u/24 % cols; row = v/28;
     e = int'(mem['h0E2000 + n*'h2000 + row*(cols/2) + col/2][16*(col % 2) +: 16]) % 1024;
@@ -84,13 +88,14 @@ module card_layers_tb;
     for (int s = 255; s >= 0; s--) begin
       automatic int sx = $signed({tab[s*8 + 1], tab[s*8]}), sy = $signed({tab[s*8 + 3], tab[s*8 + 2]});
       automatic int f, w, h, u, v, m; logic [7:0] p; logic [4:0] sum;
+      sx += aim[64 + s/16]; sy += aim[80 + s/16];
       sx = (sx << 16) >>> 16; sy = (sy << 16) >>> 16;
       f = int'(tab[s*8 + 5]); w = int'(tab[s*8 + 6]) % 4 + 1; h = int'(tab[s*8 + 6]) / 4 % 4 + 1;
       u = x - sx; v = y - sy;
       if ((f & 128) == 0 || (cells && (f & 24) == 24 ? 3 : (f & 16) != 0 ? 1 : cells && (f & 8) != 0 ? 2 : 0) != depth || u < 0 || v < 0 || u >= w*16 || v >= h*16) continue;
       if ((f & 64) != 0) u = w*16 - 1 - u;
       if ((f & 32) != 0) v = h*16 - 1 - v;
-      p = tile_px((int'(tab[s*8 + 4]) + (f & 7)*256 + int'(tab[s*8 + 6][4])*2048 + v/16*w + u/16) % 4096, u % 16, v % 16);
+      p = tile_px(((int'(tab[s*8 + 4]) + (f & 7)*256 + aim[96 + s/16]*w*h + 4096) % 2048 + int'(tab[s*8 + 6][4])*2048 + v/16*w + u/16) % 4096, u % 16, v % 16);
       if (p == 0) continue;
       m = int'(tab[s*8 + 7]) % 4; sum = {1'b0, c[3:0]} + {1'b0, p[3:0]};
       case (m)
@@ -102,7 +107,8 @@ module card_layers_tb;
     end
     return c;
   endfunction
-  bit sprites_fit = 1;
+  // Layer A, or the living layer in its place: a cell is 2 by 2.
+  function automatic logic [7:0] live_px(input int x, input int y); return byte_at('h160000 + y/2*80, x/2); endfunction
   function automatic logic [7:0] want(input int x, input int y);
     logic [7:0] c, l;
     if (wide) return byte_at((page ? 'h080000 : 'h040000) + y*320, x);
@@ -113,7 +119,7 @@ module card_layers_tb;
       if (layers[3]) c = sprites_over(c, x, y, 3);
       if (layers[1]) begin l = cell_px(0, x, y); if (l != 0) c = l; end
       if (layers[3]) c = sprites_over(c, x, y, 1);
-      if (layers[2]) begin l = cell_px(1, x, y); if (l != 0) c = aver ? {l[7:4], 4'((int'(l[3:0]) + int'(c[3:0]))/2)} : l; end
+      if (layers[5] || layers[2]) begin l = layers[5] ? live_px(x, y) : cell_px(1, x, y); if (l != 0) c = aver ? {l[7:4], 4'((int'(l[3:0]) + int'(c[3:0]))/2)} : l; end
       if (layers[3]) c = sprites_over(c, x, y, 2);
       if (layers[4]) begin l = cell_px(2, x, y); if (l != 0) c = l; end
       if (layers[3]) c = sprites_over(c, x, y, 0);
@@ -121,7 +127,7 @@ module card_layers_tb;
     end
     if (layers[1]) begin l = layer_px('h0E0800, x + int'(bx), y + int'(by)); if (l != 0) c = l; end
     if (layers[3]) c = sprites_over(c, x, y, 1);
-    if (layers[2]) begin l = layer_px('h0E0000, x + int'(ax), y + int'(ay)); if (l != 0) c = l; end
+    if (layers[5] || layers[2]) begin l = layers[5] ? live_px(x, y) : layer_px('h0E0000, x + int'(ax), y + int'(ay)); if (l != 0) c = l; end
     if (layers[3]) c = sprites_over(c, x, y, 0);
     return c;
   endfunction
@@ -140,6 +146,7 @@ module card_layers_tb;
     if (wrong != 0 || late != l) begin errors++; $display("bad: %s: %0d pixels, %0d late lines", s, wrong, late - l); end
     else $display("ok   %s (longest line %0d of %0d clocks)", s, longest, wide ? 1200 : 2400);
   endtask
+  task automatic wired(input int n, input int v); @(posedge clk); awe <= 1; aa <= 7'(n); ad <= 12'(v); aim[n] = v; @(posedge clk); awe <= 0; endtask
   task automatic sprites(input bit send);
     for (int k = 0; k < 2048; k++) begin @(posedge clk); we <= 1; sa <= 11'(k); sd <= tab[k]; end
     @(posedge clk); we <= 0; commit <= send; @(posedge clk); commit <= 0;
@@ -157,6 +164,8 @@ module card_layers_tb;
     for (int k = 'h0C0000; k < 'h0E0000; k++) if (($urandom & 3) < 2) mem[k] = 0; else if (($urandom & 3) == 0) mem[k] &= 32'hFF0000FF;
     for (int k = 'h140000; k < 'h160000; k++) if (($urandom & 3) < 2) mem[k] = 0; else if (($urandom & 3) == 0) mem[k] &= 32'hFF0000FF;
     for (int k = 0; k < 64; k++) mem['h0E0000 + k*37] = 0;
+    for (int k = 'h160000; k < 'h163840; k++) if (($urandom & 3) < 2) mem[k] = 0; else if (($urandom & 3) == 0) mem[k] &= 32'hFF0000FF;
+    foreach (aim[k]) aim[k] = 0; foreach (wram[k]) wram[k] = 8'($urandom % 255 - 127);
     foreach (tab[k]) tab[k] = 0;
     repeat (5) @(posedge clk); rst_n = 1; repeat (5) @(posedge clk); sprites(1);
     blank(); check("the 640x360 page"); page = 1; check("its second page");
@@ -198,13 +207,13 @@ module card_layers_tb;
     sprites(1); check("modes on strips 12 apart, back to back");
     // Three cell layers in a window, at the worst place for reads (the last
     // cell just shows) and at the first pixel of a cell, with full lists.
-    cells = 1; wl = 188; wr = 452; wt0 = 88; wb = 272; layers = 5'b10111;
+    cells = 1; wl = 188; wr = 452; wt0 = 88; wb = 272; layers = 6'b010111;
     foreach (cr[n]) begin cr[n] = 100*n + 7; cc[n] = 5*n; cu[n] = 0; cv[n] = 0; end
     check("three cell layers");
     foreach (cr[n]) begin cr[n] = 1021 - 300*n; cc[n] = 15 - n; cu[n] = 23 - 9*n; cv[n] = 27 - 11*n; end
     check("three cell layers, scrolled and round their edges");
     aver = 1; check("layer A averaging"); aver = 0;
-    layers = 5'b11111;
+    layers = 6'b011111;
     for (int s = 0; s < 256; s++) begin
       one(s, 175 + (s % 16)*18, 80 + (s/16)*12, $urandom % 4096, int'($urandom & 'h78), 2, 1);
       tab[s*8 + 7] = 8'(($urandom & 'hFC) | ($urandom % 4));
@@ -212,11 +221,11 @@ module card_layers_tb;
     sprites(1); check("cells with sprites at all four depths, clipped");
     aver = 1; for (int s = 0; s < 256; s++) one(s, 180 + (s % 16)*17, (s/16)*64, $urandom % 4096, int'($urandom & 'h78), 4, 4);
     sprites(1); check("cells and 64 strips on every line"); aver = 0;
-    wl = 0; wr = 640; wt0 = 0; wb = 360; layers = 5'b10111; check("cells over the whole picture");
-    wl = 101; wr = 102; wt0 = 50; wb = 51; layers = 5'b11111; check("a window of one pixel");
+    wl = 0; wr = 640; wt0 = 0; wb = 360; layers = 6'b010111; check("cells over the whole picture");
+    wl = 101; wr = 102; wt0 = 50; wb = 51; layers = 6'b011111; check("a window of one pixel");
     wl = 300; wr = 300; check("an empty window");
     // The rows' effects: any table at all, then with everything over it.
-    wl = 0; wr = 640; wt0 = 0; wb = 360; layers = 5'b10111;
+    wl = 0; wr = 640; wt0 = 0; wb = 360; layers = 6'b010111;
     wmap = 1; foreach (cr[n]) begin cr[n] = 510 - 200*n; cc[n] = 31 - 13*n; cu[n] = 23 - 9*n; cv[n] = 27 - 11*n; end
     check("maps of 32 columns");
     for (int k = 0; k < 512; k++) begin ltab[k] = 48'({$urandom, $urandom}); @(posedge clk); lwe <= 1; la <= 9'(k); ld <= ltab[k]; end
@@ -226,9 +235,23 @@ module card_layers_tb;
     wmap = 0; pan = 12345; phase = 255; step = 255; check("every row somewhere else, narrow maps");
     foreach (cr[n]) begin cr[n] = 1023*(n % 2); cc[n] = 15*(n % 2); cu[n] = 23*(n % 2); cv[n] = 27*(n % 2); end
     pan = 32768; check("the same from the maps' corners");
-    layers = 5'b11111; aver = 1; wmap = 1; wl = 31; wr = 611; wt0 = 17; wb = 333; pan = 777; phase = 40; step = 9;
+    layers = 6'b011111; aver = 1; wmap = 1; wl = 31; wr = 611; wt0 = 17; wb = 333; pan = 777; phase = 40; step = 9;
     sprites(1); check("effects, a window, and 64 strips on every line"); aver = 0; lines = 0; wmap = 0;
-    cells = 0; layers = 15;
+    // The living layer in A's place, under everything else there is.
+    wl = 0; wr = 640; wt0 = 0; wb = 360; layers = 6'b100000; check("the living layer alone");
+    layers = 6'b111111; check("among the cells, with 64 strips on every line"); aver = 1; wl = 77; wr = 501; check("averaged, in a window"); aver = 0; wl = 0; wr = 640;
+    // What the wires add.  Every register starts from nothing: nothing was sent.
+    foreach (aim[k]) if (k > 31 && k < 112) wired(k, 0);
+    layers = 6'b011110; check("wires that do nothing");
+    for (int k = 36; k < 42; k++) wired(k, int'($urandom % 4096) - 2048); check("the layers' places");
+    for (int s = 0; s < 256; s++) one(s, 180 + (s % 16)*17, (s/16)*64, $urandom % 4096, int'($urandom & 'h78), 2, 4);
+    sprites(1);
+    for (int k = 64; k < 112; k++) wired(k, int'($urandom % 80) - 40); check("sprites' places and tiles");
+    lines = 1; wmap = 1; wired(32, -1500); wired(33, 77); wired(34, 100); check("pan, phase and size");
+    wired(34, -300); check("waves the other way up"); still = 1; wired(34, 30); check("no waves but the wires'"); wired(34, 2047); check("as large as they get");
+    snd = 1; step = 45; still = 0; wired(34, 0); check("rows moved by the sound's picture");
+    for (int k = 32; k < 112; k++) wired(k, 0); lines = 0; snd = 0; wmap = 0;
+    cells = 0; layers = 6'b101111; check("the living layer among tiles"); layers = 15;
     // Too many on a line: the first are whole and nothing is late.
     for (int s = 0; s < 256; s++) one(s, s, 100, 7, 0, 4, 4);
     sprites(1); longest = 0; blank(); blank(); if (late != 0) begin errors++; $display("bad: too many sprites made %0d lines late", late); end else $display("ok   1,024 strips on a line: longest %0d", longest);

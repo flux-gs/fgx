@@ -277,7 +277,7 @@ write data. The SD card's registers (`$0500`) are not reached through it.
 | `$0011` | R | Second feature byte: 0 text over pixels, 1 pointer, 2 1280x720, 3 tile layers, 4 sprites, 5 microcontroller mailbox, 6 SD card, 7 cells |
 | `$00E0-$00EF` | R | The DOC copy's counters, low byte first (below; zero under MAME) |
 | `$00F0` | R/W | Bit 0: the DOC copy is split from the native GLU (below) |
-| `$0012` | R | Third feature byte: 0 the rows' effects and maps of 32 columns |
+| `$0012` | R | Third feature byte: 0 the rows' effects and maps of 32 columns, 1 the wires from the sound, 2 the living layer |
 | `$0013-$0017` | R | Reserved, `$00` |
 | `$0018+6n` | R | Mode entry n: mode number, columns, rows, cell width, cell height, mode flags |
 | other `$00xx` | R | `$00` |
@@ -293,19 +293,28 @@ write data. The SD card's registers (`$0500`) are not reached through it.
 | `$010C` | R/W | `CELL_FILL` bits 15:8; writing it starts a fill (below) |
 | `$010D` | R/W | `TEXT_OVER`, in the pixel formats: bit 0 shows the text page over the picture, bit 1 is the text page shown, bit 2 the one drawn on |
 | `$0120-$0124` | W | Pointer: x low, x high, y low, y high, then `POINTER_CTL` (R/W): bit 0 show, bit 1 shape. Writing the last takes all five |
-| `$0130` | R/W | `STREAM_TARGET`, what `$C0B2` writes in the pixel formats: 0 the draw page, 1 the tiles, 2 layer A's map, 3 layer B's map, 4 the cell layers' maps, 5 the cells, 6 tiles 2,048 to 4,095 |
+| `$0130` | R/W | `STREAM_TARGET`, what `$C0B2` writes in the pixel formats: 0 the draw page, 1 the tiles, 2 layer A's map, 3 layer B's map, 4 the cell layers' maps, 5 the cells, 6 tiles 2,048 to 4,095, 7 the living layer |
 | `$0140-$0147` | W | Layer B's scroll x and y, then layer A's, each low byte then high; `$0148` takes them |
-| `$0148` | R/W | `LAYERS`: bit 0 bitmap, 1 layer B, 2 layer A, 3 sprites, 4 layer C (with cells) |
+| `$0148` | R/W | `LAYERS`: bit 0 bitmap, 1 layer B, 2 layer A, 3 sprites, 4 layer C (with cells), 5 the living layer in layer A's place |
 | `$0149` | W | Any value shows the sprite table as it now is |
 | `$0150-$0157` | W | The cells' window: left, right, top, bottom, each low byte then high; right and bottom are the first pixel outside |
 | `$0158-$0163` | W | Where layers B, A and C start, 4 bytes each (below) |
 | `$0164` | R/W | `CELLS`: bit 0 layers of 24x28 cells, 1 layer A averages, 2 maps of 32 columns. Writing it takes `$0150-$0163` |
 | `$0168-$016B` | W | The rows' effects: pan, low byte then high; the sine's phase; its step from a row to the next |
-| `$016C` | R/W | `LINES`: bit 0 each row moved by its table, 1 each row's own color for index 0. Writing it takes `$0168-$016B` |
+| `$016C` | R/W | `LINES`: bit 0 each row moved by its table, 1 each row's own color for index 0, 2 the sound's picture in place of the sine, 3 no waves but what the wires make. Writing it takes `$0168-$016B` |
+| `$0170` | R/W | `LIVE`: bit 0, the living layer lives |
+| `$0171` | W | What is beyond the living layer's edges, a cell |
+| `$0172` | R/W | `WIRES`: bit 0, the wires from the sound are on |
+| `$0173` | W | The sound's picture: bits 2:0 how large, 7:4 how many turns of the oscillators to a sample, less one |
+| `$0174-$0177` | W | The oscillators in it, a bit each, low byte first |
+| `$0180-$01FF` | W | The living layer's materials, 8 bytes each (below) |
 | `$0800-$0FFF` | W | The pointer's two shapes: `shape*1024 + row*32 + column` |
 | `$3000-$37FF` | W | The sprite table, 8 bytes a sprite |
 | `$8000-$8B3F` | W | The rows' table, 8 bytes a row (below) |
 | `$8C00-$8ECF` | W | The rows' colors, 2 bytes a row: `GB`, then `R`, which stores both |
+| `$9000-$90FF` | W | What the materials make of each other (below) |
+| `$9100-$917F` | W | The living layer's 16 sources, 8 bytes each (below) |
+| `$9200-$92FF` | W | The 32 wires, 8 bytes each; bytes 3 and 7 store the four up to them (below) |
 | `$0200+2n` | W | Palette entry n, packed RGB444 bits 7:0 (`GB`) |
 | `$0400+n` | R/W | Row map entry n, bits 5:0: the memory row ring row n shows (n < 64) |
 | `$0201+2n` | W | Palette entry n, bits 11:8 (`R`) in bits 3:0; commits the entry |
@@ -410,7 +419,7 @@ either format, signed, so it can be part off an edge. It is also shown over the
 text format.
 
 **A change of format puts all of this away**: `$010D`, `POINTER_CTL`, `$0130` and
-`$0140-$016C` go back to their power-on values when a write to `$C0B0` changes
+`$0140-$0177` go back to their power-on values when a write to `$C0B0` changes
 its bits 7 or 2-0, or between the two extended formats. Set them after it. The
 pointer's shapes, the sprite table, the tiles and the maps are kept.
 
@@ -539,6 +548,96 @@ palette's. That is any pixel, text's background too.
 
 These are OpenTyrian's backgrounds, and a line has the clocks for all three with
 64 tile rows of sprites over them.
+
+### The living layer
+
+With `LAYERS` bit 5 set, 320x180 cells are shown in layer A's place, each as two
+pixels by two. A cell is a byte and a palette index: its high nibble says which
+of 16 materials it is, and so its hue, and its low nibble is its shade. Index 0
+is see-through. The layer does not scroll; the window, `CELLS` bit 1 and the
+sprites' depths treat it as they do layer A. It is written through `$C0B2` with
+`STREAM_TARGET` 7, a row after another, while `LIVE` is 0.
+
+While `LIVE` is 1 the card works out four steps of the cells' lives every frame,
+with nothing sent. In each, the layer is taken as blocks of two by two, and each
+block is worked out from its own four cells:
+
+1. Of two cells one above the other, the heavier goes down. If neither can, one
+   may slide down slantwise into a lighter one's place; if nothing falls, a
+   material that flows may change places with nothing beside it.
+2. Two cells of the block that touch are looked at, and each may become
+   something else for having touched the other.
+3. One cell of the four grows older.
+
+The next step's blocks lie one cell off, so what falls freely falls four cells a
+frame. Material 0 is nothing: it has a weight too, and what is lighter rises.
+
+A material's 8 bytes at `$0180 + 8*m`:
+
+| Byte | Meaning |
+|---:|---|
+| 0 | Bits 3:0 its weight; 4 it moves; 5 it slides; 6 it flows |
+| 1 | Bits 3:0 how readily it moves: n + 1 times in 16 |
+| 2 | A new cell's shade: bits 3:0 the least, 7:4 which bits of a random number are added |
+| 3 | How fast it ages: so many times in 256, each frame, its shade is one less |
+| 4 | Bits 3:0 the material it becomes after shade 0 |
+| 5-7 | Not used |
+
+What material `a` becomes where it touches `b` is at `$9000 + 16*a + b`: the new
+material in the high nibble, and in the low one n, for one time in 2 to the
+(15 - n); 0 is never. `b`'s side of it is at `$9000 + 16*b + a`.
+
+A source puts cells in, at the beginning of every frame. Its 8 bytes at
+`$9100 + 8*n`:
+
+| Byte | Meaning |
+|---:|---|
+| 0-1 | Its left column, low byte first |
+| 2 | Its top row |
+| 3-4 | Its width and height |
+| 5 | The cell it puts |
+| 6 | How often: so many times in 256 for each place, each frame |
+| 7 | Bit 0: over anything, not only over material 0. Bit 1: with a new cell's shade |
+
+A frame's work takes the card at most half of the frame, at the lowest priority
+for its memory, so it delays no line. A program cannot read the cells back.
+
+### Wires from the sound
+
+The card has its own copy of the Ensoniq, and can move the picture by it. For
+each of the 32 oscillators it keeps a level from 0 to 255: the loudest that
+sample times volume has been, falling away in some 40 ms. With `WIRES` bit 0 set
+each of 32 wires works out a number from them in every vertical blank, and adds
+it to something. Its 8 bytes at `$9200 + 8*n`:
+
+| Byte | Meaning |
+|---:|---|
+| 0-3 | Which oscillators it hears, a bit each, low byte first: the loudest of them counts |
+| 4 | What it moves (below) |
+| 5 | By how much, signed: 64 is the level itself |
+| 6 | Only what the level is above this |
+| 7 | Bits 2:0 how slowly it falls again: 0 at once, else by 1/2 to the n of it a frame. Bit 7: it does not fall, but adds a 16th of itself every frame |
+
+| Byte 4 | What it moves |
+|---|---|
+| `$10-$1F` | A hue's brightness: 64 doubles it, -64 makes it black. The rows' colors stay |
+| `$20`, `$21` | `$0168`'s pan and the sine's phase |
+| `$22` | The size of the rows' waves: 64 more doubles them. With `LINES` bit 3 set they have no size of their own |
+| `$24-$29` | Layers B, A and C of cells: across and down each |
+| `$30-$3F` | How often a source of the living layer gives |
+| `$40-$4F` | Sprites 16n to 16n + 15, across |
+| `$50-$5F` | The same, down |
+| `$60-$6F` | The same: which picture, counted in pictures of the sprite's own size |
+
+Wires that move the same thing add up. Everything is as the program set it plus
+what the wires say, so with `WIRES` 0 all of it goes back.
+
+With `LINES` bit 2 set the rows' waves are not a sine but the sound itself: 256
+samples of the oscillators in `$0174-$0177`, taken every frame from where their
+sum rises through 0. The step of `$016B` is then in 1/64 of a sample a row.
+
+The palette is made anew from what was written, with the hues' brightness, in
+every vertical blank; a color written shows from the next frame.
 
 #### Card-side indexed blitter
 

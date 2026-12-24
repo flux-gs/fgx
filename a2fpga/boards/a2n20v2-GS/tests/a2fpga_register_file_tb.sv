@@ -41,17 +41,20 @@ module a2fpga_register_file_tb;
     wire [7:0] ext_format;
     wire fill_start;
     wire [15:0] fill_count;
-    wire [383:0] row_map;
+    wire [383:0] row_map;                // one of the copies, whole
+    logic [17:0] rings = 0; wire [17:0] shown;
+    for (genvar n = 0; n < 64; n++) assign row_map[n*6 +: 6] = dut.row_map3[n];
     logic format_reset = 1'b0;
     wire [2:0] text_over;
     wire [2:0] stream_target;
     wire [11:0] pointer_x, pointer_y;
     wire [1:0] pointer_ctl;
     wire [39:0] scrolls;
-    wire [4:0] layers;
+    wire [5:0] layers;
+    wire live, wires, mat_we, react_we, emit_we, wire_we; wire [7:0] live_edge; wire [39:0] wave;
     wire [39:0] window;
     wire [74:0] cell_at;
-    wire [31:0] line_at; wire [1:0] lines; wire line_we, line_color_we; wire [8:0] line_addr; wire [47:0] line_data;
+    wire [31:0] line_at; wire [3:0] lines; wire line_we, line_color_we; wire [8:0] line_addr; wire [47:0] line_data;
     logic [47:0] rows_seen [0:511], colors_seen [0:511]; int row_writes = 0, color_writes = 0;
     always @(posedge clk) begin
         if (line_we) begin rows_seen[line_addr] <= line_data; row_writes++; end
@@ -119,7 +122,7 @@ module a2fpga_register_file_tb;
         .ext_format_o(ext_format),
         .fill_start_o(fill_start),
         .fill_count_o(fill_count),
-        .row_map_o(row_map),
+        .row_map_i(rings), .row_map_o(shown),
         .text_over_o(text_over),
         .stream_target_o(stream_target),
         .sound_split_o(sound_split),
@@ -132,6 +135,8 @@ module a2fpga_register_file_tb;
         .cell_at_o(cell_at),
         .line_at_o(line_at),
         .lines_o(lines),
+        .live_o(live), .live_edge_o(live_edge), .wires_o(wires), .wave_o(wave),
+        .live_mat_we_o(mat_we), .live_react_we_o(react_we), .live_emit_we_o(emit_we), .wire_we_o(wire_we),
         .line_we_o(line_we),
         .line_color_we_o(line_color_we),
         .line_addr_o(line_addr),
@@ -214,6 +219,15 @@ module a2fpga_register_file_tb;
         dut_index_hi = dut.index_r[15:8];
     endfunction
 
+    // The bytes the four tables were sent, summed: materials, reactions, sources, wires.
+    int table_writes = 0; logic [31:0] table_sums = 0;
+    always @(posedge clk) begin
+        if (mat_we) begin table_writes++; table_sums[31:24] += ram_data; end
+        if (react_we) begin table_writes++; table_sums[23:16] += ram_data; end
+        if (emit_we) begin table_writes++; table_sums[15:8] += ram_data; end
+        if (wire_we) begin table_writes++; table_sums[7:0] += ram_data; end
+    end
+
     task automatic check_identity;
         logic [7:0] expected [0:30];
         logic [7:0] value;
@@ -229,7 +243,7 @@ module a2fpga_register_file_tb;
                 8'h01,                            // mode count
                 8'h06,                            // entry size
                 8'hFF,                            // second feature byte
-                8'h01,                            // third feature byte
+                8'h07,                            // third feature byte
                 8'h00, 8'h00,                     // reserved $13-$17
                 8'h00, 8'h00, 8'h00,
                 // extended mode 8, 160x45 in 8x16 cells
@@ -390,6 +404,7 @@ module a2fpga_register_file_tb;
     task automatic check_row_map;
         logic [7:0] value;
         begin
+            repeat (66) @(negedge clk);
             check(map_is_identity(), "row map not identity at start");
             set_index(16'h0402);
             bus_write(16'hC0BD, 8'd40);
@@ -397,6 +412,7 @@ module a2fpga_register_file_tb;
             check(row_map[2*6 +: 6] === 6'd40 && row_map[3*6 +: 6] === 6'd2,
                 "row map writes did not land at entries 2 and 3");
             check(row_map[4*6 +: 6] === 6'd4, "row map write spilled");
+            rings = {6'd3, 6'd2, 6'd4}; #1 check(shown === {6'd2, 6'd40, 6'd4}, "what the three readers see");
             set_index(16'h0402);
             bus_read(16'hC0BD, value);
             check(value === 8'd40, "row map entry 2 read back");
@@ -409,6 +425,7 @@ module a2fpga_register_file_tb;
             clear = 1'b1;
             @(negedge clk);
             clear = 1'b0;
+            repeat (66) @(negedge clk);
             check(map_is_identity(), "Apple Reset did not restore the row map");
         end
     endtask
@@ -593,7 +610,7 @@ module a2fpga_register_file_tb;
     // the byte, and a new format puts all but the pointer's shape away.
     task automatic check_picture;
         begin
-            check(layers === 5'b00001, "the bitmap is not shown at power-on");
+            check(layers === 6'b000001, "the bitmap is not shown at power-on");
             set_index(16'h0120);
             bus_write(16'hC0BD, 8'h34); bus_write(16'hC0BD, 8'h02);
             bus_write(16'hC0BD, 8'hF0); bus_write(16'hC0BD, 8'hFF);
@@ -606,7 +623,7 @@ module a2fpga_register_file_tb;
             check(scrolls === 40'd0, "the layers moved before their commit");
             bus_write(16'hC0BD, 8'h1E);
             @(negedge clk);
-            check(scrolls === {10'h116, 10'h114, 10'h112, 10'h110} && layers === 5'h1E, "the layers' places");
+            check(scrolls === {10'h116, 10'h114, 10'h112, 10'h110} && layers === 6'h1E, "the layers' places");
             bus_write(16'hC0BD, 8'h00);
             set_index(16'h0BFE);
             bus_write(16'hC0BD, 8'h5A); bus_write(16'hC0BD, 8'hA5);
@@ -630,9 +647,9 @@ module a2fpga_register_file_tb;
             check(cell_at === {5'd26, 10'h372, 5'd11, 5'd22, 5'd25, 10'h271, 5'd10, 5'd21, 5'd24, 10'h170, 5'd9, 5'd20}, "where the cells start");
             set_index(16'h0168);
             bus_write(16'hC0BD, 8'h34); bus_write(16'hC0BD, 8'h12); bus_write(16'hC0BD, 8'h56); bus_write(16'hC0BD, 8'h78);
-            @(negedge clk) check({line_at, lines} === 34'd0, "the rows' effects before their commit");
+            @(negedge clk) check({line_at, lines} === 36'd0, "the rows' effects before their commit");
             set_index(16'h016C); bus_write(16'hC0BD, 8'h03);
-            @(negedge clk) check(line_at === 32'h78561234 && lines === 2'b11, "the rows' effects");
+            @(negedge clk) check(line_at === 32'h78561234 && lines === 4'b0011, "the rows' effects");
             // Rows 0 and 359 of the table, whole; row 5 but for its last byte.
             set_index(16'h8000); for (int k = 0; k < 8; k++) bus_write(16'hC0BD, 8'(8'hA0 + k));
             set_index(16'h8B38); for (int k = 0; k < 8; k++) bus_write(16'hC0BD, 8'(8'hB0 + k));
@@ -644,13 +661,26 @@ module a2fpga_register_file_tb;
             set_index(16'h8ECE); bus_write(16'hC0BD, 8'h87); bus_write(16'hC0BD, 8'h09);
             repeat (2) @(negedge clk);
             check(color_writes == 3 && row_writes == 2 && colors_seen[0][11:0] === 12'h321 && colors_seen[1][11:0] === 12'h654 && colors_seen[359][11:0] === 12'h987, "the rows' colors");
+            // The living layer, the wires, and the ends of their tables.
+            set_index(16'h0170); for (int k = 0; k < 8; k++) bus_write(16'hC0BD, 8'(8'h81 + 2*k));
+            @(negedge clk) check(live && live_edge === 8'h83 && wires && wave === 40'h878F8D8B89, "the living layer and the wires");
+            check(table_writes == 0, "a table was written by them");
+            set_index(16'h017F); bus_write(16'hC0BD, 8'h11); bus_write(16'hC0BD, 8'h12);
+            set_index(16'h01FF); bus_write(16'hC0BD, 8'h13);
+            set_index(16'h8FFF); bus_write(16'hC0BD, 8'h14); bus_write(16'hC0BD, 8'h15);
+            set_index(16'h90FF); bus_write(16'hC0BD, 8'h16); bus_write(16'hC0BD, 8'h17);
+            set_index(16'h917F); bus_write(16'hC0BD, 8'h18); bus_write(16'hC0BD, 8'h19);
+            set_index(16'h91FF); bus_write(16'hC0BD, 8'h1A); bus_write(16'hC0BD, 8'h1B);
+            set_index(16'h92FF); bus_write(16'hC0BD, 8'h1C); bus_write(16'hC0BD, 8'h1D);
+            repeat (2) @(negedge clk);
+            check(table_writes == 8 && table_sums === 32'h25_2B_2F_37, "the four tables");
             set_index(16'h010D); bus_write(16'hC0BD, 8'h05);
             set_index(16'h0130); bus_write(16'hC0BD, 8'h05);
             @(negedge clk);
             check(text_over === 3'b101 && stream_target === 3'd5, "text over and the stream's target");
             @(negedge clk) format_reset = 1'b1;
             @(negedge clk) format_reset = 1'b0;
-            check({text_over, stream_target, pointer_ctl, scrolls, layers, window, cell_at, cells, line_at, lines} === {3'd0, 3'd0, 2'd0, 40'd0, 5'd1, 152'd0}, "a new format did not put them away");
+            check({text_over, stream_target, pointer_ctl, scrolls, layers, window, cell_at, cells, line_at, lines, live, live_edge, wires, wave} === {3'd0, 3'd0, 2'd0, 40'd0, 6'd1, 204'd0}, "a new format did not put them away");
         end
     endtask
 

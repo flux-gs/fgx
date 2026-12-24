@@ -21,6 +21,14 @@
 // down it looks, and how much of a sine wave moves it, so that a program sends
 // two numbers a frame for a floor in perspective or for water.
 //
+// Layer A can be the living layer instead (living.sv): 320x180 cells shown
+// twice as large, their bytes palette indices.
+//
+// The sound can move things (sound_wires.sv): what the aim port gives in
+// vertical blanking is added to the pan, the sine's phase and size, the cell
+// layers' places, and the places and pictures of sprites, 16 at a time.  In place
+// of the sine the rows can take the sound's own picture.
+//
 // A sprite's mode says what its pixels do to what is already there: cover it,
 // darken it (a shadow), average with it, or cover it in another hue.  Indices
 // are taken as 16 hues of 16 shades, hue in the high nibble.  Painting back to
@@ -48,7 +56,8 @@ module card_layers #(
     parameter logic [20:0] MAP_A_BASE  = 21'h0E0000,   // 64 rows of 32 words
     parameter logic [20:0] MAP_B_BASE  = 21'h0E0800,
     parameter logic [20:0] CELL_MAP_BASE = 21'h0E2000, // B, A, C: 8,192 words each
-    parameter logic [20:0] CELL_BASE   = 21'h100000    // 1,024 of 256 words, 8 a row
+    parameter logic [20:0] CELL_BASE   = 21'h100000,   // 1,024 of 256 words, 8 a row
+    parameter logic [20:0] LIVE_BASE   = 21'h160000    // 180 rows of 80 words
 ) (
     input  logic        clk,            // 54 MHz
     input  logic        clk_pixel,      // 74.25 MHz
@@ -57,7 +66,7 @@ module card_layers #(
     input  logic        enable_i,       // low: start no new line
     input  logic        wide_i,         // the 1280x720 page
     input  logic        page_i,
-    input  logic [4:0]  layers_i,       // bitmap, B, A, sprites, C
+    input  logic [5:0]  layers_i,       // bitmap, B, A, sprites, C, living for A
     input  logic [9:0]  a_x_i, a_y_i, b_x_i, b_y_i,
     input  logic        cells_i,        // 24x28 cells and the window
     input  logic        a_average_i,    // layer A's cells average, as a sprite can
@@ -66,6 +75,14 @@ module card_layers #(
     input  logic        wide_map_i,     // 512 rows of 32 cells, not 1,024 of 16
     input  logic        lines_i,        // move each row by the table
     input  logic [31:0] line_at_i,      // the sine's step a row, its phase, pan
+    input  logic        sounding_i,     // the sound's picture for the sine
+    input  logic        still_i,        // no waves but what the wires make
+    output logic [7:0]  wave_addr_o,    // the picture's next clock
+    input  logic signed [7:0] wave_i,
+    input  logic        aim_we_i,       // what the wires add, and to what
+    input  logic [6:0]  aim_addr_i,
+    input  logic signed [11:0] aim_data_i,
+    output logic        frame_o,        // the frame's settings are being taken
 
     // The rows' table: {amplitude, flags, down 7:0, rates of C, A and B}; flags
     // 0: down bit 8, 3:1: B, A and C look down by it, 6:4: B, A and C take the
@@ -128,17 +145,18 @@ module card_layers #(
     // What the frame shows.
 
     logic        wide_r, page_r;
-    logic [4:0]  layers_r;
-    logic        cells_r, a_average_r, wide_map_r, lines_r;
+    logic [5:0]  layers_r;
+    logic        cells_r, a_average_r, wide_map_r, lines_r, sounding_r, still_r;
     logic [31:0] line_at_r;
     logic [9:0]  left_edge_r, right_edge_r, top_r, bottom_r;
     logic [24:0] cell_at_r [0:2];
     logic [9:0]  a_x_r, a_y_r, b_x_r, b_y_r;
     wire         frame_w = ask_r && line_r == 10'd738;
+    assign       frame_o = frame_w;
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            {wide_r, page_r, layers_r} <= 7'b0;
-            {cells_r, a_average_r, wide_map_r, lines_r} <= 4'b0;
+            {wide_r, page_r, layers_r} <= 8'b0;
+            {cells_r, a_average_r, wide_map_r, lines_r, sounding_r, still_r} <= 6'b0;
             line_at_r <= 32'b0;
             {bottom_r, top_r, right_edge_r, left_edge_r} <= 40'b0;
             for (int n = 0; n < 3; n++) cell_at_r[n] <= 25'b0;
@@ -146,16 +164,46 @@ module card_layers #(
         end else if (frame_w) begin
             wide_r   <= wide_i;
             page_r   <= page_i;
-            layers_r <= wide_i ? 5'b00001 : layers_i;
+            layers_r <= wide_i ? 6'b000001 : layers_i;
             cells_r  <= cells_i && !wide_i;
             a_average_r <= a_average_i;
             wide_map_r <= wide_map_i;
             lines_r  <= lines_i;
+            sounding_r <= sounding_i;
+            still_r  <= still_i;
             line_at_r <= line_at_i;
             {bottom_r, top_r, right_edge_r, left_edge_r} <= window_i;
             for (int n = 0; n < 3; n++) cell_at_r[n] <= cell_at_i[25*n +: 25];
             {a_x_r, a_y_r, b_x_r, b_y_r} <= {a_x_i, a_y_i, b_x_i, b_y_i};
         end
+    end
+
+    // What the sound moves: given out in the blanking, before the frame's own.
+    logic signed [11:0] pan_by_r, phase_by_r, size_by_r;
+    logic signed [11:0] place_by_r [0:5];       // B across, down, A, C
+    logic signed [11:0] sprite_x_by [0:15] /* synthesis syn_ramstyle="distributed_ram" */;
+    logic signed [11:0] sprite_y_by [0:15] /* synthesis syn_ramstyle="distributed_ram" */;
+    logic [10:0]        sprite_tile_by [0:15] /* synthesis syn_ramstyle="distributed_ram" */;
+    logic [15:0]        pan_now_r;
+    logic [7:0]         phase_now_r;
+    always_ff @(posedge clk) begin
+        if (aim_we_i && aim_addr_i[6:4] == 3'd4) sprite_x_by[aim_addr_i[3:0]] <= aim_data_i;
+        if (aim_we_i && aim_addr_i[6:4] == 3'd5) sprite_y_by[aim_addr_i[3:0]] <= aim_data_i;
+        if (aim_we_i && aim_addr_i[6:4] == 3'd6) sprite_tile_by[aim_addr_i[3:0]] <= aim_data_i[10:0];
+        pan_now_r   <= line_at_r[15:0] + 16'(pan_by_r);
+        phase_now_r <= line_at_r[23:16] + phase_by_r[7:0];
+    end
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            {pan_by_r, phase_by_r, size_by_r} <= 36'b0;
+            for (int n = 0; n < 6; n++) place_by_r[n] <= 12'sd0;
+        end else if (aim_we_i && aim_addr_i[6:4] == 3'd2) case (aim_addr_i[3:0])
+            4'd0: pan_by_r   <= aim_data_i;
+            4'd1: phase_by_r <= aim_data_i;
+            4'd2: size_by_r  <= aim_data_i;
+            4'd4, 4'd5, 4'd6, 4'd7, 4'd8, 4'd9: place_by_r[aim_addr_i[3:0] - 4'd4] <= aim_data_i;
+            default: ;
+        endcase
     end
 
     // After line c a 1280x720 row is started for line c + 2, a 640x360 row
@@ -303,13 +351,19 @@ module card_layers #(
         end else begin
             case (scan_r)
                 S_ADDR:  scan_r <= S_PLACE;             // reading place
-                S_PLACE: begin place_r <= live_q_r; scan_r <= S_SHAPE; end
+                S_PLACE: begin
+                    place_r <= {live_q_r[31:16] + 16'(sprite_y_by[sprite_r[7:4]]),
+                                live_q_r[15:0] + 16'(sprite_x_by[sprite_r[7:4]])};
+                    scan_r  <= S_SHAPE;
+                end
                 S_SHAPE: begin
                     shape_r <= live_q_r;
                     down_r  <= $signed({7'b0, scan_row_r}) - $signed({place_r[31], place_r[31:16]});
                     scan_r  <= S_TEST;
                 end
                 S_TEST: begin
+                    // So many pictures of its size further on.
+                    shape_r[10:0] <= shape_r[10:0] + 11'(sprite_tile_by[sprite_r[7:4]] * (stride_w * ({1'b0, height_w} + 3'd1)));
                     strip_r  <= 2'd0;
                     within_r <= shape_r[13] ? 6'(tall_w - 7'd1 - down_r[6:0]) : down_r[5:0];
                     if (shape_r[15] && !down_r[16] && down_r < $signed({10'b0, tall_w}))
@@ -340,7 +394,7 @@ module card_layers #(
     // ------------------------------------------------------------------
     // Where the cell layers are on a row, worked out while its bitmap is
     // painted: the column and the pixel across at the window's left edge, and
-    // the row of the map and of its cells.  About 60 clocks.
+    // the row of the map and of its cells.  About 70 clocks.
 
     localparam logic [6:0] SINE [0:64] = '{
         7'd0, 7'd3, 7'd6, 7'd9, 7'd12, 7'd16, 7'd19, 7'd22, 7'd25, 7'd28, 7'd31, 7'd34, 7'd37, 
@@ -365,8 +419,12 @@ module card_layers #(
     logic [4:0]  calc_r;                // 0: done
     logic [1:0]  calc_n_r;              // the layer
     logic [7:0]  angle_r;
-    logic signed [7:0]  sine_r;
-    logic signed [16:0] wave_r;         // the product, then its top
+    logic signed [13:0] sine_r;
+    logic signed [19:0] sized_r;
+    logic signed [22:0] wave_r;         // the product, then its top
+    assign wave_addr_o = angle_r;
+    wire  [16:0] turned_w = line_at_r[31:24] * row_r[8:0];
+    wire signed [11:0] size_w = still_r ? size_by_r : size_by_r + 12'sd64;
     logic signed [24:0] pan_r;
     logic [18:0] cx_r;                  // reduced to a pixel of a cell
     logic [15:0] cy_r;
@@ -374,12 +432,13 @@ module card_layers #(
     logic [4:0]  ccol_r;
     wire  [24:0] cat_w = cell_at_r[calc_n_r];
     wire         waves_w = lines_r && line_q_r[36 + calc_n_r];
-    wire signed [16:0] by_wave_w = waves_w ? wave_r : 17'sd0;
+    wire signed [16:0] by_wave_w = waves_w ? wave_r[16:0] : 17'sd0;
+    wire  [2:0]  place_w = {calc_n_r, 1'b0};
     wire signed [8:0]  by_down_w = lines_r && line_q_r[33 + calc_n_r] ? line_q_r[32:24] : 9'sd0;
     wire signed [7:0]  rate_w = line_q_r[8*calc_n_r +: 8];
     // What is taken away if it can be: from 384 << 9 to 384 (or to 768), then
     // from 24 << 4 to 24; and from 28 << 11 to 28.
-    wire  [4:0]  calc_k_w = calc_r - 5'd7;
+    wire  [4:0]  calc_k_w = calc_r - 5'd10;
     wire  [18:0] cx_less_w = calc_k_w < 5'd10 ? 19'd196608 >> calc_k_w : 19'd384 >> (calc_k_w - 5'd10);
     wire         cx_off_w = cx_r >= cx_less_w && !(calc_k_w == 5'd9 && wide_map_r);
     wire  [15:0] cy_less_w = 16'd57344 >> calc_k_w;
@@ -389,8 +448,9 @@ module card_layers #(
             calc_r   <= 5'd0;
             calc_n_r <= 2'd0;
             angle_r  <= 8'd0;
-            sine_r   <= 8'sd0;
-            wave_r   <= 17'sd0;
+            sine_r   <= 14'sd0;
+            sized_r  <= 20'sd0;
+            wave_r   <= 23'sd0;
             pan_r    <= 25'sd0;
             cx_r     <= 19'd0;
             cy_r     <= 16'd0;
@@ -408,18 +468,21 @@ module card_layers #(
         end else if (calc_r != 5'd0) begin
             calc_r <= calc_r + 5'd1;
             case (calc_r)
-                5'd1: angle_r <= line_at_r[23:16] + 8'(line_at_r[31:24] * row_r[7:0]);
-                5'd2: sine_r  <= sine(angle_r);
-                5'd3: wave_r  <= $signed({1'b0, line_q_r[47:40]}) * sine_r;
-                5'd4: wave_r  <= wave_r >>> 10;
-                5'd5: pan_r   <= $signed({1'b0, line_at_r[15:0]}) * rate_w;
-                5'd6: begin
+                5'd1: angle_r <= phase_now_r + (sounding_r ? turned_w[13:6] : turned_w[7:0]);
+                5'd2: ;                                 // the sound's is being read
+                5'd3: sine_r  <= sounding_r ? 14'(wave_i) : 14'(sine(angle_r));
+                5'd4: sized_r <= $signed(sine_r[7:0]) * size_w;
+                5'd5: sine_r  <= sized_r[19:6];
+                5'd6: wave_r  <= $signed({1'b0, line_q_r[47:40]}) * sine_r;
+                5'd7: wave_r  <= wave_r >>> 10;
+                5'd8: pan_r   <= $signed({1'b0, pan_now_r}) * rate_w;
+                5'd9: begin
                     // Both a whole number of turns more than they are, to be positive.
                     cx_r <= 19'(20'sd196608 + $signed({10'b0, cat_w[9:5], 4'b0}) + $signed({11'b0, cat_w[9:5], 3'b0}) +
-                                $signed({15'b0, cat_w[4:0]}) + (lines_r ? 20'(pan_r >>> 6) : 20'sd0) + 20'(by_wave_w));
+                                $signed({15'b0, cat_w[4:0]}) + (lines_r ? 20'(pan_r >>> 6) : 20'sd0) + 20'(by_wave_w) + 20'(place_by_r[place_w]));
                     cy_r <= 16'(18'sd28672 + $signed({3'b0, cat_w[19:10], 5'b0}) - $signed({6'b0, cat_w[19:10], 2'b0}) +
                                 $signed({13'b0, cat_w[24:20]}) + $signed({8'b0, row_r}) - $signed({8'b0, top_r}) +
-                                18'(by_down_w) + (line_q_r[39] ? 18'(by_wave_w >>> 1) : 18'sd0));
+                                18'(by_down_w) + (line_q_r[39] ? 18'(by_wave_w >>> 1) : 18'sd0) + 18'(place_by_r[place_w + 3'd1]));
                 end
                 default: begin
                     if (cx_off_w) cx_r <= cx_r - cx_less_w;
@@ -432,7 +495,7 @@ module card_layers #(
                         cell_row_r[calc_n_r]  <= crow_r[9:0];
                         cell_down_r[calc_n_r] <= cy_r[4:0];
                         calc_n_r <= calc_n_r + 2'd1;
-                        calc_r   <= calc_n_r == 2'd2 ? 5'd0 : 5'd5;
+                        calc_r   <= calc_n_r == 2'd2 ? 5'd0 : 5'd8;
                     end
                 end
             endcase
@@ -444,7 +507,7 @@ module card_layers #(
 
     typedef enum logic [3:0] {
         L_IDLE, L_BITMAP, L_CLEAR, L_MAP, L_MAPWAIT, L_TILES, L_CELLS, L_LIST, L_STRIP, L_PUT,
-        L_DRAIN, L_DONE
+        L_DRAIN, L_DONE, L_LIVE
     } line_t;
     line_t       state_r;
     logic [2:0]  step_r;                // the next: 0 sprites, 1 B, 2 sprites, 3 A, 4 sprites, 5 C, 6 sprites
@@ -459,7 +522,7 @@ module card_layers #(
     wire signed [11:0] cell_end_w = cell_x_r + 12'sd24;
 
     // A read: where, what to do with it, and where on the line it starts.
-    typedef enum logic [1:0] {PIXELS, TILE, MAP, CELL} kind_t;
+    typedef enum logic [2:0] {PIXELS, TILE, MAP, CELL, LIVE} kind_t;
     logic        want_r;
     kind_t       want_kind_r;
     logic [20:0] want_addr_r;           // a multiple of 8
@@ -552,13 +615,28 @@ module card_layers #(
                             scroll_x_r <= {1'b0, cell_col_r[2], 4'b0};
                             state_r    <= L_MAP;
                         end
-                        3'd3: if (layers_r[2] && in_window_r) begin
+                        3'd3: if (layers_r[5] && in_window_r) begin
+                            bitmap_r <= LIVE_BASE + {7'b0, now_r[8:1], 6'b0} + {9'b0, now_r[8:1], 4'b0};
+                            state_r  <= L_LIVE;
+                        end else if (layers_r[2] && in_window_r) begin
                             scroll_x_r <= cells_r ? {1'b0, cell_col_r[1], 4'b0} : a_x_r;
                             tile_y_r   <= now_r + a_y_r;
                             state_r    <= L_MAP;
                         end
                         default: state_r <= L_DRAIN;
                     endcase
+                end
+                // The living layer: 32 cells to a read, each two pixels wide.
+                L_LIVE: if (free_w) begin
+                    want_r      <= 1'b1;
+                    want_kind_r <= LIVE;
+                    want_addr_r <= bitmap_r;
+                    want_flip_r <= 1'b0;
+                    want_mode_r <= a_average_r && cells_r ? M_AVERAGE : M_COVER;
+                    want_x_r    <= {count_reads_r, 6'b0};
+                    bitmap_r    <= bitmap_r + 21'd8;
+                    count_reads_r <= count_reads_r + 6'd1;
+                    if (count_reads_r == 6'd9) state_r <= L_DONE;
                 end
                 L_MAP: if (free_w) begin
                     want_r      <= 1'b1;
@@ -685,7 +763,7 @@ module card_layers #(
     assign read1_if.burst = 1'b0, read1_if.burst8 = 1'b1;
     wire [1:0] ready_w = {read1_if.ready, read0_if.ready};
 
-    logic [2:0] word_r;                 // the word of the slot being painted
+    logic [3:0] word_r;                 // the word of the slot being painted; its halves, LIVE
     logic       last_word_w;
     wire        paint_w = slot_r[paint_r] == FULL;
 
@@ -710,7 +788,7 @@ module card_layers #(
             beat_r[1] <= 3'd0;
             addr_r[0] <= 21'd0;
             addr_r[1] <= 21'd0;
-            word_r    <= 3'd0;
+            word_r    <= 4'd0;
         end else begin
             rd_r <= 2'b00;
             for (int p = 0; p < 2; p++)
@@ -737,9 +815,9 @@ module card_layers #(
                 fill_r <= fill_r + 2'd1;
             end
             if (paint_w) begin
-                word_r <= word_r + 3'd1;
+                word_r <= word_r + 4'd1;
                 if (last_word_w) begin
-                    word_r <= 3'd0;
+                    word_r <= 4'd0;
                     slot_r[paint_r] <= EMPTY;
                     paint_r <= paint_r + 2'd1;
                 end
@@ -752,8 +830,9 @@ module card_layers #(
 
     wire         tile_w = kind_r[paint_r] == TILE;
     wire         cell_w = kind_r[paint_r] == CELL;
-    assign last_word_w = tile_w ? word_r == 3'd3 : cell_w ? word_r == 3'd5 : word_r == 3'd7;
-    wire  [2:0]  from_w = tile_w ? {half_r[paint_r], word_r[1:0] ^ {2{flip_r[paint_r]}}} : word_r;
+    wire         live_w = kind_r[paint_r] == LIVE;
+    assign last_word_w = word_r == (tile_w ? 4'd3 : cell_w ? 4'd5 : live_w ? 4'd15 : 4'd7);
+    wire  [2:0]  from_w = tile_w ? {half_r[paint_r], word_r[1:0] ^ {2{flip_r[paint_r]}}} : live_w ? word_r[3:1] : word_r[2:0];
     wire  [31:0] read_w = paint_r[0] ? words1[{paint_r[1], from_w}] : words0[{paint_r[1], from_w}];
 
     logic [7:0]  clear_r;               // clearing: four pixels a clock
@@ -765,7 +844,7 @@ module card_layers #(
     end
 
     always_ff @(posedge clk)
-        if (paint_w && kind_r[paint_r] == MAP) map_words[{x_r[paint_r][4:3], word_r}] <= read_w;
+        if (paint_w && kind_r[paint_r] == MAP) map_words[{x_r[paint_r][4:3], word_r[2:0]}] <= read_w;
 
     logic        put1_r, solid1_r, clip1_r;
     mode_t       mode1_r;
@@ -779,16 +858,17 @@ module card_layers #(
                               (paint_w && kind_r[paint_r] != MAP && state_r != L_IDLE);
     end
     always_ff @(posedge clk) begin
-        solid1_r <= !(tile_w || cell_w) || state_r == L_CLEAR;
-        clip1_r  <= cells_r && (tile_w || cell_w) && state_r != L_CLEAR;
+        solid1_r <= !(tile_w || cell_w || live_w) || state_r == L_CLEAR;
+        clip1_r  <= cells_r && (tile_w || cell_w || live_w) && state_r != L_CLEAR;
         mode1_r  <= state_r == L_CLEAR ? M_COVER : mode_r[paint_r];
         hue1_r   <= hue_r[paint_r];
         bright1_r <= bright_r[paint_r];
         four1_r  <= state_r == L_CLEAR ? 32'd0 :
+                    live_w ? (word_r[0] ? {{2{read_w[31:24]}}, {2{read_w[23:16]}}} : {{2{read_w[15:8]}}, {2{read_w[7:0]}}}) :
                     tile_w && flip_r[paint_r] ?
                         {read_w[7:0], read_w[15:8], read_w[23:16], read_w[31:24]} : read_w;
         x1_r     <= state_r == L_CLEAR ? {2'b0, clear_r, 2'b0} :
-                    x_r[paint_r] + {7'b0, word_r, 2'b0};
+                    x_r[paint_r] + {6'b0, word_r, 2'b0};
     end
 
     // Stage 2: each of the four is placed in the RAM for its column, and what
