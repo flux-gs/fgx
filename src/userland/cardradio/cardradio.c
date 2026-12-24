@@ -172,10 +172,17 @@ char **argv;
 	}
 	for (t = 0; t < secs && !stop; t++) {
 		sleep(1);
-		if ((n = heard()) < 0) {
+		/* It has an answer again some seconds after the radio stopped it. */
+		for (k = 0; (n = heard()) < 0 && k < 10; k++)
+			sleep(1);
+		if (n < 0) {
 			perror("\ncardradio: the card's microcontroller");
-			e = 1;
-			break;
+			return (1);
+		}
+		if (ans[0] == 4) {
+			fprintf(stderr, "\ncardradio: the radio stopped the microcontroller, which has started again: step %x, error %x, at %lx %lx %lx\n",
+			    ans[1], ans[2], *(long *)&ans[4], *(long *)&ans[8], *(long *)&ans[12]);
+			return (1);
 		}
 		if (ans[0] == 3) {
 			fprintf(stderr, "\ncardradio: the radio did not start: step %x, error %x\n",

@@ -40,6 +40,7 @@ if(DEFINED ENV{CARDMCU_RADIO})
 # make radio: Bluetooth LE listened to, in place of the world of things and of MP3, for
 # which there is no room beside it.  Of the SDK's Bluetooth no more than the controller.
 sdk_add_compile_definitions(-DCARDMCU_RADIO)
+sdk_add_link_options(-Wl,--wrap=exception_entry)
 target_sources(app PRIVATE ../core/radio.c radio_io.c)
 set(BT ${BL_SDK_BASE}/components/wireless/bluetooth/btblecontroller)
 sdk_add_include_directories(${BT}/btble_inc)

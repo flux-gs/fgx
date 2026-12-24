@@ -92,7 +92,12 @@ u32 air_now()
 	return air_ms;
 }
 
-const a2fpga_radio::radio_io AIR = { air_set, air_state, air_now };
+u32 air_where(int k)
+{
+	return 0;
+}
+
+const a2fpga_radio::radio_io AIR = { air_set, air_state, air_now, air_where };
 
 constexpr u32 HDMI_PIXEL_CLOCK = 74'250'000;
 constexpr u32 DOC_CLOCK = 7'159'090;

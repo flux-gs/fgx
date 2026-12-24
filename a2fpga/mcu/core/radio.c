@@ -132,9 +132,14 @@ radio_request(int op, const uint8_t *p, size_t n, uint8_t *out, size_t max,
                 memset(out, 0, RADIO_HEAD);
                 out[0] = (uint8_t)r.io->state(&out[1], &out[2]);
                 out[3] = (uint8_t)r.n;
-                put(out + 4, r.reports, 4);
-                put(out + 8, r.bad, 4);
-                put(out + 12, now - r.since, 4);
+                if (out[0] == RADIO_IS_STOPPED)
+                        for (k = 0; k < 3; k++)
+                                put(out + 4 + 4 * k, r.io->where(k), 4);
+                else {
+                        put(out + 4, r.reports, 4);
+                        put(out + 8, r.bad, 4);
+                        put(out + 12, now - r.since, 4);
+                }
                 *len = RADIO_HEAD;
                 for (k = p[0]; k < r.n && *len + RADIO_EACH <= max; k++) {
                         o = &r.all[k];

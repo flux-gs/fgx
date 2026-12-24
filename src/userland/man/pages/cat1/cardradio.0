@@ -46,6 +46,9 @@ DIAGNOSTICS
      a2fpga/mcu/bl616/radio_io.c.  The radio is not tried again until
      the microcontroller has been without power.
 
+     "the radio stopped the microcontroller, which has started again"
+     has the same, and where in its program that was.
+
 BUGS
      FGX: the card has no antenna, so only what is near is heard.
 

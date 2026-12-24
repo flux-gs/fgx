@@ -21,8 +21,11 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "bflb_core.h"
 #include "bflb_irq.h"
+#include "bflb_l1c.h"
 #include "bflb_mtimer.h"
+#include "bflb_timer.h"
 #include "bl616_glb.h"
 #include "btble_lib_api.h"
 #include "hci_onchip.h"
@@ -209,14 +212,15 @@ load_set(uint8_t in, uint8_t out)
         AON_Set_Xtal_CapCode(in, out);
 }
 
-/* As the SDK's rfparam_init(), for Bluetooth alone, and with nothing from the flash. */
+/* As the SDK's rfparam_init(), for Bluetooth alone, and with nothing from the flash.  What
+ * wl_cfg_get() has put into param stays, but for what is set here: the library's defaults
+ * for the strengths and the calibration are among it. */
 static int
 rf_start(void)
 {
         struct wl_cfg_t *cfg = wl_cfg_get((uint8_t *)WL_API_RMEM_ADDR);
         int warm;
 
-        memset(&cfg->param, 0, sizeof cfg->param);
         cfg->capcode_get = load_get;
         cfg->capcode_set = load_set;
         cfg->param_load = NULL;
@@ -259,6 +263,114 @@ btblecontroller_efuse_read_mac(uint8_t mac[6])
         return 0;
 }
 
+/* ---- if it stops ---- */
+
+/*
+ * The libraries wait for the radio in loops without an end, and an assertion of theirs is
+ * an ebreak.  Either would take crypto along with it until the card has been without
+ * power.  So a timer looks once a second whether the main loop still comes by, and an
+ * exception comes here too: where it was is kept, and the program starts again from its
+ * first instruction, as after an update of itself (update_io.c).  The chip is not reset,
+ * so the FPGA and the IIgs do not notice.  The start clears neither no-init RAM nor what is
+ * kept in it.
+ */
+#define KEPT            0x5ad10ad1u
+#define SILENT          0xf0            /* in place of an exception's number */
+#define SECONDS         4               /* without the main loop */
+#define ENTRY           0xa0000000u
+
+static struct {
+        uint32_t kept, pc[3];
+        uint8_t step, why;
+} stop_ __attribute__((section(".noinit_data"), aligned(32)));
+static volatile uint8_t step_;
+static volatile int quiet, is_;
+
+static void
+first_instruction(void)
+{
+        ((void (*)(void))ENTRY)();
+}
+
+/* An interrupt's level goes down with an mret only, so it is left with one: to machine
+ * mode, interrupts off, at level 0. */
+static void __attribute__((noreturn))
+start_again(int why)
+{
+        __asm volatile("csrci mstatus, 8");
+        stop_.step = step_;
+        stop_.why = (uint8_t)why;
+        stop_.kept = KEPT;
+        GLB_AHB_MCU_Software_Reset(GLB_AHB_MCU_SW_BTDM);
+        bflb_l1c_dcache_clean_all();
+        bflb_l1c_dcache_invalidate_all();
+        bflb_l1c_icache_invalid_all();
+        __asm volatile("csrw mcause, %0\n\tcsrw mepc, %1\n\tmret" : :
+            "r"(0x30000000u), "r"((uintptr_t)&first_instruction));
+        for (;;)
+                ;
+}
+
+/* In place of the SDK's, which prints and stops (--wrap); r has x1 and so on from r[1].
+ * btble_assert_err() has the file in s1 and the line in s2. */
+void __wrap_exception_entry(uintptr_t *r);
+void
+__wrap_exception_entry(uintptr_t *r)
+{
+        uint32_t cause;
+
+        __asm volatile("csrr %0, mcause" : "=r"(cause));
+        __asm volatile("csrr %0, mepc" : "=r"(stop_.pc[0]));
+        cause &= 0xff;
+        stop_.pc[1] = cause == 3 ? r[9] : r[1];
+        if (cause == 3)
+                stop_.pc[2] = r[18];
+        else
+                __asm volatile("csrr %0, mtval" : "=r"(stop_.pc[2]));
+        start_again((int)cause);
+}
+
+static struct bflb_device_s *timer;
+
+static void
+look(int irq, void *arg)
+{
+        uint32_t pc;
+
+        (void)irq;
+        (void)arg;
+        __asm volatile("csrr %0, mepc" : "=r"(pc));
+        bflb_timer_compint_clear(timer, TIMER_COMP_ID_0);
+        if (is_ == RADIO_IS_OFF)        /* writing the FPGA's program takes minutes */
+                quiet = -1;
+        if (++quiet >= SECONDS - 2)
+                stop_.pc[quiet - (SECONDS - 2)] = pc;
+        if (quiet >= SECONDS)
+                start_again(SILENT);
+}
+
+static void
+look_after_it(void)
+{
+        static const struct bflb_timer_config_s cfg = {
+                .counter_mode = TIMER_COUNTER_MODE_PROLOAD,
+                .clock_source = TIMER_CLKSRC_XTAL,
+                .clock_div = 39,
+                .trigger_comp_id = TIMER_COMP_ID_0,
+                .comp0_val = 1000000,
+                .comp1_val = 0xffffffff,
+                .comp2_val = 0xffffffff,
+                .preload_val = 0,
+        };
+
+        timer = bflb_device_get_by_name("timer1");
+        bflb_timer_init(timer, &cfg);
+        bflb_irq_attach(timer->irq_num, look, NULL);
+        bflb_irq_set_priority(timer->irq_num, 7, 0);    /* before all others */
+        bflb_irq_enable(timer->irq_num);
+        bflb_timer_start(timer);
+}
+
 /* ---- commands and events ---- */
 
 /* One after the other, each when the last has been answered. */
@@ -278,8 +390,8 @@ static const struct command {
 
 #define FORGOTTEN       60000           /* ms without a question, and it goes off */
 
-static int is_, mode_;
-static uint8_t step_, error_;
+static int mode_;
+static uint8_t error_;
 static volatile bool answered;
 static uint32_t since, asked;
 
@@ -348,6 +460,7 @@ static void
 bring_up(void)
 {
         up = true;
+        look_after_it();
         step_ = 0xe0;
         if (rf_start() != 0) {
                 broken(0xf2);
@@ -379,6 +492,7 @@ set(int mode)
                 is_ = RADIO_IS_OFF;
                 return 0;
         }
+        stop_.kept = 0;
         is_ = RADIO_IS_STARTING;
         step_ = error_ = 0;
         if (up)
@@ -390,12 +504,23 @@ static int
 state(uint8_t *step, uint8_t *error)
 {
         asked = now();
+        if (is_ == RADIO_IS_OFF && stop_.kept == KEPT) {
+                *step = stop_.step;
+                *error = stop_.why;
+                return RADIO_IS_STOPPED;
+        }
         *step = step_;
         *error = lost ? 0xf5 : error_;
         return is_;
 }
 
-const struct radio_io radio_io = { set, state, now };
+static uint32_t
+where(int k)
+{
+        return stop_.pc[k];
+}
+
+const struct radio_io radio_io = { set, state, now, where };
 
 void
 radio_work(void)
@@ -403,6 +528,7 @@ radio_work(void)
         uint8_t msg[8];
         int k;
 
+        quiet = 0;
         for (k = 0; k < 8 && queue_out != queue_in; k++) {
                 memcpy(msg, queue_[queue_out % ITEMS], sizeof msg);
                 queue_out++;

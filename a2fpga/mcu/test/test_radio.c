@@ -22,9 +22,11 @@ is(int right, const char *what)
 }
 
 static int set(int m) { mode = m; return 0; }
-static int state(uint8_t *step, uint8_t *error) { *step = 7; *error = 0; return RADIO_IS_ON; }
+static int is_ = RADIO_IS_ON;
+static int state(uint8_t *step, uint8_t *error) { *step = 7; *error = 0; return is_; }
+static uint32_t where(int k) { return 0xa0010203u + (uint32_t)k; }
 static uint32_t now(void) { return now_; }
-static const struct radio_io io = { set, state, now };
+static const struct radio_io io = { set, state, now, where };
 
 /* A report of one: its data are what is given, its strength last. */
 static size_t
@@ -91,6 +93,10 @@ main(void)
                 free(b);
         }
         is(1, "two million of nonsense");
+        is_ = RADIO_IS_STOPPED;
+        q[0] = 0;
+        is(radio_request(CARDMCU_HEARD, q, 1, o, 2044, &l) == CARDMCU_OK && o[0] == RADIO_IS_STOPPED &&
+            memcmp(o + 4, "\3\2\1\240\4\2\1\240\5\2\1\240", 12) == 0, "where it stopped");
         printf(bad ? "BAD\n" : "all right\n");
         return bad != 0;
 }

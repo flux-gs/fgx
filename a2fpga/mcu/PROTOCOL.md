@@ -234,6 +234,9 @@ MP3 nor the world of things.  The radio is off until it is asked for, and goes o
 - **The 16 bytes:** 0 off, 1 being set up, 2 listening, 3 broken; how far the setting up
   came; what went wrong; how many are in the list, 48 at most; reports (4); reports that
   made no sense (4); milliseconds since `$B8` (4).
+  Or first 4: the radio is off, and the last time it stopped the BL616's program, which
+  looks after itself and has started again; then how far it had come, the exception or
+  `$F0` for none, 0 in the list, and three addresses in the program that say where (12).
 - **Each:** the address (6, low byte first); 0 if it is public, 1 if random; the last
   report's kind, as HCI has it; the best and the last strength, dBm, signed; how often
   (2); the maker's number, or `$FFFF` (2); tenths of a second since it was heard (2); the

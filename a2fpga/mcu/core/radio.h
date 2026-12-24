@@ -32,18 +32,22 @@ extern "C" {
                                          * makes room */
 #define RADIO_NAME              20
 
-/* What the radio is: 0 off, 1 being set up, 2 listening, 3 it could not. */
+/* What the radio is: 0 off, 1 being set up, 2 listening, 3 it could not, 4 off, and the
+ * last time it stopped the program, which has started again since. */
 #define RADIO_IS_OFF            0
 #define RADIO_IS_STARTING       1
 #define RADIO_IS_ON             2
 #define RADIO_IS_BROKEN         3
+#define RADIO_IS_STOPPED        4
 
 /* The chip's part: set the radio to one of the above, 0 if it can be tried; and how it
- * is, with how far it came and what went wrong in *step and *error; the milliseconds. */
+ * is, with how far it came and what went wrong in *step and *error; the milliseconds; and, when it stopped the program, three
+ * addresses that tell where. */
 struct radio_io {
         int (*set)(int mode);
         int (*state)(uint8_t *step, uint8_t *error);
         uint32_t (*now)(void);
+        uint32_t (*where)(int k);
 };
 void radio_init(const struct radio_io *io);
 

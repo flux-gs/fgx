@@ -298,6 +298,10 @@ main(void)
         timer_start();
 
         for (;;) {
+#ifdef CARDMCU_RADIO
+                if (up.waiting)          /* it is about to begin */
+                        radio_io.set(RADIO_OFF);
+#endif
                 /* An update can stop the interrupts: not before all has gone. */
                 if (sending_out == sending_in && update_run(&up)) {
                         /* what the dead FPGA sent was noise */
