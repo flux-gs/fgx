@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from init_md_wide.c
 ;---------------------------------------
@@ -6,11 +6,7 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 PHA
                 LDA     #0
@@ -54,10 +50,6 @@ main_stkok
 _init_md_wide_L2
 _init_md_wide_L1
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _init_md_wide_L0
                 LDA     #8
@@ -103,10 +95,6 @@ _init_md_wide_L0
 _init_md_wide_L5
 _init_md_wide_L4
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _init_md_wide_L3
                 LDA     #0
@@ -151,16 +139,15 @@ _init_md_wide_L3
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _init_md_wide_L8
                 LDA     #0
-                BRA     *+5
+                BRA     _init_md_wide_L9
+_init_md_wide_L8
                 LDA     #1
-                BEQ     *+5
-                BRL     _init_md_wide_L7
+_init_md_wide_L9
+                CMP     #0
+                BNE     _init_md_wide_L7
                 LDA     #0
-                ASL
-                ASL
-                ASL
                 PHA
                 LDA     #4
                 CLC
@@ -208,17 +195,16 @@ _init_md_wide_L3
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _init_md_wide_L10
                 LDA     #0
-                BRA     *+5
+                BRA     _init_md_wide_L11
+_init_md_wide_L10
                 LDA     #1
+_init_md_wide_L11
+                CMP     #0
                 BEQ     _init_md_wide_L6
 _init_md_wide_L7
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _init_md_wide_L6
                 LDA     #8
@@ -263,15 +249,15 @@ _init_md_wide_L6
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _init_md_wide_L14
                 LDA     #0
-                BRA     *+5
+                BRA     _init_md_wide_L15
+_init_md_wide_L14
                 LDA     #1
-                BNE     _init_md_wide_L9
-                LDA     #1
-                ASL
-                ASL
-                ASL
+_init_md_wide_L15
+                CMP     #0
+                BNE     _init_md_wide_L13
+                LDA     #8
                 PHA
                 LDA     #4
                 CLC
@@ -312,24 +298,19 @@ _init_md_wide_L6
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _init_md_wide_L16
                 LDA     #0
-                BRA     *+5
+                BRA     _init_md_wide_L17
+_init_md_wide_L16
                 LDA     #1
-                BEQ     _init_md_wide_L8
-_init_md_wide_L9
+_init_md_wide_L17
+                CMP     #0
+                BEQ     _init_md_wide_L12
+_init_md_wide_L13
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
-_init_md_wide_L8
+_init_md_wide_L12
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

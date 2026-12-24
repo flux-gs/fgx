@@ -3591,7 +3591,10 @@ pat_elem_cse(Line *lines, size_t n)
                 strcmp(L->mnem, "FIN") == 0) {
                 /* conditional assembly: both arms' lines are scanned in turn */
             } else if (is_call(L)) {
-                if (!is_helper_call(L))
+                /* The runtime's helpers leave the registers alone, but a loop's
+                 * safepoint yields, and a signal's handler may run there: C
+                 * code, which is free to use every one of them. */
+                if (!is_helper_call(L) || strcmp(L->operand, "_fcc_safepoint") == 0)
                     for (k = 0; k < EC_NFPR; k++) cur[k] = EC_BOT;
             } else if (strcmp(L->mnem, "TCD") == 0 || strcmp(L->mnem, "PLD") == 0 ||
                        strcmp(L->mnem, "MVN") == 0 || strcmp(L->mnem, "MVP") == 0 ||

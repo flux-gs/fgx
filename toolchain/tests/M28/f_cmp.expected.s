@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from f_cmp.c
 ;---------------------------------------
@@ -6,13 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #16376
                 STA     _fcc_q3
                 STZ     _fcc_q2
@@ -60,8 +57,6 @@ main_stkok        TCS
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _f_cmp_L0
@@ -90,8 +85,6 @@ _f_cmp_L0
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _f_cmp_L1
@@ -120,8 +113,6 @@ _f_cmp_L1
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _f_cmp_L2
@@ -150,8 +141,6 @@ _f_cmp_L2
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _f_cmp_L3
@@ -180,8 +169,6 @@ _f_cmp_L3
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _f_cmp_L4
@@ -210,8 +197,6 @@ _f_cmp_L4
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _f_cmp_L5
@@ -240,8 +225,6 @@ _f_cmp_L5
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _f_cmp_L6
@@ -281,8 +264,6 @@ _f_cmp_L6
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _f_cmp_L7
@@ -311,8 +292,6 @@ _f_cmp_L7
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _f_cmp_L8
@@ -341,8 +320,6 @@ _f_cmp_L8
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _f_cmp_L9
@@ -371,8 +348,6 @@ _f_cmp_L9
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _f_cmp_L10
@@ -428,8 +403,6 @@ _f_cmp_L10
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _f_cmp_L11
@@ -458,8 +431,6 @@ _f_cmp_L11
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _f_cmp_L12
@@ -520,8 +491,6 @@ _f_cmp_L12
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _f_cmp_L13
@@ -550,8 +519,6 @@ _f_cmp_L13
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _f_cmp_L14
@@ -590,10 +557,13 @@ _f_cmp_L14
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BMI     *+7
+                BMI     _f_cmp_L16
                 LDA     #0
-                BRA     *+5
+                BRA     _f_cmp_L17
+_f_cmp_L16
                 LDA     #1
+_f_cmp_L17
+                CMP     #0
                 BEQ     _f_cmp_L15
                 LDA     #16
                 TAY
@@ -601,8 +571,6 @@ _f_cmp_L14
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _f_cmp_L15
@@ -612,8 +580,6 @@ _f_cmp_L15
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     8

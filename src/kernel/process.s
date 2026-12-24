@@ -3611,16 +3611,12 @@ _Exit_Core      ENT
                 ; the signum in the low byte (WIFSIGNALED).  Never returns —
                 ; zombifies, frees banks, wakes the parent, and swtch's away.
                 ;
-                ; If the dying task owns the DOC (SYS_SOUND_CLAIM), silence it now.
+                ; If the dying task owns the DOC (SYS_SOUND_CLAIM), silence it now,
+                ; and take its SYS_SOUND_TICK routine off, whoever owns the DOC.
                 ; Only TERMINATION reaches here, so a player's audio stops on kill/
                 ; exit but keeps playing when backgrounded or ^Z-stopped (neither
-                ; reaches _Exit_Core).  _curTask = the dying pid = _docOwner's value.
-                LDA     _docOwner               ; 0, nobody, is no dying pid
-                CMP     _curTask
-                BNE     @psx_noDoc
-_kfp013         JSL     KFAR_SOUND_STOPDOC      ; far bank; bank byte patched by Far_Init
-                STZ     _docOwner
-@psx_noDoc
+                ; reaches _Exit_Core).  _curTask = the dying pid.
+_kfp013         JSL     KFAR_SOUND_EXIT         ; far bank; bank byte patched by Far_Init
                 ; If the dying task owns the SCREEN (SYS_SCREEN_CTL), restore the
                 ; console so a killed gfx tool doesn't leave it suspended.
                 LDA     _screenOwner            ; (0 likewise)

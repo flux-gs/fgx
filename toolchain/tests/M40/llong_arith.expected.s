@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from llong_arith.c
 ;---------------------------------------
@@ -12746,216 +12746,16 @@ _llong_arith_L112
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BMI     *+7
+                BMI     _llong_arith_L113
                 LDA     #0
-                BRA     *+5
-                LDA     #1
-                STA     i
-                BEQ     _llong_arith_L113
-                LDA     #111
-                RTL
+                BRA     _llong_arith_L114
 _llong_arith_L113
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0001
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ua
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ub
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     ua+6
-                STA     _fcc_q3
-                LDA     ua+4
-                STA     _fcc_q2
-                LDA     ua+2
-                STA     _fcc_long_hi
-                LDA     ua
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     ub+6
-                STA     _fcc_q3
-                LDA     ub+4
-                STA     _fcc_q2
-                LDA     ub+2
-                STA     _fcc_long_hi
-                LDA     ub
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmpu
-                BMI     *+7
-                LDA     #0
-                BRA     *+5
                 LDA     #1
-                STA     i
-                BEQ     _llong_arith_L114
-                LDA     #112
-                RTL
 _llong_arith_L114
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0001
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #a
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #b
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     a+6
-                STA     _fcc_q3
-                LDA     a+4
-                STA     _fcc_q2
-                LDA     a+2
-                STA     _fcc_long_hi
-                LDA     a
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     b+6
-                STA     _fcc_q3
-                LDA     b+4
-                STA     _fcc_q2
-                LDA     b+2
-                STA     _fcc_long_hi
-                LDA     b
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmps
-                CMP     #1
-                BEQ     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
                 STA     i
-                TAX
-                CMP     #1
+                CMP     #0
                 BEQ     _llong_arith_L115
-                LDA     #113
+                LDA     #111
                 RTL
 _llong_arith_L115
                 STZ     _fcc_long_hi
@@ -13049,218 +12849,16 @@ _llong_arith_L115
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                CMP     #1
-                BEQ     *+7
+                BMI     _llong_arith_L116
                 LDA     #0
-                BRA     *+5
-                LDA     #1
-                STA     i
-                TAX
-                CMP     #1
-                BEQ     _llong_arith_L116
-                LDA     #114
-                RTL
+                BRA     _llong_arith_L117
 _llong_arith_L116
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0001
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #a
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #b
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     a+6
-                STA     _fcc_q3
-                LDA     a+4
-                STA     _fcc_q2
-                LDA     a+2
-                STA     _fcc_long_hi
-                LDA     a
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     b+6
-                STA     _fcc_q3
-                LDA     b+4
-                STA     _fcc_q2
-                LDA     b+2
-                STA     _fcc_long_hi
-                LDA     b
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmps
-                CMP     #1
-                BNE     *+7
-                LDA     #0
-                BRA     *+5
                 LDA     #1
-                STA     i
-                BEQ     _llong_arith_L117
-                LDA     #115
-                RTL
 _llong_arith_L117
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0001
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ua
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ub
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     ua+6
-                STA     _fcc_q3
-                LDA     ua+4
-                STA     _fcc_q2
-                LDA     ua+2
-                STA     _fcc_long_hi
-                LDA     ua
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     ub+6
-                STA     _fcc_q3
-                LDA     ub+4
-                STA     _fcc_q2
-                LDA     ub+2
-                STA     _fcc_long_hi
-                LDA     ub
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmpu
-                CMP     #1
-                BNE     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
                 STA     i
+                CMP     #0
                 BEQ     _llong_arith_L118
-                LDA     #116
+                LDA     #112
                 RTL
 _llong_arith_L118
                 STZ     _fcc_long_hi
@@ -13354,217 +12952,17 @@ _llong_arith_L118
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BPL     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
-                STA     i
-                TAX
                 CMP     #1
                 BEQ     _llong_arith_L119
-                LDA     #117
-                RTL
+                LDA     #0
+                BRA     _llong_arith_L120
 _llong_arith_L119
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0001
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ua
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ub
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     ua+6
-                STA     _fcc_q3
-                LDA     ua+4
-                STA     _fcc_q2
-                LDA     ua+2
-                STA     _fcc_long_hi
-                LDA     ua
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     ub+6
-                STA     _fcc_q3
-                LDA     ub+4
-                STA     _fcc_q2
-                LDA     ub+2
-                STA     _fcc_long_hi
-                LDA     ub
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmpu
-                BPL     *+7
-                LDA     #0
-                BRA     *+5
                 LDA     #1
-                STA     i
-                TAX
-                CMP     #1
-                BEQ     _llong_arith_L120
-                LDA     #118
-                RTL
 _llong_arith_L120
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0001
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #a
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #b
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     a+6
-                STA     _fcc_q3
-                LDA     a+4
-                STA     _fcc_q2
-                LDA     a+2
-                STA     _fcc_long_hi
-                LDA     a
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     b+6
-                STA     _fcc_q3
-                LDA     b+4
-                STA     _fcc_q2
-                LDA     b+2
-                STA     _fcc_long_hi
-                LDA     b
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmps
-                BEQ     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
                 STA     i
+                CMP     #1
                 BEQ     _llong_arith_L121
-                LDA     #119
+                LDA     #113
                 RTL
 _llong_arith_L121
                 STZ     _fcc_long_hi
@@ -13658,227 +13056,25 @@ _llong_arith_L121
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BEQ     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
-                STA     i
-                BEQ     _llong_arith_L122
-                LDA     #120
-                RTL
-_llong_arith_L122
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0001
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #a
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #b
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     a+6
-                STA     _fcc_q3
-                LDA     a+4
-                STA     _fcc_q2
-                LDA     a+2
-                STA     _fcc_long_hi
-                LDA     a
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     b+6
-                STA     _fcc_q3
-                LDA     b+4
-                STA     _fcc_q2
-                LDA     b+2
-                STA     _fcc_long_hi
-                LDA     b
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmps
-                BNE     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
-                STA     i
-                TAX
                 CMP     #1
-                BEQ     _llong_arith_L123
-                LDA     #121
-                RTL
-_llong_arith_L123
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0001
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ua
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ub
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     ua+6
-                STA     _fcc_q3
-                LDA     ua+4
-                STA     _fcc_q2
-                LDA     ua+2
-                STA     _fcc_long_hi
-                LDA     ua
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     ub+6
-                STA     _fcc_q3
-                LDA     ub+4
-                STA     _fcc_q2
-                LDA     ub+2
-                STA     _fcc_long_hi
-                LDA     ub
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmpu
-                BNE     *+7
+                BEQ     _llong_arith_L122
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_arith_L123
+_llong_arith_L122
                 LDA     #1
+_llong_arith_L123
                 STA     i
-                TAX
                 CMP     #1
                 BEQ     _llong_arith_L124
-                LDA     #122
+                LDA     #114
                 RTL
 _llong_arith_L124
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
+                STZ     _fcc_long_hi
+                LDA     #$0000
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
+                STZ     _fcc_long_hi
+                LDA     #$0001
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -13898,8 +13094,9 @@ _llong_arith_L124
                 ADC     #12
                 TCS
                 TYA
-                STZ     _fcc_long_hi
-                LDA     #$0001
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
                 STZ     _fcc_long_hi
@@ -13963,228 +13160,25 @@ _llong_arith_L124
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BMI     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
-                STA     i
-                TAX
                 CMP     #1
-                BEQ     _llong_arith_L125
-                LDA     #123
-                RTL
+                BNE     _llong_arith_L125
+                LDA     #0
+                BRA     _llong_arith_L126
 _llong_arith_L125
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ua
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                STZ     _fcc_long_hi
-                LDA     #$0001
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ub
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     ua+6
-                STA     _fcc_q3
-                LDA     ua+4
-                STA     _fcc_q2
-                LDA     ua+2
-                STA     _fcc_long_hi
-                LDA     ua
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     ub+6
-                STA     _fcc_q3
-                LDA     ub+4
-                STA     _fcc_q2
-                LDA     ub+2
-                STA     _fcc_long_hi
-                LDA     ub
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmpu
-                BMI     *+7
-                LDA     #0
-                BRA     *+5
                 LDA     #1
-                STA     i
-                BEQ     _llong_arith_L126
-                LDA     #124
-                RTL
 _llong_arith_L126
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #a
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                STZ     _fcc_long_hi
-                LDA     #$0001
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #b
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     a+6
-                STA     _fcc_q3
-                LDA     a+4
-                STA     _fcc_q2
-                LDA     a+2
-                STA     _fcc_long_hi
-                LDA     a
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     b+6
-                STA     _fcc_q3
-                LDA     b+4
-                STA     _fcc_q2
-                LDA     b+2
-                STA     _fcc_long_hi
-                LDA     b
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmps
-                CMP     #1
-                BEQ     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
                 STA     i
+                CMP     #0
                 BEQ     _llong_arith_L127
-                LDA     #125
+                LDA     #115
                 RTL
 _llong_arith_L127
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
+                STZ     _fcc_long_hi
+                LDA     #$0000
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
+                STZ     _fcc_long_hi
+                LDA     #$0001
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -14204,8 +13198,9 @@ _llong_arith_L127
                 ADC     #12
                 TCS
                 TYA
-                STZ     _fcc_long_hi
-                LDA     #$0001
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
                 STZ     _fcc_long_hi
@@ -14270,231 +13265,24 @@ _llong_arith_L127
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
                 CMP     #1
-                BEQ     *+7
+                BNE     _llong_arith_L128
                 LDA     #0
-                BRA     *+5
-                LDA     #1
-                STA     i
-                TAX
-                CMP     #1
-                BEQ     _llong_arith_L128
-                LDA     #126
-                RTL
+                BRA     _llong_arith_L129
 _llong_arith_L128
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #a
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                STZ     _fcc_long_hi
-                LDA     #$0001
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #b
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     a+6
-                STA     _fcc_q3
-                LDA     a+4
-                STA     _fcc_q2
-                LDA     a+2
-                STA     _fcc_long_hi
-                LDA     a
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     b+6
-                STA     _fcc_q3
-                LDA     b+4
-                STA     _fcc_q2
-                LDA     b+2
-                STA     _fcc_long_hi
-                LDA     b
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmps
-                CMP     #1
-                BNE     *+7
-                LDA     #0
-                BRA     *+5
                 LDA     #1
-                STA     i
-                TAX
-                CMP     #1
-                BEQ     _llong_arith_L129
-                LDA     #127
-                RTL
 _llong_arith_L129
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ua
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                STZ     _fcc_long_hi
-                LDA     #$0001
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ub
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     ua+6
-                STA     _fcc_q3
-                LDA     ua+4
-                STA     _fcc_q2
-                LDA     ua+2
-                STA     _fcc_long_hi
-                LDA     ua
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     ub+6
-                STA     _fcc_q3
-                LDA     ub+4
-                STA     _fcc_q2
-                LDA     ub+2
-                STA     _fcc_long_hi
-                LDA     ub
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmpu
-                CMP     #1
-                BNE     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
                 STA     i
+                CMP     #0
                 BEQ     _llong_arith_L130
-                LDA     #128
+                LDA     #116
                 RTL
 _llong_arith_L130
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
+                STZ     _fcc_long_hi
+                LDA     #$0000
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
+                STZ     _fcc_long_hi
+                LDA     #$0001
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -14514,8 +13302,9 @@ _llong_arith_L130
                 ADC     #12
                 TCS
                 TYA
-                STZ     _fcc_long_hi
-                LDA     #$0001
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
                 STZ     _fcc_long_hi
@@ -14579,227 +13368,24 @@ _llong_arith_L130
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BPL     *+7
+                BPL     _llong_arith_L131
                 LDA     #0
-                BRA     *+5
-                LDA     #1
-                STA     i
-                BEQ     _llong_arith_L131
-                LDA     #129
-                RTL
+                BRA     _llong_arith_L132
 _llong_arith_L131
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ua
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                STZ     _fcc_long_hi
-                LDA     #$0001
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ub
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     ua+6
-                STA     _fcc_q3
-                LDA     ua+4
-                STA     _fcc_q2
-                LDA     ua+2
-                STA     _fcc_long_hi
-                LDA     ua
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     ub+6
-                STA     _fcc_q3
-                LDA     ub+4
-                STA     _fcc_q2
-                LDA     ub+2
-                STA     _fcc_long_hi
-                LDA     ub
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmpu
-                BPL     *+7
-                LDA     #0
-                BRA     *+5
                 LDA     #1
-                STA     i
-                TAX
-                CMP     #1
-                BEQ     _llong_arith_L132
-                LDA     #130
-                RTL
 _llong_arith_L132
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #a
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                STZ     _fcc_long_hi
-                LDA     #$0001
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #b
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     a+6
-                STA     _fcc_q3
-                LDA     a+4
-                STA     _fcc_q2
-                LDA     a+2
-                STA     _fcc_long_hi
-                LDA     a
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     b+6
-                STA     _fcc_q3
-                LDA     b+4
-                STA     _fcc_q2
-                LDA     b+2
-                STA     _fcc_long_hi
-                LDA     b
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmps
-                BEQ     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
                 STA     i
+                CMP     #1
                 BEQ     _llong_arith_L133
-                LDA     #131
+                LDA     #117
                 RTL
 _llong_arith_L133
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
+                STZ     _fcc_long_hi
+                LDA     #$0000
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
+                STZ     _fcc_long_hi
+                LDA     #$0001
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -14819,8 +13405,9 @@ _llong_arith_L133
                 ADC     #12
                 TCS
                 TYA
-                STZ     _fcc_long_hi
-                LDA     #$0001
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
                 STZ     _fcc_long_hi
@@ -14884,229 +13471,24 @@ _llong_arith_L133
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BEQ     *+7
+                BPL     _llong_arith_L134
                 LDA     #0
-                BRA     *+5
-                LDA     #1
-                STA     i
-                BEQ     _llong_arith_L134
-                LDA     #132
-                RTL
+                BRA     _llong_arith_L135
 _llong_arith_L134
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #a
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                STZ     _fcc_long_hi
-                LDA     #$0001
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #b
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     a+6
-                STA     _fcc_q3
-                LDA     a+4
-                STA     _fcc_q2
-                LDA     a+2
-                STA     _fcc_long_hi
-                LDA     a
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     b+6
-                STA     _fcc_q3
-                LDA     b+4
-                STA     _fcc_q2
-                LDA     b+2
-                STA     _fcc_long_hi
-                LDA     b
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmps
-                BNE     *+7
-                LDA     #0
-                BRA     *+5
                 LDA     #1
-                STA     i
-                TAX
-                CMP     #1
-                BEQ     _llong_arith_L135
-                LDA     #133
-                RTL
 _llong_arith_L135
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ua
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                STZ     _fcc_long_hi
-                LDA     #$0001
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ub
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     ua+6
-                STA     _fcc_q3
-                LDA     ua+4
-                STA     _fcc_q2
-                LDA     ua+2
-                STA     _fcc_long_hi
-                LDA     ua
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     ub+6
-                STA     _fcc_q3
-                LDA     ub+4
-                STA     _fcc_q2
-                LDA     ub+2
-                STA     _fcc_long_hi
-                LDA     ub
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmpu
-                BNE     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
                 STA     i
-                TAX
                 CMP     #1
                 BEQ     _llong_arith_L136
-                LDA     #134
+                LDA     #118
                 RTL
 _llong_arith_L136
-                LDA     #$89AB
-                STA     _fcc_long_hi
-                LDA     #$CDEF
+                STZ     _fcc_long_hi
+                LDA     #$0000
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
+                STZ     _fcc_long_hi
+                LDA     #$0001
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -15126,14 +13508,13 @@ _llong_arith_L136
                 ADC     #12
                 TCS
                 TYA
-                LDA     #$89AB
+                LDA     #$FFFF
                 STA     _fcc_long_hi
-                LDA     #$CDEF
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
+                STZ     _fcc_long_hi
+                LDA     #$0000
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -15193,230 +13574,24 @@ _llong_arith_L136
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BMI     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
-                STA     i
                 BEQ     _llong_arith_L137
-                LDA     #135
-                RTL
+                LDA     #0
+                BRA     _llong_arith_L138
 _llong_arith_L137
-                LDA     #$89AB
-                STA     _fcc_long_hi
-                LDA     #$CDEF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ua
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$89AB
-                STA     _fcc_long_hi
-                LDA     #$CDEF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ub
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     ua+6
-                STA     _fcc_q3
-                LDA     ua+4
-                STA     _fcc_q2
-                LDA     ua+2
-                STA     _fcc_long_hi
-                LDA     ua
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     ub+6
-                STA     _fcc_q3
-                LDA     ub+4
-                STA     _fcc_q2
-                LDA     ub+2
-                STA     _fcc_long_hi
-                LDA     ub
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmpu
-                BMI     *+7
-                LDA     #0
-                BRA     *+5
                 LDA     #1
-                STA     i
-                BEQ     _llong_arith_L138
-                LDA     #136
-                RTL
 _llong_arith_L138
-                LDA     #$89AB
-                STA     _fcc_long_hi
-                LDA     #$CDEF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #a
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$89AB
-                STA     _fcc_long_hi
-                LDA     #$CDEF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #b
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     a+6
-                STA     _fcc_q3
-                LDA     a+4
-                STA     _fcc_q2
-                LDA     a+2
-                STA     _fcc_long_hi
-                LDA     a
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     b+6
-                STA     _fcc_q3
-                LDA     b+4
-                STA     _fcc_q2
-                LDA     b+2
-                STA     _fcc_long_hi
-                LDA     b
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmps
-                CMP     #1
-                BEQ     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
                 STA     i
+                CMP     #0
                 BEQ     _llong_arith_L139
-                LDA     #137
+                LDA     #119
                 RTL
 _llong_arith_L139
-                LDA     #$89AB
-                STA     _fcc_long_hi
-                LDA     #$CDEF
+                STZ     _fcc_long_hi
+                LDA     #$0000
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
+                STZ     _fcc_long_hi
+                LDA     #$0001
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -15436,14 +13611,13 @@ _llong_arith_L139
                 ADC     #12
                 TCS
                 TYA
-                LDA     #$89AB
+                LDA     #$FFFF
                 STA     _fcc_long_hi
-                LDA     #$CDEF
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
+                STZ     _fcc_long_hi
+                LDA     #$0000
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -15503,236 +13677,24 @@ _llong_arith_L139
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                CMP     #1
-                BEQ     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
-                STA     i
                 BEQ     _llong_arith_L140
-                LDA     #138
-                RTL
+                LDA     #0
+                BRA     _llong_arith_L141
 _llong_arith_L140
-                LDA     #$89AB
-                STA     _fcc_long_hi
-                LDA     #$CDEF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #a
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$89AB
-                STA     _fcc_long_hi
-                LDA     #$CDEF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #b
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     a+6
-                STA     _fcc_q3
-                LDA     a+4
-                STA     _fcc_q2
-                LDA     a+2
-                STA     _fcc_long_hi
-                LDA     a
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     b+6
-                STA     _fcc_q3
-                LDA     b+4
-                STA     _fcc_q2
-                LDA     b+2
-                STA     _fcc_long_hi
-                LDA     b
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmps
-                CMP     #1
-                BNE     *+7
-                LDA     #0
-                BRA     *+5
                 LDA     #1
-                STA     i
-                TAX
-                CMP     #1
-                BEQ     _llong_arith_L141
-                LDA     #139
-                RTL
 _llong_arith_L141
-                LDA     #$89AB
-                STA     _fcc_long_hi
-                LDA     #$CDEF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ua
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$89AB
-                STA     _fcc_long_hi
-                LDA     #$CDEF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ub
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     ua+6
-                STA     _fcc_q3
-                LDA     ua+4
-                STA     _fcc_q2
-                LDA     ua+2
-                STA     _fcc_long_hi
-                LDA     ua
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     ub+6
-                STA     _fcc_q3
-                LDA     ub+4
-                STA     _fcc_q2
-                LDA     ub+2
-                STA     _fcc_long_hi
-                LDA     ub
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmpu
-                CMP     #1
-                BNE     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
                 STA     i
-                TAX
-                CMP     #1
+                CMP     #0
                 BEQ     _llong_arith_L142
-                LDA     #140
+                LDA     #120
                 RTL
 _llong_arith_L142
-                LDA     #$89AB
-                STA     _fcc_long_hi
-                LDA     #$CDEF
+                STZ     _fcc_long_hi
+                LDA     #$0000
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
+                STZ     _fcc_long_hi
+                LDA     #$0001
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -15752,14 +13714,13 @@ _llong_arith_L142
                 ADC     #12
                 TCS
                 TYA
-                LDA     #$89AB
+                LDA     #$FFFF
                 STA     _fcc_long_hi
-                LDA     #$CDEF
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
+                STZ     _fcc_long_hi
+                LDA     #$0000
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -15819,235 +13780,24 @@ _llong_arith_L142
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BPL     *+7
+                BNE     _llong_arith_L143
                 LDA     #0
-                BRA     *+5
-                LDA     #1
-                STA     i
-                TAX
-                CMP     #1
-                BEQ     _llong_arith_L143
-                LDA     #141
-                RTL
+                BRA     _llong_arith_L144
 _llong_arith_L143
-                LDA     #$89AB
-                STA     _fcc_long_hi
-                LDA     #$CDEF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ua
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$89AB
-                STA     _fcc_long_hi
-                LDA     #$CDEF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ub
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     ua+6
-                STA     _fcc_q3
-                LDA     ua+4
-                STA     _fcc_q2
-                LDA     ua+2
-                STA     _fcc_long_hi
-                LDA     ua
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     ub+6
-                STA     _fcc_q3
-                LDA     ub+4
-                STA     _fcc_q2
-                LDA     ub+2
-                STA     _fcc_long_hi
-                LDA     ub
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmpu
-                BPL     *+7
-                LDA     #0
-                BRA     *+5
                 LDA     #1
-                STA     i
-                TAX
-                CMP     #1
-                BEQ     _llong_arith_L144
-                LDA     #142
-                RTL
 _llong_arith_L144
-                LDA     #$89AB
-                STA     _fcc_long_hi
-                LDA     #$CDEF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #a
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$89AB
-                STA     _fcc_long_hi
-                LDA     #$CDEF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #b
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     a+6
-                STA     _fcc_q3
-                LDA     a+4
-                STA     _fcc_q2
-                LDA     a+2
-                STA     _fcc_long_hi
-                LDA     a
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     b+6
-                STA     _fcc_q3
-                LDA     b+4
-                STA     _fcc_q2
-                LDA     b+2
-                STA     _fcc_long_hi
-                LDA     b
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmps
-                BEQ     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
                 STA     i
-                TAX
                 CMP     #1
                 BEQ     _llong_arith_L145
-                LDA     #143
+                LDA     #121
                 RTL
 _llong_arith_L145
-                LDA     #$89AB
-                STA     _fcc_long_hi
-                LDA     #$CDEF
+                STZ     _fcc_long_hi
+                LDA     #$0000
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
+                STZ     _fcc_long_hi
+                LDA     #$0001
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -16067,14 +13817,13 @@ _llong_arith_L145
                 ADC     #12
                 TCS
                 TYA
-                LDA     #$89AB
+                LDA     #$FFFF
                 STA     _fcc_long_hi
-                LDA     #$CDEF
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
+                STZ     _fcc_long_hi
+                LDA     #$0000
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -16134,230 +13883,26 @@ _llong_arith_L145
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BEQ     *+7
+                BNE     _llong_arith_L146
                 LDA     #0
-                BRA     *+5
-                LDA     #1
-                STA     i
-                TAX
-                CMP     #1
-                BEQ     _llong_arith_L146
-                LDA     #144
-                RTL
+                BRA     _llong_arith_L147
 _llong_arith_L146
-                LDA     #$89AB
-                STA     _fcc_long_hi
-                LDA     #$CDEF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #a
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$89AB
-                STA     _fcc_long_hi
-                LDA     #$CDEF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #b
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     a+6
-                STA     _fcc_q3
-                LDA     a+4
-                STA     _fcc_q2
-                LDA     a+2
-                STA     _fcc_long_hi
-                LDA     a
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     b+6
-                STA     _fcc_q3
-                LDA     b+4
-                STA     _fcc_q2
-                LDA     b+2
-                STA     _fcc_long_hi
-                LDA     b
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmps
-                BNE     *+7
-                LDA     #0
-                BRA     *+5
                 LDA     #1
-                STA     i
-                BEQ     _llong_arith_L147
-                LDA     #145
-                RTL
 _llong_arith_L147
-                LDA     #$89AB
-                STA     _fcc_long_hi
-                LDA     #$CDEF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ua
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$89AB
-                STA     _fcc_long_hi
-                LDA     #$CDEF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$0123
-                STA     _fcc_long_hi
-                LDA     #$4567
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ub
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     ua+6
-                STA     _fcc_q3
-                LDA     ua+4
-                STA     _fcc_q2
-                LDA     ua+2
-                STA     _fcc_long_hi
-                LDA     ua
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     ub+6
-                STA     _fcc_q3
-                LDA     ub+4
-                STA     _fcc_q2
-                LDA     ub+2
-                STA     _fcc_long_hi
-                LDA     ub
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmpu
-                BNE     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
                 STA     i
+                CMP     #1
                 BEQ     _llong_arith_L148
-                LDA     #146
+                LDA     #122
                 RTL
 _llong_arith_L148
-                STZ     _fcc_long_hi
-                LDA     #$0000
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #$8000
+                LDA     #$FFFF
                 STA     _fcc_long_hi
-                LDA     #$0000
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -16377,14 +13922,12 @@ _llong_arith_L148
                 ADC     #12
                 TCS
                 TYA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
+                STZ     _fcc_long_hi
+                LDA     #$0001
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #$7FFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
+                STZ     _fcc_long_hi
+                LDA     #$0000
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -16444,229 +13987,26 @@ _llong_arith_L148
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BMI     *+7
+                BMI     _llong_arith_L149
                 LDA     #0
-                BRA     *+5
-                LDA     #1
-                STA     i
-                TAX
-                CMP     #1
-                BEQ     _llong_arith_L149
-                LDA     #147
-                RTL
+                BRA     _llong_arith_L150
 _llong_arith_L149
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$8000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ua
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$7FFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ub
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     ua+6
-                STA     _fcc_q3
-                LDA     ua+4
-                STA     _fcc_q2
-                LDA     ua+2
-                STA     _fcc_long_hi
-                LDA     ua
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     ub+6
-                STA     _fcc_q3
-                LDA     ub+4
-                STA     _fcc_q2
-                LDA     ub+2
-                STA     _fcc_long_hi
-                LDA     ub
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmpu
-                BMI     *+7
-                LDA     #0
-                BRA     *+5
                 LDA     #1
-                STA     i
-                BEQ     _llong_arith_L150
-                LDA     #148
-                RTL
 _llong_arith_L150
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$8000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #a
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$7FFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #b
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     a+6
-                STA     _fcc_q3
-                LDA     a+4
-                STA     _fcc_q2
-                LDA     a+2
-                STA     _fcc_long_hi
-                LDA     a
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     b+6
-                STA     _fcc_q3
-                LDA     b+4
-                STA     _fcc_q2
-                LDA     b+2
-                STA     _fcc_long_hi
-                LDA     b
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmps
-                CMP     #1
-                BEQ     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
                 STA     i
+                CMP     #1
                 BEQ     _llong_arith_L151
-                LDA     #149
+                LDA     #123
                 RTL
 _llong_arith_L151
-                STZ     _fcc_long_hi
-                LDA     #$0000
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #$8000
+                LDA     #$FFFF
                 STA     _fcc_long_hi
-                LDA     #$0000
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -16686,14 +14026,12 @@ _llong_arith_L151
                 ADC     #12
                 TCS
                 TYA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
+                STZ     _fcc_long_hi
+                LDA     #$0001
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #$7FFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
+                STZ     _fcc_long_hi
+                LDA     #$0000
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -16753,233 +14091,26 @@ _llong_arith_L151
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                CMP     #1
-                BEQ     *+7
+                BMI     _llong_arith_L152
                 LDA     #0
-                BRA     *+5
-                LDA     #1
-                STA     i
-                TAX
-                CMP     #1
-                BEQ     _llong_arith_L152
-                LDA     #150
-                RTL
+                BRA     _llong_arith_L153
 _llong_arith_L152
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$8000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #a
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$7FFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #b
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     a+6
-                STA     _fcc_q3
-                LDA     a+4
-                STA     _fcc_q2
-                LDA     a+2
-                STA     _fcc_long_hi
-                LDA     a
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     b+6
-                STA     _fcc_q3
-                LDA     b+4
-                STA     _fcc_q2
-                LDA     b+2
-                STA     _fcc_long_hi
-                LDA     b
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmps
-                CMP     #1
-                BNE     *+7
-                LDA     #0
-                BRA     *+5
                 LDA     #1
-                STA     i
-                TAX
-                CMP     #1
-                BEQ     _llong_arith_L153
-                LDA     #151
-                RTL
 _llong_arith_L153
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$8000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ua
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$7FFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ub
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     ua+6
-                STA     _fcc_q3
-                LDA     ua+4
-                STA     _fcc_q2
-                LDA     ua+2
-                STA     _fcc_long_hi
-                LDA     ua
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     ub+6
-                STA     _fcc_q3
-                LDA     ub+4
-                STA     _fcc_q2
-                LDA     ub+2
-                STA     _fcc_long_hi
-                LDA     ub
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmpu
-                CMP     #1
-                BNE     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
                 STA     i
+                CMP     #0
                 BEQ     _llong_arith_L154
-                LDA     #152
+                LDA     #124
                 RTL
 _llong_arith_L154
-                STZ     _fcc_long_hi
-                LDA     #$0000
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #$8000
+                LDA     #$FFFF
                 STA     _fcc_long_hi
-                LDA     #$0000
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -16999,14 +14130,12 @@ _llong_arith_L154
                 ADC     #12
                 TCS
                 TYA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
+                STZ     _fcc_long_hi
+                LDA     #$0001
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #$7FFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
+                STZ     _fcc_long_hi
+                LDA     #$0000
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -17066,228 +14195,27 @@ _llong_arith_L154
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BPL     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
-                STA     i
-                BEQ     _llong_arith_L155
-                LDA     #153
-                RTL
-_llong_arith_L155
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$8000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ua
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$7FFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ub
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     ua+6
-                STA     _fcc_q3
-                LDA     ua+4
-                STA     _fcc_q2
-                LDA     ua+2
-                STA     _fcc_long_hi
-                LDA     ua
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     ub+6
-                STA     _fcc_q3
-                LDA     ub+4
-                STA     _fcc_q2
-                LDA     ub+2
-                STA     _fcc_long_hi
-                LDA     ub
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmpu
-                BPL     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
-                STA     i
-                TAX
                 CMP     #1
-                BEQ     _llong_arith_L156
-                LDA     #154
-                RTL
-_llong_arith_L156
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$8000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #a
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$7FFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #b
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     a+6
-                STA     _fcc_q3
-                LDA     a+4
-                STA     _fcc_q2
-                LDA     a+2
-                STA     _fcc_long_hi
-                LDA     a
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     b+6
-                STA     _fcc_q3
-                LDA     b+4
-                STA     _fcc_q2
-                LDA     b+2
-                STA     _fcc_long_hi
-                LDA     b
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmps
-                BEQ     *+7
+                BEQ     _llong_arith_L155
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_arith_L156
+_llong_arith_L155
                 LDA     #1
+_llong_arith_L156
                 STA     i
+                CMP     #0
                 BEQ     _llong_arith_L157
-                LDA     #155
+                LDA     #125
                 RTL
 _llong_arith_L157
-                STZ     _fcc_long_hi
-                LDA     #$0000
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #$8000
+                LDA     #$FFFF
                 STA     _fcc_long_hi
-                LDA     #$0000
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -17307,14 +14235,12 @@ _llong_arith_L157
                 ADC     #12
                 TCS
                 TYA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
+                STZ     _fcc_long_hi
+                LDA     #$0001
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #$7FFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
+                STZ     _fcc_long_hi
+                LDA     #$0000
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -17374,229 +14300,27 @@ _llong_arith_L157
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BEQ     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
-                STA     i
-                BEQ     _llong_arith_L158
-                LDA     #156
-                RTL
-_llong_arith_L158
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$8000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #a
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$7FFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #b
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     a+6
-                STA     _fcc_q3
-                LDA     a+4
-                STA     _fcc_q2
-                LDA     a+2
-                STA     _fcc_long_hi
-                LDA     a
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     b+6
-                STA     _fcc_q3
-                LDA     b+4
-                STA     _fcc_q2
-                LDA     b+2
-                STA     _fcc_long_hi
-                LDA     b
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmps
-                BNE     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
-                STA     i
-                TAX
                 CMP     #1
-                BEQ     _llong_arith_L159
-                LDA     #157
-                RTL
-_llong_arith_L159
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$8000
-                STA     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ua
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     #$FFFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                LDA     #$7FFF
-                STA     _fcc_long_hi
-                LDA     #$FFFF
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ub
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     ua+6
-                STA     _fcc_q3
-                LDA     ua+4
-                STA     _fcc_q2
-                LDA     ua+2
-                STA     _fcc_long_hi
-                LDA     ua
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     ub+6
-                STA     _fcc_q3
-                LDA     ub+4
-                STA     _fcc_q2
-                LDA     ub+2
-                STA     _fcc_long_hi
-                LDA     ub
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmpu
-                BNE     *+7
+                BEQ     _llong_arith_L158
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_arith_L159
+_llong_arith_L158
                 LDA     #1
+_llong_arith_L159
                 STA     i
-                TAX
                 CMP     #1
                 BEQ     _llong_arith_L160
-                LDA     #158
+                LDA     #126
                 RTL
 _llong_arith_L160
-                STZ     _fcc_long_hi
-                LDA     #$0005
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -17617,7 +14341,7 @@ _llong_arith_L160
                 TCS
                 TYA
                 STZ     _fcc_long_hi
-                LDA     #$0006
+                LDA     #$0001
                 PEI     _fcc_long_hi
                 PHA
                 STZ     _fcc_long_hi
@@ -17681,224 +14405,27 @@ _llong_arith_L160
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BMI     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
-                STA     i
-                TAX
                 CMP     #1
-                BEQ     _llong_arith_L161
-                LDA     #159
-                RTL
+                BNE     _llong_arith_L161
+                LDA     #0
+                BRA     _llong_arith_L162
 _llong_arith_L161
-                STZ     _fcc_long_hi
-                LDA     #$0005
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ua
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                STZ     _fcc_long_hi
-                LDA     #$0006
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ub
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     ua+6
-                STA     _fcc_q3
-                LDA     ua+4
-                STA     _fcc_q2
-                LDA     ua+2
-                STA     _fcc_long_hi
-                LDA     ua
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     ub+6
-                STA     _fcc_q3
-                LDA     ub+4
-                STA     _fcc_q2
-                LDA     ub+2
-                STA     _fcc_long_hi
-                LDA     ub
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmpu
-                BMI     *+7
-                LDA     #0
-                BRA     *+5
                 LDA     #1
-                STA     i
-                TAX
-                CMP     #1
-                BEQ     _llong_arith_L162
-                LDA     #160
-                RTL
 _llong_arith_L162
-                STZ     _fcc_long_hi
-                LDA     #$0005
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #a
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                STZ     _fcc_long_hi
-                LDA     #$0006
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #b
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     a+6
-                STA     _fcc_q3
-                LDA     a+4
-                STA     _fcc_q2
-                LDA     a+2
-                STA     _fcc_long_hi
-                LDA     a
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     b+6
-                STA     _fcc_q3
-                LDA     b+4
-                STA     _fcc_q2
-                LDA     b+2
-                STA     _fcc_long_hi
-                LDA     b
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmps
-                CMP     #1
-                BEQ     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
                 STA     i
+                CMP     #1
                 BEQ     _llong_arith_L163
-                LDA     #161
+                LDA     #127
                 RTL
 _llong_arith_L163
-                STZ     _fcc_long_hi
-                LDA     #$0005
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -17919,7 +14446,7 @@ _llong_arith_L163
                 TCS
                 TYA
                 STZ     _fcc_long_hi
-                LDA     #$0006
+                LDA     #$0001
                 PEI     _fcc_long_hi
                 PHA
                 STZ     _fcc_long_hi
@@ -17984,225 +14511,26 @@ _llong_arith_L163
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
                 CMP     #1
-                BEQ     *+7
+                BNE     _llong_arith_L164
                 LDA     #0
-                BRA     *+5
-                LDA     #1
-                STA     i
-                BEQ     _llong_arith_L164
-                LDA     #162
-                RTL
+                BRA     _llong_arith_L165
 _llong_arith_L164
-                STZ     _fcc_long_hi
-                LDA     #$0005
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #a
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                STZ     _fcc_long_hi
-                LDA     #$0006
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #b
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     a+6
-                STA     _fcc_q3
-                LDA     a+4
-                STA     _fcc_q2
-                LDA     a+2
-                STA     _fcc_long_hi
-                LDA     a
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     b+6
-                STA     _fcc_q3
-                LDA     b+4
-                STA     _fcc_q2
-                LDA     b+2
-                STA     _fcc_long_hi
-                LDA     b
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmps
-                CMP     #1
-                BNE     *+7
-                LDA     #0
-                BRA     *+5
                 LDA     #1
-                STA     i
-                TAX
-                CMP     #1
-                BEQ     _llong_arith_L165
-                LDA     #163
-                RTL
 _llong_arith_L165
-                STZ     _fcc_long_hi
-                LDA     #$0005
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ua
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                STZ     _fcc_long_hi
-                LDA     #$0006
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ub
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     ua+6
-                STA     _fcc_q3
-                LDA     ua+4
-                STA     _fcc_q2
-                LDA     ua+2
-                STA     _fcc_long_hi
-                LDA     ua
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     ub+6
-                STA     _fcc_q3
-                LDA     ub+4
-                STA     _fcc_q2
-                LDA     ub+2
-                STA     _fcc_long_hi
-                LDA     ub
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmpu
-                CMP     #1
-                BNE     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
                 STA     i
-                TAX
-                CMP     #1
+                CMP     #0
                 BEQ     _llong_arith_L166
-                LDA     #164
+                LDA     #128
                 RTL
 _llong_arith_L166
-                STZ     _fcc_long_hi
-                LDA     #$0005
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -18223,7 +14551,7 @@ _llong_arith_L166
                 TCS
                 TYA
                 STZ     _fcc_long_hi
-                LDA     #$0006
+                LDA     #$0001
                 PEI     _fcc_long_hi
                 PHA
                 STZ     _fcc_long_hi
@@ -18287,219 +14615,26 @@ _llong_arith_L166
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BPL     *+7
+                BPL     _llong_arith_L167
                 LDA     #0
-                BRA     *+5
-                LDA     #1
-                STA     i
-                BEQ     _llong_arith_L167
-                LDA     #165
-                RTL
+                BRA     _llong_arith_L168
 _llong_arith_L167
-                STZ     _fcc_long_hi
-                LDA     #$0005
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ua
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                STZ     _fcc_long_hi
-                LDA     #$0006
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #ub
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     ua+6
-                STA     _fcc_q3
-                LDA     ua+4
-                STA     _fcc_q2
-                LDA     ua+2
-                STA     _fcc_long_hi
-                LDA     ua
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     ub+6
-                STA     _fcc_q3
-                LDA     ub+4
-                STA     _fcc_q2
-                LDA     ub+2
-                STA     _fcc_long_hi
-                LDA     ub
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmpu
-                BPL     *+7
-                LDA     #0
-                BRA     *+5
                 LDA     #1
-                STA     i
-                BEQ     _llong_arith_L168
-                LDA     #166
-                RTL
 _llong_arith_L168
-                STZ     _fcc_long_hi
-                LDA     #$0005
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #a
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                STZ     _fcc_long_hi
-                LDA     #$0006
-                PEI     _fcc_long_hi
-                PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
-                PEI     _fcc_long_hi
-                PHA
-                PHA
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     #b
-                STA     _fcc_fpr0
-                PLA
-                PEI     _fcc_fpr0+2
-                PEI     _fcc_fpr0
-                FGX2_FARCALL _llong_arith_put
-                TAY
-                TSC
-                CLC
-                ADC     #12
-                TCS
-                TYA
-                LDA     a+6
-                STA     _fcc_q3
-                LDA     a+4
-                STA     _fcc_q2
-                LDA     a+2
-                STA     _fcc_long_hi
-                LDA     a
-                TAY
-                LDA     _fcc_q3
-                PHA
-                LDA     _fcc_q2
-                PHA
-                LDA     _fcc_long_hi
-                PHA
-                TYA
-                PHA
-                LDA     b+6
-                STA     _fcc_q3
-                LDA     b+4
-                STA     _fcc_q2
-                LDA     b+2
-                STA     _fcc_long_hi
-                LDA     b
-                STA     _fcc_long_b_lo
-                LDX     _fcc_long_hi
-                STX     _fcc_long_b_hi
-                LDX     _fcc_q2
-                STX     _fcc_qb2
-                LDX     _fcc_q3
-                STX     _fcc_qb3
-                PLA
-                TAY
-                PLA
-                STA     _fcc_long_hi
-                PLA
-                STA     _fcc_q2
-                PLA
-                STA     _fcc_q3
-                TYA
-                FGX2_FARCALL _fcc_ll_cmps
-                BEQ     *+7
-                LDA     #0
-                BRA     *+5
-                LDA     #1
                 STA     i
+                CMP     #0
                 BEQ     _llong_arith_L169
-                LDA     #167
+                LDA     #129
                 RTL
 _llong_arith_L169
-                STZ     _fcc_long_hi
-                LDA     #$0005
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
-                STZ     _fcc_long_hi
-                LDA     #$0000
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
                 PEI     _fcc_long_hi
                 PHA
                 PHA
@@ -18520,7 +14655,7 @@ _llong_arith_L169
                 TCS
                 TYA
                 STZ     _fcc_long_hi
-                LDA     #$0006
+                LDA     #$0001
                 PEI     _fcc_long_hi
                 PHA
                 STZ     _fcc_long_hi
@@ -18584,15 +14719,2974 @@ _llong_arith_L169
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BEQ     *+7
+                BPL     _llong_arith_L170
                 LDA     #0
-                BRA     *+5
-                LDA     #1
-                STA     i
-                BEQ     _llong_arith_L170
-                LDA     #168
-                RTL
+                BRA     _llong_arith_L171
 _llong_arith_L170
+                LDA     #1
+_llong_arith_L171
+                STA     i
+                CMP     #1
+                BEQ     _llong_arith_L172
+                LDA     #130
+                RTL
+_llong_arith_L172
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #a
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                STZ     _fcc_long_hi
+                LDA     #$0001
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #b
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     a+6
+                STA     _fcc_q3
+                LDA     a+4
+                STA     _fcc_q2
+                LDA     a+2
+                STA     _fcc_long_hi
+                LDA     a
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     b+6
+                STA     _fcc_q3
+                LDA     b+4
+                STA     _fcc_q2
+                LDA     b+2
+                STA     _fcc_long_hi
+                LDA     b
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmps
+                BEQ     _llong_arith_L173
+                LDA     #0
+                BRA     _llong_arith_L174
+_llong_arith_L173
+                LDA     #1
+_llong_arith_L174
+                STA     i
+                CMP     #0
+                BEQ     _llong_arith_L175
+                LDA     #131
+                RTL
+_llong_arith_L175
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ua
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                STZ     _fcc_long_hi
+                LDA     #$0001
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ub
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     ua+6
+                STA     _fcc_q3
+                LDA     ua+4
+                STA     _fcc_q2
+                LDA     ua+2
+                STA     _fcc_long_hi
+                LDA     ua
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     ub+6
+                STA     _fcc_q3
+                LDA     ub+4
+                STA     _fcc_q2
+                LDA     ub+2
+                STA     _fcc_long_hi
+                LDA     ub
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmpu
+                BEQ     _llong_arith_L176
+                LDA     #0
+                BRA     _llong_arith_L177
+_llong_arith_L176
+                LDA     #1
+_llong_arith_L177
+                STA     i
+                CMP     #0
+                BEQ     _llong_arith_L178
+                LDA     #132
+                RTL
+_llong_arith_L178
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #a
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                STZ     _fcc_long_hi
+                LDA     #$0001
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #b
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     a+6
+                STA     _fcc_q3
+                LDA     a+4
+                STA     _fcc_q2
+                LDA     a+2
+                STA     _fcc_long_hi
+                LDA     a
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     b+6
+                STA     _fcc_q3
+                LDA     b+4
+                STA     _fcc_q2
+                LDA     b+2
+                STA     _fcc_long_hi
+                LDA     b
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmps
+                BNE     _llong_arith_L179
+                LDA     #0
+                BRA     _llong_arith_L180
+_llong_arith_L179
+                LDA     #1
+_llong_arith_L180
+                STA     i
+                CMP     #1
+                BEQ     _llong_arith_L181
+                LDA     #133
+                RTL
+_llong_arith_L181
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ua
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                STZ     _fcc_long_hi
+                LDA     #$0001
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ub
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     ua+6
+                STA     _fcc_q3
+                LDA     ua+4
+                STA     _fcc_q2
+                LDA     ua+2
+                STA     _fcc_long_hi
+                LDA     ua
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     ub+6
+                STA     _fcc_q3
+                LDA     ub+4
+                STA     _fcc_q2
+                LDA     ub+2
+                STA     _fcc_long_hi
+                LDA     ub
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmpu
+                BNE     _llong_arith_L182
+                LDA     #0
+                BRA     _llong_arith_L183
+_llong_arith_L182
+                LDA     #1
+_llong_arith_L183
+                STA     i
+                CMP     #1
+                BEQ     _llong_arith_L184
+                LDA     #134
+                RTL
+_llong_arith_L184
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #a
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #b
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     a+6
+                STA     _fcc_q3
+                LDA     a+4
+                STA     _fcc_q2
+                LDA     a+2
+                STA     _fcc_long_hi
+                LDA     a
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     b+6
+                STA     _fcc_q3
+                LDA     b+4
+                STA     _fcc_q2
+                LDA     b+2
+                STA     _fcc_long_hi
+                LDA     b
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmps
+                BMI     _llong_arith_L185
+                LDA     #0
+                BRA     _llong_arith_L186
+_llong_arith_L185
+                LDA     #1
+_llong_arith_L186
+                STA     i
+                CMP     #0
+                BEQ     _llong_arith_L187
+                LDA     #135
+                RTL
+_llong_arith_L187
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ua
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ub
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     ua+6
+                STA     _fcc_q3
+                LDA     ua+4
+                STA     _fcc_q2
+                LDA     ua+2
+                STA     _fcc_long_hi
+                LDA     ua
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     ub+6
+                STA     _fcc_q3
+                LDA     ub+4
+                STA     _fcc_q2
+                LDA     ub+2
+                STA     _fcc_long_hi
+                LDA     ub
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmpu
+                BMI     _llong_arith_L188
+                LDA     #0
+                BRA     _llong_arith_L189
+_llong_arith_L188
+                LDA     #1
+_llong_arith_L189
+                STA     i
+                CMP     #0
+                BEQ     _llong_arith_L190
+                LDA     #136
+                RTL
+_llong_arith_L190
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #a
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #b
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     a+6
+                STA     _fcc_q3
+                LDA     a+4
+                STA     _fcc_q2
+                LDA     a+2
+                STA     _fcc_long_hi
+                LDA     a
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     b+6
+                STA     _fcc_q3
+                LDA     b+4
+                STA     _fcc_q2
+                LDA     b+2
+                STA     _fcc_long_hi
+                LDA     b
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmps
+                CMP     #1
+                BEQ     _llong_arith_L191
+                LDA     #0
+                BRA     _llong_arith_L192
+_llong_arith_L191
+                LDA     #1
+_llong_arith_L192
+                STA     i
+                CMP     #0
+                BEQ     _llong_arith_L193
+                LDA     #137
+                RTL
+_llong_arith_L193
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ua
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ub
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     ua+6
+                STA     _fcc_q3
+                LDA     ua+4
+                STA     _fcc_q2
+                LDA     ua+2
+                STA     _fcc_long_hi
+                LDA     ua
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     ub+6
+                STA     _fcc_q3
+                LDA     ub+4
+                STA     _fcc_q2
+                LDA     ub+2
+                STA     _fcc_long_hi
+                LDA     ub
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmpu
+                CMP     #1
+                BEQ     _llong_arith_L194
+                LDA     #0
+                BRA     _llong_arith_L195
+_llong_arith_L194
+                LDA     #1
+_llong_arith_L195
+                STA     i
+                CMP     #0
+                BEQ     _llong_arith_L196
+                LDA     #138
+                RTL
+_llong_arith_L196
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #a
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #b
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     a+6
+                STA     _fcc_q3
+                LDA     a+4
+                STA     _fcc_q2
+                LDA     a+2
+                STA     _fcc_long_hi
+                LDA     a
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     b+6
+                STA     _fcc_q3
+                LDA     b+4
+                STA     _fcc_q2
+                LDA     b+2
+                STA     _fcc_long_hi
+                LDA     b
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmps
+                CMP     #1
+                BNE     _llong_arith_L197
+                LDA     #0
+                BRA     _llong_arith_L198
+_llong_arith_L197
+                LDA     #1
+_llong_arith_L198
+                STA     i
+                CMP     #1
+                BEQ     _llong_arith_L199
+                LDA     #139
+                RTL
+_llong_arith_L199
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ua
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ub
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     ua+6
+                STA     _fcc_q3
+                LDA     ua+4
+                STA     _fcc_q2
+                LDA     ua+2
+                STA     _fcc_long_hi
+                LDA     ua
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     ub+6
+                STA     _fcc_q3
+                LDA     ub+4
+                STA     _fcc_q2
+                LDA     ub+2
+                STA     _fcc_long_hi
+                LDA     ub
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmpu
+                CMP     #1
+                BNE     _llong_arith_L200
+                LDA     #0
+                BRA     _llong_arith_L201
+_llong_arith_L200
+                LDA     #1
+_llong_arith_L201
+                STA     i
+                CMP     #1
+                BEQ     _llong_arith_L202
+                LDA     #140
+                RTL
+_llong_arith_L202
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #a
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #b
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     a+6
+                STA     _fcc_q3
+                LDA     a+4
+                STA     _fcc_q2
+                LDA     a+2
+                STA     _fcc_long_hi
+                LDA     a
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     b+6
+                STA     _fcc_q3
+                LDA     b+4
+                STA     _fcc_q2
+                LDA     b+2
+                STA     _fcc_long_hi
+                LDA     b
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmps
+                BPL     _llong_arith_L203
+                LDA     #0
+                BRA     _llong_arith_L204
+_llong_arith_L203
+                LDA     #1
+_llong_arith_L204
+                STA     i
+                CMP     #1
+                BEQ     _llong_arith_L205
+                LDA     #141
+                RTL
+_llong_arith_L205
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ua
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ub
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     ua+6
+                STA     _fcc_q3
+                LDA     ua+4
+                STA     _fcc_q2
+                LDA     ua+2
+                STA     _fcc_long_hi
+                LDA     ua
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     ub+6
+                STA     _fcc_q3
+                LDA     ub+4
+                STA     _fcc_q2
+                LDA     ub+2
+                STA     _fcc_long_hi
+                LDA     ub
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmpu
+                BPL     _llong_arith_L206
+                LDA     #0
+                BRA     _llong_arith_L207
+_llong_arith_L206
+                LDA     #1
+_llong_arith_L207
+                STA     i
+                CMP     #1
+                BEQ     _llong_arith_L208
+                LDA     #142
+                RTL
+_llong_arith_L208
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #a
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #b
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     a+6
+                STA     _fcc_q3
+                LDA     a+4
+                STA     _fcc_q2
+                LDA     a+2
+                STA     _fcc_long_hi
+                LDA     a
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     b+6
+                STA     _fcc_q3
+                LDA     b+4
+                STA     _fcc_q2
+                LDA     b+2
+                STA     _fcc_long_hi
+                LDA     b
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmps
+                BEQ     _llong_arith_L209
+                LDA     #0
+                BRA     _llong_arith_L210
+_llong_arith_L209
+                LDA     #1
+_llong_arith_L210
+                STA     i
+                CMP     #1
+                BEQ     _llong_arith_L211
+                LDA     #143
+                RTL
+_llong_arith_L211
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ua
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ub
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     ua+6
+                STA     _fcc_q3
+                LDA     ua+4
+                STA     _fcc_q2
+                LDA     ua+2
+                STA     _fcc_long_hi
+                LDA     ua
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     ub+6
+                STA     _fcc_q3
+                LDA     ub+4
+                STA     _fcc_q2
+                LDA     ub+2
+                STA     _fcc_long_hi
+                LDA     ub
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmpu
+                BEQ     _llong_arith_L212
+                LDA     #0
+                BRA     _llong_arith_L213
+_llong_arith_L212
+                LDA     #1
+_llong_arith_L213
+                STA     i
+                CMP     #1
+                BEQ     _llong_arith_L214
+                LDA     #144
+                RTL
+_llong_arith_L214
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #a
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #b
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     a+6
+                STA     _fcc_q3
+                LDA     a+4
+                STA     _fcc_q2
+                LDA     a+2
+                STA     _fcc_long_hi
+                LDA     a
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     b+6
+                STA     _fcc_q3
+                LDA     b+4
+                STA     _fcc_q2
+                LDA     b+2
+                STA     _fcc_long_hi
+                LDA     b
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmps
+                BNE     _llong_arith_L215
+                LDA     #0
+                BRA     _llong_arith_L216
+_llong_arith_L215
+                LDA     #1
+_llong_arith_L216
+                STA     i
+                CMP     #0
+                BEQ     _llong_arith_L217
+                LDA     #145
+                RTL
+_llong_arith_L217
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ua
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$89AB
+                STA     _fcc_long_hi
+                LDA     #$CDEF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$0123
+                STA     _fcc_long_hi
+                LDA     #$4567
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ub
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     ua+6
+                STA     _fcc_q3
+                LDA     ua+4
+                STA     _fcc_q2
+                LDA     ua+2
+                STA     _fcc_long_hi
+                LDA     ua
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     ub+6
+                STA     _fcc_q3
+                LDA     ub+4
+                STA     _fcc_q2
+                LDA     ub+2
+                STA     _fcc_long_hi
+                LDA     ub
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmpu
+                BNE     _llong_arith_L218
+                LDA     #0
+                BRA     _llong_arith_L219
+_llong_arith_L218
+                LDA     #1
+_llong_arith_L219
+                STA     i
+                CMP     #0
+                BEQ     _llong_arith_L220
+                LDA     #146
+                RTL
+_llong_arith_L220
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$8000
+                STA     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #a
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$7FFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #b
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     a+6
+                STA     _fcc_q3
+                LDA     a+4
+                STA     _fcc_q2
+                LDA     a+2
+                STA     _fcc_long_hi
+                LDA     a
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     b+6
+                STA     _fcc_q3
+                LDA     b+4
+                STA     _fcc_q2
+                LDA     b+2
+                STA     _fcc_long_hi
+                LDA     b
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmps
+                BMI     _llong_arith_L221
+                LDA     #0
+                BRA     _llong_arith_L222
+_llong_arith_L221
+                LDA     #1
+_llong_arith_L222
+                STA     i
+                CMP     #1
+                BEQ     _llong_arith_L223
+                LDA     #147
+                RTL
+_llong_arith_L223
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$8000
+                STA     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ua
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$7FFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ub
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     ua+6
+                STA     _fcc_q3
+                LDA     ua+4
+                STA     _fcc_q2
+                LDA     ua+2
+                STA     _fcc_long_hi
+                LDA     ua
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     ub+6
+                STA     _fcc_q3
+                LDA     ub+4
+                STA     _fcc_q2
+                LDA     ub+2
+                STA     _fcc_long_hi
+                LDA     ub
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmpu
+                BMI     _llong_arith_L224
+                LDA     #0
+                BRA     _llong_arith_L225
+_llong_arith_L224
+                LDA     #1
+_llong_arith_L225
+                STA     i
+                CMP     #0
+                BEQ     _llong_arith_L226
+                LDA     #148
+                RTL
+_llong_arith_L226
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$8000
+                STA     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #a
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$7FFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #b
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     a+6
+                STA     _fcc_q3
+                LDA     a+4
+                STA     _fcc_q2
+                LDA     a+2
+                STA     _fcc_long_hi
+                LDA     a
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     b+6
+                STA     _fcc_q3
+                LDA     b+4
+                STA     _fcc_q2
+                LDA     b+2
+                STA     _fcc_long_hi
+                LDA     b
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmps
+                CMP     #1
+                BEQ     _llong_arith_L227
+                LDA     #0
+                BRA     _llong_arith_L228
+_llong_arith_L227
+                LDA     #1
+_llong_arith_L228
+                STA     i
+                CMP     #0
+                BEQ     _llong_arith_L229
+                LDA     #149
+                RTL
+_llong_arith_L229
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$8000
+                STA     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ua
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$7FFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ub
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     ua+6
+                STA     _fcc_q3
+                LDA     ua+4
+                STA     _fcc_q2
+                LDA     ua+2
+                STA     _fcc_long_hi
+                LDA     ua
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     ub+6
+                STA     _fcc_q3
+                LDA     ub+4
+                STA     _fcc_q2
+                LDA     ub+2
+                STA     _fcc_long_hi
+                LDA     ub
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmpu
+                CMP     #1
+                BEQ     _llong_arith_L230
+                LDA     #0
+                BRA     _llong_arith_L231
+_llong_arith_L230
+                LDA     #1
+_llong_arith_L231
+                STA     i
+                CMP     #1
+                BEQ     _llong_arith_L232
+                LDA     #150
+                RTL
+_llong_arith_L232
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$8000
+                STA     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #a
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$7FFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #b
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     a+6
+                STA     _fcc_q3
+                LDA     a+4
+                STA     _fcc_q2
+                LDA     a+2
+                STA     _fcc_long_hi
+                LDA     a
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     b+6
+                STA     _fcc_q3
+                LDA     b+4
+                STA     _fcc_q2
+                LDA     b+2
+                STA     _fcc_long_hi
+                LDA     b
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmps
+                CMP     #1
+                BNE     _llong_arith_L233
+                LDA     #0
+                BRA     _llong_arith_L234
+_llong_arith_L233
+                LDA     #1
+_llong_arith_L234
+                STA     i
+                CMP     #1
+                BEQ     _llong_arith_L235
+                LDA     #151
+                RTL
+_llong_arith_L235
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$8000
+                STA     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ua
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$7FFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ub
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     ua+6
+                STA     _fcc_q3
+                LDA     ua+4
+                STA     _fcc_q2
+                LDA     ua+2
+                STA     _fcc_long_hi
+                LDA     ua
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     ub+6
+                STA     _fcc_q3
+                LDA     ub+4
+                STA     _fcc_q2
+                LDA     ub+2
+                STA     _fcc_long_hi
+                LDA     ub
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmpu
+                CMP     #1
+                BNE     _llong_arith_L236
+                LDA     #0
+                BRA     _llong_arith_L237
+_llong_arith_L236
+                LDA     #1
+_llong_arith_L237
+                STA     i
+                CMP     #0
+                BEQ     _llong_arith_L238
+                LDA     #152
+                RTL
+_llong_arith_L238
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$8000
+                STA     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #a
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$7FFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #b
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     a+6
+                STA     _fcc_q3
+                LDA     a+4
+                STA     _fcc_q2
+                LDA     a+2
+                STA     _fcc_long_hi
+                LDA     a
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     b+6
+                STA     _fcc_q3
+                LDA     b+4
+                STA     _fcc_q2
+                LDA     b+2
+                STA     _fcc_long_hi
+                LDA     b
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmps
+                BPL     _llong_arith_L239
+                LDA     #0
+                BRA     _llong_arith_L240
+_llong_arith_L239
+                LDA     #1
+_llong_arith_L240
+                STA     i
+                CMP     #0
+                BEQ     _llong_arith_L241
+                LDA     #153
+                RTL
+_llong_arith_L241
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$8000
+                STA     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ua
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$7FFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ub
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     ua+6
+                STA     _fcc_q3
+                LDA     ua+4
+                STA     _fcc_q2
+                LDA     ua+2
+                STA     _fcc_long_hi
+                LDA     ua
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     ub+6
+                STA     _fcc_q3
+                LDA     ub+4
+                STA     _fcc_q2
+                LDA     ub+2
+                STA     _fcc_long_hi
+                LDA     ub
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmpu
+                BPL     _llong_arith_L242
+                LDA     #0
+                BRA     _llong_arith_L243
+_llong_arith_L242
+                LDA     #1
+_llong_arith_L243
+                STA     i
+                CMP     #1
+                BEQ     _llong_arith_L244
+                LDA     #154
+                RTL
+_llong_arith_L244
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$8000
+                STA     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #a
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$7FFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #b
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     a+6
+                STA     _fcc_q3
+                LDA     a+4
+                STA     _fcc_q2
+                LDA     a+2
+                STA     _fcc_long_hi
+                LDA     a
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     b+6
+                STA     _fcc_q3
+                LDA     b+4
+                STA     _fcc_q2
+                LDA     b+2
+                STA     _fcc_long_hi
+                LDA     b
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmps
+                BEQ     _llong_arith_L245
+                LDA     #0
+                BRA     _llong_arith_L246
+_llong_arith_L245
+                LDA     #1
+_llong_arith_L246
+                STA     i
+                CMP     #0
+                BEQ     _llong_arith_L247
+                LDA     #155
+                RTL
+_llong_arith_L247
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$8000
+                STA     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ua
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$7FFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ub
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     ua+6
+                STA     _fcc_q3
+                LDA     ua+4
+                STA     _fcc_q2
+                LDA     ua+2
+                STA     _fcc_long_hi
+                LDA     ua
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     ub+6
+                STA     _fcc_q3
+                LDA     ub+4
+                STA     _fcc_q2
+                LDA     ub+2
+                STA     _fcc_long_hi
+                LDA     ub
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmpu
+                BEQ     _llong_arith_L248
+                LDA     #0
+                BRA     _llong_arith_L249
+_llong_arith_L248
+                LDA     #1
+_llong_arith_L249
+                STA     i
+                CMP     #0
+                BEQ     _llong_arith_L250
+                LDA     #156
+                RTL
+_llong_arith_L250
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$8000
+                STA     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #a
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$7FFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #b
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     a+6
+                STA     _fcc_q3
+                LDA     a+4
+                STA     _fcc_q2
+                LDA     a+2
+                STA     _fcc_long_hi
+                LDA     a
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     b+6
+                STA     _fcc_q3
+                LDA     b+4
+                STA     _fcc_q2
+                LDA     b+2
+                STA     _fcc_long_hi
+                LDA     b
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmps
+                BNE     _llong_arith_L251
+                LDA     #0
+                BRA     _llong_arith_L252
+_llong_arith_L251
+                LDA     #1
+_llong_arith_L252
+                STA     i
+                CMP     #1
+                BEQ     _llong_arith_L253
+                LDA     #157
+                RTL
+_llong_arith_L253
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$8000
+                STA     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ua
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     #$FFFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                LDA     #$7FFF
+                STA     _fcc_long_hi
+                LDA     #$FFFF
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ub
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     ua+6
+                STA     _fcc_q3
+                LDA     ua+4
+                STA     _fcc_q2
+                LDA     ua+2
+                STA     _fcc_long_hi
+                LDA     ua
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     ub+6
+                STA     _fcc_q3
+                LDA     ub+4
+                STA     _fcc_q2
+                LDA     ub+2
+                STA     _fcc_long_hi
+                LDA     ub
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmpu
+                BNE     _llong_arith_L254
+                LDA     #0
+                BRA     _llong_arith_L255
+_llong_arith_L254
+                LDA     #1
+_llong_arith_L255
+                STA     i
+                CMP     #1
+                BEQ     _llong_arith_L256
+                LDA     #158
+                RTL
+_llong_arith_L256
                 STZ     _fcc_long_hi
                 LDA     #$0005
                 PEI     _fcc_long_hi
@@ -18683,17 +17777,18 @@ _llong_arith_L170
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BNE     *+7
+                BMI     _llong_arith_L257
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_arith_L258
+_llong_arith_L257
                 LDA     #1
+_llong_arith_L258
                 STA     i
-                TAX
                 CMP     #1
-                BEQ     _llong_arith_L171
-                LDA     #169
+                BEQ     _llong_arith_L259
+                LDA     #159
                 RTL
-_llong_arith_L171
+_llong_arith_L259
                 STZ     _fcc_long_hi
                 LDA     #$0005
                 PEI     _fcc_long_hi
@@ -18784,17 +17879,1042 @@ _llong_arith_L171
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmpu
-                BNE     *+7
+                BMI     _llong_arith_L260
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_arith_L261
+_llong_arith_L260
                 LDA     #1
+_llong_arith_L261
                 STA     i
-                TAX
                 CMP     #1
-                BEQ     _llong_arith_L172
+                BEQ     _llong_arith_L262
+                LDA     #160
+                RTL
+_llong_arith_L262
+                STZ     _fcc_long_hi
+                LDA     #$0005
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #a
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                STZ     _fcc_long_hi
+                LDA     #$0006
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #b
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     a+6
+                STA     _fcc_q3
+                LDA     a+4
+                STA     _fcc_q2
+                LDA     a+2
+                STA     _fcc_long_hi
+                LDA     a
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     b+6
+                STA     _fcc_q3
+                LDA     b+4
+                STA     _fcc_q2
+                LDA     b+2
+                STA     _fcc_long_hi
+                LDA     b
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmps
+                CMP     #1
+                BEQ     _llong_arith_L263
+                LDA     #0
+                BRA     _llong_arith_L264
+_llong_arith_L263
+                LDA     #1
+_llong_arith_L264
+                STA     i
+                CMP     #0
+                BEQ     _llong_arith_L265
+                LDA     #161
+                RTL
+_llong_arith_L265
+                STZ     _fcc_long_hi
+                LDA     #$0005
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ua
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                STZ     _fcc_long_hi
+                LDA     #$0006
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ub
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     ua+6
+                STA     _fcc_q3
+                LDA     ua+4
+                STA     _fcc_q2
+                LDA     ua+2
+                STA     _fcc_long_hi
+                LDA     ua
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     ub+6
+                STA     _fcc_q3
+                LDA     ub+4
+                STA     _fcc_q2
+                LDA     ub+2
+                STA     _fcc_long_hi
+                LDA     ub
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmpu
+                CMP     #1
+                BEQ     _llong_arith_L266
+                LDA     #0
+                BRA     _llong_arith_L267
+_llong_arith_L266
+                LDA     #1
+_llong_arith_L267
+                STA     i
+                CMP     #0
+                BEQ     _llong_arith_L268
+                LDA     #162
+                RTL
+_llong_arith_L268
+                STZ     _fcc_long_hi
+                LDA     #$0005
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #a
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                STZ     _fcc_long_hi
+                LDA     #$0006
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #b
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     a+6
+                STA     _fcc_q3
+                LDA     a+4
+                STA     _fcc_q2
+                LDA     a+2
+                STA     _fcc_long_hi
+                LDA     a
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     b+6
+                STA     _fcc_q3
+                LDA     b+4
+                STA     _fcc_q2
+                LDA     b+2
+                STA     _fcc_long_hi
+                LDA     b
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmps
+                CMP     #1
+                BNE     _llong_arith_L269
+                LDA     #0
+                BRA     _llong_arith_L270
+_llong_arith_L269
+                LDA     #1
+_llong_arith_L270
+                STA     i
+                CMP     #1
+                BEQ     _llong_arith_L271
+                LDA     #163
+                RTL
+_llong_arith_L271
+                STZ     _fcc_long_hi
+                LDA     #$0005
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ua
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                STZ     _fcc_long_hi
+                LDA     #$0006
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ub
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     ua+6
+                STA     _fcc_q3
+                LDA     ua+4
+                STA     _fcc_q2
+                LDA     ua+2
+                STA     _fcc_long_hi
+                LDA     ua
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     ub+6
+                STA     _fcc_q3
+                LDA     ub+4
+                STA     _fcc_q2
+                LDA     ub+2
+                STA     _fcc_long_hi
+                LDA     ub
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmpu
+                CMP     #1
+                BNE     _llong_arith_L272
+                LDA     #0
+                BRA     _llong_arith_L273
+_llong_arith_L272
+                LDA     #1
+_llong_arith_L273
+                STA     i
+                CMP     #1
+                BEQ     _llong_arith_L274
+                LDA     #164
+                RTL
+_llong_arith_L274
+                STZ     _fcc_long_hi
+                LDA     #$0005
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #a
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                STZ     _fcc_long_hi
+                LDA     #$0006
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #b
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     a+6
+                STA     _fcc_q3
+                LDA     a+4
+                STA     _fcc_q2
+                LDA     a+2
+                STA     _fcc_long_hi
+                LDA     a
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     b+6
+                STA     _fcc_q3
+                LDA     b+4
+                STA     _fcc_q2
+                LDA     b+2
+                STA     _fcc_long_hi
+                LDA     b
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmps
+                BPL     _llong_arith_L275
+                LDA     #0
+                BRA     _llong_arith_L276
+_llong_arith_L275
+                LDA     #1
+_llong_arith_L276
+                STA     i
+                CMP     #0
+                BEQ     _llong_arith_L277
+                LDA     #165
+                RTL
+_llong_arith_L277
+                STZ     _fcc_long_hi
+                LDA     #$0005
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ua
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                STZ     _fcc_long_hi
+                LDA     #$0006
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ub
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     ua+6
+                STA     _fcc_q3
+                LDA     ua+4
+                STA     _fcc_q2
+                LDA     ua+2
+                STA     _fcc_long_hi
+                LDA     ua
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     ub+6
+                STA     _fcc_q3
+                LDA     ub+4
+                STA     _fcc_q2
+                LDA     ub+2
+                STA     _fcc_long_hi
+                LDA     ub
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmpu
+                BPL     _llong_arith_L278
+                LDA     #0
+                BRA     _llong_arith_L279
+_llong_arith_L278
+                LDA     #1
+_llong_arith_L279
+                STA     i
+                CMP     #0
+                BEQ     _llong_arith_L280
+                LDA     #166
+                RTL
+_llong_arith_L280
+                STZ     _fcc_long_hi
+                LDA     #$0005
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #a
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                STZ     _fcc_long_hi
+                LDA     #$0006
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #b
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     a+6
+                STA     _fcc_q3
+                LDA     a+4
+                STA     _fcc_q2
+                LDA     a+2
+                STA     _fcc_long_hi
+                LDA     a
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     b+6
+                STA     _fcc_q3
+                LDA     b+4
+                STA     _fcc_q2
+                LDA     b+2
+                STA     _fcc_long_hi
+                LDA     b
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmps
+                BEQ     _llong_arith_L281
+                LDA     #0
+                BRA     _llong_arith_L282
+_llong_arith_L281
+                LDA     #1
+_llong_arith_L282
+                STA     i
+                CMP     #0
+                BEQ     _llong_arith_L283
+                LDA     #167
+                RTL
+_llong_arith_L283
+                STZ     _fcc_long_hi
+                LDA     #$0005
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ua
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                STZ     _fcc_long_hi
+                LDA     #$0006
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ub
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     ua+6
+                STA     _fcc_q3
+                LDA     ua+4
+                STA     _fcc_q2
+                LDA     ua+2
+                STA     _fcc_long_hi
+                LDA     ua
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     ub+6
+                STA     _fcc_q3
+                LDA     ub+4
+                STA     _fcc_q2
+                LDA     ub+2
+                STA     _fcc_long_hi
+                LDA     ub
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmpu
+                BEQ     _llong_arith_L284
+                LDA     #0
+                BRA     _llong_arith_L285
+_llong_arith_L284
+                LDA     #1
+_llong_arith_L285
+                STA     i
+                CMP     #0
+                BEQ     _llong_arith_L286
+                LDA     #168
+                RTL
+_llong_arith_L286
+                STZ     _fcc_long_hi
+                LDA     #$0005
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #a
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                STZ     _fcc_long_hi
+                LDA     #$0006
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #b
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     a+6
+                STA     _fcc_q3
+                LDA     a+4
+                STA     _fcc_q2
+                LDA     a+2
+                STA     _fcc_long_hi
+                LDA     a
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     b+6
+                STA     _fcc_q3
+                LDA     b+4
+                STA     _fcc_q2
+                LDA     b+2
+                STA     _fcc_long_hi
+                LDA     b
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmps
+                BNE     _llong_arith_L287
+                LDA     #0
+                BRA     _llong_arith_L288
+_llong_arith_L287
+                LDA     #1
+_llong_arith_L288
+                STA     i
+                CMP     #1
+                BEQ     _llong_arith_L289
+                LDA     #169
+                RTL
+_llong_arith_L289
+                STZ     _fcc_long_hi
+                LDA     #$0005
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ua
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                STZ     _fcc_long_hi
+                LDA     #$0006
+                PEI     _fcc_long_hi
+                PHA
+                STZ     _fcc_long_hi
+                LDA     #$0000
+                PEI     _fcc_long_hi
+                PHA
+                PHA
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
+                LDA     #ub
+                STA     _fcc_fpr0
+                PLA
+                PEI     _fcc_fpr0+2
+                PEI     _fcc_fpr0
+                FGX2_FARCALL _llong_arith_put
+                TAY
+                TSC
+                CLC
+                ADC     #12
+                TCS
+                TYA
+                LDA     ua+6
+                STA     _fcc_q3
+                LDA     ua+4
+                STA     _fcc_q2
+                LDA     ua+2
+                STA     _fcc_long_hi
+                LDA     ua
+                TAY
+                LDA     _fcc_q3
+                PHA
+                LDA     _fcc_q2
+                PHA
+                LDA     _fcc_long_hi
+                PHA
+                TYA
+                PHA
+                LDA     ub+6
+                STA     _fcc_q3
+                LDA     ub+4
+                STA     _fcc_q2
+                LDA     ub+2
+                STA     _fcc_long_hi
+                LDA     ub
+                STA     _fcc_long_b_lo
+                LDX     _fcc_long_hi
+                STX     _fcc_long_b_hi
+                LDX     _fcc_q2
+                STX     _fcc_qb2
+                LDX     _fcc_q3
+                STX     _fcc_qb3
+                PLA
+                TAY
+                PLA
+                STA     _fcc_long_hi
+                PLA
+                STA     _fcc_q2
+                PLA
+                STA     _fcc_q3
+                TYA
+                FGX2_FARCALL _fcc_ll_cmpu
+                BNE     _llong_arith_L290
+                LDA     #0
+                BRA     _llong_arith_L291
+_llong_arith_L290
+                LDA     #1
+_llong_arith_L291
+                STA     i
+                CMP     #1
+                BEQ     _llong_arith_L292
                 LDA     #170
                 RTL
-_llong_arith_L172
+_llong_arith_L292
                 LDA     #0
                 RTL
 _llong_arith_run_FRAMESIZE   EQU     0
@@ -18811,7 +18931,7 @@ main_stkok        TCS
                 FGX2_FARCALL _llong_arith_run
                 STA     1,S   ; fccstk d=0 b=1
                 CMP     #0
-                BEQ     _llong_arith_L173
+                BEQ     _llong_arith_L293
                 LDA     1,S   ; fccstk d=0 b=1
                 TAY
                 TSC
@@ -18822,7 +18942,7 @@ main_stkok        TCS
                 STA     _fcc_fb
                 TYA
                 RTL
-_llong_arith_L173
+_llong_arith_L293
                 STZ     _fcc_long_hi
                 LDA     #$0000
                 PEI     _fcc_long_hi
@@ -18854,7 +18974,7 @@ _llong_arith_L173
                 ORA     _fcc_long_hi
                 ORA     _fcc_q2
                 ORA     _fcc_q3
-                BNE     _llong_arith_L175
+                BNE     _llong_arith_L295
                 LDA     9,S   ; fccstk d=0 b=9
                 STA     _fcc_q3
                 LDA     7,S   ; fccstk d=0 b=7
@@ -18865,8 +18985,8 @@ _llong_arith_L173
                 ORA     _fcc_long_hi
                 ORA     _fcc_q2
                 ORA     _fcc_q3
-                BEQ     _llong_arith_L174
-_llong_arith_L175
+                BEQ     _llong_arith_L294
+_llong_arith_L295
                 LDA     #200
                 TAY
                 TSC
@@ -18877,7 +18997,7 @@ _llong_arith_L175
                 STA     _fcc_fb
                 TYA
                 RTL
-_llong_arith_L174
+_llong_arith_L294
                 STZ     _fcc_long_hi
                 LDA     #$0000
                 PEI     _fcc_long_hi
@@ -18910,7 +19030,7 @@ _llong_arith_L174
                 ORA     _fcc_long_hi
                 ORA     _fcc_q2
                 ORA     _fcc_q3
-                BNE     _llong_arith_L176
+                BNE     _llong_arith_L296
                 LDA     #201
                 TAY
                 TSC
@@ -18921,7 +19041,7 @@ _llong_arith_L174
                 STA     _fcc_fb
                 TYA
                 RTL
-_llong_arith_L176
+_llong_arith_L296
                 LDA     #$FFFF
                 STA     _fcc_long_hi
                 LDA     #$FFFF
@@ -19032,7 +19152,7 @@ _llong_arith_L176
                 TCS
                 TYA
                 CMP     #0
-                BNE     _llong_arith_L177
+                BNE     _llong_arith_L297
                 LDA     #202
                 TAY
                 TSC
@@ -19043,7 +19163,7 @@ _llong_arith_L176
                 STA     _fcc_fb
                 TYA
                 RTL
-_llong_arith_L177
+_llong_arith_L297
                 LDA     i
                 PHA
                 LDA     a+6
@@ -19114,7 +19234,7 @@ _llong_arith_L177
                 TCS
                 TYA
                 CMP     #0
-                BNE     _llong_arith_L178
+                BNE     _llong_arith_L298
                 LDA     #203
                 TAY
                 TSC
@@ -19125,7 +19245,7 @@ _llong_arith_L177
                 STA     _fcc_fb
                 TYA
                 RTL
-_llong_arith_L178
+_llong_arith_L298
                 LDA     #$FFFF
                 STA     i
                 LDA     a+6
@@ -19210,7 +19330,7 @@ _llong_arith_L178
                 ADC     #16
                 TCS
                 TYA
-                BNE     _llong_arith_L179
+                BNE     _llong_arith_L299
                 LDA     #204
                 TAY
                 TSC
@@ -19221,7 +19341,7 @@ _llong_arith_L178
                 STA     _fcc_fb
                 TYA
                 RTL
-_llong_arith_L179
+_llong_arith_L299
                 LDA     #$89AB
                 STA     _fcc_long_hi
                 LDA     #$CDEF
@@ -19261,10 +19381,10 @@ _llong_arith_L179
                 LDX     #35243
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _llong_arith_L181
+                BNE     _llong_arith_L301
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _llong_arith_L181
+                BNE     _llong_arith_L301
                 LDA     a+6
                 STA     _fcc_q3
                 LDA     a+4
@@ -19273,8 +19393,8 @@ _llong_arith_L179
                 STA     _fcc_long_hi
                 LDA     a
                 CMP     #52719
-                BEQ     _llong_arith_L180
-_llong_arith_L181
+                BEQ     _llong_arith_L300
+_llong_arith_L301
                 LDA     #205
                 TAY
                 TSC
@@ -19285,7 +19405,7 @@ _llong_arith_L181
                 STA     _fcc_fb
                 TYA
                 RTL
-_llong_arith_L180
+_llong_arith_L300
                 LDA     #42
                 TAY
                 TSC

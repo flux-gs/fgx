@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from long_truth.c
 ;---------------------------------------
@@ -341,7 +341,6 @@ _long_truth_L36
                 BRA     _long_truth_L34
 _long_truth_L35
                 LDA     _fcc_img18
-                CMP     #0
                 BEQ     _long_truth_L38
                 LDA     #17
                 TAY
@@ -383,10 +382,12 @@ _long_truth_L38
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _long_truth_L40
                 LDA     #0
-                BRA     *+5
+                BRA     _long_truth_L41
+_long_truth_L40
                 LDA     #1
+_long_truth_L41
                 CMP     #0
                 BEQ     _long_truth_L39
                 LDA     #18
@@ -407,11 +408,11 @@ _long_truth_L39
                 ORA     _fcc_long_hi
                 STY     _fcc_tmp_b
                 ORA     _fcc_tmp_b
-                BEQ     _long_truth_L40
+                BEQ     _long_truth_L42
                 LDA     #19
                 TAY
                 BRL     main_bandx
-_long_truth_L40
+_long_truth_L42
                 LDA     lt_negzero+6
                 STA     _fcc_q3
                 LDA     lt_negzero+4
@@ -426,11 +427,11 @@ _long_truth_L40
                 ORA     _fcc_long_hi
                 STY     _fcc_tmp_b
                 ORA     _fcc_tmp_b
-                BEQ     _long_truth_L41
+                BEQ     _long_truth_L43
                 LDA     #20
                 TAY
                 BRL     main_bandx
-_long_truth_L41
+_long_truth_L43
                 LDA     lt_fone+6
                 STA     _fcc_q3
                 LDA     lt_fone+4
@@ -445,11 +446,11 @@ _long_truth_L41
                 ORA     _fcc_long_hi
                 STY     _fcc_tmp_b
                 ORA     _fcc_tmp_b
-                BNE     _long_truth_L42
+                BNE     _long_truth_L44
                 LDA     #21
                 TAY
                 BRL     main_bandx
-_long_truth_L42
+_long_truth_L44
                 LDA     lt_fone+6
                 STA     _fcc_q3
                 LDA     lt_fone+4
@@ -464,53 +465,53 @@ _long_truth_L42
                 ORA     _fcc_long_hi
                 STY     _fcc_tmp_b
                 ORA     _fcc_tmp_b
-                BEQ     _long_truth_L44
+                BEQ     _long_truth_L46
                 LDA     #1
-                BRA     _long_truth_L45
-_long_truth_L44
+                BRA     _long_truth_L47
+_long_truth_L46
                 LDA     #0
-_long_truth_L45
+_long_truth_L47
                 CMP     #1
-                BEQ     _long_truth_L43
+                BEQ     _long_truth_L45
                 LDA     #22
                 TAY
                 BRA     main_bandx
-_long_truth_L43
+_long_truth_L45
                 FGX2_FARCALL lt_ret
                 ORA     _fcc_long_hi
-                BNE     _long_truth_L46
+                BNE     _long_truth_L48
                 LDA     #23
                 TAY
                 BRA     main_bandx
-_long_truth_L46
+_long_truth_L48
                 FGX2_FARCALL lt_ret
                 LDX     #0
                 STX     _fcc_long_b_lo
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _long_truth_L47
+                BNE     _long_truth_L49
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _long_truth_L47
+                BNE     _long_truth_L49
                 LDA     #24
                 TAY
                 BRA     main_bandx
-_long_truth_L47
+_long_truth_L49
                 FGX2_FARCALL lt_ret
                 ORA     _fcc_long_hi
-                BEQ     _long_truth_L49
+                BEQ     _long_truth_L51
                 LDA     #1
-                BRA     _long_truth_L50
-_long_truth_L49
+                BRA     _long_truth_L52
+_long_truth_L51
                 LDA     #0
-_long_truth_L50
+_long_truth_L52
                 CMP     #1
-                BEQ     _long_truth_L48
+                BEQ     _long_truth_L50
                 LDA     #25
                 TAY
                 BRA     main_bandx
-_long_truth_L48
+_long_truth_L50
                 LDA     #42
                 TAY
 main_bandx

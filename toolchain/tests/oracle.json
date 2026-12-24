@@ -819,5 +819,9 @@
   "ternary_struct_deref": 42,
   "local_array_index_deref": 42,
   "array_rows": 42,
-  "array_row_params": 42
+  "array_row_params": 42,
+  "signal_in_loop": 42,
+  "wide_compare_index": 42,
+  "result_is_int": 42,
+  "pp_if_signed_hex": 42
 }

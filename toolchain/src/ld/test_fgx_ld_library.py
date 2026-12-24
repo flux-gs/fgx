@@ -82,11 +82,11 @@ def seg_bytes(data, i):
     return data[pos:pos + struct.unpack_from("<H", data, 16 + 8 * i)[0]]
 
 
-CODE0 = """                FGX2_MODE 2
+CODE0 = """                FGX2_MODE 3
                 FGX2_EXPORT f0
 f0              RTL
                 FGX2_RELOC_COUNT 2"""
-DATA0 = """                FGX2_MODE 2
+DATA0 = """                FGX2_MODE 3
                 FGX2_EXPORT cell
 cell            DA      0
 pself           FGX2_LONG_PTR _a;cell;0
@@ -255,11 +255,11 @@ def imports_link():
     import fgx_imports
     d = tempfile.mkdtemp(prefix="ldlib_imp_")
     so, lst = lower_so(d)
-    code = ("                FGX2_MODE 2\n                FGX2_EXPORT g\n"
+    code = ("                FGX2_MODE 3\n                FGX2_EXPORT g\n"
             "g               FGX2_FARCALL strcpy\n                RTL\n"
             "                FGX2_RELOC_COUNT 3")
     assemble(d, "code0", 0, code)
-    assemble(d, "data", 0xF000, "                FGX2_MODE 2\n"
+    assemble(d, "data", 0xF000, "                FGX2_MODE 3\n"
              "                FGX2_EXPORT cell\ncell            DA      0\n"
              "_libt_blk_m     DA      0\n                FGX2_RELOC_COUNT 2")
     assemble(d, "tmpl", 0, TMPL)
@@ -314,7 +314,7 @@ def imports_link():
           "a call to a lower library's private cell is refused", str(rc))
 
 
-TMPL = """                FGX2_MODE 2
+TMPL = """                FGX2_MODE 3
                 FGX2_EXPORT m__BT
 m__BT           DA      0
                 FGX2_RELOC_COUNT 2"""
@@ -379,11 +379,11 @@ def dynamic_link():
     import fgx_imports
     d = tempfile.mkdtemp(prefix="ldlib_dyn_")
     so, lst = lower_so(d)
-    assemble(d, "code0", 0, "                FGX2_MODE 2\n"
+    assemble(d, "code0", 0, "                FGX2_MODE 3\n"
              "                FGX2_EXPORT g\n"
              "g               FGX2_FARCALL strcpy\n                RTL\n"
              "                FGX2_RELOC_COUNT 3")
-    assemble(d, "data", 0, "                FGX2_MODE 2\n"
+    assemble(d, "data", 0, "                FGX2_MODE 3\n"
              "cell            DA      0\n                FGX2_RELOC_COUNT 1")
     segs = [("code0", "CODE", 0), ("data", "DATA", 0)]
     rc, out = link(d, segs, 1, {"dynamic": True, "imports": [[so, lst]]})

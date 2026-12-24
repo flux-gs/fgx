@@ -1,7 +1,7 @@
 ;---------------------------------------
 ; fcc 0.0 — data segment for decl_shapes2.c
 ;---------------------------------------
-                FGX2_MODE 2
+                FGX2_MODE 3
 _decl_shapes2_FA2       FGX2_LONG_PTR _Fa;twice;0
 _decl_shapes2_FA3       FGX2_LONG_PTR _Fa;thrice;0
 

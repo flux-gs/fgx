@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from ldouble_arith.c
 ;---------------------------------------
@@ -1062,10 +1062,13 @@ _ldouble_arith_L12
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BMI     *+7
+                BMI     _ldouble_arith_L15
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L16
+_ldouble_arith_L15
                 LDA     #1
+_ldouble_arith_L16
+                CMP     #0
                 BNE     *+5
                 BRL     _ldouble_arith_L14
                 LDA     7,S   ; fccstk d=0 b=7
@@ -1109,10 +1112,13 @@ _ldouble_arith_L12
                 TYA
                 FGX2_FARCALL _fcc_dcmp
                 CMP     #1
-                BEQ     *+7
+                BEQ     _ldouble_arith_L17
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L18
+_ldouble_arith_L17
                 LDA     #1
+_ldouble_arith_L18
+                CMP     #0
                 BEQ     *+5
                 BRL     _ldouble_arith_L14
                 LDA     7,S   ; fccstk d=0 b=7
@@ -1157,10 +1163,13 @@ _ldouble_arith_L12
                 FGX2_FARCALL _fcc_dcmp
                 INC
                 CMP     #2
-                BCC     *+7
+                BCC     _ldouble_arith_L19
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L20
+_ldouble_arith_L19
                 LDA     #1
+_ldouble_arith_L20
+                CMP     #0
                 BNE     *+5
                 BRL     _ldouble_arith_L14
                 LDA     7,S   ; fccstk d=0 b=7
@@ -1204,10 +1213,12 @@ _ldouble_arith_L12
                 TYA
                 FGX2_FARCALL _fcc_dcmp
                 CMP     #2
-                BCC     *+7
+                BCC     _ldouble_arith_L21
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L22
+_ldouble_arith_L21
                 LDA     #1
+_ldouble_arith_L22
                 CMP     #0
                 BEQ     *+5
                 BRL     _ldouble_arith_L14
@@ -1251,10 +1262,12 @@ _ldouble_arith_L12
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BEQ     *+7
+                BEQ     _ldouble_arith_L23
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L24
+_ldouble_arith_L23
                 LDA     #1
+_ldouble_arith_L24
                 CMP     #0
                 BNE     _ldouble_arith_L14
                 LDA     7,S   ; fccstk d=0 b=7
@@ -1297,10 +1310,12 @@ _ldouble_arith_L12
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _ldouble_arith_L25
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L26
+_ldouble_arith_L25
                 LDA     #1
+_ldouble_arith_L26
                 CMP     #0
                 BNE     _ldouble_arith_L13
 _ldouble_arith_L14
@@ -1346,13 +1361,15 @@ _ldouble_arith_L13
                 FGX2_FARCALL _fcc_dcmp
                 INC
                 CMP     #2
-                BCC     *+7
+                BCC     _ldouble_arith_L29
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L30
+_ldouble_arith_L29
                 LDA     #1
+_ldouble_arith_L30
                 CMP     #0
                 BNE     *+5
-                BRL     _ldouble_arith_L16
+                BRL     _ldouble_arith_L28
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_q3
                 LDA     13,S   ; fccstk d=0 b=13
@@ -1390,13 +1407,15 @@ _ldouble_arith_L13
                 TYA
                 FGX2_FARCALL _fcc_dcmp
                 CMP     #2
-                BCC     *+7
+                BCC     _ldouble_arith_L31
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L32
+_ldouble_arith_L31
                 LDA     #1
+_ldouble_arith_L32
                 CMP     #0
                 BNE     *+5
-                BRL     _ldouble_arith_L16
+                BRL     _ldouble_arith_L28
                 LDA     #3
                 JSR     _fcc_long_from_int
                 FGX2_FARCALL _fcc_dfroml
@@ -1433,13 +1452,15 @@ _ldouble_arith_L13
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BEQ     *+7
+                BEQ     _ldouble_arith_L33
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L34
+_ldouble_arith_L33
                 LDA     #1
+_ldouble_arith_L34
                 CMP     #0
                 BNE     *+5
-                BRL     _ldouble_arith_L16
+                BRL     _ldouble_arith_L28
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_q3
                 LDA     13,S   ; fccstk d=0 b=13
@@ -1476,12 +1497,14 @@ _ldouble_arith_L13
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BMI     *+7
+                BMI     _ldouble_arith_L35
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L36
+_ldouble_arith_L35
                 LDA     #1
+_ldouble_arith_L36
                 CMP     #0
-                BNE     _ldouble_arith_L16
+                BNE     _ldouble_arith_L28
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_q3
                 LDA     13,S   ; fccstk d=0 b=13
@@ -1519,17 +1542,19 @@ _ldouble_arith_L13
                 TYA
                 FGX2_FARCALL _fcc_dcmp
                 CMP     #1
-                BEQ     *+7
+                BEQ     _ldouble_arith_L37
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L38
+_ldouble_arith_L37
                 LDA     #1
+_ldouble_arith_L38
                 CMP     #0
-                BEQ     _ldouble_arith_L15
-_ldouble_arith_L16
+                BEQ     _ldouble_arith_L27
+_ldouble_arith_L28
                 LDA     #12
                 TAY
                 BRL     main_bandx
-_ldouble_arith_L15
+_ldouble_arith_L27
                 LDA     39,S   ; fccstk d=0 b=39
                 STA     _fcc_q3
                 LDA     37,S   ; fccstk d=0 b=37
@@ -1570,12 +1595,15 @@ _ldouble_arith_L15
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BMI     *+7
+                BMI     _ldouble_arith_L41
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L42
+_ldouble_arith_L41
                 LDA     #1
+_ldouble_arith_L42
+                CMP     #0
                 BEQ     *+5
-                BRL     _ldouble_arith_L18
+                BRL     _ldouble_arith_L40
                 LDA     39,S   ; fccstk d=0 b=39
                 STA     _fcc_q3
                 LDA     37,S   ; fccstk d=0 b=37
@@ -1617,12 +1645,15 @@ _ldouble_arith_L15
                 TYA
                 FGX2_FARCALL _fcc_dcmp
                 CMP     #1
-                BEQ     *+7
+                BEQ     _ldouble_arith_L43
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L44
+_ldouble_arith_L43
                 LDA     #1
+_ldouble_arith_L44
+                CMP     #0
                 BEQ     *+5
-                BRL     _ldouble_arith_L18
+                BRL     _ldouble_arith_L40
                 LDA     39,S   ; fccstk d=0 b=39
                 STA     _fcc_q3
                 LDA     37,S   ; fccstk d=0 b=37
@@ -1665,12 +1696,15 @@ _ldouble_arith_L15
                 FGX2_FARCALL _fcc_dcmp
                 INC
                 CMP     #2
-                BCC     *+7
+                BCC     _ldouble_arith_L45
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L46
+_ldouble_arith_L45
                 LDA     #1
+_ldouble_arith_L46
+                CMP     #0
                 BEQ     *+5
-                BRL     _ldouble_arith_L18
+                BRL     _ldouble_arith_L40
                 LDA     39,S   ; fccstk d=0 b=39
                 STA     _fcc_q3
                 LDA     37,S   ; fccstk d=0 b=37
@@ -1712,12 +1746,14 @@ _ldouble_arith_L15
                 TYA
                 FGX2_FARCALL _fcc_dcmp
                 CMP     #2
-                BCC     *+7
+                BCC     _ldouble_arith_L47
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L48
+_ldouble_arith_L47
                 LDA     #1
+_ldouble_arith_L48
                 CMP     #0
-                BNE     _ldouble_arith_L18
+                BNE     _ldouble_arith_L40
                 LDA     39,S   ; fccstk d=0 b=39
                 STA     _fcc_q3
                 LDA     37,S   ; fccstk d=0 b=37
@@ -1758,17 +1794,19 @@ _ldouble_arith_L15
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BEQ     *+7
+                BEQ     _ldouble_arith_L49
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L50
+_ldouble_arith_L49
                 LDA     #1
+_ldouble_arith_L50
                 CMP     #0
-                BEQ     _ldouble_arith_L17
-_ldouble_arith_L18
+                BEQ     _ldouble_arith_L39
+_ldouble_arith_L40
                 LDA     #13
                 TAY
                 BRL     main_bandx
-_ldouble_arith_L17
+_ldouble_arith_L39
                 LDA     39,S   ; fccstk d=0 b=39
                 STA     _fcc_q3
                 LDA     37,S   ; fccstk d=0 b=37
@@ -1809,16 +1847,18 @@ _ldouble_arith_L17
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _ldouble_arith_L52
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L53
+_ldouble_arith_L52
                 LDA     #1
+_ldouble_arith_L53
                 CMP     #0
-                BNE     _ldouble_arith_L19
+                BNE     _ldouble_arith_L51
                 LDA     #14
                 TAY
                 BRL     main_bandx
-_ldouble_arith_L19
+_ldouble_arith_L51
                 LDA     #0
                 JSR     _fcc_long_from_int
                 FGX2_FARCALL _fcc_dfroml
@@ -1875,11 +1915,11 @@ _ldouble_arith_L19
                 TCS
                 TYA
                 CMP     #0
-                BNE     _ldouble_arith_L20
+                BNE     _ldouble_arith_L54
                 LDA     #15
                 TAY
                 BRL     main_bandx
-_ldouble_arith_L20
+_ldouble_arith_L54
                 LDA     31,S   ; fccstk d=0 b=31
                 STA     _fcc_q3
                 LDA     29,S   ; fccstk d=0 b=29
@@ -1894,7 +1934,7 @@ _ldouble_arith_L20
                 ORA     _fcc_long_hi
                 STY     _fcc_tmp_b
                 ORA     _fcc_tmp_b
-                BNE     _ldouble_arith_L22
+                BNE     _ldouble_arith_L56
                 LDA     39,S   ; fccstk d=0 b=39
                 STA     _fcc_q3
                 LDA     37,S   ; fccstk d=0 b=37
@@ -1909,7 +1949,7 @@ _ldouble_arith_L20
                 ORA     _fcc_long_hi
                 STY     _fcc_tmp_b
                 ORA     _fcc_tmp_b
-                BEQ     _ldouble_arith_L22
+                BEQ     _ldouble_arith_L56
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_q3
                 LDA     5,S   ; fccstk d=0 b=5
@@ -1924,12 +1964,12 @@ _ldouble_arith_L20
                 ORA     _fcc_long_hi
                 STY     _fcc_tmp_b
                 ORA     _fcc_tmp_b
-                BNE     _ldouble_arith_L21
-_ldouble_arith_L22
+                BNE     _ldouble_arith_L55
+_ldouble_arith_L56
                 LDA     #16
                 TAY
                 BRL     main_bandx
-_ldouble_arith_L21
+_ldouble_arith_L55
                 LDA     31,S   ; fccstk d=0 b=31
                 STA     _fcc_q3
                 LDA     29,S   ; fccstk d=0 b=29
@@ -1966,16 +2006,18 @@ _ldouble_arith_L21
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BEQ     *+7
+                BEQ     _ldouble_arith_L58
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L59
+_ldouble_arith_L58
                 LDA     #1
+_ldouble_arith_L59
                 CMP     #0
-                BNE     _ldouble_arith_L23
+                BNE     _ldouble_arith_L57
                 LDA     #17
                 TAY
                 BRL     main_bandx
-_ldouble_arith_L23
+_ldouble_arith_L57
                 LDA     #$FFFB
                 JSR     _fcc_long_from_int
                 FGX2_FARCALL _fcc_dfroml
@@ -2046,10 +2088,10 @@ _ldouble_arith_L23
                 LDX     #65535
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _ldouble_arith_L25
+                BNE     _ldouble_arith_L61
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _ldouble_arith_L25
+                BNE     _ldouble_arith_L61
                 LDA     23,S   ; fccstk d=0 b=23
                 STA     _fcc_q3
                 LDA     21,S   ; fccstk d=0 b=21
@@ -2059,12 +2101,12 @@ _ldouble_arith_L23
                 LDA     17,S   ; fccstk d=0 b=17
                 FGX2_FARCALL _fcc_dtol
                 CMP     #$FFFE
-                BEQ     _ldouble_arith_L24
-_ldouble_arith_L25
+                BEQ     _ldouble_arith_L60
+_ldouble_arith_L61
                 LDA     #18
                 TAY
                 BRL     main_bandx
-_ldouble_arith_L24
+_ldouble_arith_L60
                 LDA     #79
                 JSR     _fcc_long_from_int
                 FGX2_FARCALL _fcc_dfroml
@@ -2132,11 +2174,11 @@ _ldouble_arith_L24
                 FGX2_FARCALL _fcc_dtol
                 STA     55,S   ; fccstk d=0 b=55
                 CMP     #7
-                BEQ     _ldouble_arith_L26
+                BEQ     _ldouble_arith_L62
                 LDA     #19
                 TAY
                 BRL     main_bandx
-_ldouble_arith_L26
+_ldouble_arith_L62
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_q3
                 LDA     5,S   ; fccstk d=0 b=5
@@ -2197,15 +2239,15 @@ _ldouble_arith_L26
                 LDX     #16042
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _ldouble_arith_L28
+                BNE     _ldouble_arith_L64
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _ldouble_arith_L27
-_ldouble_arith_L28
+                BEQ     _ldouble_arith_L63
+_ldouble_arith_L64
                 LDA     #20
                 TAY
                 BRL     main_bandx
-_ldouble_arith_L27
+_ldouble_arith_L63
                 LDA     #16313
                 STA     _fcc_q3
                 LDA     #39321
@@ -2256,11 +2298,11 @@ _ldouble_arith_L27
                 TCS
                 TYA
                 CMP     #0
-                BNE     _ldouble_arith_L29
+                BNE     _ldouble_arith_L65
                 LDA     #21
                 TAY
                 BRL     main_bandx
-_ldouble_arith_L29
+_ldouble_arith_L65
                 LDA     #10
                 JSR     _fcc_long_from_int
                 FGX2_FARCALL _fcc_dfroml
@@ -2405,16 +2447,18 @@ _ldouble_arith_L29
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _ldouble_arith_L67
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L68
+_ldouble_arith_L67
                 LDA     #1
+_ldouble_arith_L68
                 CMP     #0
-                BEQ     _ldouble_arith_L30
+                BEQ     _ldouble_arith_L66
                 LDA     #22
                 TAY
                 BRL     main_bandx
-_ldouble_arith_L30
+_ldouble_arith_L66
                 LDA     #1
                 JSR     _fcc_long_from_int
                 PHA
@@ -2611,16 +2655,18 @@ _ldouble_arith_L30
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _ldouble_arith_L70
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L71
+_ldouble_arith_L70
                 LDA     #1
+_ldouble_arith_L71
                 CMP     #0
-                BEQ     _ldouble_arith_L31
+                BEQ     _ldouble_arith_L69
                 LDA     #23
                 TAY
                 BRL     main_bandx
-_ldouble_arith_L31
+_ldouble_arith_L69
                 LDA     #4
                 JSR     _fcc_long_from_int
                 PHA
@@ -2831,16 +2877,18 @@ _ldouble_arith_L31
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _ldouble_arith_L73
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L74
+_ldouble_arith_L73
                 LDA     #1
+_ldouble_arith_L74
                 CMP     #0
-                BEQ     _ldouble_arith_L32
+                BEQ     _ldouble_arith_L72
                 LDA     #24
                 TAY
                 BRL     main_bandx
-_ldouble_arith_L32
+_ldouble_arith_L72
                 LDA     #7
                 STA     55,S   ; fccstk d=0 b=55
                 LDA     55,S   ; fccstk d=0 b=55
@@ -2916,11 +2964,11 @@ _ldouble_arith_L32
                 STA     55,S   ; fccstk d=0 b=55
                 TAX
                 CMP     #7
-                BEQ     _ldouble_arith_L33
+                BEQ     _ldouble_arith_L75
                 LDA     #25
                 TAY
                 BRL     main_bandx
-_ldouble_arith_L33
+_ldouble_arith_L75
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_q3
                 LDA     5,S   ; fccstk d=0 b=5
@@ -3002,21 +3050,24 @@ _ldouble_arith_L33
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _ldouble_arith_L77
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L78
+_ldouble_arith_L77
                 LDA     #1
-                BEQ     _ldouble_arith_L34
+_ldouble_arith_L78
+                CMP     #0
+                BEQ     _ldouble_arith_L76
                 LDA     #26
                 TAY
                 BRL     main_bandx
-_ldouble_arith_L34
+_ldouble_arith_L76
                 LDA     45,S   ; fccstk d=0 b=45
                 LDX     #1
                 STA     _fcc_tmp_b
                 TXA
                 CMP     _fcc_tmp_b
-                BCS     _ldouble_arith_L35
+                BCS     _ldouble_arith_L79
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_q3
                 LDA     5,S   ; fccstk d=0 b=5
@@ -3024,12 +3075,12 @@ _ldouble_arith_L34
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                BRA     _ldouble_arith_L36
-_ldouble_arith_L35
+                BRA     _ldouble_arith_L80
+_ldouble_arith_L79
                 LDA     #1
                 JSR     _fcc_long_from_int
                 FGX2_FARCALL _fcc_dfroml
-_ldouble_arith_L36
+_ldouble_arith_L80
                 STA     17,S   ; fccstk d=0 b=17
                 TAY
                 LDA     _fcc_long_hi
@@ -3075,19 +3126,22 @@ _ldouble_arith_L36
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _ldouble_arith_L82
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L83
+_ldouble_arith_L82
                 LDA     #1
-                BEQ     _ldouble_arith_L37
+_ldouble_arith_L83
+                CMP     #0
+                BEQ     _ldouble_arith_L81
                 LDA     #27
                 TAY
                 BRL     main_bandx
-_ldouble_arith_L37
+_ldouble_arith_L81
                 LDA     45,S   ; fccstk d=0 b=45
                 TAX
                 CMP     #1
-                BCS     _ldouble_arith_L38
+                BCS     _ldouble_arith_L84
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_q3
                 LDA     5,S   ; fccstk d=0 b=5
@@ -3095,12 +3149,12 @@ _ldouble_arith_L37
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
-                BRA     _ldouble_arith_L39
-_ldouble_arith_L38
+                BRA     _ldouble_arith_L85
+_ldouble_arith_L84
                 LDA     #1
                 JSR     _fcc_long_from_int
                 FGX2_FARCALL _fcc_dfroml
-_ldouble_arith_L39
+_ldouble_arith_L85
                 STA     17,S   ; fccstk d=0 b=17
                 TAY
                 LDA     _fcc_long_hi
@@ -3146,16 +3200,18 @@ _ldouble_arith_L39
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _ldouble_arith_L87
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L88
+_ldouble_arith_L87
                 LDA     #1
+_ldouble_arith_L88
                 CMP     #0
-                BEQ     _ldouble_arith_L40
+                BEQ     _ldouble_arith_L86
                 LDA     #28
                 TAY
                 BRL     main_bandx
-_ldouble_arith_L40
+_ldouble_arith_L86
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_q3
                 LDA     5,S   ; fccstk d=0 b=5
@@ -3198,11 +3254,11 @@ _ldouble_arith_L40
                 PLY
                 TAX
                 CMP     #1
-                BEQ     _ldouble_arith_L41
+                BEQ     _ldouble_arith_L89
                 LDA     #29
                 TAY
                 BRL     main_bandx
-_ldouble_arith_L41
+_ldouble_arith_L89
                 LDA     #9
                 JSR     _fcc_long_from_int
                 FGX2_FARCALL _fcc_dfroml
@@ -3266,15 +3322,18 @@ _ldouble_arith_L41
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _ldouble_arith_L91
                 LDA     #0
-                BRA     *+5
+                BRA     _ldouble_arith_L92
+_ldouble_arith_L91
                 LDA     #1
-                BEQ     _ldouble_arith_L42
+_ldouble_arith_L92
+                CMP     #0
+                BEQ     _ldouble_arith_L90
                 LDA     #30
                 TAY
                 BRA     main_bandx
-_ldouble_arith_L42
+_ldouble_arith_L90
                 LDA     #42
                 TAY
 main_bandx

@@ -1,7 +1,7 @@
 ;---------------------------------------
 ; fcc 0.0 — data segment for calldesig.c
 ;---------------------------------------
-                FGX2_MODE 2
+                FGX2_MODE 3
 _calldesig_FA3       FGX2_LONG_PTR _Fa;_calldesig_twice;0
 _calldesig_FA4       FGX2_LONG_PTR _Fa;_calldesig_neg;0
 _calldesig_FA9       FGX2_LONG_PTR _Fa;_calldesig_twice;0
