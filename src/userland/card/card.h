@@ -63,6 +63,7 @@ void card_palette(int own);		/* card_buf's 256 GB, R; or xterm's */
 void card_wait(void);			/* the blitter and the queue are done */
 void card_vblank(void);			/* the next one has begun */
 void card_text(int col, int row, int fg, int bg, int flags, char *s);
+void card_bar(int row, int fg, int bg, long done, long total);
 void card_textover(void);		/* show the text page, all clear */
 void card_pointer(int x, int y, int ctl);
 int  card_here(void);			/* 0, or -1 with no card */

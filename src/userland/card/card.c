@@ -217,6 +217,28 @@ void card_text(int col, int row, int fg, int bg, int flags, char *s)
 	}
 }
 
+/* How much of something slow is done: a bar in the middle of a row of the text,
+ * from done 0 on, and taken away with a total of 0. */
+void card_bar(int row, int fg, int bg, long done, long total)
+{
+	static int was;
+	char s[41];
+	int n;
+
+	n = total ? (int)((done >> 6) * 40 / ((total >> 6) + 1)) : 0;
+	if (n > 40)
+		n = 40;
+	memset(s, ' ', 40);
+	s[40] = 0;
+	if (done == 0 || total == 0)
+		card_text(60, row, bg, bg, total ? CF_PLAIN : CF_CLEAR, s);
+	else if (n > was) {
+		s[n - was] = 0;
+		card_text(60 + was, row, fg, fg, CF_PLAIN, s);
+	}
+	was = n;
+}
+
 void card_textover(void)
 {
 	card_reg(CR_TEXTOVER, 7);	/* shown; page 1 shown and drawn on */

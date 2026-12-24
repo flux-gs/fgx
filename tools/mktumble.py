@@ -613,8 +613,10 @@ def main():
     out = chunk(22, 0, b"".join(struct.pack("<H", int(r) << 8 | int(g) << 4 | int(b)) for r, g, b in PAL))
     out += chunk(40, 0, anims) + chunk(41, 0, struct.pack("<%dH" % len(ART.frames), *(f & 0x7FF | 0x8000 for f in ART.frames))) + chunk(42, 0, turn)
     out += chunk(43, 0, struct.pack("<h", ticks))
+    first = len(out)
     out += chunk(1, 256, b"".join(t.tobytes() for t in ART.tiles[1:2048])) + chunk(6, 0, b"".join(t.tobytes() for t in ART.tiles[2048:]))
     out += chunk(16, 256, ram[256:].tobytes()) + chunk(17, 0, song) + chunk(255, 0, b"")
+    out = out[:first] + chunk(44, 0, struct.pack("<l", len(out) - first)) + out[first:]
     for k, s in enumerate(scenes):
         b = packed(s)
         assert len(b) < 7000, len(b)

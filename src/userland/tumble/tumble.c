@@ -18,6 +18,7 @@
  *	16, 17	the Ensoniq's memory and the music (../cardplay/tune.c); 43 its ticks
  *	22	the palette
  *	40, 41	the pictures: struct pic, and their first tiles
+ *	44	how many bytes are left to 0xFF, for the bar
  *	42	where a rod's knobs are, by its angle: 256 ints for each
  *	0xFF	the end of what is kept; then for each scene
  *	50 on	the scene (struct scene and what follows it), and 0 its backdrop
@@ -41,6 +42,7 @@
 #define NBODY	96
 #define NSCENE	4
 #define SCENE	7000
+#define BACKDROP 230400L
 
 struct pic {				/* the assembly in place() knows it */
 	int half, high;			/* half its size, 1/16 dot */
@@ -74,6 +76,7 @@ static struct card_op op;
 static char *name = "tumble";
 static int fd = -1, mcu = -1;
 static long scene_at[NSCENE], block, polls;
+static long got, togo;			/* the bar's; no togo, no bar */
 static int num, adding;
 
 /* ---- the microcontroller ---- */
@@ -226,6 +229,8 @@ int n;
 	for (; n > 0; n -= k, to += k)
 		if ((k = read(fd, to, n)) <= 0)
 			return (-1);
+		else
+			got += k;
 	return (0);
 }
 
@@ -260,10 +265,27 @@ pour()
 			memcpy((char *)at, card_buf, n);
 		else if (snd_bank)
 			tune_ram((unsigned)at, n);
+		if (togo)
+			card_bar(23, 0x5E, 0x53, got, togo);
 	}
 	if (kind < 16) {
 		card_wait();
 		card_target(CT_PAGE);
+	}
+	return (0);
+}
+
+/* Where the scenes are, from the first on. */
+static int
+scenes()
+{
+	int k;
+
+	for (k = 0; k < NSCENE; k++) {
+		scene_at[k] = lseek(fd, 0L, 1);
+		if (header() != 50 + k || lseek(fd, *(long *)&head[6], 1) < 0 ||
+		    header() != 0 || lseek(fd, *(long *)&head[6], 1) < 0)
+			return (-1);
 	}
 	return (0);
 }
@@ -287,6 +309,7 @@ load()
 		case 41: IS(frame);
 		case 42: IS(rod);
 		case 43: p = (char *)&nticks; room = sizeof nticks; break;
+		case 44: p = (char *)&togo; room = sizeof togo; break;
 		}
 		if (p ? len > room || take(p, (int)len) < 0 : pour() < 0)
 			return (-1);
@@ -294,15 +317,10 @@ load()
 			memcpy((char *)card_buf, (char *)colors, 512);
 			card_palette(1);
 			card_text(74, 21, 0x5E, 0, CF_CLEAR, "T U M B L E");
-		}
+		} else if (k == 44)
+			card_bar(23, 0x5E, 0x53, got = 0, togo += BACKDROP);
 	}
-	for (k = 0; k < NSCENE; k++) {
-		scene_at[k] = lseek(fd, 0L, 1);
-		if (header() != 50 + k || lseek(fd, *(long *)&head[6], 1) < 0 ||
-		    header() != 0 || lseek(fd, *(long *)&head[6], 1) < 0)
-			return (-1);
-	}
-	return (0);
+	return (scenes());
 }
 
 /* The world of the scene that is here, from its beginning. */
@@ -324,12 +342,11 @@ world()
 	return (0);
 }
 
-/* Scene n: its backdrop on the page that is not shown, and its world. */
+/* What scene n has but for its backdrop, which is the next to be read. */
 static int
-scene(n)
+told(n)
 int n;
 {
-	static int page;
 	unsigned char *p;
 	int k, *len;
 
@@ -355,18 +372,95 @@ int n;
 	lines = p;
 	for (k = 0; k < sc.ntold; k++)
 		look[k] = pic[pics[k]];
+	return (0);
+}
+
+/* Scene n: its backdrop on the page that is not shown, and its world. */
+static int
+scene(n)
+int n;
+{
+	static int page;
+
+	if (told(n) < 0)
+		return (-1);
 	page = !page;
 	card_mode(CARD_640 | (page ? CARD_DRAW1 : CARD_PAGE1));
-	if (header() != 0 || pour() < 0)
+	if (header() != 0)
+		return (-1);
+	if (got >= togo)		/* the first is in load()'s bar */
+		card_bar(23, 0x5E, 0x53, got = 0, togo = BACKDROP);
+	if (pour() < 0)
 		return (-1);
 	if (world() < 0)
 		return (-2);
 	card_text(74, 21, 0, 0, CF_CLEAR, "           ");
+	card_bar(23, 0, 0, 0L, 0L);
 	card_mode(CARD_640 | (page ? CARD_PAGE1 | CARD_DRAW1 : 0));
 	return (0);
 }
 
 /* ---- what goes on ---- */
+
+/* What the script presses in the dt ticks from t on, or -1. */
+static int
+pressed(t, dt)
+int t, dt;
+{
+	unsigned char *p;
+
+	for (p = script + 4 * (sc.nscript - 1); p >= script; p -= 4)
+		if (*(int *)p >= t && *(int *)p < t + dt)
+			return (*(int *)(p + 2));
+	return (-1);
+}
+
+static char *names[NSCENE] = { "yard", "bridge", "dolls", "drum" };
+
+/* How long the microcontroller takes: 600 steps of each scene, a tick each, with
+ * nothing drawn and each answer waited for.  An empty request is the way there
+ * and back. */
+static int
+bench()
+{
+	long t0, was, now;
+	int s, t, n, e, worst;
+
+	while ((n = header()) != 0xFF)
+		if (n < 0 || lseek(fd, *(long *)&head[6], 1) < 0)
+			return (-1);
+	if (scenes() < 0)
+		return (-1);
+	for (s = -1; s < NSCENE; s++) {
+		if (s >= 0 && told(s) < 0)
+			return (-1);
+		if (s >= 0 && world() < 0)
+			return (-2);
+		worst = 0;
+		was = t0 = ticks();
+		for (t = 0; t < 600; t++) {
+			e = 2;
+			if (s >= 0) {
+				req[0] = num++;
+				req[1] = sc.parts;
+				if ((n = pressed(t, 1)) >= 0) {
+					memcpy(&req[2], keys[n], sc.keylen[n]);
+					e += sc.keylen[n];
+				}
+			}
+			if (ask(s < 0 ? CO_ABOUT : CO_STEP, req, s < 0 ? 0 : e) < 0)
+				return (-2);
+			now = ticks();
+			if (now - was > worst)
+				worst = now - was;
+			was = now;
+		}
+		now = (was - t0) * 250 / 9;	/* 1/1000 ms a step */
+		printf("%-7s %3ld.%ld ms, the longest %d ticks\n", s < 0 ? "empty" : names[s],
+		    now / 1000, now % 1000 / 100, worst);
+	}
+	return (0);
+}
 
 /* The Ensoniq's waves: page, size, how fast at least, and how loud. */
 static struct sound {
@@ -414,16 +508,18 @@ main(argc, argv)
 int argc;
 char **argv;
 {
-	int k, n, demo, tell, quiet, at, dt, t, line, e, moving;
+	int k, n, demo, tell, quiet, at, dt, t, line, e, moving, time_;
+	static long shown[NSCENE], spent[NSCENE], spare[NSCENE];
 	unsigned long base;
-	long now, last, start, limit, frames_, whole, worst;
-	unsigned char *p;
+	long now, last, was, start, limit, whole;
 
-	demo = tell = quiet = at = 0;
+	demo = tell = quiet = at = time_ = 0;
 	limit = 0;
 	while (argc > 1 && argv[1][0] == '-') {
 		if (strcmp(argv[1], "-d") == 0)
 			demo = 1;
+		else if (strcmp(argv[1], "-b") == 0)
+			time_ = 1;
 		else if (strcmp(argv[1], "-q") == 0)
 			quiet = 1;
 		else if (strcmp(argv[1], "-v") == 0)
@@ -442,7 +538,7 @@ char **argv;
 		argc--;
 	}
 	if (argc > 1) {
-		fprintf(stderr, "usage: tumble [-dqv] [-t seconds] [1-4]\n");
+		fprintf(stderr, "usage: tumble [-bdqv] [-t seconds] [1-4]\n");
 		return (1);
 	}
 	if ((fd = open("/usr/fgx/lib/tumble.dat", O_RDONLY)) < 0) {
@@ -456,6 +552,13 @@ char **argv;
 	if (ask(CO_ABOUT, req, 0) < 0 || !(ans[1] & 0x40)) {
 		fprintf(stderr, "tumble: the card's microcontroller has no program for this\n");
 		return (1);
+	}
+	if (time_) {
+		if (bench() < 0) {
+			perror("tumble -b");
+			return (1);
+		}
+		return (0);
 	}
 	if ((block = mm_alloc(131072L, &base)) == 0) {
 		fprintf(stderr, "tumble: not enough memory\n");
@@ -488,7 +591,7 @@ char **argv;
 	if (e < 0)
 		goto bad;
 	tune_play(1, nticks);
-	frames_ = polls = worst = 0;
+	polls = 0;
 	start = last = ticks();
 	t = line = moving = 0;
 	for (;;) {
@@ -522,18 +625,12 @@ char **argv;
 		now = ticks();
 		dt = (int)(now - last);
 		last = now;
-		if (dt > worst)
-			worst = dt;
 		dt = dt < 1 ? 1 : dt > 4 ? 4 : dt;
 		req[0] = num++;
 		req[1] = sc.parts | dt - 1 << 4 | 0x80;	/* it works while this draws */
 		e = 2;
 		if (demo)
-			for (p = script + 4 * (sc.nscript - 1); p >= script; p -= 4)
-				if (*(int *)p >= t && *(int *)p < t + dt) {
-					n = *(int *)(p + 2);
-					break;
-				}
+			n = pressed(t, dt);
 		if (n >= 0) {
 			memcpy(&req[e], keys[n], sc.keylen[n]);
 			e += sc.keylen[n];
@@ -565,19 +662,26 @@ char **argv;
 			say((char *)lines + 112 * line + 2);
 			line++;
 		}
+		polls = 0;
 		blank();
-		frames_++;
+		if (t > dt) {			/* not what came before the first */
+			shown[at]++;
+			spent[at] += now - was;
+			spare[at] += polls;
+		}
+		was = now;
 		if (limit && ticks() - start >= limit)
 			break;
 	}
-	start = ticks() - start;
 	tune_play(0, 0);
 	card_reg(CR_LAYERS, 1);
 	card_close();
 	mm_free(block);
-	if (tell)
-		printf("tumble: %ld pictures in %ld ticks, %ld%% of the time to spare\n",
-		    frames_, start, whole && frames_ > 100 ? polls / (whole * frames_ / 100) : 0L);
+	for (n = 0; tell && n < NSCENE; n++)
+		if (shown[n])
+			printf("%-7s %ld pictures in %ld ticks, %ld%% of the time to spare\n",
+			    names[n], shown[n], spent[n],
+			    whole && shown[n] > 100 ? spare[n] / (whole * shown[n] / 100) : 0L);
 	return (0);
 bad:
 	k = errno;

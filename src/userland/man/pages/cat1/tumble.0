@@ -4,7 +4,7 @@ NAME
      tumble - things that fall, swing, roll and break
 
 SYNOPSIS
-     tumble [ -dqv ] [ -t _s_e_c_o_n_d_s ] [ 1-4 ]
+     tumble [ -bdqv ] [ -t _s_e_c_o_n_d_s ] [ 1-4 ]
 
 DESCRIPTION
      _T_u_m_b_l_e shows four scenes of things with weight, to music: a crane
@@ -31,11 +31,16 @@ DESCRIPTION
 
      The options:
 
+     -b          time the microcontroller: 600 steps of each scene, with
+                 no picture and no sound, and as many empty requests.
+                 A step has to take less than 16.7 ms for 60 pictures
+                 a second.
      -d          it plays by itself, one scene after another
      -q          no sound
      -t _s_e_c_o_n_d_s  end by itself
-     -v          say how many pictures there were, and how much of the
-                 time was to spare
+     -v          say for each scene how many pictures there were, in how
+                 many ticks of 1/60 second, and how much of the time was
+                 to spare.  Loading does not count.
 
      The card must be the console (a2fcon(4)).  Its microcontroller
      must have version 0.6 of FGX's program.
