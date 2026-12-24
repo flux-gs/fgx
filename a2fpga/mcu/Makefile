@@ -71,11 +71,18 @@ $(B)/test_mp3: $(MP3) | $(B)
 $(B)/test_mp3_san: $(MP3) | $(B)
 	$(CC) -std=gnu99 -w $(SAN) -ffp-contract=off $(INC) -Iminimp3 -o $@ $(filter %.c,$(MP3))
 
-T = test_mp3 test_mp3_san test_phys test_phys_san test_core test_core_san test_core_cxx test_two test_two_san test_two_cxx \
+# Who is heard of Bluetooth.
+$(B)/test_radio_san: test/test_radio.c core/radio.c core/radio.h core/cardmcu.h | $(B)
+	$(CC) -std=gnu99 $(WARN) $(SAN) $(INC) -o $@ test/test_radio.c core/radio.c
+
+T = test_radio_san test_mp3 test_mp3_san test_phys test_phys_san test_core test_core_san test_core_cxx test_two test_two_san test_two_cxx \
 	test_update test_cuts test_update_san test_update_cxx
-test: $(addprefix $(B)/,$(T)) $(B)/cardmcud_san
-	for t in $(T); do $(B)/$$t || exit 1; done
-	python3 test/test_host.py $(B)/cardmcud_san
+# None needs another, so "make -j8 test" runs eight at a time.
+test: $(addprefix run-,$(T)) run-host
+run-test_%: $(B)/test_%
+	$<
+run-host: $(B)/cardmcud_san
+	python3 test/test_host.py $<
 
 # RFC 6070's 16,777,216 rounds and RFC 7748's 1,000,000 iterations: minutes.
 test-slow: $(B)/test_core $(B)/test_two
@@ -93,7 +100,12 @@ MAMESRC = $(addprefix core/,sha.c aes.c seal.c update.c cardmcu.c)
 MONOMACROS = FOR_T FOR COPY ZERO WIPE_CTX WIPE_BUFFER MIN MAX
 MAMEPHYS = $(dir $(MAME))a2fpga_phys.ipp
 MAMEMP3 = $(dir $(MAME))a2fpga_mp3.ipp
-mame: $(MAME) $(MAMEPHYS) $(MAMEMP3)
+MAMERADIO = $(dir $(MAME))a2fpga_radio.ipp
+mame: $(MAME) $(MAMEPHYS) $(MAMEMP3) $(MAMERADIO)
+$(MAMERADIO): core/radio.h core/radio.c Makefile
+	(echo '// Made from mcu/core/radio.c by "make mame" in mcu/.'; echo '// Do not edit.'; \
+	 echo 'namespace a2fpga_radio {'; grep -hv '^#include "' core/radio.h core/radio.c; \
+	 echo '}') > $@
 $(MAMEMP3): $(MP3) Makefile
 	(echo '// Made from mcu/core/mp3.c and mcu/minimp3 by "make mame" in mcu/.'; \
 	 echo '// Do not edit.'; echo '#pragma STDC FP_CONTRACT OFF'; \
@@ -127,4 +139,4 @@ $(MAME): $(MAMEHDR) $(MONO) $(MAMESRC) Makefile
 clean:
 	rm -rf $(B)
 
-.PHONY: all mame test test-slow speed clean
+.PHONY: all mame test run-host test-slow speed clean

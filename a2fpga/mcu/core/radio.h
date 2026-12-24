@@ -1,0 +1,61 @@
+/*
+ * radio.h -- what the card's microcontroller hears of Bluetooth LE: the requests $B8
+ * and $B9.  ../PROTOCOL.md has them.
+ *
+ * Written for FGX's A2FPGA card.
+ * SPDX-License-Identifier: MIT
+ *
+ * This keeps the list of who has been heard.  The radio itself is the chip's
+ * (bl616/radio_io.c), and says what it hears with radio_report().
+ */
+#ifndef RADIO_H
+#define RADIO_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define CARDMCU_RADIO           0xb8
+#define CARDMCU_HEARD           0xb9
+
+/* RADIO's byte. */
+#define RADIO_OFF               0
+#define RADIO_LISTEN            1       /* and send nothing */
+#define RADIO_ASK               2       /* ask those who offer it for more, as their names */
+
+#define RADIO_HEAD              16      /* HEARD's bytes before the first of them */
+#define RADIO_EACH              36
+#define RADIO_MOST              48      /* that are kept; the one last heard longest ago
+                                         * makes room */
+#define RADIO_NAME              20
+
+/* What the radio is: 0 off, 1 being set up, 2 listening, 3 it could not. */
+#define RADIO_IS_OFF            0
+#define RADIO_IS_STARTING       1
+#define RADIO_IS_ON             2
+#define RADIO_IS_BROKEN         3
+
+/* The chip's part: set the radio to one of the above, 0 if it can be tried; and how it
+ * is, with how far it came and what went wrong in *step and *error; the milliseconds. */
+struct radio_io {
+        int (*set)(int mode);
+        int (*state)(uint8_t *step, uint8_t *error);
+        uint32_t (*now)(void);
+};
+void radio_init(const struct radio_io *io);
+
+/* An LE advertising report as HCI has it (Core Specification, vol. 4, part E,
+ * 7.7.65.2), from its subevent code, 2, on. */
+void radio_report(const uint8_t *p, size_t n);
+
+/* As cardmcu.c's run2(): the status, and the answer's data and its length. */
+int radio_request(int op, const uint8_t *p, size_t n, uint8_t *out, size_t max,
+    size_t *len);
+
+#ifdef __cplusplus
+}
+#endif
+#endif

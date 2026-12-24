@@ -51,10 +51,48 @@
 #include "a2fpga_mcu.ipp"
 #include "a2fpga_phys.ipp"
 #include "a2fpga_mp3.ipp"
+#include "a2fpga_radio.ipp"
 #include "a2fpga_effects.ipp"
 
 
 namespace {
+
+// What the BL616's radio would hear: three that are made up, and a question for the list
+// is a second.  The third's name has what no terminal ought to be sent.
+u32 air_ms;
+int air_mode;
+
+int air_set(int mode)
+{
+	air_mode = mode;
+	return 0;
+}
+
+int air_state(u8 *step, u8 *error)
+{
+	static constexpr u8 THERMOMETER[] = "\x02\x01\x00\x00\x01\x02\x03\x04\x05\x06"
+			"\x10\x02\x01\x06\x0c\x09" "Thermometer\xc4";
+	static constexpr u8 TELEPHONE[] = "\x02\x01\x00\x01\x11\x12\x13\x14\x15\x56"
+			"\x05\x04\xff\x4c\x00\x10\xb0";
+	static constexpr u8 STRANGE[] = "\x02\x01\x03\x01\x21\x22\x23\x24\x25\xe6"
+			"\x0b\x05\x09" "a\x1b[7\x04\xff\xfe\xca\x01\xa6";
+	*step = *error = 0;
+	air_ms += 1000;
+	if (air_mode)
+	{
+		a2fpga_radio::radio_report(THERMOMETER, sizeof(THERMOMETER) - 1);
+		a2fpga_radio::radio_report(TELEPHONE, sizeof(TELEPHONE) - 1);
+		a2fpga_radio::radio_report(STRANGE, sizeof(STRANGE) - 1);
+	}
+	return air_mode ? RADIO_IS_ON : RADIO_IS_OFF;
+}
+
+u32 air_now()
+{
+	return air_ms;
+}
+
+const a2fpga_radio::radio_io AIR = { air_set, air_state, air_now };
 
 constexpr u32 HDMI_PIXEL_CLOCK = 74'250'000;
 constexpr u32 DOC_CLOCK = 7'159'090;
@@ -574,6 +612,8 @@ void a2bus_a2fpga_device::device_start()
 	m_mcu.up = &m_update;
 	m_mcu.phys = a2fpga_phys::phys_request;
 	m_mcu.mp3 = a2fpga_mp3::mp3_request;
+	a2fpga_radio::radio_init(&AIR);
+	m_mcu.radio = a2fpga_radio::radio_request;
 	m_mcu_stream = stream_alloc(0, 2, 44100);
 	if (const char *const loss = std::getenv("A2FPGA_MCU_LOSS"))
 		m_mcu_loss = std::strtoul(loss, nullptr, 10);

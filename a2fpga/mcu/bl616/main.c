@@ -26,8 +26,20 @@
 
 #include "cardlink.h"
 #include "cardmcu.h"
+#ifdef CARDMCU_RADIO            /* the radio in place of things and of MP3 */
+#include "radio_io.h"
+#define NAME            "BL616 cardmcu 0.10 radio"
+#define MP3_BLOCK       256
+#define mp3_block(to)   ((void)(to), 0)
+#define mp3_begins()    0
+#define mp3_heard(how)  ((void)(how))
+#define idle()          radio_work()
+#else
 #include "phys.h"
 #include "mp3.h"
+#define NAME            "BL616 cardmcu 0.10"
+#define idle()          (void)(phys_work(), mp3_work())
+#endif
 #include "update_io.h"
 
 /*
@@ -269,12 +281,17 @@ main(void)
         int got;
 
         board_init();
-        cardmcu_init(&mcu, "BL616 cardmcu 0.9", trng, NULL, MAX_ROUNDS);
+        cardmcu_init(&mcu, NAME, trng, NULL, MAX_ROUNDS);
         update_io_start();
         update_init(&up, &update_io);
         mcu.up = &up;
+#ifdef CARDMCU_RADIO
+        radio_init(&radio_io);
+        mcu.radio = radio_request;
+#else
         mcu.phys = phys_request;
         mcu.mp3 = mp3_request;
+#endif
         cardlink_rx_init(&rx, 0);
         cardlink_event(here, CARDLINK_EV_HERE, none);
         uart_start();
@@ -300,7 +317,7 @@ main(void)
                             got = cardlink_rx_next(&rx))
                                 serve(rx.data, rx.len);
                 else if (rx.n == 0)
-                        (void)(phys_work(), mp3_work());        /* the answer has gone */
+                        idle();                 /* the answer has gone */
                 begin_sound();
         }
 }

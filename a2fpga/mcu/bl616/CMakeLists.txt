@@ -30,14 +30,25 @@ target_sources(app PRIVATE
     ../core/cardlink.c
     ../core/cardmcu.c
     ../core/gowin.c
-    ../core/mp3.c
-    ../core/phys.c
     ../core/seal.c
     ../core/sha.c
     ../core/update.c
     ../monocypher/monocypher.c
     ../monocypher/monocypher-ed25519.c
 )
+if(DEFINED ENV{CARDMCU_RADIO})
+# make radio: Bluetooth LE listened to, in place of the world of things and of MP3, for
+# which there is no room beside it.  Of the SDK's Bluetooth no more than the controller.
+sdk_add_compile_definitions(-DCARDMCU_RADIO)
+target_sources(app PRIVATE ../core/radio.c radio_io.c)
+set(BT ${BL_SDK_BASE}/components/wireless/bluetooth/btblecontroller)
+sdk_add_include_directories(${BT}/btble_inc)
+sdk_add_static_library(${BT}/lib/libbtblecontroller_bl616_ble1m0s1bredr0.a)
+set(RF ${BL_SDK_BASE}/drivers/soc/bl616/phyrf)
+sdk_add_include_directories(${RF}/include)
+sdk_add_static_library(${RF}/lib-gcc_10.2.0-toolchain_V2.6.1/libbl616_phyrf.a)
+else()
+target_sources(app PRIVATE ../core/mp3.c ../core/phys.c)
 # The world of things: Chipmunk, as chipmunk/config.h has it.
 file(GLOB chipmunk ../chipmunk/*.c)
 target_sources(app PRIVATE ${chipmunk})
@@ -46,6 +57,7 @@ set_source_files_properties(../core/mp3.c PROPERTIES COMPILE_FLAGS
     "-w -O3 -ffp-contract=off -fbuiltin -fno-math-errno")
 set_source_files_properties(${chipmunk} ../core/phys.c PROPERTIES COMPILE_FLAGS
     "-include ${CMAKE_CURRENT_SOURCE_DIR}/../chipmunk/config.h -w -O3 -ffp-contract=off -fbuiltin -fno-math-errno")
+endif()
 sdk_set_main_file(main.c)
 
 project(cardmcu)

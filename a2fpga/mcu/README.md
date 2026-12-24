@@ -7,7 +7,7 @@ card's BL616 microcontroller, and MAME.
 
 | Directory | What is in it |
 |---|---|
-| `core/` | `cardmcu`: one request in, one answer out. `seal`: a cipher and a MAC in one. `cardlink`: the frames and events on the wire. `sha`, `aes`: what they need. `phys`: a world of things that fall, by Chipmunk. `mp3`: MP3 made into samples, or into sound for HDMI, by minimp3. `update`, `gowin`: new programs for the card's chips. Portable C99 that is also C++17; no allocation, no system calls |
+| `core/` | `cardmcu`: one request in, one answer out. `seal`: a cipher and a MAC in one. `cardlink`: the frames and events on the wire. `sha`, `aes`: what they need. `phys`: a world of things that fall, by Chipmunk. `mp3`: MP3 made into samples, or into sound for HDMI, by minimp3. `radio`: who is heard of Bluetooth LE. `update`, `gowin`: new programs for the card's chips. Portable C99 that is also C++17; no allocation, no system calls |
 | `monocypher/` | X25519, Ed25519, ChaCha20 and Poly1305: Monocypher 4.0.3, unchanged |
 | `chipmunk/` | Boxes, balls and joints: Chipmunk2D 7, commit f2f3d662, its files unchanged; `config.h` is ours, and `onefile.py` |
 | `minimp3/` | The MP3 decoder: lieff/minimp3, commit 0dd168c4, CC0, unchanged |
@@ -62,12 +62,20 @@ It has its own start (`board_overlay.c`): the SDK's takes GPIO21 and 22 for a co
 and on this board those go to the clock chip. Ours sets up GPIO11 and 13, the link, and
 GPIO10, 12, 14 and 16, the FPGA's JTAG, for as long as it needs them.
 
+**`make radio` in `bl616/` makes another program**, `cardmcu_bl616-radio.bin`: it listens
+to Bluetooth LE with the chip's own radio, for cardradio(1), and has neither MP3 nor the
+world of things, for all of it would not fit.  Crypto and updates are the same, and
+cardflash(8) puts it in and takes it out as it does the other.  The radio is off until
+somebody asks for it.  It takes the chip maker's libraries for the radio, which come with
+the SDK as object code; the checks above hold for them too, and nothing in the program so
+much as has the address of the eFuses' controller.
+
 The program in `host/` has none of these risks: it only opens a serial port.
 
 ## Build and test on a Mac or Linux
 
     make                # build/cardmcud and build/test_core
-    make test           # everything, in seconds; needs python3 and openssl
+    make -j8 test       # everything, in two minutes; needs python3 and openssl
     make test-slow      # two published vectors that take three minutes
     make speed
 

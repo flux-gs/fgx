@@ -64,7 +64,7 @@ has data.
 - abilities: bit 0 `DH`, 1 `EDPUB`, 2 `EDSIGN`, 3 `EDCHECK`, 4 `STRETCH`: `$001F`; and 5,
   `$90` and on, which only the BL616 and MAME's model of it have; and 6, `$A0` and on,
   which the BL616 has from program 0.6 and MAME's model has too; and 7, `$B0` and on,
-  from 0.8.
+  from 0.8.  The second byte's bit 0: `$B8` and on, in the BL616's radio program.
 - `$01`, the old `info`, is how a program finds out what it is talking to.  It is
   `seq, 1` and the answer `seq, 0, 2, name`, neither with a check; the 2 is the
   protocol.  The other ops under `$80` are protocol 1's, without checks, and will
@@ -215,6 +215,29 @@ answer has, in place of the channels, 0, 1 once the card has asked for sound, or
 it was sent some and never asked, as one does whose FPGA has no `card_sound`; and how
 many bytes of samples have not gone yet.  It is over when the last piece has gone and
 that is 0.
+
+## The radio
+
+The second ability byte's bit 0: the BL616's own radio listens to Bluetooth LE's
+advertising.  Only the program from `make radio` in `bl616/` has it, and that has neither
+MP3 nor the world of things.  The radio is off until it is asked for, and goes off when
+`$B9` has not come for a minute.
+
+| Op | Data | Answer |
+|---|---|---|
+| `$B8` `RADIO` | 0 off; 1 listen, and send nothing; 2 ask those who offer it for more, as their names | |
+| `$B9` `HEARD` | which is the first wanted, from 0 | 16 bytes, and 36 for each, as many as fit |
+
+`$B8` with 1 or 2 begins a new list and is answered before the radio is up: that shows in
+`$B9`'s answer.  Status 4 if the radio could not be started before.
+
+- **The 16 bytes:** 0 off, 1 being set up, 2 listening, 3 broken; how far the setting up
+  came; what went wrong; how many are in the list, 48 at most; reports (4); reports that
+  made no sense (4); milliseconds since `$B8` (4).
+- **Each:** the address (6, low byte first); 0 if it is public, 1 if random; the last
+  report's kind, as HCI has it; the best and the last strength, dBm, signed; how often
+  (2); the maker's number, or `$FFFF` (2); tenths of a second since it was heard (2); the
+  name, zeros after it (20).  The name is what the sender says, any bytes at all.
 
 ## Sound on the wire
 

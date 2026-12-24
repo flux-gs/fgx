@@ -11,7 +11,11 @@ test -f "$elf" && test -f "$bin" || { echo "REFUSED: no $elf"; exit 1; }
 
 names=$("${cross}nm" "$elf") || exit 1
 echo "$names" | grep -q ' main$' || { echo "REFUSED: that is not our program"; exit 1; }
-bad=$(echo "$names" | grep -iE 'efuse|ef_ctrl|chip_erase|write_reg|write_protect|coredump|anti_rollback|jump_encrypted')
+# Two of the radio's have the word in their names: one is ours and gives an address that is
+# made up, the other works with numbers that it is given.  check_calls.py sees to it that
+# neither they nor anybody else has to do with the eFuses' controller.
+bad=$(echo "$names" | grep -vE ' (btblecontroller_efuse_read_mac|rf_pri_efuse_init)$' |
+    grep -iE 'efuse|ef_ctrl|chip_erase|write_reg|write_protect|coredump|anti_rollback|jump_encrypted')
 if [ -n "$bad" ]; then
 	echo "REFUSED: this can write what it must not:"
 	echo "$bad"
