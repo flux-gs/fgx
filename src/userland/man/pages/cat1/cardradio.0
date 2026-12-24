@@ -1,0 +1,57 @@
+CARDRADIO(1)         UNIX Programmer's Manual         CARDRADIO(1)
+
+NAME
+     cardradio - list the Bluetooth LE senders that are near
+
+SYNOPSIS
+     cardradio [ -a ] [ -t _s_e_c_o_n_d_s ]
+
+DESCRIPTION
+     _C_a_r_d_r_a_d_i_o listens for 20 seconds with the radio of the A2FPGA
+     card's microcontroller, and then lists the Bluetooth LE devices
+     that made themselves known in that time, the strongest first:
+
+     ADDRESS   the sender's
+     KIND      public, if the address is the maker's own; fixed, if
+               it is made up and stays; changing, if it is a new one
+               every few minutes, as a telephone's is; or random
+     dBm       how strong it was at best.  -40 is next to the card,
+               -95 as weak as can be heard
+     TIMES     how often it was heard
+     MAKER     the maker's name, or number, if the device sends it
+     NAME      its own, if it sends one
+
+     The options:
+
+     -t _s_e_c_o_n_d_s  how long to listen
+     -a          ask those who offer it for more, as their names.
+                 Without it the card only listens, and sends nothing.
+
+     The radio is off before and after.  An interrupt ends the
+     listening, and shows what has been heard.
+
+     This needs the program for the microcontroller that is made with
+     "make radio" in a2fpga/mcu/bl616, and that has the radio in place
+     of MP3 and of the world of things; mp3play(1) and tumble(1) do
+     not run with it.  Cardflash(8) changes programs.
+
+FILES
+     /dev/crypto   the microcontroller
+
+SEE ALSO
+     cardflash(8), mp3play(1), crypto(4)
+
+DIAGNOSTICS
+     "the radio did not start: step _n, error _n" has numbers for
+     a2fpga/mcu/bl616/radio_io.c.  The radio is not tried again until
+     the microcontroller has been without power.
+
+BUGS
+     FGX: the card has no antenna, so only what is near is heard.
+
+     FGX: the list has the 48 that were heard last.
+
+     FGX: classic Bluetooth, of older keyboards and headphones, is not
+     heard.
+
+                                                      CARDRADIO(1)

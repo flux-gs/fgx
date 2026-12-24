@@ -155,8 +155,8 @@ struct crypt_kop {
 
 /*
  * FGX: a request to the card's microcontroller as it is.  a2fpga/mcu/PROTOCOL.md
- * has them.  CO_ABOUT and $A0 to $BF, the world of things and MP3, pass for anybody, $90
- * to $9F for the super-user (cardflash(8)), and no others.
+ * has them.  CO_ABOUT and $A0 to $BF, the world of things, MP3 and the radio, pass for
+ * anybody, $90 to $9F for the super-user (cardflash(8)), and no others.
  */
 struct card_op {
 	u_short	co_op;
@@ -176,6 +176,8 @@ struct card_op {
 #define CO_STEP		0xA2
 #define CO_MP3		0xB0		/* MP3 made into samples; more of both */
 #define CO_MP3MORE	0xB1
+#define CO_RADIO	0xB8		/* the radio; whom it has heard */
+#define CO_HEARD	0xB9
 #define CO_TRIAL	3		/* CO_INFO's second byte: say CO_GOOD */
 
 /* The low 16 bits of upstream's _IOWR and _IOR. */

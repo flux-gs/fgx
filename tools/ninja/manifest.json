@@ -567,6 +567,10 @@
    "tu_list": "src/userland/cairn/tu.list"
   },
   {
+   "name": "cardradio",
+   "tu_list": "src/userland/cardradio/tu.list"
+  },
+  {
    "name": "mp3play",
    "tu_list": "src/userland/mp3play/tu.list"
   },
@@ -2172,6 +2176,10 @@
   {
    "src": "src/userland/cairn/cairn.dat",
    "dst": "disk_src/usr/fgx/lib/cairn.dat"
+  },
+  {
+   "src": "bin/cardradio.bin",
+   "dst": "disk_src/usr/fgx/bin/cardradio"
   },
   {
    "src": "bin/mp3play.bin",
