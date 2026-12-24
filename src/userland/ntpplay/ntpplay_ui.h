@@ -19,6 +19,7 @@ static int ui_on;			/* the screen is ours */
 static int ui_cols, ui_rows, ui_big;
 static int ui_song, ui_songs;		/* place in the jukebox's list, from 1 */
 static char *ui_file;
+static char *song_dir;			/* the selector's folder, when it is used */
 static long ui_size, ui_strm;		/* bytes of samples; of those, streamed */
 static char ui_names[MAX_INS * 23];	/* instrument names, 22 characters each */
 static char ui_out[1024];
@@ -184,7 +185,7 @@ static void ui_insname(int k, int lit)
 		ui_bg(16);
 }
 
-static void ui_layout(void)
+static void ui_size_now(void)
 {
 	struct winsize ws;
 
@@ -194,6 +195,11 @@ static void ui_layout(void)
 		ui_cols = ws.ws_col;
 		ui_rows = ws.ws_row;
 	}
+}
+
+static void ui_layout(void)
+{
+	ui_size_now();
 	ui_big = ui_cols >= 132 && ui_rows >= 36;
 	ui_cn = ntracks;
 	ui_py = ui_rows - 3;
@@ -274,7 +280,10 @@ static void ui_draw(void)
 	ui_at(1, ui_rows - 1);
 	ui_fg(244);
 	ui_text(ui_songs > 1 ?
-	    " space pause   n next   p previous   left/right volume   q quit" :
+	    (song_dir ?
+	    " space pause   n next   p previous   left/right volume   q the list" :
+	    " space pause   n next   p previous   left/right volume   q quit") :
+	    song_dir ? " space pause   left/right volume   q the list" :
 	    " space pause   left/right volume   q quit", ui_cols - 3);
 	for (i = 0; i < UI_NBAR; i++)
 		ui_barv[i] = 0;
@@ -429,6 +438,15 @@ static void ui_status(void)
 	}
 }
 
+/* The terminal has another size than what is drawn. */
+static int ui_resized(void)
+{
+	struct winsize ws;
+
+	return ioctl(1, TIOCGWINSZ, &ws) == 0 && ws.ws_col > 0 &&
+	    (ws.ws_col != ui_cols || ws.ws_row != ui_rows);
+}
+
 /* One frame, ten a second. */
 static void ui_frame(void)
 {
@@ -438,6 +456,8 @@ static void ui_frame(void)
 	if (irq_ticks / 5 == last)
 		return;
 	last = irq_ticks / 5;
+	if (last % 10 == 0 && ui_resized())
+		ui_draw();
 	for (i = 0; i < ntracks; i++)
 		ui_channel(i);
 	for (i = 0; i < ui_in; i++)
@@ -446,16 +466,6 @@ static void ui_frame(void)
 	ui_bars();
 	ui_status();
 	ui_flush();
-}
-
-/* Another size: draw it all again. */
-static void ui_checksize(void)
-{
-	struct winsize ws;
-
-	if (ioctl(1, TIOCGWINSZ, &ws) == 0 && ws.ws_col > 0 &&
-	    (ws.ws_col != ui_cols || ws.ws_row != ui_rows))
-		ui_draw();
 }
 
 static void ui_open(void)

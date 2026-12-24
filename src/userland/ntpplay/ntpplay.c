@@ -35,6 +35,7 @@
 #include <sys/stat.h>
 #include <sys/dir.h>
 #include <stdlib.h>
+#include <ctype.h>
 #include "ntpplay_tables.h"
 
 #define MAX_INS		64	/* ProTracker's 31, some split into head and loop */
@@ -371,22 +372,27 @@ static void onstop(int sig)
 	g_stop = 1;
 }
 
-static void stop_song(void)
+static void suspend(void)
 {
 	int shown;
 
 	g_stop = 0;
 	shown = ui_on;
-	eng_irq_uninstall();
 	ui_close();
 	tty_give();
 	signal(SIGTSTP, SIG_DFL);
 	kill(getpid(), SIGTSTP);
 	signal(SIGTSTP, onstop);	/* here again: continued */
-	if (shown) {
+	if (shown && foreground())
 		ui_open();
+}
+
+static void stop_song(void)
+{
+	eng_irq_uninstall();
+	suspend();
+	if (ui_on)
 		ui_draw();
-	}
 	eng_irq_install();
 }
 
@@ -439,6 +445,7 @@ static void reset_song(void)
 }
 
 static char *why;		/* a song could not be played */
+static int bad;
 
 static void say(char *m)
 {
@@ -548,6 +555,8 @@ static int play(char *path)
 		if (k < MAX_INS) {
 			memset(ui_names + k * 23, 0, 23);
 			memcpy(ui_names + k * 23, skipbuf, skiplen < 22 ? skiplen : 22);
+			if (skiplen == 0)
+				sprintf(ui_names + k * 23, "sound %d", k + 1);
 			ui_size += ins_len(k);
 			if (ins_type[k] & INS_STREAM)
 				ui_strm += ins_len(k);
@@ -792,13 +801,46 @@ static void add_folder(char *dir, DIR *d)
 	}
 }
 
+/* Play the list from song i.  The last one that was played. */
+static int jukebox(int i)
+{
+	static char path[256];
+	int last;
+
+	ui_songs = nsongs;
+	last = i;
+	while (i < nsongs && !g_quit) {
+		last = i;
+		ui_song = i + 1;
+		if (strlen(song_dir ? song_dir : "") + strlen(songs[i]) > 250)
+			break;
+		path[0] = 0;
+		if (song_dir) {
+			strcpy(path, song_dir);
+			strcat(path, "/");
+		}
+		strcat(path, songs[i]);
+		if (play(path))
+			bad = 1;
+		else if (g_abort && g_skip == 0 && !g_autoquit)
+			break;				/* q */
+		if (g_skip < 0)
+			i = i > 0 ? i - 1 : 0;
+		else
+			i++;
+	}
+	return last;
+}
+
+#include "ntpplay_sel.h"
+
 int main(int argc, char **argv)
 {
 	struct winsize ws;
 	struct stat sb;
 	DIR *d;
 	char *o;
-	int i, bad, plain;
+	int i, plain, folders, files;
 
 	signal(SIGINT, onquit);
 	signal(SIGHUP, onquit);
@@ -806,7 +848,7 @@ int main(int argc, char **argv)
 	if (signal(SIGTSTP, SIG_IGN) != SIG_IGN)	/* a shell without job control */
 		signal(SIGTSTP, onstop);		/*   has it ignored */
 
-	plain = 0;
+	plain = folders = files = 0;
 	for (i = 1; i < argc; i++) {
 		if (argv[i][0] == '-') {
 			for (o = argv[i] + 1; *o; o++) {
@@ -823,39 +865,35 @@ int main(int argc, char **argv)
 			}
 		} else if (stat(argv[i], &sb) == 0 &&
 		    (sb.st_mode & S_IFMT) == S_IFDIR) {
+			folders++;
+			strncpy(sel_dir, argv[i], sizeof(sel_dir) - 1);
 			d = opendir(argv[i]);
 			if (d != NULL) {
 				add_folder(argv[i], d);
 				closedir(d);
 			}
-		} else
+		} else {
+			files++;
 			add_song("", argv[i]);
-	}
-	if (nsongs == 0) {
-		printf("usage: ntpplay [-p] song.ntp ... | folder ...\n");
-		return 1;
+		}
 	}
 	ui_use = !g_check && !g_inspect && !plain && isatty(1) && foreground() &&
 	    ioctl(1, TIOCGWINSZ, &ws) == 0 &&
 	    (ws.ws_col == 0 || (ws.ws_col >= 80 && ws.ws_row >= 24));
-	if (ui_use)
+	if (ui_use && folders == 1 && files == 0 && sel_read()) {
 		ui_open();
-	ui_songs = nsongs;
-	bad = 0;
-	for (i = 0; i < nsongs && !g_quit; ) {
-		ui_song = i + 1;
-		if (play(songs[i]))
-			bad = 1;
-		else if (g_abort && g_skip == 0 && !g_autoquit)
-			break;				/* q */
-		if (g_skip < 0)
-			i = i > 0 ? i - 1 : 0;
-		else
-			i++;
+		select_songs();		/* one folder, and nothing else */
+	} else if (nsongs == 0) {
+		printf("usage: ntpplay [-p] song.ntp ... | folder ...\n");
+		return 1;
+	} else {
+		if (ui_use)
+			ui_open();
+		jukebox(0);
 	}
 	ui_close();
 	tty_give();
-	if (why && nsongs == 1)
+	if (why && files == 1 && nsongs == 1)
 		printf("ntpplay: %s: %s\n", songs[0], why);
 	return bad;
 }

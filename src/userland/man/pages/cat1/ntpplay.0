@@ -9,10 +9,16 @@ SYNOPSIS
 
 DESCRIPTION
      Ntpplay plays songs in the NinjaTracker+ format, version 2,
-     of up to 16 tracks.  Given more than one song, or a folder,
-     it is a jukebox: it plays them one after another, a
-     folder's in order of name.  A song it cannot play is
-     passed over.
+     of up to 16 tracks.  Given more than one song it plays them
+     one after another.  A song it cannot play is passed over.
+
+     Given a _f_o_l_d_e_r it shows what is in it.  Return opens a
+     folder or plays a song, and then those after it; the first
+     line plays them all.  The left arrow goes to the folder
+     above, space and - a page down and up, and a letter to the
+     next name that starts with it.  Beside the list is what the
+     song under the bar is.  q quits, and while a song plays it
+     goes back to the list.
 
      On a terminal of at least 80 columns by 24 rows it shows
      the song's title and what it is made of, a meter for each
@@ -34,7 +40,8 @@ DESCRIPTION
      player, and it goes on in the foreground or background.
 
      With -p, or when its output is not a terminal or it is in
-     the background, it prints a few lines instead.
+     the background, it prints a few lines instead, and plays a
+     folder's songs in order of name.
 
      The volume starts at the Control Panel's.
 
