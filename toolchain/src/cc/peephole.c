@@ -1142,7 +1142,7 @@ dp_misuse(const char *asm_text, char *buf, size_t bn)
             while (isalnum((unsigned char)p[l]) || p[l] == '_') l++;
             if (l == 0) break;
             snprintf(nm, sizeof nm, "%.*s", (int)l, p);
-            size = dp_global(nm);
+            size = p > L->operand && strchr("@:]", p[-1]) ? 0 : dp_global(nm);  /* @x: a label */
             if (size) {
                 const char *o = L->operand, *e = p + l;
                 long k = 0;
