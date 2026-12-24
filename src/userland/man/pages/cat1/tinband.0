@@ -4,7 +4,7 @@ NAME
      tinband - a band that the A2FPGA card moves by ear
 
 SYNOPSIS
-     tinband [ -qv ] [ -t _s_e_c_o_n_d_s ]
+     tinband [ -qv ] [ -m _m_p_3 ] [ -t _s_e_c_o_n_d_s ]
 
 DESCRIPTION
      _T_i_n_b_a_n_d shows a band of robots on a stage, to music, and begins
@@ -20,6 +20,7 @@ DESCRIPTION
 
      The options:
 
+     -m _m_p_3      play this one over HDMI besides, with mp3play(1)
      -q          no sound; the band stands still
      -t _s_e_c_o_n_d_s  end by itself
      -v          say how many pictures there were, and how much of the

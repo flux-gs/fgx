@@ -4,7 +4,7 @@ NAME
      starfall - a flight through space on the A2FPGA card
 
 SYNOPSIS
-     starfall [ -qv ] [ -t _s_e_c_o_n_d_s ]
+     starfall [ -qv ] [ -m _m_p_3 ] [ -t _s_e_c_o_n_d_s ]
 
 DESCRIPTION
      _S_t_a_r_f_a_l_l flies a ship past a planet, over a space station and
@@ -27,6 +27,7 @@ DESCRIPTION
      The flight keeps time with the music: a slower machine shows
      fewer pictures and not a slower flight.  The options:
 
+     -m _m_p_3      play this one over HDMI besides, with mp3play(1)
      -q          no sound
      -t _s_e_c_o_n_d_s  end by itself
      -v          say how many pictures there were, and how much of the

@@ -87,7 +87,6 @@ int camx, camy, held_x, held_y;		/* the view, and the first block that is drawn 
 long polls;
 static char *name = "drywell";
 static int fd = -1, flash;
-static long block;
 
 /* ---- drawing the town ---- */
 
@@ -853,7 +852,6 @@ int argc;
 char **argv;
 {
 	int k, n, dt, demo, tell, quiet, pause, over;
-	unsigned long base;
 	long now, last, start, limit, frames_, whole;
 	char *w;
 
@@ -885,11 +883,10 @@ char **argv;
 		perror("/usr/fgx/lib/drywell.dat");
 		return (1);
 	}
-	if ((block = mm_alloc(131072L, &base)) == 0) {
+	if ((song = (long)malloc(65536L)) == 0) {
 		fprintf(stderr, "drywell: not enough memory\n");
 		return (1);
 	}
-	song = (base + 65535L) & 0xFF0000L;
 	if (!quiet)
 		snd_bank = (int)(song >> 16);
 	if (card_open(name) < 0)
@@ -1039,7 +1036,6 @@ char **argv;
 	tune_play(0, 0);
 	black();
 	card_close();
-	mm_free(block);
 	if (tell)
 		printf("drywell: %ld pictures in %ld ticks, %ld%% of the time to spare\n",
 		    frames_, start, whole && frames_ > 100 ? polls / (whole * frames_ / 100) : 0L);

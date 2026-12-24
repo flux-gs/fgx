@@ -4,7 +4,7 @@ NAME
      pinwheel - sprites that turn, on the A2FPGA card
 
 SYNOPSIS
-     pinwheel [ -qv ] [ -t _s_e_c_o_n_d_s ]
+     pinwheel [ -qv ] [ -m _m_p_3 ] [ -t _s_e_c_o_n_d_s ]
 
 DESCRIPTION
      _P_i_n_w_h_e_e_l shows sprites that turn and grow, to music, and
@@ -19,6 +19,7 @@ DESCRIPTION
 
      The options:
 
+     -m _m_p_3      play this one over HDMI besides, with mp3play(1)
      -q          no sound
      -t _s_e_c_o_n_d_s  end by itself
      -v          say how many pictures there were, and how much of the

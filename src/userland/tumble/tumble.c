@@ -75,7 +75,7 @@ int a_n;
 static struct card_op op;
 static char *name = "tumble";
 static int fd = -1, mcu = -1;
-static long scene_at[NSCENE], block, polls;
+static long scene_at[NSCENE], polls;
 static long got, togo;			/* the bar's; no togo, no bar */
 static int num, adding;
 
@@ -505,7 +505,6 @@ char **argv;
 {
 	int k, n, demo, tell, quiet, at, dt, t, line, e, moving, time_;
 	static long shown[NSCENE], spent[NSCENE], spare[NSCENE];
-	unsigned long base;
 	long now, last, was, start, limit, whole;
 
 	demo = tell = quiet = at = time_ = 0;
@@ -555,11 +554,10 @@ char **argv;
 		}
 		return (0);
 	}
-	if ((block = mm_alloc(131072L, &base)) == 0) {
+	if ((song = (long)malloc(65536L)) == 0) {
 		fprintf(stderr, "tumble: not enough memory\n");
 		return (1);
 	}
-	song = (base + 65535L) & 0xFF0000L;
 	if (!quiet)
 		snd_bank = (int)(song >> 16);
 	if (card_open(name) < 0)
@@ -671,7 +669,6 @@ char **argv;
 	tune_play(0, 0);
 	card_reg(CR_LAYERS, 1);
 	card_close();
-	mm_free(block);
 	for (n = 0; tell && n < NSCENE; n++)
 		if (shown[n])
 			printf("%-7s %ld pictures in %ld ticks, %ld%% of the time to spare\n",

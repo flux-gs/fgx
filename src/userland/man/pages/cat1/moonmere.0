@@ -4,7 +4,7 @@ NAME
      moonmere - a tale of a lake, on the A2FPGA card
 
 SYNOPSIS
-     moonmere [ -qv ] [ -t _s_e_c_o_n_d_s ]
+     moonmere [ -qv ] [ -m _m_p_3 ] [ -t _s_e_c_o_n_d_s ]
 
 DESCRIPTION
      _M_o_o_n_m_e_r_e shows a castle by a lake, meadows, a cave of fire,
@@ -27,6 +27,7 @@ DESCRIPTION
      The dragon, the ship and the letters are sprites, and their
      reflections are too.  The options:
 
+     -m _m_p_3      play this one over HDMI besides, with mp3play(1)
      -q          no sound
      -t _s_e_c_o_n_d_s  end by itself
      -v          say how many pictures there were, and how much of the

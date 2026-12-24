@@ -4,7 +4,7 @@ NAME
      genesis - a small world that lives in the A2FPGA card
 
 SYNOPSIS
-     genesis [ -qv ] [ -t _s_e_c_o_n_d_s ]
+     genesis [ -qv ] [ -m _m_p_3 ] [ -t _s_e_c_o_n_d_s ]
 
 DESCRIPTION
      _G_e_n_e_s_i_s shows a mountain and a lake cut open, and what becomes
@@ -22,6 +22,7 @@ DESCRIPTION
 
      The options:
 
+     -m _m_p_3      play this one over HDMI besides, with mp3play(1)
      -q          no sound; it does not rain either
      -t _s_e_c_o_n_d_s  end by itself
      -v          say how many pictures there were, and how much of the

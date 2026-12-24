@@ -17,7 +17,8 @@ the length (4 bytes), and that many bytes.
     16       the DOC's memory
     17       the music: for each tick a count, and so many of register, value
     18       animations, 8 bytes each (Show.anim())
-    19       objects, 18 bytes each, in the order they begin (Show.add())
+    19       objects, 18 bytes each, in the order they begin (Show.add()); 16 bytes of
+             nothing after each 3,640, which fill a bank with them
     20       paths: 2 words of place for each point
     21       where each path begins in 20 (bytes), and twice its step's log
     22       palettes of 512 bytes: 8 from black to full, then 4 on to white
@@ -31,6 +32,7 @@ the length (4 bytes), and that many bytes.
              sine's step from a row to the next, and what of the card's third
              feature byte it needs
     30       the living layer as it is when the show begins
+    31       the path of the MP3 it was made to, if it was, and a zero
     0xFF     the end
 """
 import math
@@ -312,6 +314,7 @@ class Show:
         self.maps = [None] * 3
         self.bitmap = None
         self.living = None
+        self.mp3 = None
 
     # --- pictures
     def cell(self, a):
@@ -434,7 +437,10 @@ class Show:
         out += chunk(18, 0, b"".join(self.anims))
         out += chunk(28, 0, struct.pack("<%dH" % len(self.frames), *self.frames))
         self.obj.sort(key=lambda o: o[0])
-        out += chunk(19, 0, b"".join(o for _, o in self.obj))
+        every = [o for _, o in self.obj]
+        out += chunk(19, 0, bytes(16).join(b"".join(every[k:k + 3640]) for k in range(0, len(every), 3640)))
+        if self.mp3:
+            out += chunk(31, 0, self.mp3.encode() + b"\0")
         pts, index, heads = b"", b"\0" * 4, b""
         for (path, log), turns in zip(self.paths, self.turns):
             index += struct.pack("<HH", len(pts), log * 2)
@@ -458,10 +464,10 @@ class Show:
               % (len(self.tiles_), len(self.high), len(self.cells), len(song), len(self.blob), len(self.obj), live.max(),
                  live.argmax(), len(pts) // 4, len(steps), len(out)))
         # What cardplay.c has room for.
-        for what, n, most in (("animations", len(self.anims), 64), ("frames", len(self.frames), 512),
-                              ("objects", len(self.obj), 960), ("points", len(heads), 2600),
-                              ("paths", len(self.paths) + 1, 48), ("steps", len(steps), 480), ("stores", len(stores), 160),
-                              ("captions", len(lines), 24), ("live objects", live.max(), 64),
+        for what, n, most in (("animations", len(self.anims), 128), ("frames", len(self.frames), 640),
+                              ("objects", len(self.obj), 10920), ("points", len(heads), 3000),
+                              ("paths", len(self.paths) + 1, 64), ("steps", len(steps), 1300), ("stores", len(stores), 160),
+                              ("captions", len(lines), 32), ("live objects", live.max(), 112),
                               ("tiles", len(self.tiles_), 2048), ("high tiles", len(self.high), 2048),
                               ("cells", len(self.cells), 1024), ("bytes of music", len(song) + len(self.blob), 65500),
                               ("bytes stored at once", max([n for *_, n in stores] or [0]), 4096)):

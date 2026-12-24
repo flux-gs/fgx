@@ -1,22 +1,27 @@
-/* cardplay -- starfall(1), moonmere(1), genesis(1), tinband(1) and pinwheel(1):
- * shows for the A2FPGA card, to music.
+/* cardplay -- starfall(1), moonmere(1), genesis(1), tinband(1) and
+ * pinwheel(1): shows for the A2FPGA card, to music.
  *
  * FGX-Provenance: none.  Original FGX code.
  *
  * The program plays the file /usr/fgx/lib/NAME.dat, NAME being what it was
  * called by.  Nothing is decided here: tools/mkstarfall.py, mkmoonmere.py,
- * mkgenesis.py, mktinband.py and mkpinwheel.py have worked out who is where at
- * each tick, how the layers move, and what the Ensoniq is told;
+ * mkgenesis.py, mktinband.py and mkpinwheel.py have worked out
+ * who is where at each tick, how the layers move, and what the Ensoniq is told;
  * tools/cardplay.py describes the file.
  *
  * The kernel's 60 Hz tick plays the music and counts, and the picture is drawn
  * for that count, so a slow machine shows fewer pictures and not a slower show.
+ *
+ * A show may have been made to an MP3, or be given one with -m.  mp3play(1)
+ * plays it over HDMI, and the show begins when it says that it is heard.
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <fcntl.h>
+#include <signal.h>
 #include <unistd.h>
+#include <sys/wait.h>
 #include <fgx.h>
 #include "../card/card.h"
 #include "tune.h"
@@ -66,19 +71,20 @@ struct caption {
 };
 
 /* No more than these of each; tools/cardplay.py knows them. */
-#define NANIM	64
-#define NFRAME	512
-#define NOBJ	960
-#define NPOINT	2600
-#define NPATH	48
-#define NSTEP	480
+#define NANIM	128
+#define NFRAME	640
+#define NPOINT	3000
+#define NPATH	64
+#define NSTEP	1300
 #define NSTORE	160
-#define NCAPTION 24
-#define NLIVE	64
+#define NCAPTION 32
+#define NLIVE	112
+#define PERBANK	3640			/* objects to 64K: 16 bytes are left over */
+#define NBANK	3
 
 struct anim anims[NANIM];
 unsigned frames[NFRAME];
-struct object objs[NOBJ];
+struct object objs[NLIVE + 1];		/* those there are now, each in a place */
 int points[NPOINT * 2];
 unsigned char heads[NPOINT];
 unsigned paths[NPATH * 2];
@@ -123,6 +129,11 @@ unsigned char table[NSPRITE * 8];
 int l_obj[NLIVE + 1], l_x[NLIVE + 1], l_y[NLIVE + 1], l_a[NLIVE + 1], l_b[NLIVE + 1];
 int nlive, d_t, d_dt;
 static int nextobj, nextstep, nextstore, shown;
+static struct object nx;		/* the next to come */
+static unsigned long objbank[NBANK];	/* all of them, 64K in each */
+static unsigned char mark[(NLIVE + 1) * (sizeof nx / 2)], stamp;
+static char music[64];			/* the MP3 it was made to, or none */
+static int player;
 static unsigned char sent[26];		/* where the layers were last put */
 static int anew;			/* and that they are to be put again, or sprites */
 
@@ -138,12 +149,11 @@ static int hrow[128];
 
 static char name[80];
 static int fd = -1;
-static long block;			/* the music's memory, and its bank */
 static unsigned blob;			/* what is stored later, after the music */
 static char *land;			/* the living layer as it begins, or none */
-static long landblock;
 static long began;
 static long polls;
+static int lack;			/* it was memory that load() did not get */
 
 int w_i, w_n, w_o;
 
@@ -228,7 +238,6 @@ long len;
 #define IS(a)	p = (char *)a; room = sizeof a; break
 	switch (kind) {
 	case 18: IS(anims);
-	case 19: nobj = (int)(len / sizeof objs[0]); IS(objs);
 	case 20: IS(points);
 	case 21: IS(paths);
 	case 22: IS(fades);
@@ -238,6 +247,7 @@ long len;
 	case 26: nstore = (int)(len / sizeof stores[0]); IS(stores);
 	case 28: IS(frames);
 	case 29: p = (char *)&set; room = sizeof set; break;
+	case 31: IS(music);
 	default: return (NULL);
 	}
 	return (len <= room ? p : NULL);
@@ -247,27 +257,31 @@ static int
 load()
 {
 	static unsigned char head[10];
-	long at, len;
+	long at, len, got, togo;
 	char *p;
-	unsigned long base;
 	int kind, n;
 
+	togo = lseek(fd, 0L, 2);
 	lseek(fd, 0L, 0);
+	got = lack = 0;
 	for (;;) {
 		if (take(head, 10) < 0)
 			return (-1);
 		kind = head[0];
 		at = *(long *)&head[2];
 		len = *(long *)&head[6];
-		if (kind == 0xFF)
+		if (kind == 0xFF) {
+			card_bar(23, 0, 0, 0L, 0L);
 			return (0);
-		if (kind >= 18 && kind != 27 && kind != 30) {
+		}
+		if (kind >= 18 && kind != 19 && kind != 27 && kind != 30) {
 			if ((p = place(kind, len)) == NULL || take(p, (int)len) < 0)
 				return (-1);
 			if (kind == 22) {	/* the first: something to look at */
 				memcpy(card_buf, fades + 7 * 512, 512);
 				card_palette(1);
 				card_text(4, 42, 11, 0, CF_CLEAR, name);
+				card_bar(23, 11, 1, got = 0, togo);
 			}
 			continue;
 		}
@@ -276,11 +290,18 @@ load()
 		if (kind == 30) {	/* it is kept, for each time round */
 			if (len != LIVING)
 				return (-1);
-			if (land == NULL && (landblock = mm_alloc(131072L, &base)) != 0)
-				land = (char *)((base + 65535L) & 0xFF0000L);
-			if (land == NULL)
-				return (-1);
+			if (land == NULL && (land = malloc(65536L)) == NULL)
+				return (lack = -1);
 			at = (long)land;
+		}
+		if (kind == 19) {
+			if (len > NBANK * 65536L)
+				return (-1);
+			for (n = 0; len > n * 65536L; n++)
+				if (objbank[n] == 0 && (objbank[n] = (unsigned long)malloc(65536L)) == 0)
+					return (lack = -1);
+			nobj = (int)(len >> 16) * PERBANK + (unsigned)(len & 0xFFFF) / sizeof nx;
+			at = 0;
 		}
 		if (kind == 27)
 			blob = TUNE_AT + at;
@@ -296,9 +317,12 @@ load()
 			else if (kind == 16) {
 				if (snd_bank)
 					tune_ram((unsigned)at, n);
-			} else
+			} else if (kind == 19)
+				memcpy((char *)(objbank[(int)(at >> 16)] + (at & 0xFFFF)), card_buf, n);
+			else
 				memcpy((char *)at, card_buf, n);
 			at += n;
+			card_bar(23, 11, 1, got += n, togo);
 		}
 	}
 }
@@ -444,18 +468,40 @@ scroll()
 	}
 }
 
+/* The next object, from its bank. */
+static void
+peek()
+{
+	if (nextobj < nobj)
+		memcpy((char *)&nx, (char *)(objbank[nextobj / PERBANK] +
+		    nextobj % PERBANK * sizeof nx), sizeof nx);
+}
+
 static void
 arrive(t, dt)
 int t, dt;
 {
 	struct object *o;
-	int age, vx, vy;
+	int age, vx, vy, at, n;
 
-	for (; nextobj < nobj && objs[nextobj].t0 <= t; nextobj++) {
-		o = &objs[nextobj];
-		if (nlive == NLIVE || o->end <= t)
+	if (nextobj >= nobj || nx.t0 > t)
+		return;
+	if (++stamp == 0) {
+		memset(mark, 0, sizeof mark);
+		stamp = 1;
+	}
+	for (n = 0; n < nlive; n++)		/* the places that are taken */
+		mark[l_obj[n] >> 1] = stamp;
+	at = 0;
+	for (; nextobj < nobj && nx.t0 <= t; nextobj++, peek()) {
+		if (nlive == NLIVE || nx.end <= t)
 			continue;
-		l_obj[nlive] = nextobj * sizeof objs[0];
+		while (mark[at >> 1] == stamp)
+			at += sizeof nx;
+		mark[at >> 1] = stamp;
+		o = (struct object *)((char *)objs + at);
+		memcpy((char *)o, (char *)&nx, sizeof nx);
+		l_obj[nlive] = at;
 		age = t - (int)o->t0;
 		if (o->path)
 			l_a[nlive] = (int)o->t0 - (int)o->v;
@@ -585,6 +631,38 @@ blank()
 	polls += card_blank();
 }
 
+/* An MP3 beside the show: mp3play(1), which says when it is heard.  0 if it is. */
+static int
+play(file)
+char *file;
+{
+	char where[8], c;
+	int p[2], k;
+
+	if (access(file, 4) < 0 || pipe(p) < 0)
+		return (-1);
+	sprintf(where, "%d", p[1]);
+	if ((player = vfork()) == 0) {
+		close(p[0]);
+		execl("/usr/fgx/bin/mp3play", "mp3play", "-s", where, file, (char *)0);
+		_exit(1);
+	}
+	close(p[1]);
+	k = player > 0 ? read(p[0], &c, 1) : -1;
+	close(p[0]);
+	return (k == 1 ? 0 : -1);
+}
+
+static void
+unplay()
+{
+	if (player > 0) {
+		kill(player, SIGTERM);
+		wait((int *)0);
+	}
+	player = 0;
+}
+
 static void
 tables()
 {
@@ -610,9 +688,8 @@ int argc;
 char **argv;
 {
 	int t, last, k, quiet, tell, n;
-	unsigned long base;
 	long start, frames_, limit, whole;
-	char file[96], *p;
+	char file[96], *p, *mp3 = NULL;
 
 	if ((p = strrchr(argv[0], '/')) != NULL)
 		p++;
@@ -631,25 +708,28 @@ char **argv;
 			limit = atol(argv[2]) * 60;
 			argc--;
 			argv++;
+		} else if (strcmp(argv[1], "-m") == 0 && argc > 2) {
+			mp3 = argv[2];
+			argc--;
+			argv++;
 		} else
 			break;
 		argc--;
 		argv++;
 	}
 	if (argc > 1) {
-		fprintf(stderr, "usage: %s [-qv] [-t seconds]\n", name);
+		fprintf(stderr, "usage: %s [-qv] [-m mp3] [-t seconds]\n", name);
 		return (1);
 	}
 	if ((fd = open(file, O_RDONLY)) < 0) {
 		perror(file);
 		return (1);
 	}
-	/* A bank to itself, wherever the 128K begin. */
-	if ((block = mm_alloc(131072L, &base)) == 0) {
+	/* So much is a bank to itself, and goes with the process. */
+	if ((song = (long)malloc(65536L)) == 0) {
 		fprintf(stderr, "%s: not enough memory\n", name);
 		return (1);
 	}
-	song = (base + 65535L) & 0xFF0000L;
 	if (!quiet)
 		snd_bank = (int)(song >> 16);
 	if (card_open(name) < 0)
@@ -675,9 +755,14 @@ char **argv;
 		fprintf(stderr, "%s: the card's firmware is too old for this\n", name);
 		return (1);
 	}
+	if (mp3 == NULL && music[0] && !quiet)
+		mp3 = music;
 	polls = 0;
 again:
 	card_target(CT_PAGE);
+	unplay();
+	if (mp3)
+		play(mp3);
 	start = began = ticks();
 	tune_play(1, set.ticks);
 	frames_ = 0;
@@ -699,7 +784,10 @@ again:
 			continue;
 		}
 		if (t < last) {			/* from the beginning */
+			if (player > 0 && frames_)
+				goto again;	/* and the MP3 with it */
 			nextobj = nextstep = nextstore = nlive = 0;
+			peek();
 			shown = -1;
 			anew = 3;
 			memset(rate, 0, sizeof rate);
@@ -725,18 +813,19 @@ again:
 			break;
 	}
 	start = ticks() - start;
+	unplay();
 	tune_play(0, 0);
 	card_reg(0x016C, 0);
 	card_close();
-	mm_free(block);
-	if (landblock)
-		mm_free(landblock);
 	if (tell)
 		printf("%s: %ld pictures in %ld ticks, %ld%% of the time to spare\n", name,
 		    frames_, start, whole && frames_ > 100 ? polls / (whole * frames_ / 100) : 0L);
 	return (0);
 bad:
 	card_close();
-	fprintf(stderr, "%s: %s is not what this program was made with\n", name, file);
+	if (lack)
+		fprintf(stderr, "%s: not enough memory\n", name);
+	else
+		fprintf(stderr, "%s: %s is not what this program was made with\n", name, file);
 	return (1);
 }
