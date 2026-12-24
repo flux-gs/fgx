@@ -1,0 +1,42 @@
+MKFS(8)              UNIX Programmer's Manual              MKFS(8)
+
+NAME
+     mkfs - make a file system
+
+SYNOPSIS
+     /sbin/mkfs -s _s_i_z_e [ -i _b_y_t_e_s ] [ -m _g_a_p ] [ -n _m_o_d_u_l_u_s ] _d_e_v_i_c_e
+
+DESCRIPTION
+     _M_k_f_s makes an empty file system on _d_e_v_i_c_e.  EVERYTHING THAT WAS
+     ON IT IS LOST, and it does not ask.  A device that is mounted is
+     refused.
+
+     -s _s_i_z_e        in blocks of 1 KB, no more than the device has;
+                    fdisk(8) says how large a partition is
+     -i _b_y_t_e_s       of the disk for each inode, 65,535 at most and
+                    4,096 without it.  There is an inode to a file,
+                    so a disk for few large files can do with less.
+     -m _g_a_p, -n _m_o_d_u_l_u_s
+                    how the free blocks follow each other: every
+                    gap'th, over so many.  2 and 100 without them.
+                    With -m 1 a file's blocks are one after another,
+                    which is best for a disk without a head to move.
+
+EXAMPLES
+     The second partition of an SD card, 256 MB, for music:
+
+          fdisk /dev/mmc0
+          mkfs -s 262144 -i 65535 -m 1 /dev/mmc0b
+          mkdir /music
+          mount /dev/mmc0b /music
+
+SEE ALSO
+     fdisk(8), fsck(8), mmc(4), mount(8), fstab(5)
+
+BUGS
+     FGX: there is no newfs(8), which would know the size.
+
+     Fsck(8) holds what it knows of a disk in memory.  For one of more
+     than some 100 MB it needs a scratch file, -t, on another one.
+
+                                                           MKFS(8)

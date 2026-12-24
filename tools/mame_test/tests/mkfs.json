@@ -1,0 +1,33 @@
+{
+ "name": "mkfs",
+ "description": "mkfs(8) MAKES A FILE SYSTEM THAT fsck(8) AND THE KERNEL BELIEVE.  /dev/sd1 is a scratch disk; it is made over, checked, filled, checked again.  A size that the disk has not got is refused, and so is the root, which is mounted.",
+ "timeout_s": 240,
+ "command": "sh",
+ "extra_hards": [
+  "disk/ufsscratch.fs"
+ ],
+ "expect": {
+  "screen_contains": [
+   "it has not got 99999 blocks",
+   "SAME",
+   "DONE"
+  ],
+  "screen_lacks": [
+   "PANIC",
+   "BRK",
+   "UNREF",
+   "BAD",
+   "DUP",
+   "INCONSISTENCY",
+   "MISSING"
+  ]
+ },
+ "post_commands": [
+  "mkfs -s 99999 /dev/sd1; mkfs -s 1000 /dev/sd0; mkfs -s 2000 -i 8192 -m 1 /dev/sd1",
+  "fsck -f -n /dev/rsd1; mount /dev/sd1 /mnt; cp /bin/tcsh /mnt/lost+found/a",
+  "cmp /bin/tcsh /mnt/lost+found/a && echo SA''ME; df /mnt | tail -1; umount /mnt",
+  "fsck -f -n /dev/rsd1; echo DO''NE"
+ ],
+ "post_gap_frames": 1200,
+ "exit_on_prompt": false
+}

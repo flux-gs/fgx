@@ -131,6 +131,11 @@
    "seg4_tus": ["fastmem", "dumb_output", "text", "dumb_input"]
   },
   {
+   "name": "mkfs",
+   "tu_list": "src/userland/mkfs/tu.list",
+   "flags": "-I src/kernel/vfs -I src/userland/fsck"
+  },
+  {
    "name": "fsck",
    "static": true,
    "tu_list": "src/userland/fsck/tu.list",
@@ -2263,6 +2268,10 @@
   {
    "src": "bin/ptyhog.bin",
    "dst": "disk_src/testbin/ptyhog"
+  },
+  {
+   "src": "bin/mkfs.bin",
+   "dst": "disk_src/sbin/mkfs"
   },
   {
    "src": "bin/fsck.bin",
