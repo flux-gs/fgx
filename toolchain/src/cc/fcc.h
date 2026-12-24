@@ -133,6 +133,7 @@ typedef struct {
     double   dval;
     /* A-1: literal had a U/u suffix (H2: `65528UL`-style constants). */
     int      is_unsigned;
+    int      has_u;         /* it is written with one */
     /* For IDENT: pointer into the source buffer (no NUL); len bytes. */
     const char *id_ptr;
     int         id_len;
@@ -1179,7 +1180,7 @@ emit_from_double(LocalType dst);      /* long double -> dst's form */
 void
 emit_d_call(const char *name);
 void
-emit_d_cmp(const char *br);
+emit_d_cmp(TokKind op);
 void
 emit_test_double_zero(void);
 void
@@ -1193,7 +1194,7 @@ emit_pop_llong(void);
 void
 emit_stash_llong_to_b(void);
 void
-emit_ll_cmp(const char *br);
+emit_ll_cmp(TokKind op);
 void
 emit_ll_call(const char *name);
 void

@@ -1,7 +1,7 @@
 ;---------------------------------------
 ; fcc 0.0 — data segment for unionfnptr.c
 ;---------------------------------------
-                FGX2_MODE 2
+                FGX2_MODE 3
 _unionfnptr_FA1       FGX2_LONG_PTR _Fa;uf_one;0
 _unionfnptr_FA4       FGX2_LONG_PTR _Fa;uf_one;0
 _unionfnptr_FA6       FGX2_LONG_PTR _Fa;uf_one;0

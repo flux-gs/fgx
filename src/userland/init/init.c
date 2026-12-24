@@ -463,6 +463,11 @@ startline(i)
 		 * login(3) files the record under ttyslot(), which reads fds 0-2:
 		 * here they are the line; in init, which has none, they are not. */
 		if (itab[i].console) {
+			/* The shell may be one without job control, and a ^Z
+			 * would stop it with nobody to continue it.  2.11BSD's
+			 * init does this for its console shell (usr/sbin/init/
+			 * init.c:295), and login(1) for the others. */
+			signal(SIGTSTP, SIG_IGN);
 			memset((char *)&utrec, 0, sizeof(struct utmp));
 			strncpy(utrec.ut_line, itab[i].name, UT_LINESIZE);
 			strncpy(utrec.ut_name, "root", UT_NAMESIZE);

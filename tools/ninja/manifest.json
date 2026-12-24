@@ -550,6 +550,10 @@
    "tu_list": "src/userland/cardtiles/tu.list"
   },
   {
+   "name": "gxbench",
+   "tu_list": "src/userland/gxbench/tu.list"
+  },
+  {
    "name": "cardshow",
    "tu_list": "src/userland/cardshow/tu.list"
   },
@@ -560,6 +564,14 @@
   {
    "name": "cardflash",
    "tu_list": "src/userland/cardflash/tu.list"
+  },
+  {
+   "name": "cardsound",
+   "tu_list": "src/userland/cardsound/tu.list"
+  },
+  {
+   "name": "doc128",
+   "tu_list": "src/userland/doc128/tu.list"
   },
   {
    "name": "fgxfetch"
@@ -2081,6 +2093,10 @@
    "dst": "disk_src/usr/fgx/bin/cardtiles"
   },
   {
+   "src": "bin/gxbench.bin",
+   "dst": "disk_src/usr/fgx/bin/gxbench"
+  },
+  {
    "src": "bin/cardshow.bin",
    "dst": "disk_src/usr/fgx/bin/cardshow"
   },
@@ -2119,6 +2135,14 @@
   {
    "src": "bin/cardcrypt.bin",
    "dst": "disk_src/usr/fgx/bin/cardcrypt"
+  },
+  {
+   "src": "bin/doc128.bin",
+   "dst": "disk_src/usr/fgx/bin/doc128"
+  },
+  {
+   "src": "bin/cardsound.bin",
+   "dst": "disk_src/usr/fgx/bin/cardsound"
   },
   {
    "src": "bin/cardflash.bin",

@@ -18,7 +18,7 @@ SOUND_CTL       EQU     $E1C03C
 SOUND_DATA      EQU     $E1C03D
 SOUND_ADRL      EQU     $E1C03E
 SOUND_ADRH      EQU     $E1C03F
-IRQ_VOLUME      EQU     $E100CA
+IRQ_VOLUME      EQU     $E100CA                     ; System Volume, the ROM's copy
 IRQ_SOUNDDATA   EQU     $E100CC                     ; OIR value the ROM saved for sound handlers
 SND_INT_PTR     EQU     $E1002C                     ; firmware sound IRQ vector
 TIMER_OSC       EQU     31                          ; osc dedicated to the ~50 Hz tick
@@ -26,11 +26,11 @@ REF_FREQ        EQU     249
 TIMER_PAGE      EQU     $FF
 ; syscalls the engine control path uses
 SYS_TICKS       EQU     52
-SYS_POLLKEY     EQU     66
+SYS_NANOSLEEP   EQU     83
 ; (SYS_YIELD EQU comes from fcc_runtime.s since the loop-safepoints
 ;  toolchain — a local copy is a merlin duplicate-equivalence error.)
 ; engine geometry / job / streaming constants (mirror ntpplay.s)
-MAX_INS         EQU     32
+MAX_INS         EQU     64
 MAX_TRACKS      EQU     16
 NUM_OSC         EQU     32
 SPEED           EQU     6
@@ -39,7 +39,6 @@ LOOP_SONG       EQU     0
 JOB_NONE        EQU     0
 JOB_TICK        EQU     2
 JOB_STREAM      EQU     6
-STREAM_BUF_TOP  EQU     $FC
 STRM_A_CTL      EQU     $08
 STRM_A_SIZE     EQU     $00
 STRM_B_SIZE     EQU     $09
@@ -66,12 +65,24 @@ STRM_B_SIZE     EQU     $09
 ;------------------------------------------------------------------------------
                 FGX2_EXPORT eng_doc_bringup
 eng_doc_bringup MX      %00
-                SEP     #$20
+                REP     #$30
+                LDA:    master_vol                  ; the volume of the song before, or
+                BPL     @bu_volOK                   ;   ReadBParam($1E), Misc Tool $0C03:
+                                                    ;   the Control Panel's user volume
+                PEA     $0000                       ;   (Toolbox Ref vol 1, Table 14-3)
+                PEA     $001E
+                LDX     #$0C03
+                JSL     $E10000
+                PLA
+                AND     #$000F
+                STA:    master_vol
+@bu_volOK       SEP     #$20
                 MX      %10
-                LDA     #$0F
-                STAL    IRQ_VOLUME
+                STAL    IRQ_VOLUME                  ; the ROM's sound IRQ dispatcher sets the
+                                                    ;   GLU volume from here, going in and out
                 JSR     docwait
-                LDA     #$20                        ; register access, auto-increment
+                LDA:    master_vol
+                ORA     #$20                        ; register access, auto-increment
                 STAL    SOUND_CTL
                 JSR     docwait
                 LDA     #$A0                        ; ctl regs $A0..$BF <- $01 (halt)
@@ -81,10 +92,19 @@ eng_doc_bringup MX      %00
                 STAL    SOUND_ADRH
                 LDX     #32
                 LDA     #$01
-@bu_halt        JSR     docwait
+@bu_halt         JSR     docwait
                 STAL    SOUND_DATA
                 DEX
                 BNE     @bu_halt
+                JSR     docwait                     ; and again with $03: position to 0
+                LDA     #$A0
+                STAL    SOUND_ADRL
+                LDX     #32
+                LDA     #$03
+@bu_halt3        JSR     docwait
+                STAL    SOUND_DATA
+                DEX
+                BNE     @bu_halt3
                 JSR     docwait
                 LDA     #$40                        ; vol regs $40..$5F <- $00
                 STAL    SOUND_ADRL
@@ -120,7 +140,8 @@ eng_doc_addr    MX      %00
                 SEP     #$20
                 MX      %10
                 JSR     docwait
-                LDA     #$6F                        ; RAM access, auto-increment
+                LDA:    master_vol                  ; RAM access, auto-increment
+                ORA     #$60
                 STAL    SOUND_CTL
                 JSR     docwait
                 LDA     #$00
@@ -238,7 +259,8 @@ eng_doc_halt    MX      %00
                 SEP     #$20
                 MX      %10
                 JSR     docwait
-                LDA     #$20                        ; register access, auto-increment
+                LDA:    master_vol                  ; register access, auto-increment
+                ORA     #$20
                 STAL    SOUND_CTL
                 JSR     docwait
                 LDA     #$A0                        ; ctl regs $A0..$BF <- $01 (halt)
@@ -248,10 +270,19 @@ eng_doc_halt    MX      %00
                 STAL    SOUND_ADRH
                 LDX     #32
                 LDA     #$01
-@dh_halt        JSR     docwait
+@dh_halt         JSR     docwait
                 STAL    SOUND_DATA
                 DEX
                 BNE     @dh_halt
+                JSR     docwait                     ; and again with $03: position to 0
+                LDA     #$A0
+                STAL    SOUND_ADRL
+                LDX     #32
+                LDA     #$03
+@dh_halt3        JSR     docwait
+                STAL    SOUND_DATA
+                DEX
+                BNE     @dh_halt3
                 JSR     docwait
                 LDA     #$40                        ; vol regs $40..$5F <- $00
                 STAL    SOUND_ADRL
@@ -416,12 +447,13 @@ eng_poll_keyboard JSR   poll_keyboard               ; sets g_abort / adjusts mas
 eng_wait_tick   JSR     wait_one_tick               ; foreground pacing (no-op under -c)
                 RTL
 
-; eng_wait_irq - sleep until the next sound IRQ, yield to the scheduler, and
-; return the engine tick count (for the -Q autoquit check in C).
+; eng_wait_irq - sleep for a tick and return the engine tick count (for the -Q
+; autoquit check in C).  The song runs from the sound IRQ, so nothing here has to
+; keep time; blocking, not yielding, is what leaves the system its idle time, and
+; the network with it.
                 FGX2_EXPORT eng_wait_irq
 eng_wait_irq    MX      %00
-                WAI
-                JSR     yield_cpu
+                JSR     sleep_tick
                 LDA:    irq_ticks
                 RTL
 
@@ -520,29 +552,31 @@ do_row_tick0    MX      %00
 @tgD            LDA:    cur_ins
                 ASL
                 TAX
-@tInsSel        LDA:    ins_docptr,X                ; doc_ptr 0 = streamed (not in DOC RAM)
-                AND     #$00FF
-                BNE     @tPlaced                    ; placed -> normal voice
+@tInsSel        LDA:    ins_type,X                  ; bit 3: streamed, not in DOC RAM
+                AND     #$0008
+                BEQ     @tPlaced                    ; placed -> normal voice
                 ; --- v1a.3c streamed: stream it if its sample data is in the pool ---
                 LDA:    pool_ok
                 BNE     @tStreamed
                 BRL     @tNext                      ; no pool -> skip this voice (silent)
-@tStreamed      ; collision guard: skip streaming if this track's 2-page DOC stream
-                ;   buffer would overlap the uploaded sample pages (big modules)
+@tStreamed      ; the 2 pages of DOC RAM the file keeps for this track's stream
                 LDA:    trkidx2
                 ASL
                 TAX
                 LDA:    strm_base_pg,X
                 AND     #$00FF
-                CMP:    max_doc_page
-                BCC     @tStrSkip                   ; base < max uploaded page -> overlap
-                BEQ     @tStrSkip                   ; base == max uploaded page -> overlap
+                BEQ     @tStrSkip                   ; it keeps none
+                LDA:    cur_ins                     ; X = cur_ins*2 again: the volume and
+                ASL                                 ;   finetune below are the instrument's
+                TAX
                 LDA     #1
                 STA:    strm_active
                 STZ:    cur_docptr                  ; (overridden to the stream buffer below)
                 BRA     @tPlayBody
-@tStrSkip       BRL     @tNext                      ; buffer collides with samples -> silent
-@tPlaced        STA:    cur_docptr                  ; placed: doc_ptr (DOC page)
+@tStrSkip       BRL     @tNext                      ; silent
+@tPlaced        LDA:    ins_docptr,X
+                AND     #$00FF
+                STA:    cur_docptr                  ; placed: doc_ptr (DOC page)
                 STZ:    strm_active
 @tPlayBody      LDA:    ins_finetune,X
                 STA:    cur_finetune
@@ -578,7 +612,11 @@ do_row_tick0    MX      %00
                 LDA     #2
                 BRA     @tNsSet
 @tNs1           LDA     #1
-@tNsSet         STA:    trk_nosc,X
+@tNsSet         PHA
+                LDA:    trk_nosc,X                  ; the last note's, to stop all of it
+                STA:    old_nosc
+                PLA
+                STA:    trk_nosc,X
                 LDA:    track_osc,X
                 STA:    cur_osc
                 LDA:    track_chan,X
@@ -620,8 +658,15 @@ do_row_tick0    MX      %00
                 JSR     trigger_stream
                 BRA     @tTrigDone
 @tDoVoice       JSR     trigger_voice
-@tTrigDone      REP     #$20
+@tTrigDone      REP     #$30
                 MX      %00
+                LDA:    trkidx2                     ; for the screen: this note, and whose
+                ASL
+                TAX
+                LDA:    cur_ins
+                STA:    vis_ins,X
+                LDA:    noteidx
+                STA:    vis_note,X
 @tSkipDoc       MX      %00
                 LDA:    trigcnt                     ; count triggered notes (diagnostic)
                 INC
@@ -636,10 +681,8 @@ do_row_tick0    MX      %00
                 STA:    trkidx2
                 BRL     @trackLoop
 poll_keyboard   MX      %00
-                LDA     #0
-                JSL     SYS_TRAMP
-                DFB     SYS_POLLKEY                  ; C=1 + A=key, or C=0 (no key)
-                BCC     @pk_nokey                   ; no key this poll
+                LDA:    pk_key                       ; read by C: a key, or -1
+                BMI     @pk_nokey                   ; no key this poll
                 AND     #$00FF
                 ; -- vt100 arrow decode.  Arrows arrive as ESC [ C/D (right/
                 ; left) — the kernel heartbeat enqueues the 3 bytes atomically,
@@ -704,6 +747,7 @@ poll_keyboard   MX      %00
                 MX      %10
                 JSR     docwait
                 LDA:    master_vol
+                STAL    IRQ_VOLUME                   ; and what the ROM puts back after an IRQ
                 ORA     #$20                         ; register access + System Volume
                 STAL    SOUND_CTL
                 REP     #$20
@@ -732,6 +776,8 @@ advance_row     MX      %00
                 BRA     @ar_done                     ; pend_jump==6 -> stop
 @ar_posjump     STZ:    pend_jump
                 LDA:    pend_jump_param
+                CMP:    norder
+                BCS     @ar_done                     ; past the end -> stop
                 STA:    songpos                      ; jump to order position, row 0
                 STZ:    start_row
                 BRA     @ar_loadpat
@@ -824,7 +870,8 @@ irq_install     MX      %00
                 SEP     #$20
                 MX      %10
                 JSR     docwait                      ; upload dummy wave -> TIMER_PAGE
-                LDA     #$6F                         ; RAM + autoinc + vol $F
+                LDA:    master_vol                  ; RAM + autoinc + System Volume
+                ORA     #$60
                 STAL    SOUND_CTL
                 JSR     docwait
                 LDA     #$00
@@ -845,7 +892,8 @@ irq_install     MX      %00
                 DEX
                 BNE     @ii_wlo
                 JSR     docwait                      ; register-access mode for setreg
-                LDA     #$2F
+                LDA:    master_vol
+                ORA     #$20
                 STAL    SOUND_CTL
                 LDX     #$00+TIMER_OSC               ; freq lo
                 LDA     #REF_FREQ
@@ -902,15 +950,52 @@ irq_handler     MX      %11
                 ;     as NinjaTrackerPlus and Apple's own sound handlers do: A holds
                 ;     it only when nothing is chained in front of this handler, and a
                 ;     CDA such as DocVue wraps the vector.  Dispatch that osc's job. ---
+                ;     THE ROM MAY HAVE TAKEN TWO.  It reads the data register twice
+                ;     with $E0 selected, once for the pipeline and once for the
+                ;     value, and each read fetches $E0 and ACKs an oscillator.
+                ;     The second one's value is then still in the pipeline: with
+                ;     another register selected, so that a third is not taken, the
+                ;     next read returns it.  It counts when it names an oscillator
+                ;     (bit 7 clear) other than the ROM's; a GLU that fetched once
+                ;     gives the ROM's again.  Lost, that voice's buffer halves
+                ;     would be the wrong way round for the rest of its note. ---
+@ih_r0          LDAL    SOUND_CTL
+                BMI     @ih_r0
+                LDA     #$00
+                STAL    SOUND_ADRL
+@ih_r1          LDAL    SOUND_CTL
+                BMI     @ih_r1
+                LDAL    SOUND_DATA
+                STA:    irq_second
                 LDAL    IRQ_SOUNDDATA
+                STA:    irq_first
                 JSR     ih_dispatch                  ; A = osc-interrupt value
+                LDA:    irq_second
+                BMI     @ih_next
+                EOR:    irq_first
+                AND     #$3E
+                BEQ     @ih_next
+                LDA:    irq_second
+                JSR     ih_dispatch
 @ih_next        MX      %11
+                JSR     ih_drain
+                PLD
+                PLB
+                CLC
+                RTL
+
+;------------------------------------------------------------------------------
+; ih_drain - serve every oscillator interrupt that is pending.  MX %11.  Leaves
+; register access selected.  At the end of the handler, and in the middle of a
+; tick (trigger_stream).
+;------------------------------------------------------------------------------
+ih_drain        MX      %11
                 ; --- drain $E0 for any OTHER still-pending oscs (the ROM ACKed only
                 ;     the one it passed in A); each $E0 read ACKs the osc it returns.
                 ;     GLU pipeline-delay dance. ---
 @ih_w0          LDAL    SOUND_CTL
                 BMI     @ih_w0
-                LDA     #$00                         ; register mode, no auto-inc
+                LDA:    master_vol                  ; register mode, no auto-inc
                 STAL    SOUND_CTL
 @ih_w1          LDAL    SOUND_CTL
                 BMI     @ih_w1
@@ -928,12 +1013,9 @@ irq_handler     MX      %11
                 LDAL    SOUND_DATA                   ; A = $E0 (reading ACKs the osc)
                 BMI     @ih_done                     ; bit7=1 -> none left -> done
                 JSR     ih_dispatch                  ; A = osc-interrupt value -> dispatch
-                BRA     @ih_next
-@ih_done        MX      %11
-                PLD
-                PLB
-                CLC
-                RTL
+                BRA     ih_drain
+@ih_done        RTS
+
 ih_dispatch     MX      %11
                 AND     #$3E
                 LSR
@@ -942,11 +1024,21 @@ ih_dispatch     MX      %11
                 LDA:    osc_job_tbl,X
                 CMP     #JOB_TICK
                 BNE     @id_stream
-                REP     #$30                         ; tick job (osc 31): run the engine
+                LDA:    in_tick                      ; tick job (osc 31): run the engine
+                BEQ     @id_tick
+                INC:    tick_due                     ; from a tick's own drain: when
+                RTS                                  ;   that tick is over
+@id_tick        INC:    in_tick
+@id_tickL       REP     #$30
                 MX      %00
                 JSR     do_one_tick
                 SEP     #$30
                 MX      %11
+                LDA:    tick_due
+                BEQ     @id_tickEnd
+                DEC:    tick_due
+                BRA     @id_tickL
+@id_tickEnd     STZ:    in_tick
                 RTS
 @id_stream      CMP     #JOB_STREAM
                 BNE     @id_done                     ; NONE/unknown -> already acked, ignore
@@ -967,7 +1059,13 @@ interrupt_stream MX     %00
                 MX      %00
                 AND     #$00FF
                 TAY                                 ; Y = track*2
-                ; --- refill target page = strm_base_pg[Y] + strm_pg_off[Y] ---
+                LDA:    strm_drain,Y                ; the sample's end is in the buffer:
+                BEQ     @is_fill                    ;   count off the halves still to play
+                DEC
+                STA:    strm_drain,Y
+                BEQ     @is_halt
+                RTS
+@is_fill        ; --- refill target page = strm_base_pg[Y] + strm_pg_off[Y] ---
                 SEP     #$20
                 MX      %10
                 CLC
@@ -992,10 +1090,10 @@ interrupt_stream MX     %00
                 CMP:    strm_end_lo,Y
                 BCC     @is_more
 @is_end         ; --- end of sample: looped -> loop back by rep_len + keep going;
-                ;     not looped -> halt (one-shot) ---
+                ;     not looped -> play out the buffer, then halt (one-shot) ---
                 LDA:    strm_looped,Y
                 AND     #$00FF
-                BEQ     @is_halt
+                BEQ     @is_last
                 SEC                                 ; strm_ptr[Y] -= strm_replen[Y]
                 LDA:    strm_ptr_lo,Y
                 SBC:    strm_replen_lo,Y
@@ -1004,7 +1102,11 @@ interrupt_stream MX     %00
                 SBC:    strm_replen_hi,Y
                 STA:    strm_ptr_hi,Y
                 BRA     @is_more                    ; continue streaming (toggle page)
-@is_halt        ; --- one-shot end: clear the job + halt the timer osc ---
+@is_last        LDA     #2                          ; one-shot: osc B has the other half
+                STA:    strm_drain,Y                ;   and then this one to play
+                RTS
+@is_halt        ; --- one-shot over: clear the job + halt the timer osc (A), then
+                ;     the sample osc (B), which would repeat the buffer for ever ---
                 LDA:    irq_osc
                 AND     #$00FF
                 TAX
@@ -1019,8 +1121,11 @@ interrupt_stream MX     %00
                 CLC
                 ADC     #$A0
                 TAX
-                LDA     #$01
-                JSR     setreg
+                PHX
+                JSR     haltreg
+                PLX
+                INX                                 ; osc B = A+1
+                JSR     haltreg
                 REP     #$30
                 MX      %00
                 RTS
@@ -1038,7 +1143,8 @@ irq_uninstall   MX      %00
                 SEP     #$20
                 MX      %10
                 JSR     docwait                      ; halt all oscs: ctl $A0..$BF <- $01
-                LDA     #$20                         ;   ($01 clears run + IE on each)
+                LDA:    master_vol                  ;   ($01 clears run + IE on each)
+                ORA     #$20
                 STAL    SOUND_CTL                    ; register access, auto-increment
                 JSR     docwait
                 LDA     #$A0
@@ -1048,12 +1154,21 @@ irq_uninstall   MX      %00
                 STAL    SOUND_ADRH
                 LDX     #32
                 LDA     #$01
-@iu_halt        JSR     docwait
+@iu_halt         JSR     docwait
                 STAL    SOUND_DATA
                 DEX
                 BNE     @iu_halt
+                JSR     docwait                     ; and again with $03: position to 0
+                LDA     #$A0
+                STAL    SOUND_ADRL
+                LDX     #32
+                LDA     #$03
+@iu_halt3        JSR     docwait
+                STAL    SOUND_DATA
+                DEX
+                BNE     @iu_halt3
                 JSR     docwait                      ; drain $E0: ack any latched osc IRQ
-                LDA     #$00                         ; register access, no auto-increment
+                LDA:    master_vol                  ; register access, no auto-increment
                 STAL    SOUND_CTL
                 LDY     #40                          ; safety cap (>= 32 oscs; can't hang)
 @iu_drain       JSR     docwait
@@ -1087,8 +1202,7 @@ wait_one_tick   MX      %00
                 LDA:    tbuf
                 STA:    tstart
 @wt_wait        MX      %00
-                WAI
-                JSR     yield_cpu                   ; bg: hand the fg shell the CPU between ticks
+                JSR     sleep_tick
                 LDA     #tbuf
                 JSL     SYS_TRAMP
                 DFB     SYS_TICKS
@@ -1098,9 +1212,10 @@ wait_one_tick   MX      %00
                 CMP     #1
                 BCC     @wt_wait
                 RTS
-yield_cpu       MX      %00
+sleep_tick      MX      %00
+                LDA     #1                          ; one 60 Hz tick
                 JSL     SYS_TRAMP
-                DFB     SYS_YIELD
+                DFB     SYS_NANOSLEEP
                 RTS
 handle_effects_track MX  %00
                 LDA:    trkidx2
@@ -1866,31 +1981,20 @@ trigger_voice   MX      %10
                 SEP     #$20
                 MX      %10
                 STZ:    osc_job_tbl,X               ; clear osc A's job
-                REP     #$30
-                MX      %00
-                LDA:    trkidx2
-                ASL
-                TAX
-                LDA:    trk_nosc,X                  ; swap pair -> clear osc A+1 too
-                CMP     #2
-                BNE     @tv_jobDone
-                LDA:    cur_osc
+                LDA:    old_nosc                    ; the last note had osc A+1 too (a
+                CMP     #2                          ;   streamed sample or a swap pair):
+                BNE     @tv_oldDone                 ;   stop it, or it plays on under this
+                LDA:    cur_osc                     ;   note
                 INC
-                AND     #$00FF
-                TAX
-                SEP     #$20
-                MX      %10
-                STZ:    osc_job_tbl,X
-                REP     #$30
-                MX      %00
-@tv_jobDone     SEP     #$20
-                MX      %10
+                STA:    voc
+                LDX     #$A0
+                JSR     haltosc
+@tv_oldDone     MX      %10
                 ; ---- program oscillator A (base) ----
                 LDA:    cur_osc
                 STA:    voc
                 LDX     #$A0                        ; halt A first (clean retrigger)
-                LDA     #$01
-                JSR     setosc
+                JSR     haltosc
                 LDX     #$00                        ; freq low
                 LDA:    curfreq
                 JSR     setosc
@@ -1918,8 +2022,7 @@ trigger_voice   MX      %10
                 INC
                 STA:    voc                         ; voc = base+1
                 LDX     #$A0                        ; halt B first
-                LDA     #$01
-                JSR     setosc
+                JSR     haltosc
                 LDX     #$00
                 LDA:    curfreq
                 JSR     setosc
@@ -2023,6 +2126,47 @@ trigger_stream  MX      %10
 @tsEndDone      MX      %00
                 LDA     #0                          ; (STZ abs,Y not a valid mode)
                 STA:    strm_pg_off,Y
+                STA:    strm_drain,Y
+                ; --- stop the track's last note, which may still be playing from the
+                ;     buffer about to be filled ---
+                SEP     #$20
+                MX      %10
+                LDA:    cur_osc
+                STA:    voc
+                LDX     #$A0
+                JSR     haltosc                     ; A, the timer
+                INC:    voc
+                LDX     #$A0
+                JSR     haltosc                     ; B, the sample
+                ; --- the last note's timer may have asked for a refill that is
+                ;     still pending.  Served after the start, it would fill the
+                ;     half being played, and the halves would be the wrong way
+                ;     round for the whole of this note.  With the job gone it is
+                ;     taken and ignored; the other voices' are served, so that
+                ;     they do not wait for every note this tick starts. ---
+                REP     #$30
+                MX      %00
+                PHY
+                LDA:    cur_osc
+                AND     #$00FF
+                TAX
+                SEP     #$20
+                MX      %10
+                STZ:    osc_job_tbl,X
+                LDA:    in_tick                     ; not from the foreground's ticks
+                BEQ     @tsDrained
+                SEP     #$30
+                MX      %11
+                JSR     ih_drain
+                REP     #$10
+                MX      %10
+                JSR     docwait
+                LDA:    master_vol                  ; register access + autoinc again
+                ORA     #$20
+                STAL    SOUND_CTL
+@tsDrained      REP     #$30
+                MX      %00
+                PLY
                 ; --- fill both buffer pages (512 B) from the pool ---
                 LDA:    strm_base_pg,Y
                 STA:    strm_dst_pg
@@ -2038,9 +2182,6 @@ trigger_stream  MX      %10
                 ; --- program osc A (timer): $FF wave, 256B/res0, free-run+IE, vol 0 ---
                 LDA:    cur_osc
                 STA:    voc
-                LDX     #$A0
-                LDA     #$01                        ; halt A first
-                JSR     setosc
                 LDX     #$00
                 LDA:    curfreq
                 JSR     setosc
@@ -2060,9 +2201,6 @@ trigger_stream  MX      %10
                 LDA:    cur_osc
                 INC
                 STA:    voc                         ; voc = osc B = base+1
-                LDX     #$A0
-                LDA     #$01                        ; halt B first
-                JSR     setosc
                 LDX     #$00
                 LDA:    curfreq
                 JSR     setosc
@@ -2115,11 +2253,20 @@ trigger_stream  MX      %10
 ;------------------------------------------------------------------------------
 ; strm_copy - copy strm_cnt bytes (256 or 512) from the pool (strm_ptr[Y], 24-bit;
 ; may span banks) to DOC RAM from page strm_dst_pg, then advance strm_ptr[Y].
-; Y = track*2.  Caller MX %10 (16-bit X/Y).  Leaves DOC in RAM-access mode.
+; Y = track*2, kept.  Caller MX %10 (16-bit X/Y).  Leaves DOC in RAM-access mode.
+;
+; It runs with interrupts off, up to about 300 times a second, so the copy is
+; unrolled and stores through the direct page at $C000, as NinjaTracker+'s
+; stream_copy does.  32 bytes a pass, not its 256: an accelerator whose cache
+; has lost the code pays for every byte of it again.
 ;------------------------------------------------------------------------------
+SOUND_DATA_DP   EQU     $3D                         ; $C03D, with D = $C000
+STC_PASS        EQU     32                          ; bytes a pass
+
 strm_copy       MX      %10
                 JSR     docwait
-                LDA     #$6F                        ; RAM access + autoinc
+                LDA:    master_vol                  ; RAM access + autoinc
+                ORA     #$60
                 STAL    SOUND_CTL
                 JSR     docwait
                 LDA     #$00
@@ -2127,26 +2274,53 @@ strm_copy       MX      %10
                 JSR     docwait
                 LDA:    strm_dst_pg                 ; high byte of the DOC address = page
                 STAL    SOUND_ADRH
-                REP     #$20                        ; self-patch source operand from strm_ptr[Y]
-                MX      %00
-                LDA:    strm_ptr_lo,Y               ; read the 24-bit pool src into regs, then
-                LDX:    strm_ptr_hi,Y               ;   flip DBR->seg0 to patch the LDAL operand
+                PHY
+                PHD
                 PHB
-                PHK
-                PLB                                 ; DBR = seg0 (operand lives in code)
-                STA:    @stc_src+1
+                REP     #$20
+                MX      %00
+                LDX:    strm_ptr_lo,Y               ; X = source offset
+                LDA:    strm_ptr_hi,Y               ; source bank, for the PLB below
+                PHA
+                LDA:    strm_cnt                    ; Y = passes
+                LSR
+                LSR
+                LSR
+                LSR
+                LSR
+                TAY
+                LDA     #$C000
+                TCD
+                PLB                                 ; DBR = source bank (a zero stays pushed)
                 SEP     #$20
                 MX      %10
+@stc_loop
+]stc_off        =       0
+                LUP     STC_PASS
+                LDA:    ]stc_off,X                  ; carries into the next bank by itself
+                STA     SOUND_DATA_DP               ; DOC RAM write (autoincrements)
+]stc_off        =       ]stc_off+1
+                --^
+                REP     #$21                        ; 16-bit A, carry clear
+                MX      %00
                 TXA
-                STA:    @stc_src+3
+                ADC     #STC_PASS
+                TAX
+                SEP     #$20
+                MX      %10
+                BCC     @stc_bank
+                PHB                                 ; the offset wrapped: next bank
+                PLA
+                INC
+                PHA
+                PLB
+@stc_bank       DEY
+                BEQ     @stc_done
+                BRL     @stc_loop
+@stc_done       PLA                                 ; the zero
                 PLB                                 ; DBR = seg1
-                LDX     #0
-@stc_loop       MX      %10
-@stc_src        LDAL    $000000,X                   ; [strm_ptr + X], operand self-patched
-                STAL    SOUND_DATA                  ; DOC RAM write (autoincrements)
-                INX
-                CPX:    strm_cnt
-                BCC     @stc_loop
+                PLD
+                PLY
                 REP     #$30                        ; strm_ptr[Y] += strm_cnt
                 MX      %00
                 CLC
@@ -2170,6 +2344,31 @@ docwait         MX      %10
                 BMI     @dw
                 PLA
                 RTS
+
+;------------------------------------------------------------------------------
+; haltreg - halt the oscillator whose control register is X, and put it back at
+; the start of its table.  A halt with $01 keeps the oscillator's position, and
+; the next start goes on from there; $03 (halted, one-shot) clears it.  $01 goes
+; first, so that a running swap-mode oscillator is not seen as finishing, which
+; would start its partner.  Caller MX %10.
+;------------------------------------------------------------------------------
+haltreg         MX      %10
+                PHX
+                LDA     #$01
+                JSR     setreg
+                PLX
+                LDA     #$03
+                JMP     setreg
+
+;------------------------------------------------------------------------------
+; haltosc - haltreg for oscillator voc.  X = $A0, as setosc.  Caller MX %10.
+;------------------------------------------------------------------------------
+haltosc         MX      %10
+                LDA     #$01
+                JSR     setosc
+                LDX     #$A0
+                LDA     #$03
+                JMP     setosc
 
 ;------------------------------------------------------------------------------
 ; setreg - write DOC register: X.lo = reg#, A.lo = value. Caller MX %10,

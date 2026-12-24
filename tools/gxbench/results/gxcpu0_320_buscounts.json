@@ -1,0 +1,13 @@
+{
+ "bus_count_from": 1973,
+ "bus_count_to": 2743,
+ "bus_a2cfg": 7,
+ "bus_counts": {
+  "wr": 31269568,
+  "io_rd": 926702,
+  "io_wr": 27535,
+  "slow_rd": 38500,
+  "slow_wr": 23870,
+  "shadow_wr": 0
+ }
+}

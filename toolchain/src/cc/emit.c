@@ -4955,22 +4955,32 @@ emit_unary_bnot(void)
     g_expr_type = LT_INT;
 }
 
-void
-emit_unary_lnot(void)
+/* A = 1 if the branch `cond' would be taken on the flags as they are, else 0.
+ * With labels: the peephole takes code between them to be one path, and a
+ * `*+5' over an instruction is one it does not see. */
+static void
+emit_flags_to_int(int cond)
 {
     int lab_true = new_label();
     int lab_end  = new_label();
-    /* Z is ALREADY set by the caller's walk_cond() -- which weighs a far
-     * pointer's bank byte, so `!p` no longer misreads bank:0000 as NULL.
-     * Re-emitting `CMP #0` here would clobber that verdict with a test of
-     * whatever the pointer path happened to leave in A. */
-    emit_bcond(IRC_BEQ, lab_true, 0);
+    emit_bcond(cond, lab_true, 0);
     ir_emitf("                LDA     #0\n");
     emit_br(lab_end, 0);
     ir_emitf("%s_L%d\n", g_tu_prefix, lab_true);
     ir_emitf("                LDA     #1\n");
     ir_emitf("%s_L%d\n", g_tu_prefix, lab_end);
     g_expr_type = LT_INT;
+    g_expr_unsigned = 0;
+}
+
+void
+emit_unary_lnot(void)
+{
+    /* Z is ALREADY set by the caller's walk_cond() -- which weighs a far
+     * pointer's bank byte, so `!p` no longer misreads bank:0000 as NULL.
+     * Re-emitting `CMP #0` here would clobber that verdict with a test of
+     * whatever the pointer path happened to leave in A. */
+    emit_flags_to_int(IRC_BEQ);
 }
 
 void
@@ -5745,25 +5755,22 @@ emit_brl_label(int n)
 
 /* A long long comparison: the runtime answers -1, 0 or 1 in A with N/Z set,
  * and this turns that into K&R's 1 or 0 (A.7.9, "the result is int").  GT and
- * LE test A against 1; the rest branch on the flags as they come back.
- *   B??  *+7  -> LDA #1      LDA #0  /  BRA *+5  /  LDA #1 */
+ * LE test A against 1; the rest branch on the flags as they come back. */
 void
-emit_ll_cmp(const char *br)
+emit_ll_cmp(TokKind op)
 {
+    int cond = op == TOK_EQEQ ? IRC_BEQ : op == TOK_NE ? IRC_BNE :
+               op == TOK_LT   ? IRC_BMI : IRC_BPL;
+
     emit_ll_call(g_binop_unsigned ? "_fcc_ll_cmpu" : "_fcc_ll_cmps");
-    if (strcmp(br, "GT") == 0) {
+    if (op == TOK_GT) {
         ir_emitf("                CMP     #1\n");
-        br = "BEQ";
-    } else if (strcmp(br, "LE") == 0) {
+        cond = IRC_BEQ;
+    } else if (op == TOK_LE) {
         ir_emitf("                CMP     #1\n");
-        br = "BNE";
+        cond = IRC_BNE;
     }
-    ir_emitf("                %s     *+7\n", br);
-    ir_emitf("                LDA     #0\n");
-    ir_emitf("                BRA     *+5\n");
-    ir_emitf("                LDA     #1\n");
-    g_expr_type = LT_INT;
-    g_expr_unsigned = 0;
+    emit_flags_to_int(cond);
 }
 
 /* A long double comparison.  _fcc_dcmp answers $FFFF, 0 or 1 for an ordered
@@ -5772,26 +5779,24 @@ emit_ll_cmp(const char *br)
  * false.  LE is $FFFF or 0, which one INC maps to the two values below 2; GE
  * is 0 or 1. */
 void
-emit_d_cmp(const char *br)
+emit_d_cmp(TokKind op)
 {
+    int cond = op == TOK_EQEQ ? IRC_BEQ : op == TOK_NE ? IRC_BNE :
+               op == TOK_LT   ? IRC_BMI : IRC_BPL;
+
     emit_d_call("_fcc_dcmp");
-    if (strcmp(br, "GT") == 0) {
+    if (op == TOK_GT) {
         ir_emitf("                CMP     #1\n");
-        br = "BEQ";
-    } else if (strcmp(br, "LE") == 0) {
+        cond = IRC_BEQ;
+    } else if (op == TOK_LE) {
         ir_emitf("                INC\n");
         ir_emitf("                CMP     #2\n");
-        br = "BCC";
-    } else if (strcmp(br, "GE") == 0) {
+        cond = IRC_BCC;
+    } else if (op == TOK_GE) {
         ir_emitf("                CMP     #2\n");
-        br = "BCC";
+        cond = IRC_BCC;
     }
-    ir_emitf("                %s     *+7\n", br);
-    ir_emitf("                LDA     #0\n");
-    ir_emitf("                BRA     *+5\n");
-    ir_emitf("                LDA     #1\n");
-    g_expr_type = LT_INT;
-    g_expr_unsigned = 0;
+    emit_flags_to_int(cond);
 }
 
 /* Z clear iff the long double in the accumulator is not zero: any bit but
@@ -5846,8 +5851,8 @@ emit_test_llong_zero(void)
 }
 
 void emit_cmp_eq(void) {
-    if (g_expr_type == LT_LLONG) { emit_ll_cmp("BEQ"); return; }
-    if (g_expr_type == LT_DOUBLE) { emit_d_cmp("BEQ"); return; }
+    if (g_expr_type == LT_LLONG) { emit_ll_cmp(TOK_EQEQ); return; }
+    if (g_expr_type == LT_DOUBLE) { emit_d_cmp(TOK_EQEQ); return; }
     if (g_expr_type == LT_FLOAT)     emit_jsr_rt("_fcc_feq");
     else if (g_expr_type == LT_LONG) emit_jsr_rt("_fcc_long_eq");
     else                             emit_jsr_rt("_fcc_eq16");
@@ -5855,8 +5860,8 @@ void emit_cmp_eq(void) {
 }
 
 void emit_cmp_ne(void) {
-    if (g_expr_type == LT_LLONG) { emit_ll_cmp("BNE"); return; }
-    if (g_expr_type == LT_DOUBLE) { emit_d_cmp("BNE"); return; }
+    if (g_expr_type == LT_LLONG) { emit_ll_cmp(TOK_NE); return; }
+    if (g_expr_type == LT_DOUBLE) { emit_d_cmp(TOK_NE); return; }
     if (g_expr_type == LT_FLOAT)     emit_jsr_rt("_fcc_fne");
     else if (g_expr_type == LT_LONG) emit_jsr_rt("_fcc_long_ne");
     else                             emit_jsr_rt("_fcc_ne16");
@@ -6108,8 +6113,8 @@ emit_ptr_cmp_branch(int k1, int k2, TokKind op, int label, int want_true)
 }
 
 void emit_cmp_lt(void) {
-    if (g_expr_type == LT_LLONG) { emit_ll_cmp("BMI"); return; }
-    if (g_expr_type == LT_DOUBLE) { emit_d_cmp("BMI"); return; }
+    if (g_expr_type == LT_LLONG) { emit_ll_cmp(TOK_LT); return; }
+    if (g_expr_type == LT_DOUBLE) { emit_d_cmp(TOK_LT); return; }
     if (g_expr_type == LT_FLOAT)      emit_jsr_rt("_fcc_flt");
     else if (g_expr_type == LT_LONG)  ir_emitf(g_binop_unsigned
                                           ? "                JSR     _fcc_long_ltu\n"    /* A-1 */
@@ -6120,8 +6125,8 @@ void emit_cmp_lt(void) {
 }
 
 void emit_cmp_gt(void) {
-    if (g_expr_type == LT_LLONG) { emit_ll_cmp("GT"); return; }
-    if (g_expr_type == LT_DOUBLE) { emit_d_cmp("GT"); return; }
+    if (g_expr_type == LT_LLONG) { emit_ll_cmp(TOK_GT); return; }
+    if (g_expr_type == LT_DOUBLE) { emit_d_cmp(TOK_GT); return; }
     if (g_expr_type == LT_FLOAT)      emit_jsr_rt("_fcc_fgt");
     else if (g_expr_type == LT_LONG)  ir_emitf(g_binop_unsigned
                                           ? "                JSR     _fcc_long_gtu\n"    /* A-1 */
@@ -6132,8 +6137,8 @@ void emit_cmp_gt(void) {
 }
 
 void emit_cmp_le(void) {
-    if (g_expr_type == LT_LLONG) { emit_ll_cmp("LE"); return; }
-    if (g_expr_type == LT_DOUBLE) { emit_d_cmp("LE"); return; }
+    if (g_expr_type == LT_LLONG) { emit_ll_cmp(TOK_LE); return; }
+    if (g_expr_type == LT_DOUBLE) { emit_d_cmp(TOK_LE); return; }
     if (g_expr_type == LT_FLOAT)      emit_jsr_rt("_fcc_fle");
     else if (g_expr_type == LT_LONG)  ir_emitf(g_binop_unsigned
                                           ? "                JSR     _fcc_long_leu\n"    /* A-1 */
@@ -6144,8 +6149,8 @@ void emit_cmp_le(void) {
 }
 
 void emit_cmp_ge(void) {
-    if (g_expr_type == LT_LLONG) { emit_ll_cmp("BPL"); return; }
-    if (g_expr_type == LT_DOUBLE) { emit_d_cmp("GE"); return; }
+    if (g_expr_type == LT_LLONG) { emit_ll_cmp(TOK_GE); return; }
+    if (g_expr_type == LT_DOUBLE) { emit_d_cmp(TOK_GE); return; }
     if (g_expr_type == LT_FLOAT)      emit_jsr_rt("_fcc_fge");
     else if (g_expr_type == LT_LONG)  ir_emitf(g_binop_unsigned
                                           ? "                JSR     _fcc_long_geu\n"    /* A-1 */

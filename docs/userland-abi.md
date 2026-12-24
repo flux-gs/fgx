@@ -40,7 +40,7 @@ stack pages, which `fgx_ld.py` computes from fcc's frame call graph; 0 = the
 loader default). The kernel restores this `D` on every syscall return.
 
 fcc-compiled code and libc own most of the direct page; the map is the header
-of `toolchain/lib/fcc_runtime.s` (`$78-$97` the callee-saved band
+of `toolchain/lib/fcc_runtime.s` (`$6E-$77` operand words, `$78-$97` the callee-saved band
 `_fcc_img16..31`, `$98-$B7` the far-pointer register band `_fcc_fpr0..7`,
 `$C0-$DF` the promoted-local file, `$E0-$FF` libc and runtime scratch).
 Hand-written code linked with them must not keep live state in those cells
@@ -78,7 +78,7 @@ accepted). All three share the syscall ABI of section 4.
 |--------|-----|
 | FGX1   | Single-segment legacy format. The loader still accepts it; nothing in the build produces one, and fcc cannot. |
 | FGX2   | Multi-segment (1..8 segments) with a reloc table the loader applies at spawn. |
-| FGX3   | **Every C tool and shared library.** Byte-identical to FGX2 plus a **mandatory `abi_version` stamp** at byte 13 (`FGX_ABI_CURRENT = 2`). `fmt` defaults to `FGX3` in `tools/ninja/gen.py`. |
+| FGX3   | **Every C tool and shared library.** Byte-identical to FGX2 plus a **mandatory `abi_version` stamp** at byte 13 (`FGX_ABI_CURRENT = 3`). `fmt` defaults to `FGX3` in `tools/ninja/gen.py`. |
 
 ### 2.1 FGX1 -- single-segment
 
@@ -683,6 +683,8 @@ keep state in these across a libc call:
 
 | DP        | Owner                                      |
 |-----------|--------------------------------------------|
+| `$6E-$75` | `_fcc_q2`, `_fcc_q3`, `_fcc_qb2`, `_fcc_qb3`, the high words of a `long long` or `long double` |
+| `$76-$77` | `_fcc_tmp_b`, the right operand of a binary operation |
 | `$78-$97` | `_fcc_img16..31`, the callee-saved band: preserve it |
 | `$98-$B7` | `_fcc_fpr0..7`, far-pointer registers (`_fcc_fpr0` is every pointer return) |
 | `$B8`     | `_LS_DATA_DP`, the task's data bank (`libc_start.s`) |
@@ -792,8 +794,8 @@ C programs see the same values through `toolchain/include/errno.h`):
 
 ## 9. ABI versioning
 
-The current ABI is **v2** -- `FGX_ABI_CURRENT = 2` in `include/loader.s`
-("32-bit ptr model, hw stack, kernel ABI v2"), stamped at byte 13 of every FGX3
+The current ABI is **v3** -- `FGX_ABI_CURRENT = 3` in `include/loader.s` --
+stamped at byte 13 of every FGX3
 binary. The loader refuses an FGX3 binary whose stamp differs, so a binary built
 for another ABI is rejected rather than mis-run.
 
@@ -807,7 +809,12 @@ stamp `fgx_ld.py` writes):
   reloc each produces);
 - the cc-target convention (section 3.6): pointer width, argument order,
   return-value locations, `jmp_buf` layout;
-- the shared-library trailer or binding contract.
+- the shared-library trailer or binding contract;
+- the direct-page cells a program and `libc.so` pass operands in (section 6.4).
+
+v3 is v2 (32-bit pointers, the hardware stack) with the high words of a
+`long long` or `long double` operand in the direct page at `$6E-$75`, where v2
+had them in the data bank. A v2 program has to be compiled again.
 
 Non-breaking changes (new syscalls up to a raised `SYS_NUM_MAX`, new libc
 functions, new errno values) stay within the current ABI.

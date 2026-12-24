@@ -58,6 +58,33 @@ The motherboard IIgs DOC window at `$C03C-$C03F` is independent. Native DOC
 observation, when enabled at build time, does not require this key; only the
 alternate card-DOC window at `$C0B8-$C0BB` is guarded.
 
+The DOC copy's output follows the system volume, bits 3-0 of the Sound Control
+register: the whole sum of the oscillators is scaled by (volume + 1) / 16 and
+then limited to 16 bits, so at volume `$F` eight oscillators at full volume and
+amplitude on one side reach the limit.  The speaker and the copy are added in
+18 bits and limited, so a loud peak clips rather than wrapping.
+
+**Unified or split** (`$00F0`, read/write).  Bit 0 clear, the power-on
+state, is unified: the DOC copy follows every write to the native GLU at
+`$C03C-$C03F`.  Bit 0 set is split: the copy ignores the native window and is
+a second DOC, reached only through `$C0B8-$C0BB`, while the motherboard DOC
+plays through the motherboard's outputs alone.  Apple Reset keeps the bit.
+Switching does not copy sound RAM.
+
+**DOC counters** (`$00E0-$00EF`, read-only, free-running).  The card holds a
+copy still while the index is in `$00E0-$00EF`, so the bytes read in one pass
+belong together; leave the range (read `$0000`) before the next pass.
+
+| Index | Size | Count |
+|---|---|---|
+| `$00E0` | 4 | Wave-data fetches the DOC copy made from sound RAM |
+| `$00E4` | 4 | Fetches that missed their slot and played `$80` instead |
+| `$00E8` | 1 | Sound-RAM writes the GLU's queue dropped |
+| `$00E9` | 4 | Mix updates whose sum reached the output's limit at volume `$F` |
+| `$00ED` | 3 | Mix updates, one per scan of the oscillators |
+
+`cardsound(1)` reads them.
+
 All register descriptions and examples below assume the window has already
 been unlocked.
 
@@ -159,7 +186,7 @@ shows the IIgs's own screen.
 | `$C0B4` | Streaming byte pointer bits 15:8 |
 | `$C0B6` | Streaming byte pointer high bits, or blitter commands |
 | `$C0B7` | Register-file index bits 7:0 |
-| `$C0BC` | Register-file index bits 15:8 |
+| `$C0BC` | Register-file index bits 15:8, or data (see the wide port in [Register file](#register-file)) |
 | `$C0BD` | Register-file data; each access advances the index (see [Register file](#register-file)) |
 | `$C0BE` | Queue/blitter/HDMI-VBL status; writes open and close the window and clear errors |
 
@@ -228,6 +255,16 @@ or write of `$C0BD` accesses the register at that index and then advances it.
 Use 8-bit accesses only: a 16-bit `LDA $C0BD` also reads `$C0BE`, which does
 not advance the index but returns status in the high byte.
 
+**The wide port** (feature bit 15). An index written with bit 14 set makes
+`$C0BC` a data port as well, until `$C0B7` is next written: a 16-bit store to
+`$C0BC` then writes two registers in a row, low byte first. An accelerator
+waits for the IIgs's bus once a store and not once a byte, so a long run costs
+little more than half. Bit 14 is not part of the index, and `$C0BC` reads back
+with it while the port is open. Write `$C0B7` at the end of a run, with
+interrupts off from the index to there: a driver that finds the port open and
+writes `$C0B7`, then `$C0BC`, closes it, but one that wrote `$C0BC` first would
+write data. The SD card's registers (`$0500`) are not reached through it.
+
 | Index | R/W | Contents |
 |---|---|---|
 | `$0000-$0003` | R | `$41 $32 $46 $47` (`A2FG`) |
@@ -237,7 +274,9 @@ not advance the index but returns status in the high byte.
 | `$000D-$000E` | R | Feature bitmap, low byte first (below) |
 | `$000F` | R | Number of text modes |
 | `$0010` | R | Bytes per mode-table entry, `$06` |
-| `$0011` | R | Second feature byte: 0 text over pixels, 1 pointer, 2 1280x720, 3 tile layers, 4 sprites, 5 microcontroller mailbox, 6 SD card |
+| `$0011` | R | Second feature byte: 0 text over pixels, 1 pointer, 2 1280x720, 3 tile layers, 4 sprites, 5 microcontroller mailbox, 6 SD card, 7 cells |
+| `$00E0-$00EF` | R | The DOC copy's counters, low byte first (below; zero under MAME) |
+| `$00F0` | R/W | Bit 0: the DOC copy is split from the native GLU (below) |
 | `$0012-$0017` | R | Reserved, `$00` |
 | `$0018+6n` | R | Mode entry n: mode number, columns, rows, cell width, cell height, mode flags |
 | other `$00xx` | R | `$00` |
@@ -253,10 +292,13 @@ not advance the index but returns status in the high byte.
 | `$010C` | R/W | `CELL_FILL` bits 15:8; writing it starts a fill (below) |
 | `$010D` | R/W | `TEXT_OVER`, in the pixel formats: bit 0 shows the text page over the picture, bit 1 is the text page shown, bit 2 the one drawn on |
 | `$0120-$0124` | W | Pointer: x low, x high, y low, y high, then `POINTER_CTL` (R/W): bit 0 show, bit 1 shape. Writing the last takes all five |
-| `$0130` | R/W | `STREAM_TARGET`, what `$C0B2` writes in the pixel formats: 0 the draw page, 1 the tiles, 2 layer A's map, 3 layer B's map |
+| `$0130` | R/W | `STREAM_TARGET`, what `$C0B2` writes in the pixel formats: 0 the draw page, 1 the tiles, 2 layer A's map, 3 layer B's map, 4 the cell layers' maps, 5 the cells, 6 tiles 2,048 to 4,095 |
 | `$0140-$0147` | W | Layer B's scroll x and y, then layer A's, each low byte then high; `$0148` takes them |
-| `$0148` | R/W | `LAYERS`: bit 0 bitmap, 1 layer B, 2 layer A, 3 sprites |
+| `$0148` | R/W | `LAYERS`: bit 0 bitmap, 1 layer B, 2 layer A, 3 sprites, 4 layer C (with cells) |
 | `$0149` | W | Any value shows the sprite table as it now is |
+| `$0150-$0157` | W | The cells' window: left, right, top, bottom, each low byte then high; right and bottom are the first pixel outside |
+| `$0158-$0163` | W | Where layers B, A and C start, 4 bytes each (below) |
+| `$0164` | R/W | `CELLS`: bit 0 layers of 24x28 cells, 1 layer A averages. Writing it takes `$0150-$0163` |
 | `$0800-$0FFF` | W | The pointer's two shapes: `shape*1024 + row*32 + column` |
 | `$3000-$37FF` | W | The sprite table, 8 bytes a sprite |
 | `$0200+2n` | W | Palette entry n, packed RGB444 bits 7:0 (`GB`) |
@@ -267,7 +309,7 @@ not advance the index but returns status in the high byte.
 Feature bitmap bits: 0 cell attributes, 1 hardware cursor, 2 hardware scroll,
 3 single-cell write, 4 writable font, 6 640x360 indexed, 7 indexed blitter,
 10 card DOC, 11 font written through the register file, 12 16-row font port, 13 cell fill,
-14 row map. Bits 5 (text overlay), 8 and 9 belong to other builds and read
+14 row map, 15 wide port. Bits 5 (text overlay), 8 and 9 belong to other builds and read
 0; bit 11 also named an 8-row font port at `$1000` there. Mode-table flags: bit 0 cell attributes, bit 1 cursor, bit 2
 hardware scroll available in that mode. A driver should read the entry size
 and table offset rather than assume them, so later formats can append
@@ -325,6 +367,9 @@ Word addresses in the card's SDRAM, two of everything that has two pages:
 | `$040000`, `$080000` | 1280x720 pages, 230,400 words |
 | `$0C0000` | 2,048 tiles of 64 words |
 | `$0E0000`, `$0E0800` | Layer A's and layer B's maps, 2,048 words |
+| `$0E2000` | The cell layers' maps, B, A and C, 8,192 words each |
+| `$100000` | 1,024 cells of 256 words |
+| `$140000` | Tiles 2,048 to 4,095, for sprites |
 
 ### 640x360 indexed mode
 
@@ -360,7 +405,7 @@ either format, signed, so it can be part off an edge. It is also shown over the
 text format.
 
 **A change of format puts all of this away**: `$010D`, `POINTER_CTL`, `$0130` and
-`$0140-$0148` go back to their power-on values when a write to `$C0B0` changes
+`$0140-$0164` go back to their power-on values when a write to `$C0B0` changes
 its bits 7 or 2-0, or between the two extended formats. Set them after it. The
 pointer's shapes, the sprite table, the tiles and the maps are kept.
 
@@ -393,17 +438,67 @@ A sprite is 1 to 4 tiles each way, the tiles one after another in rows:
 | 0-1 | x, signed, in 640x360 pixels |
 | 2-3 | y, signed |
 | 4 | First tile, bits 7:0 |
-| 5 | Bits 2:0 first tile bits 10:8; 4 behind layer A; 5 flip down; 6 flip across; 7 show |
-| 6 | Bits 1:0 width less one, 3:2 height less one, in tiles |
-| 7 | Not used |
+| 5 | Bits 2:0 first tile bits 10:8; 3 behind layer C, with cells; 4 behind layer A; 3 and 4 both behind layer B; 5 flip down; 6 flip across; 7 show |
+| 6 | Bits 1:0 width less one, 3:2 height less one, in tiles; 4 first tile bit 11 |
+| 7 | Mode: bits 1:0 how its pixels are put down (below); for mode 3, bits 7:4 a hue, and bits 3 and 2 what to OR into the shade (8 and 1) |
 
-Where two meet the lower number is in front. A line can show 64 tile rows of
+Where two meet the lower number is in front.
+
+A sprite's mode treats an index as 16 hues of 16 shades, the hue in the high
+four bits. Only its see-through pixels (index 0) are skipped; each other pixel
+does this to the one under it, which is what the bitmap, the layers and the
+sprites behind have already made:
+
+| Mode | The pixel shown |
+|---:|---|
+| 0 | The sprite's pixel (as before; a table written with 0 here is unchanged) |
+| 1 | Shadow: the one under, its shade halved: `(under & $F0) \| (under & $0F) / 2` |
+| 2 | Average: the sprite's hue, the mean of the two shades: `(spr & $F0) \| ((spr & $0F) + (under & $0F)) / 2` |
+| 3 | Recolour: the hue in bits 7:4, the sprite's shade: `(byte7 & $F0) \| (spr & $0F)`, with 8 ORed in if bit 3 is set and 1 if bit 2 is. The first gateware with modes ignores bits 3:2 |
+
+These are OpenTyrian's darken, blend and filter blitters, so a palette laid out
+as 16 ramps of 16 makes them shadows, translucency and hit flashes. A line can show 64 tile rows of
 sprites; past that the highest numbers are left out. The table is written a byte
 at a time and shown whole: the card copies it during the next vertical blank
 after a write to `$0149`, so wait for that blank to begin and to end before
 changing the table again.
 
 The layers, scrolls, sprite table and pointer change at vertical blank.
+
+Only sprites can use tiles 2,048 to 4,095, which are at stream address
+`(n-2048)*256` with `STREAM_TARGET` 6. A sprite of several tiles must not cross
+from tile 2,047 to 2,048. Every tile a sprite uses must have been written,
+if only with zeros: tile 2,048 is not empty of itself, as tile 0 is.
+
+### Layers of cells
+
+With `CELLS` bit 0 set the layers are made of 24x28 cells in place of tiles, and
+there are three. They are painted, back to front: the bitmap, sprites behind B,
+layer B, sprites behind A, layer A, sprites behind C, layer C, the other sprites.
+The layers and the sprites show only inside the window; the bitmap shows
+everywhere.
+
+A cell is 28 rows of 32 bytes, of which the first 24 are its pixels, index 0
+see-through. Cell n is at stream address `n*1024` with `STREAM_TARGET` 5. There
+are 1,024; cell 0 is empty.
+
+A layer's map is 1,024 rows of 16 entries of two bytes, low byte first, the cell
+in bits 9:0. With `STREAM_TARGET` 4, entry `(column,row)` is at
+`32768*k + 32*row + 2*column`, where k is 0 for layer B, 1 for A and 2 for C. A
+whole level fits, so that to scroll is to say where the window starts:
+
+| Byte | |
+|---:|---|
+| 0 | Pixel across in the first cell, 0-23 |
+| 1 | The first cell's column |
+| 2 | The first cell's row, bits 7:0 |
+| 3 | Bits 1:0 the row's bits 9:8; bits 7:3 the pixel down in the first cell, 0-27 |
+
+`CELLS` bit 1 makes layer A average with what is under it, as a sprite of mode 2
+does.
+
+These are OpenTyrian's backgrounds, and a line has the clocks for all three with
+64 tile rows of sprites over them.
 
 #### Card-side indexed blitter
 

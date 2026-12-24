@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from epp.c
 ;---------------------------------------
@@ -143,20 +143,19 @@ _epp_L0
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BMI     *+7
+                BMI     _epp_L3
                 LDA     #0
-                BRA     *+5
+                BRA     _epp_L4
+_epp_L3
                 LDA     #1
+_epp_L4
                 CMP     #0
                 BNE     *+5
                 BRL     _epp_L2
                 LDA     19,S   ; fccstk d=0 b=19
                 STA     _fcc_long_hi
                 LDA     17,S   ; fccstk d=0 b=17
-                TAY
-                LDA     _fcc_long_hi
-                PHA
-                TYA
+                PEI     _fcc_long_hi
                 PHA
                 LDA     19,S   ; fccstk d=4 b=15
                 STA     _fcc_long_hi
@@ -252,17 +251,19 @@ _epp_L2
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BEQ     *+7
+                BEQ     _epp_L6
                 LDA     #0
-                BRA     *+5
+                BRA     _epp_L7
+_epp_L6
                 LDA     #1
-                BEQ     _epp_L3
+_epp_L7
+                CMP     #0
+                BEQ     _epp_L5
                 LDA     21,S   ; fccstk d=0 b=21
-                TAX
                 INC
                 INC
                 STA     21,S   ; fccstk d=0 b=21
-_epp_L3
+_epp_L5
                 LDA     21,S   ; fccstk d=0 b=21
                 TAY
                 TSC

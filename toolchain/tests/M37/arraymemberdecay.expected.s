@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from arraymemberdecay.c
 ;---------------------------------------
@@ -20,13 +20,10 @@ _arraymemberdecay_firstlong_FRAMESIZE   EQU     0
 _arraymemberdecay_firstlong_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 CLC
                 ADC     #vd+12
@@ -78,8 +75,6 @@ _arraymemberdecay_L1
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arraymemberdecay_L0
@@ -134,8 +129,6 @@ _arraymemberdecay_L3
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arraymemberdecay_L2
@@ -190,8 +183,6 @@ _arraymemberdecay_L5
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arraymemberdecay_L4
@@ -273,10 +264,13 @@ _arraymemberdecay_L4
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BNE     *+7
+                BNE     _arraymemberdecay_L7
                 LDA     #0
-                BRA     *+5
+                BRA     _arraymemberdecay_L8
+_arraymemberdecay_L7
                 LDA     #1
+_arraymemberdecay_L8
+                CMP     #0
                 BEQ     _arraymemberdecay_L6
                 LDA     #46
                 TAY
@@ -284,8 +278,6 @@ _arraymemberdecay_L4
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _arraymemberdecay_L6
@@ -351,26 +343,24 @@ _arraymemberdecay_L6
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
-                BNE     _arraymemberdecay_L8
+                BNE     _arraymemberdecay_L10
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr0+2
                 CMP     _fcc_fpr1+2
                 REP     #$20
                 MX      %00
-                BEQ     _arraymemberdecay_L7
-_arraymemberdecay_L8
+                BEQ     _arraymemberdecay_L9
+_arraymemberdecay_L10
                 LDA     #47
                 TAY
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
-_arraymemberdecay_L7
+_arraymemberdecay_L9
                 LDA     #0
                 CLC
                 ADC     #vi+2
@@ -394,18 +384,16 @@ _arraymemberdecay_L7
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 CMP     #4242
-                BEQ     _arraymemberdecay_L9
+                BEQ     _arraymemberdecay_L11
                 LDA     #48
                 TAY
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
-_arraymemberdecay_L9
+_arraymemberdecay_L11
                 LDA     #0
                 CLC
                 ADC     #vc+2
@@ -434,18 +422,16 @@ _arraymemberdecay_L9
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 CMP     #90
-                BEQ     _arraymemberdecay_L10
+                BEQ     _arraymemberdecay_L12
                 LDA     #49
                 TAY
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
-_arraymemberdecay_L10
+_arraymemberdecay_L12
                 PHA
                 PHB
                 PHB
@@ -474,22 +460,20 @@ _arraymemberdecay_L10
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _arraymemberdecay_L12
+                BNE     _arraymemberdecay_L14
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _arraymemberdecay_L11
-_arraymemberdecay_L12
+                BEQ     _arraymemberdecay_L13
+_arraymemberdecay_L14
                 LDA     #50
                 TAY
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
-_arraymemberdecay_L11
+_arraymemberdecay_L13
                 LDA     #0
                 CLC
                 ADC     #vd+12
@@ -524,22 +508,20 @@ _arraymemberdecay_L11
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _arraymemberdecay_L14
+                BNE     _arraymemberdecay_L16
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _arraymemberdecay_L13
-_arraymemberdecay_L14
+                BEQ     _arraymemberdecay_L15
+_arraymemberdecay_L16
                 LDA     #51
                 TAY
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
-_arraymemberdecay_L13
+_arraymemberdecay_L15
                 LDA     #0
                 CLC
                 ADC     #vl+2
@@ -574,22 +556,20 @@ _arraymemberdecay_L13
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _arraymemberdecay_L16
+                BNE     _arraymemberdecay_L18
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _arraymemberdecay_L15
-_arraymemberdecay_L16
+                BEQ     _arraymemberdecay_L17
+_arraymemberdecay_L18
                 LDA     #52
                 TAY
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
-_arraymemberdecay_L15
+_arraymemberdecay_L17
                 LDA     #4
                 CLC
                 ADC     #vl+2
@@ -657,30 +637,26 @@ _arraymemberdecay_L15
                 LDX     #0
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _arraymemberdecay_L18
+                BNE     _arraymemberdecay_L20
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BEQ     _arraymemberdecay_L17
-_arraymemberdecay_L18
+                BEQ     _arraymemberdecay_L19
+_arraymemberdecay_L20
                 LDA     #53
                 TAY
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
-_arraymemberdecay_L17
+_arraymemberdecay_L19
                 LDA     #42
                 TAY
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     24

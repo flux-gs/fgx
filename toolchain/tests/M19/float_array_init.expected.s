@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from float_array_init.c
 ;---------------------------------------
@@ -10,10 +10,7 @@ main            ENT
 main_stkok
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     #0
-                ASL
-                ASL
-                TAX
+                LDX     #0
                 LDA:    full+2,X
                 STA     _fcc_long_hi
                 LDA:    full,X
@@ -48,16 +45,16 @@ main_stkok
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BEQ     *+7
+                BEQ     _float_array_init_L1
                 LDA     #0
-                BRA     *+5
+                BRA     _float_array_init_L2
+_float_array_init_L1
                 LDA     #1
+_float_array_init_L2
+                CMP     #0
                 BNE     *+5
                 BRL     _float_array_init_L0
-                LDA     #1
-                ASL
-                ASL
-                TAX
+                LDX     #4
                 LDA:    full+2,X
                 STA     _fcc_long_hi
                 LDA:    full,X
@@ -92,15 +89,15 @@ main_stkok
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BEQ     *+7
+                BEQ     _float_array_init_L3
                 LDA     #0
-                BRA     *+5
+                BRA     _float_array_init_L4
+_float_array_init_L3
                 LDA     #1
+_float_array_init_L4
+                CMP     #0
                 BEQ     _float_array_init_L0
-                LDA     #2
-                ASL
-                ASL
-                TAX
+                LDX     #8
                 LDA:    full+2,X
                 STA     _fcc_long_hi
                 LDA:    full,X
@@ -135,20 +132,20 @@ main_stkok
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BEQ     *+7
+                BEQ     _float_array_init_L5
                 LDA     #0
-                BRA     *+5
+                BRA     _float_array_init_L6
+_float_array_init_L5
                 LDA     #1
+_float_array_init_L6
+                CMP     #0
                 BEQ     _float_array_init_L0
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
                 ADC     #10
                 STA     1,S   ; fccstk d=0 b=1
 _float_array_init_L0
-                LDA     #0
-                ASL
-                ASL
-                TAX
+                LDX     #0
                 LDA:    part+2,X
                 STA     _fcc_long_hi
                 LDA:    part,X
@@ -189,16 +186,16 @@ _float_array_init_L0
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BEQ     *+7
+                BEQ     _float_array_init_L8
                 LDA     #0
-                BRA     *+5
+                BRA     _float_array_init_L9
+_float_array_init_L8
                 LDA     #1
+_float_array_init_L9
+                CMP     #0
                 BNE     *+5
-                BRL     _float_array_init_L1
-                LDA     #1
-                ASL
-                ASL
-                TAX
+                BRL     _float_array_init_L7
+                LDX     #4
                 LDA:    part+2,X
                 STA     _fcc_long_hi
                 LDA:    part,X
@@ -232,16 +229,16 @@ _float_array_init_L0
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BEQ     *+7
+                BEQ     _float_array_init_L10
                 LDA     #0
-                BRA     *+5
+                BRA     _float_array_init_L11
+_float_array_init_L10
                 LDA     #1
+_float_array_init_L11
+                CMP     #0
                 BNE     *+5
-                BRL     _float_array_init_L1
-                LDA     #2
-                ASL
-                ASL
-                TAX
+                BRL     _float_array_init_L7
+                LDX     #8
                 LDA:    part+2,X
                 STA     _fcc_long_hi
                 LDA:    part,X
@@ -275,15 +272,15 @@ _float_array_init_L0
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BEQ     *+7
+                BEQ     _float_array_init_L12
                 LDA     #0
-                BRA     *+5
+                BRA     _float_array_init_L13
+_float_array_init_L12
                 LDA     #1
-                BEQ     _float_array_init_L1
-                LDA     #3
-                ASL
-                ASL
-                TAX
+_float_array_init_L13
+                CMP     #0
+                BEQ     _float_array_init_L7
+                LDX     #12
                 LDA:    part+2,X
                 STA     _fcc_long_hi
                 LDA:    part,X
@@ -317,20 +314,20 @@ _float_array_init_L0
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BEQ     *+7
+                BEQ     _float_array_init_L14
                 LDA     #0
-                BRA     *+5
+                BRA     _float_array_init_L15
+_float_array_init_L14
                 LDA     #1
-                BEQ     _float_array_init_L1
+_float_array_init_L15
+                CMP     #0
+                BEQ     _float_array_init_L7
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
                 ADC     #10
                 STA     1,S   ; fccstk d=0 b=1
-_float_array_init_L1
-                LDA     #0
-                ASL
-                ASL
-                TAX
+_float_array_init_L7
+                LDX     #0
                 LDA:    unsz+2,X
                 STA     _fcc_long_hi
                 LDA:    unsz,X
@@ -365,16 +362,15 @@ _float_array_init_L1
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BEQ     *+7
+                BEQ     _float_array_init_L17
                 LDA     #0
-                BRA     *+5
+                BRA     _float_array_init_L18
+_float_array_init_L17
                 LDA     #1
-                BNE     *+5
-                BRL     _float_array_init_L2
-                LDA     #1
-                ASL
-                ASL
-                TAX
+_float_array_init_L18
+                CMP     #0
+                BEQ     _float_array_init_L16
+                LDX     #4
                 LDA:    unsz+2,X
                 STA     _fcc_long_hi
                 LDA:    unsz,X
@@ -416,24 +412,27 @@ _float_array_init_L1
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BEQ     *+7
+                BEQ     _float_array_init_L19
                 LDA     #0
-                BRA     *+5
+                BRA     _float_array_init_L20
+_float_array_init_L19
                 LDA     #1
-                BEQ     _float_array_init_L2
+_float_array_init_L20
+                CMP     #0
+                BEQ     _float_array_init_L16
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
                 ADC     #11
                 STA     1,S   ; fccstk d=0 b=1
-_float_array_init_L2
+_float_array_init_L16
                 LDA     #8
                 CMP     #8
-                BNE     _float_array_init_L3
+                BNE     _float_array_init_L21
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
                 ADC     #11
                 STA     1,S   ; fccstk d=0 b=1
-_float_array_init_L3
+_float_array_init_L21
                 LDA     1,S   ; fccstk d=0 b=1
                 PLX
                 RTL

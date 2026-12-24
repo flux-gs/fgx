@@ -1,0 +1,29 @@
+{
+ "name": "gxframe7",
+ "description": "gxbench Phase 0D at 7 MHz: the baseline and the nominal frame. Run with FGX_MAME_A2CFG=1.",
+ "command": "sh /root/gxframe7.sh",
+ "timeout_s": 200,
+ "console_cols": 160,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ]
+ },
+ "stage_files": [
+  {
+   "host": "tools/mame_test/fixtures/gxframe7.sh",
+   "prodos_dir": "/FGX/ROOT",
+   "name": "gxframe7.sh"
+  }
+ ]
+}

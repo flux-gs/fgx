@@ -143,7 +143,7 @@ def fltpr(tmp):
                             os.path.join(d, "mlib.data.s")]]}, f)
     # A --code-seg file carrying the marker.
     with open(os.path.join(d, "seg.s"), "w") as f:
-        f.write("                FGX2_MODE 2\n                MX      %00\n"
+        f.write("                FGX2_MODE 3\n                MX      %00\n"
                 "flt_seg_fn      RTL\n" + marker
                 + "                FGX2_RELOC_COUNT 1\n")
     plainc = os.path.join(d, "lc_printf_2.s")

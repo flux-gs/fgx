@@ -1,0 +1,22 @@
+{
+ "name": "gxgeom1x",
+ "description": "gxbench Phase 0D visual: geometry card, 320x224 field at 1x, boxed. card.png is the card's picture at the dump.",
+ "command": "/usr/fgx/bin/gxbench g 0 999",
+ "timeout_s": 75,
+ "console_cols": 160,
+ "exit_on_prompt": false,
+ "mame_slots": [
+  "-sl3",
+  "a2fpga",
+  "-snapview",
+  "native",
+  "-snapsize",
+  "1280x720"
+ ],
+ "expect": {
+  "screen_lacks": [
+   "PANIC",
+   "BRK"
+  ]
+ }
+}

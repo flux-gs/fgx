@@ -6892,7 +6892,9 @@ ast_type_scalar_binop(int n, int is_cmp, LocalType lt, int lu,
     LocalType common = (lt == LT_LLONG || rt == LT_LLONG) ? LT_LLONG
                      : (lt == LT_LONG || rt == LT_LONG)   ? LT_LONG : LT_INT;
     g_ast[n].type = is_cmp ? LT_INT : common;
-    g_ast[n].is_unsigned = arith_unsigned(lt, lu, rt, ru);
+    /* A comparison's operands may be unsigned; "The type of the result is
+     * int" (A.7.9, and A.7.10 for == and !=). */
+    g_ast[n].is_unsigned = is_cmp ? 0 : arith_unsigned(lt, lu, rt, ru);
 }
 
 static int
@@ -7225,9 +7227,7 @@ build_logic_and(void)
         int n = ast_new(N_LOGIC_AND, op_line, op_col);
         g_ast[n].a = lhs; g_ast[n].b = rhs;
         g_ast[n].type = LT_INT;
-        /* The parser never set g_expr_unsigned here — the result inherits the
-         * RHS operand's flag (parent decisions read it).  Preserve the quirk. */
-        g_ast[n].is_unsigned = g_ast[rhs].is_unsigned;
+        g_ast[n].is_unsigned = 0;       /* A.7.14: "The result is int" */
         lhs = n;
     }
     return lhs;
@@ -7244,7 +7244,7 @@ build_logic_or(void)
         int n = ast_new(N_LOGIC_OR, op_line, op_col);
         g_ast[n].a = lhs; g_ast[n].b = rhs;
         g_ast[n].type = LT_INT;
-        g_ast[n].is_unsigned = g_ast[rhs].is_unsigned;
+        g_ast[n].is_unsigned = 0;       /* A.7.15: "The result is int" */
         lhs = n;
     }
     return lhs;
@@ -8855,6 +8855,7 @@ walk_expr_body(int n)
         if (lt == LT_LONG && (b->type == LT_INT || b->type == LT_LONG) &&
             ast_const_int(g_ast[n].b, &kc)) {
             emit_long_binop_const(lu, b->type, b->is_unsigned, kc, fn);
+            if (is_eq || is_rel) g_expr_unsigned = 0;       /* an int: A.7.9 */
             break;
         }
         if (lt == LT_DOUBLE || b->type == LT_DOUBLE) {
@@ -8874,6 +8875,7 @@ walk_expr_body(int n)
         LocalType rt = b->type;
         int ru = b->is_unsigned;
         emit_scalar_binop(lt, rt, lu, ru, fn);
+        if (is_eq || is_rel) g_expr_unsigned = 0;           /* an int: A.7.9 */
         break;
     }
     case N_ADD_IPLUSP: {
@@ -8952,6 +8954,7 @@ walk_expr_body(int n)
         ir_emitf("                LDA     #0\n");
         emit_label(lab_end);
         g_expr_type = LT_INT;
+        g_expr_unsigned = 0;            /* A.7.14, A.7.15: an int */
         break;
     }
     case N_LOGIC_OR: {
@@ -8965,6 +8968,7 @@ walk_expr_body(int n)
         ir_emitf("                LDA     #1\n");
         emit_label(lab_end);
         g_expr_type = LT_INT;
+        g_expr_unsigned = 0;            /* A.7.14, A.7.15: an int */
         break;
     }
     case N_TERNARY: {
@@ -9101,10 +9105,12 @@ walk_expr_body(int n)
         walk_val(g_ast[n].a);
         if (g_expr_type == LT_DOUBLE) emit_neg_double();
         else                          emit_unary_neg();
+        g_expr_unsigned = g_ast[n].is_unsigned;     /* the promoted operand's */
         break;
     case N_BNOT:
         walk_val(g_ast[n].a);
         emit_unary_bnot();
+        g_expr_unsigned = g_ast[n].is_unsigned;     /* the promoted operand's */
         break;
     case N_LNOT:
         walk_cond(g_ast[n].a);         /* sets Z; a ptr weighs its bank too */

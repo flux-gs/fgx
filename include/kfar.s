@@ -96,7 +96,7 @@ KFAR_TABLE_SZ       EQU     $06+4*KFAR_SLOT_COUNT   ; $1A6 -- code starts above 
 ;------------------------------------------------------------------------------
 KFAR_INIT           EQU     KFAR_SLOT0+4*0  ; slot 0: Far_BankInit
 KFAR_SOUND_INIT     EQU     KFAR_SLOT0+4*1  ; slot 1: Sound_Init
-KFAR_SOUND_STOPDOC  EQU     KFAR_SLOT0+4*2  ; slot 2: Sound_StopDoc
+KFAR_SOUND_EXIT     EQU     KFAR_SLOT0+4*2  ; slot 2: Sound_Exit
 KFAR_SOUND_BEEP     EQU     KFAR_SLOT0+4*3  ; slot 3: Sound_Beep
 KFAR_CAPTURE_BOOTTIME EQU KFAR_SLOT0+4*4  ; slot 4: _KCaptureBootTime
 KFAR_SYS_UPTIME     EQU     KFAR_SLOT0+4*5  ; slot 5: _Sys_Uptime   (#51)

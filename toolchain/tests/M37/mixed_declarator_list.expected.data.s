@@ -1,7 +1,7 @@
 ;---------------------------------------
 ; fcc 0.0 — data segment for mixed_declarator_list.c
 ;---------------------------------------
-                FGX2_MODE 2
+                FGX2_MODE 3
 _mixed_declarator_list_FA0       FGX2_LONG_PTR _Fa;seven;0
 _mixed_declarator_list_FA1       FGX2_LONG_PTR _Fa;eleven;0
 _mixed_declarator_list_FA6       FGX2_LONG_PTR _Fa;seven;0

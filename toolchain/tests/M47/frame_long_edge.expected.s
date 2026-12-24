@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from frame_long_edge.c
 ;---------------------------------------
@@ -586,8 +586,7 @@ _frame_long_edge_L0
                 LDX     #1
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_eq
-                LDX     #0
-                STX     _fcc_long_hi
+                JSR     _fcc_long_from_int
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
@@ -1100,8 +1099,7 @@ _frame_long_edge_L1
                 LDX     #1
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_eq
-                LDX     #0
-                STX     _fcc_long_hi
+                JSR     _fcc_long_from_int
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
@@ -1614,8 +1612,7 @@ _frame_long_edge_L2
                 LDX     #1
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_eq
-                LDX     #0
-                STX     _fcc_long_hi
+                JSR     _fcc_long_from_int
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
@@ -2133,8 +2130,7 @@ _frame_long_edge_L3
                 LDX     #1
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_eq
-                LDX     #0
-                STX     _fcc_long_hi
+                JSR     _fcc_long_from_int
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
@@ -2652,8 +2648,7 @@ _frame_long_edge_L4
                 LDX     #1
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_eq
-                LDX     #0
-                STX     _fcc_long_hi
+                JSR     _fcc_long_from_int
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi

@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from arrfield.c
 ;---------------------------------------
@@ -328,10 +328,13 @@ _arrfield_L0
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BEQ     *+7
+                BEQ     _arrfield_L2
                 LDA     #0
-                BRA     *+5
+                BRA     _arrfield_L3
+_arrfield_L2
                 LDA     #1
+_arrfield_L3
+                CMP     #0
                 BEQ     _arrfield_L1
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
@@ -348,10 +351,6 @@ _arrfield_L1
                 STA:    0,X
                 REP     #$20
                 MX      %00
-                LDA     #1
-                CLC
-                ADC     #gs+34
-                TAX
                 LDA:    0,X
                 AND     #$00FF
                 INC
@@ -364,12 +363,12 @@ _arrfield_L1
                 LDA     gs+35
                 AND     #$00FF
                 CMP     #5
-                BNE     _arrfield_L2
+                BNE     _arrfield_L4
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
                 ADC     #5
                 STA     1,S   ; fccstk d=0 b=1
-_arrfield_L2
+_arrfield_L4
                 LDA     #0
                 CLC
                 ADC     #gs+26
@@ -473,16 +472,19 @@ _arrfield_L2
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_dcmp
-                BEQ     *+7
+                BEQ     _arrfield_L6
                 LDA     #0
-                BRA     *+5
+                BRA     _arrfield_L7
+_arrfield_L6
                 LDA     #1
-                BEQ     _arrfield_L3
+_arrfield_L7
+                CMP     #0
+                BEQ     _arrfield_L5
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
                 ADC     #4
                 STA     1,S   ; fccstk d=0 b=1
-_arrfield_L3
+_arrfield_L5
                 LDA     ginit+6
                 STA     _fcc_long_hi
                 LDA     ginit+4
@@ -491,15 +493,15 @@ _arrfield_L3
                 LDX     #1
                 STX     _fcc_long_b_hi
                 CMP     _fcc_long_b_lo
-                BNE     _arrfield_L4
+                BNE     _arrfield_L8
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
-                BNE     _arrfield_L4
+                BNE     _arrfield_L8
                 LDA     1,S   ; fccstk d=0 b=1
                 CLC
                 ADC     #3
                 STA     1,S   ; fccstk d=0 b=1
-_arrfield_L4
+_arrfield_L8
                 LDA     1,S   ; fccstk d=0 b=1
                 PHA
                 LDA     ginit+8

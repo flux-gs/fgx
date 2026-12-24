@@ -226,7 +226,21 @@ module doc5503 #(
 
     output [7:0] debug_osc_en_o,   // Debug output for oscillator enable register
     output [1:0] debug_osc_mode_o[8], // Debug output for oscillator mode register;
-    output [7:0] debug_osc_halt_o // Debug output for oscillator halt register
+    output [7:0] debug_osc_halt_o, // Debug output for oscillator halt register
+    // Wave-data fetches finished, and those that missed their slot and played
+    // $80 instead (osc_handle_data's timeout); free-running, they wrap.
+    output reg [31:0] diag_fetches_o,
+    output reg [31:0] diag_late_o,
+    // Mix updates (one per scan of the oscillators), and those whose left or
+    // right sum reaches the output's limit at system volume $F (the GLU's
+    // volume_scale: |sum| of 2^18 and up).
+    output reg [23:0] diag_mixes_o,
+    output reg [31:0] diag_clips_o,
+    // The scan's whole sums, before any scaling: the GLU applies the system
+    // volume to these, so a loud mix is turned down before it is limited.
+    output reg signed [23:0] left_sum_o,
+    output reg signed [23:0] right_sum_o,
+    output reg signed [23:0] mono_sum_o
 
 );
 
@@ -414,7 +428,7 @@ module doc5503 #(
     wire [2:0] curr_wts_w = curr_rts_r[5:3];
     wire [2:0] curr_res_w = curr_rts_r[2:0];
     wire [4:0] curr_shift_w = 5'd9 + curr_res_w - curr_wts_w;
-    wire [23:0] curr_acc_mask_w = {8'((1 << (1'd1 + curr_res_w)) - 1), 16'hFFFF};
+    wire [23:0] curr_acc_mask_w = {8'((9'd1 << (4'd1 + curr_res_w)) - 9'd1), 16'hFFFF};
 
     wire halt_w = curr_control_r[0];
     wire [1:0] curr_mode_w = curr_control_r[2:1];
@@ -574,6 +588,17 @@ module doc5503 #(
     reg host_request_pending_r = 1'b0;
     reg device_response_pending_r = 1'b0;
 
+    // A copy of every oscillator's control register, kept from the writes to
+    // the register RAM, so that a CPU write can be compared with the value it
+    // replaces: a running swap-mode oscillator halted by the CPU starts its
+    // partner (MAME's es5503.cpp, halt_osc).
+    reg [7:0] ctl_mirror_r[32];
+    always_ff @(posedge clk_i)
+        if (ram_control_we_r) ctl_mirror_r[ram_control_osc_r] <= ram_control_din_r;
+
+    reg host_followup_r = 1'b0;     // the partner of a CPU-halted swap oscillator
+    reg [4:0] host_followup_osc_r;
+
     always_ff @(posedge clk_i) begin
         if (!reset_n_i) begin
             osc_int_r <= 8'h00;
@@ -583,6 +608,14 @@ module doc5503 #(
             wave_address_o <= '0;
             wave_rd_o <= '0;
             loaded_wds_pending_r <= '0;
+            diag_fetches_o <= '0;
+            diag_late_o <= '0;
+            diag_mixes_o <= '0;
+            diag_clips_o <= '0;
+            left_sum_o <= '0;
+            right_sum_o <= '0;
+            mono_sum_o <= '0;
+            host_followup_r <= 1'b0;
             halt_zero_r <= 1'b0;
             halt_overflow_r <= 1'b0;
 
@@ -692,6 +725,16 @@ module doc5503 #(
         // Processes access to oscillator interrupt (0xE0) and enable (0xE1) registers
         // Handles access to oscillator-specific registers (frequency, volume, waveform, etc.)
 
+        if (host_followup_r && !host_request_pending_r) begin
+            // Start the partner of the swap oscillator the CPU halted.
+            host_followup_r <= 1'b0;
+            ram_control_osc_r <= host_followup_osc_r;
+            ram_control_din_r <= {ctl_mirror_r[host_followup_osc_r][7:1], 1'b0};
+            ram_control_we_r <= 1'b1;
+            ram_acc_osc_r <= host_followup_osc_r;
+            ram_acc_din_r <= '0;
+            ram_acc_we_r <= 1'b1;
+        end
         if (host_request_pending_r) begin
             host_request_pending_r <= 1'b0;
 
@@ -732,13 +775,17 @@ module doc5503 #(
                             ram_wtp_we_r <= 1'b1;
                         end
                         3'b101: begin                               // $A0-BF
+                            automatic logic [7:0] old_w = ctl_mirror_r[host_addr_r[4:0]];
                             ram_control_osc_r <= host_addr_r[4:0];
                             ram_control_din_r <= host_data_r;
                             ram_control_we_r <= 1'b1;
-                            if (!host_data_r[0]) begin
-                                ram_acc_osc_r <= host_addr_r[4:0];
-                                ram_acc_din_r <= '0; // Reset the accumulator if halt bit is cleared
-                                ram_acc_we_r <= 1'b1;
+                            // The accumulator is left alone: an oscillator halted
+                            // with $01 goes on from where it was, and one halted
+                            // in one-shot mode is cleared each scan below.
+                            if (!old_w[0] && host_data_r[0] && host_data_r[1] &&
+                                old_w[2:1] == MODE_SWAP) begin
+                                host_followup_r <= 1'b1;
+                                host_followup_osc_r <= host_addr_r[4:0] ^ 5'd1;
                             end
                         end
                         3'b110: begin                               // $C0-DF
@@ -873,6 +920,13 @@ module doc5503 #(
             
             // Only copy the final values when processing the last channel (15)
             if (cycle_timer_r[3:0] == 4'hF) begin
+                diag_mixes_o <= diag_mixes_o + 24'd1;
+                if (next_left_mix_r >= 24'sd262144 || next_left_mix_r < -24'sd262144 ||
+                    next_right_mix_r >= 24'sd262144 || next_right_mix_r < -24'sd262144)
+                    diag_clips_o <= diag_clips_o + 32'd1;
+                left_sum_o <= next_left_mix_r;
+                right_sum_o <= next_right_mix_r;
+                mono_sum_o <= next_mono_mix_r;
                 mono_mix_r <= scale_mix_saturated(next_mono_mix_r);
                 left_mix_r <= scale_mix_saturated(next_left_mix_r);
                 right_mix_r <= scale_mix_saturated(next_right_mix_r);
@@ -1047,6 +1101,7 @@ module doc5503 #(
 
         if (loaded_wds_pending_r) begin
             loaded_wds_pending_r <= 1'b0;
+            diag_fetches_o <= diag_fetches_o + 32'd1;
             ram_wds_we_r <= 1'b1;
             ram_wds_din_r <= loaded_wds_r;
             curr_wds_r <= loaded_wds_r;
@@ -1058,6 +1113,8 @@ module doc5503 #(
             end
         end else if (clk_count_r == 3'd7) begin
             // If no data received, set default waveform data to 0x80
+            diag_fetches_o <= diag_fetches_o + 32'd1;
+            diag_late_o <= diag_late_o + 32'd1;
             curr_wds_r <= 8'h80;
             osc_state_r <= OSC_OUT;
         end

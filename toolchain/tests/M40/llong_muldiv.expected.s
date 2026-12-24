@@ -1,4 +1,4 @@
-                FGX2_MODE 2
+                FGX2_MODE 3
 ;---------------------------------------
 ; fcc 0.0 — generated from llong_muldiv.c
 ;---------------------------------------
@@ -288,11 +288,7 @@ _llong_muldiv_uis_FRAMESIZE   EQU     4
 _llong_muldiv_uis_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 STZ     _fcc_long_hi
                 LDA     #$0003
                 PEI     _fcc_long_hi
@@ -425,10 +421,6 @@ main_stkok
                 TYA
                 BNE     _llong_muldiv_L4
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L4
                 LDA     #$FFFF
@@ -566,10 +558,6 @@ _llong_muldiv_L4
                 TYA
                 BNE     _llong_muldiv_L5
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L5
                 LDA     #$89AB
@@ -708,10 +696,6 @@ _llong_muldiv_L5
                 TYA
                 BNE     _llong_muldiv_L6
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L6
                 LDA     #$FFFF
@@ -850,10 +834,6 @@ _llong_muldiv_L6
                 TYA
                 BNE     _llong_muldiv_L7
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L7
                 LDA     #$FFFF
@@ -992,10 +972,6 @@ _llong_muldiv_L7
                 TYA
                 BNE     _llong_muldiv_L8
                 LDA     #5
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L8
                 STZ     _fcc_long_hi
@@ -1130,10 +1106,6 @@ _llong_muldiv_L8
                 TYA
                 BNE     _llong_muldiv_L9
                 LDA     #6
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L9
                 LDA     #$CAFE
@@ -1273,10 +1245,6 @@ _llong_muldiv_L9
                 TYA
                 BNE     _llong_muldiv_L10
                 LDA     #7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L10
                 STZ     _fcc_long_hi
@@ -1413,10 +1381,6 @@ _llong_muldiv_L10
                 TYA
                 BNE     _llong_muldiv_L11
                 LDA     #8
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L11
                 LDA     #$FFFF
@@ -1555,10 +1519,6 @@ _llong_muldiv_L11
                 TYA
                 BNE     _llong_muldiv_L12
                 LDA     #9
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L12
                 STZ     _fcc_long_hi
@@ -1693,10 +1653,6 @@ _llong_muldiv_L12
                 TYA
                 BNE     _llong_muldiv_L13
                 LDA     #10
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L13
                 STZ     _fcc_long_hi
@@ -1831,10 +1787,6 @@ _llong_muldiv_L13
                 TYA
                 BNE     _llong_muldiv_L14
                 LDA     #11
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L14
                 LDA     #$FFFF
@@ -1973,10 +1925,6 @@ _llong_muldiv_L14
                 TYA
                 BNE     _llong_muldiv_L15
                 LDA     #12
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L15
                 LDA     #$FFFF
@@ -2113,10 +2061,6 @@ _llong_muldiv_L15
                 TYA
                 BNE     _llong_muldiv_L16
                 LDA     #13
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L16
                 LDA     #$FFFF
@@ -2254,10 +2198,6 @@ _llong_muldiv_L16
                 TYA
                 BNE     _llong_muldiv_L17
                 LDA     #14
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L17
                 LDA     #$FFFF
@@ -2397,10 +2337,6 @@ _llong_muldiv_L17
                 TYA
                 BNE     _llong_muldiv_L18
                 LDA     #15
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L18
                 LDA     #$89AB
@@ -2538,10 +2474,6 @@ _llong_muldiv_L18
                 TYA
                 BNE     _llong_muldiv_L19
                 LDA     #16
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L19
                 LDA     #$89AB
@@ -2679,10 +2611,6 @@ _llong_muldiv_L19
                 TYA
                 BNE     _llong_muldiv_L20
                 LDA     #17
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L20
                 STZ     _fcc_long_hi
@@ -2818,10 +2746,6 @@ _llong_muldiv_L20
                 TYA
                 BNE     _llong_muldiv_L21
                 LDA     #18
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L21
                 STZ     _fcc_long_hi
@@ -2957,10 +2881,6 @@ _llong_muldiv_L21
                 TYA
                 BNE     _llong_muldiv_L22
                 LDA     #19
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L22
                 LDA     #$7654
@@ -3098,10 +3018,6 @@ _llong_muldiv_L22
                 TYA
                 BNE     _llong_muldiv_L23
                 LDA     #20
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L23
                 LDA     #$7654
@@ -3240,10 +3156,6 @@ _llong_muldiv_L23
                 TYA
                 BNE     _llong_muldiv_L24
                 LDA     #21
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L24
                 STZ     _fcc_long_hi
@@ -3378,10 +3290,6 @@ _llong_muldiv_L24
                 TYA
                 BNE     _llong_muldiv_L25
                 LDA     #22
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L25
                 STZ     _fcc_long_hi
@@ -3516,10 +3424,6 @@ _llong_muldiv_L25
                 TYA
                 BNE     _llong_muldiv_L26
                 LDA     #23
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L26
                 STZ     _fcc_long_hi
@@ -3654,10 +3558,6 @@ _llong_muldiv_L26
                 TYA
                 BNE     _llong_muldiv_L27
                 LDA     #24
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L27
                 STZ     _fcc_long_hi
@@ -3792,10 +3692,6 @@ _llong_muldiv_L27
                 TYA
                 BNE     _llong_muldiv_L28
                 LDA     #25
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L28
                 STZ     _fcc_long_hi
@@ -3930,10 +3826,6 @@ _llong_muldiv_L28
                 TYA
                 BNE     _llong_muldiv_L29
                 LDA     #26
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L29
                 STZ     _fcc_long_hi
@@ -4068,10 +3960,6 @@ _llong_muldiv_L29
                 TYA
                 BNE     _llong_muldiv_L30
                 LDA     #27
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L30
                 LDA     #$FFFF
@@ -4210,10 +4098,6 @@ _llong_muldiv_L30
                 TYA
                 BNE     _llong_muldiv_L31
                 LDA     #28
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L31
                 LDA     #$FFFF
@@ -4352,10 +4236,6 @@ _llong_muldiv_L31
                 TYA
                 BNE     _llong_muldiv_L32
                 LDA     #29
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L32
                 STZ     _fcc_long_hi
@@ -4494,10 +4374,6 @@ _llong_muldiv_L32
                 TYA
                 BNE     _llong_muldiv_L33
                 LDA     #30
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L33
                 STZ     _fcc_long_hi
@@ -4634,10 +4510,6 @@ _llong_muldiv_L33
                 TYA
                 BNE     _llong_muldiv_L34
                 LDA     #31
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L34
                 LDA     #$FFFF
@@ -4776,10 +4648,6 @@ _llong_muldiv_L34
                 TYA
                 BNE     _llong_muldiv_L35
                 LDA     #32
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L35
                 LDA     #$FFFF
@@ -4920,10 +4788,6 @@ _llong_muldiv_L35
                 TYA
                 BNE     _llong_muldiv_L36
                 LDA     #33
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L36
                 STZ     _fcc_long_hi
@@ -5061,10 +4925,6 @@ _llong_muldiv_L36
                 TYA
                 BNE     _llong_muldiv_L37
                 LDA     #34
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L37
                 STZ     _fcc_long_hi
@@ -5202,10 +5062,6 @@ _llong_muldiv_L37
                 TYA
                 BNE     _llong_muldiv_L38
                 LDA     #35
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L38
                 LDA     #$FFFF
@@ -5345,10 +5201,6 @@ _llong_muldiv_L38
                 TYA
                 BNE     _llong_muldiv_L39
                 LDA     #36
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L39
                 LDA     #$FFFF
@@ -5487,10 +5339,6 @@ _llong_muldiv_L39
                 TYA
                 BNE     _llong_muldiv_L40
                 LDA     #37
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L40
                 LDA     #$FFFF
@@ -5627,10 +5475,6 @@ _llong_muldiv_L40
                 TYA
                 BNE     _llong_muldiv_L41
                 LDA     #38
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L41
                 LDA     #$FFFF
@@ -5769,10 +5613,6 @@ _llong_muldiv_L41
                 TYA
                 BNE     _llong_muldiv_L42
                 LDA     #39
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L42
                 LDA     #$89AB
@@ -5913,10 +5753,6 @@ _llong_muldiv_L42
                 TYA
                 BNE     _llong_muldiv_L43
                 LDA     #40
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L43
                 LDA     #$89AB
@@ -6055,10 +5891,6 @@ _llong_muldiv_L43
                 TYA
                 BNE     _llong_muldiv_L44
                 LDA     #41
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L44
                 LDA     #$89AB
@@ -6235,10 +6067,12 @@ _llong_muldiv_L44
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BNE     *+7
+                BNE     _llong_muldiv_L47
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_muldiv_L48
+_llong_muldiv_L47
                 LDA     #1
+_llong_muldiv_L48
                 CMP     #0
                 BEQ     *+5
                 BRL     _llong_muldiv_L46
@@ -6316,15 +6150,16 @@ _llong_muldiv_L44
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BNE     *+7
+                BNE     _llong_muldiv_L49
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_muldiv_L50
+_llong_muldiv_L49
                 LDA     #1
+_llong_muldiv_L50
                 CMP     #0
                 BEQ     *+5
                 BRL     _llong_muldiv_L46
-                LDA     #3
-                PHA
+                PEA     3
                 LDA     a+6
                 STA     _fcc_q3
                 LDA     a+4
@@ -6381,17 +6216,16 @@ _llong_muldiv_L44
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BNE     *+7
+                BNE     _llong_muldiv_L51
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_muldiv_L52
+_llong_muldiv_L51
                 LDA     #1
+_llong_muldiv_L52
+                CMP     #0
                 BEQ     _llong_muldiv_L45
 _llong_muldiv_L46
                 LDA     #43
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_muldiv_L45
                 LDA     #$9D03
@@ -6460,15 +6294,10 @@ _llong_muldiv_L45
                 ADC     #16
                 TCS
                 TYA
-                CMP     #0
-                BNE     _llong_muldiv_L47
+                BNE     _llong_muldiv_L53
                 LDA     #44
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
-_llong_muldiv_L47
+_llong_muldiv_L53
                 LDA     a+6
                 STA     _fcc_q3
                 LDA     a+4
@@ -6591,13 +6420,15 @@ _llong_muldiv_L47
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BNE     *+7
+                BNE     _llong_muldiv_L56
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_muldiv_L57
+_llong_muldiv_L56
                 LDA     #1
+_llong_muldiv_L57
                 CMP     #0
                 BEQ     *+5
-                BRL     _llong_muldiv_L49
+                BRL     _llong_muldiv_L55
                 LDA     a+6
                 STA     _fcc_q3
                 LDA     a+4
@@ -6672,13 +6503,15 @@ _llong_muldiv_L47
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BNE     *+7
+                BNE     _llong_muldiv_L58
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_muldiv_L59
+_llong_muldiv_L58
                 LDA     #1
+_llong_muldiv_L59
                 CMP     #0
                 BEQ     *+5
-                BRL     _llong_muldiv_L49
+                BRL     _llong_muldiv_L55
                 LDA     a+6
                 STA     _fcc_q3
                 LDA     a+4
@@ -6819,24 +6652,19 @@ _llong_muldiv_L47
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_cmps
-                BNE     *+7
+                BNE     _llong_muldiv_L60
                 LDA     #0
-                BRA     *+5
+                BRA     _llong_muldiv_L61
+_llong_muldiv_L60
                 LDA     #1
-                BEQ     _llong_muldiv_L48
-_llong_muldiv_L49
+_llong_muldiv_L61
+                CMP     #0
+                BEQ     _llong_muldiv_L54
+_llong_muldiv_L55
                 LDA     #45
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
-_llong_muldiv_L48
+_llong_muldiv_L54
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

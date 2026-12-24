@@ -1,7 +1,7 @@
 ;---------------------------------------
 ; fcc 0.0 — data segment for libso_shapes3.c
 ;---------------------------------------
-                FGX2_MODE 2
+                FGX2_MODE 3
 _libso_shapes3_FA8       FGX2_LONG_PTR _Fa;g;0
 _libso_shapes3_FA9       FGX2_LONG_PTR _Fa;g;0
 

@@ -81,8 +81,9 @@ FGX2_OFF_SOFTBANK   EQU 15                  ; 1 byte: DEDICATED banks wanted for
 ;------------------------------------------------------------------------------
 FGX3_MAGIC      EQU     $33584746           ; 'FGX3' little-endian: $46 $47 $58 $33
 FGX3_OFF_ABI    EQU     13                  ; 1 byte: abi_version (MANDATORY)
-FGX_ABI_CURRENT EQU     2                   ; v2 = post-Phase-3 (32-bit ptr
-                                            ; model, hw stack, kernel ABI v2)
+FGX_ABI_CURRENT EQU     3                   ; v3 = v2 (32-bit ptr model, hw
+                                            ; stack) with long long's high words
+                                            ; and _fcc_tmp_b in the direct page
 
 FGX2_MAX_SEGS       EQU 8                   ; spec cap; honored at parse time.
                                             ; TCB_BankList has 8 rows, one per

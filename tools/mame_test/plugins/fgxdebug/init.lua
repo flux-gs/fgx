@@ -584,6 +584,12 @@ function fgxdebug.startplugin()
     -- which descriptor?").  frame alone is too coarse: a select scan touches
     -- every fd within one frame.
     local capture_seq    = 0
+    -- A snapshot must not change the machine: a direct page at $C000 is the I/O
+    -- space, where reading $C0E9 turns a drive's motor on and the CPU to 1 MHz.
+    local function quiet_u8(a)
+        if a >= 0xC000 and a <= 0xCFFF then return 0 end
+        return mem:read_u8(a)
+    end
     local capture_taps   = {}   -- keep tap objects alive
     -- Kernel-context register snapshot (2026-07-17).  The raw CPU registers
     -- at dump time are a race: the dump fires off the sentinel/frame logic
@@ -629,6 +635,7 @@ function fgxdebug.startplugin()
     local PC_SAMPLE_US   = 1009     -- prime
     local pc_task        = nil
     local pc_per_frame   = false    -- fallback when emu.wait is unavailable
+    local pc_silent      = 0        -- armed frames with no sample taken
 
     local function pc_take_sample()
         if not cpu then return end
@@ -1046,10 +1053,10 @@ function fgxdebug.startplugin()
             for _, c in ipairs(emit_log) do
                 cl_lines[#cl_lines + 1] = string.format(
                     '    {"name": "%s", "off": %d, "data": %d, "frame": %d, '
-                    .. '"seq": %d, "PB": %d, "PC": %d, '
+                    .. '"seq": %d, "us": %d, "PB": %d, "PC": %d, '
                     .. '"S": %d, "D": %d, "DB": %d, "A": %d, "X": %d, "Y": %d, '
                     .. '"stk": "%s", "dp": "%s"}',
-                    c.name, c.off, c.data, c.frame or -1, c.seq or -1,
+                    c.name, c.off, c.data, c.frame or -1, c.seq or -1, c.us or -1,
                     c.PB, c.PC, c.S, c.D, c.DB,
                     c.A, c.X, c.Y, hexbytes(c.stk), hexbytes(c.dp))
             end
@@ -1995,6 +2002,13 @@ function fgxdebug.startplugin()
                                    .. (ok and "" or (" FAILED: " .. tostring(err))))
                     break
                 end
+                -- and a slot card's own screen (the A2FPGA's), beside it
+                for tag, scr in pairs(manager.machine.screens) do
+                    if tostring(tag):match(":sl%d:") then
+                        local cp = ps.path:gsub("%.png$", "_card.png")
+                        pcall(function() scr:snapshot(cp) end)
+                    end
+                end
             end
         end
         for _, p in ipairs(poke_script) do
@@ -2148,14 +2162,14 @@ function fgxdebug.startplugin()
                             local stk = {}
                             local base = (cw.kind == "r") and (S - 32) or S
                             for i = 1, 128 do
-                                local ok, v = pcall(function() return mem:read_u8((base + i) % 0x10000) end)
+                                local ok, v = pcall(function() return quiet_u8((base + i) % 0x10000) end)
                                 stk[i] = (ok and v) or 0
                             end
                             -- Full direct page (bank 0): D+0x00 .. D+0xFF, 256 B
                             -- (covers _fcc_ptr, LIBC_DP_LP0, _fcc_ssp, all ptr slots).
                             local dp = {}
                             for i = 0, 255 do
-                                local ok, v = pcall(function() return mem:read_u8((D + i) % 0x10000) end)
+                                local ok, v = pcall(function() return quiet_u8((D + i) % 0x10000) end)
                                 dp[i + 1] = (ok and v) or 0
                             end
                             -- frame is stamped on EVERY entry, both modes: a
@@ -2165,6 +2179,8 @@ function fgxdebug.startplugin()
                             local ent = {
                                 name = cw.name, off = offset or -1, data = data or -1,
                                 frame = frame_count, seq = capture_seq,
+                                -- emulated time; frame is 16.7 ms coarse
+                                us = math.floor(manager.machine.time:as_double() * 1000000),
                                 PB = rs("PB"), PC = rs("PC"), S = S, D = D, DB = rs("DB"),
                                 A = rs("A"), X = rs("X"), Y = rs("Y"), stk = stk, dp = dp }
                             if cw.keep == "last" then
@@ -2532,6 +2548,20 @@ function fgxdebug.startplugin()
             -- The coroutine takes the samples; this arm runs only when it
             -- could not start.
             if pc_armed and pc_per_frame then pc_take_sample() end
+            -- A coroutine that started but is never resumed takes nothing:
+            -- on some MAME builds emu.wait parks it for good, and the run
+            -- then wrote "total":0 with no sign of why.  After two seconds of
+            -- silence, sample per frame instead, and say so.
+            if pc_armed and not pc_per_frame and pc_total == 0 then
+                pc_silent = pc_silent + 1
+                if pc_silent > 120 then
+                    pc_per_frame = true
+                    emu.print_info("fgxdebug: pc-sampler coroutine took no "
+                                   .. "samples in 120 frames -- per-frame "
+                                   .. "fallback (tick-synchronous code reads "
+                                   .. "0% or 100%)")
+                end
+            end
         end
 
         -- fbench: arm the cycle taps once the bench command has been sent (so

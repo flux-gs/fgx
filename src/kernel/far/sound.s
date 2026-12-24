@@ -239,8 +239,8 @@ _SoundBeepSet   MX      %11
 ;
 ; Sound_TickSet - A = the routine's offset, X = its bank, 0 for none; the
 ; running task's.  Sound_TickExec - the running task execs: if the routine is
-; its, it goes, for the bank it is in is freed.  Sound_StopDoc, when the owner
-; terminates, does the same.  MX %00, D = the kernel's; A and X change.
+; its, it goes, for the bank it is in is freed.  Sound_Exit does the same.
+; MX %00, D = the kernel's; A and X change.
 ;------------------------------------------------------------------------------
 Sound_Tick      ENT
                 HEX     6B000000                ; RTL, or $5C: JML
@@ -284,14 +284,29 @@ Sound_TickSet   ENT
                 RTL
 
 ;------------------------------------------------------------------------------
+; Sound_Exit - the running task terminates (_Exit_Core).  Its SYS_SOUND_TICK
+; routine goes, whoever owns the DOC by now: a SYS_SOUND_CLAIM since has changed
+; the owner and not the routine, which is in banks this exit frees.  If the DOC
+; is its, Sound_StopDoc, and it is nobody's.  MX %00, B = the core's, in/out.
+;------------------------------------------------------------------------------
+Sound_Exit      ENT
+                MX      %00
+                PHK                             ; it is an RTL routine, in this bank
+                JSR     Sound_TickExec
+                LDA     _docOwner               ; 0, nobody, is no dying pid
+                CMP     _curTask
+                BNE     @sx_done
+                STZ     _docOwner
+                JSR     Sound_StopDoc
+@sx_done        RTL
+
+;------------------------------------------------------------------------------
 ; Sound_StopDoc - silence the DOC: no more ticks, halt all 32 oscillators, zero
 ; their volumes, set the bell's up again, and restore the firmware sound-IRQ
-; vector.  Called from _Exit_Core when the DOC-owning task (SYS_SOUND_CLAIM)
-; terminates, so a player's audio stops on kill/exit but keeps running when
+; vector.  Called when the DOC-owning task (SYS_SOUND_CLAIM) terminates, so a player's audio stops on kill/exit but keeps running when
 ; backgrounded or stopped.  MX %00 in/out.
 ;------------------------------------------------------------------------------
-Sound_StopDoc   ENT
-                MX      %00
+Sound_StopDoc   MX      %00
                 PHP
                 PHB                             ; far bank: caller's DBR is the
                 PHK                             ;   CORE bank; our own data (the
@@ -331,7 +346,7 @@ Sound_StopDoc   ENT
                 STAL    $E1002F
                 PLB                             ; restore caller's DBR (pushed
                 PLP                             ;   AFTER P, so it pulls FIRST)
-                RTL
+                RTS
 
 ;------------------------------------------------------------------------------
 ; Sound_Beep - start osc 0 free-running, delay ~80 ms, halt.
