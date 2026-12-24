@@ -22,7 +22,9 @@
 #define CR_POINTER	0x0120
 #define CR_TARGET	0x0130
 #define CR_SCROLLS	0x0140
+#define CR_LAYERS	0x0148
 #define CR_SPRITES	0x0149
+#define CR_COLORS	0x0600		/* CB_TABLE's 256 */
 #define CR_SHAPES	0x0800
 #define CR_TABLE	0x3000
 
@@ -38,6 +40,7 @@
 #define CB_FILL		0xC1		/* card_blit(), on page 0 */
 #define CB_COPY		0xC2
 #define CB_COPYKEY	0xC3		/* but for pixels of color c */
+#define CB_TABLE	0xC4		/* by CR_COLORS: byte b becomes the b-th */
 #define CB_FROM1	0x10		/* or with these: from page 1, */
 #define CB_TO1		0x20		/* to page 1 */
 

@@ -6,7 +6,7 @@ NAME
      workspace, term, viewer - windows on the A2FPGA card
 
 SYNOPSIS
-     workspace
+     workspace [-s]
      term [-T title] [-e command ...]
      viewer [directory]
 
@@ -26,6 +26,12 @@ DESCRIPTION
      foot of the screen, and a click on that brings it back.
 
      Pull a window larger or smaller by the bar at its foot.
+
+     With -s the look is softer: windows have round corners at the
+     top, the front one and an open menu cast shadows, and a menu that
+     opens is glass, with what it covers showing through.  The card's
+     firmware must have sprites at 1280x720; without them -s changes
+     nothing.
 
      Term is a terminal, of 80 columns and 24 lines until it is
      pulled to another size.  It runs a login shell, or with -e a

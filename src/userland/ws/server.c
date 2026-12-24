@@ -27,15 +27,18 @@
 #include "../card/card.h"
 #define WS_SERVER
 #include "ws.h"
+#include "tint.h"
 
 #define NWIN	24
 #define NCL	12
-#define NBOX	24
+#define NBOX	32
 #define TITLE	22			/* the bar, inside its black edge */
 #define FOOT	8			/* and the one to size it by */
 #define FONTY	624			/* page 1: the letters from here down */
 #define C_DESK	RGB(1,1,2)
 #define INBUF	2048
+#define T_SHADE	1			/* the shadows' tiles, 64 by 16 and by 64 */
+#define NSHADE	96			/* the most sprites they take */
 
 struct box { int l, t, r, b; };
 
@@ -49,6 +52,7 @@ struct win {
 	struct box dmg;			/* to be drawn by its program */
 	int dirty;
 	int item, up;			/* a menu's: its first line, and the line lit */
+	int glass;			/* a menu that what is under it shows through */
 	struct win *twin;		/* a tile's window, and that window's tile */
 	int slot;			/* a tile's place, from the left */
 };
@@ -64,6 +68,8 @@ struct client {
 struct win wins[NWIN], *order[NWIN], *focus, *drag, *grab, *pull;
 int pw, ph;				/* the size it is pulled to */
 int nord;
+struct win *menus[4];			/* the program's, and those opened from it */
+int nmenus;
 struct client cls[NCL];
 struct box screen = { 0, 0, 1280, 720 };
 
@@ -87,6 +93,8 @@ int turn;				/* the one last heard in a drag, */
 long served;				/*   and when */
 long carried;				/* when the dragged window last moved */
 char *scrap;				/* what was cut last: a WE_PASTE */
+int soft;				/* round corners, shadows and glass */
+int shaded;				/* the shadows are as the windows were */
 
 #define max(a, b) ((a) > (b) ? (a) : (b))
 #define min(a, b) ((a) < (b) ? (a) : (b))
@@ -148,6 +156,37 @@ void frame(struct win *w, struct box *b)
 		    w->y + w->h + 1 + (w->flags & WF_SIZE ? FOOT : 0));
 }
 
+/* The parts of a window's frame: one, or with round corners four, each lower
+ * and wider.  Returns 0 after the last. */
+int shape(struct win *w, int n, struct box *b)
+{
+	static char in[4] = { 4, 2, 1, 0 }, from[5] = { 0, 1, 2, 4, 0 };
+	int t;
+
+	frame(w, b);
+	if (!soft || (w->flags & WF_BARE))
+		return n == 0;
+	if (n > 3)
+		return 0;
+	t = b->t;
+	b->t = t + from[n];
+	if (n < 3)
+		b->b = t + from[n + 1];
+	b->l += in[n];
+	b->r -= in[n];
+	return 1;
+}
+
+int cutwin(struct box *v, int n, int lim, struct win *w)
+{
+	struct box f;
+	int k;
+
+	for (k = 0; shape(w, k, &f); k++)
+		n = cut(v, n, lim, &f);
+	return n;
+}
+
 /* ---- drawing, through rg and cl ---- */
 
 void fill(int x, int y, int w, int h, int c)
@@ -162,6 +201,19 @@ void fill(int x, int y, int w, int h, int c)
 		if (meet(&p, &rg[i], &o))
 			card_blit(pg ? CB_FILL | CB_TO1 : CB_FILL, o.l, o.t,
 			    o.r - o.l, o.b - o.t, 0, 0, c);
+}
+
+/* What page 1 has at the same place: for glass, what was here, tinted. */
+void under1(int x, int y, int w, int h)
+{
+	struct box a, o, p;
+	int i;
+
+	setbox(&a, x, y, x + w, y + h);
+	if (meet(&a, &cl, &p))
+		for (i = 0; i < nrg; i++)
+			if (meet(&p, &rg[i], &o))
+				card_blit(CB_COPY | CB_FROM1, o.l, o.t, o.r - o.l, o.b - o.t, o.l, o.t, 0);
 }
 
 /* The part in o of the terminal's letter c at x. */
@@ -312,27 +364,24 @@ int seen(struct win *w, struct box *v, int skip)
 	struct box f;
 	int i, n;
 
-	frame(w, &f);
-	n = meet(&f, &screen, v);
+	for (i = n = 0; shape(w, i, &f); i++)
+		n += meet(&f, &screen, &v[n]);
 	for (i = 0; i < nord && order[i] != w && n; i++)
-		if (!skip || order[i] != drag) {
-			frame(order[i], &f);
-			n = cut(v, n, NBOX, &f);
-		}
+		if (!skip || order[i] != drag)
+			n = cutwin(v, n, NBOX, order[i]);
 	return n;
 }
 
 void restack(void)
 {
-	struct box f;
 	int i;
 
+	shaded = 0;
 	ndesk = 1;
 	desk[0] = screen;
 	for (i = 0; i < nord; i++) {
 		order[i]->nvis = seen(order[i], order[i]->vis, 0);
-		frame(order[i], &f);
-		ndesk = cut(desk, ndesk, NBOX * 2, &f);
+		ndesk = cutwin(desk, ndesk, NBOX * 2, order[i]);
 	}
 	if (drag) {
 		ndeskbak = 1;
@@ -341,11 +390,106 @@ void restack(void)
 			if (order[i] == drag)
 				continue;
 			order[i]->nbak = seen(order[i], order[i]->bak, 1);
-			frame(order[i], &f);
-			ndeskbak = cut(deskbak, ndeskbak, NBOX * 2, &f);
+			ndeskbak = cutwin(deskbak, ndeskbak, NBOX * 2, order[i]);
 		}
 	}
 	stale = 0;
+}
+
+/* ---- shadows ---- */
+
+/* They are sprites, over the page, so nothing is drawn again where one was, and
+ * none is cast on a window by one behind it: only the front window has one, and
+ * the menus that are open, and no piece of it lies on what is always on top.
+ *
+ * A dot of a shadow is black or it is not, fewer of them the farther out.  The
+ * tiles: 4 across for the lower edge, 4 down for the right one, and the corners
+ * at the lower right, upper right and lower left. */
+unsigned char shades[NSHADE * 8];
+int nshade, lastshade;
+
+void shadetiles(void)
+{
+	static char dots[4][4] = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
+	int t, x, y, d, e;
+
+	card_target(CT_TILES);
+	for (t = 0; t < 11; t++) {
+		for (y = 0; y < 16; y++)
+			for (x = 0; x < 16; x++) {
+				d = t < 4 ? y : x;		/* how far out */
+				if (t == 8)
+					d = min(x + y, 16);
+				e = t == 9 ? 15 - y : t == 10 ? 15 - x : 0;
+				d = 10 - d + (d >> 2) - (e >> 1) - (e >> 2);
+				card_buf[y << 4 | x] = dots[y & 3][x & 3] < d ? C_BLACK : 0;
+			}
+		card_stream((long)(T_SHADE + t) << 8, 256);
+	}
+	card_target(CT_PAGE);
+}
+
+/* A piece of so many tiles by so many, unless it would lie on order[0] to n. */
+void shade(int x, int y, int tile, int size, int n)
+{
+	struct box a, f, o;
+	unsigned char *p;
+
+	setbox(&a, x, y, x + ((size & 3) + 1) * 16, y + ((size >> 2) + 1) * 16);
+	while (--n >= 0)
+		if ((order[n]->flags & WF_TOP) && (frame(order[n], &f), meet(&a, &f, &o)))
+			return;
+	if (nshade == NSHADE || a.t >= 720 || a.l >= 1280)
+		return;
+	p = &shades[nshade++ * 8];
+	((int *)p)[0] = x;
+	((int *)p)[1] = y;
+	p[4] = T_SHADE + tile;
+	p[5] = 0x80;
+	p[6] = size;
+	p[7] = 0;
+}
+
+void shadows(void)
+{
+	struct box f;
+	int i, x, y;
+
+	shaded = 1;
+	nshade = 0;
+	for (i = 0; i < nord; i++) {
+		if (order[i]->flags & WF_TOP) {
+			if (nmenus < 2 || order[i] == menus[0] || order[i]->cl >= 0)
+				continue;
+		} else if (order[i]->flags & WF_BARE)
+			continue;
+		frame(order[i], &f);
+		shade(f.r, f.t + 8, 9, 0, i);
+		for (y = f.t + 24; y + 64 <= f.b; y += 64)
+			shade(f.r, y, 4, 12, i);
+		for (; y < f.b; y += 16)
+			shade(f.r, min(y, f.b - 16), 4, 0, i);
+		shade(f.r, f.b, 8, 0, i);
+		/* A line shows 40 tiles of sprites: a wide window's ends early. */
+		y = max(f.l + 24, f.r - 37 * 16);
+		for (x = f.r - 64; x >= y; x -= 64)
+			shade(x, f.b, 0, 3, i);
+		for (x += 48; x >= y; x -= 16)
+			shade(x, f.b, 0, 0, i);
+		shade(x, f.b, 10, 0, i);
+		if (!(order[i]->flags & WF_TOP))
+			break;
+	}
+	x = max(nshade, lastshade) * 8;
+	if (x == 0)
+		return;
+	memset((char *)shades + nshade * 8, 0, x - nshade * 8);
+	lastshade = nshade;
+	while (card_rd(14) & 0x04)		/* the last ones are being taken */
+		;
+	memcpy((char *)card_buf, (char *)shades, x);
+	card_regs(CR_TABLE, x);
+	card_reg(CR_SPRITES, 0);
 }
 
 /* Each way that w is drawn: 0 the screen, 1 the page behind a drag. */
@@ -371,9 +515,6 @@ int way(struct win *w, int n)
 }
 
 /* ---- menus ---- */
-
-struct win *menus[4];			/* the program's, and those opened from it */
-int nmenus;
 
 char *menutext(void)
 {
@@ -428,9 +569,17 @@ void drawmenu(struct win *w)
 	for (k = 0; (n = entry(w->item, k)) >= 0; k++) {
 		y = w->y + k * 20;
 		lit = n == w->up;
-		fill(w->x, y, w->w, 20, lit ? C_WHITE : C_LIGHT);
-		bevel(w->x, y, w->w, 20, 0);
 		s = label(n);
+		if (w->glass && !lit) {
+			under1(w->x, y, w->w, 20);
+			glyphs(w->x + 7, y + 2, F_UIG, F_STRIP(F_UIG), C_LIGHT, (unsigned char *)s, strlen(s));
+			if (line(n)[1] == ' ')
+				glyphs(w->x + w->w - 14, y + 2, F_UIG, F_STRIP(F_UIG), C_LIGHT, (unsigned char *)">", 1);
+			continue;
+		}
+		fill(w->x, y, w->w, 20, lit ? C_WHITE : C_LIGHT);
+		if (!w->glass)
+			bevel(w->x, y, w->w, 20, 0);
 		text(w->x + 7, y + 2, lit ? F_UI : F_UIG, 0, (unsigned char *)s, strlen(s));
 		if (line(n)[1] == ' ')
 			text(w->x + w->w - 14, y + 2, lit ? F_UI : F_UIG, 0, (unsigned char *)">", 1);
@@ -480,6 +629,12 @@ void drawframe(struct win *w)
 	fill(x, y, w->w, TITLE - 1, on ? C_BLACK : C_LIGHT);
 	bevel(x, y, w->w, TITLE - 1, 0);
 	fill(x, w->y - 1, w->w, 1, C_BLACK);
+	if (soft) {				/* the edge, round the corners */
+		fill(x + 1, y, 2, 1, C_BLACK);
+		fill(x + w->w - 3, y, 2, 1, C_BLACK);
+		fill(x, y + 1, 1, 2, C_BLACK);
+		fill(x + w->w - 1, y + 1, 1, 2, C_BLACK);
+	}
 	n = w->cl < 0 ? 7 : (w->w - textw(F_BOLDT, w->title)) / 2;
 	text(x + n, y + 3, on ? F_BOLDT : F_BOLDG, 0, (unsigned char *)w->title, strlen(w->title));
 	if (w->cl >= 0) {			/* the buttons: to a tile, and close */
@@ -696,6 +851,11 @@ struct win *newwin(int c, int id, int x, int y, int w, int h, int flags, char *t
 	p->item = firstitem;
 	p->up = -1;
 	setbox(&p->clip, 0, 0, 1280, 720);
+	/* A menu that opens is glass: what it will cover goes to page 1, tinted. */
+	if (soft && c < 0 && nmenus > 0 && !(flags & WF_BARE) && x + w <= 1280 && y + h <= FONTY) {
+		p->glass = 1;
+		card_blit(CB_TABLE | CB_TO1, x, y, w, h, x, y, 0);
+	}
 	insert(p);
 	restack();
 	if (c >= 0 && !(flags & WF_NOKEY))
@@ -937,6 +1097,8 @@ void carry(struct win *w, int x, int y)
 	shift(&w->clip, dx, dy);
 	shift(&w->dmg, dx, dy);			/* not asked for yet, maybe */
 	w->nvis = seen(w, w->vis, 0);
+	if (soft)
+		shadows();
 	n = w->nvis;
 	memcpy((char *)v, (char *)w->vis, sizeof v);
 	/* What could be seen and still can is copied, a piece at a time.  A piece
@@ -1481,6 +1643,14 @@ void begin(void)
 	card_mode(CARD_1280);
 	letters();
 	pointer();
+	if (soft) {
+		shadetiles();
+		memset((char *)card_buf, 0, 2048);
+		card_regs(CR_TABLE, 2048);
+		memcpy((char *)card_buf, (char *)tint, 256);
+		card_regs(CR_COLORS, 256);
+		card_reg(CR_LAYERS, 9);		/* the page, and sprites */
+	}
 	restack();
 	all = screen;
 	paint(&all, 0);
@@ -1524,8 +1694,11 @@ int main(int argc, char **argv)
 	int n, i, still, on = 1;
 	long there = ticks();		/* when somebody last was */
 
+	soft = argc > 1 && strcmp(argv[1], "-s") == 0;
 	if (card_open("windowserver") < 0)	/* first: another's socket is not ours */
 		return 1;
+	if (soft && (card_get(0x12) & 0x18) != 0x18)
+		soft = 0;		/* the card cannot */
 	unlink(WS_SOCKET);
 	memset((char *)&sa, 0, sizeof sa);
 	sa.sun_family = AF_UNIX;
@@ -1548,6 +1721,8 @@ int main(int argc, char **argv)
 	listen(listener, 5);
 	while (!quitting) {
 		ask();
+		if (soft && !shaded && !drag)
+			shadows();
 		FD_ZERO(&fds);
 		FD_SET(0, &fds);
 		FD_SET(listener, &fds);

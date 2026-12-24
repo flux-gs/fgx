@@ -26,7 +26,7 @@
  wsfake key 'echo WS smaller >> /tmp/wsok^M'
  sleep 3
  wsfake click 1246 482) &		# Log Out
-workspace
+workspace $1
 echo WS out $?
 cat /tmp/wsok
 ls /tmp/.ws
