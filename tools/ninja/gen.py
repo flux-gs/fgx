@@ -510,7 +510,8 @@ def parse_tools():
     bank: compiled with --sections and its functions packed one by one),
     split_tus (tu.list files of a pack tool that are each too big for a bank,
     packed the same way), order (which of a pack tool's units open each bank:
-    fgx_dyn's --order),
+    fgx_dyn's --order), dp (the globals that live in the direct page: fcc's and
+    fgx_dyn's --dp),
     stack_pad (bytes), gen + gen_script
     (headers the script writes, given their directory, before any compile;
     gen_deps are what it reads)."""
@@ -527,6 +528,7 @@ def parse_tools():
             main=t.get("main", ""), commons=t.get("commons", False),
             pack=t.get("pack", False), split=t.get("split", False),
             split_tus=t.get("split_tus", []), order=t.get("order", ""),
+            dp=t.get("dp", ""),
             stack_pad=t.get("stack_pad", 0),
             gen=t.get("gen", []), gen_script=t.get("gen_script", ""),
             gen_deps=t.get("gen_deps", []))
@@ -548,6 +550,10 @@ def direct_link_edges(lines, name, kind, src, tus, rec):
             raise SystemExit(f"{name}: split packs the entry TU's functions; "
                              f"it takes no tu_list or pack")
         flags += " --sections"
+    if rec["dp"]:
+        if kind == "static":
+            raise SystemExit(f"{name}: dp is fgx_dyn's (a dynamic tool)")
+        flags += " --dp " + rec["dp"]
     scc = os.path.join("src", "softscc", f"{name}.txt")
     softscc = ("$$PWD/" + scc) if os.path.exists(os.path.join(ROOT, scc)) else ""
     sccdep = f" {scc}" if softscc else ""
@@ -586,6 +592,7 @@ def direct_link_edges(lines, name, kind, src, tus, rec):
     if seg3 & seg4:
         raise SystemExit(f"{name}: TUs in BOTH seg3_tus and seg4_tus: "
                          f"{sorted(seg3 & seg4)}")
+    dparg = " --dp " + rec["dp"] if rec["dp"] else ""
     if rec["pack"] and (seg3 or seg4):
         raise SystemExit(f"{name}: pack places every TU itself; drop seg3_tus/seg4_tus")
     if rec["pack"]:
@@ -599,11 +606,12 @@ def direct_link_edges(lines, name, kind, src, tus, rec):
                 f"{b}/{t}.s" for t in tu_stems if t in split_tus)
         if rec["order"]:
             codesegs += " --order " + rec["order"]
+        codesegs += dparg
     else:
         code0 = [f"{b}/{name}.s"] + [f"{b}/{t}.s" for t in tu_stems if t not in seg3 | seg4]
         codesegs = "".join(
             " --code-seg " + ",".join(f"{b}/{t}.s" for t in tu_stems if t in grp)
-            for grp in (seg3, seg4) if grp)
+            for grp in (seg3, seg4) if grp) + dparg
     stub = os.path.join("src/userland", name, f"{name}_stubs.s")
     if os.path.isfile(os.path.join(ROOT, stub)):
         code0.append(stub)
@@ -2515,7 +2523,7 @@ def emit(tools, out_path):
                                                         src, tus, rec)
         lines.append(
             f"build bin/{name}.bin: dynlink {' '.join(alls)} {' '.join(data)} | "
-            + " ".join(DYN_INPUTS + ([rec["order"]] if rec["order"] else [])) + "\n"
+            + " ".join(DYN_INPUTS + [rec[k] for k in ("order", "dp") if rec[k]]) + "\n"
             f"  name = {name}\n  dir = {b}/dyn.ld\n  code = {','.join(code0)}\n"
             f"  codesegs ={codesegs}\n  data = {','.join(data)}\n  libs = {dlibs}")
         built.append(name)

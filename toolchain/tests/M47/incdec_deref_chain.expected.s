@@ -6,28 +6,13 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+                PHA
+main_stkok
                 STZ     _fcc_img0
                 LDA     #1
                 STA     3,S   ; fccstk d=0 b=3
-                LDA     #0
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #player
+                LDA     #player
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -51,12 +36,7 @@ main_stkok        TCS
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #player
+                LDA     #player+8
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -81,9 +61,6 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 LDA     #0
-                ASL
-                ASL
-                ASL
                 CLC
                 ADC     #player
                 STA     _fcc_fpr0
@@ -131,21 +108,9 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 AND     #$00FF
-                LDA     #0
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #player
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     player
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     player+2
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -164,15 +129,10 @@ main_stkok        TCS
                 ASL
                 CLC
                 ADC     #player
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                TAX
+                LDA:    0,X
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA:    2,X
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -204,21 +164,9 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #0
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #player
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     player
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     player+2
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -289,21 +237,9 @@ _incdec_deref_chain_L1
                 REP     #$20
                 MX      %00
                 BNE     _incdec_deref_chain_L2
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #player
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     player+8
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     player+10
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -330,22 +266,9 @@ _incdec_deref_chain_L1
                 ADC     #7
                 STA     _fcc_img0
 _incdec_deref_chain_L2
-                LDA     #0
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #player
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #6
-                LDA     [_fcc_fpr0],Y
+                LDA     player+6
                 STA     _fcc_long_hi
-                LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     player+4
                 LDX     #5
                 STX     _fcc_long_b_lo
                 LDX     #0
@@ -360,21 +283,9 @@ _incdec_deref_chain_L2
                 ADC     #7
                 STA     _fcc_img0
 _incdec_deref_chain_L3
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #player
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     player+8
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     player+10
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -420,24 +331,16 @@ _incdec_deref_chain_L4
                 REP     #$20
                 MX      %00
                 AND     #$00FF
-                TAX
                 CMP     #22
                 BNE     _incdec_deref_chain_L5
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #7
                 STA     _fcc_img0
 _incdec_deref_chain_L5
                 LDA     _fcc_img0
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 main_FRAMESIZE   EQU     4
 main_STKGUARD    EQU     0

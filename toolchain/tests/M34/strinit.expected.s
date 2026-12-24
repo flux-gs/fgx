@@ -10,12 +10,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -244,7 +238,6 @@ _strinit_L1
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #105
                 BNE     _strinit_L2
                 LDA     #3
@@ -263,7 +256,6 @@ _strinit_L3
                 ADC     #14
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -275,8 +267,7 @@ _strinit_L3
                 CLC
                 ADC     #14
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -304,9 +295,7 @@ _strinit_L3
                 CLC
                 ADC     #18
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -317,10 +306,6 @@ _strinit_L3
                 AND     #$00FF
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
-                STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF

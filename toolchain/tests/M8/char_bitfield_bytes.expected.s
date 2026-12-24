@@ -10,12 +10,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -134,15 +128,7 @@ _char_bitfield_bytes_L3
                 STA     gh+1
                 REP     #$20
                 MX      %00
-                LDA     #0
-                CLC
-                ADC     #gh
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     gh
                 AND     #$00FF
                 CMP     #70
                 BNE     _char_bitfield_bytes_L6
@@ -204,19 +190,12 @@ _char_bitfield_bytes_L5
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
-                LDA     #1
-                CLC
-                ADC     _fcc_fpr0
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 PHA
-                LDA     #17
-                ASL
-                ASL
-                ASL
-                TAX
+                LDA     #136
                 ORA     #5
                 STA     _fcc_tmp_b
                 PLA
@@ -224,7 +203,6 @@ _char_bitfield_bytes_L5
                 BEQ     _char_bitfield_bytes_L7
 _char_bitfield_bytes_L8
                 LDA     _fcc_img0
-                TAX
                 ORA     #16
                 STA     _fcc_img0
 _char_bitfield_bytes_L7

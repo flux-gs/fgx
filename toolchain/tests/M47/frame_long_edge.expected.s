@@ -6,38 +6,10 @@
                 MX      %00
                 FGX2_EXPORT _frame_long_edge_touch
 _frame_long_edge_touch            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      _frame_long_edge_touch_STKGUARD
-                BCC     _frame_long_edge_touch_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _frame_long_edge_touch_stkok
-_frame_long_edge_touch_stkovf       JMP     _fcc_stkoflow
-                FIN
 _frame_long_edge_touch_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+_frame_long_edge_touch_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_frame_long_edge_touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
-                DO      6+_frame_long_edge_touch_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_frame_long_edge_touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_ptr+2
+                LDA     4+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 LDA     #0
                 CLC
@@ -65,38 +37,11 @@ _frame_long_edge_touch_stkok
                 PLA
                 PLA
                 TYA
-                DO      8+_frame_long_edge_touch_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_frame_long_edge_touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
-                DO      6+_frame_long_edge_touch_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_frame_long_edge_touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_ptr+2
+                LDA     4+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
-                DO      12+_frame_long_edge_touch_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+_frame_long_edge_touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=2 b=10 fs
-                FIN
+                LDA     10+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 DEC
                 CLC
                 ADC     1,S
@@ -123,27 +68,9 @@ _frame_long_edge_touch_stkok
                 PLA
                 PLA
                 TYA
-                DO      8+_frame_long_edge_touch_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_frame_long_edge_touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
-                DO      6+_frame_long_edge_touch_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_frame_long_edge_touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_ptr+2
+                LDA     4+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 LDA     #0
                 CLC
@@ -153,39 +80,11 @@ _frame_long_edge_touch_stkok
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 PHA
-                DO      10+_frame_long_edge_touch_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_frame_long_edge_touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
-                DO      8+_frame_long_edge_touch_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_frame_long_edge_touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
+                STA     _fcc_ptr+2
+                LDA     6+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=2 b=4 fs
                 PHA
-                DO      14+_frame_long_edge_touch_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+_frame_long_edge_touch_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     14+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=4 b=10 fs
-                FIN
-                TAX
+                LDA     12+_frame_long_edge_touch_FRAMESIZE,S   ; fccstk d=4 b=8 fs
                 DEC
                 CLC
                 ADC     1,S
@@ -197,10 +96,6 @@ _frame_long_edge_touch_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _frame_long_edge_touch_FRAMESIZE   EQU     0
 _frame_long_edge_touch_STKGUARD    EQU     0
@@ -210,12 +105,10 @@ _frame_long_edge_f234            ENT
                 TSC
                 SEC
                 SBC     #_frame_long_edge_f234_FRAMESIZE
-                DO      _frame_long_edge_f234_STKGUARD
                 BCC     _frame_long_edge_f234_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _frame_long_edge_f234_stkok
 _frame_long_edge_f234_stkovf       JMP     _fcc_stkoflow
-                FIN
 _frame_long_edge_f234_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -306,9 +199,7 @@ _frame_long_edge_f234_stkok        TCS
                 CLC
                 ADC     #244
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -336,9 +227,7 @@ _frame_long_edge_f234_stkok        TCS
                 CLC
                 ADC     #244
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 TAY
@@ -350,9 +239,7 @@ _frame_long_edge_f234_stkok        TCS
                 CLC
                 ADC     #244
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -390,9 +277,7 @@ _frame_long_edge_L0
                 CLC
                 ADC     #260
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -420,8 +305,6 @@ _frame_long_edge_L0
                 ADC     #260
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -504,9 +387,7 @@ _frame_long_edge_L0
                 CLC
                 ADC     #244
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -528,9 +409,7 @@ _frame_long_edge_L0
                 CLC
                 ADC     #244
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -581,8 +460,6 @@ _frame_long_edge_L0
                 ADC     #244
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -613,9 +490,7 @@ _frame_long_edge_L0
                 CLC
                 ADC     #260
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -691,9 +566,7 @@ _frame_long_edge_L0
                 CLC
                 ADC     #244
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -740,12 +613,10 @@ _frame_long_edge_f236            ENT
                 TSC
                 SEC
                 SBC     #_frame_long_edge_f236_FRAMESIZE
-                DO      _frame_long_edge_f236_STKGUARD
                 BCC     _frame_long_edge_f236_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _frame_long_edge_f236_stkok
 _frame_long_edge_f236_stkovf       JMP     _fcc_stkoflow
-                FIN
 _frame_long_edge_f236_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -841,9 +712,7 @@ _frame_long_edge_f236_stkok        TCS
                 CLC
                 ADC     #246
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -871,9 +740,7 @@ _frame_long_edge_f236_stkok        TCS
                 CLC
                 ADC     #246
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 TAY
@@ -885,9 +752,7 @@ _frame_long_edge_f236_stkok        TCS
                 CLC
                 ADC     #246
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -925,9 +790,7 @@ _frame_long_edge_L1
                 CLC
                 ADC     #262
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -955,8 +818,6 @@ _frame_long_edge_L1
                 ADC     #262
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -1039,9 +900,7 @@ _frame_long_edge_L1
                 CLC
                 ADC     #246
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -1063,9 +922,7 @@ _frame_long_edge_L1
                 CLC
                 ADC     #246
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -1116,8 +973,6 @@ _frame_long_edge_L1
                 ADC     #246
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -1148,9 +1003,7 @@ _frame_long_edge_L1
                 CLC
                 ADC     #262
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -1226,9 +1079,7 @@ _frame_long_edge_L1
                 CLC
                 ADC     #246
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -1275,12 +1126,10 @@ _frame_long_edge_f238            ENT
                 TSC
                 SEC
                 SBC     #_frame_long_edge_f238_FRAMESIZE
-                DO      _frame_long_edge_f238_STKGUARD
                 BCC     _frame_long_edge_f238_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _frame_long_edge_f238_stkok
 _frame_long_edge_f238_stkovf       JMP     _fcc_stkoflow
-                FIN
 _frame_long_edge_f238_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -1376,9 +1225,7 @@ _frame_long_edge_f238_stkok        TCS
                 CLC
                 ADC     #248
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -1406,9 +1253,7 @@ _frame_long_edge_f238_stkok        TCS
                 CLC
                 ADC     #248
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 TAY
@@ -1420,9 +1265,7 @@ _frame_long_edge_f238_stkok        TCS
                 CLC
                 ADC     #248
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -1460,9 +1303,7 @@ _frame_long_edge_L2
                 CLC
                 ADC     #264
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -1490,8 +1331,6 @@ _frame_long_edge_L2
                 ADC     #264
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -1574,9 +1413,7 @@ _frame_long_edge_L2
                 CLC
                 ADC     #248
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -1598,9 +1435,7 @@ _frame_long_edge_L2
                 CLC
                 ADC     #248
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -1651,8 +1486,6 @@ _frame_long_edge_L2
                 ADC     #248
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -1683,9 +1516,7 @@ _frame_long_edge_L2
                 CLC
                 ADC     #264
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -1761,9 +1592,7 @@ _frame_long_edge_L2
                 CLC
                 ADC     #248
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -1810,12 +1639,10 @@ _frame_long_edge_f240            ENT
                 TSC
                 SEC
                 SBC     #_frame_long_edge_f240_FRAMESIZE
-                DO      _frame_long_edge_f240_STKGUARD
                 BCC     _frame_long_edge_f240_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _frame_long_edge_f240_stkok
 _frame_long_edge_f240_stkovf       JMP     _fcc_stkoflow
-                FIN
 _frame_long_edge_f240_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -1916,9 +1743,7 @@ _frame_long_edge_f240_stkok        TCS
                 CLC
                 ADC     #250
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -1946,9 +1771,7 @@ _frame_long_edge_f240_stkok        TCS
                 CLC
                 ADC     #250
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 TAY
@@ -1960,9 +1783,7 @@ _frame_long_edge_f240_stkok        TCS
                 CLC
                 ADC     #250
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -2000,9 +1821,7 @@ _frame_long_edge_L3
                 CLC
                 ADC     #266
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -2030,8 +1849,6 @@ _frame_long_edge_L3
                 ADC     #266
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -2114,9 +1931,7 @@ _frame_long_edge_L3
                 CLC
                 ADC     #250
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -2138,9 +1953,7 @@ _frame_long_edge_L3
                 CLC
                 ADC     #250
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -2191,8 +2004,6 @@ _frame_long_edge_L3
                 ADC     #250
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -2223,9 +2034,7 @@ _frame_long_edge_L3
                 CLC
                 ADC     #266
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -2301,9 +2110,7 @@ _frame_long_edge_L3
                 CLC
                 ADC     #250
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -2350,12 +2157,10 @@ _frame_long_edge_f242            ENT
                 TSC
                 SEC
                 SBC     #_frame_long_edge_f242_FRAMESIZE
-                DO      _frame_long_edge_f242_STKGUARD
                 BCC     _frame_long_edge_f242_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _frame_long_edge_f242_stkok
 _frame_long_edge_f242_stkovf       JMP     _fcc_stkoflow
-                FIN
 _frame_long_edge_f242_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -2456,9 +2261,7 @@ _frame_long_edge_f242_stkok        TCS
                 CLC
                 ADC     #252
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -2486,9 +2289,7 @@ _frame_long_edge_f242_stkok        TCS
                 CLC
                 ADC     #252
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 TAY
@@ -2500,9 +2301,7 @@ _frame_long_edge_f242_stkok        TCS
                 CLC
                 ADC     #252
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -2540,9 +2339,7 @@ _frame_long_edge_L4
                 CLC
                 ADC     #268
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -2570,8 +2367,6 @@ _frame_long_edge_L4
                 ADC     #268
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -2654,9 +2449,7 @@ _frame_long_edge_L4
                 CLC
                 ADC     #252
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -2678,9 +2471,7 @@ _frame_long_edge_L4
                 CLC
                 ADC     #252
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -2731,8 +2522,6 @@ _frame_long_edge_L4
                 ADC     #252
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -2763,9 +2552,7 @@ _frame_long_edge_L4
                 CLC
                 ADC     #268
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -2841,9 +2628,7 @@ _frame_long_edge_L4
                 CLC
                 ADC     #252
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -2886,19 +2671,9 @@ _frame_long_edge_f242_FRAMESIZE   EQU     280
 _frame_long_edge_f242_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+                PHA
+main_stkok
                 FGX2_FARCALL _frame_long_edge_f234
                 PEI     _fcc_long_hi
                 PHA
@@ -2972,14 +2747,8 @@ _frame_long_edge_L5
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
 _frame_long_edge_L6
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 main_FRAMESIZE   EQU     4
 main_STKGUARD    EQU     0

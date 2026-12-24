@@ -10,17 +10,10 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #10
-                TAX
                 CMP     #10
                 BEQ     _ptrstructassign_L0
                 LDA     #10
@@ -409,7 +402,6 @@ _ptrstructassign_L14
                 DEY
                 BPL     _ptrstructassign_L14
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CMP     #273
                 BEQ     _ptrstructassign_L15
                 LDA     #26
@@ -516,29 +508,11 @@ _ptrstructassign_L20
                 ADC     #54
                 STA     _fcc_fpr0
                 LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
-                LDA     #0
                 STA     [_fcc_fpr0]
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #54
-                STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
@@ -556,15 +530,6 @@ _ptrstructassign_L20
                 LDA     _fcc_fb
                 CLC
                 ADC     #54
-                STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
@@ -582,14 +547,8 @@ _ptrstructassign_L20
                 LDA     _fcc_fb
                 CLC
                 ADC     #54
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #10
                 STA     _fcc_fpr0
                 LDA     #0
                 STA     [_fcc_fpr0]
@@ -597,14 +556,8 @@ _ptrstructassign_L20
                 LDA     _fcc_fb
                 CLC
                 ADC     #54
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #10
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
@@ -622,14 +575,8 @@ _ptrstructassign_L20
                 LDA     _fcc_fb
                 CLC
                 ADC     #54
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #10
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
@@ -738,15 +685,6 @@ _ptrstructassign_L21
                 CLC
                 ADC     #54
                 STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #4660
@@ -766,15 +704,6 @@ _ptrstructassign_L22
                 LDA     _fcc_fb
                 CLC
                 ADC     #54
-                STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -819,15 +748,6 @@ _ptrstructassign_L23
                 LDA     _fcc_fb
                 CLC
                 ADC     #54
-                STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDY     #6
                 LDA     [_fcc_fpr0],Y
@@ -905,13 +825,7 @@ _ptrstructassign_L27
                 STA     _fcc_fpr0+2
                 LDA     31,S   ; fccstk d=0 b=31
                 STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #g_src
+                LDA     #g_src+10
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -943,14 +857,8 @@ _ptrstructassign_L29
                 LDA     _fcc_fb
                 CLC
                 ADC     #54
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #10
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 CMP     #0
@@ -1112,7 +1020,6 @@ _ptrstructassign_L36
                 CMP     #4660
                 BEQ     _ptrstructassign_L37
                 LDA     #42
-                TAX
                 INC
                 TAY
                 TSC
@@ -1210,7 +1117,6 @@ _ptrstructassign_L40
                 DEY
                 BPL     _ptrstructassign_L40
                 LDA     g_dst+0
-                TAX
                 CMP     #4660
                 BEQ     _ptrstructassign_L41
                 LDA     #45

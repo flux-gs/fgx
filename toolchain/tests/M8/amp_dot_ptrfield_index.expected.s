@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 STZ     _fcc_img0
                 LDA     #5
                 SEP     #$20
@@ -35,8 +26,6 @@ main_stkok        TCS
                 LDA     #rows
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -68,9 +57,7 @@ main_stkok        TCS
                 PLA
                 LDA     #rows
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -117,38 +104,23 @@ main_stkok        TCS
                 STA     B+2
                 TYA
                 LDA     #0
-                ASL
                 CLC
                 ADC     #B+4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #1
-                STA     [_fcc_fpr0]
-                LDA     #1
-                ASL
+                STA:    0,X
+                LDA     #2
                 CLC
                 ADC     #B+4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #2
-                STA     [_fcc_fpr0]
-                LDA     #2
-                ASL
+                STA:    0,X
+                LDA     #4
                 CLC
                 ADC     #B+4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #3
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 LDA     B+2
                 STA     _fcc_fpr0+2
                 LDA     B
@@ -224,10 +196,6 @@ _amp_dot_ptrfield_index_L0
                 STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 CMP     #9
@@ -237,8 +205,7 @@ _amp_dot_ptrfield_index_L0
                 ADC     #10
                 STA     _fcc_img0
 _amp_dot_ptrfield_index_L1
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     #B+4
                 STA     _fcc_fpr0
@@ -258,18 +225,12 @@ _amp_dot_ptrfield_index_L1
                 ADC     #11
                 STA     _fcc_img0
 _amp_dot_ptrfield_index_L2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
                 LDA     #14
-                STA     [_fcc_fpr0]
+                STA     [_fcc_img1]
                 LDA     B+8
-                TAX
                 CMP     #14
                 BNE     _amp_dot_ptrfield_index_L3
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #11
                 STA     _fcc_img0
@@ -280,8 +241,6 @@ _amp_dot_ptrfield_index_L3
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     10

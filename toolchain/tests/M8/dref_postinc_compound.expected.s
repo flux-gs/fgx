@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 STZ     _fcc_img0
                 LDA     #193
                 SEP     #$20
@@ -144,9 +135,7 @@ _dref_postinc_compound_L4
                 ADC     #6
                 STA     _fcc_img0
 _dref_postinc_compound_L5
-                LDA     #1
-                ASL
-                TAX
+                LDX     #2
                 LDA:    words,X
                 CMP     #7
                 BEQ     _dref_postinc_compound_L6
@@ -186,11 +175,9 @@ _dref_postinc_compound_L6
                 LDX     #0
                 LDA:    bytes,X
                 AND     #$00FF
-                TAX
                 CMP     #32
                 BNE     _dref_postinc_compound_L7
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #6
                 STA     _fcc_img0
@@ -201,8 +188,6 @@ _dref_postinc_compound_L7
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     10

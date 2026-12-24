@@ -6,29 +6,10 @@
                 MX      %00
                 FGX2_EXPORT pick
 pick            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #pick_FRAMESIZE
-                DO      pick_STKGUARD
-                BCC     pick_stkovf
-                CMP     _fcc_stkfloor
-                BCS     pick_stkok
-pick_stkovf       JMP     _fcc_stkoflow
-                FIN
-pick_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+pick_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+pick_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+pick_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
+                PHA
+                PHA
+pick_stkok
+                LDA     6+pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 ASL
                 STA     _fcc_tmp_b
                 ASL
@@ -42,17 +23,7 @@ pick_stkok        TCS
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
-                DO      6+pick_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+pick_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+pick_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_tmp_b
                 ASL
                 CLC
@@ -65,36 +36,16 @@ pick_stkok        TCS
                 STA     _fcc_img1
                 LDA     _fcc_fpr0
                 STA     _fcc_img0
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
                 LDY     #4
-                LDA     [_fcc_fpr0],Y
-                TAY
-                TSC
-                CLC
-                ADC     #pick_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                LDA     [_fcc_img0],Y
+                PLX
+                PLX
                 RTL
 pick_FRAMESIZE   EQU     4
 pick_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PEA     1
                 LDA     #0
                 PHA
@@ -112,10 +63,6 @@ main_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

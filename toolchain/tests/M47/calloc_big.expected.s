@@ -6,7 +6,6 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img18
@@ -14,15 +13,7 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-8
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 STZ     _fcc_long_hi
                 LDA     #$FA00
                 PEI     _fcc_long_hi
@@ -40,10 +31,6 @@ main_stkok        TCS
                 BNE     _calloc_big_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _calloc_big_L0
                 PEA     64000
@@ -80,10 +67,6 @@ _calloc_big_L0
                 BNE     _calloc_big_L1
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _calloc_big_L1
                 LDA     3,S   ; fccstk d=0 b=3
@@ -140,10 +123,6 @@ _calloc_big_L1
 _calloc_big_L3
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _calloc_big_L2
                 PEA     50000
@@ -162,10 +141,6 @@ _calloc_big_L2
                 BNE     _calloc_big_L4
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _calloc_big_L4
                 LDA     #0
@@ -207,10 +182,6 @@ _calloc_big_L5
                 BEQ     _calloc_big_L8
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _calloc_big_L8
 _calloc_big_L6
@@ -273,10 +244,6 @@ _calloc_big_L7
 _calloc_big_L10
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _calloc_big_L9
                 LDA     3,S   ; fccstk d=0 b=3
@@ -370,24 +337,19 @@ _calloc_big_L9
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAX
                 CMP     #16
                 BEQ     _calloc_big_L11
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRA     main_bandx
 _calloc_big_L11
                 LDA     #42
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-8
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img19
                 PLA
@@ -396,8 +358,6 @@ main_bandx
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     20

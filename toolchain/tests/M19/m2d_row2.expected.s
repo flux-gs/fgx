@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #2
                 STA     _fcc_img1
                 LDA     #3
@@ -116,9 +107,7 @@ main_stkok        TCS
                 AND     #$00FF
                 CMP     #101
                 BNE     _m2d_row2_L0
-                LDA     _fcc_img0
-                INC
-                STA     _fcc_img0
+                INC     _fcc_img0
 _m2d_row2_L0
                 LDA     pfa+2
                 STA     _fcc_fpr0+2
@@ -180,9 +169,7 @@ _m2d_row2_L2
                 ADC     #8
                 STA     _fcc_img0
 _m2d_row2_L3
-                LDA     #2
-                CLC
-                ADC     #S3
+                LDA     #S3+2
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -280,15 +267,11 @@ _m2d_row2_L5
                 ADC     _fcc_img2
                 CLC
                 ADC     #F+2
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #122
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 REP     #$20
                 MX      %00
                 LDA     pf+2
@@ -347,7 +330,6 @@ _m2d_row2_L6
                 CLC
                 ADC     _fcc_tmp_b
                 ASL
-                TAX
                 INC
                 CLC
                 ADC     #F+2
@@ -367,7 +349,6 @@ _m2d_row2_L6
                 MX      %00
                 BNE     _m2d_row2_L7
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #128
                 STA     _fcc_img0
@@ -378,8 +359,6 @@ _m2d_row2_L7
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     12

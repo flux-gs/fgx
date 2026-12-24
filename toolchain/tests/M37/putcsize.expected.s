@@ -6,42 +6,12 @@
                 MX      %00
                 FGX2_EXPORT put
 put            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
-                TSC
-                SEC
-                SBC     #put_FRAMESIZE-4
-                DO      put_STKGUARD
-                BCC     put_stkovf
-                CMP     _fcc_stkfloor
-                BCS     put_stkok
-put_stkovf       JMP     _fcc_stkoflow
-                FIN
-put_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+put_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+put_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+put_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
+put_stkok
+                LDA     6+put_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img16
-                DO      10+put_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+put_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+put_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
+                LDA     8+put_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_img17
                 LDA     [_fcc_img16]
                 DEC
@@ -57,16 +27,7 @@ put_stkok        TCS
                 STA     _fcc_fpr0+2
                 LDA     _fcc_tmp_b
                 STA     _fcc_fpr0
-                DO      6+put_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+put_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+put_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+put_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
@@ -77,7 +38,6 @@ put_stkok        TCS
 _putcsize_L0
                 LDY     #12
                 LDA     [_fcc_img16],Y
-                TAX
                 AND     #128
                 BNE     *+5
                 BRL     _putcsize_L2
@@ -104,23 +64,13 @@ _putcsize_L4
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                DO      6+put_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+put_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+put_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+put_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 SEP     #$20
                 MX      %10
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
                 AND     #$00FF
-                TAX
                 CMP     #10
                 BEQ     _putcsize_L5
                 LDY     #2
@@ -162,16 +112,7 @@ _putcsize_L2
                 LDA     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img16
-                DO      10+put_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+put_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+put_FRAMESIZE,S   ; fccstk d=4 b=6 fs
-                FIN
+                LDA     8+put_FRAMESIZE,S   ; fccstk d=4 b=4 fs
                 AND     #$00FF
                 PHA
                 FGX2_FARCALL _flsbuf
@@ -180,18 +121,10 @@ _putcsize_L2
                 PLY
 _putcsize_L3
 _putcsize_L1
-                TAY
-                TSC
-                CLC
-                ADC     #put_FRAMESIZE-4
-                TCS
-                PLA
-                STA     _fcc_img17
-                PLA
-                STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                STX     _fcc_img17
+                PLX
+                STX     _fcc_img16
                 RTL
 put_FRAMESIZE   EQU     4
 put_STKGUARD    EQU     0
@@ -201,12 +134,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -252,7 +179,6 @@ main_stkok        TCS
                 PLY
                 PLY
                 PLY
-                TAX
                 CMP     #97
                 BNE     _putcsize_L7
                 STZ     _fcc_fpr0+2
@@ -275,7 +201,6 @@ main_stkok        TCS
                 STA     1,S   ; fccstk d=0 b=1
 _putcsize_L7
                 LDA     #2
-                TAX
                 ORA     #128
                 STA     15,S   ; fccstk d=0 b=15
                 STZ     _fcc_fpr0+2
@@ -299,9 +224,7 @@ _putcsize_L7
                 STA     _fcc_fpr0+2
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_fpr0
-                LDA     #3
-                CLC
-                ADC     #b
+                LDA     #b+3
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -325,23 +248,19 @@ _putcsize_L8
                 LDX     #0
                 LDA:    b,X
                 AND     #$00FF
-                TAX
                 CMP     #97
                 BNE     _putcsize_L9
                 LDX     #1
                 LDA:    b,X
                 AND     #$00FF
-                TAX
                 CMP     #98
                 BNE     _putcsize_L9
                 LDX     #2
                 LDA:    b,X
                 AND     #$00FF
-                TAX
                 CMP     #99
                 BNE     _putcsize_L9
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 INC
                 INC
                 STA     1,S   ; fccstk d=0 b=1

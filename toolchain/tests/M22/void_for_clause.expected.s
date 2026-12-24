@@ -6,69 +6,28 @@
                 MX      %00
                 FGX2_EXPORT vbefore
 vbefore            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      vbefore_STKGUARD
-                BCC     vbefore_stkovf
-                CMP     _fcc_stkfloor
-                BCS     vbefore_stkok
-vbefore_stkovf       JMP     _fcc_stkoflow
-                FIN
 vbefore_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     gtrace
-                TAX
                 INC
                 STA     gtrace
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 vbefore_FRAMESIZE   EQU     0
 vbefore_STKGUARD    EQU     0
                 FGX2_EXPORT vafter
 vafter            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      vafter_STKGUARD
-                BCC     vafter_stkovf
-                CMP     _fcc_stkfloor
-                BCS     vafter_stkok
-vafter_stkovf       JMP     _fcc_stkoflow
-                FIN
 vafter_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     gtrace
-                TAX
                 CLC
                 ADC     #10
                 STA     gtrace
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 vafter_FRAMESIZE   EQU     0
 vafter_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE-2
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 STZ     gtrace
                 LDA     #0
                 STA     _fcc_img16
@@ -82,7 +41,6 @@ _void_for_clause_L0
                 LDA     bavar
                 BEQ     _void_for_clause_L2
                 LDA     _fcc_img16
-                TAX
                 CLC
                 ADC     #1
                 STA     _fcc_img16
@@ -93,41 +51,22 @@ _void_for_clause_L1
                 BRA     _void_for_clause_L0
 _void_for_clause_L2
                 LDA     gtrace
-                TAX
                 CMP     #11
                 BEQ     _void_for_clause_L3
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRA     main_bandx
 _void_for_clause_L3
                 LDA     _fcc_img16
-                TAX
                 CMP     #1
                 BEQ     _void_for_clause_L4
                 LDA     #2
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRA     main_bandx
 _void_for_clause_L4
                 LDA     #42
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
 main_bandx
-                PLA
-                STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
+                STX     _fcc_img16
                 RTL
 main_FRAMESIZE   EQU     4
 main_STKGUARD    EQU     0

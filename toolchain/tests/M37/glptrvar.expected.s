@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -125,8 +116,6 @@ _glptrvar_L9
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _glptrvar_L8
@@ -211,15 +200,10 @@ _glptrvar_L11
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _glptrvar_L10
-                LDA     #271
-                ASL
-                ASL
-                TAX
+                LDX     #1084
                 LDA:    storage+2,X
                 STA     _fcc_long_hi
                 LDA:    storage,X
@@ -239,8 +223,6 @@ _glptrvar_L13
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _glptrvar_L12
@@ -273,8 +255,6 @@ _glptrvar_L12
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _glptrvar_L14
@@ -317,10 +297,7 @@ _glptrvar_L14
                 STA     [_fcc_ptr],Y
                 PLA
                 PLA
-                LDA     #0
-                ASL
-                ASL
-                TAX
+                LDX     #0
                 LDA:    storage+2,X
                 STA     _fcc_long_hi
                 LDA:    storage,X
@@ -340,8 +317,6 @@ _glptrvar_L16
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _glptrvar_L15
@@ -351,8 +326,6 @@ _glptrvar_L15
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     10
