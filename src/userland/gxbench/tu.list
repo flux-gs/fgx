@@ -1,0 +1,2 @@
+src/userland/card/card.c
+src/userland/gxbench/gxcpu.c

@@ -1,0 +1,1 @@
+BUS ram=101 wr=-1 io_rd=182 io_wr=190 slow_rd=199 slow_wr=190 shadow_wr=190
