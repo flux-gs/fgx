@@ -1130,10 +1130,13 @@ dp_misuse(const char *asm_text, char *buf, size_t bn)
     size_t n, i;
     Line *lines;
     const char *bad = NULL;
+    int moved = 0;                  /* between TCD and PLD D is not the program's */
     if (!g_n_dpg || (lines = split_lines(asm_text, &n)) == NULL) return NULL;
     for (i = 0; i < n && !bad; i++) {
         Line *L = &lines[i];
         const char *p = L->operand;
+        if (strcmp(L->mnem, "TCD") == 0) moved = 1;
+        if (strcmp(L->mnem, "PLD") == 0 || strcmp(L->mnem, "ENT") == 0) moved = 0;
         while (*p && !bad) {
             char nm[PH_TOK];
             size_t l = 0;
@@ -1154,7 +1157,10 @@ dp_misuse(const char *asm_text, char *buf, size_t bn)
                     if (*e == '+') k = strtol(e + 1, (char **)&e, 10);
                     fine = fine && p == o && *e == '\0' && k >= 0 && k < size;
                 }
-                if (!fine) { snprintf(buf, bn, "%s %s", L->mnem, L->operand); bad = buf; }
+                if (!fine || moved) {
+                    snprintf(buf, bn, "%s %s%s", L->mnem, L->operand, moved ? " after TCD" : "");
+                    bad = buf;
+                }
             }
             p += l;
         }

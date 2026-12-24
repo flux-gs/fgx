@@ -469,6 +469,8 @@ def dp_globals():
             ("int three = 3;", "sp 4\nthree 2\n", "with an initialiser"),
             ("int arr[2]; int el(i) int i; { return arr[i]; }", "arr 4\n", "that is an array"),
             ("", "cnt 4\n", "of another size"),
+            ('int td() { __asm("PHD", "LDA #0", "TCD", "INC cnt", "PLD"); }', None,
+             "named by __asm that has moved D"),
             ("", "cnt\n", "with no size in the list"),
             ("", "".join("g%d 4\n" % i for i in range(24)), "past the end of the page's free part")):
         r = fcc(more, *([names] if names else []))
