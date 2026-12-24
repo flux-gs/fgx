@@ -35,7 +35,7 @@ FILES
                                   made by tools/mktinband.py
 
 SEE ALSO
-     starfall(1), moonmere(1), genesis(1), cardtiles(1), a2fcon(4)
+     starfall(1), moonmere(1), genesis(1), pinwheel(1), cardtiles(1), a2fcon(4)
 
 BUGS
      FGX: after a kill -9 the picture is the console's again but the

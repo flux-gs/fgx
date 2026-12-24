@@ -817,9 +817,11 @@ Three are photographs, cropped, scaled and reduced to the card's colors:
 
 ## The card's shows: pictures and music (`src/userland/cardplay/*.dat`)
 
-Starfall, moonmere, genesis and tinband are drawn, composed and scripted by
-`tools/mkstarfall.py`, `mkmoonmere.py`, `mkgenesis.py` and `mktinband.py`, which use no other source: everything seen is their shapes, and the instruments
-their waves.
+Starfall, moonmere, genesis, tinband and pinwheel are drawn, composed and
+scripted by `tools/mkstarfall.py`, `mkmoonmere.py`, `mkgenesis.py`,
+`mktinband.py` and `mkpinwheel.py`, which use no other source: everything seen is
+their shapes, and the instruments their waves.  Pinwheel's four labels are
+lettered in Aileron (CC0).
 
 ## The window system's letters (`src/userland/ws/art`)
 

@@ -2129,6 +2129,14 @@
    "dst": "disk_src/usr/fgx/lib/tinband.dat"
   },
   {
+   "src": "bin/cardplay.bin",
+   "dst": "disk_src/usr/fgx/bin/pinwheel"
+  },
+  {
+   "src": "src/userland/cardplay/pinwheel.dat",
+   "dst": "disk_src/usr/fgx/lib/pinwheel.dat"
+  },
+  {
    "src": "bin/gxbench.bin",
    "dst": "disk_src/usr/fgx/bin/gxbench"
   },

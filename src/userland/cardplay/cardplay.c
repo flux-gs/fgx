@@ -1,12 +1,13 @@
-/* cardplay -- starfall(1), moonmere(1), genesis(1) and tinband(1): shows for
- * the A2FPGA card, to music.
+/* cardplay -- starfall(1), moonmere(1), genesis(1), tinband(1) and pinwheel(1):
+ * shows for the A2FPGA card, to music.
  *
  * FGX-Provenance: none.  Original FGX code.
  *
  * The program plays the file /usr/fgx/lib/NAME.dat, NAME being what it was
  * called by.  Nothing is decided here: tools/mkstarfall.py, mkmoonmere.py,
- * mkgenesis.py and mktinband.py have worked out who is where at each tick, how the layers move, and what the
- * Ensoniq is told; tools/cardplay.py describes the file.
+ * mkgenesis.py, mktinband.py and mkpinwheel.py have worked out who is where at
+ * each tick, how the layers move, and what the Ensoniq is told;
+ * tools/cardplay.py describes the file.
  *
  * The kernel's 60 Hz tick plays the music and counts, and the picture is drawn
  * for that count, so a slow machine shows fewer pictures and not a slower show.
@@ -69,7 +70,7 @@ struct caption {
 
 /* No more than these of each; tools/cardplay.py knows them. */
 #define NANIM	64
-#define NFRAME	400
+#define NFRAME	512
 #define NOBJ	1024
 #define NPOINT	2600
 #define NPATH	48
