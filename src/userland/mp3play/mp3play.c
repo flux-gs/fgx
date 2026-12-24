@@ -28,7 +28,7 @@
 static unsigned char req[4 + PIECE], ans[2048];
 static struct card_op op;
 static int mcu, loud = 60, form = HDMI;
-static int stop;
+static int stop, tell = -1;		/* whom to tell when it is heard */
 
 static int
 ask(what, len)
@@ -141,6 +141,11 @@ char *name;
 		if (k)
 			had = 0;
 		room = *(int *)&ans[4];
+		if (ans[1] == 1 && tell >= 0) {
+			write(tell, "", 1);
+			close(tell);
+			tell = -1;
+		}
 		if (ans[1] == 2) {
 			fprintf(stderr, "mp3play: the card's FPGA has no program for this; try -e\n");
 			break;
@@ -255,7 +260,11 @@ char **argv;
 			form = 4;
 		} else if (strcmp(argv[1], "-e") == 0)
 			form = 4;
-		else if (strcmp(argv[1], "-l") == 0 && argc > 2) {
+		else if (strcmp(argv[1], "-s") == 0 && argc > 2) {
+			tell = atoi(argv[2]);
+			argc--;
+			argv++;
+		} else if (strcmp(argv[1], "-l") == 0 && argc > 2) {
 			loud = atoi(argv[2]);
 			if (loud < 0 || loud > 100)
 				loud = 100;

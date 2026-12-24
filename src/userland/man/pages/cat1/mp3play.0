@@ -20,6 +20,8 @@ DESCRIPTION
      -e          through the Ensoniq in place of HDMI: one channel, 8
                  bits, half the file's samples a second.  A fast
                  machine does not quite keep up with it.
+     -s n        for a program that runs this: a byte goes to file
+                 descriptor n when the music begins to be heard
      -b          do not play: decode it as for -e, as fast as that
                  goes, and say how long it took
 
