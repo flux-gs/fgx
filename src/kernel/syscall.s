@@ -8041,7 +8041,18 @@ _Sys_Realloc    MX      %00
 ;           C=0 + A = ENOMEM.  (Offset in Y not X — dispatcher exit clobbers
 ;           handler-return X; feedback_syscall_dispatcher_x_clobber_at_exit.)
 ;------------------------------------------------------------------------------
+; Refused, it asks the buffer cache for a bank and tries again until the cache
+; has none to give, as Bank_Alloc and _Kmalloc_Big do: 2.11BSD's
+; malloc(coremap) (sys/subr_rmap.c), short of core, does xuncore(size) and
+; `goto again'.  The cache fills all but three of the Memory Manager's banks
+; when files are read, so a program that reads a few and then allocates is
+; refused without it.
+;------------------------------------------------------------------------------
 _Sys_MmAlloc    MX      %00
+                STA     _mmaSize                ; the request, across a reclaim
+                STX     _mmaSize+2
+@mma_try        LDA     _mmaSize
+                LDX     _mmaSize+2
                 ; --- _NewHandle Pascal frame.  Result space pushed first; size
                 ;     is taken from the live A (lo) / X (hi) before they change. ---
                 PEA     $0000                   ; +2 result handle lo placeholder
@@ -8072,9 +8083,13 @@ _Sys_MmAlloc    MX      %00
 @mma_fail       ; _NewHandle left the (null) result space on the stack; pop it.
                 PLX
                 PLX
+_kfp1190        JSL     KFAR_BUFRECLAIM         ; slot 85; bank byte patched
+                CMP     #0
+                BNE     @mma_try
                 LDA     #ENOMEM
                 CLC
                 RTS
+_mmaSize        DS      4
 
 ;==============================================================================
 ; _Sys_MmFree (#69) - SYS_MM_FREE: release a SYS_MM_ALLOC block.
