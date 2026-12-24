@@ -73,8 +73,8 @@ module card_layers #(
     input  logic        wide_i,         // the 1280x720 page
     input  logic        page_i,
     input  logic [5:0]  layers_i,       // bitmap, B, A, sprites, C, living for A
-    input  logic [36:0] page_at_i,      // the margin / 8, the page below, on, the
-                                        // first row below, down, across
+    input  logic [37:0] page_at_i,      // no sprites below, the margin / 8, the page
+                                        // below, on, the first row below, down, across
     input  logic [9:0]  a_x_i, a_y_i, b_x_i, b_y_i,
     input  logic        cells_i,        // 24x28 cells and the window
     input  logic        a_average_i,    // layer A's cells average, as a sprite can
@@ -159,13 +159,13 @@ module card_layers #(
     logic [9:0]  left_edge_r, right_edge_r, top_r, bottom_r;
     logic [24:0] cell_at_r [0:2];
     logic [9:0]  a_x_r, a_y_r, b_x_r, b_y_r;
-    logic [36:0] page_at_r;
+    logic [37:0] page_at_r;
     wire         frame_w = ask_r && line_r == 10'd738;
     assign       frame_o = frame_w;
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             {wide_r, page_r, layers_r} <= 8'b0;
-            page_at_r <= 37'b0;
+            page_at_r <= 38'b0;
             {cells_r, a_average_r, wide_map_r, lines_r, sounding_r, still_r} <= 6'b0;
             line_at_r <= 32'b0;
             {bottom_r, top_r, right_edge_r, left_edge_r} <= 40'b0;
@@ -246,7 +246,7 @@ module card_layers #(
     // Which row of which page it is, from which pixel on.
     logic [9:0]  page_row_r;
     logic [10:0] page_x_r;
-    logic        page_now_r, margin_r;
+    logic        page_now_r, margin_r, bare_r;      // bare: no sprites
     wire         above_w = page_at_r[31] && row_r < page_at_r[30:21];
     wire  [10:0] ring_w = {1'b0, row_r} + {1'b0, page_at_r[20:11]};
     wire  [10:0] rows_w = wide_r ? 11'd720 : 11'd360;
@@ -254,12 +254,13 @@ module card_layers #(
         if (!rst_n) begin
             page_row_r <= 10'd0;
             page_x_r   <= 11'd0;
-            {page_now_r, margin_r} <= 2'b0;
+            {page_now_r, margin_r, bare_r} <= 3'b0;
         end else if (ready_r) begin
             page_row_r <= !above_w ? row_r : 10'(ring_w >= rows_w ? ring_w - rows_w : ring_w);
             page_x_r   <= above_w ? page_at_r[10:0] : 11'd0;
             page_now_r <= page_at_r[31] && !above_w ? page_at_r[32] : page_r;
             margin_r   <= above_w && page_at_r[36:33] != 4'd0;
+            bare_r     <= page_at_r[37] && page_at_r[31] && !above_w;
         end
     end
     wire  [10:0] margin_left_w  = {4'b0, page_at_r[36:33], 3'b0};
@@ -588,7 +589,7 @@ module card_layers #(
         return (tile[11] ? TILE2_BASE : TILE_BASE) + {4'b0, tile[10:0], row[3:1], 3'b0};
     endfunction
 
-    wire sprites_w = layers_r[3] && in_window_r;
+    wire sprites_w = layers_r[3] && in_window_r && !bare_r;
     assign strip_addr_w = {now_r[0], 6'(left_r - 7'd1)};
 
     always_ff @(posedge clk or negedge rst_n) begin

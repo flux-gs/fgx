@@ -308,7 +308,7 @@ write data. The SD card's registers (`$0500`) are not reached through it.
 | `$0173` | W | The sound's picture: bits 2:0 how large, 7:4 how many turns of the oscillators to a sample, less one |
 | `$0174-$0177` | W | The oscillators in it, a bit each, low byte first |
 | `$0178-$017D` | W | The page's place: across, down, and the first row below, each low byte then high |
-| `$017E` | R/W | `PAGE_AT`: bit 0 the page is shown from that place, 1 the page shown below, 7:4 the margins in 8 pixels. Writing it takes `$0178-$017D` |
+| `$017E` | R/W | `PAGE_AT`: bit 0 the page is shown from that place, 1 the page shown below, 2 no sprites there, 7:4 the margins in 8 pixels. Writing it takes `$0178-$017D` |
 | `$0600-$06FF` | W | The blitter's table: entry b is what byte b becomes |
 | `$0180-$01FF` | W | The living layer's materials, 8 bytes each (below) |
 | `$0800-$0FFF` | W | The pointer's two shapes: `shape*1024 + row*32 + column` |
@@ -423,7 +423,8 @@ comes into view, over what has gone out of it. Across must be less than the
 page's width and down less than its height.
 
 The rows from "the first row below" on are not part of that: they show the page
-that bit 1 names, row by row as it lies, which is a place for a panel. Above them,
+that bit 1 names, row by row as it lies, which is a place for a panel; with bit 2 set no sprite is
+shown there. Above them,
 bits 7:4 leave so many times 8 pixels dark at each side, over the layers and the
 sprites as well, and what is being drawn there is not seen. The place changes at
 vertical blank.

@@ -27,12 +27,12 @@ module card_layers_tb;
   // The rows' table as it was written, and what moves with it.
   logic wmap = 0, lines = 0, lwe = 0; logic [8:0] la = 0; logic [47:0] ld = 0, ltab [0:511]; int pan = 0, phase = 0, step = 0;
   // The page's place.
-  int pox = 0, poy = 0, below = 0, marg = 0; bit pon = 0, plow = 0;
+  int pox = 0, poy = 0, below = 0, marg = 0; bit pon = 0, plow = 0, bare = 0;
   // What the wires add, by number, and the sound's picture.
   logic snd = 0, still = 0, awe = 0; logic [6:0] aa = 0; logic signed [11:0] ad = 0; logic [7:0] wa; logic signed [7:0] wq, wram [0:255]; int aim [0:127];
   always @(posedge clk) wq <= wram[wa];
   mem_port_if #(.PORT_ADDR_WIDTH(21), .DATA_WIDTH(32), .DQM_WIDTH(4), .PORT_OUTPUT_WIDTH(32)) m0(), m1();
-  card_layers dut(.clk(clk), .clk_pixel(px), .rst_n(rst_n), .enable_i(en), .wide_i(wide), .page_i(page), .layers_i(layers), .page_at_i({4'(marg), plow, pon, 10'(below), 10'(poy), 11'(pox)}),
+  card_layers dut(.clk(clk), .clk_pixel(px), .rst_n(rst_n), .enable_i(en), .wide_i(wide), .page_i(page), .layers_i(layers), .page_at_i({bare, 4'(marg), plow, pon, 10'(below), 10'(poy), 11'(pox)}),
     .a_x_i(ax), .a_y_i(ay), .b_x_i(bx), .b_y_i(by), .cells_i(cells), .a_average_i(aver), .window_i(window), .cell_at_i(cell_at), .wide_map_i(wmap), .lines_i(lines), .line_at_i({8'(step), 8'(phase), 16'(pan)}), .sounding_i(snd), .still_i(still), .wave_addr_o(wa), .wave_i(wq), .aim_we_i(awe), .aim_addr_i(aa), .aim_data_i(ad), .frame_o(), .line_we_i(lwe), .line_addr_i(la), .line_data_i(ld), .sprite_we_i(we), .sprite_addr_i(sa), .sprite_data_i(sd), .sprite_commit_i(commit),
     .read0_if(m0), .read1_if(m1), .hdmi_cx(cx), .hdmi_cy(cy), .index_o(index), .late_lines_o(late), .idle_o(idle));
 
@@ -89,6 +89,7 @@ module card_layers_tb;
   endfunction
   // The sprites over c, back to front, each by its mode (descriptor byte 7).
   function automatic logic [7:0] sprites_over(input logic [7:0] c, input int x, input int y, input int depth);
+    if (bare && pon && y >= below) return c;
     for (int s = 255; s >= 0; s--) begin
       automatic int sx = $signed({tab[s*8 + 1], tab[s*8]}), sy = $signed({tab[s*8 + 3], tab[s*8 + 2]});
       automatic int f, w, h, u, v, m; logic [7:0] p; logic [4:0] sum;
@@ -123,7 +124,7 @@ module card_layers_tb;
     automatic int w = wide ? 1280 : 640;
     if (!wide) begin x /= 2; y /= 2; end
     if (pon && y < below && (x < marg*8 || x >= w - marg*8)) return 0;
-    if (wide) return layers[3] ? sprites_over(page_px(x, y), x, y, 0) : page_px(x, y);
+    if (wide) return layers[3] && !(bare && pon && y >= below) ? sprites_over(page_px(x, y), x, y, 0) : page_px(x, y);
     return painted(x, y);
   endfunction
   function automatic logic [7:0] painted(input int x, input int y);
@@ -286,6 +287,7 @@ module card_layers_tb;
     for (int s = 0; s < 256; s++) begin one(s, (s % 10)*134 - 30, (s/10)*64 - 20, $urandom % 4096, int'($urandom & 'h78), 4, 4); tab[s*8 + 7] = 8'($urandom); if (s >= 120) tab[s*8 + 5] = 0; end
     sprites(1); check("40 strips on every 1280x720 line");
     pon = 1; marg = 4; below = 616; pox = 777; poy = 700; check("over a page that is scrolled, with margins");
+    bare = 1; check("and none below it"); wide = 0; below = 300; pox = 77; poy = 200; check("nor at 640x360"); wide = 1; below = 616; pox = 777; poy = 700; bare = 0;
     for (int s = 0; s < 256; s++) begin one(s, int'($urandom % 1400) - 60, (s/10)*28, $urandom % 4096, int'($urandom & 'h78), 1 + s % 3, 1); tab[s*8 + 7] = 8'($urandom); end
     sprites(1); check("256 small ones over it"); layers = 8; check("the page is shown with bit 0 clear");
     for (int s = 0; s < 256; s++) one(s, s*3, 100 + s/64*200, 7, 0, 4, 4);

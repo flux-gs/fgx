@@ -282,7 +282,7 @@ module indexed_framebuffer_720p #(
     wire [1:0] pointer_ctl_w;
     wire [39:0] scrolls_w;
     wire [5:0] layers_w;
-    wire [36:0] page_at_w;
+    wire [37:0] page_at_w;
     wire color_we_w;
     wire [39:0] window_w;
     wire [74:0] cell_at_w;

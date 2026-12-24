@@ -998,7 +998,7 @@ void a2bus_a2fpga_device::write_register_file(u8 data)
 	case REG_WIRES: m_over.wires = data & 0x01; break;
 	case REG_PAGE_CTL:
 		m_over.page_at = m_page_at;
-		m_over.page_ctl = data & 0xf3;
+		m_over.page_ctl = data & 0xf7;
 		break;
 	case REG_WAVE: case REG_WAVE + 1: case REG_WAVE + 2: case REG_WAVE + 3: case REG_WAVE + 4:
 		m_over.wave[m_reg_index - REG_WAVE] = data;
@@ -2333,6 +2333,9 @@ void a2bus_a2fpga_device::draw_cell_line(int line, unsigned layer, u8 *output)
 // 3 behind layer B.
 void a2bus_a2fpga_device::draw_sprite_line(int line, unsigned depth, u8 *output)
 {
+	const over &o = m_display_over;
+	if (((o.page_ctl & 5) == 5) && (line >= int(o.page_word(2) & 0x3ff)))
+		return;                         // none below the page
 	const bool wide = m_display_wide;
 	const bool cells = BIT(m_display_over.cells, 0) && !wide;
 	const int left = cells ? m_display_over.edge(0) : 0;

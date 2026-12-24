@@ -51,7 +51,7 @@ module a2fpga_register_file_tb;
     wire [1:0] pointer_ctl;
     wire [39:0] scrolls;
     wire [5:0] layers;
-    wire [36:0] page_at; wire color_we; int color_bytes = 0, color_sum = 0;
+    wire [37:0] page_at; wire color_we; int color_bytes = 0, color_sum = 0;
     wire live, wires, mat_we, react_we, emit_we, wire_we; wire [7:0] live_edge; wire [39:0] wave;
     wire [39:0] window;
     wire [74:0] cell_at;
@@ -666,9 +666,9 @@ module a2fpga_register_file_tb;
             // The page's place, all six at its commit; and the blitter's table.
             set_index(16'h0178);
             bus_write(16'hC0BD, 8'hFE); bus_write(16'hC0BD, 8'h04); bus_write(16'hC0BD, 8'hC5); bus_write(16'hC0BD, 8'h02); bus_write(16'hC0BD, 8'h67); bus_write(16'hC0BD, 8'h02);
-            @(negedge clk) check(page_at === 37'd0, "the page moved before its commit");
+            @(negedge clk) check(page_at === 38'd0, "the page moved before its commit");
             bus_write(16'hC0BD, 8'h4F);
-            @(negedge clk) check(page_at === {4'h4, 2'b11, 10'h267, 10'h2C5, 11'h4FE}, "the page's place");
+            @(negedge clk) check(page_at === {1'b1, 4'h4, 2'b11, 10'h267, 10'h2C5, 11'h4FE}, "the page's place");
             set_index(16'h0600); for (int k = 0; k < 256; k++) bus_write(16'hC0BD, 8'(k == 0 ? 3 : k == 255 ? 1 : 0));
             bus_write(16'hC0BD, 8'h55);
             repeat (2) @(negedge clk);
@@ -692,7 +692,7 @@ module a2fpga_register_file_tb;
             check(text_over === 3'b101 && stream_target === 3'd5, "text over and the stream's target");
             @(negedge clk) format_reset = 1'b1;
             @(negedge clk) format_reset = 1'b0;
-            check(page_at === 37'd0, "the page's place after a format change");
+            check(page_at === 38'd0, "the page's place after a format change");
             check({text_over, stream_target, pointer_ctl, scrolls, layers, window, cell_at, cells, line_at, lines, live, live_edge, wires, wave} === {3'd0, 3'd0, 2'd0, 40'd0, 6'd1, 204'd0}, "a new format did not put them away");
         end
     endtask
