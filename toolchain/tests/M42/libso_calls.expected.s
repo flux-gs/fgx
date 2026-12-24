@@ -6,17 +6,9 @@
                 MX      %00
                 FGX2_EXPORT _libso_calls_helper
 _libso_calls_helper            ENT
-                PEI     _fcc_fb
-                TSC
 _libso_calls_helper_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+_libso_calls_helper_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_libso_calls_helper_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 INC
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _libso_calls_helper_FRAMESIZE   EQU     0
 _libso_calls_helper_STKGUARD    EQU     0
@@ -158,16 +150,8 @@ main_FRAMESIZE   EQU     16
 main_STKGUARD    EQU     0
                 FGX2_EXPORT ext
 ext            ENT
-                PEI     _fcc_fb
-                TSC
 ext_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ext_FRAMESIZE   EQU     0
 ext_STKGUARD    EQU     0

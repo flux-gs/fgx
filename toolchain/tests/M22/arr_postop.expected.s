@@ -15,16 +15,10 @@ main_stkok        TCS
                 INC     _fcc_fb
                 LDA     #5
                 STA     giw+0
-                LDA     #giw
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     giw
                 STA     _fcc_tmp_b
                 DEC
-                STA     [_fcc_fpr0]
+                STA     giw
                 LDA     _fcc_tmp_b
                 STA     _fcc_img1
                 CMP     #5

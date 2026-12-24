@@ -341,32 +341,24 @@ _arrfield_L1
                 LDA     #1
                 CLC
                 ADC     #gs+34
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #3
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 REP     #$20
                 MX      %00
                 LDA     #1
                 CLC
                 ADC     #gs+34
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                TAX
+                LDA:    0,X
                 AND     #$00FF
                 INC
                 INC
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 REP     #$20
                 MX      %00
                 LDA     gs+35
@@ -381,14 +373,10 @@ _arrfield_L2
                 LDA     #0
                 CLC
                 ADC     #gs+26
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 STZ     _fcc_long_hi
                 LDA     #$9C40
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 LDA     #0
                 CLC
                 ADC     #gs+26
@@ -415,13 +403,9 @@ _arrfield_L2
                 LDA     #0
                 CLC
                 ADC     #gs+30
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #3
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 LDA     #0
                 CLC
                 ADC     #gs+30

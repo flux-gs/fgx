@@ -120,11 +120,7 @@ probe_FRAMESIZE   EQU     6
 probe_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #tab
                 PHA
                 LDA     #0
@@ -186,10 +182,6 @@ main_stkok
                 FGX2_FARCALL probe
                 PLY
                 PLY
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

@@ -6,27 +6,15 @@
                 MX      %00
                 FGX2_EXPORT fret
 fret            ENT
-                PEI     _fcc_fb
-                TSC
 fret_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 fret_FRAMESIZE   EQU     0
 fret_STKGUARD    EQU     0
                 FGX2_EXPORT take
 take            ENT
-                PEI     _fcc_fb
-                TSC
 take_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+take_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+take_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 AND     #$00FF
                 STA     _fcc_tmp_b
                 ASL
@@ -35,16 +23,12 @@ take_stkok
                 ADC     _fcc_tmp_b
                 ASL
                 PHA
-                LDA     9+take_FRAMESIZE,S   ; fccstk d=2 b=7 fs
+                LDA     7+take_FRAMESIZE,S   ; fccstk d=2 b=5 fs
                 AND     #$00FF
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 take_FRAMESIZE   EQU     0
 take_STKGUARD    EQU     0
@@ -278,84 +262,45 @@ _charpack_L13
                 TYA
                 RTL
 _charpack_L12
-                LDA     #garr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #1
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA     garr
                 REP     #$20
                 MX      %00
                 LDA     #2
                 SEP     #$20
                 MX      %10
-                LDY     #1
-                STA     [_fcc_fpr0],Y
+                STA     garr+1
                 REP     #$20
                 MX      %00
-                LDA     #garr+2
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #3
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA     garr+2
                 REP     #$20
                 MX      %00
                 LDA     #4
                 SEP     #$20
                 MX      %10
-                LDY     #1
-                STA     [_fcc_fpr0],Y
+                STA     garr+3
                 REP     #$20
                 MX      %00
-                LDA     #garr+4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #5
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA     garr+4
                 REP     #$20
                 MX      %00
-                LDA     #garr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #1
-                LDA     [_fcc_fpr0],Y
+                LDA     garr+1
                 AND     #$00FF
                 CMP     #2
                 BNE     _charpack_L15
-                LDA     #garr+2
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     garr+2
                 AND     #$00FF
                 CMP     #3
                 BNE     _charpack_L15
-                LDA     #garr+4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     garr+4
                 AND     #$00FF
                 CMP     #5
                 BEQ     _charpack_L14

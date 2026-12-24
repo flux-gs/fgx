@@ -6,11 +6,7 @@
                 MX      %00
                 FGX2_EXPORT mk
 mk            ENT
-                PEI     _fcc_fb
-                TSC
 mk_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -19,54 +15,35 @@ mk_stkok
                 LDA     #_chain_structcopy_g2
                 STA     _fcc_fpr0
                 PLA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 mk_FRAMESIZE   EQU     0
 mk_STKGUARD    EQU     0
                 FGX2_EXPORT _chain_structcopy_same
 _chain_structcopy_same            ENT
-                PEI     _fcc_fb
-                TSC
 _chain_structcopy_same_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+_chain_structcopy_same_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_chain_structcopy_same_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img0
-                LDA     8+_chain_structcopy_same_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+_chain_structcopy_same_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img0]
+                PHA
+                LDA     10+_chain_structcopy_same_FRAMESIZE,S   ; fccstk d=2 b=8 fs
+                STA     _fcc_tmp_b
+                PLA
+                CMP     _fcc_tmp_b
+                BNE     _chain_structcopy_L0
+                LDY     #2
+                LDA     [_fcc_img0],Y
                 PHA
                 LDA     12+_chain_structcopy_same_FRAMESIZE,S   ; fccstk d=2 b=10 fs
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
                 BNE     _chain_structcopy_L0
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDY     #4
+                LDA     [_fcc_img0],Y
                 PHA
                 LDA     14+_chain_structcopy_same_FRAMESIZE,S   ; fccstk d=2 b=12 fs
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
-                BNE     _chain_structcopy_L0
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDY     #4
-                LDA     [_fcc_fpr0],Y
-                PHA
-                LDA     16+_chain_structcopy_same_FRAMESIZE,S   ; fccstk d=2 b=14 fs
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
@@ -76,10 +53,6 @@ _chain_structcopy_same_stkok
 _chain_structcopy_L0
                 LDA     #0
 _chain_structcopy_L1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _chain_structcopy_same_FRAMESIZE   EQU     0
 _chain_structcopy_same_STKGUARD    EQU     0

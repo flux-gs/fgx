@@ -6,40 +6,24 @@
                 MX      %00
                 FGX2_EXPORT setto
 setto            ENT
-                PEI     _fcc_fb
-                TSC
 setto_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+setto_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+setto_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+setto_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
-                LDA     10+setto_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+setto_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     [_fcc_fpr0]
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 setto_FRAMESIZE   EQU     0
 setto_STKGUARD    EQU     0
                 FGX2_EXPORT getfrom
 getfrom            ENT
-                PEI     _fcc_fb
-                TSC
 getfrom_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+getfrom_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+getfrom_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_ptr
-                LDA     8+getfrom_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+getfrom_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 getfrom_FRAMESIZE   EQU     0
 getfrom_STKGUARD    EQU     0

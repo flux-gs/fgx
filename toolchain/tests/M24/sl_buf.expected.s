@@ -6,11 +6,7 @@
                 MX      %00
                 FGX2_EXPORT getbuf
 getbuf            ENT
-                PEI     _fcc_fb
-                TSC
 getbuf_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #65
                 SEP     #$20
                 MX      %10
@@ -25,10 +21,6 @@ getbuf_stkok
                 LDA     #getbuf_sl_buf
                 STA     _fcc_fpr0
                 PLA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 getbuf_FRAMESIZE   EQU     0
 getbuf_STKGUARD    EQU     0

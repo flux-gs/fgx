@@ -6,14 +6,10 @@
                 MX      %00
                 FGX2_EXPORT ret
 ret            ENT
-                PEI     _fcc_fb
-                TSC
 ret_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+ret_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_long_hi
                 LDA     6+ret_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_long_hi
+                LDA     4+ret_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_long_hi
@@ -22,27 +18,19 @@ ret_stkok
                 STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ret_FRAMESIZE   EQU     0
 ret_STKGUARD    EQU     0
                 FGX2_EXPORT arg
 arg            ENT
-                PEI     _fcc_fb
-                TSC
 arg_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+arg_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+arg_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+arg_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
-                LDA     12+arg_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                STA     _fcc_fpr1+2
                 LDA     10+arg_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                STA     _fcc_fpr1+2
+                LDA     8+arg_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
@@ -59,10 +47,6 @@ arg_stkok
 _longptr_impl_L0
                 LDA     #0
 _longptr_impl_L1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 arg_FRAMESIZE   EQU     0
 arg_STKGUARD    EQU     0

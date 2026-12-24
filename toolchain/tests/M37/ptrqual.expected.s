@@ -6,14 +6,10 @@
                 MX      %00
                 FGX2_EXPORT _ptrqual_take
 _ptrqual_take            ENT
-                PEI     _fcc_fb
-                TSC
 _ptrqual_take_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+_ptrqual_take_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+_ptrqual_take_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+_ptrqual_take_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 LDA     #1
                 CLC
@@ -23,32 +19,24 @@ _ptrqual_take_stkok
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 PHA
-                LDA     12+_ptrqual_take_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     10+_ptrqual_take_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 STA     _fcc_ptr
-                LDA     14+_ptrqual_take_FRAMESIZE,S   ; fccstk d=2 b=12 fs
+                LDA     12+_ptrqual_take_FRAMESIZE,S   ; fccstk d=2 b=10 fs
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptrqual_take_FRAMESIZE   EQU     0
 _ptrqual_take_STKGUARD    EQU     0
                 FGX2_EXPORT _ptrqual_deep
 _ptrqual_deep            ENT
-                PEI     _fcc_fb
-                TSC
 _ptrqual_deep_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+_ptrqual_deep_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_ptrqual_deep_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_ptr
-                LDA     8+_ptrqual_deep_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+_ptrqual_deep_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 PHA
@@ -76,10 +64,6 @@ _ptrqual_deep_stkok
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptrqual_deep_FRAMESIZE   EQU     0
 _ptrqual_deep_STKGUARD    EQU     0

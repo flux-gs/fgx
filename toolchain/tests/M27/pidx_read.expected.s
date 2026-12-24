@@ -62,11 +62,7 @@ _pidx_read_psum_FRAMESIZE   EQU     4
 _pidx_read_psum_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #9
                 STA     _pidx_read_data+0
                 LDA     #10
@@ -91,10 +87,6 @@ main_stkok
                 PLY
                 PLY
                 PLY
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

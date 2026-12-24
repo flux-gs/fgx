@@ -16,15 +16,11 @@ main_stkok        TCS
                 LDA     #2
                 CLC
                 ADC     #_grouped_decl_e+8
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #10
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 REP     #$20
                 MX      %00
                 LDA     #5

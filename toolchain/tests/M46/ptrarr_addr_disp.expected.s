@@ -6,11 +6,7 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #20
                 SEP     #$20
                 MX      %10
@@ -93,10 +89,6 @@ main_stkok
 _ptrarr_addr_disp_L2
 _ptrarr_addr_disp_L1
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptrarr_addr_disp_L0
                 LDA     #8
@@ -160,10 +152,6 @@ _ptrarr_addr_disp_L0
 _ptrarr_addr_disp_L5
 _ptrarr_addr_disp_L4
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptrarr_addr_disp_L3
                 LDA     #0
@@ -249,10 +237,6 @@ _ptrarr_addr_disp_L3
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

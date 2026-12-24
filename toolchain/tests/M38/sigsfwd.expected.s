@@ -6,43 +6,27 @@
                 MX      %00
                 FGX2_EXPORT fwdb
 fwdb            ENT
-                PEI     _fcc_fb
-                TSC
 fwdb_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     12+fwdb_FRAMESIZE,S   ; fccstk d=0 b=12 fs
+                LDA     10+fwdb_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 PHA
-                LDA     12+fwdb_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     10+fwdb_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 PHA
-                LDA     12+fwdb_FRAMESIZE,S   ; fccstk d=4 b=8 fs
+                LDA     10+fwdb_FRAMESIZE,S   ; fccstk d=4 b=6 fs
                 PHA
-                LDA     12+fwdb_FRAMESIZE,S   ; fccstk d=6 b=6 fs
+                LDA     10+fwdb_FRAMESIZE,S   ; fccstk d=6 b=4 fs
                 PHA
                 FGX2_FARCALL chk
                 PLY
                 PLY
                 PLY
                 PLY
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 fwdb_FRAMESIZE   EQU     0
 fwdb_STKGUARD    EQU     0
                 FGX2_EXPORT nar
 nar            ENT
-                PEI     _fcc_fb
-                TSC
 nar_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+nar_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                LDA     6+nar_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 RTL
 nar_FRAMESIZE   EQU     0
 nar_STKGUARD    EQU     0
@@ -140,41 +124,29 @@ main_FRAMESIZE   EQU     4
 main_STKGUARD    EQU     0
                 FGX2_EXPORT fwd
 fwd            ENT
-                PEI     _fcc_fb
-                TSC
 fwd_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     12+fwd_FRAMESIZE,S   ; fccstk d=0 b=12 fs
+                LDA     10+fwd_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 PHA
-                LDA     12+fwd_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     10+fwd_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 PHA
-                LDA     12+fwd_FRAMESIZE,S   ; fccstk d=4 b=8 fs
+                LDA     10+fwd_FRAMESIZE,S   ; fccstk d=4 b=6 fs
                 PHA
-                LDA     12+fwd_FRAMESIZE,S   ; fccstk d=6 b=6 fs
+                LDA     10+fwd_FRAMESIZE,S   ; fccstk d=6 b=4 fs
                 PHA
                 FGX2_FARCALL chk
                 PLY
                 PLY
                 PLY
                 PLY
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 fwd_FRAMESIZE   EQU     0
 fwd_STKGUARD    EQU     0
                 FGX2_EXPORT chk
 chk            ENT
-                PEI     _fcc_fb
-                TSC
 chk_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+chk_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_long_hi
                 LDA     6+chk_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_long_hi
+                LDA     4+chk_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 LDX     #22136
                 STX     _fcc_long_b_lo
                 LDX     #4660
@@ -184,9 +156,9 @@ chk_stkok
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _sigsfwd_L2
-                LDA     12+chk_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                STA     _fcc_fpr0+2
                 LDA     10+chk_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                STA     _fcc_fpr0+2
+                LDA     8+chk_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_fpr0
                 PHA
                 PHB
@@ -211,10 +183,6 @@ chk_stkok
 _sigsfwd_L2
                 LDA     #7
 _sigsfwd_L3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 chk_FRAMESIZE   EQU     0
 chk_STKGUARD    EQU     0

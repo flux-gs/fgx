@@ -6,54 +6,30 @@
                 MX      %00
                 FGX2_EXPORT before
 before            ENT
-                PEI     _fcc_fb
-                TSC
 before_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+before_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+before_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 FGX2_FARCALL _static_redecl_twice
                 PLY
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 before_FRAMESIZE   EQU     0
 before_STKGUARD    EQU     0
                 FGX2_EXPORT _static_redecl_twice
 _static_redecl_twice            ENT
-                PEI     _fcc_fb
-                TSC
 _static_redecl_twice_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+_static_redecl_twice_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_static_redecl_twice_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 ASL
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _static_redecl_twice_FRAMESIZE   EQU     0
 _static_redecl_twice_STKGUARD    EQU     0
                 FGX2_EXPORT _static_redecl_thrice
 _static_redecl_thrice            ENT
-                PEI     _fcc_fb
-                TSC
 _static_redecl_thrice_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+_static_redecl_thrice_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_static_redecl_thrice_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_tmp_b
                 ASL
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _static_redecl_thrice_FRAMESIZE   EQU     0
 _static_redecl_thrice_STKGUARD    EQU     0

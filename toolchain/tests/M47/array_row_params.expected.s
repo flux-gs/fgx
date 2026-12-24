@@ -6,14 +6,10 @@
                 MX      %00
                 FGX2_EXPORT kr1
 kr1            ENT
-                PEI     _fcc_fb
-                TSC
 kr1_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+kr1_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+kr1_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+kr1_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CLC
                 ADC     #16
                 CLC
@@ -40,15 +36,15 @@ _array_row_params_L0
                 BEQ     _array_row_params_L2
                 INC     fails
 _array_row_params_L2
-                LDA     8+kr1_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+kr1_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+kr1_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CLC
                 ADC     #16
-                STA     6+kr1_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                LDA     8+kr1_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
+                STA     4+kr1_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 LDA     6+kr1_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+kr1_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
@@ -69,23 +65,15 @@ _array_row_params_L4
                 INC     fails
 _array_row_params_L3
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 kr1_FRAMESIZE   EQU     0
 kr1_STKGUARD    EQU     0
                 FGX2_EXPORT kr2
 kr2            ENT
-                PEI     _fcc_fb
-                TSC
 kr2_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+kr2_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+kr2_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img0
-                LDA     8+kr2_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+kr2_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
@@ -110,8 +98,6 @@ kr2_stkok
 _array_row_params_L6
                 INC     fails
 _array_row_params_L5
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 CLC
                 ADC     #16
@@ -124,23 +110,15 @@ _array_row_params_L5
                 INC     fails
 _array_row_params_L7
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 kr2_FRAMESIZE   EQU     0
 kr2_STKGUARD    EQU     0
                 FGX2_EXPORT kr3
 kr3            ENT
-                PEI     _fcc_fb
-                TSC
 kr3_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     10+kr3_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                STA     _fcc_fpr0+2
                 LDA     8+kr3_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                STA     _fcc_fpr0+2
+                LDA     6+kr3_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -180,10 +158,10 @@ _array_row_params_L8
 _array_row_params_L11
                 INC     fails
 _array_row_params_L10
-                LDA     6+kr3_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+kr3_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CMP     #7
                 BNE     _array_row_params_L13
-                LDA     12+kr3_FRAMESIZE,S   ; fccstk d=0 b=12 fs
+                LDA     10+kr3_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 AND     #$00FF
                 CMP     #9
                 BEQ     _array_row_params_L12
@@ -191,10 +169,6 @@ _array_row_params_L13
                 INC     fails
 _array_row_params_L12
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 kr3_FRAMESIZE   EQU     0
 kr3_STKGUARD    EQU     0
@@ -283,14 +257,10 @@ kr4_FRAMESIZE   EQU     4
 kr4_STKGUARD    EQU     0
                 FGX2_EXPORT kr5
 kr5            ENT
-                PEI     _fcc_fb
-                TSC
 kr5_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+kr5_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+kr5_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img0
-                LDA     8+kr5_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+kr5_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
@@ -320,34 +290,22 @@ _array_row_params_L19
                 STA     _fcc_img1
                 LDA     _fcc_fpr0
                 STA     _fcc_img0
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img0]
                 AND     #$00FF
                 CMP     #21
                 BEQ     _array_row_params_L20
                 INC     fails
 _array_row_params_L20
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 kr5_FRAMESIZE   EQU     0
 kr5_STKGUARD    EQU     0
                 FGX2_EXPORT kr6
 kr6            ENT
-                PEI     _fcc_fb
-                TSC
 kr6_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+kr6_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+kr6_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img0
-                LDA     8+kr6_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+kr6_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img1
                 LDA     _fcc_img0
                 CLC
@@ -375,23 +333,15 @@ _array_row_params_L21
                 INC     fails
 _array_row_params_L22
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 kr6_FRAMESIZE   EQU     0
 kr6_STKGUARD    EQU     0
                 FGX2_EXPORT kr7
 kr7            ENT
-                PEI     _fcc_fb
-                TSC
 kr7_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+kr7_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+kr7_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+kr7_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CLC
                 ADC     #4
                 INC
@@ -406,23 +356,15 @@ kr7_stkok
                 INC     fails
 _array_row_params_L23
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 kr7_FRAMESIZE   EQU     0
 kr7_STKGUARD    EQU     0
                 FGX2_EXPORT kr8
 kr8            ENT
-                PEI     _fcc_fb
-                TSC
 kr8_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+kr8_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+kr8_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img0
-                LDA     8+kr8_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+kr8_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
@@ -445,8 +387,6 @@ kr8_stkok
                 BEQ     _array_row_params_L24
                 INC     fails
 _array_row_params_L24
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 CLC
                 ADC     #24
@@ -464,23 +404,15 @@ _array_row_params_L25
                 INC     fails
 _array_row_params_L26
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 kr8_FRAMESIZE   EQU     0
 kr8_STKGUARD    EQU     0
                 FGX2_EXPORT kr9
 kr9            ENT
-                PEI     _fcc_fb
-                TSC
 kr9_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+kr9_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+kr9_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+kr9_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 LDA     #48
                 PHA
@@ -506,9 +438,9 @@ kr9_stkok
                 BEQ     _array_row_params_L27
                 INC     fails
 _array_row_params_L27
-                LDA     8+kr9_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+kr9_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+kr9_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 LDA     #48
                 PHA
@@ -529,7 +461,7 @@ _array_row_params_L27
                 STA     _fcc_fpr0
                 SEP     #$20
                 MX      %10
-                LDA     8+kr9_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+kr9_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_fpr0+2
                 STZ     _fcc_fpr0+3
                 REP     #$20
@@ -537,9 +469,9 @@ _array_row_params_L27
                 LDA     [_fcc_fpr0]
                 CMP     #1120
                 BNE     _array_row_params_L29
-                LDA     8+kr9_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+kr9_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+kr9_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 LDA     #48
                 PHA
@@ -556,7 +488,7 @@ _array_row_params_L27
                 STA     _fcc_fpr0
                 SEP     #$20
                 MX      %10
-                LDA     8+kr9_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+kr9_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_fpr0+2
                 STZ     _fcc_fpr0+3
                 REP     #$20
@@ -568,23 +500,15 @@ _array_row_params_L29
                 INC     fails
 _array_row_params_L28
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 kr9_FRAMESIZE   EQU     0
 kr9_STKGUARD    EQU     0
                 FGX2_EXPORT an1
 an1            ENT
-                PEI     _fcc_fb
-                TSC
 an1_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+an1_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+an1_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+an1_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -630,23 +554,15 @@ _array_row_params_L32
                 INC     fails
 _array_row_params_L34
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 an1_FRAMESIZE   EQU     0
 an1_STKGUARD    EQU     0
                 FGX2_EXPORT an2
 an2            ENT
-                PEI     _fcc_fb
-                TSC
 an2_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+an2_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+an2_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img0
-                LDA     10+an2_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+an2_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
@@ -666,7 +582,7 @@ an2_stkok
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _array_row_params_L36
-                LDA     6+an2_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+an2_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 TAX
                 CMP     #7
                 BEQ     _array_row_params_L35
@@ -725,23 +641,15 @@ _array_row_params_L37
                 STA     [_fcc_fpr0],Y
                 TXA
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 an2_FRAMESIZE   EQU     0
 an2_STKGUARD    EQU     0
                 FGX2_EXPORT an3
 an3            ENT
-                PEI     _fcc_fb
-                TSC
 an3_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+an3_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+an3_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img0
-                LDA     8+an3_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+an3_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
@@ -763,7 +671,7 @@ an3_stkok
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _array_row_params_L40
-                LDA     10+an3_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+an3_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 TAX
                 CMP     #7
                 BEQ     _array_row_params_L39
@@ -821,23 +729,15 @@ _array_row_params_L41
                 STA     [_fcc_fpr0],Y
                 TXA
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 an3_FRAMESIZE   EQU     0
 an3_STKGUARD    EQU     0
                 FGX2_EXPORT an4
 an4            ENT
-                PEI     _fcc_fb
-                TSC
 an4_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+an4_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+an4_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img0
-                LDA     8+an4_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+an4_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img1
                 LDA     _fcc_img0
                 CLC
@@ -856,8 +756,6 @@ an4_stkok
                 BEQ     _array_row_params_L43
                 INC     fails
 _array_row_params_L43
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 CLC
                 ADC     #16
@@ -872,23 +770,15 @@ _array_row_params_L43
                 INC     fails
 _array_row_params_L44
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 an4_FRAMESIZE   EQU     0
 an4_STKGUARD    EQU     0
                 FGX2_EXPORT an5
 an5            ENT
-                PEI     _fcc_fb
-                TSC
 an5_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+an5_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+an5_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+an5_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CLC
                 ADC     #8
                 CLC
@@ -907,9 +797,9 @@ an5_stkok
                 BEQ     _array_row_params_L45
                 INC     fails
 _array_row_params_L45
-                LDA     8+an5_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+an5_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+an5_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CLC
                 ADC     #8
                 STA     _fcc_fpr0
@@ -927,23 +817,15 @@ _array_row_params_L45
                 INC     fails
 _array_row_params_L46
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 an5_FRAMESIZE   EQU     0
 an5_STKGUARD    EQU     0
                 FGX2_EXPORT an6
 an6            ENT
-                PEI     _fcc_fb
-                TSC
 an6_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+an6_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+an6_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+an6_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CLC
                 ADC     #18
                 CLC
@@ -967,9 +849,9 @@ an6_stkok
 _array_row_params_L48
                 INC     fails
 _array_row_params_L47
-                LDA     8+an6_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+an6_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+an6_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CLC
                 ADC     #18
                 STA     _fcc_fpr0
@@ -984,10 +866,6 @@ _array_row_params_L49
                 INC     fails
 _array_row_params_L50
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 an6_FRAMESIZE   EQU     0
 an6_STKGUARD    EQU     0

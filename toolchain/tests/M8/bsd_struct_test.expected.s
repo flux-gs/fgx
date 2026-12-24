@@ -6,36 +6,24 @@
                 MX      %00
                 FGX2_EXPORT set_point
 set_point            ENT
-                PEI     _fcc_fb
-                TSC
 set_point_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+set_point_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+set_point_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img0
-                LDA     8+set_point_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+set_point_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img1
-                LDA     10+set_point_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+set_point_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     [_fcc_img0]
-                LDA     12+set_point_FRAMESIZE,S   ; fccstk d=0 b=12 fs
+                LDA     10+set_point_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 LDY     #2
                 STA     [_fcc_img0],Y
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     14+set_point_FRAMESIZE,S   ; fccstk d=0 b=14 fs
+                LDA     12+set_point_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 AND     #$00FF
                 SEP     #$20
                 MX      %10
                 LDY     #4
-                STA     [_fcc_fpr0],Y
+                STA     [_fcc_img0],Y
                 REP     #$20
                 MX      %00
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 set_point_FRAMESIZE   EQU     0
 set_point_STKGUARD    EQU     0

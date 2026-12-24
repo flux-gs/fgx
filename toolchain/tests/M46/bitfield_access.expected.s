@@ -6,14 +6,10 @@
                 MX      %00
                 FGX2_EXPORT _bitfield_access_ok
 _bitfield_access_ok            ENT
-                PEI     _fcc_fb
-                TSC
 _bitfield_access_ok_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+_bitfield_access_ok_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+_bitfield_access_ok_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+_bitfield_access_ok_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$0007
@@ -36,10 +32,6 @@ _bitfield_access_ok_stkok
 _bitfield_access_L0
                 LDA     #0
 _bitfield_access_L1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _bitfield_access_ok_FRAMESIZE   EQU     0
 _bitfield_access_ok_STKGUARD    EQU     0
@@ -223,11 +215,7 @@ _bitfield_access_L2
                 LSR
                 LSR
                 AND     #$001F
-                LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img16]
                 LSR
                 LSR
                 LSR

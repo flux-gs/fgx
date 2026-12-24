@@ -6,13 +6,9 @@
                 MX      %00
                 FGX2_EXPORT touch
 touch            ENT
-                PEI     _fcc_fb
-                TSC
 touch_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 INC     _elem_addr_cse_calls
-                LDA     6+touch_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+touch_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_tmp_b
                 ASL
                 ASL
@@ -28,21 +24,12 @@ touch_stkok
                 ASL
                 CLC
                 ADC     #arr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #900
                 CLC
-                ADC     6+touch_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                LDY     #86
-                STA     [_fcc_fpr0],Y
-                LDA     6+touch_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                ADC     4+touch_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                STA:    86,X
+                LDA     4+touch_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 RTL
 touch_FRAMESIZE   EQU     0
 touch_STKGUARD    EQU     0
@@ -171,12 +158,8 @@ _elem_addr_cse_L4
                 ASL
                 CLC
                 ADC     #arr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                TAX
+                LDA:    0,X
                 STA     _fcc_tmp_b
                 PLA
                 CLC
@@ -208,16 +191,10 @@ _elem_addr_cse_L5
                 ASL
                 CLC
                 ADC     #arr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                TAX
+                LDA:    2,X
                 STA     _fcc_img17
-                LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA:    4,X
                 AND     #$00FF
                 BEQ     _elem_addr_cse_L6
                 LDA     _fcc_img17
@@ -238,13 +215,8 @@ _elem_addr_cse_L5
                 ASL
                 CLC
                 ADC     #arr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                TAX
+                LDA:    2,X
                 STA     _fcc_tmp_b
                 PLA
                 CLC
@@ -269,13 +241,8 @@ _elem_addr_cse_L6
                 ASL
                 CLC
                 ADC     #arr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                TAX
+                LDA:    2,X
                 STA     _fcc_tmp_b
                 PLA
                 CLC
@@ -304,13 +271,8 @@ _elem_addr_cse_L7
                 ASL
                 CLC
                 ADC     #arr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #86
-                LDA     [_fcc_fpr0],Y
+                TAX
+                LDA:    86,X
                 STA     _fcc_img17
                 CMP     #104
                 BNE     _elem_addr_cse_L8

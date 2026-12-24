@@ -6,16 +6,8 @@
                 MX      %00
                 FGX2_EXPORT _ternary_ptrint_iv
 _ternary_ptrint_iv            ENT
-                PEI     _fcc_fb
-                TSC
 _ternary_ptrint_iv_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+_ternary_ptrint_iv_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                LDA     4+_ternary_ptrint_iv_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 RTL
 _ternary_ptrint_iv_FRAMESIZE   EQU     0
 _ternary_ptrint_iv_STKGUARD    EQU     0

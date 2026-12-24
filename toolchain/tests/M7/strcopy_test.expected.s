@@ -42,14 +42,10 @@ _strcopy_test_L0
                 STA     _fcc_img0
                 BRA     _strcopy_test_L0
 _strcopy_test_L1
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
                 LDA     #0
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA     [_fcc_img2]
                 REP     #$20
                 MX      %00
                 RTL
@@ -83,15 +79,11 @@ _strcopy_test_L2
                 STA     _fcc_img0
                 BRA     _strcopy_test_L2
 _strcopy_test_L3
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
                 LDA     6+strlen__FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_fpr1+2
                 LDA     4+strlen__FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr1
-                LDA     _fcc_fpr0
+                LDA     _fcc_img0
                 SEC
                 SBC     _fcc_fpr1
                 PLX
@@ -101,11 +93,7 @@ strlen__FRAMESIZE   EQU     4
 strlen__STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     g_greet+2
                 STA     _fcc_fpr0+2
                 LDA     g_greet
@@ -148,10 +136,6 @@ main_stkok
                 ASL
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

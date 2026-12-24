@@ -6,12 +6,8 @@
                 MX      %00
                 FGX2_EXPORT lookup
 lookup            ENT
-                PEI     _fcc_fb
-                TSC
 lookup_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+lookup_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+lookup_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_tmp_b
                 ASL
                 CLC
@@ -28,29 +24,14 @@ lookup_stkok
                 PLA
                 STA     _fcc_fpr0+2
                 LDA     _fcc_fpr0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 lookup_FRAMESIZE   EQU     0
 lookup_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     #nodes+14
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #8
-                LDY     #12
-                STA     [_fcc_fpr0],Y
+                STA     nodes+26
                 LDA     #1
                 PHA
                 FGX2_FARCALL lookup
@@ -80,10 +61,6 @@ main_stkok
                 PLY
                 LDY     #12
                 LDA     [_fcc_fpr0],Y
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

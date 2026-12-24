@@ -6,36 +6,20 @@
                 MX      %00
                 FGX2_EXPORT _fnptrvoid_f0
 _fnptrvoid_f0            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptrvoid_f0_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     _fnptrvoid_hits
                 INC
                 STA     _fnptrvoid_hits
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptrvoid_f0_FRAMESIZE   EQU     0
 _fnptrvoid_f0_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptrvoid_f1
 _fnptrvoid_f1            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptrvoid_f1_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     _fnptrvoid_hits
                 CLC
                 ADC     #40
                 STA     _fnptrvoid_hits
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptrvoid_f1_FRAMESIZE   EQU     0
 _fnptrvoid_f1_STKGUARD    EQU     0

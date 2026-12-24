@@ -404,15 +404,11 @@ _m2d_row_L6
                 ASL
                 CLC
                 ADC     #F+2
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #113
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 REP     #$20
                 MX      %00
                 LDA     pf+2
@@ -483,57 +479,41 @@ _m2d_row_L8
                 LDA     #6
                 CLC
                 ADC     #F+2
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #97
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 REP     #$20
                 MX      %00
                 LDA     #7
                 CLC
                 ADC     #F+2
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #98
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 REP     #$20
                 MX      %00
                 LDA     #8
                 CLC
                 ADC     #F+2
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #99
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 REP     #$20
                 MX      %00
                 LDA     #9
                 CLC
                 ADC     #F+2
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #0
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 REP     #$20
                 MX      %00
                 LDA     pf+2

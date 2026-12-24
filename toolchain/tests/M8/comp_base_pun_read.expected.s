@@ -6,23 +6,15 @@
                 MX      %00
                 FGX2_EXPORT setup
 setup            ENT
-                PEI     _fcc_fb
-                TSC
 setup_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 CLC
                 ADC     #storage+4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #42
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 REP     #$20
                 MX      %00
                 PHA
@@ -33,10 +25,6 @@ setup_stkok
                 LDA     #storage
                 STA     _fcc_fpr0
                 PLA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 setup_FRAMESIZE   EQU     0
 setup_STKGUARD    EQU     0

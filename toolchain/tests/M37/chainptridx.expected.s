@@ -6,14 +6,10 @@
                 MX      %00
                 FGX2_EXPORT _chainptridx_fill
 _chainptridx_fill            ENT
-                PEI     _fcc_fb
-                TSC
 _chainptridx_fill_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -24,7 +20,7 @@ _chainptridx_fill_stkok
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     10+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -34,9 +30,9 @@ _chainptridx_fill_stkok
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     8+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -47,7 +43,7 @@ _chainptridx_fill_stkok
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     10+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 INC
                 CLC
                 ADC     _fcc_fpr0
@@ -58,11 +54,7 @@ _chainptridx_fill_stkok
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     10+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                LDA     8+_chainptridx_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 RTL
 _chainptridx_fill_FRAMESIZE   EQU     0
 _chainptridx_fill_STKGUARD    EQU     0

@@ -6,35 +6,19 @@
                 MX      %00
                 FGX2_EXPORT _calldesig_twice
 _calldesig_twice            ENT
-                PEI     _fcc_fb
-                TSC
 _calldesig_twice_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+_calldesig_twice_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_calldesig_twice_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CLC
-                ADC     6+_calldesig_twice_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                ADC     4+_calldesig_twice_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 RTL
 _calldesig_twice_FRAMESIZE   EQU     0
 _calldesig_twice_STKGUARD    EQU     0
                 FGX2_EXPORT _calldesig_neg
 _calldesig_neg            ENT
-                PEI     _fcc_fb
-                TSC
 _calldesig_neg_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+_calldesig_neg_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_calldesig_neg_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 EOR     #$FFFF
                 INC
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _calldesig_neg_FRAMESIZE   EQU     0
 _calldesig_neg_STKGUARD    EQU     0

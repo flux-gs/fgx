@@ -6,12 +6,8 @@
                 MX      %00
                 FGX2_EXPORT getn
 getn            ENT
-                PEI     _fcc_fb
-                TSC
 getn_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+getn_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+getn_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 BEQ     _call_postfix_L0
                 PHA
                 PHB
@@ -32,20 +28,12 @@ _call_postfix_L0
                 STA     _fcc_fpr0
                 PLA
 _call_postfix_L1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 getn_FRAMESIZE   EQU     0
 getn_STKGUARD    EQU     0
                 FGX2_EXPORT getarr
 getarr            ENT
-                PEI     _fcc_fb
-                TSC
 getarr_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -54,20 +42,12 @@ getarr_stkok
                 LDA     #garr
                 STA     _fcc_fpr0
                 PLA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 getarr_FRAMESIZE   EQU     0
 getarr_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #10
                 STA     n0+0
                 LDA     #30
@@ -91,15 +71,11 @@ main_stkok
                 LDA     #0
                 CLC
                 ADC     #n0+2
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #90
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 REP     #$20
                 MX      %00
                 LDA     #2
@@ -112,10 +88,6 @@ main_stkok
                 CMP     #10
                 BEQ     _call_postfix_L2
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _call_postfix_L2
                 LDA     #0
@@ -135,10 +107,6 @@ _call_postfix_L2
                 CMP     #30
                 BEQ     _call_postfix_L3
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _call_postfix_L3
                 LDA     #0
@@ -154,10 +122,6 @@ _call_postfix_L3
                 CMP     #90
                 BEQ     _call_postfix_L4
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _call_postfix_L4
                 FGX2_FARCALL getarr
@@ -169,10 +133,6 @@ _call_postfix_L4
                 CMP     #2
                 BEQ     _call_postfix_L5
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _call_postfix_L5
                 LDA     #0
@@ -210,10 +170,6 @@ _call_postfix_L5
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

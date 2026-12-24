@@ -79,11 +79,7 @@ main_stkok        TCS
                 STA     _fcc_img5
                 LDA     _fcc_fpr0
                 STA     _fcc_img4
-                LDA     _fcc_img5
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img4
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img4]
                 CMP     #11
                 BEQ     _ampcastmember_L0
                 LDA     #1
@@ -95,12 +91,8 @@ main_stkok        TCS
                 TYA
                 RTL
 _ampcastmember_L0
-                LDA     _fcc_img5
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img4
-                STA     _fcc_fpr0
                 LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img4],Y
                 CMP     #22
                 BEQ     _ampcastmember_L1
                 LDA     #2
@@ -112,15 +104,11 @@ _ampcastmember_L0
                 TYA
                 RTL
 _ampcastmember_L1
-                LDA     _fcc_img5
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img4
-                STA     _fcc_fpr0
                 LDY     #6
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img4],Y
                 STA     _fcc_long_hi
                 LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img4],Y
                 LDX     #5653
                 STX     _fcc_long_b_lo
                 LDX     #5
@@ -159,11 +147,7 @@ _ampcastmember_L2
                 TYA
                 RTL
 _ampcastmember_L4
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0
                 SEC
                 SBC     _fcc_img2
                 CMP     #2
@@ -177,11 +161,7 @@ _ampcastmember_L4
                 TYA
                 RTL
 _ampcastmember_L5
-                LDA     _fcc_img7
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img6
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0
                 SEC
                 SBC     _fcc_img2
                 CMP     #4
@@ -207,12 +187,8 @@ _ampcastmember_L6
                 STA     _fcc_img0
                 LDA     #99
                 STA     [_fcc_img0]
-                LDA     _fcc_img5
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img4
-                STA     _fcc_fpr0
                 LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img4],Y
                 CMP     #99
                 BEQ     _ampcastmember_L7
                 LDA     #7

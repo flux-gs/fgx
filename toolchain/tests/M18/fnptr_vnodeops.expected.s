@@ -6,481 +6,225 @@
                 MX      %00
                 FGX2_EXPORT _fnptr_vnodeops_s0
 _fnptr_vnodeops_s0            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s0_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s0_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s0_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s1
 _fnptr_vnodeops_s1            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s1_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s1_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s1_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s2
 _fnptr_vnodeops_s2            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s2_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s2_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s2_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s3
 _fnptr_vnodeops_s3            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s3_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s3_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s3_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s4
 _fnptr_vnodeops_s4            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s4_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s4_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s4_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s5
 _fnptr_vnodeops_s5            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s5_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #5
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s5_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s5_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s6
 _fnptr_vnodeops_s6            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s6_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #6
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s6_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s6_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s7
 _fnptr_vnodeops_s7            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s7_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s7_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s7_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s8
 _fnptr_vnodeops_s8            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s8_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #8
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s8_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s8_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s9
 _fnptr_vnodeops_s9            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s9_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #9
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s9_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s9_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s10
 _fnptr_vnodeops_s10            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s10_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #10
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s10_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s10_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s11
 _fnptr_vnodeops_s11            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s11_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #11
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s11_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s11_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s12
 _fnptr_vnodeops_s12            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s12_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #12
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s12_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s12_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s13
 _fnptr_vnodeops_s13            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s13_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #13
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s13_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s13_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s14
 _fnptr_vnodeops_s14            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s14_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #14
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s14_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s14_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s15
 _fnptr_vnodeops_s15            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s15_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #15
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s15_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s15_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s16
 _fnptr_vnodeops_s16            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s16_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #16
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s16_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s16_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s17
 _fnptr_vnodeops_s17            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s17_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #17
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s17_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s17_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s18
 _fnptr_vnodeops_s18            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s18_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #18
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s18_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s18_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s19
 _fnptr_vnodeops_s19            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s19_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #19
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s19_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s19_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s20
 _fnptr_vnodeops_s20            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s20_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #20
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s20_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s20_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s21
 _fnptr_vnodeops_s21            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s21_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #21
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s21_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s21_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s22
 _fnptr_vnodeops_s22            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s22_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #22
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s22_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s22_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s23
 _fnptr_vnodeops_s23            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s23_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #23
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s23_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s23_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s24
 _fnptr_vnodeops_s24            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s24_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #24
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s24_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s24_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s25
 _fnptr_vnodeops_s25            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s25_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #25
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s25_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s25_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s26
 _fnptr_vnodeops_s26            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s26_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #26
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s26_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s26_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s27
 _fnptr_vnodeops_s27            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s27_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #27
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s27_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s27_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s28
 _fnptr_vnodeops_s28            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s28_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #28
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s28_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s28_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s29
 _fnptr_vnodeops_s29            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s29_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #29
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s29_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s29_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s30
 _fnptr_vnodeops_s30            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s30_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #30
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s30_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s30_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_vnodeops_s31
 _fnptr_vnodeops_s31            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_vnodeops_s31_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #31
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_vnodeops_s31_FRAMESIZE   EQU     0
 _fnptr_vnodeops_s31_STKGUARD    EQU     0

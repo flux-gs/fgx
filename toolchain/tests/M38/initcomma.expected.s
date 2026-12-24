@@ -6,41 +6,17 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     #_initcomma_elems
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #6
-                LDA     [_fcc_fpr0],Y
+                LDA     _initcomma_elems+6
                 PHA
-                LDA     #_initcomma_elems+8
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     _initcomma_elems+12
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #_initcomma_elems+16
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDY     #6
-                LDA     [_fcc_fpr0],Y
+                LDA     _initcomma_elems+22
                 STA     _fcc_tmp_b
                 PLA
                 CLC
@@ -79,10 +55,6 @@ main_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

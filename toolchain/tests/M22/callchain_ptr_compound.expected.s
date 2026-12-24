@@ -6,11 +6,7 @@
                 MX      %00
                 FGX2_EXPORT hf
 hf            ENT
-                PEI     _fcc_fb
-                TSC
 hf_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     calls
                 INC
                 STA     calls
@@ -22,20 +18,12 @@ hf_stkok
                 LDA     #hroot
                 STA     _fcc_fpr0
                 PLA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 hf_FRAMESIZE   EQU     0
 hf_STKGUARD    EQU     0
                 FGX2_EXPORT pvec
 pvec            ENT
-                PEI     _fcc_fb
-                TSC
 pvec_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     calls
                 INC
                 STA     calls
@@ -47,20 +35,12 @@ pvec_stkok
                 LDA     #pvv
                 STA     _fcc_fpr0
                 PLA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 pvec_FRAMESIZE   EQU     0
 pvec_STKGUARD    EQU     0
                 FGX2_EXPORT ivec
 ivec            ENT
-                PEI     _fcc_fb
-                TSC
 ivec_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     calls
                 INC
                 STA     calls
@@ -72,10 +52,6 @@ ivec_stkok
                 LDA     #ivv
                 STA     _fcc_fpr0
                 PLA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ivec_FRAMESIZE   EQU     0
 ivec_STKGUARD    EQU     0
@@ -87,30 +63,12 @@ main            ENT
                 SEC
                 SBC     #main_FRAMESIZE-4
 main_stkok        TCS
-                LDA     #blk
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #10
-                STA     [_fcc_fpr0]
-                LDA     #blk+6
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                STA     blk
                 LDA     #11
-                STA     [_fcc_fpr0]
-                LDA     #blk+12
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                STA     blk+6
                 LDA     #12
-                STA     [_fcc_fpr0]
+                STA     blk+12
                 PHA
                 PHB
                 PHB
@@ -488,11 +446,8 @@ _callchain_ptr_compound_L7
                 TYA
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_for_int
-                LDA     _fcc_img17
                 STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img16]
                 CMP     #11
                 BEQ     _callchain_ptr_compound_L8
                 LDA     #9
@@ -551,11 +506,8 @@ _callchain_ptr_compound_L9
                 TYA
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_for_int
-                LDA     _fcc_img17
                 STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img16]
                 CMP     #10
                 BEQ     _callchain_ptr_compound_L10
                 LDA     #11

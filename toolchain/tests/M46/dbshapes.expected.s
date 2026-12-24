@@ -238,22 +238,10 @@ _dbshapes_L3
                 INC     _fcc_img0
                 BRA     _dbshapes_L2
 _dbshapes_L4
-                LDA     #room
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     room
                 CMP     #5
                 BNE     _dbshapes_L8
-                LDA     #room+4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     room+4
                 CMP     #7
                 BNE     _dbshapes_L8
                 LDA     _fcc_img1

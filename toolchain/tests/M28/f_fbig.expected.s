@@ -96,11 +96,7 @@ streq_FRAMESIZE   EQU     2
 streq_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #16861
                 STA     _fcc_q3
                 LDA     #52581
@@ -163,10 +159,6 @@ main_stkok
                 CMP     #0
                 BNE     _f_fbig_L2
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_fbig_L2
                 LDA     #16870
@@ -232,10 +224,6 @@ _f_fbig_L2
                 CMP     #0
                 BNE     _f_fbig_L3
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_fbig_L3
                 LDA     #16879
@@ -301,17 +289,9 @@ _f_fbig_L3
                 CMP     #0
                 BNE     _f_fbig_L4
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_fbig_L4
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

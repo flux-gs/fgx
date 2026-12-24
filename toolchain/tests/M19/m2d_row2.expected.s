@@ -267,15 +267,11 @@ _m2d_row2_L5
                 ADC     _fcc_img2
                 CLC
                 ADC     #F+2
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #122
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 REP     #$20
                 MX      %00
                 LDA     pf+2

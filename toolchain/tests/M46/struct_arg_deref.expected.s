@@ -6,14 +6,10 @@
                 MX      %00
                 FGX2_EXPORT _struct_arg_deref_viaparam
 _struct_arg_deref_viaparam            ENT
-                PEI     _fcc_fb
-                TSC
 _struct_arg_deref_viaparam_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+_struct_arg_deref_viaparam_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+_struct_arg_deref_viaparam_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+_struct_arg_deref_viaparam_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 TSC
                 SEC
@@ -38,23 +34,15 @@ _struct_arg_deref_L0
                 LDX     #1027
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_eq
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _struct_arg_deref_viaparam_FRAMESIZE   EQU     0
 _struct_arg_deref_viaparam_STKGUARD    EQU     0
                 FGX2_EXPORT _struct_arg_deref_viareg
 _struct_arg_deref_viareg            ENT
-                PEI     _fcc_fb
-                TSC
 _struct_arg_deref_viareg_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+_struct_arg_deref_viareg_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+_struct_arg_deref_viareg_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+_struct_arg_deref_viareg_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 TSC
                 SEC
@@ -79,10 +67,6 @@ _struct_arg_deref_L1
                 LDX     #1027
                 STX     _fcc_long_b_hi
                 JSR     _fcc_long_eq
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _struct_arg_deref_viareg_FRAMESIZE   EQU     0
 _struct_arg_deref_viareg_STKGUARD    EQU     0
@@ -388,46 +372,30 @@ netof_FRAMESIZE   EQU     0
 netof_STKGUARD    EQU     0
                 FGX2_EXPORT sum6
 sum6            ENT
-                PEI     _fcc_fb
-                TSC
 sum6_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+sum6_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+sum6_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                PHA
+                LDA     8+sum6_FRAMESIZE,S   ; fccstk d=2 b=6 fs
+                STA     _fcc_tmp_b
+                PLA
+                CLC
+                ADC     _fcc_tmp_b
                 PHA
                 LDA     10+sum6_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                PHA
-                LDA     12+sum6_FRAMESIZE,S   ; fccstk d=2 b=10 fs
-                STA     _fcc_tmp_b
-                PLA
-                CLC
-                ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 sum6_FRAMESIZE   EQU     0
 sum6_STKGUARD    EQU     0
                 FGX2_EXPORT proto
 proto            ENT
-                PEI     _fcc_fb
-                TSC
 proto_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+proto_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_long_hi
                 LDA     6+proto_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_long_hi
+                LDA     4+proto_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STZ     _fcc_long_hi
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 proto_FRAMESIZE   EQU     0
 proto_STKGUARD    EQU     0

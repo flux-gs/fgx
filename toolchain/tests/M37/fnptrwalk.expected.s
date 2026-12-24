@@ -6,51 +6,27 @@
                 MX      %00
                 FGX2_EXPORT fw_one
 fw_one            ENT
-                PEI     _fcc_fb
-                TSC
 fw_one_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+fw_one_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+fw_one_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 INC
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 fw_one_FRAMESIZE   EQU     0
 fw_one_STKGUARD    EQU     0
                 FGX2_EXPORT fw_two
 fw_two            ENT
-                PEI     _fcc_fb
-                TSC
 fw_two_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+fw_two_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+fw_two_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 INC
                 INC
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 fw_two_FRAMESIZE   EQU     0
 fw_two_STKGUARD    EQU     0
                 FGX2_EXPORT fw_big
 fw_big            ENT
-                PEI     _fcc_fb
-                TSC
 fw_big_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+fw_big_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+fw_big_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CLC
                 ADC     #39
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 fw_big_FRAMESIZE   EQU     0
 fw_big_STKGUARD    EQU     0

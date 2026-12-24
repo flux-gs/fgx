@@ -6,22 +6,14 @@
                 MX      %00
                 FGX2_EXPORT do_it
 do_it            ENT
-                PEI     _fcc_fb
-                TSC
 do_it_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     12+do_it_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                STA     _fcc_fpr0+2
                 LDA     10+do_it_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                STA     _fcc_fpr0+2
+                LDA     8+do_it_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_fpr0
                 LDA     #42
                 STA     [_fcc_fpr0]
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 do_it_FRAMESIZE   EQU     0
 do_it_STKGUARD    EQU     0

@@ -19,34 +19,24 @@ main_stkok
                 ASL
                 CLC
                 ADC     #w
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                TAX
+                LDA:    0,X
                 STA     _fcc_tmp_b
                 INC
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 LDA     #9
                 SEP     #$20
                 MX      %10
                 STA     b+2
                 REP     #$20
                 MX      %00
-                LDA     #b+2
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     b+2
                 AND     #$00FF
                 STA     _fcc_tmp_b
                 DEC
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA     b+2
                 REP     #$20
                 MX      %00
                 LDX     #2

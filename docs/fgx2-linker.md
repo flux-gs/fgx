@@ -128,7 +128,8 @@ register first. The page is zero when a program starts, as its data segment is.
 
 A direct-page cell has no address that a data pointer can hold and no indexed
 form. So fcc refuses a listed global that is an array, whose address is taken,
-that has an initialiser, or whose size is not the list's. Every file of the
+that has an initialiser, or whose size is not the list's, and any use of one in
+an `__asm` block between `TCD` and `PLD`. Every file of the
 program is compiled with the option, and a hand-written one names the cells as
 it would any other.
 

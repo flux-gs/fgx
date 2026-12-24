@@ -6,35 +6,19 @@
                 MX      %00
                 FGX2_EXPORT _protofnptr_twice
 _protofnptr_twice            ENT
-                PEI     _fcc_fb
-                TSC
 _protofnptr_twice_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+_protofnptr_twice_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_protofnptr_twice_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CLC
-                ADC     6+_protofnptr_twice_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                ADC     4+_protofnptr_twice_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 RTL
 _protofnptr_twice_FRAMESIZE   EQU     0
 _protofnptr_twice_STKGUARD    EQU     0
                 FGX2_EXPORT _protofnptr_neg
 _protofnptr_neg            ENT
-                PEI     _fcc_fb
-                TSC
 _protofnptr_neg_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+_protofnptr_neg_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_protofnptr_neg_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 EOR     #$FFFF
                 INC
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _protofnptr_neg_FRAMESIZE   EQU     0
 _protofnptr_neg_STKGUARD    EQU     0

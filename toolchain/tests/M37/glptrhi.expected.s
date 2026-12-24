@@ -6,11 +6,7 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -67,10 +63,6 @@ main_stkok
                 BEQ     _glptrhi_L0
 _glptrhi_L1
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _glptrhi_L0
                 LDA     #8
@@ -96,10 +88,6 @@ _glptrhi_L0
                 BEQ     _glptrhi_L2
 _glptrhi_L3
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _glptrhi_L2
                 LDA     #8
@@ -124,10 +112,6 @@ _glptrhi_L2
                 CMP     _fcc_long_b_hi
                 BNE     _glptrhi_L4
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _glptrhi_L4
                 LDA     #larr
@@ -173,17 +157,9 @@ _glptrhi_L4
                 BEQ     _glptrhi_L5
 _glptrhi_L6
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _glptrhi_L5
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

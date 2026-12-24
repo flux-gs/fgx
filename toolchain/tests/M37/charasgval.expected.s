@@ -67,16 +67,10 @@ _charasgval_L1
                 BNE     _charasgval_L2
                 INC     _fcc_img0
 _charasgval_L2
-                LDA     #ga+2
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img1
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA     ga+2
                 REP     #$20
                 MX      %00
                 AND     #$00FF

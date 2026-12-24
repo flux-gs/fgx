@@ -47,11 +47,7 @@ sumto_FRAMESIZE   EQU     4
 sumto_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #5
                 PHA
                 FGX2_FARCALL sumto
@@ -59,10 +55,6 @@ main_stkok
                 CMP     #15
                 BEQ     _incstepfor_L4
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _incstepfor_L4
                 LDA     #10
@@ -72,17 +64,9 @@ _incstepfor_L4
                 CMP     #55
                 BEQ     _incstepfor_L5
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _incstepfor_L5
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

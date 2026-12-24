@@ -6,19 +6,11 @@
                 MX      %00
                 FGX2_EXPORT _comma_stmt_bump
 _comma_stmt_bump            ENT
-                PEI     _fcc_fb
-                TSC
 _comma_stmt_bump_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     g
                 CLC
                 ADC     #5
                 STA     g
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _comma_stmt_bump_FRAMESIZE   EQU     0
 _comma_stmt_bump_STKGUARD    EQU     0

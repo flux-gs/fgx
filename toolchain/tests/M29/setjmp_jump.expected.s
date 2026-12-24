@@ -6,14 +6,10 @@
                 MX      %00
                 FGX2_EXPORT jump_from_deep
 jump_from_deep            ENT
-                PEI     _fcc_fb
-                TSC
 jump_from_deep_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     marker
                 CLC
-                ADC     6+jump_from_deep_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                ADC     4+jump_from_deep_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     marker
                 PHB
                 PHB
@@ -21,14 +17,10 @@ jump_from_deep_stkok
                 STA     _fcc_ptr+2
                 LDA     #env
                 PHA
-                LDA     8+jump_from_deep_FRAMESIZE,S   ; fccstk d=2 b=6 fs
+                LDA     6+jump_from_deep_FRAMESIZE,S   ; fccstk d=2 b=4 fs
                 INC
                 PLX
                 FGX2_FARCALL longjmp
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 jump_from_deep_FRAMESIZE   EQU     0
 jump_from_deep_STKGUARD    EQU     0

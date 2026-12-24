@@ -6,23 +6,15 @@
                 MX      %00
                 FGX2_EXPORT _arraymemberdecay_firstlong
 _arraymemberdecay_firstlong            ENT
-                PEI     _fcc_fb
-                TSC
 _arraymemberdecay_firstlong_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+_arraymemberdecay_firstlong_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_arraymemberdecay_firstlong_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_ptr
-                LDA     8+_arraymemberdecay_firstlong_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+_arraymemberdecay_firstlong_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_ptr+2
                 LDY     #2
                 LDA     [_fcc_ptr],Y
                 STA     _fcc_long_hi
                 LDA     [_fcc_ptr]
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _arraymemberdecay_firstlong_FRAMESIZE   EQU     0
 _arraymemberdecay_firstlong_STKGUARD    EQU     0
@@ -382,13 +374,9 @@ _arraymemberdecay_L7
                 LDA     #0
                 CLC
                 ADC     #vi+2
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #4242
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 PHA
                 PHB
                 PHB
@@ -421,15 +409,11 @@ _arraymemberdecay_L9
                 LDA     #0
                 CLC
                 ADC     #vc+2
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #90
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 REP     #$20
                 MX      %00
                 PHA

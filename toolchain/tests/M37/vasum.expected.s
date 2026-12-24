@@ -195,11 +195,7 @@ vsum_FRAMESIZE   EQU     14
 vsum_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHB
                 PHB
                 PLA
@@ -223,10 +219,6 @@ main_stkok
                 CLC
                 ADC     #16
                 TCS
-                TYA
-                TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     0

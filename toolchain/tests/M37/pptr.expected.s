@@ -86,11 +86,7 @@ _pptr_L0
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                LDA     _fcc_img19
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img18
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img18]
                 CMP     #7
                 BEQ     _pptr_L1
                 LDA     #3
@@ -347,11 +343,7 @@ _pptr_L9
                 STA     _fcc_img16
                 LDA     #9
                 STA     [_fcc_img16]
-                LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img16]
                 CMP     #9
                 BEQ     _pptr_L10
                 LDA     #6

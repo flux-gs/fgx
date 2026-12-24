@@ -6,11 +6,7 @@
                 MX      %00
                 FGX2_EXPORT _chainincdec_setup
 _chainincdec_setup            ENT
-                PEI     _fcc_fb
-                TSC
 _chainincdec_setup_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #1
                 STA     L+0
                 LDA     #10
@@ -117,10 +113,6 @@ _chainincdec_setup_stkok
                 MX      %00
                 LDA     #6
                 STA     T+18
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _chainincdec_setup_FRAMESIZE   EQU     0
 _chainincdec_setup_STKGUARD    EQU     0

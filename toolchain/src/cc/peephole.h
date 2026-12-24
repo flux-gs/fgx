@@ -17,7 +17,8 @@ const char *dp_list_load(const char *path);
 /* The size of direct-page global `name', or 0 if it is not one. */
 int dp_global(const char *name);
 /* The first operand in `asm_text' that a direct-page global cannot be in --
- * its address, an index, a long address -- in buf, or NULL. */
+ * its address, an index, a long address, or any once an __asm block has moved
+ * D (TCD, until PLD) -- in buf, or NULL. */
 const char *dp_misuse(const char *asm_text, char *buf, size_t n);
 
 /* Test-only hook: 1 if the N/Z flags set at line `idx` are provably dead

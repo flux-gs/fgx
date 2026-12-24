@@ -93,17 +93,12 @@ main_stkok
                 ASL
                 CLC
                 ADC     #tab
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                TAX
+                LDA:    0,X
                 STA     _fcc_tmp_b
                 INC
-                STA     [_fcc_fpr0]
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                STA:    0,X
+                LDA:    2,X
                 STA     _fcc_fpr0+2
                 LDA     _fcc_tmp_b
                 STA     _fcc_fpr0
@@ -115,17 +110,12 @@ main_stkok
                 ASL
                 CLC
                 ADC     #tab
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                TAX
+                LDA:    0,X
                 STA     _fcc_tmp_b
                 INC
-                STA     [_fcc_fpr0]
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                STA:    0,X
+                LDA:    2,X
                 STA     _fcc_fpr0+2
                 LDA     _fcc_tmp_b
                 STA     _fcc_fpr0

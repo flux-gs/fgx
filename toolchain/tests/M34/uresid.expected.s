@@ -6,17 +6,9 @@
                 MX      %00
                 FGX2_EXPORT mk40k
 mk40k            ENT
-                PEI     _fcc_fb
-                TSC
 mk40k_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 STZ     _fcc_long_hi
                 LDA     #$9C40
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 mk40k_FRAMESIZE   EQU     0
 mk40k_STKGUARD    EQU     0

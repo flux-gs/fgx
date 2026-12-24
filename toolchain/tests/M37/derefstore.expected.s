@@ -73,16 +73,10 @@ main_stkok        TCS
                 ADC     #15
                 STA     5,S   ; fccstk d=0 b=5
 _derefstore_L0
-                LDA     #hdr+2
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     hdr+2
                 INC
                 INC
-                STA     [_fcc_fpr0]
+                STA     hdr+2
                 LDX     #2
                 LDA:    hdr,X
                 CMP     #17

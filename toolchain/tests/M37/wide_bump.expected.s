@@ -218,20 +218,14 @@ _wide_bump_L0
 _wide_bump_L1
                 LDA     #1
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     #_wide_bump_gvs+30
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 STZ     _fcc_long_hi
                 LDA     #$FFFE
                 LDY     #10
-                STA     [_fcc_fpr0],Y
+                STA     _wide_bump_gvs+40
                 TAX
                 LDA     _fcc_long_hi
                 LDY     #12
-                STA     [_fcc_fpr0],Y
+                STA     _wide_bump_gvs+42
                 TXA
                 LDA     #0
                 CLC
@@ -299,17 +293,9 @@ _wide_bump_L1
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #_wide_bump_gvs+30
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #12
-                LDA     [_fcc_fpr0],Y
+                LDA     _wide_bump_gvs+42
                 STA     _fcc_long_hi
-                LDY     #10
-                LDA     [_fcc_fpr0],Y
+                LDA     _wide_bump_gvs+40
                 LDX     #3
                 STX     _fcc_long_b_lo
                 LDX     #1
@@ -319,17 +305,9 @@ _wide_bump_L1
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _wide_bump_L2
-                LDA     #_wide_bump_gvs
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #12
-                LDA     [_fcc_fpr0],Y
+                LDA     _wide_bump_gvs+12
                 STA     _fcc_long_hi
-                LDY     #10
-                LDA     [_fcc_fpr0],Y
+                LDA     _wide_bump_gvs+10
                 LDX     #3
                 STX     _fcc_long_b_lo
                 LDX     #0
@@ -421,17 +399,9 @@ _wide_bump_L2
                 STA     _fcc_long_hi
                 LDA     [_fcc_fpr0]
                 JSR     _fcc_long_add
-                LDA     #_wide_bump_gvs+30
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #12
-                LDA     [_fcc_fpr0],Y
+                LDA     _wide_bump_gvs+42
                 STA     _fcc_long_hi
-                LDY     #10
-                LDA     [_fcc_fpr0],Y
+                LDA     _wide_bump_gvs+40
                 LDX     #0
                 STX     _fcc_long_b_lo
                 LDX     #1

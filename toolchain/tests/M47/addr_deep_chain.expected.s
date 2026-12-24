@@ -114,18 +114,9 @@ _addr_deep_chain_L1
                 INC     _fcc_img0
                 BRL     _addr_deep_chain_L0
 _addr_deep_chain_L2
-                LDA     #player
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #12
-                LDA     [_fcc_fpr0],Y
+                LDA     player+12
                 PHA
-                INY
-                INY
-                LDA     [_fcc_fpr0],Y
+                LDA     player+14
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -138,18 +129,9 @@ _addr_deep_chain_L2
                 ADC     #10
                 STA     _fcc_img1
 _addr_deep_chain_L4
-                LDA     #player+16
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #12
-                LDA     [_fcc_fpr0],Y
+                LDA     player+28
                 PHA
-                INY
-                INY
-                LDA     [_fcc_fpr0],Y
+                LDA     player+30
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -264,18 +246,9 @@ _addr_deep_chain_L6
                 ADC     #6
                 STA     _fcc_img1
 _addr_deep_chain_L7
-                LDA     #player+16
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #12
-                LDA     [_fcc_fpr0],Y
+                LDA     player+28
                 PHA
-                INY
-                INY
-                LDA     [_fcc_fpr0],Y
+                LDA     player+30
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0

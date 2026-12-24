@@ -71,12 +71,8 @@ main_stkok        TCS
                 STA     _fcc_img5
                 LDA     _fcc_fpr0
                 STA     _fcc_img4
-                LDA     _fcc_img5
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img4
-                STA     _fcc_fpr0
                 LDY     #6
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img4],Y
                 TAY
                 TSC
                 CLC

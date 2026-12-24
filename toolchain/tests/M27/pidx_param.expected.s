@@ -58,11 +58,7 @@ _pidx_param_f_FRAMESIZE   EQU     4
 _pidx_param_f_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #10
                 STA     _pidx_param_a+0
                 LDA     #15
@@ -82,10 +78,6 @@ main_stkok
                 FGX2_FARCALL _pidx_param_f
                 PLY
                 PLY
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

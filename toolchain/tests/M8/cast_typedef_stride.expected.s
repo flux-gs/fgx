@@ -34,13 +34,7 @@ main_stkok        TCS
                 STA     _fcc_img2
                 LDA     #42
                 STA     [_fcc_img2]
-                LDA     #arena+4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     arena+4
                 TAY
                 TSC
                 CLC

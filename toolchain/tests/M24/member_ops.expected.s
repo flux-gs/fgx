@@ -115,11 +115,7 @@ f_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img0]
                 STA     _fcc_tmp_b
                 PLA
                 CLC
@@ -135,11 +131,7 @@ f_FRAMESIZE   EQU     8
 f_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #10
                 SEP     #$20
                 MX      %10
@@ -185,10 +177,6 @@ main_stkok
                 FGX2_FARCALL f
                 PLY
                 PLY
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

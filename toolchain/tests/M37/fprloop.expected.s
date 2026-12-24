@@ -13,14 +13,8 @@ main            ENT
 main_stkok        TCS
                 LDA     #0
                 STA     7,S   ; fccstk d=0 b=7
-                LDA     #g1+56
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #77
-                STA     [_fcc_fpr0]
+                STA     g1+56
                 LDA     #84
                 CLC
                 ADC     #g1
@@ -158,13 +152,7 @@ _fprloop_L1
                 INC     _fcc_img16
                 BRL     _fprloop_L0
 _fprloop_L2
-                LDA     #g1
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     g1
                 CMP     #1
                 BNE     _fprloop_L6
                 LDA     7,S   ; fccstk d=0 b=7
@@ -172,13 +160,7 @@ _fprloop_L2
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
 _fprloop_L6
-                LDA     #g1+28
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     g1+28
                 CMP     #2
                 BNE     _fprloop_L7
                 LDA     7,S   ; fccstk d=0 b=7
@@ -186,13 +168,7 @@ _fprloop_L6
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
 _fprloop_L7
-                LDA     #g2
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     g2
                 CMP     #3
                 BNE     _fprloop_L8
                 LDA     7,S   ; fccstk d=0 b=7
@@ -200,13 +176,7 @@ _fprloop_L7
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
 _fprloop_L8
-                LDA     #g2+28
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     g2+28
                 CMP     #4
                 BNE     _fprloop_L9
                 LDA     7,S   ; fccstk d=0 b=7
@@ -214,13 +184,7 @@ _fprloop_L8
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
 _fprloop_L9
-                LDA     #g1+56
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     g1+56
                 CMP     #77
                 BNE     _fprloop_L10
                 LDA     7,S   ; fccstk d=0 b=7
@@ -228,13 +192,7 @@ _fprloop_L9
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
 _fprloop_L10
-                LDA     #g1+84
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     g1+84
                 CMP     #78
                 BNE     _fprloop_L11
                 LDA     7,S   ; fccstk d=0 b=7
@@ -242,13 +200,7 @@ _fprloop_L10
                 ADC     #6
                 STA     7,S   ; fccstk d=0 b=7
 _fprloop_L11
-                LDA     #g2+56
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     g2+56
                 BNE     _fprloop_L12
                 LDA     7,S   ; fccstk d=0 b=7
                 CLC

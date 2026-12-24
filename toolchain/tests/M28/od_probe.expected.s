@@ -6,18 +6,14 @@
                 MX      %00
                 FGX2_EXPORT f2
 f2            ENT
-                PEI     _fcc_fb
-                TSC
 f2_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     10+f2_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                STA     _fcc_img0
-                LDA     12+f2_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                STA     _fcc_img1
                 LDA     8+f2_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
+                STA     _fcc_img0
+                LDA     10+f2_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                STA     _fcc_img1
                 LDA     6+f2_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+f2_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 LDA     #0
                 CLC
@@ -40,20 +36,12 @@ f2_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
                 LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img0],Y
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 f2_FRAMESIZE   EQU     0
 f2_STKGUARD    EQU     0

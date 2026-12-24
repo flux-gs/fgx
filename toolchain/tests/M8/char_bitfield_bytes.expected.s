@@ -128,13 +128,7 @@ _char_bitfield_bytes_L3
                 STA     gh+1
                 REP     #$20
                 MX      %00
-                LDA     #gh
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     gh
                 AND     #$00FF
                 CMP     #70
                 BNE     _char_bitfield_bytes_L6

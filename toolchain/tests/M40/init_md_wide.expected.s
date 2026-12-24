@@ -216,10 +216,6 @@ _init_md_wide_L3
 _init_md_wide_L7
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -324,10 +320,6 @@ _init_md_wide_L6
 _init_md_wide_L9
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

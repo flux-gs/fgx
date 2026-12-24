@@ -85,12 +85,8 @@ _gptr_heap_L0
                 STA     [_fcc_fpr0]
                 BRA     _gptr_heap_L0
 _gptr_heap_L1
-                LDA     _fcc_img5
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img4
-                STA     _fcc_fpr0
                 LDA     4+store_FRAMESIZE,S   ; fccstk d=0 b=4 fs
-                STA     [_fcc_fpr0]
+                STA     [_fcc_img4]
                 LDA     #0
                 TAY
                 TSC
@@ -160,16 +156,8 @@ parse_FRAMESIZE   EQU     4
 parse_STKGUARD    EQU     0
                 FGX2_EXPORT consume
 consume            ENT
-                PEI     _fcc_fb
-                TSC
 consume_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+consume_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                LDA     4+consume_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 RTL
 consume_FRAMESIZE   EQU     0
 consume_STKGUARD    EQU     0

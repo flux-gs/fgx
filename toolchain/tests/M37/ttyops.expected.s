@@ -6,18 +6,10 @@
                 MX      %00
                 FGX2_EXPORT onint
 onint            ENT
-                PEI     _fcc_fb
-                TSC
 onint_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     hits
                 INC
                 STA     hits
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 onint_FRAMESIZE   EQU     0
 onint_STKGUARD    EQU     0

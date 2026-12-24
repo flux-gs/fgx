@@ -467,43 +467,31 @@ netof_FRAMESIZE   EQU     0
 netof_STKGUARD    EQU     0
                 FGX2_EXPORT sum6
 sum6            ENT
-                PEI     _fcc_fb
-                TSC
 sum6_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+sum6_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+sum6_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                PHA
+                LDA     8+sum6_FRAMESIZE,S   ; fccstk d=2 b=6 fs
+                STA     _fcc_tmp_b
+                PLA
+                CLC
+                ADC     _fcc_tmp_b
                 PHA
                 LDA     10+sum6_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                PHA
-                LDA     12+sum6_FRAMESIZE,S   ; fccstk d=2 b=10 fs
-                STA     _fcc_tmp_b
-                PLA
-                CLC
-                ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 sum6_FRAMESIZE   EQU     0
 sum6_STKGUARD    EQU     0
                 FGX2_EXPORT mid
 mid            ENT
-                PEI     _fcc_fb
-                TSC
 mid_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+mid_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+mid_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
-                LDA     12+mid_FRAMESIZE,S   ; fccstk d=2 b=10 fs
-                STA     _fcc_long_hi
                 LDA     10+mid_FRAMESIZE,S   ; fccstk d=2 b=8 fs
+                STA     _fcc_long_hi
+                LDA     8+mid_FRAMESIZE,S   ; fccstk d=2 b=6 fs
                 AND     #255
                 STZ     _fcc_long_hi
                 STA     _fcc_tmp_b
@@ -511,15 +499,11 @@ mid_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     14+mid_FRAMESIZE,S   ; fccstk d=2 b=12 fs
+                LDA     12+mid_FRAMESIZE,S   ; fccstk d=2 b=10 fs
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 mid_FRAMESIZE   EQU     0
 mid_STKGUARD    EQU     0

@@ -28,17 +28,13 @@ main_stkok        TCS
                 CLC
                 ADC     #14
                 STA     [_fcc_img0]
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img0]
                 TAX
                 LDA     #2
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_mul16
-                STA     [_fcc_fpr0]
+                STA     [_fcc_img0]
                 LDA     1,S   ; fccstk d=0 b=1
                 TAY
                 TSC

@@ -179,16 +179,8 @@ _ldouble_arith_put_FRAMESIZE   EQU     4
 _ldouble_arith_put_STKGUARD    EQU     0
                 FGX2_EXPORT _ldouble_arith_trunc3
 _ldouble_arith_trunc3            ENT
-                PEI     _fcc_fb
-                TSC
 _ldouble_arith_trunc3_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+_ldouble_arith_trunc3_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                LDA     4+_ldouble_arith_trunc3_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 RTL
 _ldouble_arith_trunc3_FRAMESIZE   EQU     0
 _ldouble_arith_trunc3_STKGUARD    EQU     0

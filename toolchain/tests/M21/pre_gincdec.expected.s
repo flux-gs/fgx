@@ -6,11 +6,7 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #40
                 STA     gi
                 INC
@@ -69,10 +65,6 @@ main_stkok
                 CMP     #64
                 BEQ     _pre_gincdec_L0
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _pre_gincdec_L0
                 LDA     gl+2
@@ -89,17 +81,9 @@ _pre_gincdec_L0
                 BEQ     _pre_gincdec_L1
 _pre_gincdec_L2
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _pre_gincdec_L1
                 LDA     gi
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

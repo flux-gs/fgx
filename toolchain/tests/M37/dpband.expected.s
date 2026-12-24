@@ -6,18 +6,10 @@
                 MX      %00
                 FGX2_EXPORT leaf
 leaf            ENT
-                PEI     _fcc_fb
-                TSC
 leaf_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 INC     calls
-                LDA     6+leaf_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+leaf_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 AND     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 leaf_FRAMESIZE   EQU     0
 leaf_STKGUARD    EQU     0
@@ -280,11 +272,7 @@ rec_FRAMESIZE   EQU     8
 rec_STKGUARD    EQU     1
                 FGX2_EXPORT jumper
 jumper            ENT
-                PEI     _fcc_fb
-                TSC
 jumper_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHB
                 PHB
                 PLA
@@ -294,10 +282,6 @@ jumper_stkok
                 LDA     #3
                 PLX
                 FGX2_FARCALL longjmp
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 jumper_FRAMESIZE   EQU     0
 jumper_STKGUARD    EQU     0

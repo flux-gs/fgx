@@ -101,11 +101,7 @@ _ldouble_const_is_FRAMESIZE   EQU     4
 _ldouble_const_is_STKGUARD    EQU     0
                 FGX2_EXPORT _ldouble_const_local_static
 _ldouble_const_local_static            ENT
-                PEI     _fcc_fb
-                TSC
 _ldouble_const_local_static_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     _ldouble_const_local_static_sl_sl+6
                 STA     _fcc_q3
                 LDA     _ldouble_const_local_static_sl_sl+4
@@ -113,10 +109,6 @@ _ldouble_const_local_static_stkok
                 LDA     _ldouble_const_local_static_sl_sl+2
                 STA     _fcc_long_hi
                 LDA     _ldouble_const_local_static_sl_sl
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ldouble_const_local_static_FRAMESIZE   EQU     0
 _ldouble_const_local_static_STKGUARD    EQU     0

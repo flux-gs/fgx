@@ -19,13 +19,9 @@ main_stkok        TCS
                 LDA     #2
                 CLC
                 ADC     #c+2
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #7
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 LDA     c+8
                 INC
                 STA     c+8

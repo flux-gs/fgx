@@ -118,11 +118,7 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 BNE     _lvalue_computed_base_L0
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img2]
                 BRA     _lvalue_computed_base_L1
 _lvalue_computed_base_L0
                 LDA     #0

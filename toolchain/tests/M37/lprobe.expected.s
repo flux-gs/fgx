@@ -519,12 +519,8 @@ main_FRAMESIZE   EQU     18
 main_STKGUARD    EQU     0
                 FGX2_EXPORT htabof_eq
 htabof_eq            ENT
-                PEI     _fcc_fb
-                TSC
 htabof_eq_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+htabof_eq_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+htabof_eq_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 ASL
                 ASL
                 STA     _fcc_tmp_b
@@ -540,9 +536,9 @@ htabof_eq_stkok
                 LDA     [_fcc_ptr]
                 PEI     _fcc_long_hi
                 PHA
-                LDA     16+htabof_eq_FRAMESIZE,S   ; fccstk d=4 b=12 fs
-                STA     _fcc_long_hi
                 LDA     14+htabof_eq_FRAMESIZE,S   ; fccstk d=4 b=10 fs
+                STA     _fcc_long_hi
+                LDA     12+htabof_eq_FRAMESIZE,S   ; fccstk d=4 b=8 fs
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
@@ -552,10 +548,6 @@ htabof_eq_stkok
                 STA     _fcc_long_hi
                 TYA
                 JSR     _fcc_long_eq
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 htabof_eq_FRAMESIZE   EQU     0
 htabof_eq_STKGUARD    EQU     0

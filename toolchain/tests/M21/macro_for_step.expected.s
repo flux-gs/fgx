@@ -6,11 +6,7 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 STZ     gbefore
                 STZ     gafter
                 STZ     gbody
@@ -49,37 +45,21 @@ _macro_for_step_L2
                 CMP     #1
                 BEQ     _macro_for_step_L4
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _macro_for_step_L4
                 LDA     gbody
                 CMP     #3
                 BEQ     _macro_for_step_L5
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _macro_for_step_L5
                 LDA     gafter
                 CMP     #3
                 BEQ     _macro_for_step_L6
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _macro_for_step_L6
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

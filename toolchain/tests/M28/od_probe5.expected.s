@@ -6,102 +6,54 @@
                 MX      %00
                 FGX2_EXPORT helper_a
 helper_a            ENT
-                PEI     _fcc_fb
-                TSC
 helper_a_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 helper_a_FRAMESIZE   EQU     0
 helper_a_STKGUARD    EQU     0
                 FGX2_EXPORT helper_b
 helper_b            ENT
-                PEI     _fcc_fb
-                TSC
 helper_b_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 helper_b_FRAMESIZE   EQU     0
 helper_b_STKGUARD    EQU     0
                 FGX2_EXPORT f0
 f0            ENT
-                PEI     _fcc_fb
-                TSC
 f0_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+f0_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+f0_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 TAX
                 STZ     _fcc_tmp_b
                 TXA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 f0_FRAMESIZE   EQU     0
 f0_STKGUARD    EQU     0
                 FGX2_EXPORT f1
 f1            ENT
-                PEI     _fcc_fb
-                TSC
 f1_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+f1_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+f1_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CLC
                 ADC     #10
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 f1_FRAMESIZE   EQU     0
 f1_STKGUARD    EQU     0
                 FGX2_EXPORT f2
 f2            ENT
-                PEI     _fcc_fb
-                TSC
 f2_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+f2_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+f2_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CLC
                 ADC     #20
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 f2_FRAMESIZE   EQU     0
 f2_STKGUARD    EQU     0
                 FGX2_EXPORT f3
 f3            ENT
-                PEI     _fcc_fb
-                TSC
 f3_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+f3_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+f3_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CLC
                 ADC     #30
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 f3_FRAMESIZE   EQU     0
 f3_STKGUARD    EQU     0

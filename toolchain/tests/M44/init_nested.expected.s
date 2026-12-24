@@ -104,15 +104,15 @@ _init_nested_L8
                 LDA     [_fcc_fpr0]
                 CMP     #5
                 BNE     _init_nested_L11
+                LDA     arr+10
+                CMP     #6
+                BNE     _init_nested_L11
                 LDA     #arr+10
                 STA     _fcc_fpr0
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
-                CMP     #6
-                BNE     _init_nested_L11
                 LDA     _fcc_fpr0
                 INC
                 INC

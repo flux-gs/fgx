@@ -6,11 +6,7 @@
                 MX      %00
                 FGX2_EXPORT fill
 fill            ENT
-                PEI     _fcc_fb
-                TSC
 fill_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #tab
                 PHA
                 LDA     #0
@@ -20,9 +16,9 @@ fill_stkok
                 PLA
                 TYA
                 PHA
-                LDA     10+fill_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     8+fill_FRAMESIZE,S   ; fccstk d=2 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     6+fill_FRAMESIZE,S   ; fccstk d=2 b=4 fs
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
@@ -48,9 +44,9 @@ fill_stkok
                 PLA
                 TYA
                 PHA
-                LDA     14+fill_FRAMESIZE,S   ; fccstk d=2 b=12 fs
-                STA     _fcc_fpr0+2
                 LDA     12+fill_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                STA     _fcc_fpr0+2
+                LDA     10+fill_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
@@ -75,10 +71,6 @@ fill_stkok
                 LDA     #tab
                 STA     _fcc_fpr0
                 PLA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 fill_FRAMESIZE   EQU     0
 fill_STKGUARD    EQU     0

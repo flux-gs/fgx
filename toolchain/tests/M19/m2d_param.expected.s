@@ -6,14 +6,10 @@
                 MX      %00
                 FGX2_EXPORT sum_2x3
 sum_2x3            ENT
-                PEI     _fcc_fb
-                TSC
 sum_2x3_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+sum_2x3_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+sum_2x3_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img0
-                LDA     8+sum_2x3_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+sum_2x3_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
@@ -87,20 +83,12 @@ sum_2x3_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 sum_2x3_FRAMESIZE   EQU     0
 sum_2x3_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -114,10 +102,6 @@ main_stkok
                 FGX2_FARCALL sum_2x3
                 PLY
                 PLY
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

@@ -6,17 +6,9 @@
                 MX      %00
                 FGX2_EXPORT _loopreg_helper
 _loopreg_helper            ENT
-                PEI     _fcc_fb
-                TSC
 _loopreg_helper_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+_loopreg_helper_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_loopreg_helper_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 INC
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _loopreg_helper_FRAMESIZE   EQU     0
 _loopreg_helper_STKGUARD    EQU     0

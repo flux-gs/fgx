@@ -6,14 +6,10 @@
                 MX      %00
                 FGX2_EXPORT psum
 psum            ENT
-                PEI     _fcc_fb
-                TSC
 psum_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+psum_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+psum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+psum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
@@ -23,10 +19,6 @@ psum_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 psum_FRAMESIZE   EQU     0
 psum_STKGUARD    EQU     0
@@ -743,11 +735,7 @@ crosspath_SOFTSIZE    EQU     8
 crosspath_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #3
                 PHA
                 FGX2_FARCALL addr_of
@@ -755,10 +743,6 @@ main_stkok
                 CMP     #6
                 BEQ     _p33_soft_addr_L19
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _p33_soft_addr_L19
                 LDA     #2
@@ -776,10 +760,6 @@ _p33_soft_addr_L19
                 BEQ     _p33_soft_addr_L20
 _p33_soft_addr_L21
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _p33_soft_addr_L20
                 LDA     #2
@@ -789,10 +769,6 @@ _p33_soft_addr_L20
                 CMP     #18
                 BEQ     _p33_soft_addr_L22
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _p33_soft_addr_L22
                 LDA     #2
@@ -802,17 +778,9 @@ _p33_soft_addr_L22
                 CMP     #9
                 BEQ     _p33_soft_addr_L23
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _p33_soft_addr_L23
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

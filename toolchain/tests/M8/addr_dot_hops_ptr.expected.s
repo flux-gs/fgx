@@ -13,33 +13,12 @@ main            ENT
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #_addr_dot_hops_ptr_arr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #1
-                LDY     #16
-                STA     [_fcc_fpr0],Y
-                LDA     #_addr_dot_hops_ptr_arr+18
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                STA     _addr_dot_hops_ptr_arr+16
                 LDA     #10
-                LDY     #16
-                STA     [_fcc_fpr0],Y
-                LDA     #_addr_dot_hops_ptr_arr+36
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                STA     _addr_dot_hops_ptr_arr+34
                 LDA     #30
-                LDY     #16
-                STA     [_fcc_fpr0],Y
+                STA     _addr_dot_hops_ptr_arr+52
                 PHA
                 PHB
                 PHB
@@ -117,11 +96,7 @@ main_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0
                 SEC
                 SBC     _fcc_img2
                 LDX     #18

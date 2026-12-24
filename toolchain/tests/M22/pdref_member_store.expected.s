@@ -29,6 +29,12 @@ main_stkok
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
+                LDA     #tbl
+                STA     _fcc_fpr0
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
                 LDA     _fcc_fpr0
                 PHA
                 PHB
@@ -68,6 +74,12 @@ main_stkok
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
+                LDA     #tbl+8
+                STA     _fcc_fpr0
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
                 LDA     _fcc_fpr0
                 PHA
                 PHB
@@ -107,6 +119,12 @@ main_stkok
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
+                LDA     #tbl+16
+                STA     _fcc_fpr0
+                PHB
+                PHB
+                PLA
+                STA     _fcc_fpr0+2
                 LDA     _fcc_fpr0
                 PHA
                 PHB

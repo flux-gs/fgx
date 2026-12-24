@@ -118,13 +118,9 @@ _dot_member_store_incdec_L4
                 LDA     #2
                 CLC
                 ADC     #B+4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #5
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 LDA     B+6
                 CMP     #5
                 BNE     _dot_member_store_incdec_L5

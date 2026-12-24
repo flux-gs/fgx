@@ -179,22 +179,14 @@ _ldouble_store_is_FRAMESIZE   EQU     4
 _ldouble_store_is_STKGUARD    EQU     0
                 FGX2_EXPORT ident
 ident            ENT
-                PEI     _fcc_fb
-                TSC
 ident_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     12+ident_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                STA     _fcc_q3
                 LDA     10+ident_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                STA     _fcc_q2
+                STA     _fcc_q3
                 LDA     8+ident_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_long_hi
+                STA     _fcc_q2
                 LDA     6+ident_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                STA     _fcc_long_hi
+                LDA     4+ident_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 RTL
 ident_FRAMESIZE   EQU     0
 ident_STKGUARD    EQU     0
@@ -238,34 +230,26 @@ kr_FRAMESIZE   EQU     8
 kr_STKGUARD    EQU     0
                 FGX2_EXPORT pick
 pick            ENT
-                PEI     _fcc_fb
-                TSC
 pick_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+pick_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 BEQ     _ldouble_store_L2
-                LDA     14+pick_FRAMESIZE,S   ; fccstk d=0 b=14 fs
-                STA     _fcc_q3
                 LDA     12+pick_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                STA     _fcc_q2
+                STA     _fcc_q3
                 LDA     10+pick_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                STA     _fcc_long_hi
+                STA     _fcc_q2
                 LDA     8+pick_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                STA     _fcc_long_hi
+                LDA     6+pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 BRA     _ldouble_store_L3
 _ldouble_store_L2
-                LDA     22+pick_FRAMESIZE,S   ; fccstk d=0 b=22 fs
-                STA     _fcc_q3
                 LDA     20+pick_FRAMESIZE,S   ; fccstk d=0 b=20 fs
-                STA     _fcc_q2
+                STA     _fcc_q3
                 LDA     18+pick_FRAMESIZE,S   ; fccstk d=0 b=18 fs
-                STA     _fcc_long_hi
+                STA     _fcc_q2
                 LDA     16+pick_FRAMESIZE,S   ; fccstk d=0 b=16 fs
+                STA     _fcc_long_hi
+                LDA     14+pick_FRAMESIZE,S   ; fccstk d=0 b=14 fs
 _ldouble_store_L3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 pick_FRAMESIZE   EQU     0
 pick_STKGUARD    EQU     0
@@ -692,22 +676,18 @@ _ldouble_store_L13
                 ASL
                 CLC
                 ADC     #garr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDY     #6
-                LDA     [_fcc_fpr0],Y
+                LDA:    6,X
                 STA     _fcc_q3
                 LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA:    4,X
                 STA     _fcc_q2
                 LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA:    2,X
                 STA     _fcc_long_hi
                 LDY     #0
-                LDA     [_fcc_fpr0],Y
+                LDA:    0,X
                 STA     1,S   ; fccstk d=0 b=1
                 TAY
                 LDA     _fcc_long_hi

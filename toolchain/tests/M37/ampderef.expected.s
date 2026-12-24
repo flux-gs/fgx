@@ -69,15 +69,8 @@ _ampderef_L0
                 TYA
                 RTL
 _ampderef_L1
-                LDA     #arr+12
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #30
-                LDY     #2
-                STA     [_fcc_fpr0],Y
+                STA     arr+14
                 LDA     spp+2
                 STA     _fcc_fpr0+2
                 LDA     spp
@@ -95,12 +88,8 @@ _ampderef_L1
                 STA     _fcc_img3
                 LDA     _fcc_fpr0
                 STA     _fcc_img2
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
                 LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img2],Y
                 CMP     #30
                 BEQ     _ampderef_L2
                 LDA     #3

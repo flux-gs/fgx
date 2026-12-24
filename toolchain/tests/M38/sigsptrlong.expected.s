@@ -45,19 +45,15 @@ main_FRAMESIZE   EQU     4
 main_STKGUARD    EQU     0
                 FGX2_EXPORT same
 same            ENT
-                PEI     _fcc_fb
-                TSC
 same_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+same_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_long_hi
                 LDA     6+same_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_long_hi
+                LDA     4+same_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PEI     _fcc_long_hi
                 PHA
-                LDA     16+same_FRAMESIZE,S   ; fccstk d=4 b=12 fs
-                STA     _fcc_long_hi
                 LDA     14+same_FRAMESIZE,S   ; fccstk d=4 b=10 fs
+                STA     _fcc_long_hi
+                LDA     12+same_FRAMESIZE,S   ; fccstk d=4 b=8 fs
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
@@ -76,10 +72,6 @@ same_stkok
 _sigsptrlong_L0
                 LDA     #7
 _sigsptrlong_L1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 same_FRAMESIZE   EQU     0
 same_STKGUARD    EQU     0

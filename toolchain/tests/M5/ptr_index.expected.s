@@ -6,14 +6,10 @@
                 MX      %00
                 FGX2_EXPORT peek
 peek            ENT
-                PEI     _fcc_fb
-                TSC
 peek_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+peek_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+peek_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+peek_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 LDA     #0
                 CLC
@@ -21,10 +17,6 @@ peek_stkok
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 peek_FRAMESIZE   EQU     0
 peek_STKGUARD    EQU     0

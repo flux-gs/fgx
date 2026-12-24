@@ -6,20 +6,12 @@
                 MX      %00
                 FGX2_EXPORT read_through
 read_through            ENT
-                PEI     _fcc_fb
-                TSC
 read_through_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+read_through_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+read_through_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_ptr
-                LDA     8+read_through_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+read_through_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 read_through_FRAMESIZE   EQU     0
 read_through_STKGUARD    EQU     0

@@ -6,28 +6,14 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     bloktop+2
                 STA     _fcc_fpr0+2
                 LDA     bloktop
                 STA     _fcc_fpr0
                 LDA     #42
                 STA     [_fcc_fpr0]
-                LDA     #endarr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                LDA     endarr
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

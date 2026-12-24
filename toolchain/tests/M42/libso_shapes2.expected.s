@@ -6,16 +6,8 @@
                 MX      %00
                 FGX2_EXPORT g
 g            ENT
-                PEI     _fcc_fb
-                TSC
 g_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 g_FRAMESIZE   EQU     0
 g_STKGUARD    EQU     0

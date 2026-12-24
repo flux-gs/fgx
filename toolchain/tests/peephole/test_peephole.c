@@ -516,6 +516,48 @@ int main(void)
           "                BEQ     L0\nL1\n                LDA     #1\n                CLC\n                RTL\n"
           "L0\n                LDA     #2\n                CLC\n                RTL\n");
 
+    /* the frame of a function with no locals, its conditionals settled */
+    check("frame_no_locals",
+          "f              ENT\n                PEI     _fcc_fb\n                TSC\n"
+          "                SEC\n                SBC     #f_FRAMESIZE\n"
+          "                DO      f_STKGUARD\n                BCC     f_stkovf\n                FIN\n"
+          "f_stkok        TCS\n                STA     _fcc_fb\n                INC     _fcc_fb\n"
+          "                LDA     x\n"
+          "                TAY\n                TSC\n                CLC\n"
+          "                ADC     #f_FRAMESIZE\n                TCS\n"
+          "                PLA\n                STA     _fcc_fb\n                TYA\n                RTL\n"
+          "f_FRAMESIZE   EQU     0\nf_STKGUARD    EQU     0\n",
+          "f              ENT\nf_stkok\n                LDA     x\n                RTL\n"
+          "f_FRAMESIZE   EQU     0\nf_STKGUARD    EQU     0\n");
+    /* an object in the data bank: named, or by X */
+    check("data_ptr_const",
+          "                MX      %00\n                LDA     #p+214\n                STA     _fcc_fpr1\n"
+          "                PHB\n                PHB\n                PLA\n                STA     _fcc_fpr1+2\n"
+          "                LDY     #2\n                LDA     [_fcc_fpr1],Y\n;__FPRDEAD 1 1\n                RTL\n",
+          "                MX      %00\n                LDA     p+216\n                RTL\n");
+    check("data_ptr_index",
+          "                MX      %00\n                ADC     #p\n                STA     _fcc_fpr1\n"
+          "                PHB\n                PHB\n                PLA\n                STA     _fcc_fpr1+2\n"
+          "                LDY     #6\n                LDA     [_fcc_fpr1],Y\n                STA     m\n"
+          "                LDY     #4\n                LDA     [_fcc_fpr1],Y\n                RTL\n",
+          "                MX      %00\n                ADC     #p\n                TAX\n"
+          "                LDA:    6,X\n                STA     m\n                LDA:    4,X\n                RTL\n");
+    /* not when the pointer itself is wanted, nor in _fcc_fpr0 at a return */
+    {
+        const char *kept =
+          "                MX      %00\n                ADC     #p\n                STA     _fcc_fpr1\n"
+          "                PHB\n                PHB\n                PLA\n                STA     _fcc_fpr1+2\n"
+          "                LDY     #6\n                LDA     [_fcc_fpr1],Y\n                STA     m\n"
+          "                PEI     _fcc_fpr1\n                RTL\n";
+        const char *ret =
+          "                MX      %00\n                ADC     #p\n                STA     _fcc_fpr0\n"
+          "                PHB\n                PHB\n                PLA\n                STA     _fcc_fpr0+2\n"
+          "                LDY     #6\n                LDA     [_fcc_fpr0],Y\n                STA     m\n"
+          "                RTL\n";
+        check("data_ptr_pushed", kept, kept);
+        check("data_ptr_returned", ret, ret);
+    }
+
     printf("\n%d/%d passed\n", g_tests - g_fails, g_tests);
     return g_fails ? 1 : 0;
 }

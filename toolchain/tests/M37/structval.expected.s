@@ -6,11 +6,7 @@
                 MX      %00
                 FGX2_EXPORT mk
 mk            ENT
-                PEI     _fcc_fb
-                TSC
 mk_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -19,20 +15,19 @@ mk_stkok
                 LDA     #_structval_g2
                 STA     _fcc_fpr0
                 PLA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 mk_FRAMESIZE   EQU     0
 mk_STKGUARD    EQU     0
                 FGX2_EXPORT _structval_take
 _structval_take            ENT
-                PEI     _fcc_fb
-                TSC
 _structval_take_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
+                LDA     4+_structval_take_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                PHA
+                LDA     12+_structval_take_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                STA     _fcc_tmp_b
+                PLA
+                CMP     _fcc_tmp_b
+                BNE     _structval_L0
                 LDA     6+_structval_take_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 PHA
                 LDA     14+_structval_take_FRAMESIZE,S   ; fccstk d=2 b=12 fs
@@ -47,66 +42,40 @@ _structval_take_stkok
                 PLA
                 CMP     _fcc_tmp_b
                 BNE     _structval_L0
-                LDA     10+_structval_take_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                PHA
-                LDA     18+_structval_take_FRAMESIZE,S   ; fccstk d=2 b=16 fs
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
-                BNE     _structval_L0
                 LDA     #1
                 BRA     _structval_L1
 _structval_L0
                 LDA     #0
 _structval_L1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _structval_take_FRAMESIZE   EQU     0
 _structval_take_STKGUARD    EQU     0
                 FGX2_EXPORT _structval_same
 _structval_same            ENT
-                PEI     _fcc_fb
-                TSC
 _structval_same_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+_structval_same_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_structval_same_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img0
-                LDA     8+_structval_same_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+_structval_same_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img0]
+                PHA
+                LDA     10+_structval_same_FRAMESIZE,S   ; fccstk d=2 b=8 fs
+                STA     _fcc_tmp_b
+                PLA
+                CMP     _fcc_tmp_b
+                BNE     _structval_L2
+                LDY     #2
+                LDA     [_fcc_img0],Y
                 PHA
                 LDA     12+_structval_same_FRAMESIZE,S   ; fccstk d=2 b=10 fs
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
                 BNE     _structval_L2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDY     #4
+                LDA     [_fcc_img0],Y
                 PHA
                 LDA     14+_structval_same_FRAMESIZE,S   ; fccstk d=2 b=12 fs
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
-                BNE     _structval_L2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDY     #4
-                LDA     [_fcc_fpr0],Y
-                PHA
-                LDA     16+_structval_same_FRAMESIZE,S   ; fccstk d=2 b=14 fs
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
@@ -116,43 +85,27 @@ _structval_same_stkok
 _structval_L2
                 LDA     #0
 _structval_L3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _structval_same_FRAMESIZE   EQU     0
 _structval_same_STKGUARD    EQU     0
                 FGX2_EXPORT _structval_fill
 _structval_fill            ENT
-                PEI     _fcc_fb
-                TSC
 _structval_fill_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+_structval_fill_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_structval_fill_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img0
-                LDA     8+_structval_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+_structval_fill_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img1
-                LDA     10+_structval_fill_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+_structval_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     [_fcc_img0]
-                LDA     10+_structval_fill_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+_structval_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 INC
                 LDY     #2
                 STA     [_fcc_img0],Y
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     10+_structval_fill_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+_structval_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 INC
                 INC
                 LDY     #4
-                STA     [_fcc_fpr0],Y
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                STA     [_fcc_img0],Y
                 RTL
 _structval_fill_FRAMESIZE   EQU     0
 _structval_fill_STKGUARD    EQU     0

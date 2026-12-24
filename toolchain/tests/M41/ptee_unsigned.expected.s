@@ -6,16 +6,12 @@
                 MX      %00
                 FGX2_EXPORT viaptr
 viaptr            ENT
-                PEI     _fcc_fb
-                TSC
 viaptr_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+viaptr_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+viaptr_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+viaptr_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
-                LDA     12+viaptr_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     10+viaptr_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 ASL
                 CLC
                 ADC     1,S
@@ -24,10 +20,6 @@ viaptr_stkok
                 LDA     [_fcc_ptr]
                 LDX     #0
                 STX     _fcc_long_hi
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 viaptr_FRAMESIZE   EQU     0
 viaptr_STKGUARD    EQU     0

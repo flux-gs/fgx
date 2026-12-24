@@ -330,13 +330,7 @@ _addrarrfieldidx_L17
                 TYA
                 RTL
 _addrarrfieldidx_L16
-                LDA     #earr+20
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     earr+20
                 CMP     #4369
                 BEQ     _addrarrfieldidx_L18
                 LDA     #7
@@ -348,8 +342,7 @@ _addrarrfieldidx_L16
                 TYA
                 RTL
 _addrarrfieldidx_L18
-                LDY     #18
-                LDA     [_fcc_fpr0],Y
+                LDA     earr+38
                 CMP     #8738
                 BEQ     _addrarrfieldidx_L19
                 LDA     #8
@@ -434,13 +427,7 @@ _addrarrfieldidx_L21
                 TYA
                 RTL
 _addrarrfieldidx_L20
-                LDA     #earr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     earr
                 CMP     #4369
                 BEQ     _addrarrfieldidx_L22
                 LDA     #11
@@ -529,14 +516,8 @@ _addrarrfieldidx_L24
                 TYA
                 RTL
 _addrarrfieldidx_L23
-                LDA     #earr+40
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDY     #18
-                LDA     [_fcc_fpr0],Y
+                LDA     earr+58
                 TAX
                 CMP     #8738
                 BEQ     _addrarrfieldidx_L25
@@ -770,11 +751,7 @@ _addrarrfieldidx_L30
                 STA     _fcc_img3
                 LDA     _fcc_fpr0
                 STA     _fcc_img2
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img2]
                 CMP     #21845
                 BEQ     _addrarrfieldidx_L36
                 LDA     #30
@@ -786,12 +763,8 @@ _addrarrfieldidx_L30
                 TYA
                 RTL
 _addrarrfieldidx_L36
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
                 LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img2],Y
                 CMP     #26214
                 BEQ     _addrarrfieldidx_L37
                 LDA     #31
@@ -815,11 +788,7 @@ _addrarrfieldidx_L37
                 STA     _fcc_img3
                 LDA     _fcc_fpr0
                 STA     _fcc_img2
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img2]
                 BEQ     _addrarrfieldidx_L38
                 LDA     #32
                 TAY
@@ -842,11 +811,7 @@ _addrarrfieldidx_L38
                 STA     _fcc_img3
                 LDA     _fcc_fpr0
                 STA     _fcc_img2
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img2]
                 BEQ     _addrarrfieldidx_L39
                 LDA     #33
                 TAY
@@ -869,11 +834,7 @@ _addrarrfieldidx_L39
                 STA     _fcc_img3
                 LDA     _fcc_fpr0
                 STA     _fcc_img2
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img2]
                 BEQ     _addrarrfieldidx_L40
                 LDA     #34
                 TAY
@@ -884,13 +845,7 @@ _addrarrfieldidx_L39
                 TYA
                 RTL
 _addrarrfieldidx_L40
-                LDA     #harr+16
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     harr+16
                 CMP     #13107
                 BEQ     _addrarrfieldidx_L41
                 LDA     #35
@@ -902,8 +857,7 @@ _addrarrfieldidx_L40
                 TYA
                 RTL
 _addrarrfieldidx_L41
-                LDY     #14
-                LDA     [_fcc_fpr0],Y
+                LDA     harr+30
                 CMP     #17476
                 BEQ     _addrarrfieldidx_L42
                 LDA     #36

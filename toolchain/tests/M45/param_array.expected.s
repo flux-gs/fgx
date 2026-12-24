@@ -273,14 +273,7 @@ _param_array_L8
                 PLY
                 CMP     #10
                 BNE     _param_array_L9
-                LDA     #gp+4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     gp+6
                 CMP     #7
                 BNE     _param_array_L9
                 LDA     1,S   ; fccstk d=0 b=1
