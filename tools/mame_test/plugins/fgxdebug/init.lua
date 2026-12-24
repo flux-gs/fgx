@@ -584,6 +584,12 @@ function fgxdebug.startplugin()
     -- which descriptor?").  frame alone is too coarse: a select scan touches
     -- every fd within one frame.
     local capture_seq    = 0
+    -- A snapshot must not change the machine: a direct page at $C000 is the I/O
+    -- space, where reading $C0E9 turns a drive's motor on and the CPU to 1 MHz.
+    local function quiet_u8(a)
+        if a >= 0xC000 and a <= 0xCFFF then return 0 end
+        return mem:read_u8(a)
+    end
     local capture_taps   = {}   -- keep tap objects alive
     -- Kernel-context register snapshot (2026-07-17).  The raw CPU registers
     -- at dump time are a race: the dump fires off the sentinel/frame logic
@@ -1047,10 +1053,10 @@ function fgxdebug.startplugin()
             for _, c in ipairs(emit_log) do
                 cl_lines[#cl_lines + 1] = string.format(
                     '    {"name": "%s", "off": %d, "data": %d, "frame": %d, '
-                    .. '"seq": %d, "PB": %d, "PC": %d, '
+                    .. '"seq": %d, "us": %d, "PB": %d, "PC": %d, '
                     .. '"S": %d, "D": %d, "DB": %d, "A": %d, "X": %d, "Y": %d, '
                     .. '"stk": "%s", "dp": "%s"}',
-                    c.name, c.off, c.data, c.frame or -1, c.seq or -1,
+                    c.name, c.off, c.data, c.frame or -1, c.seq or -1, c.us or -1,
                     c.PB, c.PC, c.S, c.D, c.DB,
                     c.A, c.X, c.Y, hexbytes(c.stk), hexbytes(c.dp))
             end
@@ -2156,14 +2162,14 @@ function fgxdebug.startplugin()
                             local stk = {}
                             local base = (cw.kind == "r") and (S - 32) or S
                             for i = 1, 128 do
-                                local ok, v = pcall(function() return mem:read_u8((base + i) % 0x10000) end)
+                                local ok, v = pcall(function() return quiet_u8((base + i) % 0x10000) end)
                                 stk[i] = (ok and v) or 0
                             end
                             -- Full direct page (bank 0): D+0x00 .. D+0xFF, 256 B
                             -- (covers _fcc_ptr, LIBC_DP_LP0, _fcc_ssp, all ptr slots).
                             local dp = {}
                             for i = 0, 255 do
-                                local ok, v = pcall(function() return mem:read_u8((D + i) % 0x10000) end)
+                                local ok, v = pcall(function() return quiet_u8((D + i) % 0x10000) end)
                                 dp[i + 1] = (ok and v) or 0
                             end
                             -- frame is stamped on EVERY entry, both modes: a
@@ -2173,6 +2179,8 @@ function fgxdebug.startplugin()
                             local ent = {
                                 name = cw.name, off = offset or -1, data = data or -1,
                                 frame = frame_count, seq = capture_seq,
+                                -- emulated time; frame is 16.7 ms coarse
+                                us = math.floor(manager.machine.time:as_double() * 1000000),
                                 PB = rs("PB"), PC = rs("PC"), S = S, D = D, DB = rs("DB"),
                                 A = rs("A"), X = rs("X"), Y = rs("Y"), stk = stk, dp = dp }
                             if cw.keep == "last" then

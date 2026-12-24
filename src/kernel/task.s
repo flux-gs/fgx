@@ -2953,11 +2953,7 @@ _Uimg_Held      MX      %00
                 AND     #$00FF
                 DEC
                 TAY
-                SEP     #$20
-                MX      %10
-                LDA    |_uiResident,Y
-                REP     #$20
-                MX      %00
+                LDA    |_uiResident,Y           ; a byte a task
                 AND     #$00FF
                 BNE     @uh_yes
                 CLC
@@ -2991,8 +2987,11 @@ _Uimg_Range     MX      %00
 ;   - not SEF_STKLOCK   the kernel holds a pointer into that stack (B3.0).
 ;   - not SEF_STKBORROW a vfork child is EXECUTING on those bytes (scope 3.3).
 ;   - the DOC owner     the user sound interrupt handler writes its data
-;                       bank at interrupt time (_Sys_SoundClaim), so its
-;                       image never leaves (concurrent-fork survey, LOCK).
+;     with a fork copy  bank at interrupt time (_Sys_SoundClaim), so that bank
+;                       may not be exchanged with a member's home (Img_Swap).
+;                       With no such member a park moves only the bank-0 stack
+;                       and direct page, which the handler does not touch: it
+;                       runs on the firmware's stack, whoever is interrupted.
 ;   - SEF_SNAPCHILD     a snapshot child is pinned until it RELEASES its
 ;     without FORKREL   parent (SEF_FORKREL): the parent waits parked until
 ;                       then, and the shell's fork-then-exec never swaps.
@@ -3011,7 +3010,10 @@ Uimg_Evictable  ENT
                 LDA:    TCB_TaskID,X
                 AND     #$00FF
                 CMP    |_docOwner
-                BEQ     @ue_no                  ; the sound handler's bank
+                BNE     @ue_flags
+                JSR     Img_Copied              ; C=1: its bank could be
+                BCS     @ue_no                  ;   exchanged.  Keeps X
+@ue_flags
                 JSR     _tsl_seoff              ; Y = SE_Flags offset for X
                 LDA     [_schedTblPtr],Y
                 BIT     #SEF_STKLOCK+SEF_STKBORROW
@@ -3173,11 +3175,7 @@ _Uimg_VRes      MX      %00
                 LDA    |_ui_vpid
                 DEC
                 TAY
-                SEP     #$20
-                MX      %10
-                LDA    |_uiResident,Y
-                REP     #$20
-                MX      %00
+                LDA    |_uiResident,Y           ; a byte a task
                 AND     #$00FF
                 RTS
 
@@ -3331,7 +3329,6 @@ _Uimg_Overlap   MX      %00
 ;------------------------------------------------------------------------------
 _Uimg_Park      MX      %00
                 STA    |_ui_lpid
-                LDA    |_ui_lpid
                 JSR     _Uimg_Extent
                 STZ    |_ks_dir                 ; bank 0 -> home
                 JSR     _Uimg_Move
@@ -3348,7 +3345,6 @@ _Uimg_Park      MX      %00
 
 _Uimg_Restore   MX      %00
                 STA    |_ui_lpid
-                LDA    |_ui_lpid
                 JSR     _Uimg_Extent
                 LDA     #1
                 STA    |_ks_dir                 ; home -> bank 0

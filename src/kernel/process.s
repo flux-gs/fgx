@@ -2028,10 +2028,8 @@ _Img_Find       MX      %00
                 LDA     [_schedTblPtr],Y
                 INY
                 ORA     [_schedTblPtr],Y        ; lo16 | (hi8 + bank)
-                BEQ     @ifd_none
+                BEQ     @ifd_test               ; A = 0: no home
                 LDA     #1
-                BRA     @ifd_test
-@ifd_none       LDA     #0
 @ifd_test       CMP    |_ib_want
                 BNE     @ifd_next
                 LDA:    TCB_TaskID,X
@@ -2045,6 +2043,21 @@ _Img_Find       MX      %00
                 CPX     #FGX_TASK_TBL_OFF+{TASK_MAX_SLOTS*TCB_SIZE}
                 BCC     @ifd_l
                 CLC
+                RTS
+
+;------------------------------------------------------------------------------
+; Img_Copied - does another member of the image group of the task at X have a
+; bank home, so that restoring it would exchange this one's banks?  C=1 yes.
+; Keeps X; clobbers A/Y.  Uimg_Evictable's question about the DOC's owner.
+;------------------------------------------------------------------------------
+Img_Copied      ENT
+                MX      %00
+                STX    |_il_tcb
+                LDA:    TCB_DataBank,X
+                AND     #$00FF
+                STA    |_il_bank
+                JSR     _Img_Homed
+                LDX    |_il_tcb                 ; (leaves the carry)
                 RTS
 
 ;------------------------------------------------------------------------------

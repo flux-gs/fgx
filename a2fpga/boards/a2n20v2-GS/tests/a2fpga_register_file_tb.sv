@@ -9,6 +9,8 @@
 
 module a2fpga_register_file_tb;
 
+    logic sound_split;
+
     logic clk = 1'b0;
     logic reset_n = 1'b0;
     logic clear = 1'b0;
@@ -114,6 +116,7 @@ module a2fpga_register_file_tb;
         .row_map_o(row_map),
         .text_over_o(text_over),
         .stream_target_o(stream_target),
+        .sound_split_o(sound_split),
         .pointer_x_o(pointer_x),
         .pointer_y_o(pointer_y),
         .pointer_ctl_o(pointer_ctl),
@@ -517,6 +520,27 @@ module a2fpga_register_file_tb;
     endtask
 
     // Apple Reset arrives as a synchronous clear on the logic clock.
+    task automatic check_sound_split;
+        logic [7:0] value;
+        begin
+            check(sound_split === 1'b0, "the Ensoniq copy starts split");
+            set_index(16'h00F0);
+            bus_write(16'hC0BD, 8'h01);
+            check(sound_split === 1'b1, "$00F0 did not split the Ensoniq copy");
+            set_index(16'h00F0);
+            bus_read(16'hC0BD, value);
+            check(value == 8'h01, "$00F0 does not read back");
+            @(negedge clk);
+            clear = 1'b1;
+            @(negedge clk);
+            clear = 1'b0;
+            check(sound_split === 1'b1, "Apple Reset joined the Ensoniq copy");
+            set_index(16'h00F0);
+            bus_write(16'hC0BD, 8'h00);
+            check(sound_split === 1'b0, "$00F0 did not join the Ensoniq copy");
+        end
+    endtask
+
     task automatic check_apple_reset;
         begin
             set_index(16'h010A);
@@ -616,6 +640,7 @@ module a2fpga_register_file_tb;
         check_cell_write();
         check_side_effects();
         check_locked();
+        check_sound_split();
         check_wide();
         check_apple_reset();
         check_reset();

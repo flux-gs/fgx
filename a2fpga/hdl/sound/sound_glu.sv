@@ -38,6 +38,7 @@ module sound_glu #(
 ) (
     a2bus_if.slave a2bus_if,
     input slot_window_access_i,
+    input split_i,              // ignore the native window: the card's DOC is a second one
 
     output [7:0] data_o,
     output rd_en_o,
@@ -52,7 +53,11 @@ module sound_glu #(
     mem_port_if.client glu_mem_if,
     mem_port_if.client doc_mem_if,
 
-    output [7:0] glu_wq_drops_o   // sound-RAM write-queue overflow drops (diagnostics)
+    output [7:0] glu_wq_drops_o,  // sound-RAM write-queue overflow drops (diagnostics)
+    output [31:0] diag_fetches_o, // the DOC's wave-data fetches, and those that were late
+    output [31:0] diag_late_o,
+    output [23:0] diag_mixes_o,   // mix updates, and those that clip at the output
+    output [31:0] diag_clips_o
     
 );
 
@@ -69,7 +74,7 @@ module sound_glu #(
     // Native GLU ($C03C-$C03F) and independent card GLU (four consecutive
     // locations selected by SLOT_WINDOW_BASE). SLOT_WINDOW_BASE must be
     // four-byte aligned so addr[1:0] retains the standard GLU register index.
-    wire native_glu_sel_w = ENABLE && NATIVE_WINDOW_ENABLE && a2bus_if.phi0 &&
+    wire native_glu_sel_w = ENABLE && NATIVE_WINDOW_ENABLE && !split_i && a2bus_if.phi0 &&
         (a2bus_if.addr[15:2] == SOUND_CONTROL_ADDR[15:2]) && !a2bus_if.m2sel_n;
     wire slot_glu_sel_w = ENABLE && SLOT_WINDOW_ENABLE &&
         slot_window_access_i && a2bus_if.phi0 &&
@@ -430,6 +435,9 @@ module sound_glu #(
     wire signed [15:0] mono_mix_w;
     wire signed [15:0] left_mix_w;
     wire signed [15:0] right_mix_w;
+    wire signed [23:0] left_sum_w;
+    wire signed [23:0] right_sum_w;
+    wire signed [23:0] mono_sum_w;
     //wire signed [15:0] channel_w[15:0]; 
 
     // Debug: Capture and expose the oscillator enable register
@@ -462,28 +470,41 @@ module sound_glu #(
         .ready_o(),
         .debug_osc_en_o(debug_doc_osc_en_w),
         .debug_osc_mode_o(debug_osc_mode_w),
-        .debug_osc_halt_o(debug_osc_halt_w)
+        .debug_osc_halt_o(debug_osc_halt_w),
+        .diag_fetches_o(diag_fetches_o),
+        .diag_late_o(diag_late_o),
+        .diag_mixes_o(diag_mixes_o),
+        .diag_clips_o(diag_clips_o),
+        .left_sum_o(left_sum_w),
+        .right_sum_o(right_sum_w),
+        .mono_sum_o(mono_sum_w)
     );
 
-    // Volume is inverted for right shift (0 is min volume, 15 is max volume)
-    // IIgs volume control ranges from 0-15, invert for right shift (0=lots of shift, 15=no shift)
-    logic [3:0] volume_shift_w = volume_w < 12 ? 4'd4 - {2'b0, volume_w[3:2]} : 4'd0;
     
     // Output registers for audio with zero-centering preserved
     reg signed [15:0] audio_l_reg;
     reg signed [15:0] audio_r_reg;
 
-    // Preserve the existing 2x DOC gain without allowing a loud positive
-    // sample to wrap negative (or a loud negative sample to wrap positive).
-    function automatic logic signed [15:0] saturating_double(
-        input logic signed [15:0] sample_i
+    // The system volume, bits 3-0 of the Sound Control register ("$0 is low
+    // volume, $F is high volume", IIgs Hardware Reference p. 105), scales the
+    // DOC's whole sum by (volume + 1) / 16 before it is limited to 16 bits.
+    // At $F, eight oscillators at full volume and amplitude on one side reach
+    // the limit; the earlier fixed gain reached it with four.
+    localparam int MIX_SHIFT = 7;
+    function automatic logic signed [15:0] volume_scale(
+        input logic signed [23:0] sum_i,
+        input logic [3:0] volume_i
     );
-        if (!sample_i[15] && sample_i[14])
-            saturating_double = 16'sh7FFF;
-        else if (sample_i[15] && !sample_i[14])
-            saturating_double = 16'sh8000;
+        logic signed [29:0] prod;
+        logic signed [29:0] out;
+        prod = sum_i * $signed({2'b00, volume_i} + 6'sd1);
+        out = prod >>> MIX_SHIFT;
+        if (out > 30'sd32767)
+            volume_scale = 16'sh7FFF;
+        else if (out < -30'sd32768)
+            volume_scale = 16'sh8000;
         else
-            saturating_double = {sample_i[14:0], 1'b0};
+            volume_scale = out[15:0];
     endfunction
     
     // Assign outputs from registers
@@ -495,22 +516,15 @@ module sound_glu #(
             audio_l_reg <= '0;
             audio_r_reg <= '0;
         end else begin
-            // Apply volume control by right shifting the mix values
-            //audio_l_reg <= left_mix_w >>> volume_shift_w;
-            //audio_r_reg <= right_mix_w >>> volume_shift_w;
 
             if (MONO_MIX) begin
-                audio_l_reg <= saturating_double(mono_mix_w);
-                audio_r_reg <= saturating_double(mono_mix_w);
+                audio_l_reg <= volume_scale(mono_sum_w, volume_w);
+                audio_r_reg <= volume_scale(mono_sum_w, volume_w);
             end else begin
-                audio_l_reg <= saturating_double(left_mix_w);
-                audio_r_reg <= saturating_double(right_mix_w);
+                audio_l_reg <= volume_scale(left_sum_w, volume_w);
+                audio_r_reg <= volume_scale(right_sum_w, volume_w);
             end
         end
     end
-    //assign audio_l_o = channel_w[0] >>> (4'd15 - volume_w);
-    //assign audio_r_o = channel_w[0] >>> (4'd15 - volume_w);
-    //assign audio_l_o = channel_w[1] >>> (4'd15 - volume_w);
-    //assign audio_r_o = channel_w[2] >>> (4'd15 - volume_w);
 
 endmodule
