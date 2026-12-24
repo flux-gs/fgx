@@ -6,19 +6,8 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 PHA
                 PHB
                 PHB
@@ -56,10 +45,7 @@ main_stkok        TCS
                 LDA     [_fcc_fpr1],Y
                 STA     _fcc_fpr1+2
                 PLA
-                STA     _fcc_fpr1
-                LDA     #1
-                CLC
-                ADC     _fcc_fpr1
+                INC
                 STA     _fcc_fpr1
                 STA     [_fcc_fpr0]
                 SEP     #$20
@@ -77,23 +63,13 @@ main_stkok        TCS
                 AND     #$00FF
                 STA     _fcc_img0
                 AND     #$00FF
-                TAX
                 CMP     #66
                 BEQ     _drefpreinc_L0
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _drefpreinc_L0
-                LDA     #1
-                CLC
-                ADC     #buf
+                LDA     #buf+1
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -111,14 +87,7 @@ _drefpreinc_L0
                 BEQ     _drefpreinc_L1
 _drefpreinc_L2
                 LDA     #2
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _drefpreinc_L1
                 LDA     pp+2
@@ -153,18 +122,10 @@ _drefpreinc_L1
                 AND     #$00FF
                 STA     _fcc_img0
                 AND     #$00FF
-                TAX
                 CMP     #65
                 BEQ     _drefpreinc_L3
                 LDA     #3
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _drefpreinc_L3
                 LDA     rp
@@ -188,31 +149,16 @@ _drefpreinc_L3
                 BEQ     _drefpreinc_L4
 _drefpreinc_L5
                 LDA     #4
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _drefpreinc_L4
                 LDA     _fcc_img0
                 AND     #$00FF
                 SEC
                 SBC     #65
-                TAX
                 CLC
                 ADC     #42
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

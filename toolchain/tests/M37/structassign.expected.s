@@ -6,19 +6,8 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 LDA     #4660
                 STA     src+0
                 LDA     #22136
@@ -104,18 +93,10 @@ _structassign_L4
                 DEY
                 BPL     _structassign_L4
                 LDA     dst+0
-                TAX
                 CMP     #4660
                 BEQ     _structassign_L5
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _structassign_L5
                 LDA     dst+2
@@ -123,14 +104,7 @@ _structassign_L5
                 CMP     #22136
                 BEQ     _structassign_L6
                 LDA     #2
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _structassign_L6
                 LDA     #0
@@ -197,14 +171,7 @@ _structassign_L10
                 BEQ     _structassign_L11
 _structassign_L12
                 LDA     #3
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _structassign_L11
 _structassign_L8
@@ -212,18 +179,10 @@ _structassign_L8
                 BRA     _structassign_L7
 _structassign_L9
                 LDA     dst+32
-                TAX
                 CMP     #43981
                 BEQ     _structassign_L13
                 LDA     #4
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _structassign_L13
                 LDA     src+6
@@ -240,14 +199,7 @@ _structassign_L13
                 BEQ     _structassign_L14
 _structassign_L15
                 LDA     #5
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _structassign_L14
                 LDA     src+32
@@ -255,14 +207,7 @@ _structassign_L14
                 CMP     #43981
                 BEQ     _structassign_L16
                 LDA     #6
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _structassign_L16
                 LDA     #0
@@ -347,18 +292,10 @@ _structassign_L21
                 LDA     dp
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #4660
                 BEQ     _structassign_L22
                 LDA     #7
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _structassign_L22
                 LDA     dp+2
@@ -366,12 +303,8 @@ _structassign_L22
                 LDA     dp
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
-                LDA     #6
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #24
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -388,14 +321,7 @@ _structassign_L22
                 BEQ     _structassign_L23
 _structassign_L24
                 LDA     #8
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _structassign_L23
                 LDA     dp+2
@@ -408,14 +334,7 @@ _structassign_L23
                 CMP     #43981
                 BEQ     _structassign_L25
                 LDA     #9
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _structassign_L25
                 LDA     #90
@@ -477,77 +396,38 @@ _structassign_L26
                 BPL     _structassign_L26
                 LDA     odst+0
                 AND     #$00FF
-                TAX
                 CMP     #1
                 BEQ     _structassign_L27
                 LDA     #10
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _structassign_L27
                 LDA     odst+1
                 AND     #$00FF
-                TAX
                 CMP     #2
                 BEQ     _structassign_L28
                 LDA     #11
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _structassign_L28
                 LDA     odst+2
                 AND     #$00FF
-                TAX
                 CMP     #3
                 BEQ     _structassign_L29
                 LDA     #12
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _structassign_L29
                 LDA     fence
                 AND     #$00FF
-                TAX
                 CMP     #90
                 BEQ     _structassign_L30
                 LDA     #13
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _structassign_L30
                 LDA     #42
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

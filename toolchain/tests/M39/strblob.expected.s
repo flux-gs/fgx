@@ -6,19 +6,8 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 LDA     #0
                 STA     _fcc_img0
 _strblob_L0
@@ -34,76 +23,43 @@ _strblob_L0
                 BRA     _strblob_L0
 _strblob_L1
                 LDA     _fcc_img0
-                TAX
                 CMP     #2109
                 BEQ     _strblob_L2
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _strblob_L2
                 LDX     #0
                 LDA:    _strblob_big,X
                 AND     #$00FF
-                TAX
                 CMP     #65
                 BNE     _strblob_L4
                 LDX     #61
                 LDA:    _strblob_big,X
                 AND     #$00FF
-                TAX
                 CMP     #65
                 BEQ     _strblob_L3
 _strblob_L4
                 LDA     #2
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _strblob_L3
                 LDX     #62
                 LDA:    _strblob_big,X
                 AND     #$00FF
-                TAX
                 CMP     #66
                 BEQ     _strblob_L5
                 LDA     #3
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _strblob_L5
                 LDX     #2108
                 LDA:    _strblob_big,X
                 AND     #$00FF
-                TAX
                 CMP     #64
                 BEQ     _strblob_L6
                 LDA     #4
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _strblob_L6
                 LDX     #2109
@@ -111,25 +67,11 @@ _strblob_L6
                 AND     #$00FF
                 BEQ     _strblob_L7
                 LDA     #5
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _strblob_L7
                 LDA     #42
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

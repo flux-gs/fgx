@@ -6,38 +6,14 @@
                 MX      %00
                 FGX2_EXPORT mode2octal
 mode2octal            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      mode2octal_STKGUARD
-                BCC     mode2octal_stkovf
-                CMP     _fcc_stkfloor
-                BCS     mode2octal_stkok
-mode2octal_stkovf       JMP     _fcc_stkoflow
-                FIN
 mode2octal_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 mode2octal_FRAMESIZE   EQU     0
 mode2octal_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #97
                 SEP     #$20
                 MX      %10
@@ -86,10 +62,6 @@ _sigsdef_L0
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

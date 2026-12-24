@@ -6,44 +6,12 @@
                 MX      %00
                 FGX2_EXPORT read_through
 read_through            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      read_through_STKGUARD
-                BCC     read_through_stkovf
-                CMP     _fcc_stkfloor
-                BCS     read_through_stkok
-read_through_stkovf       JMP     _fcc_stkoflow
-                FIN
 read_through_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+read_through_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+read_through_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+read_through_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+read_through_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_ptr
-                DO      8+read_through_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+read_through_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+read_through_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
+                LDA     6+read_through_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 read_through_FRAMESIZE   EQU     0
 read_through_STKGUARD    EQU     0
@@ -53,12 +21,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -134,7 +96,6 @@ main_stkok        TCS
                 STA     9,S   ; fccstk d=0 b=9
                 SEC
                 SBC     7,S   ; fccstk d=0 b=7
-                TAX
                 SEC
                 SBC     #28
                 TAY

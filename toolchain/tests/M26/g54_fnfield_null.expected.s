@@ -6,40 +6,16 @@
                 MX      %00
                 FGX2_EXPORT one
 one            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      one_STKGUARD
-                BCC     one_stkovf
-                CMP     _fcc_stkfloor
-                BCS     one_stkok
-one_stkovf       JMP     _fcc_stkoflow
-                FIN
 one_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 one_FRAMESIZE   EQU     0
 one_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+                PHA
+main_stkok
                 LDA     _g54_fnfield_null_FA0+2
                 STA     _fcc_ptr+2
                 LDA     _g54_fnfield_null_FA0
@@ -107,14 +83,8 @@ main_stkok        TCS
 _g54_fnfield_null_L1
                 LDA     #7
 _g54_fnfield_null_L2
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 main_FRAMESIZE   EQU     4
 main_STKGUARD    EQU     0

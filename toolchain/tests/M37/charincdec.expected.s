@@ -6,17 +6,7 @@
                 MX      %00
                 FGX2_EXPORT clear
 clear            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      clear_STKGUARD
-                BCC     clear_stkovf
-                CMP     _fcc_stkfloor
-                BCS     clear_stkok
-clear_stkovf       JMP     _fcc_stkoflow
-                FIN
 clear_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #65
                 SEP     #$20
                 MX      %10
@@ -104,16 +94,11 @@ clear_stkok
                 REP     #$20
                 MX      %00
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 clear_FRAMESIZE   EQU     0
 clear_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img18
@@ -121,15 +106,7 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-8
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     9,S   ; fccstk d=0 b=9
                 PHA
@@ -184,26 +161,21 @@ main_stkok        TCS
                 STA     11,S   ; fccstk d=0 b=11
 _charincdec_L0
                 LDA     11,S   ; fccstk d=0 b=11
-                TAX
                 CMP     #1
                 BNE     _charincdec_L1
                 LDA     gs+1
                 AND     #$00FF
-                TAX
                 CMP     #1
                 BNE     _charincdec_L1
                 LDA     gs+0
                 AND     #$00FF
-                TAX
                 CMP     #65
                 BNE     _charincdec_L1
                 LDA     gs+2
                 AND     #$00FF
-                TAX
                 CMP     #67
                 BNE     _charincdec_L1
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #3
                 STA     9,S   ; fccstk d=0 b=9
@@ -227,26 +199,21 @@ _charincdec_L1
                 MX      %00
                 LDA     _fcc_tmp_b
                 STA     11,S   ; fccstk d=0 b=11
-                TAX
                 CMP     #4
                 BNE     _charincdec_L2
                 LDA     gs+1
                 AND     #$00FF
-                TAX
                 CMP     #5
                 BNE     _charincdec_L2
                 LDA     gs+0
                 AND     #$00FF
-                TAX
                 CMP     #65
                 BNE     _charincdec_L2
                 LDA     gs+2
                 AND     #$00FF
-                TAX
                 CMP     #67
                 BNE     _charincdec_L2
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #3
                 STA     9,S   ; fccstk d=0 b=9
@@ -267,26 +234,21 @@ _charincdec_L2
                 MX      %00
                 AND     #$00FF
                 STA     11,S   ; fccstk d=0 b=11
-                TAX
                 CMP     #5
                 BNE     _charincdec_L3
                 LDA     gs+1
                 AND     #$00FF
-                TAX
                 CMP     #5
                 BNE     _charincdec_L3
                 LDA     gs+0
                 AND     #$00FF
-                TAX
                 CMP     #65
                 BNE     _charincdec_L3
                 LDA     gs+2
                 AND     #$00FF
-                TAX
                 CMP     #67
                 BNE     _charincdec_L3
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #3
                 STA     9,S   ; fccstk d=0 b=9
@@ -302,26 +264,21 @@ _charincdec_L3
                 MX      %00
                 AND     #$00FF
                 STA     11,S   ; fccstk d=0 b=11
-                TAX
                 CMP     #5
                 BNE     _charincdec_L4
                 LDA     gs+1
                 AND     #$00FF
-                TAX
                 CMP     #5
                 BNE     _charincdec_L4
                 LDA     gs+0
                 AND     #$00FF
-                TAX
                 CMP     #65
                 BNE     _charincdec_L4
                 LDA     gs+2
                 AND     #$00FF
-                TAX
                 CMP     #67
                 BNE     _charincdec_L4
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #3
                 STA     9,S   ; fccstk d=0 b=9
@@ -331,50 +288,40 @@ _charincdec_L4
                 STA     13,S   ; fccstk d=0 b=13
                 CLC
                 ADC     #carr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                TAX
+                LDA:    0,X
                 AND     #$00FF
                 INC
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 REP     #$20
                 MX      %00
                 AND     #$00FF
                 STA     11,S   ; fccstk d=0 b=11
-                TAX
                 CMP     #5
                 BNE     _charincdec_L5
                 LDX     #1
                 LDA:    carr,X
                 AND     #$00FF
-                TAX
                 CMP     #5
                 BNE     _charincdec_L5
                 LDX     #0
                 LDA:    carr,X
                 AND     #$00FF
-                TAX
                 CMP     #113
                 BNE     _charincdec_L5
                 LDX     #2
                 LDA:    carr,X
                 AND     #$00FF
-                TAX
                 CMP     #115
                 BNE     _charincdec_L5
                 LDX     #3
                 LDA:    carr,X
                 AND     #$00FF
-                TAX
                 CMP     #116
                 BNE     _charincdec_L5
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #3
                 STA     9,S   ; fccstk d=0 b=9
@@ -395,31 +342,25 @@ _charincdec_L5
                 MX      %00
                 AND     #$00FF
                 STA     11,S   ; fccstk d=0 b=11
-                TAX
                 CMP     #5
                 BNE     _charincdec_L6
                 LDA     gq+1
                 AND     #$00FF
-                TAX
                 CMP     #5
                 BNE     _charincdec_L6
                 LDA     gq+0
                 AND     #$00FF
-                TAX
                 CMP     #81
                 BNE     _charincdec_L6
                 LDA     gq+2
                 AND     #$00FF
-                TAX
                 CMP     #83
                 BNE     _charincdec_L6
                 LDA     gq+4
                 AND     #$00FF
-                TAX
                 CMP     #84
                 BNE     _charincdec_L6
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #3
                 STA     9,S   ; fccstk d=0 b=9
@@ -453,16 +394,13 @@ _charincdec_L7
                 BNE     _charincdec_L8
                 LDA     gs+0
                 AND     #$00FF
-                TAX
                 CMP     #65
                 BNE     _charincdec_L8
                 LDA     gs+2
                 AND     #$00FF
-                TAX
                 CMP     #67
                 BNE     _charincdec_L8
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #3
                 STA     9,S   ; fccstk d=0 b=9
@@ -492,7 +430,6 @@ _charincdec_L8
                 MX      %00
                 LDA     _fcc_tmp_b
                 STA     11,S   ; fccstk d=0 b=11
-                TAX
                 CMP     #255
                 BNE     _charincdec_L9
                 LDA     gs+1
@@ -500,16 +437,13 @@ _charincdec_L8
                 BNE     _charincdec_L9
                 LDA     gs+0
                 AND     #$00FF
-                TAX
                 CMP     #65
                 BNE     _charincdec_L9
                 LDA     gs+2
                 AND     #$00FF
-                TAX
                 CMP     #67
                 BNE     _charincdec_L9
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #3
                 STA     9,S   ; fccstk d=0 b=9
@@ -530,26 +464,21 @@ _charincdec_L9
                 MX      %00
                 AND     #$00FF
                 STA     11,S   ; fccstk d=0 b=11
-                TAX
                 CMP     #255
                 BNE     _charincdec_L10
                 LDA     gs+1
                 AND     #$00FF
-                TAX
                 CMP     #255
                 BNE     _charincdec_L10
                 LDA     gs+0
                 AND     #$00FF
-                TAX
                 CMP     #65
                 BNE     _charincdec_L10
                 LDA     gs+2
                 AND     #$00FF
-                TAX
                 CMP     #67
                 BNE     _charincdec_L10
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #3
                 STA     9,S   ; fccstk d=0 b=9
@@ -582,21 +511,17 @@ _charincdec_L10
                 BNE     _charincdec_L11
                 LDA     gs+1
                 AND     #$00FF
-                TAX
                 CMP     #255
                 BNE     _charincdec_L11
                 LDA     gs+0
                 AND     #$00FF
-                TAX
                 CMP     #65
                 BNE     _charincdec_L11
                 LDA     gs+2
                 AND     #$00FF
-                TAX
                 CMP     #67
                 BNE     _charincdec_L11
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #3
                 STA     9,S   ; fccstk d=0 b=9
@@ -627,7 +552,6 @@ _charincdec_L11
                 MX      %00
                 LDA     _fcc_tmp_b
                 STA     11,S   ; fccstk d=0 b=11
-                TAX
                 CMP     #255
                 BNE     _charincdec_L12
                 LDA     go+2
@@ -635,15 +559,12 @@ _charincdec_L11
                 BNE     _charincdec_L12
                 LDA     go+4
                 AND     #$00FF
-                TAX
                 CMP     #99
                 BNE     _charincdec_L12
                 LDA     go+0
-                TAX
                 CMP     #24930
                 BNE     _charincdec_L12
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #3
                 STA     9,S   ; fccstk d=0 b=9
@@ -666,14 +587,12 @@ _charincdec_L12
                 MX      %00
                 LDA     _fcc_tmp_b
                 STA     11,S   ; fccstk d=0 b=11
-                TAX
                 CMP     #255
                 BNE     _charincdec_L13
                 LDA     gu
                 AND     #$00FF
                 BNE     _charincdec_L13
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #3
                 STA     9,S   ; fccstk d=0 b=9
@@ -726,11 +645,9 @@ _charincdec_L13
                 BNE     _charincdec_L14
                 LDA     gs+2
                 AND     #$00FF
-                TAX
                 CMP     #67
                 BNE     _charincdec_L14
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #3
                 STA     9,S   ; fccstk d=0 b=9
@@ -775,7 +692,6 @@ _charincdec_L14
                 STA     11,S   ; fccstk d=0 b=11
                 PHA
                 LDA     #17
-                TAX
                 CLC
                 ADC     #17
                 STA     _fcc_tmp_b
@@ -784,16 +700,13 @@ _charincdec_L14
                 BNE     _charincdec_L15
                 LDA     gs+2
                 AND     #$00FF
-                TAX
                 CMP     #42
                 BNE     _charincdec_L15
                 LDA     gs+0
                 AND     #$00FF
-                TAX
                 CMP     #65
                 BNE     _charincdec_L15
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #3
                 STA     9,S   ; fccstk d=0 b=9
@@ -812,8 +725,6 @@ _charincdec_L15
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     26

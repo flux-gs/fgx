@@ -6,50 +6,16 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #1
                 STA     _fcc_img0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                CLC
-                ADC     #arr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #3
-                STA     [_fcc_fpr0]
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #arr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                STA     arr
                 LDA     #5
-                STA     [_fcc_fpr0]
+                STA     arr+10
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
                 ASL
@@ -73,13 +39,11 @@ main_stkok        TCS
                 LDA     _fcc_img1
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #5
                 BEQ     _addr_arr_fld_L0
                 LDA     #1
@@ -88,8 +52,6 @@ main_stkok        TCS
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr_arr_fld_L0
@@ -110,13 +72,11 @@ _addr_arr_fld_L0
                 LDA     _fcc_img1
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #3
                 BEQ     _addr_arr_fld_L1
                 LDA     #2
@@ -125,8 +85,6 @@ _addr_arr_fld_L0
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr_arr_fld_L1
@@ -162,8 +120,6 @@ _addr_arr_fld_L1
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr_arr_fld_L2
@@ -210,8 +166,6 @@ _addr_arr_fld_L4
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr_arr_fld_L3
@@ -225,12 +179,8 @@ _addr_arr_fld_L3
                 ASL
                 CLC
                 ADC     #arr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                TAX
+                LDA:    0,X
                 STA     _fcc_tmp_b
                 PLA
                 CLC
@@ -240,8 +190,6 @@ _addr_arr_fld_L3
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     6

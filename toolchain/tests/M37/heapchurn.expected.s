@@ -6,7 +6,6 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img18
@@ -16,15 +15,7 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-12
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #20
                 STA     _fcc_img20
                 STZ     _fcc_img21
@@ -44,10 +35,6 @@ main_stkok        TCS
                 BNE     _heapchurn_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-12
-                TCS
                 BRL     main_bandx
 _heapchurn_L0
                 LDA     _fcc_img17
@@ -158,10 +145,6 @@ _heapchurn_L4
                 BNE     _heapchurn_L5
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-12
-                TCS
                 BRL     main_bandx
 _heapchurn_L5
                 LDA     15,S   ; fccstk d=0 b=15
@@ -213,10 +196,6 @@ _heapchurn_L5
                 BNE     _heapchurn_L7
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-12
-                TCS
                 BRL     main_bandx
 _heapchurn_L7
                 LDA     _fcc_img17
@@ -311,14 +290,10 @@ _heapchurn_L11
                 TXA
                 CMP     _fcc_tmp_b
                 BEQ     _heapchurn_L12
-                LDA     #200
+                LDA     _fcc_img18
                 CLC
-                ADC     _fcc_img18
+                ADC     #200
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-12
-                TCS
                 BRL     main_bandx
 _heapchurn_L12
                 LDA     #0
@@ -358,14 +333,10 @@ _heapchurn_L13
                 PLA
                 CMP     _fcc_tmp_b
                 BEQ     _heapchurn_L16
-                LDA     #100
+                LDA     _fcc_img18
                 CLC
-                ADC     _fcc_img18
+                ADC     #100
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-12
-                TCS
                 BRL     main_bandx
 _heapchurn_L16
 _heapchurn_L14
@@ -392,15 +363,11 @@ _heapchurn_L15
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 BEQ     _heapchurn_L17
-                LDA     #100
+                LDA     _fcc_img18
                 CLC
-                ADC     _fcc_img18
+                ADC     #100
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-12
-                TCS
-                BRL     main_bandx
+                BRA     main_bandx
 _heapchurn_L17
                 LDA     15,S   ; fccstk d=0 b=15
                 STA     _fcc_ptr+2
@@ -427,7 +394,6 @@ _heapchurn_L18
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img18
-                TAX
                 SEC
                 SBC     #46
                 BVC     _heapchurn_L21
@@ -469,11 +435,11 @@ _heapchurn_L20
                 PLY
                 LDA     #42
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-12
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img21
                 PLA
@@ -486,8 +452,6 @@ main_bandx
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     28

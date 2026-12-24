@@ -1,0 +1,58 @@
+# OpenTyrian for FGX (vendor/opentyrian -> the opentyrian checkout, branch fgx-phase0).
+# The entry TU, src/opentyr.c, is the manifest's main.  Not built: video.c,
+# video_scale.c, video_scale_hqNx.c (fgx/port/fgx_video.c), trace.c
+# (fgx/port/fgx_trace.c), opl.c (music is the DOC's), destruct.c (minigame),
+# joystick.c (fgx/port/fgx_joystick.c: the SNES MAX card), lds_play.c and
+# loudness.c (fgx/port/fgx_loudness.c: the Ensoniq), starlib.c (the jukebox's
+# stars).
+vendor/opentyrian/src/animlib.c
+vendor/opentyrian/src/arg_parse.c
+vendor/opentyrian/src/backgrnd.c
+vendor/opentyrian/src/config_file.c
+vendor/opentyrian/src/config.c
+vendor/opentyrian/src/demo.c
+vendor/opentyrian/src/editship.c
+vendor/opentyrian/src/episodes.c
+vendor/opentyrian/src/file.c
+vendor/opentyrian/src/font.c
+vendor/opentyrian/src/fonthand.c
+vendor/opentyrian/src/game_menu.c
+vendor/opentyrian/src/helptext.c
+vendor/opentyrian/fgx/port/fgx_joystick.c
+vendor/opentyrian/src/jukebox.c
+vendor/opentyrian/src/keyboard.c
+vendor/opentyrian/src/logging.c
+vendor/opentyrian/fgx/port/fgx_loudness.c
+vendor/opentyrian/fgx/port/fgx_page.c
+vendor/opentyrian/src/lvllib.c
+vendor/opentyrian/src/lvlmast.c
+vendor/opentyrian/src/mainint.c
+vendor/opentyrian/src/memreader.c
+vendor/opentyrian/src/memwriter.c
+vendor/opentyrian/src/menus.c
+vendor/opentyrian/src/mouse.c
+vendor/opentyrian/src/mtrand.c
+vendor/opentyrian/src/musmast.c
+vendor/opentyrian/src/network.c
+vendor/opentyrian/src/nortsong.c
+vendor/opentyrian/src/nortvars.c
+vendor/opentyrian/src/palette.c
+vendor/opentyrian/src/params.c
+vendor/opentyrian/src/pcxload.c
+vendor/opentyrian/src/pcxmast.c
+vendor/opentyrian/src/picload.c
+vendor/opentyrian/src/player.c
+vendor/opentyrian/src/shots.c
+vendor/opentyrian/src/sndmast.c
+vendor/opentyrian/src/sprite.c
+vendor/opentyrian/src/tyrian2.c
+vendor/opentyrian/src/varz.c
+vendor/opentyrian/src/vga_palette.c
+vendor/opentyrian/src/vga256d.c
+vendor/opentyrian/src/xmas.c
+vendor/opentyrian/fgx/port/fgx_far.c
+vendor/opentyrian/fgx/port/fgx_sdl.c
+vendor/opentyrian/fgx/port/fgx_video.c
+vendor/opentyrian/fgx/port/fgx_trace.c
+vendor/opentyrian/fgx/port/fgx_math.c
+vendor/opentyrian/fgx/port/fgx_card.c

@@ -113,6 +113,26 @@ and share the low 15 bits of their addresses reload each other from slow RAM.
 On a real 10 MHz machine a miss costs about 0.5 us, and MAME's accelerator does
 not model it.
 
+## Globals in the direct page (`--dp`)
+
+A task's direct page is free from `$10` to `$6D` (the map is the header of
+`toolchain/lib/fcc_runtime.s`). `--dp FILE` (a manifest record's `"dp"`) puts a
+dynamic program's most used globals there. fcc and `fgx_dyn` are given the same
+file: a line is an assembly name and its size, 1 to 4 bytes, and the cells
+follow one another from `$10`. A file's static has the file's name in front
+(`_file_name`).
+
+What is there costs a byte and a clock less to name, and a pointer more than
+that: `p->x` is `LDY #n / LDA [p],Y`, with no copy of `p` in a far-pointer
+register first. The page is zero when a program starts, as its data segment is.
+
+A direct-page cell has no address that a data pointer can hold and no indexed
+form. So fcc refuses a listed global that is an array, whose address is taken,
+that has an initialiser, or whose size is not the list's, and any use of one in
+an `__asm` block between `TCD` and `PLD`. Every file of the
+program is compiled with the option, and a hand-written one names the cells as
+it would any other.
+
 ## Library selection and GC
 
 A program links only the library code and data it can reach.  The libraries

@@ -6,21 +6,8 @@
                 MX      %00
                 FGX2_EXPORT _init_md_elide_sl
 _init_md_elide_sl            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      _init_md_elide_sl_STKGUARD
-                BCC     _init_md_elide_sl_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _init_md_elide_sl_stkok
-_init_md_elide_sl_stkovf       JMP     _fcc_stkoflow
-                FIN
 _init_md_elide_sl_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
-                ASL
-                CLC
-                ADC     #0
                 PHA
                 LDA     #0
                 CLC
@@ -30,13 +17,9 @@ _init_md_elide_sl_stkok
                 TAX
                 LDA:    _init_md_elide_sl_sl_wday,X
                 AND     #$00FF
-                TAX
                 CMP     #83
                 BNE     _init_md_elide_L1
                 LDA     #0
-                ASL
-                CLC
-                ADC     #0
                 PHA
                 LDA     #2
                 CLC
@@ -46,12 +29,9 @@ _init_md_elide_sl_stkok
                 TAX
                 LDA:    _init_md_elide_sl_sl_wday,X
                 AND     #$00FF
-                TAX
                 CMP     #110
                 BNE     _init_md_elide_L1
-                LDA     #1
-                ASL
-                INC
+                LDA     #3
                 PHA
                 LDA     #0
                 CLC
@@ -61,21 +41,13 @@ _init_md_elide_sl_stkok
                 TAX
                 LDA:    _init_md_elide_sl_sl_wday,X
                 AND     #$00FF
-                TAX
                 CMP     #77
                 BEQ     _init_md_elide_L0
 _init_md_elide_L1
                 LDA     #13
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _init_md_elide_L0
-                LDA     #6
-                ASL
-                CLC
-                ADC     #6
+                LDA     #18
                 PHA
                 LDA     #0
                 CLC
@@ -85,13 +57,9 @@ _init_md_elide_L0
                 TAX
                 LDA:    _init_md_elide_sl_sl_wday,X
                 AND     #$00FF
-                TAX
                 CMP     #83
                 BNE     _init_md_elide_L3
-                LDA     #6
-                ASL
-                CLC
-                ADC     #6
+                LDA     #18
                 PHA
                 LDA     #1
                 CLC
@@ -101,13 +69,9 @@ _init_md_elide_L0
                 TAX
                 LDA:    _init_md_elide_sl_sl_wday,X
                 AND     #$00FF
-                TAX
                 CMP     #97
                 BNE     _init_md_elide_L3
-                LDA     #6
-                ASL
-                CLC
-                ADC     #6
+                LDA     #18
                 PHA
                 LDA     #2
                 CLC
@@ -117,40 +81,26 @@ _init_md_elide_L0
                 TAX
                 LDA:    _init_md_elide_sl_sl_wday,X
                 AND     #$00FF
-                TAX
                 CMP     #116
                 BEQ     _init_md_elide_L2
 _init_md_elide_L3
                 LDA     #14
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _init_md_elide_L2
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
                 PLA
                 TAX
                 LDA:    _init_md_elide_sl_sl_dm,X
-                TAX
                 CMP     #4
                 BNE     _init_md_elide_L5
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -159,13 +109,9 @@ _init_md_elide_L2
                 LDA:    _init_md_elide_sl_sl_dm,X
                 CMP     #0
                 BNE     _init_md_elide_L5
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 PHA
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -176,37 +122,25 @@ _init_md_elide_L2
                 BEQ     _init_md_elide_L4
 _init_md_elide_L5
                 LDA     #15
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _init_md_elide_L4
                 LDA     #8
-                TAX
                 CMP     #8
                 BNE     _init_md_elide_L7
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
                 PLA
                 TAX
                 LDA:    _init_md_elide_sl_sl_sz,X
-                TAX
                 CMP     #3
                 BNE     _init_md_elide_L7
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -217,45 +151,19 @@ _init_md_elide_L4
                 BEQ     _init_md_elide_L6
 _init_md_elide_L7
                 LDA     #16
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _init_md_elide_L6
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _init_md_elide_sl_FRAMESIZE   EQU     0
 _init_md_elide_sl_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -305,15 +213,8 @@ _init_md_elide_L11
                 BEQ     *+5
                 BRL     _init_md_elide_L9
                 LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -361,15 +262,9 @@ _init_md_elide_L12
 _init_md_elide_L13
                 CMP     #0
                 BNE     _init_md_elide_L9
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
+                LDA     #12
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -419,26 +314,12 @@ _init_md_elide_L15
                 BEQ     _init_md_elide_L8
 _init_md_elide_L9
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _init_md_elide_L8
-                LDA     #2
-                ASL
-                INC
-                INC
-                ASL
-                ASL
+                LDA     #24
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -487,16 +368,9 @@ _init_md_elide_L19
                 CMP     #0
                 BEQ     *+5
                 BRL     _init_md_elide_L17
-                LDA     #3
-                ASL
-                CLC
-                ADC     #3
-                ASL
-                ASL
+                LDA     #36
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -543,16 +417,9 @@ _init_md_elide_L20
 _init_md_elide_L21
                 CMP     #0
                 BNE     _init_md_elide_L17
-                LDA     #3
-                ASL
-                CLC
-                ADC     #3
-                ASL
-                ASL
+                LDA     #36
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -601,161 +468,99 @@ _init_md_elide_L23
                 BEQ     _init_md_elide_L16
 _init_md_elide_L17
                 LDA     #2
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _init_md_elide_L16
                 LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
-                ASL
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     1,S
                 PLA
                 TAX
                 LDA:    ml,X
-                TAX
                 CMP     #28
                 BNE     _init_md_elide_L25
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
-                ASL
+                LDA     #24
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     1,S
                 PLA
                 TAX
                 LDA:    ml,X
-                TAX
                 CMP     #29
                 BNE     _init_md_elide_L25
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
-                ASL
+                LDA     #24
                 PHA
-                LDA     #11
-                ASL
+                LDA     #22
                 CLC
                 ADC     1,S
                 STA     1,S
                 PLA
                 TAX
                 LDA:    ml,X
-                TAX
                 CMP     #31
                 BEQ     _init_md_elide_L24
 _init_md_elide_L25
                 LDA     #3
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _init_md_elide_L24
                 LDA     #0
-                ASL
-                ASL
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     1,S
                 PLA
                 TAX
                 LDA:    mix,X
-                TAX
                 CMP     #2
                 BNE     _init_md_elide_L27
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
                 PLA
                 TAX
                 LDA:    mix,X
-                TAX
                 CMP     #3
                 BNE     _init_md_elide_L27
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     1,S
                 PLA
                 TAX
                 LDA:    mix,X
-                TAX
                 CMP     #4
                 BEQ     _init_md_elide_L26
 _init_md_elide_L27
                 LDA     #4
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _init_md_elide_L26
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
                 PLA
                 TAX
                 LDA:    mix,X
-                TAX
                 CMP     #5
                 BNE     _init_md_elide_L29
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -766,54 +571,30 @@ _init_md_elide_L26
                 BEQ     _init_md_elide_L28
 _init_md_elide_L29
                 LDA     #5
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _init_md_elide_L28
                 LDA     #12
-                TAX
                 CMP     #12
                 BEQ     _init_md_elide_L30
                 LDA     #6
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _init_md_elide_L30
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
                 PLA
                 TAX
                 LDA:    unsized,X
-                TAX
                 CMP     #4
                 BNE     _init_md_elide_L32
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -822,13 +603,9 @@ _init_md_elide_L30
                 LDA:    unsized,X
                 CMP     #0
                 BNE     _init_md_elide_L32
-                LDA     #1
-                ASL
-                INC
-                ASL
+                LDA     #6
                 PHA
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -839,107 +616,66 @@ _init_md_elide_L30
                 BEQ     _init_md_elide_L31
 _init_md_elide_L32
                 LDA     #7
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _init_md_elide_L31
                 LDA     #0
-                ASL
-                ASL
-                ASL
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
                 PLA
                 TAX
                 LDA:    cube,X
-                TAX
                 CMP     #1
                 BNE     _init_md_elide_L34
                 LDA     #0
-                ASL
-                ASL
-                ASL
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     1,S
                 PLA
                 TAX
                 LDA:    cube,X
-                TAX
                 CMP     #2
                 BEQ     _init_md_elide_L33
 _init_md_elide_L34
                 LDA     #8
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _init_md_elide_L33
                 LDA     #0
-                ASL
-                ASL
-                ASL
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
                 PLA
                 TAX
                 LDA:    cube,X
-                TAX
                 CMP     #3
                 BNE     _init_md_elide_L36
                 LDA     #0
-                ASL
-                ASL
-                ASL
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -950,51 +686,31 @@ _init_md_elide_L33
                 BEQ     _init_md_elide_L35
 _init_md_elide_L36
                 LDA     #9
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _init_md_elide_L35
-                LDA     #1
-                ASL
-                ASL
-                ASL
+                LDA     #8
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
                 PLA
                 TAX
                 LDA:    cube,X
-                TAX
                 CMP     #4
                 BNE     _init_md_elide_L38
-                LDA     #1
-                ASL
-                ASL
-                ASL
+                LDA     #8
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -1005,24 +721,12 @@ _init_md_elide_L35
                 BEQ     _init_md_elide_L37
 _init_md_elide_L38
                 LDA     #10
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _init_md_elide_L37
                 LDA     #0
-                ASL
-                ASL
-                ASL
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -1040,14 +744,9 @@ _init_md_elide_L37
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _init_md_elide_L40
-                LDA     #1
-                ASL
-                ASL
-                ASL
+                LDA     #8
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -1065,14 +764,9 @@ _init_md_elide_L37
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _init_md_elide_L40
-                LDA     #1
-                ASL
-                ASL
-                ASL
+                LDA     #8
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -1093,37 +787,23 @@ _init_md_elide_L37
 _init_md_elide_L41
 _init_md_elide_L40
                 LDA     #11
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _init_md_elide_L39
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
                 PLA
                 TAX
                 LDA:    trail,X
-                TAX
                 CMP     #3
                 BNE     _init_md_elide_L43
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -1134,14 +814,7 @@ _init_md_elide_L39
                 BEQ     _init_md_elide_L42
 _init_md_elide_L43
                 LDA     #12
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _init_md_elide_L42
                 FGX2_FARCALL _init_md_elide_sl
@@ -1149,25 +822,11 @@ _init_md_elide_L42
                 CMP     #0
                 BEQ     _init_md_elide_L44
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _init_md_elide_L44
                 LDA     #42
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

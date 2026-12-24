@@ -10,12 +10,10 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -38,7 +36,6 @@ main_stkok        TCS
                 CMP     #0
                 BMI     _fileops_L0
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #5
                 STA     3,S   ; fccstk d=0 b=3
@@ -59,11 +56,9 @@ _fileops_L0
                 PLY
                 PLY
                 PLY
-                TAX
                 CMP     #6
                 BNE     _fileops_L1
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #5
                 STA     3,S   ; fccstk d=0 b=3
@@ -75,7 +70,6 @@ _fileops_L1
                 CMP     #0
                 BNE     _fileops_L2
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #4
                 STA     3,S   ; fccstk d=0 b=3
@@ -97,7 +91,6 @@ _fileops_L2
                 CMP     #0
                 BMI     _fileops_L3
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #5
                 STA     3,S   ; fccstk d=0 b=3
@@ -142,7 +135,6 @@ _fileops_L3
                 CMP     _fcc_long_b_hi
                 BNE     _fileops_L4
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #5
                 STA     3,S   ; fccstk d=0 b=3
@@ -162,11 +154,9 @@ _fileops_L4
                 PLY
                 PLY
                 PLY
-                TAX
                 CMP     #4
                 BNE     _fileops_L5
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #5
                 STA     3,S   ; fccstk d=0 b=3
@@ -195,7 +185,6 @@ _fileops_L5
                 TYA
                 BNE     _fileops_L6
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #5
                 STA     3,S   ; fccstk d=0 b=3
@@ -220,7 +209,6 @@ _fileops_L6
                 CMP     #$FFFF
                 BNE     _fileops_L7
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #3
                 STA     3,S   ; fccstk d=0 b=3
@@ -238,7 +226,6 @@ _fileops_L7
                 CMP     #0
                 BNE     _fileops_L8
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #3
                 STA     3,S   ; fccstk d=0 b=3
@@ -255,7 +242,6 @@ _fileops_L8
                 CMP     #0
                 BEQ     _fileops_L9
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 INC
                 INC
                 STA     3,S   ; fccstk d=0 b=3

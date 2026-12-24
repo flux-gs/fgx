@@ -6,66 +6,35 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+                PHA
+main_stkok
                 LDA     #1
                 PHA
                 FGX2_FARCALL srand
                 PLY
                 FGX2_FARCALL rand
-                TAX
                 CMP     #16838
                 BEQ     _rnd_L0
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _rnd_L0
                 FGX2_FARCALL rand
-                TAX
                 CMP     #5758
                 BEQ     _rnd_L1
                 LDA     #2
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _rnd_L1
                 FGX2_FARCALL rand
-                TAX
                 CMP     #10113
                 BEQ     _rnd_L2
                 LDA     #3
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _rnd_L2
                 LDA     #7
@@ -92,14 +61,8 @@ _rnd_L2
                 BEQ     _rnd_L3
 _rnd_L4
                 LDA     #4
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _rnd_L3
                 FGX2_FARCALL random
@@ -122,14 +85,8 @@ _rnd_L3
                 BEQ     _rnd_L5
 _rnd_L6
                 LDA     #5
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _rnd_L5
                 LDA     #42
@@ -169,7 +126,6 @@ _rnd_L5
                 LDX     #80
                 STX     _fcc_tmp_b
                 JSR     _fcc_mods16
-                TAX
                 SEC
                 SBC     #80
                 BVC     _rnd_L8
@@ -177,51 +133,31 @@ _rnd_L5
 _rnd_L8
                 BMI     _rnd_L7
                 LDA     #6
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _rnd_L7
                 LDA     #$FFF9
                 PHA
                 FGX2_FARCALL abs
                 PLY
-                TAX
                 CMP     #7
                 BNE     _rnd_L10
                 LDA     #7
                 PHA
                 FGX2_FARCALL abs
                 PLY
-                TAX
                 CMP     #7
                 BEQ     _rnd_L9
 _rnd_L10
                 LDA     #7
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _rnd_L9
                 LDA     #42
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 main_FRAMESIZE   EQU     4
 main_STKGUARD    EQU     0

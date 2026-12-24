@@ -10,12 +10,10 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -26,7 +24,6 @@ _p33_frame_deep_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
                 SEC
                 SBC     #260
                 BVC     _p33_frame_deep_L3
@@ -104,7 +101,6 @@ _p33_frame_deep_L4
                 AND     #$00FF
                 PHA
                 LDA     #255
-                TAX
                 AND     #127
                 AND     #$00FF
                 STA     _fcc_tmp_b
@@ -160,7 +156,6 @@ _p33_frame_deep_L6
                 AND     #$00FF
                 PHA
                 LDA     #259
-                TAX
                 AND     #127
                 AND     #$00FF
                 STA     _fcc_tmp_b
@@ -232,7 +227,6 @@ _p33_frame_deep_L10
                 BRA     _p33_frame_deep_L9
 _p33_frame_deep_L11
                 LDA     _fcc_img1
-                TAX
                 CMP     #16262
                 BEQ     _p33_frame_deep_L13
                 LDA     #6

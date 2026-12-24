@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #64
                 JSR     _fcc_long_from_int
                 PEI     _fcc_long_hi
@@ -40,8 +31,6 @@ main_stkok        TCS
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _heap_intptr_L0
@@ -97,11 +86,8 @@ _heap_intptr_L0
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     11,S   ; fccstk d=0 b=11
@@ -117,7 +103,6 @@ _heap_intptr_L0
                 LDA     _fcc_tmp_b
                 STA     _fcc_ptr
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #2
                 BEQ     _heap_intptr_L1
                 LDA     #1
@@ -126,8 +111,6 @@ _heap_intptr_L0
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _heap_intptr_L1
@@ -141,7 +124,6 @@ _heap_intptr_L1
                 LDA     _fcc_tmp_b
                 STA     _fcc_ptr
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #6
                 BEQ     _heap_intptr_L2
                 LDA     #2
@@ -150,8 +132,6 @@ _heap_intptr_L1
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _heap_intptr_L2
@@ -160,7 +140,6 @@ _heap_intptr_L2
                 LDA     11,S   ; fccstk d=0 b=11
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #10
                 BEQ     _heap_intptr_L3
                 LDA     #3
@@ -169,19 +148,14 @@ _heap_intptr_L2
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _heap_intptr_L3
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
-                LDA     #4
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     7,S   ; fccstk d=0 b=7
@@ -190,11 +164,8 @@ _heap_intptr_L3
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
-                LDA     #4
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     11,S   ; fccstk d=0 b=11
@@ -231,11 +202,8 @@ _heap_intptr_L3
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
-                LDA     #3
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #6
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     7,S   ; fccstk d=0 b=7
@@ -244,11 +212,8 @@ _heap_intptr_L3
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     11,S   ; fccstk d=0 b=11
@@ -268,14 +233,12 @@ _heap_intptr_L3
                 STA     _fcc_ptr+2
                 LDA     1,S   ; fccstk d=0 b=1
                 PHA
-                LDA     #3
-                ASL
+                LDA     #6
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #6
                 BEQ     _heap_intptr_L4
                 LDA     #4
@@ -284,8 +247,6 @@ _heap_intptr_L3
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _heap_intptr_L4
@@ -293,14 +254,12 @@ _heap_intptr_L4
                 STA     _fcc_ptr+2
                 LDA     1,S   ; fccstk d=0 b=1
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #2
                 BEQ     _heap_intptr_L5
                 LDA     #5
@@ -309,8 +268,6 @@ _heap_intptr_L4
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _heap_intptr_L5
@@ -320,8 +277,6 @@ _heap_intptr_L5
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     12

@@ -6,19 +6,8 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 LDA     #1
                 STA     _fcc_img0
                 LDA     #40
@@ -26,7 +15,6 @@ main_stkok        TCS
                 LDA     #gv
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -158,66 +146,33 @@ main_stkok        TCS
                 ASL
                 TAX
                 LDA:    gv,X
-                TAX
                 CMP     #6
                 BEQ     _garr_compound_L0
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _garr_compound_L0
                 LDX     #0
                 LDA:    gbm,X
                 AND     #$00FF
-                TAX
                 CMP     #255
                 BEQ     _garr_compound_L1
                 LDA     #2
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _garr_compound_L1
                 LDX     #2
                 LDA:    gbm,X
                 AND     #$00FF
-                TAX
                 CMP     #100
                 BEQ     _garr_compound_L2
                 LDA     #3
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _garr_compound_L2
-                LDA     #0
-                ASL
-                TAX
+                LDX     #0
                 LDA:    gv,X
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

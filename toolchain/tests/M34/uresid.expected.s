@@ -6,41 +6,22 @@
                 MX      %00
                 FGX2_EXPORT mk40k
 mk40k            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      mk40k_STKGUARD
-                BCC     mk40k_stkovf
-                CMP     _fcc_stkfloor
-                BCS     mk40k_stkok
-mk40k_stkovf       JMP     _fcc_stkoflow
-                FIN
 mk40k_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 STZ     _fcc_long_hi
                 LDA     #$9C40
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 mk40k_FRAMESIZE   EQU     0
 mk40k_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     _uresid_FA0
@@ -74,7 +55,6 @@ _uresid_L3
                 CMP     _fcc_tmp_b
                 BCS     _uresid_L2
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #10
                 STA     1,S   ; fccstk d=0 b=1
@@ -198,8 +178,6 @@ _uresid_L5
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     10

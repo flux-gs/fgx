@@ -28,15 +28,27 @@ Per annotated access the checker asserts:
 
 Plus checks that need no annotation (sharp, free):
   - underflow: every n,S operand >= 1;
-  - return-address band: NO operand in [depth+FS+1 .. depth+FS+5] (the saved-FP
-    word + the JSL return address) — an access there is a return-addr clobber;
-  - balance: recognized epilogue teardown is reached at depth 0.
+  - return-address band: NO operand in [depth+FS+1 .. depth+FS+5] (the saved
+    _fcc_fb + the JSL return address; +3 in a function that does not save
+    _fcc_fb) — an access there is a return-addr clobber;
+  - the prologue's account: the callee-saved band words, the locals (SBC, or a
+    PHA a word) and FRAMESIZE agree;
+  - balance: every return is reached at depth 0 and pulls exactly what the
+    prologue pushed: the locals (ADC, or a PLX a word), the band words in the
+    reverse order into the registers they came from, then _fcc_fb if saved.
 
 Plus a P3-3 3.3 forbidden-token guard (see _FORBIDDEN): the soft stack is gone,
 so `_fcc_ssp` (its old pointer name), `_fcc_fb+<n>` (the freed frame-base bank
 byte/pad), and `[_fcc_fb]` (indirect through the frame base) must never reappear
 in checked output — each is a resurrection of a deleted mechanism and a silent
 garbage-bank hazard the assembler would happily build.
+
+An __asm block may point S at something else than the stack for a while -- a
+table in bank 0 that is written with PHA, or read with PLA.  The line that
+moves S there carries `; fccstk away', the one that puts it back `; fccstk
+back'.  Between them pushes and pulls are the table's and are not counted; an
+n,S operand, a call or a return there is an error, and so is a branch that
+joins the two states.
 
 Fails CLOSED: an unmodeled stack mnemonic (PLP, a stray TCS, PHD/PLD if not
 modelled) is an error, not a silent skip — a checker that guesses is theatre.
@@ -61,6 +73,7 @@ ANNOT_RE = re.compile(r";\s*fccstk\s+d=(-?\d+)\s+b=(-?\d+)(\s+fs)?")
 # `; fccstk pops=N` on a JSL: the callee pops N pushed arg bytes itself
 # (Pascal-convention IIgs toolbox calls, e.g. WriteTimeHex via $E10000).
 # Without this the checker sees the pushes and never their pulls.
+AWAY_RE  = re.compile(r";\s*fccstk\s+(away|back)\b")
 POPS_RE  = re.compile(r";\s*fccstk\s+pops=(\d+)")
 
 # n,S operand: `<expr>,S`  (expr = sum of ints and <fn>_FRAMESIZE terms)
@@ -152,6 +165,115 @@ def eval_operand(expr, equs, framesize):
     return (total, has_fs)
 
 
+def _insns(lines, k):
+    """(index, lineno, mnemonic, operand) of each instruction from lines[k] on;
+    a label line gives (index, lineno, None, label) before what follows it."""
+    while k < len(lines):
+        lineno, raw = lines[k]
+        code = raw.split(";", 1)[0].rstrip()
+        k += 1
+        if not code.strip() or code.lstrip().startswith("*"):
+            continue
+        if not code[:1].isspace():
+            lab, _, code = code.partition(" ")
+            yield k - 1, lineno, None, lab
+            if not code.strip():
+                continue
+        m = re.match(r"\s*([A-Za-z][A-Za-z0-9_]*)\b\s*(.*)$", code)
+        if m and m.group(1).upper() != "MX":
+            yield k - 1, lineno, m.group(1).upper(), m.group(2).strip()
+
+
+def _frame_term(op, fs):
+    """`#f_FRAMESIZE' or `#f_FRAMESIZE-n' as bytes, or None."""
+    m = re.fullmatch(r"#\S+_FRAMESIZE(?:-(\d+))?", op)
+    return fs - int(m.group(1) or 0) if m else None
+
+
+def prologue_account(fn, err):
+    """(saves _fcc_fb?, the band registers in the order they are pushed) of a
+    function whose prologue ends at `<name>_stkok', or at a TCS without that
+    label; None if it has none."""
+    fs, fb, band, words, sbc, in_do = fn.framesize, False, [], 0, None, False
+    ok = fn.name + "_stkok"
+    if not any(raw.split(None, 1)[0] == ok for _, raw in fn.lines if raw[:1].strip()):
+        first = next((mn for _, _, mn, _ in _insns(fn.lines, 0) if mn), None)
+        if first not in ("PEI", "TSC"):
+            return None
+    for k, lineno, mn, op in _insns(fn.lines, 0):
+        if mn is None and op != ok:
+            continue
+        if mn is None or (mn == "TCS" and not in_do):      # the end of it
+            local = sbc if sbc is not None else 2 * words
+            if sbc is not None and words:
+                err(lineno, "prologue both pushes and subtracts its locals")
+            if fs is not None and local + 2 * len(band) != fs:
+                err(lineno, f"prologue: {len(band)} band words and {local} bytes "
+                            f"of locals, FRAMESIZE {fs}")
+            return fb, band
+        if mn == "DO":
+            in_do = True
+        elif mn == "FIN":
+            in_do = False
+        elif in_do or (mn, op) in (("BCC", fn.name + "_stkovf"), ("BCS", ok),
+                                   ("CMP", "_fcc_stkfloor"), ("JMP", "_fcc_stkoflow")):
+            pass                                  # the stack guard
+        elif mn == "PEI" and op == "_fcc_fb":
+            fb = True
+        elif mn == "PEI" and op.startswith("_fcc_img"):
+            band.append(op)
+        elif mn == "PHA":
+            words += 1
+        elif mn == "SBC":
+            sbc = _frame_term(op, fs or 0)
+            if sbc is None:
+                err(lineno, f"prologue SBC {op}")
+        elif mn not in ("TSC", "SEC"):
+            err(lineno, f"prologue: unexpected {mn} {op}".rstrip())
+    return None
+
+
+def epilogue(fn, k, fb, band, err):
+    """Read a return from lines[k], at depth 0, to its RTL.  Returns the index
+    past it, or None when what is there does not end in a return."""
+    fs, got, left, back, last = fn.framesize, 0, list(band), fb, None
+    first = None
+    for j, lineno, mn, op in _insns(fn.lines, k):
+        first = first or lineno
+        if mn is None:
+            if j != k:
+                return None
+        elif mn in ("TSC", "CLC", "TCS", "TAY", "TYA"):
+            pass
+        elif mn == "ADC":
+            n = _frame_term(op, fs or 0)
+            if n is None:
+                return None
+            got += n
+        elif mn in ("PLA", "PLX"):
+            got, last = got + 2, mn[2]
+            continue
+        elif mn in ("STA", "STX") and last == mn[2]:
+            if op == "_fcc_fb":
+                if left or not back:
+                    err(lineno, "epilogue: _fcc_fb pulled out of turn")
+                back = False
+            elif left and op == left[-1]:
+                left.pop()
+            else:
+                return None
+        elif mn in ("RTL", "RTS"):
+            if fs is not None and (left or back or got != fs + 2 * fb):
+                err(first, f"return pulls {got} bytes, the prologue pushed "
+                           f"{fs + 2 * fb}" + (f"; {left} not restored" if left else "")
+                           + ("; _fcc_fb not restored" if back else ""))
+            return j + 1
+        else:
+            return None
+        last = None
+    return None
+
+
 def check_fn(fn, equs, path):
     """Run the depth tracker + cross-checks over one function.  Raises
     Violation on the first inconsistency (with file:line context)."""
@@ -164,6 +286,13 @@ def check_fn(fn, equs, path):
     label_depth = {}          # label -> depth on entry
     pending = {}              # forward-branch target -> expected depth
 
+    away = False              # S is not in the stack (`; fccstk away')
+    state = {}                # label -> `away' there
+
+    def at_label(name, lineno):
+        if state.setdefault(name, away) != away:
+            err(lineno, f"{name} is reached with S in the stack and away from it")
+
     lines = fn.lines
     n = len(lines)
     idx = 0
@@ -171,6 +300,9 @@ def check_fn(fn, equs, path):
 
     def err(lineno, msg):
         raise Violation(f"{path}:{lineno}: {fn.name}: {msg} (depth={depth})")
+
+    acct = prologue_account(fn, err)
+    fb, band = acct if acct else (True, [])
 
     # locate prologue TCS (`<name>_stkok TCS` or a bare `TCS` right after the
     # SBC #FRAMESIZE); everything up to and including it is frame setup.
@@ -201,6 +333,14 @@ def check_fn(fn, equs, path):
         # strip trailing comment for mnemonic parsing, keep raw for annotation
         code = raw.split(";", 1)[0].rstrip()
 
+        # an __asm block's own label: where S is is followed through it, the
+        # depth is not
+        if code.startswith("@"):
+            name = code.split()[0]
+            if dead:
+                away = state.get(name, away)
+            at_label(name, lineno)
+
         # label in column 0?
         lab = LABEL_RE.match(code)
         if lab and not code[:1].isspace():
@@ -209,12 +349,9 @@ def check_fn(fn, equs, path):
             rest = code[lab.end():]
             if re.search(r"\bEQU\b", rest):
                 break
-            # the shared epilogue tail of a function holding callee-saved
-            # band words: its returns free the frame and branch here to pull
-            # the band and _fcc_fb, as an inline teardown does
-            if name == fn.name + "_bandx":
-                dead = True
-                continue
+            if dead:
+                away = state.get(name, False)
+            at_label(name, lineno)
             incoming = None if dead else depth
             exp = pending.pop(name, None)
             prior = label_depth.get(name)
@@ -275,6 +412,26 @@ def check_fn(fn, equs, path):
             # unreachable code between an uncond jump and the next label; skip
             continue
 
+        # ---- S away from the stack ----
+        ma = AWAY_RE.search(raw)
+        if ma:
+            if mnem not in ("TCS", "TXS"):
+                err(lineno, f"`fccstk {ma.group(1)}' on {mnem}")
+            if away == (ma.group(1) == "away"):
+                err(lineno, f"`fccstk {ma.group(1)}' twice")
+            away = not away
+            continue
+        if away:
+            if mnem in ("JSR", "JSL", "RTL", "RTS", "RTI", "PLB", "PLP", "PLD", "PHB", "PHP", "PHD",
+                        "TCS", "TXS", "FGX2_FARCALL") or NS_RE.match(operand):
+                err(lineno, f"{mnem} {operand} with S away from the stack".replace("  ", " "))
+            if mnem in COND_BR or mnem in ("BRA", "BRL"):
+                if not operand.startswith("*"):
+                    at_label(operand.strip(), lineno)
+                    pending.setdefault(operand.strip(), depth)
+                dead = mnem in ("BRA", "BRL")
+            continue
+
         # ---- width tracking ----
         if mnem == "SEP":
             if "$20" in operand: m8 = True
@@ -319,8 +476,11 @@ def check_fn(fn, equs, path):
                 if re.fullmatch(r"\S+_FRAMESIZE(-\d+)?", amt):
                     if depth != 0:
                         err(lineno, f"epilogue teardown at nonzero depth {depth}")
-                    idx = _past_tcs()
-                    dead = True     # after teardown: PLA/STA _fcc_fb/RTL
+                    past = epilogue(fn, idx - 1, fb, band, err)
+                    if past is None:
+                        err(lineno, "epilogue teardown does not end in a return")
+                    idx = past
+                    dead = True
                     continue
                 if amt.isdigit():
                     depth -= int(amt)
@@ -391,19 +551,14 @@ def check_fn(fn, equs, path):
                     err(lineno, f"pops={n} exceeds tracked depth {depth}")
                 depth -= n
 
-        # ---- a 0-byte frame's epilogue: fcc's peephole drops the
-        # `TSC/CLC/ADC #f_FRAMESIZE/TCS' teardown when the frame is empty, so
-        # the epilogue is the `PLA / STA _fcc_fb' that restores the caller's
-        # frame base, at depth 0, as after the teardown above. ----
+        # ---- a return with no teardown by ADC: a frame of no locals, or one
+        # pulled by the word. ----
         # (No M-width test: an inline asm block's `@' labels are not tracked,
-        # so the width after one can be stale; the pair is the signature.)
-        if mnem in PLA and depth == 0:
-            nxt = None
-            for k in range(idx, min(idx + 4, n)):
-                c2 = lines[k][1].split(";", 1)[0].strip()
-                if c2 and not c2.startswith("MX"):
-                    nxt = c2; break
-            if nxt and re.match(r"STA\s+_fcc_fb\b", nxt):
+        # so the width after one can be stale; the RTL is the signature.)
+        if acct and depth == 0 and mnem in ("PLA", "PLX", "RTL", "RTS"):
+            past = epilogue(fn, idx - 1, fb, band, err)
+            if past is not None:
+                idx = past
                 dead = True
                 continue
 
@@ -441,7 +596,7 @@ def check_fn(fn, equs, path):
                     if val < 1:
                         err(lineno, f"n,S operand {val} < 1 (reads at/below S)")
                     if fs is not None:
-                        lo, hi = depth + fs + 1, depth + fs + 5
+                        lo, hi = depth + fs + 1, depth + fs + (5 if fb else 3)
                         if lo <= val <= hi:
                             err(lineno, f"n,S operand {val} in return-address "
                                         f"band [{lo},{hi}] (frame clobber)")
@@ -473,6 +628,8 @@ def check_fn(fn, equs, path):
         # takes its depth from here.
         if mnem in COND_BR or mnem in ("BRA", "BRL"):
             tgt = operand.strip()
+            if not tgt.startswith("*"):
+                at_label(tgt, lineno)
             if tgt.startswith("*"):
                 pass                     # PC-relative skip (`*+5`), not a label
             elif tgt in label_depth:
@@ -625,8 +782,8 @@ f_FRAMESIZE     EQU     4
 """
 
 # green: a function holding two callee-saved band words.  The prologue pushes
-# them after _fcc_fb, FRAMESIZE counts them, and both returns free only the
-# locals and branch to the shared tail that pulls them back.
+# them after _fcc_fb, FRAMESIZE counts them, and both returns branch to the
+# shared tail that frees the locals and pulls them back.
 _GREEN_BAND = """\
 f              ENT
                 PEI     _fcc_fb
@@ -642,18 +799,14 @@ f              ENT
                 STA     _fcc_img16
                 BEQ     f_L1
                 TAY
-                TSC
-                CLC
-                ADC     #f_FRAMESIZE-4
-                TCS
                 BRA     f_bandx
 f_L1            LDA     #1
                 TAY
+f_bandx
                 TSC
                 CLC
                 ADC     #f_FRAMESIZE-4
                 TCS
-f_bandx
                 PLA
                 STA     _fcc_img17
                 PLA
@@ -664,6 +817,53 @@ f_bandx
                 RTL
 f_FRAMESIZE     EQU     8
 """
+
+# green: a frame base nothing reads is not saved, two words of locals are pushed
+# and pulled, and a parameter is two bytes nearer.
+_GREEN_NOFB = """\
+f              ENT
+                PEI     _fcc_img16
+                PHA
+                PHA
+f_stkok
+                LDA     4+f_FRAMESIZE,S  ; fccstk d=0 b=4 fs
+                STA     3,S              ; fccstk d=0 b=3
+                PLX
+                PLX
+                PLX
+                STX     _fcc_img16
+                RTL
+f_FRAMESIZE     EQU     6
+"""
+
+# red (g): a return that leaves a word of the frame behind.
+_RED_SHORT = _GREEN_NOFB.replace("                PLX\n                PLX\n                PLX\n",
+                                 "                PLX\n                PLX\n")
+# red (h): the prologue pushes a word FRAMESIZE does not know.
+_RED_EXTRA = _GREEN_NOFB.replace("                PHA\n", "                PHA\n                PHA\n", 1)
+# red (i): a parameter still at its old place: past the return address, but not
+# where the note says.
+_RED_STALE = _GREEN_NOFB.replace("LDA     4+f_FRAMESIZE,S", "LDA     6+f_FRAMESIZE,S")
+# red (j): the band word goes back into another register.
+_RED_SWAP = _GREEN_NOFB.replace("STX     _fcc_img16", "STX     _fcc_img17")
+# red (k): _fcc_fb saved and not restored.
+_RED_FBLOST = _GREEN.replace("                PLA\n                STA     _fcc_fb\n                TYA\n", "                TYA\n")
+
+# green: an __asm block that writes a table through S.
+_GREEN_AWAY = _GREEN.replace("                PHA\n                LDA     5,S              ; fccstk d=2 b=3\n                PLA\n",
+"""                TSX
+                LDA     table
+                TCS     ; fccstk away
+@loop           PHA
+                PHA
+                DEY
+                BNE     @loop
+                TXS     ; fccstk back
+""")
+# red (l): and one that reads a local meanwhile, or leaves with S there.
+_RED_AWAY_NS = _GREEN_AWAY.replace("                DEY\n", "                LDA     3,S\n                DEY\n")
+_RED_AWAY_JOIN = _GREEN_AWAY.replace("BNE     @loop\n                TXS     ; fccstk back\n",
+                                     "BNE     @out\n                TXS     ; fccstk back\n@out\n")
 
 # red (a): uncounted push — a PHA/PLA window around a correct access; the
 # annotation d stays 0 but the tracker sees depth 2.
@@ -718,12 +918,21 @@ def self_test():
     one("green baseline", _GREEN, True)
     one("green: code after `BRA *+5' is live", _GREEN_SKIP, True)
     one("green: callee-saved band words and the shared tail", _GREEN_BAND, True)
+    one("green: no frame base, locals by the word", _GREEN_NOFB, True)
+    one("green: a table written through S", _GREEN_AWAY, True)
+    one("red(l) n,S while S is away", _RED_AWAY_NS, False)
+    one("red(m) a branch out with S away", _RED_AWAY_JOIN, False)
     one("red(a) g_s_delta bias (uncounted push)", _RED_BIAS, False)
     one("red(b) unpopped push -> teardown imbalance", _RED_LEAK, False)
     one("red(c) return-address band clobber", _RED_BAND, False)
     one("red(d) forbidden _fcc_ssp (stale pre-3.3 output)", _RED_OLDNAME, False)
     one("red(e) forbidden _fcc_fb+off (resurrected bank class)", _RED_FBOFF, False)
     one("red(f) forbidden [_fcc_fb] indirect", _RED_FBIND, False)
+    one("red(g) return leaves a word of the frame", _RED_SHORT, False)
+    one("red(h) prologue pushes more than FRAMESIZE", _RED_EXTRA, False)
+    one("red(i) parameter at its old offset", _RED_STALE, False)
+    one("red(j) band word restored to another register", _RED_SWAP, False)
+    one("red(k) _fcc_fb saved and not restored", _RED_FBLOST, False)
     print("self-test:", "OK" if ok else "FAILED")
     return 0 if ok else 1
 

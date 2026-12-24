@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 STZ     _fcc_img0
                 LDA     #3
                 STA     _fcc_img1
@@ -64,7 +55,6 @@ _longincdec_L1
                 BRA     _longincdec_L0
 _longincdec_L2
                 LDA     _fcc_img0
-                TAX
                 CMP     #4
                 BEQ     _longincdec_L4
                 LDA     #1
@@ -73,8 +63,6 @@ _longincdec_L2
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _longincdec_L4
@@ -97,8 +85,6 @@ _longincdec_L6
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _longincdec_L5
@@ -122,8 +108,6 @@ _longincdec_L8
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _longincdec_L7
@@ -167,8 +151,6 @@ _longincdec_L10
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _longincdec_L9
@@ -213,8 +195,6 @@ _longincdec_L12
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _longincdec_L11
@@ -258,8 +238,6 @@ _longincdec_L14
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _longincdec_L13
@@ -304,8 +282,6 @@ _longincdec_L16
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _longincdec_L15
@@ -315,8 +291,6 @@ _longincdec_L15
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     6

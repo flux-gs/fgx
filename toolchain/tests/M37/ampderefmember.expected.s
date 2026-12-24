@@ -6,40 +6,13 @@
                 MX      %00
                 FGX2_EXPORT fill
 fill            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #fill_FRAMESIZE
-                DO      fill_STKGUARD
-                BCC     fill_stkovf
-                CMP     _fcc_stkfloor
-                BCS     fill_stkok
-fill_stkovf       JMP     _fcc_stkoflow
-                FIN
 fill_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+fill_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+fill_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img2
-                DO      8+fill_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+fill_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
+                LDA     6+fill_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img3
                 LDA     [_fcc_img2]
                 PHA
@@ -113,14 +86,10 @@ fill_stkok        TCS
                 STA     _fcc_img1
                 LDA     _fcc_fpr0
                 STA     _fcc_img0
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
                 LDA     #55
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA     [_fcc_img0]
                 REP     #$20
                 MX      %00
                 LDA     #0
@@ -129,8 +98,6 @@ fill_stkok        TCS
                 CLC
                 ADC     #fill_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 fill_FRAMESIZE   EQU     8
@@ -145,22 +112,10 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-8
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #bufs
+                LDA     #bufs+10
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -214,34 +169,15 @@ main_stkok        TCS
                 LDX     #3
                 LDA:    data,X
                 AND     #$00FF
-                TAX
                 CMP     #77
                 BEQ     _ampderefmember_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _ampderefmember_L0
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #bufs
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #8
-                LDA     [_fcc_fpr0],Y
+                LDA     bufs+18
                 STA     _fcc_long_hi
-                LDY     #6
-                LDA     [_fcc_fpr0],Y
+                LDA     bufs+16
                 LDX     #57920
                 STX     _fcc_long_b_lo
                 LDX     #1
@@ -254,44 +190,20 @@ _ampderefmember_L0
 _ampderefmember_L2
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _ampderefmember_L1
                 LDX     #5
                 LDA:    data,X
                 AND     #$00FF
-                TAX
                 CMP     #55
                 BEQ     _ampderefmember_L3
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _ampderefmember_L3
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                CLC
-                ADC     #bufs
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #8
-                LDA     [_fcc_fpr0],Y
+                LDA     bufs+8
                 STA     _fcc_long_hi
-                LDY     #6
-                LDA     [_fcc_fpr0],Y
+                LDA     bufs+6
                 LDX     #0
                 STX     _fcc_long_b_lo
                 LDX     #0
@@ -304,10 +216,6 @@ _ampderefmember_L3
 _ampderefmember_L5
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _ampderefmember_L4
                 LDA     [_fcc_img16]
@@ -323,28 +231,11 @@ _ampderefmember_L4
                 STA     9,S   ; fccstk d=0 b=9
                 LDA     #9
                 STA     [_fcc_fpr0]
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #bufs
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
-                TAX
+                LDA     bufs+10
                 CMP     #9
                 BEQ     _ampderefmember_L6
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRL     main_bandx
 _ampderefmember_L6
                 LDA     [_fcc_img16]
@@ -400,10 +291,6 @@ _ampderefmember_L6
 _ampderefmember_L8
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRA     main_bandx
 _ampderefmember_L7
                 PHA
@@ -433,10 +320,8 @@ _ampderefmember_L7
                 LDA     [_fcc_img18],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
-                LDA     #3
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #3
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     15,S   ; fccstk d=0 b=15
@@ -447,24 +332,19 @@ _ampderefmember_L7
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #77
                 BEQ     _ampderefmember_L9
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-8
-                TCS
                 BRA     main_bandx
 _ampderefmember_L9
                 LDA     #42
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-8
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img19
                 PLA

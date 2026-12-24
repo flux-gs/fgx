@@ -10,33 +10,17 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #5
                 STA     giw+0
-                LDA     #0
-                ASL
-                CLC
-                ADC     #giw
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     giw
                 STA     _fcc_tmp_b
                 DEC
-                STA     [_fcc_fpr0]
+                STA     giw
                 LDA     _fcc_tmp_b
                 STA     _fcc_img1
-                TAX
                 CMP     #5
                 BEQ     _arr_postop_L0
                 LDA     #1
@@ -50,11 +34,8 @@ main_stkok        TCS
                 TYA
                 RTL
 _arr_postop_L0
-                LDA     #0
-                ASL
-                TAX
+                LDX     #0
                 LDA:    giw,X
-                TAX
                 CMP     #4
                 BEQ     _arr_postop_L1
                 LDA     #2
@@ -73,8 +54,7 @@ _arr_postop_L1
                 CLC
                 ADC     #0
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 TAY
@@ -93,11 +73,8 @@ _arr_postop_L1
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
@@ -105,7 +82,6 @@ _arr_postop_L1
                 STA     [_fcc_fpr0]
                 LDA     _fcc_tmp_b
                 STA     _fcc_img1
-                TAX
                 CMP     #10
                 BEQ     _arr_postop_L2
                 LDA     #3
@@ -124,14 +100,12 @@ _arr_postop_L2
                 CLC
                 ADC     #0
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #11
                 BEQ     _arr_postop_L3
                 LDA     #4
@@ -151,9 +125,7 @@ _arr_postop_L3
                 STA     gcb+2
                 REP     #$20
                 MX      %00
-                LDA     #2
-                CLC
-                ADC     #gcb
+                LDA     #gcb+2
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -170,7 +142,6 @@ _arr_postop_L3
                 MX      %00
                 LDA     _fcc_tmp_b
                 STA     _fcc_img1
-                TAX
                 CMP     #200
                 BEQ     _arr_postop_L4
                 LDA     #5
@@ -209,10 +180,7 @@ _arr_postop_L6
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDA     #3
-                ASL
-                CLC
-                ADC     #giw
+                LDA     #giw+6
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -239,7 +207,6 @@ _arr_postop_L8
                 BRA     _arr_postop_L6
 _arr_postop_L7
                 LDA     _fcc_img0
-                TAX
                 CMP     #3
                 BEQ     _arr_postop_L9
                 LDA     #7

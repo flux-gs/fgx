@@ -6,74 +6,19 @@
                 MX      %00
                 FGX2_EXPORT _enum_as_type_take_enum
 _enum_as_type_take_enum            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      _enum_as_type_take_enum_STKGUARD
-                BCC     _enum_as_type_take_enum_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _enum_as_type_take_enum_stkok
-_enum_as_type_take_enum_stkovf       JMP     _fcc_stkoflow
-                FIN
 _enum_as_type_take_enum_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+_enum_as_type_take_enum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_enum_as_type_take_enum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+_enum_as_type_take_enum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                LDA     4+_enum_as_type_take_enum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 RTL
 _enum_as_type_take_enum_FRAMESIZE   EQU     0
 _enum_as_type_take_enum_STKGUARD    EQU     0
                 FGX2_EXPORT _enum_as_type_take_enum_ptr
 _enum_as_type_take_enum_ptr            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      _enum_as_type_take_enum_ptr_STKGUARD
-                BCC     _enum_as_type_take_enum_ptr_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _enum_as_type_take_enum_ptr_stkok
-_enum_as_type_take_enum_ptr_stkovf       JMP     _fcc_stkoflow
-                FIN
 _enum_as_type_take_enum_ptr_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+_enum_as_type_take_enum_ptr_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_enum_as_type_take_enum_ptr_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+_enum_as_type_take_enum_ptr_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+_enum_as_type_take_enum_ptr_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_ptr
-                DO      8+_enum_as_type_take_enum_ptr_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_enum_as_type_take_enum_ptr_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_enum_as_type_take_enum_ptr_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
+                LDA     6+_enum_as_type_take_enum_ptr_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _enum_as_type_take_enum_ptr_FRAMESIZE   EQU     0
 _enum_as_type_take_enum_ptr_STKGUARD    EQU     0
@@ -83,12 +28,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -146,7 +85,6 @@ main_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 STA     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #9
                 TAY

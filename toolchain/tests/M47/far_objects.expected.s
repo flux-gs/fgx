@@ -6,22 +6,13 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img18
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-6
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #62400
@@ -66,10 +57,6 @@ main_stkok        TCS
                 BNE     _far_objects_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _far_objects_L0
                 LDA     enemyDat_p+2
@@ -78,10 +65,6 @@ _far_objects_L0
                 BNE     _far_objects_L1
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _far_objects_L1
                 LDA     megaData1_p+2
@@ -90,10 +73,6 @@ _far_objects_L1
                 BNE     _far_objects_L2
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _far_objects_L2
                 LDA     #62400
@@ -176,21 +155,13 @@ _far_objects_L6
                 LDA     weapons_p+2
                 STA     _fcc_fpr0+2
                 LDA     weapons_p
-                STA     _fcc_fpr0
-                LDA     #5199
-                ASL
                 CLC
-                ADC     #5199
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                ADC     #62388
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 TAX
                 CMP     #5199
-                BEQ     *+5
-                BRL     _far_objects_L8
+                BNE     _far_objects_L8
                 LDA     weapons_p+2
                 STA     _fcc_fpr0+2
                 LDA     weapons_p
@@ -214,37 +185,16 @@ _far_objects_L6
                 LDA     weapons_p+2
                 STA     _fcc_fpr0+2
                 LDA     weapons_p
-                STA     _fcc_fpr0
-                LDA     #10
-                ASL
                 CLC
-                ADC     #10
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                ADC     #120
                 STA     _fcc_fpr0
                 LDA     weapons_p+2
                 STA     _fcc_fpr1+2
                 LDA     weapons_p
                 STA     _fcc_fpr1
-                LDA     #0
-                ASL
+                LDA     _fcc_fpr1
                 CLC
-                ADC     #0
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr1
-                STA     _fcc_fpr1
-                LDA     #10
-                ASL
-                CLC
-                ADC     #10
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr1
+                ADC     #120
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
@@ -336,20 +286,8 @@ _far_objects_L11
                 LDA     enemyDat_p+2
                 STA     _fcc_fpr0+2
                 LDA     enemyDat_p
-                STA     _fcc_fpr0
-                LDA     #7
-                STA     _fcc_tmp_b
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                ADC     #308
                 INC
                 INC
                 STA     _fcc_fpr0
@@ -371,20 +309,8 @@ _far_objects_L11
                 LDA     enemyDat_p+2
                 STA     _fcc_fpr0+2
                 LDA     enemyDat_p
-                STA     _fcc_fpr0
-                LDA     #200
-                STA     _fcc_tmp_b
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                ADC     #8800
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
@@ -393,20 +319,8 @@ _far_objects_L11
                 LDA     enemyDat_p+2
                 STA     _fcc_fpr0+2
                 LDA     enemyDat_p
-                STA     _fcc_fpr0
-                LDA     #7
-                STA     _fcc_tmp_b
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                ADC     #308
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -446,14 +360,8 @@ _far_objects_L13
                 LDA     megaData1_p
                 CLC
                 ADC     #56
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
-                STA     _fcc_tmp_b
-                LDA     _fcc_fpr0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     #4
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img17
@@ -463,9 +371,7 @@ _far_objects_L13
                 STA     _fcc_ptr+2
                 LDA     _fcc_img16
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -622,7 +528,6 @@ _far_objects_L14
                 CMP     _fcc_long_b_hi
                 BNE     _far_objects_L15
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -660,10 +565,7 @@ _far_objects_L15
                 ADC     #16800
                 CLC
                 ADC     #320
-                STA     _fcc_fpr0
-                LDA     #1
-                CLC
-                ADC     _fcc_fpr0
+                INC
                 STA     _fcc_fpr0
                 LDA     megaData1_p+2
                 STA     _fcc_fpr1+2
@@ -685,26 +587,23 @@ _far_objects_L15
                 MX      %00
                 BNE     _far_objects_L16
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
 _far_objects_L16
                 LDA     1,S   ; fccstk d=0 b=1
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-6
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img18
                 PLA
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     14

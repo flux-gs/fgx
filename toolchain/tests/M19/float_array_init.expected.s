@@ -6,25 +6,11 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     #0
-                ASL
-                ASL
-                TAX
+                LDX     #0
                 LDA:    full+2,X
                 STA     _fcc_long_hi
                 LDA:    full,X
@@ -68,10 +54,7 @@ _float_array_init_L2
                 CMP     #0
                 BNE     *+5
                 BRL     _float_array_init_L0
-                LDA     #1
-                ASL
-                ASL
-                TAX
+                LDX     #4
                 LDA:    full+2,X
                 STA     _fcc_long_hi
                 LDA:    full,X
@@ -114,10 +97,7 @@ _float_array_init_L3
 _float_array_init_L4
                 CMP     #0
                 BEQ     _float_array_init_L0
-                LDA     #2
-                ASL
-                ASL
-                TAX
+                LDX     #8
                 LDA:    full+2,X
                 STA     _fcc_long_hi
                 LDA:    full,X
@@ -165,10 +145,7 @@ _float_array_init_L6
                 ADC     #10
                 STA     1,S   ; fccstk d=0 b=1
 _float_array_init_L0
-                LDA     #0
-                ASL
-                ASL
-                TAX
+                LDX     #0
                 LDA:    part+2,X
                 STA     _fcc_long_hi
                 LDA:    part,X
@@ -218,10 +195,7 @@ _float_array_init_L9
                 CMP     #0
                 BNE     *+5
                 BRL     _float_array_init_L7
-                LDA     #1
-                ASL
-                ASL
-                TAX
+                LDX     #4
                 LDA:    part+2,X
                 STA     _fcc_long_hi
                 LDA:    part,X
@@ -264,10 +238,7 @@ _float_array_init_L11
                 CMP     #0
                 BNE     *+5
                 BRL     _float_array_init_L7
-                LDA     #2
-                ASL
-                ASL
-                TAX
+                LDX     #8
                 LDA:    part+2,X
                 STA     _fcc_long_hi
                 LDA:    part,X
@@ -309,10 +280,7 @@ _float_array_init_L12
 _float_array_init_L13
                 CMP     #0
                 BEQ     _float_array_init_L7
-                LDA     #3
-                ASL
-                ASL
-                TAX
+                LDX     #12
                 LDA:    part+2,X
                 STA     _fcc_long_hi
                 LDA:    part,X
@@ -359,10 +327,7 @@ _float_array_init_L15
                 ADC     #10
                 STA     1,S   ; fccstk d=0 b=1
 _float_array_init_L7
-                LDA     #0
-                ASL
-                ASL
-                TAX
+                LDX     #0
                 LDA:    unsz+2,X
                 STA     _fcc_long_hi
                 LDA:    unsz,X
@@ -404,12 +369,8 @@ _float_array_init_L17
                 LDA     #1
 _float_array_init_L18
                 CMP     #0
-                BNE     *+5
-                BRL     _float_array_init_L16
-                LDA     #1
-                ASL
-                ASL
-                TAX
+                BEQ     _float_array_init_L16
+                LDX     #4
                 LDA:    unsz+2,X
                 STA     _fcc_long_hi
                 LDA:    unsz,X
@@ -465,24 +426,15 @@ _float_array_init_L20
                 STA     1,S   ; fccstk d=0 b=1
 _float_array_init_L16
                 LDA     #8
-                TAX
                 CMP     #8
                 BNE     _float_array_init_L21
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #11
                 STA     1,S   ; fccstk d=0 b=1
 _float_array_init_L21
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

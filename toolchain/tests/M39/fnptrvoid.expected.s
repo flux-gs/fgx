@@ -6,73 +6,36 @@
                 MX      %00
                 FGX2_EXPORT _fnptrvoid_f0
 _fnptrvoid_f0            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      _fnptrvoid_f0_STKGUARD
-                BCC     _fnptrvoid_f0_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _fnptrvoid_f0_stkok
-_fnptrvoid_f0_stkovf       JMP     _fcc_stkoflow
-                FIN
 _fnptrvoid_f0_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     _fnptrvoid_hits
-                TAX
                 INC
                 STA     _fnptrvoid_hits
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptrvoid_f0_FRAMESIZE   EQU     0
 _fnptrvoid_f0_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptrvoid_f1
 _fnptrvoid_f1            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      _fnptrvoid_f1_STKGUARD
-                BCC     _fnptrvoid_f1_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _fnptrvoid_f1_stkok
-_fnptrvoid_f1_stkovf       JMP     _fcc_stkoflow
-                FIN
 _fnptrvoid_f1_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     _fnptrvoid_hits
-                TAX
                 CLC
                 ADC     #40
                 STA     _fnptrvoid_hits
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptrvoid_f1_FRAMESIZE   EQU     0
 _fnptrvoid_f1_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-2
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 STZ     _fnptrvoid_hits
                 LDA     #0
-                ASL
-                ASL
                 TAX
                 SEP     #$20
                 MX      %10
@@ -162,8 +125,6 @@ _fnptrvoid_L2
                 BRA     _fnptrvoid_L1
 _fnptrvoid_L3
                 LDA     #0
-                ASL
-                ASL
                 TAX
                 SEP     #$20
                 MX      %10
@@ -206,8 +167,6 @@ _fnptrvoid_L6
                 TCS
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     4

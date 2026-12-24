@@ -6,17 +6,7 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -75,36 +65,21 @@ main_stkok
                 BEQ     _nestlongstore_L0
 _nestlongstore_L1
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _nestlongstore_L0
                 LDA     _nestlongstore_o+2
-                TAX
                 CMP     #3
                 BEQ     _nestlongstore_L2
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _nestlongstore_L2
                 LDA     _nestlongstore_o+8
-                TAX
                 CMP     #4
                 BEQ     _nestlongstore_L3
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _nestlongstore_L3
                 LDA     _nestlongstore_o+0
-                TAX
                 CMP     #1
                 BNE     _nestlongstore_L5
                 LDA     _nestlongstore_o+16
@@ -113,10 +88,6 @@ _nestlongstore_L3
                 BEQ     _nestlongstore_L4
 _nestlongstore_L5
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _nestlongstore_L4
                 LDA     _nestlongstore_p+2
@@ -155,10 +126,6 @@ _nestlongstore_L4
                 BEQ     _nestlongstore_L6
 _nestlongstore_L7
                 LDA     #5
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _nestlongstore_L6
                 LDA     _nestlongstore_o+8
@@ -166,10 +133,6 @@ _nestlongstore_L6
                 CMP     #4
                 BEQ     _nestlongstore_L8
                 LDA     #6
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _nestlongstore_L8
                 LDA     #9
@@ -209,10 +172,6 @@ _nestlongstore_L8
                 BEQ     _nestlongstore_L9
 _nestlongstore_L10
                 LDA     #7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _nestlongstore_L9
                 LDA     _nestlongstore_o+8
@@ -220,10 +179,6 @@ _nestlongstore_L9
                 CMP     #4
                 BEQ     _nestlongstore_L11
                 LDA     #8
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _nestlongstore_L11
                 LDA     #$FFFD
@@ -263,10 +218,6 @@ _nestlongstore_L11
                 BEQ     _nestlongstore_L12
 _nestlongstore_L13
                 LDA     #9
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _nestlongstore_L12
                 LDA     #$000F
@@ -306,10 +257,6 @@ _nestlongstore_L12
                 BEQ     _nestlongstore_L14
 _nestlongstore_L15
                 LDA     #10
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _nestlongstore_L14
                 LDA     _nestlongstore_p+2
@@ -388,21 +335,12 @@ _nestlongstore_L18
                 CMP     #0
                 BEQ     _nestlongstore_L16
                 LDA     #11
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _nestlongstore_L16
                 LDA     _nestlongstore_o+8
-                TAX
                 CMP     #4
                 BEQ     _nestlongstore_L19
                 LDA     #12
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _nestlongstore_L19
                 LDA     _nestlongstore_o+14
@@ -410,10 +348,6 @@ _nestlongstore_L19
                 CMP     #5
                 BEQ     _nestlongstore_L20
                 LDA     #13
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _nestlongstore_L20
                 LDA     #6
@@ -482,10 +416,6 @@ _nestlongstore_L23
                 CMP     #0
                 BEQ     _nestlongstore_L21
                 LDA     #14
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _nestlongstore_L21
                 LDA     _nestlongstore_p+2
@@ -497,14 +427,9 @@ _nestlongstore_L21
                 LDA     #41
                 STA     [_fcc_fpr0]
                 LDA     _nestlongstore_o+2
-                TAX
                 CMP     #41
                 BEQ     _nestlongstore_L24
                 LDA     #15
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _nestlongstore_L24
                 STZ     _fcc_long_hi
@@ -535,28 +460,15 @@ _nestlongstore_L24
                 BEQ     _nestlongstore_L25
 _nestlongstore_L26
                 LDA     #16
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _nestlongstore_L25
                 LDA     _nestlongstore_o+2
-                TAX
                 CMP     #41
                 BEQ     _nestlongstore_L27
                 LDA     #17
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _nestlongstore_L27
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

@@ -6,40 +6,21 @@
                 MX      %00
                 FGX2_EXPORT g
 g            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      g_STKGUARD
-                BCC     g_stkovf
-                CMP     _fcc_stkfloor
-                BCS     g_stkok
-g_stkovf       JMP     _fcc_stkoflow
-                FIN
 g_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 g_FRAMESIZE   EQU     0
 g_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHB
                 PHB
                 PLA
@@ -161,11 +142,8 @@ main_stkok        TCS
                 LDA     _libc_blk_libso_shapes2
                 CLC
                 ADC     #20
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     7,S   ; fccstk d=0 b=7
@@ -444,7 +422,6 @@ main_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 ORA     #3
                 SEP     #$20
                 MX      %10
@@ -489,7 +466,6 @@ main_stkok        TCS
                 PHA
                 RTL
 _libso_shapes2_L3
-                TAX
                 CMP     #7
                 BEQ     *+5
                 BRL     _libso_shapes2_L1
@@ -498,7 +474,6 @@ _libso_shapes2_L3
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #3
                 BEQ     *+5
                 BRL     _libso_shapes2_L1
@@ -532,7 +507,6 @@ _libso_shapes2_L3
                 LDA     7,S   ; fccstk d=0 b=7
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #5
                 BEQ     *+5
                 BRL     _libso_shapes2_L1
@@ -549,7 +523,6 @@ _libso_shapes2_L3
                 ADC     #4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #4
                 BEQ     *+5
                 BRL     _libso_shapes2_L1
@@ -573,7 +546,6 @@ _libso_shapes2_L3
                 LDY     #0
                 LDA     [_fcc_fpr0],Y
                 FGX2_FARCALL _fcc_dtol
-                TAX
                 CMP     #3
                 BEQ     *+5
                 BRL     _libso_shapes2_L1
@@ -596,7 +568,6 @@ _libso_shapes2_L3
                 STA     _fcc_long_hi
                 LDY     #0
                 LDA     [_fcc_fpr0],Y
-                TAX
                 CMP     #15
                 BNE     _libso_shapes2_L1
                 PHB
@@ -617,7 +588,6 @@ _libso_shapes2_L3
                 PLA
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #11
                 BNE     _libso_shapes2_L1
                 PHB
@@ -630,7 +600,6 @@ _libso_shapes2_L3
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #7
                 BNE     _libso_shapes2_L1
                 PHB
@@ -660,8 +629,6 @@ _libso_shapes2_L2
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     8

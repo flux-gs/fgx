@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT store
 store            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #store_FRAMESIZE
-                DO      store_STKGUARD
-                BCC     store_stkovf
-                CMP     _fcc_stkfloor
-                BCS     store_stkok
-store_stkovf       JMP     _fcc_stkoflow
-                FIN
 store_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     dol+2
                 STA     _fcc_fpr0+2
                 LDA     dol
@@ -33,11 +24,8 @@ store_stkok        TCS
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img3
@@ -97,48 +85,23 @@ _gptr_heap_L0
                 STA     [_fcc_fpr0]
                 BRA     _gptr_heap_L0
 _gptr_heap_L1
-                LDA     _fcc_img5
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img4
-                STA     _fcc_fpr0
-                DO      6+store_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+store_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+store_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                STA     [_fcc_fpr0]
+                LDA     4+store_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                STA     [_fcc_img4]
                 LDA     #0
                 TAY
                 TSC
                 CLC
                 ADC     #store_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 store_FRAMESIZE   EQU     12
 store_STKGUARD    EQU     0
                 FGX2_EXPORT parse
 parse            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #parse_FRAMESIZE
-                DO      parse_STKGUARD
-                BCC     parse_stkovf
-                CMP     _fcc_stkfloor
-                BCS     parse_stkok
-parse_stkovf       JMP     _fcc_stkoflow
-                FIN
-parse_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+                PHA
+parse_stkok
                 LDA     zero+2
                 STA     _fcc_img1
                 LDA     zero
@@ -147,16 +110,7 @@ parse_stkok        TCS
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
-                DO      6+parse_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+parse_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+parse_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+parse_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 ASL
                 CLC
                 ADC     _fcc_fpr0
@@ -187,79 +141,35 @@ _gptr_heap_L3
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
-                TAY
-                TSC
-                CLC
-                ADC     #parse_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _gptr_heap_L2
                 LDA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
-                TAY
-                TSC
-                CLC
-                ADC     #parse_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 parse_FRAMESIZE   EQU     4
 parse_STKGUARD    EQU     0
                 FGX2_EXPORT consume
 consume            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      consume_STKGUARD
-                BCC     consume_stkovf
-                CMP     _fcc_stkfloor
-                BCS     consume_stkok
-consume_stkovf       JMP     _fcc_stkoflow
-                FIN
 consume_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+consume_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+consume_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+consume_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                LDA     4+consume_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 RTL
 consume_FRAMESIZE   EQU     0
 consume_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img18
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-6
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #64
                 JSR     _fcc_long_from_int
                 PEI     _fcc_long_hi
@@ -277,10 +187,6 @@ main_stkok        TCS
                 BNE     _gptr_heap_L4
                 LDA     #9
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRL     main_bandx
 _gptr_heap_L4
                 LDA     zero
@@ -330,10 +236,6 @@ _gptr_heap_L4
 _gptr_heap_L6
                 LDA     #8
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRA     main_bandx
 _gptr_heap_L5
                 LDA     #0
@@ -380,34 +282,26 @@ _gptr_heap_L8
                 BRA     _gptr_heap_L7
 _gptr_heap_L9
                 LDA     _fcc_img18
-                TAX
                 CMP     #18
                 BEQ     _gptr_heap_L10
                 LDA     _fcc_img18
-                TAX
                 AND     #255
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-6
-                TCS
                 BRA     main_bandx
 _gptr_heap_L10
                 LDA     #42
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-6
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img18
                 PLA
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     12

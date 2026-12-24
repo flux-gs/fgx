@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
 _ppbodylong_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
@@ -65,7 +56,6 @@ _ppbodylong_L1
                 BRA     _ppbodylong_L0
 _ppbodylong_L2
                 LDA     acc
-                TAX
                 CLC
                 ADC     #21
                 TAY
@@ -73,8 +63,6 @@ _ppbodylong_L2
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     12

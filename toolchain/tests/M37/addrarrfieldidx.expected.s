@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img0
 _addrarrfieldidx_L0
@@ -166,14 +157,7 @@ _addrarrfieldidx_L2
                 LDY     #2
                 STA     [_fcc_img4],Y
                 TXA
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                ASL
-                CLC
-                ADC     #earr
+                LDA     #earr+20
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -182,12 +166,8 @@ _addrarrfieldidx_L2
                 LDA     _fcc_fpr0
                 INC
                 INC
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -209,19 +189,10 @@ _addrarrfieldidx_L9
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addrarrfieldidx_L8
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                ASL
-                CLC
-                ADC     #earr
+                LDA     #earr+20
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -230,12 +201,6 @@ _addrarrfieldidx_L8
                 LDA     _fcc_fpr0
                 INC
                 INC
-                STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -257,19 +222,10 @@ _addrarrfieldidx_L11
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addrarrfieldidx_L10
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                ASL
-                CLC
-                ADC     #earr
+                LDA     #earr+20
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -278,12 +234,8 @@ _addrarrfieldidx_L10
                 LDA     _fcc_fpr0
                 INC
                 INC
-                STA     _fcc_fpr0
-                LDA     #3
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #12
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -305,20 +257,10 @@ _addrarrfieldidx_L13
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addrarrfieldidx_L12
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
-                CLC
-                ADC     #earr
+                LDA     #earr
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -327,12 +269,8 @@ _addrarrfieldidx_L12
                 LDA     _fcc_fpr0
                 INC
                 INC
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -354,20 +292,10 @@ _addrarrfieldidx_L15
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addrarrfieldidx_L14
-                LDA     #2
-                ASL
-                ASL
-                INC
-                INC
-                ASL
-                ASL
-                CLC
-                ADC     #earr
+                LDA     #earr+40
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -376,12 +304,8 @@ _addrarrfieldidx_L14
                 LDA     _fcc_fpr0
                 INC
                 INC
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -403,26 +327,10 @@ _addrarrfieldidx_L17
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addrarrfieldidx_L16
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                ASL
-                CLC
-                ADC     #earr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
-                TAX
+                LDA     earr+20
                 CMP     #4369
                 BEQ     _addrarrfieldidx_L18
                 LDA     #7
@@ -431,14 +339,10 @@ _addrarrfieldidx_L16
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addrarrfieldidx_L18
-                LDY     #18
-                LDA     [_fcc_fpr0],Y
-                TAX
+                LDA     earr+38
                 CMP     #8738
                 BEQ     _addrarrfieldidx_L19
                 LDA     #8
@@ -447,8 +351,6 @@ _addrarrfieldidx_L18
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addrarrfieldidx_L19
@@ -492,15 +394,7 @@ _addrarrfieldidx_L19
                 LDY     #2
                 STA     [_fcc_img4],Y
                 TXA
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
-                CLC
-                ADC     #earr
+                LDA     #earr
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -509,12 +403,6 @@ _addrarrfieldidx_L19
                 LDA     _fcc_fpr0
                 INC
                 INC
-                STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -536,27 +424,10 @@ _addrarrfieldidx_L21
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addrarrfieldidx_L20
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
-                CLC
-                ADC     #earr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
-                TAX
+                LDA     earr
                 CMP     #4369
                 BEQ     _addrarrfieldidx_L22
                 LDA     #11
@@ -565,8 +436,6 @@ _addrarrfieldidx_L20
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addrarrfieldidx_L22
@@ -612,15 +481,7 @@ _addrarrfieldidx_L22
                 LDY     #2
                 STA     [_fcc_img4],Y
                 TXA
-                LDA     #2
-                ASL
-                ASL
-                INC
-                INC
-                ASL
-                ASL
-                CLC
-                ADC     #earr
+                LDA     #earr+40
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -629,12 +490,8 @@ _addrarrfieldidx_L22
                 LDA     _fcc_fpr0
                 INC
                 INC
-                STA     _fcc_fpr0
-                LDA     #3
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #12
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -656,27 +513,11 @@ _addrarrfieldidx_L24
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addrarrfieldidx_L23
-                LDA     #2
-                ASL
-                ASL
-                INC
-                INC
-                ASL
-                ASL
-                CLC
-                ADC     #earr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDY     #18
-                LDA     [_fcc_fpr0],Y
+                LDA     earr+58
                 TAX
                 CMP     #8738
                 BEQ     _addrarrfieldidx_L25
@@ -686,8 +527,6 @@ _addrarrfieldidx_L23
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addrarrfieldidx_L25
@@ -729,12 +568,8 @@ _addrarrfieldidx_L25
                 LDA     _fcc_fpr0
                 INC
                 INC
-                STA     _fcc_fpr0
-                LDA     #3
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #12
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img5
@@ -745,12 +580,8 @@ _addrarrfieldidx_L25
                 LDA     _fcc_img6
                 INC
                 INC
-                STA     _fcc_fpr1
-                LDA     #3
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr1
+                ADC     #12
                 STA     _fcc_fpr1
                 LDA     _fcc_img4
                 CMP     _fcc_fpr1
@@ -769,8 +600,6 @@ _addrarrfieldidx_L27
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addrarrfieldidx_L26
@@ -910,9 +739,7 @@ _addrarrfieldidx_L30
                 LDA     #26214
                 LDY     #2
                 STA     [_fcc_img2],Y
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     #harr+18
                 STA     _fcc_fpr0
@@ -924,12 +751,7 @@ _addrarrfieldidx_L30
                 STA     _fcc_img3
                 LDA     _fcc_fpr0
                 STA     _fcc_img2
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
-                TAX
+                LDA     [_fcc_img2]
                 CMP     #21845
                 BEQ     _addrarrfieldidx_L36
                 LDA     #30
@@ -938,18 +760,11 @@ _addrarrfieldidx_L30
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addrarrfieldidx_L36
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
                 LDY     #2
-                LDA     [_fcc_fpr0],Y
-                TAX
+                LDA     [_fcc_img2],Y
                 CMP     #26214
                 BEQ     _addrarrfieldidx_L37
                 LDA     #31
@@ -958,14 +773,10 @@ _addrarrfieldidx_L36
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addrarrfieldidx_L37
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     #harr+18
                 STA     _fcc_fpr0
@@ -977,11 +788,7 @@ _addrarrfieldidx_L37
                 STA     _fcc_img3
                 LDA     _fcc_fpr0
                 STA     _fcc_img2
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img2]
                 BEQ     _addrarrfieldidx_L38
                 LDA     #32
                 TAY
@@ -989,14 +796,10 @@ _addrarrfieldidx_L37
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addrarrfieldidx_L38
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     #harr+18
                 STA     _fcc_fpr0
@@ -1008,11 +811,7 @@ _addrarrfieldidx_L38
                 STA     _fcc_img3
                 LDA     _fcc_fpr0
                 STA     _fcc_img2
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img2]
                 BEQ     _addrarrfieldidx_L39
                 LDA     #33
                 TAY
@@ -1020,14 +819,10 @@ _addrarrfieldidx_L38
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addrarrfieldidx_L39
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     #harr+2
                 STA     _fcc_fpr0
@@ -1039,11 +834,7 @@ _addrarrfieldidx_L39
                 STA     _fcc_img3
                 LDA     _fcc_fpr0
                 STA     _fcc_img2
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img2]
                 BEQ     _addrarrfieldidx_L40
                 LDA     #34
                 TAY
@@ -1051,25 +842,10 @@ _addrarrfieldidx_L39
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addrarrfieldidx_L40
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #harr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
-                TAX
+                LDA     harr+16
                 CMP     #13107
                 BEQ     _addrarrfieldidx_L41
                 LDA     #35
@@ -1078,14 +854,10 @@ _addrarrfieldidx_L40
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addrarrfieldidx_L41
-                LDY     #14
-                LDA     [_fcc_fpr0],Y
-                TAX
+                LDA     harr+30
                 CMP     #17476
                 BEQ     _addrarrfieldidx_L42
                 LDA     #36
@@ -1094,8 +866,6 @@ _addrarrfieldidx_L41
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addrarrfieldidx_L42
@@ -1105,8 +875,6 @@ _addrarrfieldidx_L42
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     16
