@@ -563,6 +563,10 @@
    "tu_list": "src/userland/drywell/tu.list"
   },
   {
+   "name": "cairn",
+   "tu_list": "src/userland/cairn/tu.list"
+  },
+  {
    "name": "mp3play",
    "tu_list": "src/userland/mp3play/tu.list"
   },
@@ -2160,6 +2164,14 @@
   {
    "src": "src/userland/drywell/drywell.dat",
    "dst": "disk_src/usr/fgx/lib/drywell.dat"
+  },
+  {
+   "src": "bin/cairn.bin",
+   "dst": "disk_src/usr/fgx/bin/cairn"
+  },
+  {
+   "src": "src/userland/cairn/cairn.dat",
+   "dst": "disk_src/usr/fgx/lib/cairn.dat"
   },
   {
    "src": "bin/mp3play.bin",
