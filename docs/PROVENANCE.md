@@ -815,6 +815,12 @@ Three are photographs, cropped, scaled and reduced to the card's colors:
 `README` there gives the source of each.  The rest are drawn by
 `tools/mkcardpics.py`, with lettering in Aileron (CC0).
 
+## starfall's pictures and music (`src/userland/starfall/starfall.dat`)
+
+Drawn, composed and scripted by `tools/mkstarfall.py`, which uses no other
+source: the ships, the station, the planet and the letters are its shapes, and
+the instruments its waves.
+
 ## The window system's letters (`src/userland/ws/art`)
 
 Made by `tools/mkwsart.py`: the interface's are Aileron (Sora Sagano; CC0), from
