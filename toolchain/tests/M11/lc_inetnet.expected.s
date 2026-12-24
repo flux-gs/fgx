@@ -10,12 +10,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -329,8 +323,7 @@ _lc_inetnet_L14
                 TYA
                 RTL
 _lc_inetnet_L13
-                LDA     #$0001
-                AND     #255
+                LDA     #1
                 STZ     _fcc_long_hi
                 ASL
                 ASL
@@ -341,9 +334,7 @@ _lc_inetnet_L13
                 ASL
                 ASL
                 STA     _fcc_long_hi
-                LDA     #0
-                ORA     #127
-                STA     _fcc_tmp_b
+                LDA     #127
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     _fcc_long_hi
                 STA     3,S   ; fccstk d=0 b=3
@@ -397,8 +388,7 @@ _lc_inetnet_L17
                 TYA
                 RTL
 _lc_inetnet_L15
-                LDA     #$0002
-                AND     #255
+                LDA     #2
                 STZ     _fcc_long_hi
                 ASL
                 ASL
@@ -409,10 +399,7 @@ _lc_inetnet_L15
                 ASL
                 ASL
                 STA     _fcc_long_hi
-                LDA     #0
-                ORA     #2560
-                ORA     #128
-                STA     _fcc_tmp_b
+                LDA     #2688
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     _fcc_long_hi
                 STA     3,S   ; fccstk d=0 b=3
@@ -466,8 +453,7 @@ _lc_inetnet_L20
                 TYA
                 RTL
 _lc_inetnet_L18
-                LDA     #$0409
-                AND     #255
+                LDA     #9
                 STZ     _fcc_long_hi
                 ASL
                 ASL

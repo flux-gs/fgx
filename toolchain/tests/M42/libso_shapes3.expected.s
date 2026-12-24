@@ -8,12 +8,6 @@
 g            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      g_STKGUARD
-                BCC     g_stkovf
-                CMP     _fcc_stkfloor
-                BCS     g_stkok
-g_stkovf       JMP     _fcc_stkoflow
-                FIN
 g_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -27,20 +21,15 @@ g_FRAMESIZE   EQU     0
 g_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-2
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img16
                 PHB
@@ -238,7 +227,6 @@ _libso_shapes3_L6
                 LDA     _fcc_fpr1+2
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
-                TAX
                 CMP     #5
                 BEQ     *+5
                 BRL     _libso_shapes3_L10
@@ -251,7 +239,6 @@ _libso_shapes3_L6
                 ADC     #0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #10
                 BEQ     *+5
                 BRL     _libso_shapes3_L10
@@ -266,7 +253,6 @@ _libso_shapes3_L6
                 INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #2
                 BEQ     *+5
                 BRL     _libso_shapes3_L10
@@ -311,7 +297,6 @@ _libso_shapes3_L12
                 ADC     #4
                 TCS
                 TYA
-                TAX
                 CMP     #5
                 BEQ     *+5
                 BRL     _libso_shapes3_L10
@@ -356,7 +341,6 @@ _libso_shapes3_L13
                 ADC     #4
                 TCS
                 TYA
-                TAX
                 CMP     #5
                 BNE     _libso_shapes3_L10
                 PHB
@@ -398,7 +382,6 @@ _libso_shapes3_L14
                 ADC     #4
                 TCS
                 TYA
-                TAX
                 CMP     #5
                 BNE     _libso_shapes3_L10
                 LDA     #42
@@ -413,8 +396,6 @@ _libso_shapes3_L11
                 TCS
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     4

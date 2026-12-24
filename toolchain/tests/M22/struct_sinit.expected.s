@@ -8,17 +8,10 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     g+0
-                TAX
                 CMP     #40
                 BEQ     _struct_sinit_L0
                 LDA     #1
@@ -29,7 +22,6 @@ main_stkok
                 RTL
 _struct_sinit_L0
                 LDA     g+2
-                TAX
                 CMP     #2
                 BEQ     _struct_sinit_L1
                 LDA     #2
@@ -41,7 +33,6 @@ _struct_sinit_L0
 _struct_sinit_L1
                 LDA     g+4
                 AND     #$00FF
-                TAX
                 CMP     #7
                 BEQ     _struct_sinit_L2
                 LDA     #3

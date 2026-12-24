@@ -8,17 +8,10 @@
 onint            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      onint_STKGUARD
-                BCC     onint_stkovf
-                CMP     _fcc_stkfloor
-                BCS     onint_stkok
-onint_stkovf       JMP     _fcc_stkoflow
-                FIN
 onint_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     hits
-                TAX
                 INC
                 STA     hits
                 TAY
@@ -30,19 +23,10 @@ onint_FRAMESIZE   EQU     0
 onint_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     5,S   ; fccstk d=0 b=5
                 PHA
@@ -64,7 +48,6 @@ main_stkok        TCS
                 CMP     #0
                 BNE     _ttyops_L0
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #10
                 STA     5,S   ; fccstk d=0 b=5
@@ -88,7 +71,6 @@ _ttyops_L0
                 CMP     #0
                 BNE     _ttyops_L1
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #10
                 STA     5,S   ; fccstk d=0 b=5
@@ -114,7 +96,6 @@ _ttyops_L1
                 CMP     #$FFFF
                 BNE     _ttyops_L2
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
@@ -135,7 +116,6 @@ _ttyops_L2
                 ORA     _fcc_fpr0
                 BNE     _ttyops_L3
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
@@ -160,7 +140,6 @@ _ttyops_L3
                 ORA     _fcc_fpr0
                 BEQ     _ttyops_L5
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #4
                 STA     5,S   ; fccstk d=0 b=5
@@ -179,7 +158,6 @@ _ttyops_L5
                 ORA     _fcc_fpr0
                 BNE     _ttyops_L6
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #3
                 STA     5,S   ; fccstk d=0 b=5
@@ -210,7 +188,6 @@ _ttyops_L6
                 MX      %00
                 BNE     _ttyops_L7
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #3
                 STA     5,S   ; fccstk d=0 b=5
@@ -221,8 +198,6 @@ _ttyops_L7
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     6

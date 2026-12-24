@@ -8,57 +8,21 @@
 probe            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      probe_STKGUARD
-                BCC     probe_stkovf
-                CMP     _fcc_stkfloor
-                BCS     probe_stkok
-probe_stkovf       JMP     _fcc_stkoflow
-                FIN
 probe_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #0
                 STA     r2
                 STA     r1
-                DO      6+probe_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+probe_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+probe_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                CMP     #0
                 BEQ     _labelarm_L0
-                DO      8+probe_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+probe_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+probe_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                CMP     #0
                 BEQ     _labelarm_L1
                 LDA     #99
                 STA     r1
                 BRA     _labelarm_L2
 _labelarm_L1
-                DO      10+probe_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+probe_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+probe_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                CMP     #0
                 BEQ     _labelarm_L3
                 LDA     #1
                 STA     r1
@@ -70,17 +34,7 @@ _labelarm_L2
                 BRA     _labelarm_L5
 _labelarm_L0
 probe_uL_nondes
-                DO      12+probe_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+probe_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     12+probe_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
-                CMP     #0
                 BEQ     _labelarm_L6
                 LDA     #1
                 STA     r2
@@ -110,12 +64,6 @@ probe_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -130,7 +78,6 @@ main_stkok
                 PLY
                 PLY
                 PLY
-                TAX
                 CMP     #10
                 BEQ     _labelarm_L8
                 LDA     #1
@@ -152,7 +99,6 @@ _labelarm_L8
                 PLY
                 PLY
                 PLY
-                TAX
                 CMP     #1
                 BEQ     _labelarm_L9
                 LDA     #2
@@ -174,7 +120,6 @@ _labelarm_L9
                 PLY
                 PLY
                 PLY
-                TAX
                 CMP     #1
                 BEQ     _labelarm_L10
                 LDA     #3
@@ -195,7 +140,6 @@ _labelarm_L10
                 PLY
                 PLY
                 PLY
-                TAX
                 CMP     #990
                 BEQ     _labelarm_L11
                 LDA     #4

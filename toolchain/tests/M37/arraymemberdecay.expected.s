@@ -8,36 +8,12 @@
 _arraymemberdecay_firstlong            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      _arraymemberdecay_firstlong_STKGUARD
-                BCC     _arraymemberdecay_firstlong_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _arraymemberdecay_firstlong_stkok
-_arraymemberdecay_firstlong_stkovf       JMP     _fcc_stkoflow
-                FIN
 _arraymemberdecay_firstlong_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+_arraymemberdecay_firstlong_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_arraymemberdecay_firstlong_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_arraymemberdecay_firstlong_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_ptr
-                DO      8+_arraymemberdecay_firstlong_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_arraymemberdecay_firstlong_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_arraymemberdecay_firstlong_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_ptr+2
                 LDY     #2
                 LDA     [_fcc_ptr],Y
@@ -56,18 +32,10 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     #vd+12
                 STA     _fcc_fpr0
@@ -124,8 +92,6 @@ _arraymemberdecay_L1
                 RTL
 _arraymemberdecay_L0
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     #vl+2
                 STA     _fcc_fpr0
@@ -182,8 +148,6 @@ _arraymemberdecay_L3
                 RTL
 _arraymemberdecay_L2
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     #vu+2
                 STA     _fcc_fpr0
@@ -240,8 +204,6 @@ _arraymemberdecay_L5
                 RTL
 _arraymemberdecay_L4
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     #vf+2
                 STA     _fcc_fpr0
@@ -418,7 +380,6 @@ _arraymemberdecay_L8
                 RTL
 _arraymemberdecay_L7
                 LDA     #0
-                ASL
                 CLC
                 ADC     #vi+2
                 STA     _fcc_fpr0
@@ -444,7 +405,6 @@ _arraymemberdecay_L7
                 LDA     19,S   ; fccstk d=0 b=19
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #4242
                 BEQ     _arraymemberdecay_L9
                 LDA     #48
@@ -489,7 +449,6 @@ _arraymemberdecay_L9
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #90
                 BEQ     _arraymemberdecay_L10
                 LDA     #49
@@ -548,8 +507,6 @@ _arraymemberdecay_L12
                 RTL
 _arraymemberdecay_L11
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     #vd+12
                 STA     _fcc_fpr0
@@ -600,8 +557,6 @@ _arraymemberdecay_L14
                 RTL
 _arraymemberdecay_L13
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     #vl+2
                 STA     _fcc_fpr0
@@ -651,9 +606,7 @@ _arraymemberdecay_L16
                 TYA
                 RTL
 _arraymemberdecay_L15
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     #vl+2
                 STA     _fcc_fpr0
@@ -670,8 +623,6 @@ _arraymemberdecay_L15
                 STA     [_fcc_fpr0],Y
                 TXA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     #vl+2
                 STA     _fcc_fpr0
@@ -703,9 +654,7 @@ _arraymemberdecay_L15
                 STA     _fcc_ptr+2
                 LDA     1,S   ; fccstk d=0 b=1
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr

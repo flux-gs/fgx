@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img0
 _addr2delem_L0
@@ -315,12 +306,7 @@ _addr2delem_L9
                 INC     _fcc_img0
                 BRL     _addr2delem_L8
 _addr2delem_L10
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #_addr2delem_i2
+                LDA     #_addr2delem_i2+8
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -331,7 +317,6 @@ _addr2delem_L10
                 LDA     _fcc_fpr0
                 STA     _fcc_img3
                 LDA     [_fcc_img3]
-                TAX
                 CMP     #272
                 BEQ     _addr2delem_L20
                 LDA     #50
@@ -340,8 +325,6 @@ _addr2delem_L10
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr2delem_L20
@@ -349,14 +332,12 @@ _addr2delem_L20
                 STA     _fcc_ptr+2
                 LDA     _fcc_img3
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #273
                 BEQ     _addr2delem_L21
                 LDA     #51
@@ -365,8 +346,6 @@ _addr2delem_L20
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr2delem_L21
@@ -374,14 +353,12 @@ _addr2delem_L21
                 STA     _fcc_ptr+2
                 LDA     _fcc_img3
                 PHA
-                LDA     #4
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #288
                 BEQ     _addr2delem_L22
                 LDA     #52
@@ -390,18 +367,12 @@ _addr2delem_L21
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr2delem_L22
-                LDA     #1
-                ASL
-                ASL
-                ASL
+                LDA     #8
                 PHA
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -418,7 +389,6 @@ _addr2delem_L22
                 LDA     _fcc_fpr0
                 STA     _fcc_img3
                 LDA     [_fcc_img3]
-                TAX
                 CMP     #274
                 BEQ     _addr2delem_L23
                 LDA     #53
@@ -427,8 +397,6 @@ _addr2delem_L22
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr2delem_L23
@@ -436,14 +404,12 @@ _addr2delem_L23
                 STA     _fcc_ptr+2
                 LDA     _fcc_img3
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #275
                 BEQ     _addr2delem_L24
                 LDA     #54
@@ -452,8 +418,6 @@ _addr2delem_L23
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr2delem_L24
@@ -463,8 +427,7 @@ _addr2delem_L24
                 ASL
                 ASL
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -481,7 +444,6 @@ _addr2delem_L24
                 LDA     _fcc_fpr0
                 STA     _fcc_img3
                 LDA     [_fcc_img3]
-                TAX
                 CMP     #289
                 BEQ     _addr2delem_L25
                 LDA     #55
@@ -490,18 +452,12 @@ _addr2delem_L24
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr2delem_L25
                 LDA     #0
-                ASL
-                ASL
-                ASL
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -518,7 +474,6 @@ _addr2delem_L25
                 LDA     _fcc_fpr0
                 STA     _fcc_img3
                 LDA     [_fcc_img3]
-                TAX
                 CMP     #256
                 BEQ     _addr2delem_L26
                 LDA     #56
@@ -527,14 +482,10 @@ _addr2delem_L25
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr2delem_L26
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 PHA
                 LDA     #3
                 CLC
@@ -554,12 +505,7 @@ _addr2delem_L26
                 STA     _fcc_img5
                 LDA     [_fcc_img5]
                 AND     #$00FF
-                PHA
-                LDA     #27
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #27
                 BEQ     _addr2delem_L27
                 LDA     #57
                 TAY
@@ -567,20 +513,12 @@ _addr2delem_L26
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr2delem_L27
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
+                LDA     #16
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -605,20 +543,12 @@ _addr2delem_L29
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr2delem_L28
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
+                LDA     #16
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -657,8 +587,6 @@ _addr2delem_L31
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr2delem_L30
@@ -666,9 +594,7 @@ _addr2delem_L30
                 STA     _fcc_ptr+2
                 LDA     9,S   ; fccstk d=0 b=9
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -698,18 +624,10 @@ _addr2delem_L33
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr2delem_L32
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #_addr2delem_l2
+                LDA     #_addr2delem_l2+32
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -742,27 +660,16 @@ _addr2delem_L35
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr2delem_L34
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
-                ASL
+                LDA     #24
                 PHA
-                LDA     #2
-                ASL
-                ASL
-                ASL
+                LDA     #16
                 CLC
                 ADC     1,S
                 STA     1,S
-                LDA     #3
-                ASL
+                LDA     #6
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -779,7 +686,6 @@ _addr2delem_L34
                 LDA     _fcc_fpr0
                 STA     _fcc_img3
                 LDA     [_fcc_img3]
-                TAX
                 CMP     #595
                 BEQ     _addr2delem_L36
                 LDA     #62
@@ -788,22 +694,12 @@ _addr2delem_L34
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr2delem_L36
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
-                ASL
+                LDA     #24
                 PHA
-                LDA     #2
-                ASL
-                ASL
-                ASL
+                LDA     #16
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -820,7 +716,6 @@ _addr2delem_L36
                 LDA     _fcc_fpr0
                 STA     _fcc_img3
                 LDA     [_fcc_img3]
-                TAX
                 CMP     #592
                 BEQ     _addr2delem_L37
                 LDA     #63
@@ -829,19 +724,10 @@ _addr2delem_L36
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr2delem_L37
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #_addr2delem_i3
+                LDA     #_addr2delem_i3+24
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -852,7 +738,6 @@ _addr2delem_L37
                 LDA     _fcc_fpr0
                 STA     _fcc_img3
                 LDA     [_fcc_img3]
-                TAX
                 CMP     #576
                 BEQ     _addr2delem_L38
                 LDA     #64
@@ -861,18 +746,12 @@ _addr2delem_L37
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr2delem_L38
-                LDA     #2
-                ASL
-                ASL
-                ASL
+                LDA     #16
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -890,13 +769,9 @@ _addr2delem_L38
                 STA     _fcc_img3
                 LDA     [_fcc_img3]
                 PHA
-                LDA     #2
-                ASL
-                ASL
-                ASL
+                LDA     #16
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -913,20 +788,12 @@ _addr2delem_L38
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr2delem_L39
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                ASL
+                LDA     #32
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -951,15 +818,9 @@ _addr2delem_L39
                 LDA     [_fcc_ptr]
                 PEI     _fcc_long_hi
                 PHA
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                ASL
+                LDA     #32
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -988,8 +849,6 @@ _addr2delem_L41
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _addr2delem_L40
@@ -999,8 +858,6 @@ _addr2delem_L40
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     20

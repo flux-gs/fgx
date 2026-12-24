@@ -8,12 +8,6 @@
 usj_deep            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      usj_deep_STKGUARD
-                BCC     usj_deep_stkovf
-                CMP     _fcc_stkfloor
-                BCS     usj_deep_stkok
-usj_deep_stkovf       JMP     _fcc_stkoflow
-                FIN
 usj_deep_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -23,16 +17,7 @@ usj_deep_stkok
                 STA     _fcc_ptr+2
                 LDA     #usj_env
                 PHA
-                DO      8+usj_deep_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+usj_deep_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+usj_deep_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
                 PLX
                 FGX2_FARCALL _longjmp
                 TAY
@@ -44,19 +29,9 @@ usj_deep_FRAMESIZE   EQU     0
 usj_deep_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+                PHA
+main_stkok
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #0
@@ -90,18 +65,11 @@ _usetjmp_L1
                 FGX2_FARCALL _longjmp
 _usetjmp_L0
                 LDA     usj_n
-                TAX
                 CMP     #3
                 BEQ     _usetjmp_L2
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _usetjmp_L2
                 PHB
@@ -119,29 +87,16 @@ _usetjmp_L2
                 FGX2_FARCALL usj_deep
                 PLY
                 LDA     #2
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _usetjmp_L3
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CMP     #5
                 BEQ     _usetjmp_L4
                 LDA     #3
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _usetjmp_L4
                 LDA     #0
@@ -167,33 +122,19 @@ _usetjmp_L4
                 PLX
                 FGX2_FARCALL _longjmp
                 LDA     #4
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _usetjmp_L5
                 LDA     usj_n
-                TAX
                 CMP     #1
                 BEQ     _usetjmp_L6
                 LDA     #5
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _usetjmp_L6
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #14
                 STA     1,S   ; fccstk d=0 b=1
@@ -270,7 +211,6 @@ _usetjmp_L7
                 ORA     _fcc_long_hi
                 BEQ     _usetjmp_L8
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #14
                 STA     1,S   ; fccstk d=0 b=1
@@ -355,20 +295,13 @@ _usetjmp_L9
                 CMP     _fcc_long_b_hi
                 BNE     _usetjmp_L10
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #14
                 STA     1,S   ; fccstk d=0 b=1
 _usetjmp_L10
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 main_FRAMESIZE   EQU     4
 main_STKGUARD    EQU     0

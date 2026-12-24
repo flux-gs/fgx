@@ -6,60 +6,14 @@
                 MX      %00
                 FGX2_EXPORT _scanf_mag
 _scanf_mag            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      _scanf_mag_STKGUARD
-                BCC     _scanf_mag_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _scanf_mag_stkok
-_scanf_mag_stkovf       JMP     _fcc_stkoflow
-                FIN
 _scanf_mag_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      12+_scanf_mag_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+_scanf_mag_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+_scanf_mag_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
-                STA     _fcc_q3
-                DO      10+_scanf_mag_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_scanf_mag_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+_scanf_mag_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                STA     _fcc_q2
-                DO      8+_scanf_mag_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_scanf_mag_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STA     _fcc_q3
                 LDA     8+_scanf_mag_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_long_hi
-                DO      6+_scanf_mag_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_scanf_mag_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STA     _fcc_q2
                 LDA     6+_scanf_mag_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_long_hi
+                LDA     4+_scanf_mag_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 TAY
                 LDA     _fcc_q3
                 PHA
@@ -94,49 +48,13 @@ _scanf_mag_stkok
                 BRA     *+5
                 LDA     #1
                 BEQ     _scanf_L0
-                DO      12+_scanf_mag_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+_scanf_mag_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+_scanf_mag_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
-                STA     _fcc_q3
-                DO      10+_scanf_mag_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_scanf_mag_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+_scanf_mag_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                STA     _fcc_q2
-                DO      8+_scanf_mag_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_scanf_mag_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STA     _fcc_q3
                 LDA     8+_scanf_mag_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_long_hi
-                DO      6+_scanf_mag_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_scanf_mag_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STA     _fcc_q2
                 LDA     6+_scanf_mag_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_long_hi
+                LDA     4+_scanf_mag_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 TAY
                 LDA     _fcc_q3
                 EOR     #$8000
@@ -144,54 +62,14 @@ _scanf_mag_stkok
                 TYA
                 BRA     _scanf_L1
 _scanf_L0
-                DO      12+_scanf_mag_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+_scanf_mag_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+_scanf_mag_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
-                STA     _fcc_q3
-                DO      10+_scanf_mag_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_scanf_mag_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+_scanf_mag_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                STA     _fcc_q2
-                DO      8+_scanf_mag_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_scanf_mag_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STA     _fcc_q3
                 LDA     8+_scanf_mag_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_long_hi
-                DO      6+_scanf_mag_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_scanf_mag_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STA     _fcc_q2
                 LDA     6+_scanf_mag_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_long_hi
+                LDA     4+_scanf_mag_FRAMESIZE,S   ; fccstk d=0 b=4 fs
 _scanf_L1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _scanf_mag_FRAMESIZE   EQU     0
 _scanf_mag_STKGUARD    EQU     0
@@ -203,12 +81,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -258,31 +130,23 @@ main_stkok        TCS
                 TCS
                 TYA
                 STA     9,S   ; fccstk d=0 b=9
-                TAX
                 CMP     #4
                 BNE     _scanf_L3
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CMP     #12
                 BNE     _scanf_L3
                 LDA     3,S   ; fccstk d=0 b=3
                 CMP     #$FFDE
                 BNE     _scanf_L3
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CMP     #63
                 BNE     _scanf_L3
                 LDA     7,S   ; fccstk d=0 b=7
-                TAX
                 CMP     #255
                 BEQ     _scanf_L2
 _scanf_L3
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _scanf_L2
                 STZ     _fcc_fpr0+2
@@ -319,7 +183,6 @@ _scanf_L2
                 TCS
                 TYA
                 STA     9,S   ; fccstk d=0 b=9
-                TAX
                 CMP     #2
                 BNE     _scanf_L5
                 LDA     13,S   ; fccstk d=0 b=13
@@ -340,10 +203,6 @@ _scanf_L2
 _scanf_L5
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _scanf_L4
                 STZ     _fcc_fpr0+2
@@ -380,24 +239,17 @@ _scanf_L4
                 TCS
                 TYA
                 STA     9,S   ; fccstk d=0 b=9
-                TAX
                 CMP     #2
                 BNE     _scanf_L7
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CMP     #123
                 BNE     _scanf_L7
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CMP     #45
                 BEQ     _scanf_L6
 _scanf_L7
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _scanf_L6
                 STZ     _fcc_fpr0+2
@@ -428,20 +280,14 @@ _scanf_L6
                 TCS
                 TYA
                 STA     9,S   ; fccstk d=0 b=9
-                TAX
                 CMP     #1
                 BNE     _scanf_L9
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CMP     #8
                 BEQ     _scanf_L8
 _scanf_L9
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _scanf_L8
                 STZ     _fcc_fpr0+2
@@ -478,7 +324,6 @@ _scanf_L8
                 TCS
                 TYA
                 STA     9,S   ; fccstk d=0 b=9
-                TAX
                 CMP     #2
                 BNE     _scanf_L11
                 STZ     _fcc_ptr+2
@@ -493,7 +338,6 @@ _scanf_L8
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #104
                 BNE     _scanf_L11
                 STZ     _fcc_ptr+2
@@ -508,7 +352,6 @@ _scanf_L8
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #111
                 BNE     _scanf_L11
                 STZ     _fcc_ptr+2
@@ -526,16 +369,11 @@ _scanf_L8
                 BNE     _scanf_L11
                 LDA     17,S   ; fccstk d=0 b=17
                 AND     #$00FF
-                TAX
                 CMP     #120
                 BEQ     _scanf_L10
 _scanf_L11
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _scanf_L10
                 STZ     _fcc_fpr0+2
@@ -572,7 +410,6 @@ _scanf_L10
                 TCS
                 TYA
                 STA     9,S   ; fccstk d=0 b=9
-                TAX
                 CMP     #2
                 BNE     _scanf_L13
                 STZ     _fcc_ptr+2
@@ -587,7 +424,6 @@ _scanf_L10
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #99
                 BNE     _scanf_L13
                 STZ     _fcc_ptr+2
@@ -604,16 +440,11 @@ _scanf_L10
                 AND     #$00FF
                 BNE     _scanf_L13
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CMP     #123
                 BEQ     _scanf_L12
 _scanf_L13
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _scanf_L12
                 STZ     _fcc_fpr0+2
@@ -650,24 +481,17 @@ _scanf_L12
                 TCS
                 TYA
                 STA     9,S   ; fccstk d=0 b=9
-                TAX
                 CMP     #2
                 BNE     _scanf_L15
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CMP     #1
                 BNE     _scanf_L15
                 LDA     3,S   ; fccstk d=0 b=3
-                TAX
                 CMP     #2
                 BEQ     _scanf_L14
 _scanf_L15
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _scanf_L14
                 STZ     _fcc_fpr0+2
@@ -698,7 +522,6 @@ _scanf_L14
                 TCS
                 TYA
                 STA     9,S   ; fccstk d=0 b=9
-                TAX
                 CMP     #1
                 BNE     _scanf_L17
                 LDA     21,S   ; fccstk d=0 b=21
@@ -722,10 +545,6 @@ _scanf_L14
 _scanf_L17
                 LDA     #8
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _scanf_L16
                 STZ     _fcc_fpr0+2
@@ -756,7 +575,6 @@ _scanf_L16
                 TCS
                 TYA
                 STA     9,S   ; fccstk d=0 b=9
-                TAX
                 CMP     #1
                 BNE     _scanf_L19
                 LDA     21,S   ; fccstk d=0 b=21
@@ -780,10 +598,6 @@ _scanf_L16
 _scanf_L19
                 LDA     #9
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _scanf_L18
                 STZ     _fcc_fpr0+2
@@ -843,10 +657,6 @@ _scanf_L18
 _scanf_L21
                 LDA     #10
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _scanf_L20
                 STZ     _fcc_fpr0+2
@@ -877,7 +687,6 @@ _scanf_L20
                 TCS
                 TYA
                 STA     9,S   ; fccstk d=0 b=9
-                TAX
                 CMP     #1
                 BNE     _scanf_L23
                 LDA     29,S   ; fccstk d=0 b=29
@@ -928,10 +737,6 @@ _scanf_L20
 _scanf_L23
                 LDA     #11
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _scanf_L22
                 STZ     _fcc_fpr0+2
@@ -962,7 +767,6 @@ _scanf_L22
                 TCS
                 TYA
                 STA     9,S   ; fccstk d=0 b=9
-                TAX
                 CMP     #1
                 BEQ     *+5
                 BRL     _scanf_L25
@@ -1062,10 +866,6 @@ _scanf_L22
 _scanf_L25
                 LDA     #12
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _scanf_L24
                 STZ     _fcc_fpr0+2
@@ -1096,7 +896,6 @@ _scanf_L24
                 TCS
                 TYA
                 STA     9,S   ; fccstk d=0 b=9
-                TAX
                 CMP     #1
                 BEQ     *+5
                 BRL     _scanf_L27
@@ -1196,10 +995,6 @@ _scanf_L24
 _scanf_L27
                 LDA     #13
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _scanf_L26
                 STZ     _fcc_fpr0+2
@@ -1230,7 +1025,6 @@ _scanf_L26
                 TCS
                 TYA
                 STA     9,S   ; fccstk d=0 b=9
-                TAX
                 CMP     #1
                 BNE     _scanf_L29
                 LDA     37,S   ; fccstk d=0 b=37
@@ -1284,10 +1078,6 @@ _scanf_L26
 _scanf_L29
                 LDA     #14
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _scanf_L28
                 LDA     #99
@@ -1322,16 +1112,11 @@ _scanf_L28
                 CMP     #$FFFF
                 BNE     _scanf_L31
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CMP     #99
                 BEQ     _scanf_L30
 _scanf_L31
                 LDA     #15
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _scanf_L30
                 STZ     _fcc_fpr0+2
@@ -1363,16 +1148,11 @@ _scanf_L30
                 TYA
                 BNE     _scanf_L33
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CMP     #99
                 BEQ     _scanf_L32
 _scanf_L33
                 LDA     #16
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _scanf_L32
                 PHB
@@ -1404,10 +1184,6 @@ _scanf_L32
                 BNE     _scanf_L34
                 LDA     #17
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _scanf_L34
                 LDA     _fcc_img16
@@ -1460,10 +1236,6 @@ _scanf_L34
                 BNE     _scanf_L35
                 LDA     #18
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _scanf_L35
                 STZ     _fcc_fpr0+2
@@ -1496,11 +1268,9 @@ _scanf_L35
                 TCS
                 TYA
                 STA     9,S   ; fccstk d=0 b=9
-                TAX
                 CMP     #2
                 BNE     _scanf_L37
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CMP     #42
                 BNE     _scanf_L37
                 LDA     29,S   ; fccstk d=0 b=29
@@ -1548,10 +1318,6 @@ _scanf_L35
 _scanf_L37
                 LDA     #19
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _scanf_L36
                 LDA     [_fcc_img16]
@@ -1579,15 +1345,10 @@ _scanf_L39
                 PLY
                 PLY
 _scanf_L40
-                TAX
                 CMP     #10
                 BEQ     _scanf_L38
                 LDA     #20
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRA     main_bandx
 _scanf_L38
                 STZ     _fcc_fpr0+2
@@ -1617,10 +1378,6 @@ _scanf_L38
                 BEQ     _scanf_L41
                 LDA     #21
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRA     main_bandx
 _scanf_L41
                 LDA     _fcc_img16
@@ -1641,11 +1398,11 @@ _scanf_L41
                 PLY
                 LDA     #42
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-4
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img17
                 PLA

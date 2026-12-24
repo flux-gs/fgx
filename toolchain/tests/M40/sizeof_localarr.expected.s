@@ -6,25 +6,14 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #5
-                TAX
                 CMP     #5
                 BNE     _sizeof_localarr_L1
                 LDA     #5
-                TAX
                 CMP     #5
                 BNE     _sizeof_localarr_L1
                 PEA     5
@@ -38,13 +27,10 @@ _sizeof_localarr_L1
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _sizeof_localarr_L0
                 LDA     #6
-                TAX
                 CMP     #6
                 BEQ     _sizeof_localarr_L2
                 LDA     #2
@@ -53,17 +39,13 @@ _sizeof_localarr_L0
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _sizeof_localarr_L2
                 LDA     #16
-                TAX
                 CMP     #16
                 BNE     _sizeof_localarr_L4
                 LDA     #4
-                TAX
                 CMP     #4
                 BNE     _sizeof_localarr_L4
                 PEA     16
@@ -77,17 +59,13 @@ _sizeof_localarr_L4
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _sizeof_localarr_L3
                 LDA     #12
-                TAX
                 CMP     #12
                 BNE     _sizeof_localarr_L6
                 LDA     #3
-                TAX
                 CMP     #3
                 BEQ     _sizeof_localarr_L5
 _sizeof_localarr_L6
@@ -97,13 +75,10 @@ _sizeof_localarr_L6
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _sizeof_localarr_L5
                 LDA     #16
-                TAX
                 CMP     #16
                 BEQ     _sizeof_localarr_L7
                 LDA     #5
@@ -112,17 +87,13 @@ _sizeof_localarr_L5
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _sizeof_localarr_L7
                 LDA     #12
-                TAX
                 CMP     #12
                 BNE     _sizeof_localarr_L9
                 LDA     #3
-                TAX
                 CMP     #3
                 BEQ     _sizeof_localarr_L8
 _sizeof_localarr_L9
@@ -132,13 +103,10 @@ _sizeof_localarr_L9
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _sizeof_localarr_L8
                 LDA     #12
-                TAX
                 CMP     #12
                 BEQ     _sizeof_localarr_L10
                 LDA     #7
@@ -147,17 +115,13 @@ _sizeof_localarr_L8
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _sizeof_localarr_L10
                 LDA     #24
-                TAX
                 CMP     #24
                 BNE     _sizeof_localarr_L12
                 LDA     #2
-                TAX
                 CMP     #2
                 BEQ     _sizeof_localarr_L11
 _sizeof_localarr_L12
@@ -167,17 +131,13 @@ _sizeof_localarr_L12
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _sizeof_localarr_L11
                 LDA     #12
-                TAX
                 CMP     #12
                 BNE     _sizeof_localarr_L14
                 LDA     #4
-                TAX
                 CMP     #4
                 BEQ     _sizeof_localarr_L13
 _sizeof_localarr_L14
@@ -187,21 +147,16 @@ _sizeof_localarr_L14
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _sizeof_localarr_L13
                 LDA     #10
-                TAX
                 CMP     #10
                 BNE     _sizeof_localarr_L16
                 LDA     #4
-                TAX
                 CMP     #4
                 BNE     _sizeof_localarr_L16
                 LDA     #2
-                TAX
                 CMP     #2
                 BEQ     _sizeof_localarr_L15
 _sizeof_localarr_L16
@@ -211,13 +166,10 @@ _sizeof_localarr_L16
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _sizeof_localarr_L15
                 LDA     #1
-                TAX
                 CMP     #1
                 BEQ     _sizeof_localarr_L17
                 LDA     #11
@@ -226,8 +178,6 @@ _sizeof_localarr_L15
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _sizeof_localarr_L17
@@ -237,8 +187,6 @@ _sizeof_localarr_L17
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     104

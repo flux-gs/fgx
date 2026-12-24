@@ -6,60 +6,14 @@
                 MX      %00
                 FGX2_EXPORT copy
 copy            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      copy_STKGUARD
-                BCC     copy_stkovf
-                CMP     _fcc_stkfloor
-                BCS     copy_stkok
-copy_stkovf       JMP     _fcc_stkoflow
-                FIN
 copy_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      10+copy_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+copy_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+copy_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                STA     _fcc_img0
-                DO      12+copy_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+copy_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+copy_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
-                STA     _fcc_img1
-                DO      6+copy_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+copy_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+copy_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                STA     _fcc_img2
-                DO      8+copy_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+copy_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+copy_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
+                STA     _fcc_img0
+                LDA     10+copy_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                STA     _fcc_img1
+                LDA     4+copy_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                STA     _fcc_img2
+                LDA     6+copy_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img3
 _strcopy_test_L0
                 LDAL    KFGX_YIELD_MIRROR
@@ -98,49 +52,17 @@ _strcopy_test_L1
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 copy_FRAMESIZE   EQU     0
 copy_STKGUARD    EQU     0
                 FGX2_EXPORT strlen_
 strlen_            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #strlen__FRAMESIZE
-                DO      strlen__STKGUARD
-                BCC     strlen__stkovf
-                CMP     _fcc_stkfloor
-                BCS     strlen__stkok
-strlen__stkovf       JMP     _fcc_stkoflow
-                FIN
-strlen__stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+strlen__FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+strlen__FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+strlen__FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
-                DO      6+strlen__FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+strlen__FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                PHA
+                PHA
+strlen__stkok
                 LDA     6+strlen__FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_fpr0+2
+                LDA     4+strlen__FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img1
@@ -165,39 +87,15 @@ _strcopy_test_L3
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
-                DO      8+strlen__FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+strlen__FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+strlen__FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_fpr1+2
-                DO      6+strlen__FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+strlen__FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+strlen__FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_fpr1+2
+                LDA     4+strlen__FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 SEC
                 SBC     _fcc_fpr1
-                TAY
-                TSC
-                CLC
-                ADC     #strlen__FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 strlen__FRAMESIZE   EQU     4
 strlen__STKGUARD    EQU     0
@@ -205,12 +103,6 @@ strlen__STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb

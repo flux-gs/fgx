@@ -12,12 +12,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -50,10 +44,6 @@ main_stkok        TCS
                 BNE     _popen_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _popen_L0
                 LDA     _fcc_img16
@@ -80,10 +70,6 @@ _popen_L0
                 BNE     _popen_L1
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _popen_L1
                 STZ     _fcc_ptr+2
@@ -98,7 +84,6 @@ _popen_L1
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #104
                 BNE     _popen_L3
                 STZ     _fcc_ptr+2
@@ -113,7 +98,6 @@ _popen_L1
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #105
                 BNE     _popen_L3
                 STZ     _fcc_ptr+2
@@ -128,16 +112,11 @@ _popen_L1
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #10
                 BEQ     _popen_L2
 _popen_L3
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _popen_L2
                 LDA     _fcc_img16
@@ -164,10 +143,6 @@ _popen_L2
                 BEQ     _popen_L4
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _popen_L4
                 LDA     _fcc_img16
@@ -180,10 +155,6 @@ _popen_L4
                 BEQ     _popen_L5
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _popen_L5
                 PHB
@@ -215,10 +186,6 @@ _popen_L5
                 BNE     _popen_L6
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _popen_L6
                 LDA     _fcc_img16
@@ -246,11 +213,7 @@ _popen_L6
                 BEQ     _popen_L7
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
-                BRL     main_bandx
+                BRA     main_bandx
 _popen_L7
                 PHB
                 PHB
@@ -281,10 +244,6 @@ _popen_L7
                 BNE     _popen_L8
                 LDA     #8
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRA     main_bandx
 _popen_L8
                 LDA     _fcc_img16
@@ -293,26 +252,10 @@ _popen_L8
                 FGX2_FARCALL pclose
                 PLY
                 PLY
-                PHA
-                LDA     #3
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                STA     _fcc_tmp_b
-                PLA
-                CMP     _fcc_tmp_b
+                CMP     #768
                 BEQ     _popen_L9
                 LDA     #9
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRA     main_bandx
 _popen_L9
                 PHA
@@ -332,19 +275,15 @@ _popen_L9
                 BEQ     _popen_L10
                 LDA     #10
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRA     main_bandx
 _popen_L10
                 LDA     #42
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-4
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img17
                 PLA

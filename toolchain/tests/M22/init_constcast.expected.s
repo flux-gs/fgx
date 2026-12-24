@@ -8,12 +8,6 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -21,7 +15,6 @@ main_stkok
                 LDA:    cols,X
                 AND     #$00FF
                 AND     #255
-                TAX
                 CMP     #255
                 BEQ     _init_constcast_L0
                 LDA     #1
@@ -31,11 +24,8 @@ main_stkok
                 TYA
                 RTL
 _init_constcast_L0
-                LDA     #0
-                ASL
-                TAX
+                LDX     #0
                 LDA:    flags,X
-                TAX
                 CMP     #16
                 BEQ     _init_constcast_L1
                 LDA     #2
@@ -45,11 +35,8 @@ _init_constcast_L0
                 TYA
                 RTL
 _init_constcast_L1
-                LDA     #1
-                ASL
-                TAX
+                LDX     #2
                 LDA:    flags,X
-                TAX
                 CMP     #21
                 BEQ     _init_constcast_L2
                 LDA     #3
@@ -59,13 +46,7 @@ _init_constcast_L1
                 TYA
                 RTL
 _init_constcast_L2
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #keys
+                LDA     #keys+10
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -80,13 +61,8 @@ _init_constcast_L2
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #120
                 BEQ     _init_constcast_L3
                 LDA     #4
@@ -96,13 +72,7 @@ _init_constcast_L2
                 TYA
                 RTL
 _init_constcast_L3
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #keys
+                LDA     #keys+10
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -110,7 +80,6 @@ _init_constcast_L3
                 STA     _fcc_fpr0+2
                 LDY     #8
                 LDA     [_fcc_fpr0],Y
-                TAX
                 CMP     #5
                 BEQ     _init_constcast_L4
                 LDA     #5
@@ -120,14 +89,7 @@ _init_constcast_L3
                 TYA
                 RTL
 _init_constcast_L4
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                CLC
-                ADC     #keys
+                LDA     #keys
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -153,14 +115,7 @@ _init_constcast_L4
                 TYA
                 RTL
 _init_constcast_L5
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                CLC
-                ADC     #keys
+                LDA     #keys
                 STA     _fcc_fpr0
                 PHB
                 PHB

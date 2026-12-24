@@ -8,47 +8,14 @@
 setto            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      setto_STKGUARD
-                BCC     setto_stkovf
-                CMP     _fcc_stkfloor
-                BCS     setto_stkok
-setto_stkovf       JMP     _fcc_stkoflow
-                FIN
 setto_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      8+setto_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+setto_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+setto_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_fpr0+2
-                DO      6+setto_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+setto_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+setto_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_fpr0
-                DO      10+setto_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+setto_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+setto_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
                 STA     [_fcc_fpr0]
                 TAY
                 PLA
@@ -61,36 +28,12 @@ setto_STKGUARD    EQU     0
 getfrom            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      getfrom_STKGUARD
-                BCC     getfrom_stkovf
-                CMP     _fcc_stkfloor
-                BCS     getfrom_stkok
-getfrom_stkovf       JMP     _fcc_stkoflow
-                FIN
 getfrom_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+getfrom_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+getfrom_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+getfrom_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_ptr
-                DO      8+getfrom_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+getfrom_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+getfrom_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 TAY
@@ -106,12 +49,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -128,7 +65,6 @@ main_stkok        TCS
                 PLY
                 PLY
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CMP     #777
                 BEQ     _p33_addr_bank_L0
                 LDA     #1
@@ -151,7 +87,6 @@ _p33_addr_bank_L0
                 FGX2_FARCALL getfrom
                 PLY
                 PLY
-                TAX
                 CMP     #777
                 BEQ     _p33_addr_bank_L1
                 LDA     #2
@@ -185,14 +120,12 @@ _p33_addr_bank_L1
                 INC
                 INC
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #555
                 BEQ     _p33_addr_bank_L2
                 LDA     #3
@@ -218,7 +151,6 @@ _p33_addr_bank_L2
                 LDA     #888
                 STA     [_fcc_fpr0]
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CMP     #888
                 BEQ     _p33_addr_bank_L3
                 LDA     #4
@@ -241,10 +173,9 @@ _p33_addr_bank_L3
                 STA     11,S   ; fccstk d=0 b=11
                 LDA     _fcc_fpr0
                 STA     9,S   ; fccstk d=0 b=9
-                LDA     #2
-                ASL
+                LDA     _fcc_fpr0
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     #999
                 STA     [_fcc_fpr0]
@@ -253,14 +184,12 @@ _p33_addr_bank_L3
                 INC
                 INC
                 PHA
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #999
                 BEQ     _p33_addr_bank_L4
                 LDA     #5

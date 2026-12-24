@@ -8,12 +8,6 @@
 print_prompt_function_longname            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      print_prompt_function_longname_STKGUARD
-                BCC     print_prompt_function_longname_stkovf
-                CMP     _fcc_stkfloor
-                BCS     print_prompt_function_longname_stkok
-print_prompt_function_longname_stkovf       JMP     _fcc_stkoflow
-                FIN
 print_prompt_function_longname_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -29,12 +23,6 @@ print_prompt_function_longname_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb

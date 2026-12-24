@@ -8,25 +8,10 @@
 before            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      before_STKGUARD
-                BCC     before_stkovf
-                CMP     _fcc_stkfloor
-                BCS     before_stkok
-before_stkovf       JMP     _fcc_stkoflow
-                FIN
 before_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+before_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+before_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+before_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 PHA
                 FGX2_FARCALL _static_redecl_twice
                 PLY
@@ -41,25 +26,10 @@ before_STKGUARD    EQU     0
 _static_redecl_twice            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      _static_redecl_twice_STKGUARD
-                BCC     _static_redecl_twice_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _static_redecl_twice_stkok
-_static_redecl_twice_stkovf       JMP     _fcc_stkoflow
-                FIN
 _static_redecl_twice_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+_static_redecl_twice_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_static_redecl_twice_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_static_redecl_twice_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 ASL
                 TAY
                 PLA
@@ -72,25 +42,10 @@ _static_redecl_twice_STKGUARD    EQU     0
 _static_redecl_thrice            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      _static_redecl_thrice_STKGUARD
-                BCC     _static_redecl_thrice_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _static_redecl_thrice_stkok
-_static_redecl_thrice_stkovf       JMP     _fcc_stkoflow
-                FIN
 _static_redecl_thrice_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+_static_redecl_thrice_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_static_redecl_thrice_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_static_redecl_thrice_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_tmp_b
                 ASL
                 CLC
@@ -104,19 +59,14 @@ _static_redecl_thrice_FRAMESIZE   EQU     0
 _static_redecl_thrice_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #5
                 PHA
                 FGX2_FARCALL before
@@ -165,8 +115,6 @@ _static_redecl_L0
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     0

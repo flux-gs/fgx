@@ -8,37 +8,13 @@
 sum            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      sum_STKGUARD
-                BCC     sum_stkovf
-                CMP     _fcc_stkfloor
-                BCS     sum_stkok
-sum_stkovf       JMP     _fcc_stkoflow
-                FIN
 sum_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+sum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+sum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+sum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 AND     #$00FF
                 PHA
-                DO      9+sum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #9+sum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     9+sum_FRAMESIZE,S   ; fccstk d=2 b=7 fs
-                FIN
                 AND     #$00FF
                 ASL
                 STA     _fcc_tmp_b
@@ -46,16 +22,7 @@ sum_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                DO      10+sum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+sum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+sum_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                FIN
                 AND     #$00FF
                 STA     _fcc_tmp_b
                 ASL
@@ -66,16 +33,7 @@ sum_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                DO      11+sum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #11+sum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     11+sum_FRAMESIZE,S   ; fccstk d=2 b=9 fs
-                FIN
                 AND     #$00FF
                 ASL
                 ASL
@@ -94,95 +52,26 @@ sum_STKGUARD    EQU     0
 pick            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      pick_STKGUARD
-                BCC     pick_stkovf
-                CMP     _fcc_stkfloor
-                BCS     pick_stkok
-pick_stkovf       JMP     _fcc_stkoflow
-                FIN
 pick_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      10+pick_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+pick_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+pick_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
                 CMP     #0
                 BEQ     _ternary_struct_deref_L0
-                DO      14+pick_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+pick_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     14+pick_FRAMESIZE,S   ; fccstk d=0 b=14 fs
-                FIN
                 STA     _fcc_fpr0+2
-                DO      12+pick_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+pick_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     12+pick_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
                 STA     _fcc_fpr0
                 BRA     _ternary_struct_deref_L1
 _ternary_struct_deref_L0
-                DO      18+pick_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #18+pick_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     18+pick_FRAMESIZE,S   ; fccstk d=0 b=18 fs
-                FIN
                 STA     _fcc_fpr0+2
-                DO      16+pick_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #16+pick_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     16+pick_FRAMESIZE,S   ; fccstk d=0 b=16 fs
-                FIN
                 STA     _fcc_fpr0
 _ternary_struct_deref_L1
-                DO      8+pick_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+pick_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+pick_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_fpr1+2
-                DO      6+pick_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+pick_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_fpr1
                 LDY     #2
 _ternary_struct_deref_L2
@@ -208,12 +97,6 @@ pal            ENT
                 TSC
                 SEC
                 SBC     #pal_FRAMESIZE
-                DO      pal_STKGUARD
-                BCC     pal_stkovf
-                CMP     _fcc_stkfloor
-                BCS     pal_stkok
-pal_stkovf       JMP     _fcc_stkoflow
-                FIN
 pal_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -224,28 +107,9 @@ pal_stkok        TCS
                 STA     _fcc_fpr0
                 JSR     _fcc_bank_from_carrier
                 STA     _fcc_fpr0+2
-                LDA     _fcc_fpr0
-                DO      8+pal_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+pal_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+pal_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_fpr1+2
-                DO      6+pal_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+pal_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+pal_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr1+2
                 AND     #$00FF
@@ -254,38 +118,11 @@ pal_stkok        TCS
                 LDA     _fcc_fpr1
                 BRA     _ternary_struct_deref_L4
 _ternary_struct_deref_L3
-                DO      12+pal_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+pal_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     12+pal_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
                 STA     _fcc_fpr1+2
-                DO      10+pal_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+pal_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+pal_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
                 STA     _fcc_fpr1
-                DO      14+pal_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+pal_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     14+pal_FRAMESIZE,S   ; fccstk d=0 b=14 fs
-                FIN
                 ASL
                 ASL
                 CLC
@@ -358,12 +195,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-26
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -494,11 +325,7 @@ _ternary_struct_deref_L12
                 PLY
                 PLY
                 STA     _fcc_img26
-                LDA     #1
-                ASL
-                ASL
-                CLC
-                ADC     #T
+                LDA     #T+4
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -594,10 +421,6 @@ _ternary_struct_deref_L20
                 BEQ     _ternary_struct_deref_L17
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-26
-                TCS
                 BRL     main_bandx
 _ternary_struct_deref_L17
                 STZ     _fcc_ptr+2
@@ -678,10 +501,6 @@ _ternary_struct_deref_L27
                 BEQ     _ternary_struct_deref_L24
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-26
-                TCS
                 BRL     main_bandx
 _ternary_struct_deref_L24
                 STZ     _fcc_ptr+2
@@ -762,10 +581,6 @@ _ternary_struct_deref_L34
                 BEQ     _ternary_struct_deref_L31
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-26
-                TCS
                 BRL     main_bandx
 _ternary_struct_deref_L31
                 STZ     _fcc_ptr+2
@@ -844,10 +659,6 @@ _ternary_struct_deref_L41
                 BEQ     _ternary_struct_deref_L38
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-26
-                TCS
                 BRL     main_bandx
 _ternary_struct_deref_L38
                 STZ     _fcc_ptr+2
@@ -926,10 +737,6 @@ _ternary_struct_deref_L48
                 BEQ     _ternary_struct_deref_L45
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-26
-                TCS
                 BRL     main_bandx
 _ternary_struct_deref_L45
                 STZ     _fcc_ptr+2
@@ -993,10 +800,6 @@ _ternary_struct_deref_L54
                 BEQ     _ternary_struct_deref_L52
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-26
-                TCS
                 BRL     main_bandx
 _ternary_struct_deref_L52
                 STZ     _fcc_ptr+2
@@ -1079,10 +882,6 @@ _ternary_struct_deref_L61
                 BEQ     _ternary_struct_deref_L58
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-26
-                TCS
                 BRL     main_bandx
 _ternary_struct_deref_L58
                 LDA     _fcc_img24
@@ -1130,10 +929,6 @@ _ternary_struct_deref_L67
                 BEQ     _ternary_struct_deref_L62
                 LDA     #8
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-26
-                TCS
                 BRL     main_bandx
 _ternary_struct_deref_L62
                 STZ     _fcc_ptr+2
@@ -1227,10 +1022,6 @@ _ternary_struct_deref_L72
                 BEQ     _ternary_struct_deref_L69
                 LDA     #9
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-26
-                TCS
                 BRL     main_bandx
 _ternary_struct_deref_L69
                 STZ     _fcc_fpr0+2
@@ -1302,10 +1093,6 @@ _ternary_struct_deref_L79
                 BEQ     _ternary_struct_deref_L76
                 LDA     #10
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-26
-                TCS
                 BRA     main_bandx
 _ternary_struct_deref_L76
                 LDA     #1
@@ -1355,10 +1142,6 @@ _ternary_struct_deref_L84
                 BEQ     _ternary_struct_deref_L80
                 LDA     #11
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-26
-                TCS
                 BRA     main_bandx
 _ternary_struct_deref_L80
 _ternary_struct_deref_L8
@@ -1367,11 +1150,11 @@ _ternary_struct_deref_L8
 _ternary_struct_deref_L9
                 LDA     #42
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-26
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img28
                 PLA

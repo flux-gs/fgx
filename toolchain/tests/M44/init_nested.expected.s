@@ -6,19 +6,8 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 STZ     _fcc_img0
                 LDA     a+0
                 CMP     #1
@@ -98,14 +87,7 @@ _init_nested_L6
 _init_nested_L9
                 INC     _fcc_img0
 _init_nested_L8
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -120,23 +102,15 @@ _init_nested_L8
                 INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #5
                 BNE     _init_nested_L11
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr+10
                 STA     _fcc_fpr0
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #6
                 BNE     _init_nested_L11
                 LDA     _fcc_fpr0
@@ -146,16 +120,9 @@ _init_nested_L8
                 INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #8
                 BNE     _init_nested_L11
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr+10
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -179,14 +146,7 @@ _init_nested_L10
 _init_nested_L12
                 LDA     #42
 _init_nested_L13
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

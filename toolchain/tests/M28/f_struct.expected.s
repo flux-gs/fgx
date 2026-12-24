@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #16384
                 STA     _fcc_q3
                 STZ     _fcc_q2
@@ -48,8 +39,6 @@ _f_struct_L1
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _f_struct_L0
@@ -83,8 +72,6 @@ _f_struct_L3
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _f_struct_L2
@@ -128,7 +115,6 @@ _f_struct_L2
                 TYA
                 JSR     _fcc_fadd
                 JSR     _fcc_ftoi
-                TAX
                 CMP     #4
                 BEQ     _f_struct_L4
                 LDA     #3
@@ -137,13 +123,10 @@ _f_struct_L2
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _f_struct_L4
                 LDA     13,S   ; fccstk d=0 b=13
-                TAX
                 CMP     #7
                 BEQ     _f_struct_L5
                 LDA     #4
@@ -152,8 +135,6 @@ _f_struct_L4
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _f_struct_L5
@@ -197,7 +178,6 @@ _f_struct_L5
                 TYA
                 JSR     _fcc_fadd
                 JSR     _fcc_ftoi
-                TAX
                 CMP     #42
                 BEQ     _f_struct_L6
                 LDA     #5
@@ -206,8 +186,6 @@ _f_struct_L5
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _f_struct_L6
@@ -217,8 +195,6 @@ _f_struct_L6
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     14

@@ -8,12 +8,6 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -52,12 +46,6 @@ main_STKGUARD    EQU     0
 timeout            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      timeout_STKGUARD
-                BCC     timeout_stkovf
-                CMP     _fcc_stkfloor
-                BCS     timeout_stkok
-timeout_stkovf       JMP     _fcc_stkoflow
-                FIN
 timeout_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -73,12 +61,6 @@ timeout_STKGUARD    EQU     0
 g            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      g_STKGUARD
-                BCC     g_stkovf
-                CMP     _fcc_stkfloor
-                BCS     g_stkok
-g_stkovf       JMP     _fcc_stkoflow
-                FIN
 g_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb

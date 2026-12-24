@@ -8,60 +8,18 @@
 dbl            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      dbl_STKGUARD
-                BCC     dbl_stkovf
-                CMP     _fcc_stkfloor
-                BCS     dbl_stkok
-dbl_stkovf       JMP     _fcc_stkoflow
-                FIN
 dbl_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+dbl_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+dbl_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+dbl_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_ptr
-                DO      8+dbl_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+dbl_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+dbl_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 PHA
-                DO      8+dbl_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+dbl_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+dbl_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
                 STA     _fcc_ptr
-                DO      10+dbl_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+dbl_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+dbl_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                FIN
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 STA     _fcc_tmp_b
@@ -81,12 +39,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb

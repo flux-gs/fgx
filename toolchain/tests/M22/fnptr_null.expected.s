@@ -8,26 +8,10 @@
 add40            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      add40_STKGUARD
-                BCC     add40_stkovf
-                CMP     _fcc_stkfloor
-                BCS     add40_stkok
-add40_stkovf       JMP     _fcc_stkoflow
-                FIN
 add40_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+add40_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+add40_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+add40_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
                 CLC
                 ADC     #40
                 TAY
@@ -39,27 +23,15 @@ add40_FRAMESIZE   EQU     0
 add40_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
-                CLC
-                ADC     #tbl
+                LDA     #tbl
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -78,14 +50,7 @@ main_stkok        TCS
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     _fnptr_null_L1
-                LDA     #0
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
-                CLC
-                ADC     #tbl
+                LDA     #tbl
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -104,13 +69,7 @@ main_stkok        TCS
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     _fnptr_null_L1
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
-                CLC
-                ADC     #tbl
+                LDA     #tbl+12
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -132,18 +91,10 @@ main_stkok        TCS
 _fnptr_null_L1
                 LDA     #1
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _fnptr_null_L0
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
-                CLC
-                ADC     #tbl
+                LDA     #tbl+12
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -184,8 +135,6 @@ _fnptr_null_L2
                 TCS
                 TYA
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     0

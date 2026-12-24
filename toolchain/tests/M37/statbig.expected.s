@@ -11,12 +11,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-2
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -38,10 +32,6 @@ main_stkok        TCS
                 BPL     _statbig_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _statbig_L0
                 LDA     #0
@@ -51,7 +41,6 @@ _statbig_L1
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img16
-                TAX
                 SEC
                 SBC     #66
                 BVC     _statbig_L4
@@ -117,10 +106,6 @@ _statbig_L3
                 PLY
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRA     main_bandx
 _statbig_L5
                 LDA     25,S   ; fccstk d=0 b=25
@@ -156,19 +141,15 @@ _statbig_L5
 _statbig_L7
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRA     main_bandx
 _statbig_L6
                 LDA     #42
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-2
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img16
                 PLA

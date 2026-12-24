@@ -6,7 +6,6 @@
                 MX      %00
                 FGX2_EXPORT getall
 getall            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img18
@@ -21,40 +20,13 @@ getall            ENT
                 TSC
                 SEC
                 SBC     #getall_FRAMESIZE-22
-                DO      getall_STKGUARD
-                BCC     getall_stkovf
-                CMP     _fcc_stkfloor
-                BCS     getall_stkok
-getall_stkovf       JMP     _fcc_stkoflow
-                FIN
 getall_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #20
                 STA     _fcc_img24
-                LDA     #0
-                STA     _fcc_img25
-                DO      12+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+getall_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
-                STA     _fcc_fpr0+2
-                DO      10+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STZ     _fcc_img25
                 LDA     10+getall_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
+                STA     _fcc_fpr0+2
+                LDA     8+getall_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 PEI     _fcc_fpr0+2
                 PHA
                 PEA     28
@@ -88,49 +60,13 @@ getall_stkok        TCS
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
-                DO      16+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #16+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     16+getall_FRAMESIZE,S   ; fccstk d=0 b=16 fs
-                FIN
-                STA     _fcc_fpr0+2
-                DO      14+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     14+getall_FRAMESIZE,S   ; fccstk d=0 b=14 fs
-                FIN
-                STA     _fcc_fpr0
-                DO      10+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+getall_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                STA     _fcc_ptr
-                DO      12+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                STA     _fcc_fpr0+2
                 LDA     12+getall_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
+                STA     _fcc_fpr0
+                LDA     8+getall_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                STA     _fcc_ptr
+                LDA     10+getall_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 PHA
@@ -175,7 +111,6 @@ _dirchurn_L0
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img25
-                TAX
                 SEC
                 SBC     #46
                 BVC     _dirchurn_L2
@@ -183,27 +118,9 @@ _dirchurn_L0
 _dirchurn_L2
                 BMI     *+5
                 BRL     _dirchurn_L1
-                DO      10+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+getall_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
+                LDA     8+getall_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_ptr
-                DO      12+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+getall_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
+                LDA     10+getall_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 PHA
@@ -251,12 +168,8 @@ _dirchurn_L2
                 ADC     #10
                 TCS
                 LDA     _fcc_img25
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
                 STA     _fcc_tmp_b
-                TXA
+                LDA     #0
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _dirchurn_L4
@@ -272,21 +185,12 @@ _dirchurn_L4
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #110
                 BEQ     _dirchurn_L3
                 LDA     #$FFEC
                 TAY
-                TSC
-                CLC
-                ADC     #getall_FRAMESIZE-22
-                TCS
                 BRL     getall_bandx
 _dirchurn_L3
                 PEA     28
@@ -303,18 +207,9 @@ _dirchurn_L3
                 PLY
                 PLY
                 LDA     _fcc_img25
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _dirchurn_L6
-                EOR     #$8000
+                BMI     _dirchurn_L5
+                BEQ     _dirchurn_L5
 _dirchurn_L6
-                BPL     _dirchurn_L5
                 LDY     #2
                 LDA     [_fcc_img18],Y
                 PHA
@@ -324,21 +219,12 @@ _dirchurn_L6
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #110
                 BEQ     _dirchurn_L5
                 LDA     #$FFF3
                 TAY
-                TSC
-                CLC
-                ADC     #getall_FRAMESIZE-22
-                TCS
                 BRL     getall_bandx
 _dirchurn_L5
                 LDA     3,S   ; fccstk d=0 b=3
@@ -348,18 +234,9 @@ _dirchurn_L5
                 LDA     _fcc_img25
                 STA     [_fcc_fpr0]
                 LDA     _fcc_img25
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _dirchurn_L8
-                EOR     #$8000
+                BMI     _dirchurn_L7
+                BEQ     _dirchurn_L7
 _dirchurn_L8
-                BPL     _dirchurn_L7
                 LDY     #2
                 LDA     [_fcc_img18],Y
                 PHA
@@ -369,21 +246,12 @@ _dirchurn_L8
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #110
                 BEQ     _dirchurn_L7
                 LDA     #$FFF1
                 TAY
-                TSC
-                CLC
-                ADC     #getall_FRAMESIZE-22
-                TCS
                 BRL     getall_bandx
 _dirchurn_L7
                 LDA     3,S   ; fccstk d=0 b=3
@@ -443,10 +311,6 @@ _dirchurn_L7
                 BNE     _dirchurn_L9
                 LDA     #$FFFE
                 TAY
-                TSC
-                CLC
-                ADC     #getall_FRAMESIZE-22
-                TCS
                 BRL     getall_bandx
 _dirchurn_L9
                 LDA     _fcc_img25
@@ -471,10 +335,6 @@ _dirchurn_L11
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 TAX
@@ -482,10 +342,6 @@ _dirchurn_L11
                 BEQ     _dirchurn_L10
                 LDA     #$FFF2
                 TAY
-                TSC
-                CLC
-                ADC     #getall_FRAMESIZE-22
-                TCS
                 BRL     getall_bandx
 _dirchurn_L10
                 LDA     1,S   ; fccstk d=0 b=1
@@ -497,27 +353,9 @@ _dirchurn_L10
                 STA     _fcc_fpr0+2
                 LDA     1,S   ; fccstk d=0 b=1
                 STA     _fcc_fpr0
-                DO      14+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     14+getall_FRAMESIZE,S   ; fccstk d=0 b=14 fs
-                FIN
+                LDA     12+getall_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 STA     _fcc_ptr
-                DO      16+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #16+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     16+getall_FRAMESIZE,S   ; fccstk d=0 b=16 fs
-                FIN
+                LDA     14+getall_FRAMESIZE,S   ; fccstk d=0 b=14 fs
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 PHA
@@ -548,27 +386,9 @@ _dirchurn_L10
                 MX      %00
                 BEQ     *+5
                 BRL     _dirchurn_L12
-                DO      10+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+getall_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
+                LDA     8+getall_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_ptr
-                DO      12+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+getall_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
+                LDA     10+getall_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 PHA
@@ -591,27 +411,9 @@ _dirchurn_L10
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                DO      10+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+getall_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
+                LDA     8+getall_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_ptr
-                DO      12+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+getall_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
+                LDA     10+getall_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 PHA
@@ -643,44 +445,17 @@ _dirchurn_L10
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #110
                 BEQ     _dirchurn_L13
                 LDA     #$FFF6
                 TAY
-                TSC
-                CLC
-                ADC     #getall_FRAMESIZE-22
-                TCS
                 BRL     getall_bandx
 _dirchurn_L13
-                DO      12+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+getall_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
-                STA     _fcc_fpr0+2
-                DO      10+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+getall_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
+                STA     _fcc_fpr0+2
+                LDA     8+getall_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 PEI     _fcc_fpr0+2
                 PHA
                 LDA     _fcc_img24
@@ -698,27 +473,9 @@ _dirchurn_L13
                 STX     _fcc_long_hi
                 PEI     _fcc_long_hi
                 PHA
-                DO      18+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #18+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     18+getall_FRAMESIZE,S   ; fccstk d=8 b=10 fs
-                FIN
+                LDA     16+getall_FRAMESIZE,S   ; fccstk d=8 b=8 fs
                 STA     _fcc_ptr
-                DO      20+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #20+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     20+getall_FRAMESIZE,S   ; fccstk d=8 b=12 fs
-                FIN
+                LDA     18+getall_FRAMESIZE,S   ; fccstk d=8 b=10 fs
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 PHA
@@ -764,27 +521,9 @@ _dirchurn_L13
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                DO      10+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+getall_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
+                LDA     8+getall_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_ptr
-                DO      12+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+getall_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
+                LDA     10+getall_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 PHA
@@ -815,33 +554,11 @@ _dirchurn_L13
                 BNE     _dirchurn_L14
                 LDA     #$FFEE
                 TAY
-                TSC
-                CLC
-                ADC     #getall_FRAMESIZE-22
-                TCS
                 BRL     getall_bandx
 _dirchurn_L14
-                DO      10+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+getall_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
+                LDA     8+getall_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_ptr
-                DO      12+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+getall_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
+                LDA     10+getall_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 PHA
@@ -866,33 +583,11 @@ _dirchurn_L14
                 BNE     _dirchurn_L15
                 LDA     #$FFFD
                 TAY
-                TSC
-                CLC
-                ADC     #getall_FRAMESIZE-22
-                TCS
                 BRL     getall_bandx
 _dirchurn_L15
-                DO      10+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+getall_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
+                LDA     8+getall_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_ptr
-                DO      12+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+getall_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
+                LDA     10+getall_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 PHA
@@ -924,10 +619,6 @@ _dirchurn_L15
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 TAX
@@ -935,33 +626,11 @@ _dirchurn_L15
                 BEQ     _dirchurn_L16
                 LDA     #$FFF5
                 TAY
-                TSC
-                CLC
-                ADC     #getall_FRAMESIZE-22
-                TCS
                 BRL     getall_bandx
 _dirchurn_L16
-                DO      10+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+getall_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
+                LDA     8+getall_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_ptr
-                DO      12+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+getall_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
+                LDA     10+getall_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 PHA
@@ -1027,10 +696,6 @@ _dirchurn_L16
 _dirchurn_L18
                 LDA     #$FFF0
                 TAY
-                TSC
-                CLC
-                ADC     #getall_FRAMESIZE-22
-                TCS
                 BRL     getall_bandx
 _dirchurn_L17
                 LDA     _fcc_img17
@@ -1115,44 +780,17 @@ _dirchurn_L21
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #110
                 BEQ     _dirchurn_L22
                 LDA     #$FFEF
                 TAY
-                TSC
-                CLC
-                ADC     #getall_FRAMESIZE-22
-                TCS
                 BRL     getall_bandx
 _dirchurn_L22
-                DO      16+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #16+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     16+getall_FRAMESIZE,S   ; fccstk d=0 b=16 fs
-                FIN
-                STA     _fcc_fpr0+2
-                DO      14+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     14+getall_FRAMESIZE,S   ; fccstk d=0 b=14 fs
-                FIN
+                STA     _fcc_fpr0+2
+                LDA     12+getall_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 STA     _fcc_fpr0
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr1+2
@@ -1194,10 +832,6 @@ _dirchurn_L22
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 TAX
@@ -1205,36 +839,14 @@ _dirchurn_L22
                 BEQ     _dirchurn_L23
                 LDA     #$FFF4
                 TAY
-                TSC
-                CLC
-                ADC     #getall_FRAMESIZE-22
-                TCS
                 BRA     getall_bandx
 _dirchurn_L23
 _dirchurn_L12
                 BRL     _dirchurn_L0
 _dirchurn_L1
-                DO      16+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #16+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     16+getall_FRAMESIZE,S   ; fccstk d=0 b=16 fs
-                FIN
-                STA     _fcc_fpr0+2
-                DO      14+getall_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+getall_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     14+getall_FRAMESIZE,S   ; fccstk d=0 b=14 fs
-                FIN
+                STA     _fcc_fpr0+2
+                LDA     12+getall_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 STA     _fcc_fpr0
                 LDA     3,S   ; fccstk d=0 b=3
                 STA     _fcc_fpr1+2
@@ -1250,11 +862,11 @@ _dirchurn_L1
                 MX      %00
                 LDA     _fcc_img25
                 TAY
+getall_bandx
                 TSC
                 CLC
                 ADC     #getall_FRAMESIZE-22
                 TCS
-getall_bandx
                 PLA
                 STA     _fcc_img26
                 PLA
@@ -1277,8 +889,6 @@ getall_bandx
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 getall_FRAMESIZE   EQU     48
@@ -1291,12 +901,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -1331,10 +935,6 @@ main_stkok        TCS
                 BNE     _dirchurn_L24
                 LDA     #50
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _dirchurn_L24
                 LDA     _fcc_img17
@@ -1342,10 +942,6 @@ _dirchurn_L24
                 BNE     _dirchurn_L25
                 LDA     #51
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _dirchurn_L25
                 LDA     _fcc_img17
@@ -1353,10 +949,6 @@ _dirchurn_L25
                 BNE     _dirchurn_L26
                 LDA     #52
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _dirchurn_L26
                 LDA     _fcc_img17
@@ -1364,10 +956,6 @@ _dirchurn_L26
                 BNE     _dirchurn_L27
                 LDA     #53
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _dirchurn_L27
                 LDA     _fcc_img17
@@ -1375,10 +963,6 @@ _dirchurn_L27
                 BNE     _dirchurn_L28
                 LDA     #54
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _dirchurn_L28
                 LDA     _fcc_img17
@@ -1386,10 +970,6 @@ _dirchurn_L28
                 BNE     _dirchurn_L29
                 LDA     #55
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _dirchurn_L29
                 LDA     _fcc_img17
@@ -1397,10 +977,6 @@ _dirchurn_L29
                 BNE     _dirchurn_L30
                 LDA     #56
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _dirchurn_L30
                 LDA     _fcc_img17
@@ -1408,10 +984,6 @@ _dirchurn_L30
                 BNE     _dirchurn_L31
                 LDA     #57
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _dirchurn_L31
                 LDA     _fcc_img17
@@ -1419,10 +991,6 @@ _dirchurn_L31
                 BNE     _dirchurn_L32
                 LDA     #58
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _dirchurn_L32
                 LDA     _fcc_img17
@@ -1430,20 +998,12 @@ _dirchurn_L32
                 BNE     _dirchurn_L33
                 LDA     #59
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _dirchurn_L33
                 LDA     _fcc_img17
                 BPL     _dirchurn_L34
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _dirchurn_L34
                 LDA     _fcc_img17
@@ -1454,14 +1014,10 @@ _dirchurn_L34
                 EOR     #$8000
 _dirchurn_L36
                 BPL     _dirchurn_L35
-                LDA     #60
+                LDA     _fcc_img17
                 CLC
-                ADC     _fcc_img17
+                ADC     #60
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _dirchurn_L35
                 LDA     3,S   ; fccstk d=0 b=3
@@ -1478,12 +1034,9 @@ _dirchurn_L37
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDX     _fcc_img16
-                LDA     _fcc_img17
-                STA     _fcc_tmp_b
-                TXA
+                LDA     _fcc_img16
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     _fcc_img17
                 BVC     _dirchurn_L40
                 EOR     #$8000
 _dirchurn_L40
@@ -1494,17 +1047,12 @@ _dirchurn_L40
                 LDA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
-                LDA     _fcc_img16
-                STA     _fcc_tmp_b
-                TXA
-                CMP     _fcc_tmp_b
+                CMP     _fcc_img16
                 BEQ     _dirchurn_L41
                 PEA     200
                 LDA     _fcc_img16
-                LDX     #54
                 STA     _fcc_tmp_b
-                TXA
+                LDA     #54
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _dirchurn_L44
@@ -1521,11 +1069,7 @@ _dirchurn_L43
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
-                BRL     main_bandx
+                BRA     main_bandx
 _dirchurn_L41
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -1536,10 +1080,6 @@ _dirchurn_L41
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 TAX
@@ -1547,9 +1087,8 @@ _dirchurn_L41
                 BEQ     _dirchurn_L45
                 PEA     100
                 LDA     _fcc_img16
-                LDX     #54
                 STA     _fcc_tmp_b
-                TXA
+                LDA     #54
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _dirchurn_L48
@@ -1566,10 +1105,6 @@ _dirchurn_L47
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRA     main_bandx
 _dirchurn_L45
                 LDA     7,S   ; fccstk d=0 b=7
@@ -1592,11 +1127,11 @@ _dirchurn_L39
                 PLY
                 LDA     #42
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-4
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img17
                 PLA

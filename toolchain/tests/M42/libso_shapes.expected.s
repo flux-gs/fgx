@@ -8,12 +8,6 @@
 fls            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      fls_STKGUARD
-                BCC     fls_stkovf
-                CMP     _fcc_stkfloor
-                BCS     fls_stkok
-fls_stkovf       JMP     _fcc_stkoflow
-                FIN
 fls_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -37,19 +31,8 @@ fls_FRAMESIZE   EQU     0
 fls_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 LDA     #2
                 STA     1,S   ; fccstk d=0 b=1
                 PHB
@@ -138,7 +121,6 @@ main_stkok        TCS
                 ADC     _fcc_fpr1
                 STA     _fcc_fpr1
                 LDA     [_fcc_fpr1]
-                TAX
                 INC
                 STA     [_fcc_fpr0]
                 PHB
@@ -342,7 +324,6 @@ main_stkok        TCS
                 ADC     #0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #8
                 BEQ     *+5
                 BRL     _libso_shapes_L0
@@ -357,7 +338,6 @@ main_stkok        TCS
                 ADC     #4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #8
                 BEQ     *+5
                 BRL     _libso_shapes_L0
@@ -372,7 +352,6 @@ main_stkok        TCS
                 ADC     #6
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #9
                 BEQ     *+5
                 BRL     _libso_shapes_L0
@@ -387,7 +366,6 @@ main_stkok        TCS
                 INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #10
                 BEQ     *+5
                 BRL     _libso_shapes_L0
@@ -426,17 +404,14 @@ main_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #122
                 BEQ     *+5
                 BRL     _libso_shapes_L0
                 LDA     #8
-                TAX
                 CMP     #8
                 BEQ     *+5
                 BRL     _libso_shapes_L0
                 FGX2_FARCALL fls
-                TAX
                 CMP     #3
                 BEQ     *+5
                 BRL     _libso_shapes_L0
@@ -449,8 +424,7 @@ main_stkok        TCS
                 INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                BEQ     *+5
-                BRL     _libso_shapes_L0
+                BNE     _libso_shapes_L0
                 PHB
                 PHB
                 PLA
@@ -461,7 +435,6 @@ main_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #97
                 BNE     _libso_shapes_L0
                 PHB
@@ -475,7 +448,6 @@ main_stkok        TCS
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #98
                 BNE     _libso_shapes_L0
                 PHB
@@ -500,10 +472,7 @@ main_stkok        TCS
                 LDA     _libc_blk_libso_shapes
                 CLC
                 ADC     #26
-                STA     _fcc_fpr1
-                LDA     #1
-                CLC
-                ADC     _fcc_fpr1
+                INC
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
@@ -520,14 +489,7 @@ main_stkok        TCS
 _libso_shapes_L0
                 LDA     #1
 _libso_shapes_L1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0
@@ -535,25 +497,10 @@ main_STKGUARD    EQU     0
 sink            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      sink_STKGUARD
-                BCC     sink_stkovf
-                CMP     _fcc_stkfloor
-                BCS     sink_stkok
-sink_stkovf       JMP     _fcc_stkoflow
-                FIN
 sink_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+sink_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+sink_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+sink_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 TAY
                 PLA
                 STA     _fcc_fb

@@ -8,25 +8,10 @@
 _mul_var_iv            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      _mul_var_iv_STKGUARD
-                BCC     _mul_var_iv_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _mul_var_iv_stkok
-_mul_var_iv_stkovf       JMP     _fcc_stkoflow
-                FIN
 _mul_var_iv_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+_mul_var_iv_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_mul_var_iv_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_mul_var_iv_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 TAY
                 PLA
                 STA     _fcc_fb
@@ -38,25 +23,10 @@ _mul_var_iv_STKGUARD    EQU     0
 _mul_var_uv            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      _mul_var_uv_STKGUARD
-                BCC     _mul_var_uv_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _mul_var_uv_stkok
-_mul_var_uv_stkovf       JMP     _fcc_stkoflow
-                FIN
 _mul_var_uv_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+_mul_var_uv_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_mul_var_uv_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_mul_var_uv_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 TAY
                 PLA
                 STA     _fcc_fb
@@ -68,36 +38,12 @@ _mul_var_uv_STKGUARD    EQU     0
 _mul_var_lv            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      _mul_var_lv_STKGUARD
-                BCC     _mul_var_lv_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _mul_var_lv_stkok
-_mul_var_lv_stkovf       JMP     _fcc_stkoflow
-                FIN
 _mul_var_lv_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      8+_mul_var_lv_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_mul_var_lv_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_mul_var_lv_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_long_hi
-                DO      6+_mul_var_lv_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_mul_var_lv_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_mul_var_lv_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 TAY
                 PLA
                 STA     _fcc_fb
@@ -107,19 +53,7 @@ _mul_var_lv_FRAMESIZE   EQU     0
 _mul_var_lv_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+main_stkok
                 LDA     #0
                 PHA
                 FGX2_FARCALL _mul_var_iv
@@ -135,10 +69,6 @@ main_stkok        TCS
                 CMP     #0
                 BEQ     _mul_var_L0
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L0
                 LDA     #1234
@@ -156,10 +86,6 @@ _mul_var_L0
                 CMP     #0
                 BEQ     _mul_var_L1
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L1
                 LDA     #1
@@ -177,10 +103,6 @@ _mul_var_L1
                 CMP     #$FFF9
                 BEQ     _mul_var_L2
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L2
                 LDA     #$FFF9
@@ -198,10 +120,6 @@ _mul_var_L2
                 CMP     #$FFF9
                 BEQ     _mul_var_L3
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L3
                 LDA     #300
@@ -216,14 +134,9 @@ _mul_var_L3
                 STA     _fcc_tmp_b
                 PLA
                 JSR     _fcc_mul16
-                TAX
                 CMP     #24464
                 BEQ     _mul_var_L4
                 LDA     #5
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L4
                 LDA     #$FFFF
@@ -238,14 +151,9 @@ _mul_var_L4
                 STA     _fcc_tmp_b
                 PLA
                 JSR     _fcc_mul16
-                TAX
                 CMP     #1
                 BEQ     _mul_var_L5
                 LDA     #6
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L5
                 LDA     #$FFFD
@@ -263,10 +171,6 @@ _mul_var_L5
                 CMP     #$FFEB
                 BEQ     _mul_var_L6
                 LDA     #7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L6
                 LDA     #7
@@ -284,10 +188,6 @@ _mul_var_L6
                 CMP     #$FFEB
                 BEQ     _mul_var_L7
                 LDA     #8
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L7
                 LDA     #65535
@@ -302,14 +202,9 @@ _mul_var_L7
                 STA     _fcc_tmp_b
                 PLA
                 JSR     _fcc_mul16
-                TAX
                 CMP     #1
                 BEQ     _mul_var_L8
                 LDA     #9
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L8
                 LDA     #12345
@@ -325,14 +220,9 @@ _mul_var_L8
                 STA     _fcc_tmp_b
                 PLA
                 JSR     _fcc_mul16
-                TAX
                 CMP     #28393
                 BEQ     _mul_var_L9
                 LDA     #10
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L9
                 STZ     _fcc_long_hi
@@ -348,14 +238,9 @@ _mul_var_L9
                 STA     _fcc_tmp_b
                 PLA
                 JSR     _fcc_mul16
-                TAX
                 CMP     #28393
                 BEQ     _mul_var_L10
                 LDA     #11
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L10
                 LDA     #32768
@@ -373,10 +258,6 @@ _mul_var_L10
                 CMP     #0
                 BEQ     _mul_var_L11
                 LDA     #12
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L11
                 LDA     #2
@@ -394,10 +275,6 @@ _mul_var_L11
                 CMP     #0
                 BEQ     _mul_var_L12
                 LDA     #13
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L12
                 LDA     #255
@@ -412,14 +289,9 @@ _mul_var_L12
                 STA     _fcc_tmp_b
                 PLA
                 JSR     _fcc_mul16
-                TAX
                 CMP     #65025
                 BEQ     _mul_var_L13
                 LDA     #14
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L13
                 LDA     #181
@@ -434,14 +306,9 @@ _mul_var_L13
                 STA     _fcc_tmp_b
                 PLA
                 JSR     _fcc_mul16
-                TAX
                 CMP     #32761
                 BEQ     _mul_var_L14
                 LDA     #15
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L14
                 LDA     #32767
@@ -456,14 +323,9 @@ _mul_var_L14
                 STA     _fcc_tmp_b
                 PLA
                 JSR     _fcc_mul16
-                TAX
                 CMP     #32765
                 BEQ     _mul_var_L15
                 LDA     #16
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L15
                 STZ     _fcc_long_hi
@@ -480,14 +342,9 @@ _mul_var_L15
                 STA     _fcc_tmp_b
                 PLA
                 JSR     _fcc_mul16
-                TAX
                 CMP     #4096
                 BEQ     _mul_var_L16
                 LDA     #17
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L16
                 STZ     _fcc_long_hi
@@ -527,10 +384,6 @@ _mul_var_L16
                 BEQ     _mul_var_L17
 _mul_var_L18
                 LDA     #18
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L17
                 LDA     #$0001
@@ -570,10 +423,6 @@ _mul_var_L17
                 BEQ     _mul_var_L19
 _mul_var_L20
                 LDA     #19
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L19
                 STZ     _fcc_long_hi
@@ -617,10 +466,6 @@ _mul_var_L19
                 BEQ     _mul_var_L21
 _mul_var_L22
                 LDA     #20
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L21
                 LDA     #$0001
@@ -661,10 +506,6 @@ _mul_var_L21
                 BEQ     _mul_var_L23
 _mul_var_L24
                 LDA     #21
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L23
                 LDA     #$0001
@@ -705,10 +546,6 @@ _mul_var_L23
                 BEQ     _mul_var_L25
 _mul_var_L26
                 LDA     #22
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L25
                 STZ     _fcc_long_hi
@@ -752,10 +589,6 @@ _mul_var_L25
                 BEQ     _mul_var_L27
 _mul_var_L28
                 LDA     #23
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L27
                 LDA     #$1234
@@ -796,10 +629,6 @@ _mul_var_L27
                 BEQ     _mul_var_L29
 _mul_var_L30
                 LDA     #24
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L29
                 LDA     #$0123
@@ -840,10 +669,6 @@ _mul_var_L29
                 BEQ     _mul_var_L31
 _mul_var_L32
                 LDA     #25
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L31
                 LDA     #$0001
@@ -884,10 +709,6 @@ _mul_var_L31
                 BEQ     _mul_var_L33
 _mul_var_L34
                 LDA     #26
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L33
                 STZ     _fcc_long_hi
@@ -927,10 +748,6 @@ _mul_var_L33
                 BEQ     _mul_var_L35
 _mul_var_L36
                 LDA     #27
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L35
                 STZ     _fcc_long_hi
@@ -970,10 +787,6 @@ _mul_var_L35
                 BEQ     _mul_var_L37
 _mul_var_L38
                 LDA     #28
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L37
                 LDA     #$0001
@@ -1014,17 +827,9 @@ _mul_var_L37
                 BEQ     _mul_var_L39
 _mul_var_L40
                 LDA     #29
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mul_var_L39
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

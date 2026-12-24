@@ -8,12 +8,6 @@
 bump            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      bump_STKGUARD
-                BCC     bump_stkovf
-                CMP     _fcc_stkfloor
-                BCS     bump_stkok
-bump_stkovf       JMP     _fcc_stkoflow
-                FIN
 bump_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -35,12 +29,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -133,7 +121,6 @@ main_stkok        TCS
                 ADC     25,S   ; fccstk d=0 b=25
                 CLC
                 ADC     _spec_order_gs
-                TAX
                 SEC
                 SBC     #11
                 TAY

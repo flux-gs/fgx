@@ -8,12 +8,6 @@
 uret            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      uret_STKGUARD
-                BCC     uret_stkovf
-                CMP     _fcc_stkfloor
-                BCS     uret_stkok
-uret_stkovf       JMP     _fcc_stkoflow
-                FIN
 uret_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -27,19 +21,10 @@ uret_FRAMESIZE   EQU     0
 uret_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     9,S   ; fccstk d=0 b=9
                 LDA     #36864
@@ -58,9 +43,7 @@ main_stkok        TCS
                 STA     gp
                 LDA     _fcc_fpr0+2
                 STA     gp+2
-                LDA     #1
-                ASL
-                TAX
+                LDX     #2
                 LDA:    garr,X
                 LDX     #256
                 STA     _fcc_tmp_b
@@ -68,7 +51,6 @@ main_stkok        TCS
                 CMP     _fcc_tmp_b
                 BCS     _u_track_L0
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 INC
                 STA     9,S   ; fccstk d=0 b=9
 _u_track_L0
@@ -155,7 +137,6 @@ _u_track_L3
                 STA     9,S   ; fccstk d=0 b=9
 _u_track_L4
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CMP     #31
                 BNE     _u_track_L5
                 LDA     #42
@@ -168,8 +149,6 @@ _u_track_L6
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     10

@@ -6,55 +6,19 @@
                 MX      %00
                 FGX2_EXPORT calc
 calc            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #calc_FRAMESIZE
-                DO      calc_STKGUARD
-                BCC     calc_stkovf
-                CMP     _fcc_stkfloor
-                BCS     calc_stkok
-calc_stkovf       JMP     _fcc_stkoflow
-                FIN
 calc_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+calc_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+calc_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+calc_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+calc_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 TAX
-                DO      8+calc_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+calc_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+calc_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
+                LDA     6+calc_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_tmp_b
                 TXA
                 CLC
                 ADC     _fcc_tmp_b
                 STA     1,S   ; fccstk d=0 b=1
-                DO      10+calc_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+calc_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+calc_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
+                LDA     8+calc_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_img0
                 TAY
                 JSR     _fcc_long_from_int
@@ -75,8 +39,6 @@ calc_stkok        TCS
                 CLC
                 ADC     #calc_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 calc_FRAMESIZE   EQU     6
@@ -85,12 +47,6 @@ calc_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb

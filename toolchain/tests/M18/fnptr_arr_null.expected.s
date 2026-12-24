@@ -8,12 +8,6 @@
 _fnptr_arr_null_f0            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      _fnptr_arr_null_f0_STKGUARD
-                BCC     _fnptr_arr_null_f0_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _fnptr_arr_null_f0_stkok
-_fnptr_arr_null_f0_stkovf       JMP     _fcc_stkoflow
-                FIN
 _fnptr_arr_null_f0_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -29,12 +23,6 @@ _fnptr_arr_null_f0_STKGUARD    EQU     0
 _fnptr_arr_null_f1            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      _fnptr_arr_null_f1_STKGUARD
-                BCC     _fnptr_arr_null_f1_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _fnptr_arr_null_f1_stkok
-_fnptr_arr_null_f1_stkovf       JMP     _fcc_stkoflow
-                FIN
 _fnptr_arr_null_f1_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -48,22 +36,15 @@ _fnptr_arr_null_f1_FRAMESIZE   EQU     0
 _fnptr_arr_null_f1_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
-                ASL
-                ASL
                 TAX
                 SEP     #$20
                 MX      %10
@@ -78,9 +59,7 @@ main_stkok        TCS
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 TAX
                 SEP     #$20
                 MX      %10
@@ -95,9 +74,7 @@ main_stkok        TCS
                 STA     7,S   ; fccstk d=0 b=7
                 LDA     _fcc_fpr0
                 STA     5,S   ; fccstk d=0 b=5
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 TAX
                 SEP     #$20
                 MX      %10
@@ -164,8 +141,6 @@ _fnptr_arr_null_L3
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     10

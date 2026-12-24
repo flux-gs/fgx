@@ -6,20 +6,11 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-2
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -140,9 +131,7 @@ _lprobe_L2
                 STA     _fcc_ptr+2
                 LDA     htab
                 PHA
-                LDA     #200
-                ASL
-                ASL
+                LDA     #800
                 CLC
                 ADC     1,S
                 TAY
@@ -172,8 +161,7 @@ _lprobe_L2
                 STA     _fcc_ptr+2
                 LDA     codetab
                 PHA
-                LDA     #200
-                ASL
+                LDA     #400
                 CLC
                 ADC     1,S
                 TAY
@@ -309,10 +297,6 @@ _lprobe_L5
 _lprobe_L8
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _lprobe_L7
                 LDA     13,S   ; fccstk d=0 b=13
@@ -337,6 +321,7 @@ _lprobe_L7
                 STA     _fcc_long_hi
                 LDA     1,S   ; fccstk d=0 b=1
                 ASL
+                TAX
                 STA     _fcc_tmp_b
                 LDA     codetab+2
                 STA     _fcc_ptr+2
@@ -345,15 +330,10 @@ _lprobe_L7
                 ADC     _fcc_tmp_b
                 STA     _fcc_ptr
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #77
                 BEQ     _lprobe_L10
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _lprobe_L10
                 LDA     1,S   ; fccstk d=0 b=1
@@ -391,10 +371,6 @@ _lprobe_L10
 _lprobe_L12
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _lprobe_L11
                 LDA     1,S   ; fccstk d=0 b=1
@@ -426,10 +402,6 @@ _lprobe_L14
                 BMI     _lprobe_L13
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRL     main_bandx
 _lprobe_L13
                 LDA     htab+2
@@ -493,25 +465,15 @@ _lprobe_L13
                 PLA
                 PLA
                 TYA
-                LDA     #200
-                ASL
-                TAX
+                LDX     #400
                 LDA:    cstore,X
-                TAX
                 CMP     #88
                 BEQ     _lprobe_L15
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRA     main_bandx
 _lprobe_L15
-                LDA     #200
-                ASL
-                ASL
-                TAX
+                LDX     #800
                 LDA:    hstore+2,X
                 STA     _fcc_long_hi
                 LDA:    hstore,X
@@ -536,31 +498,21 @@ _lprobe_L15
 _lprobe_L17
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRA     main_bandx
 _lprobe_L16
                 LDA     #42
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-2
-                TCS
                 BRA     main_bandx
 _lprobe_L9
                 LDA     #7
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-2
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     18
@@ -569,35 +521,10 @@ main_STKGUARD    EQU     0
 htabof_eq            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      htabof_eq_STKGUARD
-                BCC     htabof_eq_stkovf
-                CMP     _fcc_stkfloor
-                BCS     htabof_eq_stkok
-htabof_eq_stkovf       JMP     _fcc_stkoflow
-                FIN
 htabof_eq_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      8+htabof_eq_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+htabof_eq_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+htabof_eq_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                DO      6+htabof_eq_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+htabof_eq_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+htabof_eq_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 ASL
                 ASL
                 STA     _fcc_tmp_b
@@ -613,27 +540,9 @@ htabof_eq_stkok
                 LDA     [_fcc_ptr]
                 PEI     _fcc_long_hi
                 PHA
-                DO      16+htabof_eq_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #16+htabof_eq_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     16+htabof_eq_FRAMESIZE,S   ; fccstk d=4 b=12 fs
-                FIN
                 STA     _fcc_long_hi
-                DO      14+htabof_eq_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+htabof_eq_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     14+htabof_eq_FRAMESIZE,S   ; fccstk d=4 b=10 fs
-                FIN
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi

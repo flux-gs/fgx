@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     9,S   ; fccstk d=0 b=9
                 LDA     #64
@@ -37,7 +28,6 @@ main_stkok        TCS
                 ORA     _fcc_fpr0
                 BEQ     _heapops_L0
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #8
                 STA     9,S   ; fccstk d=0 b=9
@@ -107,7 +97,6 @@ _heapops_L1
                 ORA     _fcc_fpr0
                 BEQ     _heapops_L2
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #8
                 STA     9,S   ; fccstk d=0 b=9
@@ -132,7 +121,6 @@ _heapops_L2
                 CMP     #0
                 BNE     _heapops_L3
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #9
                 STA     9,S   ; fccstk d=0 b=9
@@ -157,7 +145,6 @@ _heapops_L3
                 ORA     _fcc_fpr0
                 BEQ     _heapops_L4
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #9
                 STA     9,S   ; fccstk d=0 b=9
@@ -168,8 +155,6 @@ _heapops_L4
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     10

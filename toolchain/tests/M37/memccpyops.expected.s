@@ -10,12 +10,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -69,9 +63,7 @@ main_stkok        TCS
                 STA     11,S   ; fccstk d=0 b=11
                 LDA     _fcc_fpr0
                 STA     9,S   ; fccstk d=0 b=9
-                LDA     #3
-                CLC
-                ADC     #mcc_dst
+                LDA     #mcc_dst+3
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -95,13 +87,11 @@ _memccpyops_L0
                 LDX     #0
                 LDA:    mcc_dst,X
                 AND     #$00FF
-                TAX
                 CMP     #97
                 BNE     _memccpyops_L1
                 LDX     #2
                 LDA:    mcc_dst,X
                 AND     #$00FF
-                TAX
                 CMP     #58
                 BNE     _memccpyops_L1
                 LDX     #3
@@ -109,7 +99,6 @@ _memccpyops_L0
                 AND     #$00FF
                 BNE     _memccpyops_L1
                 LDA     13,S   ; fccstk d=0 b=13
-                TAX
                 CLC
                 ADC     #14
                 STA     13,S   ; fccstk d=0 b=13
@@ -123,9 +112,7 @@ _memccpyops_L1
                 ADC     #0
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #8
-                CLC
-                ADC     #mcc_dst
+                LDA     #mcc_dst+8
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -148,11 +135,9 @@ _memccpyops_L1
                 LDX     #12
                 LDA:    mcc_dst,X
                 AND     #$00FF
-                TAX
                 CMP     #100
                 BNE     _memccpyops_L2
                 LDA     13,S   ; fccstk d=0 b=13
-                TAX
                 CLC
                 ADC     #14
                 STA     13,S   ; fccstk d=0 b=13

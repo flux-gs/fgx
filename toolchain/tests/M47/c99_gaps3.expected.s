@@ -8,25 +8,10 @@
 _c99_gaps3_twice            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      _c99_gaps3_twice_STKGUARD
-                BCC     _c99_gaps3_twice_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _c99_gaps3_twice_stkok
-_c99_gaps3_twice_stkovf       JMP     _fcc_stkoflow
-                FIN
 _c99_gaps3_twice_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+_c99_gaps3_twice_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_c99_gaps3_twice_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_c99_gaps3_twice_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 ASL
                 TAY
                 PLA
@@ -39,36 +24,12 @@ _c99_gaps3_twice_STKGUARD    EQU     0
 _c99_gaps3_getfn            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      _c99_gaps3_getfn_STKGUARD
-                BCC     _c99_gaps3_getfn_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _c99_gaps3_getfn_stkok
-_c99_gaps3_getfn_stkovf       JMP     _fcc_stkoflow
-                FIN
 _c99_gaps3_getfn_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      8+_c99_gaps3_getfn_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_c99_gaps3_getfn_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_c99_gaps3_getfn_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_fpr0+2
-                DO      6+_c99_gaps3_getfn_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_c99_gaps3_getfn_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_c99_gaps3_getfn_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_fpr0
                 LDA     _c99_gaps3_FA0+2
                 STA     _fcc_fpr1+2
@@ -82,27 +43,9 @@ _c99_gaps3_getfn_stkok
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                DO      12+_c99_gaps3_getfn_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+_c99_gaps3_getfn_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     12+_c99_gaps3_getfn_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
                 STA     _fcc_fpr0+2
-                DO      10+_c99_gaps3_getfn_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_c99_gaps3_getfn_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+_c99_gaps3_getfn_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
@@ -132,12 +75,10 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-8
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -188,7 +129,6 @@ main_stkok        TCS
                 RTL
 _c99_gaps3_L2
                 PLY
-                TAX
                 CMP     #10
                 BNE     _c99_gaps3_L1
                 LDA     17,S   ; fccstk d=0 b=17
@@ -200,21 +140,11 @@ _c99_gaps3_L2
                 ORA     _fcc_fpr0
                 BNE     _c99_gaps3_L1
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
 _c99_gaps3_L1
-                LDA     #0
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                CLC
-                ADC     #_c99_gaps3_menus
+                LDA     #_c99_gaps3_menus
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -232,16 +162,7 @@ _c99_gaps3_L1
                 ORA     _fcc_fpr0
                 BEQ     *+5
                 BRL     _c99_gaps3_L3
-                LDA     #0
-                ASL
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                CLC
-                ADC     #_c99_gaps3_menus
+                LDA     #_c99_gaps3_menus
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -255,15 +176,7 @@ _c99_gaps3_L1
                 CMP     #$FFFF
                 BEQ     *+5
                 BRL     _c99_gaps3_L3
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #_c99_gaps3_menus
+                LDA     #_c99_gaps3_menus+34
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -310,15 +223,7 @@ _c99_gaps3_L4
                 CMP     #8
                 BEQ     *+5
                 BRL     _c99_gaps3_L3
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #_c99_gaps3_menus
+                LDA     #_c99_gaps3_menus+34
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -334,15 +239,7 @@ _c99_gaps3_L4
                 CMP     #$FFFF
                 BEQ     *+5
                 BRL     _c99_gaps3_L3
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #_c99_gaps3_menus
+                LDA     #_c99_gaps3_menus+34
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -366,17 +263,8 @@ _c99_gaps3_L4
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 ORA     _fcc_fpr0
-                BEQ     *+5
-                BRL     _c99_gaps3_L3
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #_c99_gaps3_menus
+                BNE     _c99_gaps3_L3
+                LDA     #_c99_gaps3_menus+34
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -390,16 +278,7 @@ _c99_gaps3_L4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 BNE     _c99_gaps3_L3
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                ASL
-                INC
-                INC
-                ASL
-                CLC
-                ADC     #_c99_gaps3_menus
+                LDA     #_c99_gaps3_menus+68
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -414,16 +293,7 @@ _c99_gaps3_L4
                 LDA     [_fcc_fpr0]
                 CMP     #3
                 BNE     _c99_gaps3_L3
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                ASL
-                INC
-                INC
-                ASL
-                CLC
-                ADC     #_c99_gaps3_menus
+                LDA     #_c99_gaps3_menus+68
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -453,15 +323,7 @@ _c99_gaps3_L4
                 ADC     #12
                 STA     1,S   ; fccstk d=0 b=1
 _c99_gaps3_L3
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
-                CLC
-                ADC     #s2
+                LDA     #s2
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -477,15 +339,7 @@ _c99_gaps3_L3
                 CMP     #2
                 BEQ     *+5
                 BRL     _c99_gaps3_L5
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
-                CLC
-                ADC     #s2
+                LDA     #s2
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -499,17 +353,8 @@ _c99_gaps3_L3
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 CMP     #3
-                BEQ     *+5
-                BRL     _c99_gaps3_L5
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
-                CLC
-                ADC     #s2
+                BNE     _c99_gaps3_L5
+                LDA     #s2
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -524,17 +369,8 @@ _c99_gaps3_L3
                 INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                BEQ     *+5
-                BRL     _c99_gaps3_L5
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
-                CLC
-                ADC     #s2
+                BNE     _c99_gaps3_L5
+                LDA     #s2
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -548,15 +384,7 @@ _c99_gaps3_L3
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 BNE     _c99_gaps3_L5
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
-                CLC
-                ADC     #s2
+                LDA     #s2
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -565,24 +393,13 @@ _c99_gaps3_L3
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #14
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 CMP     #5
                 BNE     _c99_gaps3_L5
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                ASL
-                CLC
-                ADC     #s2
+                LDA     #s2
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -591,11 +408,8 @@ _c99_gaps3_L3
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #14
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 BNE     _c99_gaps3_L5
@@ -742,9 +556,7 @@ _c99_gaps3_L9
                 INC     _fcc_img18
                 BRL     _c99_gaps3_L8
 _c99_gaps3_L10
-                LDA     #126
-                CLC
-                ADC     #_c99_gaps3_jys
+                LDA     #_c99_gaps3_jys+126
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -778,10 +590,8 @@ _c99_gaps3_L10
                 LDA     _c99_gaps3_jp+2
                 STA     _fcc_fpr0+2
                 LDA     _c99_gaps3_jp
-                STA     _fcc_fpr0
-                LDA     #126
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #126
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
@@ -805,13 +615,10 @@ _c99_gaps3_L10
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #71
                 BEQ     *+5
                 BRL     _c99_gaps3_L16
-                LDA     #126
-                CLC
-                ADC     #_c99_gaps3_jys
+                LDA     #_c99_gaps3_jys+126
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -824,17 +631,14 @@ _c99_gaps3_L10
                 ADC     #36
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #30
                 BEQ     *+5
                 BRL     _c99_gaps3_L16
                 LDA     _c99_gaps3_jp+2
                 STA     _fcc_fpr0+2
                 LDA     _c99_gaps3_jp
-                STA     _fcc_fpr0
-                LDA     #126
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #126
                 CLC
                 ADC     #4
                 CLC
@@ -846,23 +650,15 @@ _c99_gaps3_L10
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #10
-                BEQ     *+5
-                BRL     _c99_gaps3_L16
+                BNE     _c99_gaps3_L16
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                INC
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #6
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #71
                 BNE     _c99_gaps3_L16
                 LDA     _fcc_img16
@@ -884,9 +680,7 @@ _c99_gaps3_L10
                 REP     #$20
                 MX      %00
                 BNE     _c99_gaps3_L16
-                LDA     #126
-                CLC
-                ADC     #_c99_gaps3_jys
+                LDA     #_c99_gaps3_jys+126
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -894,12 +688,9 @@ _c99_gaps3_L10
                 STA     _fcc_fpr0+2
                 LDY     #124
                 LDA     [_fcc_fpr0],Y
-                TAX
                 CMP     #77
                 BNE     _c99_gaps3_L16
-                LDA     #0
-                CLC
-                ADC     #_c99_gaps3_jys
+                LDA     #_c99_gaps3_jys
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -916,7 +707,6 @@ _c99_gaps3_L10
                 LDA     [_fcc_fpr0]
                 BNE     _c99_gaps3_L16
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #3
                 STA     1,S   ; fccstk d=0 b=1

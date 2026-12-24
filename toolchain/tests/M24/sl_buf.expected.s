@@ -8,12 +8,6 @@
 getbuf            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      getbuf_STKGUARD
-                BCC     getbuf_stkovf
-                CMP     _fcc_stkfloor
-                BCS     getbuf_stkok
-getbuf_stkovf       JMP     _fcc_stkoflow
-                FIN
 getbuf_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -40,19 +34,9 @@ getbuf_FRAMESIZE   EQU     0
 getbuf_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+                PHA
+main_stkok
                 FGX2_FARCALL getbuf
                 LDA     _fcc_fpr0+2
                 STA     3,S   ; fccstk d=0 b=3
@@ -69,14 +53,8 @@ main_stkok        TCS
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 main_FRAMESIZE   EQU     4
 main_STKGUARD    EQU     0

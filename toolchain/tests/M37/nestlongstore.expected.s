@@ -8,12 +8,6 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -82,7 +76,6 @@ _nestlongstore_L1
                 RTL
 _nestlongstore_L0
                 LDA     _nestlongstore_o+2
-                TAX
                 CMP     #3
                 BEQ     _nestlongstore_L2
                 LDA     #2
@@ -93,7 +86,6 @@ _nestlongstore_L0
                 RTL
 _nestlongstore_L2
                 LDA     _nestlongstore_o+8
-                TAX
                 CMP     #4
                 BEQ     _nestlongstore_L3
                 LDA     #3
@@ -104,7 +96,6 @@ _nestlongstore_L2
                 RTL
 _nestlongstore_L3
                 LDA     _nestlongstore_o+0
-                TAX
                 CMP     #1
                 BNE     _nestlongstore_L5
                 LDA     _nestlongstore_o+16
@@ -396,7 +387,6 @@ _nestlongstore_L14
                 RTL
 _nestlongstore_L16
                 LDA     _nestlongstore_o+8
-                TAX
                 CMP     #4
                 BEQ     _nestlongstore_L17
                 LDA     #12
@@ -499,7 +489,6 @@ _nestlongstore_L19
                 LDA     #41
                 STA     [_fcc_fpr0]
                 LDA     _nestlongstore_o+2
-                TAX
                 CMP     #41
                 BEQ     _nestlongstore_L20
                 LDA     #15
@@ -544,7 +533,6 @@ _nestlongstore_L22
                 RTL
 _nestlongstore_L21
                 LDA     _nestlongstore_o+2
-                TAX
                 CMP     #41
                 BEQ     _nestlongstore_L23
                 LDA     #17

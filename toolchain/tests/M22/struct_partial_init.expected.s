@@ -8,12 +8,6 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -29,23 +23,17 @@ _struct_partial_init_L1
                 TYA
                 RTL
 _struct_partial_init_L0
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr
                 STA     _fcc_fpr0
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #1
                 BNE     _struct_partial_init_L3
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
-                TAX
                 CMP     #2
                 BEQ     _struct_partial_init_L2
 _struct_partial_init_L3
@@ -56,18 +44,13 @@ _struct_partial_init_L3
                 TYA
                 RTL
 _struct_partial_init_L2
-                LDA     #1
-                ASL
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr+4
                 STA     _fcc_fpr0
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #3
                 BNE     _struct_partial_init_L5
                 LDY     #2

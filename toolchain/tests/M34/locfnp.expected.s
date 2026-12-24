@@ -8,12 +8,6 @@
 f2            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      f2_STKGUARD
-                BCC     f2_stkovf
-                CMP     _fcc_stkfloor
-                BCS     f2_stkok
-f2_stkovf       JMP     _fcc_stkoflow
-                FIN
 f2_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -29,26 +23,10 @@ f2_STKGUARD    EQU     0
 add8            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      add8_STKGUARD
-                BCC     add8_stkovf
-                CMP     _fcc_stkfloor
-                BCS     add8_stkok
-add8_stkovf       JMP     _fcc_stkoflow
-                FIN
 add8_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+add8_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+add8_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+add8_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
                 CLC
                 ADC     #8
                 TAY
@@ -62,12 +40,6 @@ add8_STKGUARD    EQU     0
 f30            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      f30_STKGUARD
-                BCC     f30_stkovf
-                CMP     _fcc_stkfloor
-                BCS     f30_stkok
-f30_stkovf       JMP     _fcc_stkoflow
-                FIN
 f30_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -85,12 +57,10 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -102,8 +72,6 @@ main_stkok        TCS
                 ADC     #0
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -132,9 +100,7 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -165,9 +131,7 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -215,8 +179,6 @@ _locfnp_L2
                 ADC     #0
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -259,8 +221,6 @@ _locfnp_L3
                 ADC     #4
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -289,9 +249,7 @@ _locfnp_L3
                 CLC
                 ADC     #4
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -323,8 +281,6 @@ _locfnp_L3
                 ADC     #4
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -371,8 +327,6 @@ _locfnp_L6
                 ADC     #14
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -409,9 +363,7 @@ _locfnp_L6
                 CLC
                 ADC     #14
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -456,9 +408,7 @@ _locfnp_L6
                 CLC
                 ADC     #14
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -470,13 +420,8 @@ _locfnp_L6
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 SEC
                 SBC     #20
                 STA     _fcc_tmp_b

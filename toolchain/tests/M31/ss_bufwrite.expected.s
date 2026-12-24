@@ -8,36 +8,12 @@
 readc            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      readc_STKGUARD
-                BCC     readc_stkovf
-                CMP     _fcc_stkfloor
-                BCS     readc_stkok
-readc_stkovf       JMP     _fcc_stkoflow
-                FIN
 readc_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      8+readc_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+readc_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+readc_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_ptr+2
-                DO      6+readc_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+readc_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+readc_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 PHA
                 LDA     #0
                 CLC
@@ -47,27 +23,9 @@ readc_stkok
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 PHA
-                DO      10+readc_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+readc_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+readc_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                FIN
                 STA     _fcc_ptr+2
-                DO      8+readc_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+readc_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+readc_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
                 PHA
                 LDA     #1
                 CLC
@@ -81,27 +39,9 @@ readc_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                DO      10+readc_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+readc_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+readc_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                FIN
                 STA     _fcc_ptr+2
-                DO      8+readc_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+readc_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+readc_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
                 PHA
                 LDA     #2
                 CLC
@@ -125,69 +65,25 @@ readc_STKGUARD    EQU     0
 readi            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      readi_STKGUARD
-                BCC     readi_stkovf
-                CMP     _fcc_stkfloor
-                BCS     readi_stkok
-readi_stkovf       JMP     _fcc_stkoflow
-                FIN
 readi_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      8+readi_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+readi_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+readi_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_ptr+2
-                DO      6+readi_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+readi_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+readi_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
                 PHA
-                DO      10+readi_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+readi_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+readi_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                FIN
                 STA     _fcc_ptr+2
-                DO      8+readi_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+readi_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+readi_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -210,12 +106,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -297,7 +187,6 @@ main_stkok        TCS
                 ADC     #8
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -317,8 +206,7 @@ main_stkok        TCS
                 CLC
                 ADC     #8
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 TAY
@@ -356,7 +244,6 @@ main_stkok        TCS
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAX
                 SEC
                 SBC     #20
                 TAY

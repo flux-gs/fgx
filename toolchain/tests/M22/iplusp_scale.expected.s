@@ -6,23 +6,15 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #40
                 STA     arr+6
                 LDA     #3
                 STA     _fcc_img0
+                TAX
                 ASL
                 CLC
                 ADC     #arr
@@ -36,7 +28,6 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
                 LDA     [_fcc_img1]
-                TAX
                 CMP     #40
                 BEQ     _iplusp_scale_L0
                 LDA     #1
@@ -45,8 +36,6 @@ main_stkok        TCS
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _iplusp_scale_L0
@@ -66,7 +55,6 @@ _iplusp_scale_L0
                 SEC
                 SBC     _fcc_fpr1
                 LSR
-                TAX
                 CMP     #3
                 BEQ     _iplusp_scale_L1
                 LDA     #2
@@ -75,16 +63,12 @@ _iplusp_scale_L0
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _iplusp_scale_L1
                 LDA     #larr
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 TAY
@@ -140,8 +124,6 @@ _iplusp_scale_L3
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _iplusp_scale_L2
@@ -155,10 +137,7 @@ _iplusp_scale_L2
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #2
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr+4
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -181,8 +160,6 @@ _iplusp_scale_L5
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _iplusp_scale_L4
@@ -192,8 +169,6 @@ _iplusp_scale_L4
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     10

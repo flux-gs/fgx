@@ -8,23 +8,12 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDX     #2
-                LDA     #3
-                ASL
-                ASL
-                STA     _fcc_tmp_b
-                TXA
+                LDA     #2
                 CLC
-                ADC     _fcc_tmp_b
+                ADC     #12
                 TAY
                 PLA
                 STA     _fcc_fb

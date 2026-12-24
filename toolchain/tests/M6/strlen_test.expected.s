@@ -6,29 +6,9 @@
                 MX      %00
                 FGX2_EXPORT clearbuf
 clearbuf            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #clearbuf_FRAMESIZE
-                DO      clearbuf_STKGUARD
-                BCC     clearbuf_stkovf
-                CMP     _fcc_stkfloor
-                BCS     clearbuf_stkok
-clearbuf_stkovf       JMP     _fcc_stkoflow
-                FIN
-clearbuf_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      10+clearbuf_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+clearbuf_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+clearbuf_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
+                PHA
+clearbuf_stkok
+                LDA     8+clearbuf_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_img1
                 LDA     #0
                 STA     _fcc_img0
@@ -36,37 +16,16 @@ _strlen_test_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDX     _fcc_img0
-                LDA     _fcc_img1
-                STA     _fcc_tmp_b
-                TXA
+                LDA     _fcc_img0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     _fcc_img1
                 BVC     _strlen_test_L2
                 EOR     #$8000
 _strlen_test_L2
                 BPL     _strlen_test_L1
-                DO      8+clearbuf_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+clearbuf_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+clearbuf_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
-                DO      6+clearbuf_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+clearbuf_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+clearbuf_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_ptr+2
+                LDA     4+clearbuf_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 LDA     _fcc_img0
                 CLC
@@ -101,53 +60,17 @@ _strlen_test_L2
                 STA     _fcc_img0
                 BRA     _strlen_test_L0
 _strlen_test_L1
-                TAY
-                TSC
-                CLC
-                ADC     #clearbuf_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 clearbuf_FRAMESIZE   EQU     2
 clearbuf_STKGUARD    EQU     0
                 FGX2_EXPORT strlen_
 strlen_            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #strlen__FRAMESIZE
-                DO      strlen__STKGUARD
-                BCC     strlen__stkovf
-                CMP     _fcc_stkfloor
-                BCS     strlen__stkok
-strlen__stkovf       JMP     _fcc_stkoflow
-                FIN
-strlen__stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+strlen__FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+strlen__FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+strlen__FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                PHA
+strlen__stkok
+                LDA     4+strlen__FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img1
-                DO      8+strlen__FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+strlen__FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+strlen__FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
+                LDA     6+strlen__FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img2
                 LDA     #0
                 STA     _fcc_img0
@@ -169,14 +92,7 @@ _strlen_test_L3
                 BRA     _strlen_test_L3
 _strlen_test_L4
                 LDA     _fcc_img0
-                TAY
-                TSC
-                CLC
-                ADC     #strlen__FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 strlen__FRAMESIZE   EQU     2
 strlen__STKGUARD    EQU     0
@@ -186,12 +102,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb

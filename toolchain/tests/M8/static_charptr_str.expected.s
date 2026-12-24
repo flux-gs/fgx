@@ -6,40 +6,11 @@
                 MX      %00
                 FGX2_EXPORT slen
 slen            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #slen_FRAMESIZE
-                DO      slen_STKGUARD
-                BCC     slen_stkovf
-                CMP     _fcc_stkfloor
-                BCS     slen_stkok
-slen_stkovf       JMP     _fcc_stkoflow
-                FIN
-slen_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+slen_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+slen_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+slen_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                PHA
+slen_stkok
+                LDA     4+slen_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img1
-                DO      8+slen_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+slen_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+slen_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
+                LDA     6+slen_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img2
                 LDA     #0
                 STA     _fcc_img0
@@ -64,14 +35,7 @@ _static_charptr_str_L0
                 BRA     _static_charptr_str_L0
 _static_charptr_str_L1
                 LDA     _fcc_img0
-                TAY
-                TSC
-                CLC
-                ADC     #slen_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 slen_FRAMESIZE   EQU     2
 slen_STKGUARD    EQU     0
@@ -79,12 +43,6 @@ slen_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -122,7 +80,6 @@ main_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAX
                 CLC
                 ADC     #26
                 TAY

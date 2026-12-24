@@ -8,12 +8,6 @@
 f7            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      f7_STKGUARD
-                BCC     f7_stkovf
-                CMP     _fcc_stkfloor
-                BCS     f7_stkok
-f7_stkovf       JMP     _fcc_stkoflow
-                FIN
 f7_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -33,12 +27,10 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -96,8 +88,6 @@ main_stkok        TCS
                 ADC     #24
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -132,9 +122,7 @@ main_stkok        TCS
                 CLC
                 ADC     #24
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -169,9 +157,7 @@ main_stkok        TCS
                 CLC
                 ADC     #24
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -190,10 +176,6 @@ main_stkok        TCS
 _declinit_ptr_L2
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _declinit_ptr_L1
                 STZ     _fcc_ptr+2
@@ -201,9 +183,7 @@ _declinit_ptr_L1
                 CLC
                 ADC     #24
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -224,15 +204,10 @@ _declinit_ptr_L1
                 LDX     #0
                 LDA:    gs2,X
                 AND     #$00FF
-                TAX
                 CMP     #5
                 BEQ     _declinit_ptr_L3
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _declinit_ptr_L3
                 LDA     3,S   ; fccstk d=0 b=3
@@ -258,16 +233,11 @@ _declinit_ptr_L3
                 MX      %00
                 BNE     _declinit_ptr_L5
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CMP     #7
                 BEQ     _declinit_ptr_L4
 _declinit_ptr_L5
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _declinit_ptr_L4
                 LDA     3,S   ; fccstk d=0 b=3
@@ -283,15 +253,10 @@ _declinit_ptr_L4
                 LDX     #0
                 LDA:    gs1,X
                 AND     #$00FF
-                TAX
                 CMP     #9
                 BEQ     _declinit_ptr_L6
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _declinit_ptr_L6
                 LDA     9,S   ; fccstk d=0 b=9
@@ -311,15 +276,10 @@ _declinit_ptr_L6
                 PHA
                 RTL
 _declinit_ptr_L8
-                TAX
                 CMP     #7
                 BEQ     _declinit_ptr_L7
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _declinit_ptr_L7
                 LDA     #10
@@ -346,15 +306,10 @@ _declinit_ptr_L7
                 DEC
                 STA     [_fcc_fpr0]
                 LDA     gi
-                TAX
                 CMP     #11
                 BEQ     _declinit_ptr_L9
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _declinit_ptr_L9
                 PHA
@@ -396,15 +351,10 @@ _declinit_ptr_L9
                 LDX     #0
                 LDA:    gs2,X
                 AND     #$00FF
-                TAX
                 CMP     #4
                 BEQ     _declinit_ptr_L10
                 LDA     #7
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _declinit_ptr_L10
                 STZ     _fcc_fpr0+2
@@ -425,8 +375,6 @@ _declinit_ptr_L10
                 ADC     #24
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -438,9 +386,7 @@ _declinit_ptr_L10
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_ptr]
                 STA     _fcc_fpr0
-                LDA     #1
-                CLC
-                ADC     #gs1
+                LDA     #gs1+1
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -459,10 +405,6 @@ _declinit_ptr_L10
 _declinit_ptr_L12
                 LDA     #8
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _declinit_ptr_L11
                 STZ     _fcc_ptr+2
@@ -471,8 +413,6 @@ _declinit_ptr_L11
                 ADC     #24
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -496,10 +436,6 @@ _declinit_ptr_L11
                 BEQ     _declinit_ptr_L13
                 LDA     #9
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _declinit_ptr_L13
                 LDA     #1
@@ -520,10 +456,8 @@ _declinit_ptr_L13
                 LDA     _fcc_fpr0
                 INC
                 INC
-                STA     _fcc_fpr0
-                LDA     #2
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     #3
                 SEP     #$20
@@ -548,21 +482,12 @@ _declinit_ptr_L13
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     #400
                 STA     [_fcc_fpr0]
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
-                CLC
-                ADC     #recs
+                LDA     #recs+12
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -571,23 +496,14 @@ _declinit_ptr_L13
                 LDA     _fcc_fpr0
                 INC
                 INC
-                STA     _fcc_fpr0
-                LDA     #2
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #3
                 BNE     _declinit_ptr_L15
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
-                CLC
-                ADC     #recs
+                LDA     #recs+12
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -596,23 +512,15 @@ _declinit_ptr_L13
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #400
                 BEQ     _declinit_ptr_L14
 _declinit_ptr_L15
                 LDA     #10
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _declinit_ptr_L14
                 STZ     _fcc_fpr0+2
@@ -631,10 +539,6 @@ _declinit_ptr_L14
                 ADC     _fcc_fpr0
                 INC
                 INC
-                STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     #8
                 SEP     #$20
@@ -658,11 +562,8 @@ _declinit_ptr_L14
                 ADC     _fcc_fpr0
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     #250
                 STA     [_fcc_fpr0]
@@ -670,66 +571,41 @@ _declinit_ptr_L14
                 LDA     _fcc_fb
                 CLC
                 ADC     #36
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #12
                 INC
                 INC
-                STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #8
                 BNE     _declinit_ptr_L17
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #36
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                INC
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #12
                 CLC
                 ADC     #6
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #250
                 BEQ     _declinit_ptr_L16
 _declinit_ptr_L17
                 LDA     #11
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRA     main_bandx
 _declinit_ptr_L16
                 LDA     #42
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-4
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img17
                 PLA

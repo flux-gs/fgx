@@ -6,21 +6,12 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     5,S   ; fccstk d=0 b=5
                 STZ     _fcc_long_hi
@@ -73,7 +64,6 @@ main_stkok        TCS
                 CMP     _fcc_long_b_hi
                 BNE     _libcadds_L0
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
@@ -190,23 +180,19 @@ _libcadds_L1
                 LDA     #$FFFF
 _libcadds_L2
                 STA     11,S   ; fccstk d=0 b=11
-                TAX
                 CMP     #3
                 BNE     _libcadds_L3
                 LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #97
                 BNE     _libcadds_L3
                 LDX     #2
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #99
                 BNE     _libcadds_L3
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
@@ -350,23 +336,19 @@ _libcadds_L7
                 PLY
                 PLY
                 LDA     11,S   ; fccstk d=0 b=11
-                TAX
                 CMP     #4
                 BNE     _libcadds_L8
                 LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #97
                 BNE     _libcadds_L8
                 LDX     #3
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #100
                 BNE     _libcadds_L8
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #10
                 STA     5,S   ; fccstk d=0 b=5
@@ -400,7 +382,6 @@ _libcadds_L8
                 PLY
                 PLY
                 STA     9,S   ; fccstk d=0 b=9
-                TAX
                 CMP     #97
                 BNE     _libcadds_L9
                 LDA     _fcc_img16
@@ -412,7 +393,6 @@ _libcadds_L8
                 PLY
                 PLY
                 PLY
-                TAX
                 CMP     #90
                 BNE     _libcadds_L9
                 LDA     _fcc_img16
@@ -421,7 +401,6 @@ _libcadds_L8
                 FGX2_FARCALL fgetc
                 PLY
                 PLY
-                TAX
                 CMP     #90
                 BNE     _libcadds_L9
                 LDA     _fcc_img16
@@ -430,11 +409,9 @@ _libcadds_L8
                 FGX2_FARCALL fgetc
                 PLY
                 PLY
-                TAX
                 CMP     #98
                 BNE     _libcadds_L9
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
@@ -491,7 +468,6 @@ _libcadds_L11
                 PLY
                 PLY
                 PLY
-                TAX
                 CMP     #81
                 BNE     _libcadds_L12
                 LDA     _fcc_img16
@@ -500,11 +476,9 @@ _libcadds_L11
                 FGX2_FARCALL fgetc
                 PLY
                 PLY
-                TAX
                 CMP     #81
                 BNE     _libcadds_L12
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #8
                 STA     5,S   ; fccstk d=0 b=5
@@ -535,8 +509,6 @@ _libcadds_L12
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     16

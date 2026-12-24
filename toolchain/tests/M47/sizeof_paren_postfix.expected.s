@@ -8,21 +8,13 @@
 row            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      row_STKGUARD
-                BCC     row_stkovf
-                CMP     _fcc_stkfloor
-                BCS     row_stkok
-row_stkovf       JMP     _fcc_stkoflow
-                FIN
 row_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #6
-                TAX
                 CMP     #6
                 BNE     _sizeof_paren_postfix_L1
                 LDA     #6
-                TAX
                 CMP     #6
                 BEQ     _sizeof_paren_postfix_L0
 _sizeof_paren_postfix_L1
@@ -34,7 +26,6 @@ _sizeof_paren_postfix_L1
                 RTL
 _sizeof_paren_postfix_L0
                 LDA     #4
-                TAX
                 CMP     #4
                 BEQ     _sizeof_paren_postfix_L2
                 LDA     #1
@@ -58,12 +49,10 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -77,11 +66,9 @@ main_stkok        TCS
                 LDA     _fcc_fpr0
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #16
-                TAX
                 CMP     #16
                 BNE     _sizeof_paren_postfix_L4
                 LDA     #16
-                TAX
                 CMP     #16
                 BEQ     _sizeof_paren_postfix_L3
 _sizeof_paren_postfix_L4
@@ -97,11 +84,9 @@ _sizeof_paren_postfix_L4
                 RTL
 _sizeof_paren_postfix_L3
                 LDA     #16
-                TAX
                 CMP     #16
                 BNE     _sizeof_paren_postfix_L6
                 LDA     #16
-                TAX
                 CMP     #16
                 BEQ     _sizeof_paren_postfix_L5
 _sizeof_paren_postfix_L6
@@ -117,11 +102,9 @@ _sizeof_paren_postfix_L6
                 RTL
 _sizeof_paren_postfix_L5
                 LDA     #30
-                TAX
                 CMP     #30
                 BNE     _sizeof_paren_postfix_L8
                 LDA     #10
-                TAX
                 CMP     #10
                 BEQ     _sizeof_paren_postfix_L7
 _sizeof_paren_postfix_L8
@@ -137,11 +120,9 @@ _sizeof_paren_postfix_L8
                 RTL
 _sizeof_paren_postfix_L7
                 LDA     #10
-                TAX
                 CMP     #10
                 BNE     _sizeof_paren_postfix_L10
                 LDA     #10
-                TAX
                 CMP     #10
                 BEQ     _sizeof_paren_postfix_L9
 _sizeof_paren_postfix_L10
@@ -157,7 +138,6 @@ _sizeof_paren_postfix_L10
                 RTL
 _sizeof_paren_postfix_L9
                 LDA     #2
-                TAX
                 CMP     #2
                 BEQ     _sizeof_paren_postfix_L11
                 LDA     #5
@@ -172,11 +152,9 @@ _sizeof_paren_postfix_L9
                 RTL
 _sizeof_paren_postfix_L11
                 LDA     #16
-                TAX
                 CMP     #16
                 BNE     _sizeof_paren_postfix_L13
                 LDA     #10
-                TAX
                 CMP     #10
                 BEQ     _sizeof_paren_postfix_L12
 _sizeof_paren_postfix_L13
@@ -192,11 +170,9 @@ _sizeof_paren_postfix_L13
                 RTL
 _sizeof_paren_postfix_L12
                 LDA     #16
-                TAX
                 CMP     #16
                 BNE     _sizeof_paren_postfix_L15
                 LDA     #30
-                TAX
                 CMP     #30
                 BEQ     _sizeof_paren_postfix_L14
 _sizeof_paren_postfix_L15
@@ -212,11 +188,9 @@ _sizeof_paren_postfix_L15
                 RTL
 _sizeof_paren_postfix_L14
                 LDA     #96
-                TAX
                 CMP     #96
                 BNE     _sizeof_paren_postfix_L17
                 LDA     #48
-                TAX
                 CMP     #48
                 BEQ     _sizeof_paren_postfix_L16
 _sizeof_paren_postfix_L17
@@ -232,11 +206,9 @@ _sizeof_paren_postfix_L17
                 RTL
 _sizeof_paren_postfix_L16
                 LDA     #14
-                TAX
                 CMP     #14
                 BNE     _sizeof_paren_postfix_L19
                 LDA     #56
-                TAX
                 CMP     #56
                 BEQ     _sizeof_paren_postfix_L18
 _sizeof_paren_postfix_L19
@@ -252,11 +224,9 @@ _sizeof_paren_postfix_L19
                 RTL
 _sizeof_paren_postfix_L18
                 LDA     #20
-                TAX
                 CMP     #20
                 BNE     _sizeof_paren_postfix_L21
                 LDA     #4
-                TAX
                 CMP     #4
                 BEQ     _sizeof_paren_postfix_L20
 _sizeof_paren_postfix_L21
@@ -296,10 +266,8 @@ _sizeof_paren_postfix_L22
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
-                STA     _fcc_fpr0
-                LDA     #3
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #3
                 STA     _fcc_fpr0
                 LDA     #9
                 SEP     #$20
@@ -329,7 +297,6 @@ _sizeof_paren_postfix_L22
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #5
                 BNE     _sizeof_paren_postfix_L24
                 STZ     _fcc_fpr0+2
@@ -341,7 +308,6 @@ _sizeof_paren_postfix_L22
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #9
                 BEQ     _sizeof_paren_postfix_L23
 _sizeof_paren_postfix_L24
@@ -357,7 +323,6 @@ _sizeof_paren_postfix_L24
                 RTL
 _sizeof_paren_postfix_L23
                 LDA     #16
-                TAX
                 CMP     #16
                 BEQ     _sizeof_paren_postfix_L25
                 LDA     #13

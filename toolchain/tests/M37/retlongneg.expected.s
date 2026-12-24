@@ -8,25 +8,10 @@
 retneg            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      retneg_STKGUARD
-                BCC     retneg_stkovf
-                CMP     _fcc_stkfloor
-                BCS     retneg_stkok
-retneg_stkovf       JMP     _fcc_stkoflow
-                FIN
 retneg_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+retneg_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+retneg_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+retneg_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 CMP     #0
                 BEQ     _retlongneg_L0
                 LDA     #$FFFF
@@ -50,12 +35,6 @@ retneg_STKGUARD    EQU     0
 retbig            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      retbig_STKGUARD
-                BCC     retbig_stkovf
-                CMP     _fcc_stkfloor
-                BCS     retbig_stkok
-retbig_stkovf       JMP     _fcc_stkoflow
-                FIN
 retbig_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -73,12 +52,6 @@ retbig_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb

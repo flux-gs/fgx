@@ -10,12 +10,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -35,18 +29,14 @@ main_stkok        TCS
                 LDA     _fcc_fb
                 CLC
                 ADC     #0
-                STA     _fcc_fpr0
-                LDA     #10
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #20
                 STA     _fcc_fpr0
                 LDA     #5
                 STA     [_fcc_fpr0]
                 LDX     #10
                 LDA:    gbuf,X
                 AND     #$00FF
-                TAX
                 CMP     #7
                 BEQ     _arrdimexpr_L0
                 LDA     #1
@@ -63,7 +53,6 @@ _arrdimexpr_L0
                 LDX     #10
                 LDA:    main_sl_sb,X
                 AND     #$00FF
-                TAX
                 CMP     #9
                 BEQ     _arrdimexpr_L1
                 LDA     #2
@@ -85,7 +74,6 @@ _arrdimexpr_L1
                 ADC     #20
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #5
                 BEQ     _arrdimexpr_L2
                 LDA     #3

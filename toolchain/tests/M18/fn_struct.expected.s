@@ -8,31 +8,12 @@
 seven            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      seven_STKGUARD
-                BCC     seven_stkovf
-                CMP     _fcc_stkfloor
-                BCS     seven_stkok
-seven_stkovf       JMP     _fcc_stkoflow
-                FIN
 seven_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #7
-                TAX
-                DO      6+seven_FRAMESIZE/256
-                TSC
                 CLC
-                ADC     #6+seven_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+seven_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                STA     _fcc_tmp_b
-                TXA
-                CLC
-                ADC     _fcc_tmp_b
+                ADC     6+seven_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 TAY
                 PLA
                 STA     _fcc_fb
@@ -42,19 +23,14 @@ seven_FRAMESIZE   EQU     0
 seven_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     _fn_struct_FA0+2
                 STA     _fcc_ptr+2
                 LDA     _fn_struct_FA0
@@ -87,8 +63,6 @@ _fn_struct_L1
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     4

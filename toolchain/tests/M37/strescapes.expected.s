@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHB
                 PHB
                 PLA
@@ -61,7 +52,6 @@ main_stkok        TCS
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 AND     #255
-                TAX
                 CMP     #27
                 BEQ     _strescapes_L0
                 LDA     #1
@@ -70,8 +60,6 @@ main_stkok        TCS
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _strescapes_L0
@@ -86,7 +74,6 @@ _strescapes_L0
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #91
                 BEQ     _strescapes_L1
                 LDA     #2
@@ -95,8 +82,6 @@ _strescapes_L0
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _strescapes_L1
@@ -111,7 +96,6 @@ _strescapes_L1
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #50
                 BEQ     _strescapes_L2
                 LDA     #3
@@ -120,8 +104,6 @@ _strescapes_L1
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _strescapes_L2
@@ -136,7 +118,6 @@ _strescapes_L2
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #74
                 BEQ     _strescapes_L3
                 LDA     #4
@@ -145,8 +126,6 @@ _strescapes_L2
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _strescapes_L3
@@ -162,7 +141,6 @@ _strescapes_L3
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 AND     #255
-                TAX
                 CMP     #27
                 BEQ     _strescapes_L4
                 LDA     #5
@@ -171,8 +149,6 @@ _strescapes_L3
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _strescapes_L4
@@ -187,7 +163,6 @@ _strescapes_L4
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #91
                 BEQ     _strescapes_L5
                 LDA     #6
@@ -196,8 +171,6 @@ _strescapes_L4
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _strescapes_L5
@@ -212,7 +185,6 @@ _strescapes_L5
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #72
                 BEQ     _strescapes_L6
                 LDA     #7
@@ -221,8 +193,6 @@ _strescapes_L5
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _strescapes_L6
@@ -244,8 +214,6 @@ _strescapes_L6
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _strescapes_L7
@@ -261,7 +229,6 @@ _strescapes_L7
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 AND     #255
-                TAX
                 CMP     #27
                 BEQ     _strescapes_L8
                 LDA     #9
@@ -270,8 +237,6 @@ _strescapes_L7
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _strescapes_L8
@@ -286,7 +251,6 @@ _strescapes_L8
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #91
                 BEQ     _strescapes_L9
                 LDA     #10
@@ -295,8 +259,6 @@ _strescapes_L8
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _strescapes_L9
@@ -312,7 +274,6 @@ _strescapes_L9
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 AND     #255
-                TAX
                 CMP     #65
                 BEQ     _strescapes_L10
                 LDA     #11
@@ -321,8 +282,6 @@ _strescapes_L9
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _strescapes_L10
@@ -338,7 +297,6 @@ _strescapes_L10
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 AND     #255
-                TAX
                 CMP     #7
                 BEQ     _strescapes_L11
                 LDA     #12
@@ -347,8 +305,6 @@ _strescapes_L10
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _strescapes_L11
@@ -364,7 +320,6 @@ _strescapes_L11
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 AND     #255
-                TAX
                 CMP     #27
                 BEQ     _strescapes_L12
                 LDA     #13
@@ -373,8 +328,6 @@ _strescapes_L11
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _strescapes_L12
@@ -390,7 +343,6 @@ _strescapes_L12
                 LDA     [_fcc_ptr]
                 AND     #$00FF
                 AND     #255
-                TAX
                 CMP     #220
                 BEQ     _strescapes_L13
                 LDA     #14
@@ -399,8 +351,6 @@ _strescapes_L12
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _strescapes_L13
@@ -422,8 +372,6 @@ _strescapes_L13
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _strescapes_L14
@@ -433,8 +381,6 @@ _strescapes_L14
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     12

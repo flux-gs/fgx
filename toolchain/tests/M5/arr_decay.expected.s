@@ -8,69 +8,25 @@
 sum            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      sum_STKGUARD
-                BCC     sum_stkovf
-                CMP     _fcc_stkfloor
-                BCS     sum_stkok
-sum_stkovf       JMP     _fcc_stkoflow
-                FIN
 sum_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      8+sum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+sum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+sum_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_ptr+2
-                DO      6+sum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+sum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+sum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
                 PHA
-                DO      10+sum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+sum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+sum_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                FIN
                 STA     _fcc_ptr+2
-                DO      8+sum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+sum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+sum_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -93,12 +49,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -108,7 +58,6 @@ main_stkok        TCS
                 ADC     #0
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -128,8 +77,7 @@ main_stkok        TCS
                 CLC
                 ADC     #0
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 TAY

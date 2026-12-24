@@ -8,12 +8,6 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -38,9 +32,7 @@ main_stkok
                 LDA     #11
                 STA     iarr+6
                 STZ     iarr+4
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 TAX
                 SEP     #$20
                 MX      %10
@@ -69,9 +61,7 @@ main_stkok
                 REP     #$20
                 MX      %00
                 BNE     _ptrarr_addr_disp_L1
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 TAX
                 SEP     #$20
                 MX      %10
@@ -109,9 +99,7 @@ _ptrarr_addr_disp_L1
                 TYA
                 RTL
 _ptrarr_addr_disp_L0
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 TAX
                 SEP     #$20
                 MX      %10
@@ -140,9 +128,7 @@ _ptrarr_addr_disp_L0
                 REP     #$20
                 MX      %00
                 BNE     _ptrarr_addr_disp_L4
-                LDA     #3
-                ASL
-                ASL
+                LDA     #12
                 TAX
                 SEP     #$20
                 MX      %10
@@ -181,8 +167,6 @@ _ptrarr_addr_disp_L4
                 RTL
 _ptrarr_addr_disp_L3
                 LDA     #0
-                ASL
-                ASL
                 TAX
                 SEP     #$20
                 MX      %10
@@ -196,9 +180,7 @@ _ptrarr_addr_disp_L3
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 TAX
                 SEP     #$20
                 MX      %10
@@ -216,9 +198,7 @@ _ptrarr_addr_disp_L3
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #3
-                ASL
-                ASL
+                LDA     #12
                 TAX
                 SEP     #$20
                 MX      %10
@@ -237,8 +217,6 @@ _ptrarr_addr_disp_L3
                 ADC     _fcc_tmp_b
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 TAX
                 SEP     #$20
                 MX      %10
@@ -255,9 +233,7 @@ _ptrarr_addr_disp_L3
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 TAX
                 SEP     #$20
                 MX      %10

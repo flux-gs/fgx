@@ -10,12 +10,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -34,8 +28,6 @@ main_stkok        TCS
                 LDA     #garr
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -58,8 +50,6 @@ main_stkok        TCS
                 MX      %00
                 PLA
                 LDA     #0
-                ASL
-                ASL
                 TAX
                 SEP     #$20
                 MX      %10
@@ -70,13 +60,8 @@ main_stkok        TCS
                 MX      %00
                 LDA:    garr,X
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #65
                 BEQ     _ptr_typedef_L0
                 LDA     #1
@@ -96,8 +81,6 @@ _ptr_typedef_L0
                 ADC     #4
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -154,8 +137,6 @@ _ptr_typedef_L0
                 ADC     #4
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -196,13 +177,8 @@ _ptr_typedef_L0
                 STA     _fcc_fpr0+2
                 REP     #$20
                 MX      %00
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #90
                 BEQ     _ptr_typedef_L1
                 LDA     #2

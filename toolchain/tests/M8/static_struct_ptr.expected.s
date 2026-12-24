@@ -6,19 +6,7 @@
                 MX      %00
                 FGX2_EXPORT get
 get            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #get_FRAMESIZE
-                DO      get_STKGUARD
-                BCC     get_stkovf
-                CMP     _fcc_stkfloor
-                BCS     get_stkok
-get_stkovf       JMP     _fcc_stkoflow
-                FIN
-get_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+get_stkok
                 LDA     get_sl_dp+2
                 AND     #$00FF
                 ORA     get_sl_dp
@@ -65,10 +53,6 @@ _static_struct_ptr_L0
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 get_FRAMESIZE   EQU     0
 get_STKGUARD    EQU     0
@@ -76,12 +60,6 @@ get_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb

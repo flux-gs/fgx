@@ -8,26 +8,10 @@
 add3            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      add3_STKGUARD
-                BCC     add3_stkovf
-                CMP     _fcc_stkfloor
-                BCS     add3_stkok
-add3_stkovf       JMP     _fcc_stkoflow
-                FIN
 add3_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+add3_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+add3_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+add3_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
                 CLC
                 ADC     #3
                 TAY
@@ -41,25 +25,10 @@ add3_STKGUARD    EQU     0
 dbl            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      dbl_STKGUARD
-                BCC     dbl_stkovf
-                CMP     _fcc_stkfloor
-                BCS     dbl_stkok
-dbl_stkovf       JMP     _fcc_stkoflow
-                FIN
 dbl_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+dbl_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+dbl_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+dbl_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 ASL
                 TAY
                 PLA
@@ -72,12 +41,6 @@ dbl_STKGUARD    EQU     0
 setside            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      setside_STKGUARD
-                BCC     setside_stkovf
-                CMP     _fcc_stkfloor
-                BCS     setside_stkok
-setside_stkovf       JMP     _fcc_stkoflow
-                FIN
 setside_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -92,7 +55,6 @@ setside_FRAMESIZE   EQU     0
 setside_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 PEI     _fcc_img18
@@ -100,15 +62,11 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-8
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -221,11 +179,9 @@ _memfnptr_L4
                 ADC     #6
                 TCS
                 TYA
-                TAX
                 CMP     #10
                 BNE     _memfnptr_L3
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #10
                 STA     9,S   ; fccstk d=0 b=9
@@ -269,11 +225,9 @@ _memfnptr_L6
                 ADC     #6
                 TCS
                 TYA
-                TAX
                 CMP     #10
                 BNE     _memfnptr_L5
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #10
                 STA     9,S   ; fccstk d=0 b=9
@@ -349,11 +303,9 @@ _memfnptr_L8
                 TCS
                 TYA
                 LDA     g_side
-                TAX
                 CMP     #30
                 BNE     _memfnptr_L9
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #10
                 STA     9,S   ; fccstk d=0 b=9
@@ -423,11 +375,9 @@ _memfnptr_L10
                 STA     _fcc_fpr0
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
-                TAX
                 CMP     #12
                 BNE     _memfnptr_L11
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CLC
                 ADC     #12
                 STA     9,S   ; fccstk d=0 b=9
@@ -446,8 +396,6 @@ _memfnptr_L11
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     18

@@ -10,47 +10,33 @@ _ptr_bigframe_bigframe            ENT
                 TSC
                 SEC
                 SBC     #_ptr_bigframe_bigframe_FRAMESIZE
-                DO      _ptr_bigframe_bigframe_STKGUARD
                 BCC     _ptr_bigframe_bigframe_stkovf
                 CMP     _fcc_stkfloor
                 BCS     _ptr_bigframe_bigframe_stkok
 _ptr_bigframe_bigframe_stkovf       JMP     _fcc_stkoflow
-                FIN
 _ptr_bigframe_bigframe_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+_ptr_bigframe_bigframe_FRAMESIZE/256
                 TSC
                 CLC
                 ADC     #6+_ptr_bigframe_bigframe_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
-                ELSE
-                LDA     6+_ptr_bigframe_bigframe_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     1,S   ; fccstk d=0 b=1
-                DO      8+_ptr_bigframe_bigframe_FRAMESIZE/256
                 TSC
                 CLC
                 ADC     #8+_ptr_bigframe_bigframe_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_ptr_bigframe_bigframe_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     3,S   ; fccstk d=0 b=3
-                DO      10+_ptr_bigframe_bigframe_FRAMESIZE/256
                 TSC
                 CLC
                 ADC     #10+_ptr_bigframe_bigframe_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
-                ELSE
-                LDA     10+_ptr_bigframe_bigframe_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
                 STA     5,S   ; fccstk d=0 b=5
                 STA     _fcc_img2
                 LDA     1,S   ; fccstk d=0 b=1
@@ -151,12 +137,6 @@ _ptr_bigframe_bigframe_STKGUARD    EQU     1
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb

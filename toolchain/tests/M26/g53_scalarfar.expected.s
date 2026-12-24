@@ -6,29 +6,20 @@
                 MX      %00
                 FGX2_EXPORT scalarfar
 scalarfar            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #scalarfar_FRAMESIZE
-                DO      scalarfar_STKGUARD
                 BCC     scalarfar_stkovf
                 CMP     _fcc_stkfloor
                 BCS     scalarfar_stkok
 scalarfar_stkovf       JMP     _fcc_stkoflow
-                FIN
 scalarfar_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+scalarfar_FRAMESIZE/256
                 TSC
                 CLC
-                ADC     #6+scalarfar_FRAMESIZE
+                ADC     #4+scalarfar_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
-                ELSE
-                LDA     6+scalarfar_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #0
                 JSR     _fcc_long_from_int
@@ -1759,7 +1750,6 @@ scalarfar_stkok        TCS
                 STA     _fcc_q3
                 TYA
                 FGX2_FARCALL _fcc_ll_add
-                TAX
                 SEC
                 SBC     #528
                 PHA
@@ -1789,8 +1779,6 @@ scalarfar_stkok        TCS
                 CLC
                 ADC     #scalarfar_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 scalarfar_FRAMESIZE   EQU     270
@@ -1799,12 +1787,6 @@ scalarfar_STKGUARD    EQU     1
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb

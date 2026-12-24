@@ -10,12 +10,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -33,8 +27,7 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #3
-                ASL
+                LDA     #6
                 CLC
                 ADC     #gb+10
                 STA     _fcc_fpr0
@@ -64,10 +57,7 @@ main_stkok        TCS
                 ADC     #16
                 INC
                 INC
-                STA     _fcc_fpr0
-                LDA     #1
-                CLC
-                ADC     _fcc_fpr0
+                INC
                 STA     _fcc_fpr0
                 LDA     #76
                 SEP     #$20
@@ -98,7 +88,6 @@ main_stkok        TCS
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #90
                 BEQ     _addr_member_L0
                 LDA     #1
@@ -135,7 +124,6 @@ _addr_member_L0
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #90
                 BEQ     _addr_member_L1
                 LDA     #2
@@ -149,8 +137,7 @@ _addr_member_L0
                 TYA
                 RTL
 _addr_member_L1
-                LDA     #3
-                ASL
+                LDA     #6
                 CLC
                 ADC     #gb+10
                 STA     _fcc_fpr0
@@ -167,13 +154,11 @@ _addr_member_L1
                 LDA     _fcc_img2
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #7
                 BEQ     _addr_member_L2
                 LDA     #3
@@ -193,10 +178,7 @@ _addr_member_L2
                 ADC     #16
                 INC
                 INC
-                STA     _fcc_fpr0
-                LDA     #1
-                CLC
-                ADC     _fcc_fpr0
+                INC
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img1
@@ -213,7 +195,6 @@ _addr_member_L2
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #76
                 BEQ     _addr_member_L3
                 LDA     #4
@@ -246,7 +227,6 @@ _addr_member_L3
                 LDA     #40
                 STA     [_fcc_fpr0]
                 LDA     gb+0
-                TAX
                 CMP     #40
                 BEQ     _addr_member_L4
                 LDA     #5
@@ -261,7 +241,6 @@ _addr_member_L3
                 RTL
 _addr_member_L4
                 LDA     gb+0
-                TAX
                 INC
                 INC
                 TAY

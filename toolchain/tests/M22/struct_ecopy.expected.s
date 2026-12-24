@@ -6,19 +6,8 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 PHB
                 PHB
                 PLA
@@ -105,11 +94,6 @@ _struct_ecopy_L1
                 BRL     _struct_ecopy_L0
 _struct_ecopy_L2
                 LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
                 CLC
                 ADC     #arr
                 STA     _fcc_fpr0
@@ -133,18 +117,9 @@ _struct_ecopy_L4
                 BEQ     *+5
                 JSR     _fcc_safepoint
                 LDA     _fcc_img0
-                TAX
-                STZ     _fcc_tmp_b
-                TXA
-                LDX     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                TXA
-                SEC
-                SBC     _fcc_tmp_b
-                BVC     _struct_ecopy_L7
-                EOR     #$8000
+                BMI     _struct_ecopy_L6
+                BEQ     _struct_ecopy_L6
 _struct_ecopy_L7
-                BPL     _struct_ecopy_L6
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
                 ASL
@@ -187,14 +162,7 @@ _struct_ecopy_L5
                 DEC     _fcc_img0
                 BRA     _struct_ecopy_L4
 _struct_ecopy_L6
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -203,23 +171,10 @@ _struct_ecopy_L6
                 LDA     [_fcc_fpr0]
                 BEQ     _struct_ecopy_L9
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _struct_ecopy_L9
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr+10
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -228,79 +183,36 @@ _struct_ecopy_L9
                 LDA     [_fcc_fpr0]
                 BEQ     _struct_ecopy_L10
                 LDA     #2
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _struct_ecopy_L10
-                LDA     #2
-                ASL
-                ASL
-                INC
-                INC
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr+20
                 STA     _fcc_fpr0
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #10
                 BEQ     _struct_ecopy_L11
                 LDA     #3
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _struct_ecopy_L11
-                LDA     #3
-                ASL
-                ASL
-                CLC
-                ADC     #3
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr+30
                 STA     _fcc_fpr0
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #20
                 BEQ     _struct_ecopy_L12
                 LDA     #4
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _struct_ecopy_L12
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr+10
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -322,14 +234,7 @@ _struct_ecopy_L12
                 BEQ     _struct_ecopy_L13
 _struct_ecopy_L14
                 LDA     #5
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _struct_ecopy_L13
                 LDY     #2
@@ -341,34 +246,15 @@ _struct_ecopy_L13
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #104
                 BEQ     _struct_ecopy_L15
                 LDA     #6
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _struct_ecopy_L15
-                LDA     #3
-                ASL
-                ASL
-                CLC
-                ADC     #3
-                ASL
-                CLC
-                ADC     #arr
+                LDA     #arr+30
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -382,36 +268,18 @@ _struct_ecopy_L15
                 LDA     [_fcc_fpr0],Y
                 STA     _fcc_fpr0+2
                 PLA
-                STA     _fcc_fpr0
-                LDA     #1
-                CLC
-                ADC     _fcc_fpr0
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #105
                 BEQ     _struct_ecopy_L16
                 LDA     #7
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _struct_ecopy_L16
                 LDA     #42
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

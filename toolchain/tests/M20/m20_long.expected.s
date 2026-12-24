@@ -6,29 +6,11 @@
                 MX      %00
                 FGX2_EXPORT sum_longs
 sum_longs            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #sum_longs_FRAMESIZE
-                DO      sum_longs_STKGUARD
-                BCC     sum_longs_stkovf
-                CMP     _fcc_stkfloor
-                BCS     sum_longs_stkok
-sum_longs_stkovf       JMP     _fcc_stkoflow
-                FIN
 sum_longs_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      10+sum_longs_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+sum_longs_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+sum_longs_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
+                LDA     8+sum_longs_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_img1
                 STZ     _fcc_long_hi
                 LDA     #$0000
@@ -43,12 +25,9 @@ _m20_long_L0
                 LDAL    KFGX_YIELD_MIRROR
                 BEQ     *+5
                 JSR     _fcc_safepoint
-                LDX     _fcc_img0
-                LDA     _fcc_img1
-                STA     _fcc_tmp_b
-                TXA
+                LDA     _fcc_img0
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     _fcc_img1
                 BVC     _m20_long_L3
                 EOR     #$8000
 _m20_long_L3
@@ -58,27 +37,9 @@ _m20_long_L3
                 LDA     _fcc_img2
                 PEI     _fcc_long_hi
                 PHA
-                DO      12+sum_longs_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+sum_longs_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     12+sum_longs_FRAMESIZE,S   ; fccstk d=4 b=8 fs
-                FIN
-                STA     _fcc_ptr+2
-                DO      10+sum_longs_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+sum_longs_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+sum_longs_FRAMESIZE,S   ; fccstk d=4 b=6 fs
-                FIN
+                STA     _fcc_ptr+2
+                LDA     8+sum_longs_FRAMESIZE,S   ; fccstk d=4 b=4 fs
                 PHA
                 LDA     _fcc_img0
                 ASL
@@ -126,27 +87,15 @@ _m20_long_L2
                 CLC
                 ADC     #sum_longs_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 sum_longs_FRAMESIZE   EQU     6
 sum_longs_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+                PHA
+main_stkok
                 LDA     #3
                 PHA
                 PHA
@@ -178,14 +127,8 @@ main_stkok        TCS
                 SBC     #4
                 STA     _fcc_long_hi
                 TXA
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 main_FRAMESIZE   EQU     4
 main_STKGUARD    EQU     0

@@ -8,12 +8,6 @@
 fi_seven            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      fi_seven_STKGUARD
-                BCC     fi_seven_stkovf
-                CMP     _fcc_stkfloor
-                BCS     fi_seven_stkok
-fi_seven_stkovf       JMP     _fcc_stkoflow
-                FIN
 fi_seven_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -29,26 +23,10 @@ fi_seven_STKGUARD    EQU     0
 fi_nine            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      fi_nine_STKGUARD
-                BCC     fi_nine_stkovf
-                CMP     _fcc_stkfloor
-                BCS     fi_nine_stkok
-fi_nine_stkovf       JMP     _fcc_stkoflow
-                FIN
 fi_nine_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+fi_nine_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+fi_nine_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+fi_nine_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
                 CLC
                 ADC     #9
                 TAY
@@ -60,32 +38,17 @@ fi_nine_FRAMESIZE   EQU     0
 fi_nine_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
-                LDA     #0
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #fi_tab
+                LDA     #fi_tab
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -124,20 +87,9 @@ _fnptrinitcast_L1
                 ADC     #4
                 TCS
                 TYA
-                TAX
                 CMP     #7
                 BNE     _fnptrinitcast_L0
-                LDA     #0
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #fi_tab
+                LDA     #fi_tab
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -177,26 +129,14 @@ _fnptrinitcast_L2
                 ADC     #6
                 TCS
                 TYA
-                TAX
                 CMP     #14
                 BNE     _fnptrinitcast_L0
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #14
                 STA     1,S   ; fccstk d=0 b=1
 _fnptrinitcast_L0
-                LDA     #1
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #fi_tab
+                LDA     #fi_tab+14
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -215,17 +155,7 @@ _fnptrinitcast_L0
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BNE     _fnptrinitcast_L3
-                LDA     #1
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #fi_tab
+                LDA     #fi_tab+14
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -271,17 +201,7 @@ _fnptrinitcast_L4
                 ADC     #14
                 STA     1,S   ; fccstk d=0 b=1
 _fnptrinitcast_L3
-                LDA     #0
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #fi_tab
+                LDA     #fi_tab
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -289,20 +209,9 @@ _fnptrinitcast_L3
                 STA     _fcc_fpr0+2
                 LDY     #12
                 LDA     [_fcc_fpr0],Y
-                TAX
                 CMP     #10
                 BNE     _fnptrinitcast_L5
-                LDA     #1
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #fi_tab
+                LDA     #fi_tab+14
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -310,20 +219,9 @@ _fnptrinitcast_L3
                 STA     _fcc_fpr0+2
                 LDY     #12
                 LDA     [_fcc_fpr0],Y
-                TAX
                 CMP     #11
                 BNE     _fnptrinitcast_L5
-                LDA     #2
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #fi_tab
+                LDA     #fi_tab+28
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -341,7 +239,6 @@ _fnptrinitcast_L3
                 ORA     _fcc_fpr0
                 BNE     _fnptrinitcast_L5
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #14
                 STA     1,S   ; fccstk d=0 b=1
@@ -352,8 +249,6 @@ _fnptrinitcast_L5
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     2

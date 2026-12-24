@@ -10,25 +10,19 @@ bigframe_p            ENT
                 TSC
                 SEC
                 SBC     #bigframe_p_FRAMESIZE
-                DO      bigframe_p_STKGUARD
                 BCC     bigframe_p_stkovf
                 CMP     _fcc_stkfloor
                 BCS     bigframe_p_stkok
 bigframe_p_stkovf       JMP     _fcc_stkoflow
-                FIN
 bigframe_p_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+bigframe_p_FRAMESIZE/256
                 TSC
                 CLC
                 ADC     #6+bigframe_p_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
-                ELSE
-                LDA     6+bigframe_p_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #0
                 STA     _fcc_img0
@@ -92,7 +86,6 @@ _g53_param_L2
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAX
                 SEC
                 SBC     #12
                 TAY
@@ -110,12 +103,6 @@ bigframe_p_STKGUARD    EQU     1
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb

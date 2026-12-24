@@ -8,50 +8,17 @@
 pp_add            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      pp_add_STKGUARD
-                BCC     pp_add_stkovf
-                CMP     _fcc_stkfloor
-                BCS     pp_add_stkok
-pp_add_stkovf       JMP     _fcc_stkoflow
-                FIN
 pp_add_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+pp_add_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+pp_add_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+pp_add_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_img0
-                DO      8+pp_add_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+pp_add_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+pp_add_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
-                DO      10+pp_add_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+pp_add_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+pp_add_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
                 ASL
                 ASL
                 CLC
@@ -70,16 +37,7 @@ pp_add_stkok
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
-                DO      10+pp_add_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+pp_add_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+pp_add_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
                 ASL
                 ASL
                 CLC
@@ -94,16 +52,7 @@ pp_add_stkok
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                DO      10+pp_add_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+pp_add_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+pp_add_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
                 CLC
                 ADC     #7
                 STA     [_fcc_fpr0]
@@ -111,16 +60,7 @@ pp_add_stkok
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
-                DO      10+pp_add_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+pp_add_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+pp_add_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
                 ASL
                 ASL
                 CLC
@@ -139,16 +79,7 @@ pp_add_stkok
                 STA     _fcc_ptr+2
                 LDA     _fcc_img0
                 PHA
-                DO      12+pp_add_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+pp_add_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     12+pp_add_FRAMESIZE,S   ; fccstk d=2 b=10 fs
-                FIN
                 ASL
                 ASL
                 CLC
@@ -176,16 +107,7 @@ pp_add_stkok
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
-                DO      10+pp_add_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+pp_add_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+pp_add_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
                 ASL
                 ASL
                 CLC
@@ -201,7 +123,6 @@ pp_add_stkok
                 INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 INC
                 INC
                 STA     [_fcc_fpr0]
@@ -209,16 +130,7 @@ pp_add_stkok
                 STA     _fcc_ptr+2
                 LDA     _fcc_img0
                 PHA
-                DO      12+pp_add_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+pp_add_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     12+pp_add_FRAMESIZE,S   ; fccstk d=2 b=10 fs
-                FIN
                 ASL
                 ASL
                 CLC
@@ -241,28 +153,17 @@ pp_add_FRAMESIZE   EQU     0
 pp_add_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     5,S   ; fccstk d=0 b=5
                 LDA     #pp_tab
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -294,9 +195,7 @@ main_stkok        TCS
                 PLA
                 LDA     #pp_tab
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -404,9 +303,7 @@ _pptrarrow_L1
                 STA     _fcc_ptr+2
                 LDA     _fcc_img16
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -420,19 +317,15 @@ _pptrarrow_L1
                 LDA     [_fcc_fpr1]
                 STA     [_fcc_fpr0]
                 LDA     pp_m0+0
-                TAX
                 CMP     #9
                 BNE     _pptrarrow_L2
                 LDA     pp_m0+2
-                TAX
                 CMP     #2
                 BNE     _pptrarrow_L2
                 LDA     pp_m1+0
-                TAX
                 CMP     #2
                 BNE     _pptrarrow_L2
                 LDA     5,S   ; fccstk d=0 b=5
-                TAX
                 CLC
                 ADC     #14
                 STA     5,S   ; fccstk d=0 b=5
@@ -447,8 +340,6 @@ _pptrarrow_L2
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     10

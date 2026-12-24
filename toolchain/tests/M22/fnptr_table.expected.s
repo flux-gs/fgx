@@ -8,26 +8,10 @@
 add5            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      add5_STKGUARD
-                BCC     add5_stkovf
-                CMP     _fcc_stkfloor
-                BCS     add5_stkok
-add5_stkovf       JMP     _fcc_stkoflow
-                FIN
 add5_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+add5_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+add5_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+add5_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
                 CLC
                 ADC     #5
                 TAY
@@ -41,26 +25,10 @@ add5_STKGUARD    EQU     0
 add37            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      add37_STKGUARD
-                BCC     add37_stkovf
-                CMP     _fcc_stkfloor
-                BCS     add37_stkok
-add37_stkovf       JMP     _fcc_stkoflow
-                FIN
 add37_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+add37_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+add37_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+add37_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
                 CLC
                 ADC     #37
                 TAY
@@ -72,25 +40,15 @@ add37_FRAMESIZE   EQU     0
 add37_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #tbl
+                LDA     #tbl+8
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -131,8 +89,6 @@ _fnptr_table_L0
                 TCS
                 TYA
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     0

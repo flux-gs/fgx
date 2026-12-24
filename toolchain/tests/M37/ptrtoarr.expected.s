@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_img0
                 PHA
@@ -83,10 +74,7 @@ main_stkok        TCS
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #2
-                ASL
-                ASL
-                ASL
+                LDA     #16
                 PHA
                 LDA     #5
                 CLC
@@ -99,9 +87,6 @@ main_stkok        TCS
                 CMP     #9
                 BNE     _ptrtoarr_L0
                 LDA     #0
-                ASL
-                ASL
-                ASL
                 PHA
                 LDA     #7
                 CLC
@@ -116,17 +101,10 @@ main_stkok        TCS
                 LDA     _ptrtoarr_x_tab+2
                 STA     _fcc_fpr0+2
                 LDA     _ptrtoarr_x_tab
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
-                LDA     #5
+                ADC     #16
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #5
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
@@ -179,21 +157,10 @@ _ptrtoarr_L1
                 LDA     _ptrtoarr_x_atab+2
                 STA     _fcc_fpr0+2
                 LDA     _ptrtoarr_x_atab
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
-                LDA     #3
-                ASL
-                ASL
+                ADC     #32
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #12
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
@@ -206,16 +173,9 @@ _ptrtoarr_L1
                 STA     _fcc_img4
                 LDA     _fcc_fpr0
                 STA     _fcc_img3
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
+                LDA     #32
                 PHA
-                LDA     #3
-                ASL
-                ASL
+                LDA     #12
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -265,20 +225,9 @@ _ptrtoarr_L1
                 STA     _fcc_fpr0+2
                 LDA     _ptrtoarr_x_atab
                 STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
+                LDA     _fcc_fpr0
                 CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
-                LDA     #3
-                ASL
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                ADC     #12
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
@@ -298,13 +247,9 @@ _ptrtoarr_L1
 _ptrtoarr_L2
                 LDA     #itab
                 PHA
-                LDA     #1
-                ASL
-                ASL
-                ASL
+                LDA     #8
                 PHA
-                LDA     #3
-                ASL
+                LDA     #6
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -344,13 +289,9 @@ _ptrtoarr_L2
                 CLC
                 ADC     #5
                 STA     [_fcc_fpr0]
-                LDA     #2
-                ASL
-                ASL
-                ASL
+                LDA     #16
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -359,13 +300,9 @@ _ptrtoarr_L2
                 LDA:    itab,X
                 CMP     #1234
                 BNE     _ptrtoarr_L3
-                LDA     #1
-                ASL
-                ASL
-                ASL
+                LDA     #8
                 PHA
-                LDA     #3
-                ASL
+                LDA     #6
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -398,29 +335,17 @@ _ptrtoarr_L3
                 LDA     _ptrtoarr_ip+2
                 STA     _fcc_fpr0+2
                 LDA     _ptrtoarr_ip
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                CLC
-                ADC     _fcc_fpr0
+                ADC     #8
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 CMP     #1234
                 BNE     _ptrtoarr_L4
-                LDA     #1
-                ASL
-                ASL
-                ASL
+                LDA     #8
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -447,13 +372,8 @@ _ptrtoarr_L4
                 LDA     _ptrtoarr_ip+2
                 STA     _fcc_fpr0+2
                 LDA     _ptrtoarr_ip
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img2
@@ -463,8 +383,7 @@ _ptrtoarr_L4
                 STA     _fcc_ptr+2
                 LDA     _fcc_img1
                 PHA
-                LDA     #3
-                ASL
+                LDA     #6
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -472,13 +391,9 @@ _ptrtoarr_L4
                 LDA     [_fcc_ptr]
                 CMP     #15
                 BNE     _ptrtoarr_L5
-                LDA     #1
-                ASL
-                ASL
-                ASL
+                LDA     #8
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     1,S
@@ -537,10 +452,7 @@ _ptrtoarr_L5
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #1
-                ASL
-                ASL
-                ASL
+                LDA     #8
                 PHA
                 LDA     #2
                 CLC
@@ -550,7 +462,6 @@ _ptrtoarr_L5
                 TAX
                 LDA:    ftab,X
                 AND     #$00FF
-                TAX
                 CMP     #2
                 BNE     _ptrtoarr_L6
                 LDA     _ptrtoarr_x_tab
@@ -577,7 +488,6 @@ _ptrtoarr_L5
                 ORA     _ptrtoarr_x_tab
                 BEQ     _ptrtoarr_L6
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #6
                 STA     _fcc_img0
@@ -588,8 +498,6 @@ _ptrtoarr_L6
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     14

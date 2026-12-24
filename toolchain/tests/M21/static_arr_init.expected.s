@@ -8,18 +8,10 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     #0
-                ASL
-                ASL
                 TAX
                 SEP     #$20
                 MX      %10
@@ -30,13 +22,8 @@ main_stkok
                 MX      %00
                 LDA:    main_sl_names,X
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #97
                 BEQ     _static_arr_init_L0
                 LDA     #1
@@ -46,9 +33,7 @@ main_stkok
                 TYA
                 RTL
 _static_arr_init_L0
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 TAX
                 SEP     #$20
                 MX      %10
@@ -58,14 +43,10 @@ _static_arr_init_L0
                 REP     #$20
                 MX      %00
                 LDA:    main_sl_names,X
-                STA     _fcc_fpr0
-                LDA     #1
-                CLC
-                ADC     _fcc_fpr0
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #98
                 BEQ     _static_arr_init_L1
                 LDA     #2
@@ -75,9 +56,7 @@ _static_arr_init_L0
                 TYA
                 RTL
 _static_arr_init_L1
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 TAX
                 SEP     #$20
                 MX      %10
@@ -88,13 +67,8 @@ _static_arr_init_L1
                 MX      %00
                 LDA:    main_sl_names,X
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #99
                 BEQ     _static_arr_init_L2
                 LDA     #3
@@ -107,7 +81,6 @@ _static_arr_init_L2
                 LDX     #0
                 LDA:    main_sl_buf,X
                 AND     #$00FF
-                TAX
                 CMP     #120
                 BEQ     _static_arr_init_L3
                 LDA     #4
@@ -120,7 +93,6 @@ _static_arr_init_L3
                 LDX     #2
                 LDA:    main_sl_buf,X
                 AND     #$00FF
-                TAX
                 CMP     #122
                 BEQ     _static_arr_init_L4
                 LDA     #5
@@ -141,11 +113,8 @@ _static_arr_init_L4
                 TYA
                 RTL
 _static_arr_init_L5
-                LDA     #0
-                ASL
-                TAX
+                LDX     #0
                 LDA:    main_sl_nums,X
-                TAX
                 CMP     #10
                 BEQ     _static_arr_init_L6
                 LDA     #7
@@ -155,9 +124,7 @@ _static_arr_init_L5
                 TYA
                 RTL
 _static_arr_init_L6
-                LDA     #3
-                ASL
-                TAX
+                LDX     #6
                 LDA:    main_sl_nums,X
                 CMP     #$FFFF
                 BEQ     _static_arr_init_L7

@@ -8,36 +8,12 @@
 do_it            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      do_it_STKGUARD
-                BCC     do_it_stkovf
-                CMP     _fcc_stkfloor
-                BCS     do_it_stkok
-do_it_stkovf       JMP     _fcc_stkoflow
-                FIN
 do_it_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      12+do_it_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #12+do_it_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     12+do_it_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                FIN
                 STA     _fcc_fpr0+2
-                DO      10+do_it_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+do_it_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+do_it_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
                 STA     _fcc_fpr0
                 LDA     #42
                 STA     [_fcc_fpr0]
@@ -55,12 +31,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb

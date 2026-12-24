@@ -6,32 +6,17 @@
                 MX      %00
                 FGX2_EXPORT fact
 fact            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #fact_FRAMESIZE
-                DO      fact_STKGUARD
                 BCC     fact_stkovf
                 CMP     _fcc_stkfloor
                 BCS     fact_stkok
 fact_stkovf       JMP     _fcc_stkoflow
-                FIN
 fact_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+fact_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+fact_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+fact_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                LDX     #1
+                LDA     4+fact_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_tmp_b
-                TXA
+                LDA     #1
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _fn_recurse_L1
@@ -40,33 +25,12 @@ _fn_recurse_L1
                 BMI     _fn_recurse_L0
                 LDA     #1
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _fn_recurse_L0
-                DO      6+fact_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+fact_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+fact_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+fact_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
-                DO      8+fact_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+fact_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+fact_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
-                TAX
+                LDA     6+fact_FRAMESIZE,S   ; fccstk d=2 b=4 fs
                 SEC
                 SBC     #1
                 PHA
@@ -76,8 +40,6 @@ _fn_recurse_L0
                 PLA
                 JSR     _fcc_mul16
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 fact_FRAMESIZE   EQU     0
@@ -86,12 +48,6 @@ fact_STKGUARD    EQU     1
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb

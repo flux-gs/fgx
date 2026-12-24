@@ -8,38 +8,14 @@
 f            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      f_STKGUARD
-                BCC     f_stkovf
-                CMP     _fcc_stkfloor
-                BCS     f_stkok
-f_stkovf       JMP     _fcc_stkoflow
-                FIN
 f_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+f_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+f_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+f_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 ASL
                 ASL
                 TAX
-                DO      6+f_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+f_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+f_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 LSR
                 STA     _fcc_tmp_b
                 TXA
@@ -56,25 +32,10 @@ f_STKGUARD    EQU     0
 g            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      g_STKGUARD
-                BCC     g_stkovf
-                CMP     _fcc_stkfloor
-                BCS     g_stkok
-g_stkovf       JMP     _fcc_stkoflow
-                FIN
 g_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+g_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+g_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+g_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 ASL
                 ASL
                 ASL
@@ -89,12 +50,6 @@ g_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb

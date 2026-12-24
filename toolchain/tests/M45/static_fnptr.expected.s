@@ -8,12 +8,6 @@
 seven            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      seven_STKGUARD
-                BCC     seven_stkovf
-                CMP     _fcc_stkfloor
-                BCS     seven_stkok
-seven_stkovf       JMP     _fcc_stkoflow
-                FIN
 seven_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -29,12 +23,6 @@ seven_STKGUARD    EQU     0
 thirty            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      thirty_STKGUARD
-                BCC     thirty_stkovf
-                CMP     _fcc_stkfloor
-                BCS     thirty_stkok
-thirty_stkovf       JMP     _fcc_stkoflow
-                FIN
 thirty_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -50,12 +38,6 @@ thirty_STKGUARD    EQU     0
 five            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      five_STKGUARD
-                BCC     five_stkovf
-                CMP     _fcc_stkfloor
-                BCS     five_stkok
-five_stkovf       JMP     _fcc_stkoflow
-                FIN
 five_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -69,30 +51,15 @@ five_FRAMESIZE   EQU     0
 five_STKGUARD    EQU     0
                 FGX2_EXPORT keep
 keep            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #keep_FRAMESIZE
-                DO      keep_STKGUARD
                 BCC     keep_stkovf
                 CMP     _fcc_stkfloor
                 BCS     keep_stkok
 keep_stkovf       JMP     _fcc_stkoflow
-                FIN
 keep_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+keep_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+keep_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+keep_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                CMP     #0
+                LDA     4+keep_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 BEQ     _static_fnptr_L0
                 LDA     _static_fnptr_FA1
                 STA     keep_sl_a
@@ -107,8 +74,6 @@ keep_stkok        TCS
                 STA     keep_sl_b+2
                 LDA     #0
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _static_fnptr_L0
@@ -207,8 +172,6 @@ _static_fnptr_L5
                 CLC
                 ADC     _fcc_tmp_b
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 keep_FRAMESIZE   EQU     0
@@ -217,12 +180,6 @@ keep_STKGUARD    EQU     1
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb

@@ -6,24 +6,9 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #c
+                PHA
+main_stkok
+                LDA     #c
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -38,11 +23,7 @@ main_stkok        TCS
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #1
-                ASL
-                ASL
-                CLC
-                ADC     #c
+                LDA     #c+4
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -77,12 +58,8 @@ main_stkok        TCS
                 LDA     x+2
                 STA     _fcc_fpr0+2
                 LDA     x
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     #0
                 LDX     #0
@@ -124,20 +101,12 @@ _ptr_elem0_L0
                 CMP     _fcc_long_b_hi
                 BNE     _ptr_elem0_L1
                 LDA     _fcc_img0
-                TAX
                 CLC
                 ADC     #22
                 STA     _fcc_img0
 _ptr_elem0_L1
                 LDA     _fcc_img0
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

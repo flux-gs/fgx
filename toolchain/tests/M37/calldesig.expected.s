@@ -8,40 +8,12 @@
 _calldesig_twice            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      _calldesig_twice_STKGUARD
-                BCC     _calldesig_twice_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _calldesig_twice_stkok
-_calldesig_twice_stkovf       JMP     _fcc_stkoflow
-                FIN
 _calldesig_twice_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+_calldesig_twice_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_calldesig_twice_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_calldesig_twice_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
-                DO      6+_calldesig_twice_FRAMESIZE/256
-                TSC
                 CLC
-                ADC     #6+_calldesig_twice_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+_calldesig_twice_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                STA     _fcc_tmp_b
-                TXA
-                CLC
-                ADC     _fcc_tmp_b
+                ADC     6+_calldesig_twice_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 TAY
                 PLA
                 STA     _fcc_fb
@@ -53,25 +25,10 @@ _calldesig_twice_STKGUARD    EQU     0
 _calldesig_neg            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      _calldesig_neg_STKGUARD
-                BCC     _calldesig_neg_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _calldesig_neg_stkok
-_calldesig_neg_stkovf       JMP     _fcc_stkoflow
-                FIN
 _calldesig_neg_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+_calldesig_neg_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_calldesig_neg_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_calldesig_neg_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 EOR     #$FFFF
                 INC
                 TAY
@@ -83,53 +40,16 @@ _calldesig_neg_FRAMESIZE   EQU     0
 _calldesig_neg_STKGUARD    EQU     0
                 FGX2_EXPORT _calldesig_big
 _calldesig_big            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      _calldesig_big_STKGUARD
-                BCC     _calldesig_big_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _calldesig_big_stkok
-_calldesig_big_stkovf       JMP     _fcc_stkoflow
-                FIN
 _calldesig_big_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+_calldesig_big_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_calldesig_big_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_calldesig_big_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_long_hi
-                DO      6+_calldesig_big_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_calldesig_big_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_calldesig_big_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_long_hi
+                LDA     4+_calldesig_big_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 TAY
                 LDA     _fcc_long_hi
                 PHA
                 TYA
                 PHA
-                DO      14+_calldesig_big_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+_calldesig_big_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     14+_calldesig_big_FRAMESIZE,S   ; fccstk d=4 b=10 fs
-                FIN
+                LDA     12+_calldesig_big_FRAMESIZE,S   ; fccstk d=4 b=8 fs
                 JSR     _fcc_long_from_int
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
@@ -140,62 +60,21 @@ _calldesig_big_stkok
                 STA     _fcc_long_hi
                 TYA
                 JSR     _fcc_long_add
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _calldesig_big_FRAMESIZE   EQU     0
 _calldesig_big_STKGUARD    EQU     0
                 FGX2_EXPORT _calldesig_small
 _calldesig_small            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      _calldesig_small_STKGUARD
-                BCC     _calldesig_small_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _calldesig_small_stkok
-_calldesig_small_stkovf       JMP     _fcc_stkoflow
-                FIN
 _calldesig_small_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+_calldesig_small_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_calldesig_small_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+_calldesig_small_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_long_hi
-                DO      6+_calldesig_small_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_calldesig_small_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_calldesig_small_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_long_hi
+                LDA     4+_calldesig_small_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 TAY
                 LDA     _fcc_long_hi
                 PHA
                 TYA
                 PHA
-                DO      14+_calldesig_small_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #14+_calldesig_small_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     14+_calldesig_small_FRAMESIZE,S   ; fccstk d=4 b=10 fs
-                FIN
+                LDA     12+_calldesig_small_FRAMESIZE,S   ; fccstk d=4 b=8 fs
                 JSR     _fcc_long_from_int
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
@@ -206,28 +85,19 @@ _calldesig_small_stkok
                 STA     _fcc_long_hi
                 TYA
                 JSR     _fcc_long_sub
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _calldesig_small_FRAMESIZE   EQU     0
 _calldesig_small_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     sel
@@ -269,11 +139,9 @@ _calldesig_L5
                 ADC     #6
                 TCS
                 TYA
-                TAX
                 CMP     #8
                 BNE     _calldesig_L0
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -320,7 +188,6 @@ _calldesig_L11
                 CMP     #$FFFC
                 BNE     _calldesig_L6
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -354,11 +221,9 @@ _calldesig_L14
                 ADC     #6
                 TCS
                 TYA
-                TAX
                 CMP     #10
                 BNE     _calldesig_L12
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -402,11 +267,9 @@ _calldesig_L20
                 ADC     #6
                 TCS
                 TYA
-                TAX
                 CMP     #12
                 BNE     _calldesig_L15
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -518,7 +381,6 @@ _calldesig_L31
                 CMP     _fcc_long_b_hi
                 BNE     _calldesig_L21
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -556,7 +418,6 @@ _calldesig_L33
                 RTL
 _calldesig_L37
                 PLY
-                TAX
                 CMP     #6
                 BNE     _calldesig_L36
                 LDA     5,S   ; fccstk d=0 b=5
@@ -574,7 +435,6 @@ _calldesig_L37
                 MX      %00
                 BNE     _calldesig_L36
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -618,7 +478,6 @@ _calldesig_L43
                 ADC     #6
                 TCS
                 TYA
-                TAX
                 CMP     #4
                 BNE     _calldesig_L39
                 LDA     sel
@@ -663,7 +522,6 @@ _calldesig_L47
                 CMP     #$FFFE
                 BNE     _calldesig_L39
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -674,8 +532,6 @@ _calldesig_L39
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     6

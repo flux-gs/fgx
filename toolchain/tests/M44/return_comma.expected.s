@@ -8,36 +8,12 @@
 bump            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      bump_STKGUARD
-                BCC     bump_stkovf
-                CMP     _fcc_stkfloor
-                BCS     bump_stkok
-bump_stkovf       JMP     _fcc_stkoflow
-                FIN
 bump_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      8+bump_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+bump_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+bump_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_fpr0+2
-                DO      6+bump_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+bump_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+bump_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
@@ -55,12 +31,6 @@ bump_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb

@@ -8,17 +8,10 @@
 seq            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      seq_STKGUARD
-                BCC     seq_stkovf
-                CMP     _fcc_stkfloor
-                BCS     seq_stkok
-seq_stkovf       JMP     _fcc_stkoflow
-                FIN
 seq_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     seq_sl_n
-                TAX
                 INC
                 STA     seq_sl_n
                 TAY
@@ -32,12 +25,6 @@ seq_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb

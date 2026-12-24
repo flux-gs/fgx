@@ -8,12 +8,6 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -40,9 +34,7 @@ _macro_for_step_L0
                 EOR     #$8000
 _macro_for_step_L3
                 BPL     _macro_for_step_L2
-                LDA     gbody
-                INC
-                STA     gbody
+                INC     gbody
 _macro_for_step_L1
                 LDA     gafter
                 TAX
@@ -54,7 +46,6 @@ _macro_for_step_L1
                 BRA     _macro_for_step_L0
 _macro_for_step_L2
                 LDA     gbefore
-                TAX
                 CMP     #1
                 BEQ     _macro_for_step_L4
                 LDA     #1
@@ -65,7 +56,6 @@ _macro_for_step_L2
                 RTL
 _macro_for_step_L4
                 LDA     gbody
-                TAX
                 CMP     #3
                 BEQ     _macro_for_step_L5
                 LDA     #2
@@ -76,7 +66,6 @@ _macro_for_step_L4
                 RTL
 _macro_for_step_L5
                 LDA     gafter
-                TAX
                 CMP     #3
                 BEQ     _macro_for_step_L6
                 LDA     #3

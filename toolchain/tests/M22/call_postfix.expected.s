@@ -8,26 +8,10 @@
 getn            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      getn_STKGUARD
-                BCC     getn_stkovf
-                CMP     _fcc_stkfloor
-                BCS     getn_stkok
-getn_stkovf       JMP     _fcc_stkoflow
-                FIN
 getn_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+getn_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+getn_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+getn_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                CMP     #0
                 BEQ     _call_postfix_L0
                 PHA
                 PHB
@@ -59,12 +43,6 @@ getn_STKGUARD    EQU     0
 getarr            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      getarr_STKGUARD
-                BCC     getarr_stkovf
-                CMP     _fcc_stkfloor
-                BCS     getarr_stkok
-getarr_stkovf       JMP     _fcc_stkoflow
-                FIN
 getarr_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -87,12 +65,6 @@ getarr_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -137,7 +109,6 @@ main_stkok
                 FGX2_FARCALL getn
                 PLY
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #10
                 BEQ     _call_postfix_L2
                 LDA     #1
@@ -161,7 +132,6 @@ _call_postfix_L2
                 PLA
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #30
                 BEQ     _call_postfix_L3
                 LDA     #2
@@ -179,13 +149,8 @@ _call_postfix_L3
                 INC
                 INC
                 STA     _fcc_fpr0
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #90
                 BEQ     _call_postfix_L4
                 LDA     #3
@@ -196,13 +161,11 @@ _call_postfix_L3
                 RTL
 _call_postfix_L4
                 FGX2_FARCALL getarr
-                LDA     #2
-                ASL
+                LDA     _fcc_fpr0
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #2
                 BEQ     _call_postfix_L5
                 LDA     #4
@@ -238,10 +201,9 @@ _call_postfix_L5
                 ADC     _fcc_tmp_b
                 PHA
                 FGX2_FARCALL getarr
-                LDA     #2
-                ASL
+                LDA     _fcc_fpr0
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b

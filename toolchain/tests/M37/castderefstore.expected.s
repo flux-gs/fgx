@@ -8,36 +8,12 @@
 _castderefstore_store            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      _castderefstore_store_STKGUARD
-                BCC     _castderefstore_store_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _castderefstore_store_stkok
-_castderefstore_store_stkovf       JMP     _fcc_stkoflow
-                FIN
 _castderefstore_store_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      8+_castderefstore_store_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_castderefstore_store_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_castderefstore_store_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_fpr0+2
-                DO      6+_castderefstore_store_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_castderefstore_store_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_castderefstore_store_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 INC
                 INC
                 STA     _fcc_fpr0
@@ -52,27 +28,9 @@ _castderefstore_store_stkok
                 STA     _fcc_fpr0
                 LDA     #7
                 STA     [_fcc_fpr0]
-                DO      8+_castderefstore_store_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_castderefstore_store_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_castderefstore_store_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_fpr0+2
-                DO      6+_castderefstore_store_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_castderefstore_store_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_castderefstore_store_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 INC
                 INC
                 STA     _fcc_fpr0
@@ -94,19 +52,10 @@ _castderefstore_store_FRAMESIZE   EQU     0
 _castderefstore_store_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
@@ -240,9 +189,9 @@ _castderefstore_L2
                 STA     5,S   ; fccstk d=0 b=5
                 LDA     _fcc_fpr0
                 STA     3,S   ; fccstk d=0 b=3
-                LDA     #2
-                CLC
-                ADC     _fcc_fpr0
+                LDA     _fcc_fpr0
+                INC
+                INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
@@ -286,16 +235,13 @@ _castderefstore_L4
                 STA     5,S   ; fccstk d=0 b=5
                 LDA     _fcc_fpr0
                 STA     3,S   ; fccstk d=0 b=3
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
+                LDA     _fcc_fpr0
                 CLC
                 ADC     #8
                 STA     _fcc_fpr0
                 LDA     #4
                 STA     [_fcc_fpr0]
                 LDA     raw+8
-                TAX
                 CMP     #4
                 BNE     _castderefstore_L5
                 LDX     #0
@@ -303,7 +249,6 @@ _castderefstore_L4
                 AND     #$00FF
                 BNE     _castderefstore_L5
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -353,7 +298,6 @@ _castderefstore_L5
                 MX      %00
                 BNE     _castderefstore_L6
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
@@ -364,8 +308,6 @@ _castderefstore_L6
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     6

@@ -8,12 +8,6 @@
 lookup            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      lookup_STKGUARD
-                BCC     lookup_stkovf
-                CMP     _fcc_stkfloor
-                BCS     lookup_stkok
-lookup_stkovf       JMP     _fcc_stkoflow
-                FIN
 lookup_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -39,12 +33,6 @@ lookup_STKGUARD    EQU     0
 ivec            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      ivec_STKGUARD
-                BCC     ivec_stkovf
-                CMP     _fcc_stkfloor
-                BCS     ivec_stkok
-ivec_stkovf       JMP     _fcc_stkoflow
-                FIN
 ivec_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -70,12 +58,6 @@ ivec_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -92,7 +74,6 @@ main_stkok
                 LDA     #4
                 STA     [_fcc_fpr0]
                 LDA     root+8
-                TAX
                 CMP     #4
                 BEQ     _callchain_stmt_L0
                 LDA     #1
@@ -114,7 +95,6 @@ _callchain_stmt_L0
                 ORA     #16
                 STA     [_fcc_fpr0]
                 LDA     root+8
-                TAX
                 CMP     #20
                 BEQ     _callchain_stmt_L1
                 LDA     #2
@@ -136,7 +116,6 @@ _callchain_stmt_L1
                 ORA     #8
                 STA     [_fcc_fpr0]
                 LDA     root+8
-                TAX
                 CMP     #28
                 BEQ     _callchain_stmt_L2
                 LDA     #3
@@ -147,18 +126,14 @@ _callchain_stmt_L1
                 RTL
 _callchain_stmt_L2
                 FGX2_FARCALL ivec
-                LDA     #2
-                ASL
+                LDA     _fcc_fpr0
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDA     #5
                 STA     [_fcc_fpr0]
-                LDA     #2
-                ASL
-                TAX
+                LDX     #4
                 LDA:    vec,X
-                TAX
                 CMP     #5
                 BEQ     _callchain_stmt_L3
                 LDA     #4
@@ -177,11 +152,8 @@ _callchain_stmt_L3
                 CLC
                 ADC     #3
                 STA     [_fcc_fpr0]
-                LDA     #2
-                ASL
-                TAX
+                LDX     #4
                 LDA:    vec,X
-                TAX
                 CMP     #8
                 BEQ     _callchain_stmt_L4
                 LDA     #5
@@ -192,7 +164,6 @@ _callchain_stmt_L3
                 RTL
 _callchain_stmt_L4
                 LDA     calls
-                TAX
                 CMP     #5
                 BEQ     _callchain_stmt_L5
                 LDA     #6

@@ -6,19 +6,14 @@
                 MX      %00
                 FGX2_EXPORT bigfield
 bigfield            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #bigfield_FRAMESIZE
-                DO      bigfield_STKGUARD
                 BCC     bigfield_stkovf
                 CMP     _fcc_stkfloor
                 BCS     bigfield_stkok
 bigfield_stkovf       JMP     _fcc_stkoflow
-                FIN
 bigfield_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #2
                 STA     1,S   ; fccstk d=0 b=1
                 PEA     20
@@ -46,8 +41,6 @@ bigfield_stkok        TCS
                 CLC
                 ADC     #bigfield_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 bigfield_FRAMESIZE   EQU     304
@@ -58,12 +51,10 @@ bigelem            ENT
                 TSC
                 SEC
                 SBC     #bigelem_FRAMESIZE
-                DO      bigelem_STKGUARD
                 BCC     bigelem_stkovf
                 CMP     _fcc_stkfloor
                 BCS     bigelem_stkok
 bigelem_stkovf       JMP     _fcc_stkoflow
-                FIN
 bigelem_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -161,17 +152,14 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     args_argc
-                DO      6+main_FRAMESIZE/256
                 PHA
                 TSC
                 CLC
@@ -180,9 +168,6 @@ main_stkok        TCS
                 STZ     _fcc_fp+2
                 PLA
                 STA     [_fcc_fp]
-                ELSE
-                STA     6+main_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 LDA     #0
                 SEP     #$20
                 MX      %10
@@ -190,7 +175,6 @@ main_stkok        TCS
                 PLA
                 REP     #$20
                 MX      %00
-                DO      10+main_FRAMESIZE/256
                 PHA
                 TSC
                 CLC
@@ -199,11 +183,7 @@ main_stkok        TCS
                 STZ     _fcc_fp+2
                 PLA
                 STA     [_fcc_fp]
-                ELSE
-                STA     10+main_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
                 LDA     #args_argv
-                DO      8+main_FRAMESIZE/256
                 PHA
                 TSC
                 CLC
@@ -212,9 +192,6 @@ main_stkok        TCS
                 STZ     _fcc_fp+2
                 PLA
                 STA     [_fcc_fp]
-                ELSE
-                STA     8+main_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STZ     _fcc_ptr+2
                 LDA     _fcc_fb
                 CLC
@@ -247,17 +224,12 @@ main_stkok        TCS
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                DO      8+main_FRAMESIZE/256
                 TSC
                 CLC
                 ADC     #8+main_FRAMESIZE
                 STA     _fcc_fp
                 STZ     _fcc_fp+2
                 LDA     [_fcc_fp]
-                ELSE
-                LDA     8+main_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
-                TAX
                 SEC
                 SBC     #1
                 BVC     _bigframe_L2

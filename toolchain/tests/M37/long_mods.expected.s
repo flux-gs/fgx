@@ -6,19 +6,7 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+main_stkok
                 STZ     _fcc_long_hi
                 LDA     #$0064
                 STA     a
@@ -69,10 +57,6 @@ main_stkok        TCS
                 BEQ     _long_mods_L0
 _long_mods_L1
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L0
                 LDA     #$0001
@@ -126,10 +110,6 @@ _long_mods_L0
                 BEQ     _long_mods_L2
 _long_mods_L3
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L2
                 LDA     #$0001
@@ -183,10 +163,6 @@ _long_mods_L2
                 BEQ     _long_mods_L4
 _long_mods_L5
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L4
                 STZ     _fcc_long_hi
@@ -239,10 +215,6 @@ _long_mods_L4
                 BEQ     _long_mods_L6
 _long_mods_L7
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L6
                 STZ     _fcc_long_hi
@@ -295,10 +267,6 @@ _long_mods_L6
                 BEQ     _long_mods_L8
 _long_mods_L9
                 LDA     #5
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L8
                 LDA     #$7FFF
@@ -352,10 +320,6 @@ _long_mods_L8
                 BEQ     _long_mods_L10
 _long_mods_L11
                 LDA     #6
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L10
                 STZ     _fcc_long_hi
@@ -409,10 +373,6 @@ _long_mods_L10
                 BEQ     _long_mods_L12
 _long_mods_L13
                 LDA     #7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L12
                 LDA     #$0001
@@ -467,10 +427,6 @@ _long_mods_L12
                 BEQ     _long_mods_L14
 _long_mods_L15
                 LDA     #8
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L14
                 LDA     #$0001
@@ -525,10 +481,6 @@ _long_mods_L14
                 BEQ     _long_mods_L16
 _long_mods_L17
                 LDA     #9
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L16
                 STZ     _fcc_long_hi
@@ -582,10 +534,6 @@ _long_mods_L16
                 BEQ     _long_mods_L18
 _long_mods_L19
                 LDA     #10
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L18
                 LDA     #$0001
@@ -640,10 +588,6 @@ _long_mods_L18
                 BEQ     _long_mods_L20
 _long_mods_L21
                 LDA     #11
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L20
                 STZ     _fcc_long_hi
@@ -697,10 +641,6 @@ _long_mods_L20
                 BEQ     _long_mods_L22
 _long_mods_L23
                 LDA     #12
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L22
                 STZ     _fcc_long_hi
@@ -755,10 +695,6 @@ _long_mods_L22
                 BEQ     _long_mods_L24
 _long_mods_L25
                 LDA     #13
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L24
                 LDA     #$0001
@@ -814,10 +750,6 @@ _long_mods_L24
                 BEQ     _long_mods_L26
 _long_mods_L27
                 LDA     #14
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L26
                 LDA     #$7FFF
@@ -873,10 +805,6 @@ _long_mods_L26
                 BEQ     _long_mods_L28
 _long_mods_L29
                 LDA     #15
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L28
                 LDA     #$0001
@@ -989,10 +917,6 @@ _long_mods_L28
                 BEQ     _long_mods_L30
 _long_mods_L31
                 LDA     #16
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L30
                 LDA     #$0001
@@ -1106,10 +1030,6 @@ _long_mods_L30
                 BEQ     _long_mods_L32
 _long_mods_L33
                 LDA     #17
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L32
                 LDA     #$0001
@@ -1223,10 +1143,6 @@ _long_mods_L32
                 BEQ     _long_mods_L34
 _long_mods_L35
                 LDA     #18
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L34
                 LDA     #$0001
@@ -1341,10 +1257,6 @@ _long_mods_L34
                 BEQ     _long_mods_L36
 _long_mods_L37
                 LDA     #19
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L36
                 LDA     #$0001
@@ -1420,10 +1332,6 @@ _long_mods_L41
                 BPL     _long_mods_L38
 _long_mods_L39
                 LDA     #20
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L38
                 LDA     #$0001
@@ -1494,10 +1402,6 @@ _long_mods_L45
                 BPL     _long_mods_L42
 _long_mods_L43
                 LDA     #21
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L42
                 LDA     #$0001
@@ -1551,10 +1455,6 @@ _long_mods_L42
                 BEQ     _long_mods_L46
 _long_mods_L47
                 LDA     #22
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L46
                 LDA     #$0001
@@ -1609,10 +1509,6 @@ _long_mods_L46
                 BEQ     _long_mods_L48
 _long_mods_L49
                 LDA     #23
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L48
                 LDA     #$0001
@@ -1667,10 +1563,6 @@ _long_mods_L48
                 BEQ     _long_mods_L50
 _long_mods_L51
                 LDA     #24
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L50
                 STZ     _fcc_long_hi
@@ -1723,17 +1615,9 @@ _long_mods_L50
                 BEQ     _long_mods_L52
 _long_mods_L53
                 LDA     #25
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_mods_L52
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

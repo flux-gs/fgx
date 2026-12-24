@@ -425,6 +425,56 @@ def packed():
               "--order places the units it names")
 
 
+DP_C = """struct st { int a, b; struct st *next; };
+struct st *sp;
+int cnt;
+char flag;
+%s
+int main() { cnt = 2; sp = sp->next; flag = 1; return sp->b + cnt; }
+"""
+
+
+def dp_globals():
+    """--dp: a global in the list is a direct-page cell in the code and has no
+    place in the data segment, a pointer there is read through in place, and
+    fcc refuses what a direct-page cell cannot be."""
+    d = tempfile.mkdtemp(prefix="dyn_dp_")
+    lst = os.path.join(d, "dp.list")
+
+    def fcc(more, names="sp 4\ncnt 2   # a count\nflag 1\n"):
+        with open(lst, "w") as f:
+            f.write("# the list\n" + names)
+        with open(os.path.join(d, "dp.c"), "w") as f:
+            f.write(DP_C % more)
+        return subprocess.run([FCC, "--dp", lst, "--sigs", SIGS, "--data-segment",
+                               os.path.join(d, "dp.data.s"), "-o", os.path.join(d, "dp.s"),
+                               os.path.join(d, "dp.c")], capture_output=True, text=True)
+
+    r = fcc("")
+    check(r.returncode == 0, "a program with direct-page globals compiles", r.stderr[-300:])
+    if r.returncode:
+        return
+    rc, text, ld = run_ld("fgx_dyn.py", "dp", d, os.path.join(d, "dp.s"),
+                          os.path.join(d, "dp.data.s"), ["--lib", "libc", "--dp", lst])
+    check(rc == 0, "it links with the same --dp", text[-400:])
+    if rc == 0:
+        lst0 = open(os.path.join(ld, "seg0_Output.txt"), errors="replace").read()
+        code = re.sub(r" *\n", "\n", lst0)
+        check("85 14 " in code or "85 14\n" in code, "cnt is stored at $14, after the pointer's four bytes")
+        check(re.search(r"B7 10 ", lst0) is not None, "sp is read through at $10: LDA [$10],Y")
+        have = labels(os.path.join(ld, "seg1_Output.txt"))
+        check(not {"sp", "cnt", "flag"} & set(have), "the data segment has none of them")
+    for more, names, what in (
+            ("int *ad() { return &cnt; }", None, "whose address is taken"),
+            ("int three = 3;", "sp 4\nthree 2\n", "with an initialiser"),
+            ("int arr[2]; int el(i) int i; { return arr[i]; }", "arr 4\n", "that is an array"),
+            ("", "cnt 4\n", "of another size"),
+            ("", "cnt\n", "with no size in the list"),
+            ("", "".join("g%d 4\n" % i for i in range(24)), "past the end of the page's free part")):
+        r = fcc(more, *([names] if names else []))
+        check(r.returncode != 0, "refused: a direct-page global " + what)
+
+
 def seg_cap():
     """with_tables refuses an 8-segment image whose code segments are full:
     a 9th segment must be the LIBC segment (fgx_ld).  It raises NoTableRoom
@@ -584,6 +634,7 @@ tables()
 full_seg0()
 multi()
 packed()
+dp_globals()
 seg_cap()
 end_sym()
 stack_pad()

@@ -6,19 +6,10 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #8
                 JSR     _fcc_long_from_int
                 PEI     _fcc_long_hi
@@ -50,8 +41,6 @@ main_stkok        TCS
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _lc_malloc_L0
@@ -176,8 +165,6 @@ _lc_malloc_L0
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _lc_malloc_L1
@@ -266,11 +253,9 @@ _lc_malloc_L1
                 AND     #$00FF
                 STA     11,S   ; fccstk d=0 b=11
                 LDA     9,S   ; fccstk d=0 b=9
-                TAX
                 CMP     #88
                 BNE     _lc_malloc_L3
                 LDA     11,S   ; fccstk d=0 b=11
-                TAX
                 CMP     #89
                 BEQ     _lc_malloc_L2
 _lc_malloc_L3
@@ -296,8 +281,6 @@ _lc_malloc_L3
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _lc_malloc_L2
@@ -357,8 +340,6 @@ _lc_malloc_L2
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     12

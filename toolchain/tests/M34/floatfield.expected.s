@@ -6,21 +6,12 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 PEI     _fcc_img16
                 PEI     _fcc_img17
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE-4
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -33,11 +24,7 @@ main_stkok        TCS
                 STA     _fcc_img17
                 LDA     _fcc_fpr0
                 STA     _fcc_img16
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #g
+                LDA     #g
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -63,9 +50,7 @@ main_stkok        TCS
                 LDY     #2
                 STA     [_fcc_fpr0],Y
                 TXA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     #g
                 STA     _fcc_fpr0
@@ -84,12 +69,8 @@ main_stkok        TCS
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     #2
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #8
                 STA     _fcc_fpr0
                 LDA     #16336
                 STA     _fcc_q3
@@ -152,10 +133,6 @@ main_stkok        TCS
                 BEQ     _floatfield_L0
                 LDA     #1
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _floatfield_L0
                 LDA     _fcc_img17
@@ -163,8 +140,6 @@ _floatfield_L0
                 LDA     _fcc_img16
                 STA     _fcc_fpr0
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
@@ -218,21 +193,13 @@ _floatfield_L0
                 BEQ     _floatfield_L1
                 LDA     #2
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _floatfield_L1
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -276,23 +243,14 @@ _floatfield_L1
                 BEQ     _floatfield_L2
                 LDA     #3
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _floatfield_L2
                 LDA     #7
                 STA     g+12
-                TAX
                 CMP     #7
                 BEQ     _floatfield_L3
                 LDA     #4
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _floatfield_L3
                 LDA     g+10
@@ -336,10 +294,6 @@ _floatfield_L3
                 BEQ     _floatfield_L4
                 LDA     #5
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRL     main_bandx
 _floatfield_L4
                 LDA     g+2
@@ -350,12 +304,8 @@ _floatfield_L4
                 LDA     _fcc_img17
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     #1
-                ASL
-                ASL
                 CLC
-                ADC     _fcc_fpr0
+                ADC     #4
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -416,25 +366,19 @@ _floatfield_L4
                 BEQ     _floatfield_L5
                 LDA     #6
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE-4
-                TCS
                 BRA     main_bandx
 _floatfield_L5
                 LDA     #42
                 TAY
+main_bandx
                 TSC
                 CLC
                 ADC     #main_FRAMESIZE-4
                 TCS
-main_bandx
                 PLA
                 STA     _fcc_img17
                 PLA
                 STA     _fcc_img16
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     12

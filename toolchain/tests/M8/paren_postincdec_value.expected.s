@@ -10,12 +10,6 @@ main            ENT
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -25,11 +19,9 @@ main_stkok        TCS
                 STA     _fcc_img1
                 LDA     _fcc_tmp_b
                 STA     _fcc_img0
-                TAX
                 CMP     #5
                 BNE     _paren_postincdec_value_L1
                 LDA     _fcc_img1
-                TAX
                 CMP     #6
                 BEQ     _paren_postincdec_value_L0
 _paren_postincdec_value_L1
@@ -50,11 +42,9 @@ _paren_postincdec_value_L0
                 STA     _fcc_img1
                 LDA     _fcc_tmp_b
                 STA     _fcc_img0
-                TAX
                 CMP     #6
                 BNE     _paren_postincdec_value_L3
                 LDA     _fcc_img1
-                TAX
                 CMP     #5
                 BEQ     _paren_postincdec_value_L2
 _paren_postincdec_value_L3
@@ -80,7 +70,6 @@ _paren_postincdec_value_L2
                 CMP     #$FFFB
                 BNE     _paren_postincdec_value_L5
                 LDA     _fcc_img1
-                TAX
                 CMP     #6
                 BEQ     _paren_postincdec_value_L4
 _paren_postincdec_value_L5
@@ -110,7 +99,6 @@ _paren_postincdec_value_L7
                 CMP     #0
                 BNE     _paren_postincdec_value_L9
                 LDA     _fcc_img1
-                TAX
                 CMP     #5
                 BEQ     _paren_postincdec_value_L8
 _paren_postincdec_value_L9
@@ -131,11 +119,9 @@ _paren_postincdec_value_L8
                 STA     _fcc_img1
                 LDA     _fcc_tmp_b
                 STA     _fcc_img0
-                TAX
                 CMP     #5
                 BNE     _paren_postincdec_value_L11
                 LDA     _fcc_img1
-                TAX
                 CMP     #6
                 BEQ     _paren_postincdec_value_L10
 _paren_postincdec_value_L11
@@ -157,7 +143,6 @@ _paren_postincdec_value_L10
                 STA     g
                 LDA     _fcc_tmp_b
                 STA     _fcc_img0
-                TAX
                 CMP     #7
                 BNE     _paren_postincdec_value_L13
                 LDA     g
@@ -371,12 +356,9 @@ _paren_postincdec_value_L17
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 STA     _fcc_img0
-                TAX
                 CMP     #10
                 BNE     _paren_postincdec_value_L21
-                LDA     #1
-                CLC
-                ADC     #buf
+                LDA     #buf+1
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -421,7 +403,6 @@ _paren_postincdec_value_L20
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 STA     _fcc_img0
-                TAX
                 CMP     #20
                 BNE     _paren_postincdec_value_L24
                 LDA     _fcc_img2
@@ -472,12 +453,9 @@ _paren_postincdec_value_L23
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 STA     _fcc_img0
-                TAX
                 CMP     #10
                 BNE     _paren_postincdec_value_L27
-                LDA     #1
-                CLC
-                ADC     #buf
+                LDA     #buf+1
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -506,9 +484,7 @@ _paren_postincdec_value_L27
                 TYA
                 RTL
 _paren_postincdec_value_L26
-                LDA     #1
-                CLC
-                ADC     #buf
+                LDA     #buf+1
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -539,7 +515,6 @@ _paren_postincdec_value_L26
                 MX      %00
                 LDA     _fcc_tmp_b
                 STA     _fcc_img0
-                TAX
                 CMP     #255
                 BNE     _paren_postincdec_value_L30
                 LDX     #1
@@ -549,7 +524,6 @@ _paren_postincdec_value_L26
                 LDX     #2
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #30
                 BEQ     _paren_postincdec_value_L29
 _paren_postincdec_value_L30
@@ -608,13 +582,11 @@ _paren_postincdec_value_L29
                 LDX     #1
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #255
                 BNE     _paren_postincdec_value_L32
                 LDX     #2
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #30
                 BEQ     _paren_postincdec_value_L31
 _paren_postincdec_value_L32
@@ -634,8 +606,7 @@ _paren_postincdec_value_L31
                 CLC
                 ADC     #4
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 TAY
@@ -655,8 +626,7 @@ _paren_postincdec_value_L31
                 CLC
                 ADC     #4
                 PHA
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -692,7 +662,6 @@ _paren_postincdec_value_L31
                 STA     [_fcc_fpr0]
                 LDA     _fcc_tmp_b
                 STA     _fcc_img0
-                TAX
                 CMP     #100
                 BNE     _paren_postincdec_value_L34
                 STZ     _fcc_ptr+2
@@ -700,14 +669,12 @@ _paren_postincdec_value_L31
                 CLC
                 ADC     #4
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #101
                 BNE     _paren_postincdec_value_L34
                 STZ     _fcc_ptr+2
@@ -715,8 +682,7 @@ _paren_postincdec_value_L31
                 CLC
                 ADC     #4
                 PHA
-                LDA     #2
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
@@ -847,11 +813,9 @@ _paren_postincdec_value_L35
                 STA     [_fcc_ptr]
                 LDA     _fcc_tmp_b
                 STA     _fcc_img0
-                TAX
                 CMP     #9
                 BNE     _paren_postincdec_value_L39
                 LDA     39,S   ; fccstk d=0 b=39
-                TAX
                 CMP     #10
                 BEQ     _paren_postincdec_value_L38
 _paren_postincdec_value_L39
@@ -876,11 +840,9 @@ _paren_postincdec_value_L38
                 STA     [_fcc_ptr]
                 LDA     _fcc_tmp_b
                 STA     _fcc_img0
-                TAX
                 CMP     #10
                 BNE     _paren_postincdec_value_L41
                 LDA     39,S   ; fccstk d=0 b=39
-                TAX
                 CMP     #9
                 BEQ     _paren_postincdec_value_L40
 _paren_postincdec_value_L41
@@ -957,9 +919,7 @@ _paren_postincdec_value_L40
                 STA     _fcc_fpr0+2
                 LDA     41,S   ; fccstk d=0 b=41
                 STA     _fcc_fpr0
-                LDA     #1
-                CLC
-                ADC     #buf
+                LDA     #buf+1
                 STA     _fcc_fpr1
                 PHB
                 PHB
@@ -994,7 +954,6 @@ _paren_postincdec_value_L42
                 ADC     #4
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -1014,18 +973,12 @@ _paren_postincdec_value_L42
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
                 INC
                 STA     [_fcc_fpr0]
                 LDA     _fcc_tmp_b
                 STA     _fcc_img0
-                TAX
                 CMP     #1
                 BNE     _paren_postincdec_value_L46
                 STZ     _fcc_ptr+2
@@ -1034,13 +987,11 @@ _paren_postincdec_value_L42
                 ADC     #4
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #2
                 BEQ     _paren_postincdec_value_L45
 _paren_postincdec_value_L46
@@ -1060,11 +1011,6 @@ _paren_postincdec_value_L45
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                LDA     #0
-                ASL
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 STA     _fcc_tmp_b
                 INC
@@ -1072,7 +1018,6 @@ _paren_postincdec_value_L45
                 LDA     _fcc_tmp_b
                 ASL
                 STA     _fcc_img0
-                TAX
                 CMP     #4
                 BNE     _paren_postincdec_value_L48
                 STZ     _fcc_ptr+2
@@ -1081,13 +1026,11 @@ _paren_postincdec_value_L45
                 ADC     #4
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 STA     _fcc_ptr
                 PLA
                 LDA     [_fcc_ptr]
-                TAX
                 CMP     #3
                 BEQ     _paren_postincdec_value_L47
 _paren_postincdec_value_L48
@@ -1106,11 +1049,9 @@ _paren_postincdec_value_L47
                 INC
                 STA     _fcc_img1
                 STA     _fcc_img0
-                TAX
                 CMP     #4
                 BNE     _paren_postincdec_value_L50
                 LDA     _fcc_img1
-                TAX
                 CMP     #4
                 BEQ     _paren_postincdec_value_L49
 _paren_postincdec_value_L50

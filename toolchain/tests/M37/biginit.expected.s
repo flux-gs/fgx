@@ -8,20 +8,11 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                ASL
-                TAX
+                LDX     #0
                 LDA:    a,X
-                TAX
                 CMP     #3
                 BEQ     _biginit_L0
                 LDA     #1
@@ -31,11 +22,8 @@ main_stkok
                 TYA
                 RTL
 _biginit_L0
-                LDA     #1
-                ASL
-                TAX
+                LDX     #2
                 LDA:    a,X
-                TAX
                 CMP     #10
                 BEQ     _biginit_L1
                 LDA     #2
@@ -45,22 +33,12 @@ _biginit_L0
                 TYA
                 RTL
 _biginit_L1
-                LDA     #1099
-                ASL
-                TAX
+                LDX     #2198
                 LDA:    a,X
                 PHA
-                LDA     #1099
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
+                LDA     #7693
                 CLC
                 ADC     #3
-                TAX
                 AND     #127
                 STA     _fcc_tmp_b
                 PLA
@@ -73,22 +51,12 @@ _biginit_L1
                 TYA
                 RTL
 _biginit_L2
-                LDA     #1023
-                ASL
-                TAX
+                LDX     #2046
                 LDA:    a,X
                 PHA
-                LDA     #1023
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
+                LDA     #7161
                 CLC
                 ADC     #3
-                TAX
                 AND     #127
                 STA     _fcc_tmp_b
                 PLA
@@ -101,22 +69,12 @@ _biginit_L2
                 TYA
                 RTL
 _biginit_L3
-                LDA     #1024
-                ASL
-                TAX
+                LDX     #2048
                 LDA:    a,X
                 PHA
-                LDA     #1024
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
+                LDA     #7168
                 CLC
                 ADC     #3
-                TAX
                 AND     #127
                 STA     _fcc_tmp_b
                 PLA

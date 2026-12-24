@@ -6,19 +6,8 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 LDA     #65
                 SEP     #$20
                 MX      %10
@@ -36,8 +25,6 @@ main_stkok        TCS
                 LDA     #vec
                 PHA
                 LDA     #0
-                ASL
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -69,9 +56,7 @@ main_stkok        TCS
                 PLA
                 LDA     #vec
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -103,9 +88,7 @@ main_stkok        TCS
                 PLA
                 LDA     #vec
                 PHA
-                LDA     #2
-                ASL
-                ASL
+                LDA     #8
                 CLC
                 ADC     1,S
                 TAY
@@ -186,18 +169,10 @@ main_stkok        TCS
                 STA     _fcc_ptr
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #65
                 BEQ     _dot_ptrfield_subscript_rea_L0
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _dot_ptrfield_subscript_rea_L0
                 LDA     #1
@@ -239,18 +214,10 @@ _dot_ptrfield_subscript_rea_L0
                 STA     _fcc_ptr
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #66
                 BEQ     _dot_ptrfield_subscript_rea_L1
                 LDA     #2
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _dot_ptrfield_subscript_rea_L1
                 LDA     B+2
@@ -277,18 +244,10 @@ _dot_ptrfield_subscript_rea_L1
                 STA     _fcc_ptr
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAX
                 CMP     #65
                 BEQ     _dot_ptrfield_subscript_rea_L2
                 LDA     #3
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _dot_ptrfield_subscript_rea_L2
                 LDA     B+2
@@ -306,18 +265,10 @@ _dot_ptrfield_subscript_rea_L2
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #66
                 BEQ     _dot_ptrfield_subscript_rea_L3
                 LDA     #4
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _dot_ptrfield_subscript_rea_L3
                 PHA
@@ -352,22 +303,13 @@ _dot_ptrfield_subscript_rea_L3
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #67
                 BEQ     _dot_ptrfield_subscript_rea_L4
                 LDA     #5
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _dot_ptrfield_subscript_rea_L4
                 LDA     #0
-                ASL
                 CLC
                 ADC     #B+8
                 STA     _fcc_fpr0
@@ -395,14 +337,7 @@ _dot_ptrfield_subscript_rea_L4
                 CMP     _fcc_tmp_b
                 BCC     _dot_ptrfield_subscript_rea_L5
                 LDA     #6
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _dot_ptrfield_subscript_rea_L5
                 LDA     B+2
@@ -423,14 +358,7 @@ _dot_ptrfield_subscript_rea_L5
                 ORA     _fcc_fpr0
                 BEQ     _dot_ptrfield_subscript_rea_L6
                 LDA     #7
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _dot_ptrfield_subscript_rea_L6
                 PHA
@@ -464,29 +392,14 @@ _dot_ptrfield_subscript_rea_L6
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAX
                 CMP     #66
                 BEQ     _dot_ptrfield_subscript_rea_L7
                 LDA     #8
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _dot_ptrfield_subscript_rea_L7
                 LDA     #42
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

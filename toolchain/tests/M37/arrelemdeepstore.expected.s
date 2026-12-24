@@ -6,19 +6,8 @@
                 MX      %00
                 FGX2_EXPORT _arrelemdeepstore_clear
 _arrelemdeepstore_clear            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #_arrelemdeepstore_clear_FRAMESIZE
-                DO      _arrelemdeepstore_clear_STKGUARD
-                BCC     _arrelemdeepstore_clear_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _arrelemdeepstore_clear_stkok
-_arrelemdeepstore_clear_stkovf       JMP     _fcc_stkoflow
-                FIN
-_arrelemdeepstore_clear_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+_arrelemdeepstore_clear_stkok
                 LDA     #0
                 STA     _fcc_img0
 _arrelemdeepstore_L0
@@ -49,17 +38,17 @@ _arrelemdeepstore_L3
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #4096
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #4096
                 STA     [_fcc_fpr0]
                 LDA     _fcc_fpr0
                 INC
                 INC
                 STA     _fcc_fpr0
-                LDA     #8192
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #8192
                 STA     [_fcc_fpr0]
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
@@ -80,9 +69,9 @@ _arrelemdeepstore_L3
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                LDA     #12288
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #12288
                 STA     [_fcc_fpr0]
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
@@ -147,9 +136,9 @@ _arrelemdeepstore_L3
                 CLC
                 ADC     #10
                 STA     _fcc_fpr0
-                LDA     #20480
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #20480
                 STA     [_fcc_fpr0]
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
@@ -170,9 +159,9 @@ _arrelemdeepstore_L3
                 CLC
                 ADC     #12
                 STA     _fcc_fpr0
-                LDA     #24576
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #24576
                 STA     [_fcc_fpr0]
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
@@ -193,9 +182,9 @@ _arrelemdeepstore_L3
                 CLC
                 ADC     #14
                 STA     _fcc_fpr0
-                LDA     #28672
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #28672
                 STA     [_fcc_fpr0]
 _arrelemdeepstore_L1
                 INC     _fcc_img0
@@ -203,32 +192,14 @@ _arrelemdeepstore_L1
 _arrelemdeepstore_L2
                 LDA     #32768
                 STA     gt+64
-                TAY
-                TSC
-                CLC
-                ADC     #_arrelemdeepstore_clear_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemdeepstore_clear_FRAMESIZE   EQU     2
 _arrelemdeepstore_clear_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 PHA
                 PHB
                 PHB
@@ -265,93 +236,45 @@ main_stkok        TCS
                 LDA     #21930
                 STA     [_fcc_fpr0]
                 LDA     gt+24
-                TAX
                 CMP     #21930
                 BEQ     _arrelemdeepstore_L4
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemdeepstore_L4
                 LDA     gt+4
-                TAX
                 CMP     #12288
                 BEQ     _arrelemdeepstore_L5
                 LDA     #2
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemdeepstore_L5
                 LDA     gt+44
-                TAX
                 CMP     #12290
                 BEQ     _arrelemdeepstore_L6
                 LDA     #3
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemdeepstore_L6
                 LDA     gt+22
-                TAX
                 CMP     #8193
                 BEQ     _arrelemdeepstore_L7
                 LDA     #4
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemdeepstore_L7
                 LDA     gt+20
-                TAX
                 CMP     #4097
                 BEQ     _arrelemdeepstore_L8
                 LDA     #5
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemdeepstore_L8
                 LDA     gt+64
-                TAX
                 CMP     #32768
                 BEQ     _arrelemdeepstore_L9
                 LDA     #6
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemdeepstore_L9
                 FGX2_FARCALL _arrelemdeepstore_clear
@@ -377,63 +300,31 @@ _arrelemdeepstore_L9
                 LDA     #4660
                 STA     [_fcc_fpr0]
                 LDA     gt+44
-                TAX
                 CMP     #4660
                 BEQ     _arrelemdeepstore_L10
                 LDA     #10
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemdeepstore_L10
                 LDA     gt+24
-                TAX
                 CMP     #12289
                 BEQ     _arrelemdeepstore_L11
                 LDA     #11
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemdeepstore_L11
                 LDA     gt+42
-                TAX
                 CMP     #8194
                 BEQ     _arrelemdeepstore_L12
                 LDA     #12
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemdeepstore_L12
                 LDA     gt+40
-                TAX
                 CMP     #4098
                 BEQ     _arrelemdeepstore_L13
                 LDA     #13
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemdeepstore_L13
                 FGX2_FARCALL _arrelemdeepstore_clear
@@ -460,78 +351,38 @@ _arrelemdeepstore_L13
                 LDA     #3855
                 STA     [_fcc_fpr0]
                 LDA     gt+14
-                TAX
                 CMP     #3855
                 BEQ     _arrelemdeepstore_L14
                 LDA     #20
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemdeepstore_L14
                 LDA     gt+12
-                TAX
                 CMP     #24576
                 BEQ     _arrelemdeepstore_L15
                 LDA     #21
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemdeepstore_L15
                 LDA     gt+10
-                TAX
                 CMP     #20480
                 BEQ     _arrelemdeepstore_L16
                 LDA     #22
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemdeepstore_L16
                 LDA     gt+4
-                TAX
                 CMP     #12288
                 BEQ     _arrelemdeepstore_L17
                 LDA     #23
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemdeepstore_L17
                 LDA     gt+34
-                TAX
                 CMP     #28673
                 BEQ     _arrelemdeepstore_L18
                 LDA     #24
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemdeepstore_L18
                 FGX2_FARCALL _arrelemdeepstore_clear
@@ -578,14 +429,7 @@ _arrelemdeepstore_L18
                 BEQ     _arrelemdeepstore_L19
 _arrelemdeepstore_L20
                 LDA     #30
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemdeepstore_L19
                 LDA     gt+28
@@ -602,29 +446,14 @@ _arrelemdeepstore_L19
                 BEQ     _arrelemdeepstore_L21
 _arrelemdeepstore_L22
                 LDA     #31
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemdeepstore_L21
                 LDA     gt+44
-                TAX
                 CMP     #12290
                 BEQ     _arrelemdeepstore_L23
                 LDA     #32
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemdeepstore_L23
                 FGX2_FARCALL _arrelemdeepstore_clear
@@ -670,29 +499,14 @@ _arrelemdeepstore_L23
                 ADC     #4
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #32382
                 BEQ     _arrelemdeepstore_L24
                 LDA     #50
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemdeepstore_L24
                 LDA     #42
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

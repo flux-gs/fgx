@@ -8,40 +8,12 @@
 add            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      add_STKGUARD
-                BCC     add_stkovf
-                CMP     _fcc_stkfloor
-                BCS     add_stkok
-add_stkovf       JMP     _fcc_stkoflow
-                FIN
 add_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+add_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+add_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+add_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
-                DO      8+add_FRAMESIZE/256
-                TSC
                 CLC
-                ADC     #8+add_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+add_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_tmp_b
-                TXA
-                CLC
-                ADC     _fcc_tmp_b
+                ADC     8+add_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 TAY
                 PLA
                 STA     _fcc_fb
@@ -53,40 +25,12 @@ add_STKGUARD    EQU     0
 sub            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      sub_STKGUARD
-                BCC     sub_stkovf
-                CMP     _fcc_stkfloor
-                BCS     sub_stkok
-sub_stkovf       JMP     _fcc_stkoflow
-                FIN
 sub_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+sub_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+sub_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+sub_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
-                DO      8+sub_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+sub_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+sub_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_tmp_b
-                TXA
                 SEC
-                SBC     _fcc_tmp_b
+                SBC     8+sub_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 TAY
                 PLA
                 STA     _fcc_fb
@@ -98,12 +42,6 @@ sub_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb

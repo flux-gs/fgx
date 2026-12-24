@@ -8,17 +8,10 @@
 ft_up            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      ft_up_STKGUARD
-                BCC     ft_up_stkovf
-                CMP     _fcc_stkfloor
-                BCS     ft_up_stkok
-ft_up_stkovf       JMP     _fcc_stkoflow
-                FIN
 ft_up_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     ft_n
-                TAX
                 CLC
                 ADC     #14
                 STA     ft_n
@@ -33,17 +26,10 @@ ft_up_STKGUARD    EQU     0
 ft_two            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      ft_two_STKGUARD
-                BCC     ft_two_stkovf
-                CMP     _fcc_stkfloor
-                BCS     ft_two_stkok
-ft_two_stkovf       JMP     _fcc_stkoflow
-                FIN
 ft_two_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     ft_n
-                TAX
                 INC
                 INC
                 STA     ft_n
@@ -56,71 +42,27 @@ ft_two_FRAMESIZE   EQU     0
 ft_two_STKGUARD    EQU     0
                 FGX2_EXPORT ft_less
 ft_less            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      ft_less_STKGUARD
-                BCC     ft_less_stkovf
-                CMP     _fcc_stkfloor
-                BCS     ft_less_stkok
-ft_less_stkovf       JMP     _fcc_stkoflow
-                FIN
 ft_less_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+ft_less_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+ft_less_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+ft_less_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+ft_less_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 TAX
-                DO      8+ft_less_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+ft_less_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+ft_less_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
+                LDA     6+ft_less_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_tmp_b
                 TXA
                 JSR     _fcc_lts16
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ft_less_FRAMESIZE   EQU     0
 ft_less_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     #0
-                ASL
-                ASL
-                CLC
-                ADC     #0
-                ASL
-                CLC
-                ADC     #ft_tab
+                LDA     #ft_tab
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -159,13 +101,7 @@ _functypedef_L0
                 ADC     #4
                 TCS
                 TYA
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
-                CLC
-                ADC     #ft_tab
+                LDA     #ft_tab+10
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -282,15 +218,12 @@ _functypedef_L7
                 CMP     #0
                 BNE     _functypedef_L5
                 LDA     ft_n
-                TAX
                 CLC
                 ADC     #12
                 STA     ft_n
 _functypedef_L5
                 LDA     ft_n
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     0

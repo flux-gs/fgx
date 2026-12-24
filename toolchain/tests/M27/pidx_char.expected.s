@@ -6,51 +6,14 @@
                 MX      %00
                 FGX2_EXPORT _pidx_char_csum
 _pidx_char_csum            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #_pidx_char_csum_FRAMESIZE
-                DO      _pidx_char_csum_STKGUARD
-                BCC     _pidx_char_csum_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _pidx_char_csum_stkok
-_pidx_char_csum_stkovf       JMP     _fcc_stkoflow
-                FIN
-_pidx_char_csum_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      10+_pidx_char_csum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+_pidx_char_csum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     10+_pidx_char_csum_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
-                STA     _fcc_img2
-                DO      6+_pidx_char_csum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_pidx_char_csum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+_pidx_char_csum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                STA     _fcc_img3
-                DO      8+_pidx_char_csum_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_pidx_char_csum_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
+                PHA
+                PHA
+_pidx_char_csum_stkok
                 LDA     8+_pidx_char_csum_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
+                STA     _fcc_img2
+                LDA     4+_pidx_char_csum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                STA     _fcc_img3
+                LDA     6+_pidx_char_csum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img4
                 STZ     _fcc_img1
                 LDA     #0
@@ -92,17 +55,10 @@ _pidx_char_L1
                 BRA     _pidx_char_L0
 _pidx_char_L2
                 LDA     _fcc_img1
-                TAX
                 SEC
                 SBC     #65
-                TAY
-                TSC
-                CLC
-                ADC     #_pidx_char_csum_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
+                PLX
                 RTL
 _pidx_char_csum_FRAMESIZE   EQU     4
 _pidx_char_csum_STKGUARD    EQU     0
@@ -110,12 +66,6 @@ _pidx_char_csum_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb

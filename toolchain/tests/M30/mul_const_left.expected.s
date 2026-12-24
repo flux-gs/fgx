@@ -8,25 +8,10 @@
 _mul_const_left_iv            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      _mul_const_left_iv_STKGUARD
-                BCC     _mul_const_left_iv_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _mul_const_left_iv_stkok
-_mul_const_left_iv_stkovf       JMP     _fcc_stkoflow
-                FIN
 _mul_const_left_iv_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+_mul_const_left_iv_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_mul_const_left_iv_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_mul_const_left_iv_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 TAY
                 PLA
                 STA     _fcc_fb
@@ -38,25 +23,10 @@ _mul_const_left_iv_STKGUARD    EQU     0
 _mul_const_left_uv            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      _mul_const_left_uv_STKGUARD
-                BCC     _mul_const_left_uv_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _mul_const_left_uv_stkok
-_mul_const_left_uv_stkovf       JMP     _fcc_stkoflow
-                FIN
 _mul_const_left_uv_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+_mul_const_left_uv_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_mul_const_left_uv_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_mul_const_left_uv_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 TAY
                 PLA
                 STA     _fcc_fb
@@ -68,36 +38,12 @@ _mul_const_left_uv_STKGUARD    EQU     0
 _mul_const_left_lv            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      _mul_const_left_lv_STKGUARD
-                BCC     _mul_const_left_lv_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _mul_const_left_lv_stkok
-_mul_const_left_lv_stkovf       JMP     _fcc_stkoflow
-                FIN
 _mul_const_left_lv_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      8+_mul_const_left_lv_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_mul_const_left_lv_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_mul_const_left_lv_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_long_hi
-                DO      6+_mul_const_left_lv_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_mul_const_left_lv_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_mul_const_left_lv_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 TAY
                 PLA
                 STA     _fcc_fb
@@ -107,19 +53,10 @@ _mul_const_left_lv_FRAMESIZE   EQU     0
 _mul_const_left_lv_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #7
                 PHA
                 FGX2_FARCALL _mul_const_left_iv
@@ -163,7 +100,6 @@ main_stkok        TCS
                 LDA     1,S   ; fccstk d=0 b=1
                 ASL
                 ASL
-                TAX
                 CMP     #28
                 BEQ     _mul_const_left_L0
                 LDA     #1
@@ -172,8 +108,6 @@ main_stkok        TCS
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _mul_const_left_L0
@@ -187,15 +121,12 @@ _mul_const_left_L0
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _mul_const_left_L1
                 LDA     1,S   ; fccstk d=0 b=1
                 ASL
                 ASL
-                TAX
                 CMP     #28
                 BEQ     _mul_const_left_L2
                 LDA     #3
@@ -204,15 +135,12 @@ _mul_const_left_L1
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _mul_const_left_L2
                 LDA     1,S   ; fccstk d=0 b=1
                 ASL
                 ASL
-                TAX
                 CMP     #28
                 BEQ     _mul_const_left_L3
                 LDA     #4
@@ -221,15 +149,12 @@ _mul_const_left_L2
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _mul_const_left_L3
                 LDA     1,S   ; fccstk d=0 b=1
                 ASL
                 ASL
-                TAX
                 CMP     #28
                 BEQ     _mul_const_left_L4
                 LDA     #5
@@ -238,8 +163,6 @@ _mul_const_left_L3
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _mul_const_left_L4
@@ -251,7 +174,6 @@ _mul_const_left_L4
                 TXA
                 CLC
                 ADC     _fcc_tmp_b
-                TAX
                 CMP     #44
                 BEQ     _mul_const_left_L5
                 LDA     #6
@@ -260,15 +182,12 @@ _mul_const_left_L4
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _mul_const_left_L5
                 LDA     1,S   ; fccstk d=0 b=1
                 ASL
                 ASL
-                TAX
                 CMP     #28
                 BEQ     _mul_const_left_L6
                 LDA     #7
@@ -277,8 +196,6 @@ _mul_const_left_L5
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _mul_const_left_L6
@@ -289,7 +206,6 @@ _mul_const_left_L6
                 CLC
                 ADC     _fcc_tmp_b
                 ASL
-                TAX
                 CMP     #70
                 BEQ     _mul_const_left_L7
                 LDA     #8
@@ -298,8 +214,6 @@ _mul_const_left_L6
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _mul_const_left_L7
@@ -307,7 +221,6 @@ _mul_const_left_L7
                 LDX     #12345
                 STX     _fcc_tmp_b
                 JSR     _fcc_mul16
-                TAX
                 CMP     #20879
                 BEQ     _mul_const_left_L8
                 LDA     #9
@@ -316,8 +229,6 @@ _mul_const_left_L7
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _mul_const_left_L8
@@ -337,8 +248,6 @@ _mul_const_left_L8
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _mul_const_left_L9
@@ -354,8 +263,6 @@ _mul_const_left_L9
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _mul_const_left_L10
@@ -364,7 +271,6 @@ _mul_const_left_L10
                 ASL
                 CLC
                 ADC     _fcc_tmp_b
-                TAX
                 CMP     #54464
                 BEQ     _mul_const_left_L11
                 LDA     #12
@@ -373,8 +279,6 @@ _mul_const_left_L10
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _mul_const_left_L11
@@ -382,7 +286,6 @@ _mul_const_left_L11
                 AND     #$00FF
                 ASL
                 ASL
-                TAX
                 CMP     #36
                 BEQ     _mul_const_left_L12
                 LDA     #13
@@ -391,15 +294,12 @@ _mul_const_left_L11
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _mul_const_left_L12
                 LDA     1,S   ; fccstk d=0 b=1
                 ASL
                 ASL
-                TAX
                 CMP     #28
                 BEQ     _mul_const_left_L13
                 LDA     #14
@@ -408,8 +308,6 @@ _mul_const_left_L12
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _mul_const_left_L13
@@ -436,8 +334,6 @@ _mul_const_left_L15
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _mul_const_left_L14
@@ -466,8 +362,6 @@ _mul_const_left_L17
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _mul_const_left_L16
@@ -487,8 +381,6 @@ _mul_const_left_L16
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _mul_const_left_L18
@@ -559,15 +451,7 @@ _mul_const_left_L18
                 REP     #$20
                 MX      %00
                 PLA
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
+                LDA     #512
                 PHA
                 LDA     #5
                 CLC
@@ -577,7 +461,6 @@ _mul_const_left_L18
                 TAX
                 LDA:    _mul_const_left_row256,X
                 AND     #$00FF
-                TAX
                 CMP     #11
                 BEQ     _mul_const_left_L19
                 LDA     #18
@@ -586,17 +469,10 @@ _mul_const_left_L18
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _mul_const_left_L19
-                LDA     #3
-                ASL
-                ASL
-                CLC
-                ADC     #3
-                ASL
+                LDA     #30
                 PHA
                 LDA     #7
                 CLC
@@ -606,7 +482,6 @@ _mul_const_left_L19
                 TAX
                 LDA:    _mul_const_left_row10,X
                 AND     #$00FF
-                TAX
                 CMP     #12
                 BEQ     _mul_const_left_L20
                 LDA     #19
@@ -615,22 +490,12 @@ _mul_const_left_L19
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _mul_const_left_L20
                 LDA     #_mul_const_left_row256
                 PHA
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
-                ASL
+                LDA     #256
                 PHA
                 LDA     5,S   ; fccstk d=4 b=1
                 CLC
@@ -656,11 +521,7 @@ _mul_const_left_L20
                 PLA
                 LDA     #_mul_const_left_row10
                 PHA
-                LDA     #1
-                ASL
-                ASL
-                INC
-                ASL
+                LDA     #10
                 PHA
                 LDA     5,S   ; fccstk d=4 b=1
                 CLC
@@ -706,7 +567,6 @@ _mul_const_left_L20
                 TAX
                 LDA:    _mul_const_left_row256,X
                 AND     #$00FF
-                TAX
                 CMP     #13
                 BEQ     _mul_const_left_L21
                 LDA     #20
@@ -715,8 +575,6 @@ _mul_const_left_L20
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _mul_const_left_L21
@@ -736,7 +594,6 @@ _mul_const_left_L21
                 TAX
                 LDA:    _mul_const_left_row10,X
                 AND     #$00FF
-                TAX
                 CMP     #14
                 BEQ     _mul_const_left_L22
                 LDA     #21
@@ -745,8 +602,6 @@ _mul_const_left_L21
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _mul_const_left_L22
@@ -756,8 +611,6 @@ _mul_const_left_L22
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     14

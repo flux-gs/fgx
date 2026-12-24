@@ -8,25 +8,10 @@
 lookup            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      lookup_STKGUARD
-                BCC     lookup_stkovf
-                CMP     _fcc_stkfloor
-                BCS     lookup_stkok
-lookup_stkovf       JMP     _fcc_stkoflow
-                FIN
 lookup_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+lookup_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+lookup_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+lookup_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_tmp_b
                 ASL
                 CLC
@@ -54,26 +39,10 @@ lookup_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #1
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     #nodes
+                LDA     #nodes+14
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -91,7 +60,6 @@ main_stkok
                 ADC     #12
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 ORA     #32
                 STA     [_fcc_fpr0]
                 LDA     #1
@@ -103,7 +71,6 @@ main_stkok
                 ADC     #12
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 INC
                 INC
                 STA     [_fcc_fpr0]

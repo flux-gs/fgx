@@ -8,12 +8,6 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -22,7 +16,6 @@ main_stkok
                 LDA     p
                 PHA
                 LDA     #0
-                ASL
                 CLC
                 ADC     1,S
                 TAY
@@ -48,8 +41,7 @@ main_stkok
                 STA     _fcc_ptr+2
                 LDA     p
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 CLC
                 ADC     1,S
                 TAY
@@ -78,7 +70,6 @@ main_stkok
                 LDA     #7
                 STA     [_fcc_fpr0]
                 LDA     #0
-                ASL
                 STA     _fcc_tmp_b
                 LDA     p+2
                 STA     _fcc_ptr+2
@@ -88,8 +79,7 @@ main_stkok
                 STA     _fcc_ptr
                 LDA     [_fcc_ptr]
                 PHA
-                LDA     #1
-                ASL
+                LDA     #2
                 TAX
                 STA     _fcc_tmp_b
                 LDA     p+2

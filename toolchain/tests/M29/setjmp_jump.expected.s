@@ -8,31 +8,12 @@
 jump_from_deep            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      jump_from_deep_STKGUARD
-                BCC     jump_from_deep_stkovf
-                CMP     _fcc_stkfloor
-                BCS     jump_from_deep_stkok
-jump_from_deep_stkovf       JMP     _fcc_stkoflow
-                FIN
 jump_from_deep_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
                 LDA     marker
-                TAX
-                DO      6+jump_from_deep_FRAMESIZE/256
-                TSC
                 CLC
-                ADC     #6+jump_from_deep_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+jump_from_deep_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                STA     _fcc_tmp_b
-                TXA
-                CLC
-                ADC     _fcc_tmp_b
+                ADC     6+jump_from_deep_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     marker
                 PHB
                 PHB
@@ -40,16 +21,7 @@ jump_from_deep_stkok
                 STA     _fcc_ptr+2
                 LDA     #env
                 PHA
-                DO      8+jump_from_deep_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+jump_from_deep_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+jump_from_deep_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
                 INC
                 PLX
                 FGX2_FARCALL longjmp
@@ -62,19 +34,8 @@ jump_from_deep_FRAMESIZE   EQU     0
 jump_from_deep_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 LDA     #0
                 STA     marker
                 PHB
@@ -92,44 +53,21 @@ main_stkok        TCS
                 FGX2_FARCALL jump_from_deep
                 PLY
                 LDA     #1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _setjmp_jump_L0
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CMP     #41
                 BEQ     _setjmp_jump_L1
                 LDA     #2
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _setjmp_jump_L1
                 LDA     marker
-                TAX
                 CMP     #40
                 BEQ     _setjmp_jump_L2
                 LDA     #3
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _setjmp_jump_L2
                 PHB
@@ -152,29 +90,14 @@ _setjmp_jump_L2
                 PLX
                 FGX2_FARCALL longjmp
                 LDA     #4
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _setjmp_jump_L3
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CMP     #1
                 BEQ     _setjmp_jump_L4
                 LDA     #5
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _setjmp_jump_L4
                 PHB
@@ -200,47 +123,19 @@ _setjmp_jump_L6
                 PLX
                 FGX2_FARCALL longjmp
                 LDA     #6
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _setjmp_jump_L7
                 LDA     #42
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _setjmp_jump_L8
                 LDA     #7
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _setjmp_jump_L5
                 LDA     #0
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

@@ -8,21 +8,10 @@
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #0
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #_initcomma_elems
+                LDA     #_initcomma_elems
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -31,12 +20,7 @@ main_stkok
                 LDY     #6
                 LDA     [_fcc_fpr0],Y
                 PHA
-                LDA     #1
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #_initcomma_elems
+                LDA     #_initcomma_elems+8
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -49,12 +33,7 @@ main_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #2
-                ASL
-                ASL
-                ASL
-                CLC
-                ADC     #_initcomma_elems
+                LDA     #_initcomma_elems+16
                 STA     _fcc_fpr0
                 PHB
                 PHB
@@ -67,18 +46,14 @@ main_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #2
-                ASL
-                TAX
+                LDX     #4
                 LDA:    _initcomma_ints,X
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #1
-                ASL
-                ASL
+                LDA     #4
                 TAX
                 SEP     #$20
                 MX      %10

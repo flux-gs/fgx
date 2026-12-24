@@ -8,25 +8,10 @@
 classify            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      classify_STKGUARD
-                BCC     classify_stkovf
-                CMP     _fcc_stkfloor
-                BCS     classify_stkok
-classify_stkovf       JMP     _fcc_stkoflow
-                FIN
 classify_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+classify_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+classify_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+classify_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 CMP     #1
                 BEQ     _switch_basic_L1
                 CMP     #2
@@ -75,12 +60,6 @@ classify_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb

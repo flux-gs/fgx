@@ -8,50 +8,15 @@
 test            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      test_STKGUARD
-                BCC     test_stkovf
-                CMP     _fcc_stkfloor
-                BCS     test_stkok
-test_stkovf       JMP     _fcc_stkoflow
-                FIN
 test_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      8+test_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+test_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+test_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_ptr+2
-                DO      6+test_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+test_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+test_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_tmp_b
                 INC
-                DO      6+test_FRAMESIZE/256
-                PHA
-                TSC
-                CLC
-                ADC     #8+test_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                PLA
-                STA     [_fcc_fp]
-                ELSE
                 STA     6+test_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 LDA     _fcc_tmp_b
                 STA     _fcc_ptr
                 LDA     [_fcc_ptr]
@@ -67,12 +32,6 @@ test_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb

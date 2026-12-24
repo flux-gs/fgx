@@ -8,38 +8,14 @@
 p2            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      p2_STKGUARD
-                BCC     p2_stkovf
-                CMP     _fcc_stkfloor
-                BCS     p2_stkok
-p2_stkovf       JMP     _fcc_stkoflow
-                FIN
 p2_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+p2_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+p2_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+p2_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 LSR
                 LSR
                 PHA
-                DO      8+p2_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+p2_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+p2_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
                 AND     #7
                 STA     _fcc_tmp_b
                 PLA
@@ -54,41 +30,13 @@ p2_FRAMESIZE   EQU     0
 p2_STKGUARD    EQU     0
                 FGX2_EXPORT np
 np            ENT
-                PEI     _fcc_fb
-                TSC
-                DO      np_STKGUARD
-                BCC     np_stkovf
-                CMP     _fcc_stkfloor
-                BCS     np_stkok
-np_stkovf       JMP     _fcc_stkoflow
-                FIN
 np_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+np_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+np_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+np_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+np_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 LDX     #3
                 STX     _fcc_tmp_b
                 JSR     _fcc_divu16
                 PHA
-                DO      8+np_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+np_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+np_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
+                LDA     6+np_FRAMESIZE,S   ; fccstk d=2 b=4 fs
                 LDX     #5
                 STX     _fcc_tmp_b
                 JSR     _fcc_modu16
@@ -96,10 +44,6 @@ np_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 np_FRAMESIZE   EQU     0
 np_STKGUARD    EQU     0
@@ -107,12 +51,6 @@ np_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb

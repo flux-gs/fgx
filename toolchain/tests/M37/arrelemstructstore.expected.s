@@ -6,19 +6,8 @@
                 MX      %00
                 FGX2_EXPORT _arrelemstructstore_seed
 _arrelemstructstore_seed            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #_arrelemstructstore_seed_FRAMESIZE
-                DO      _arrelemstructstore_seed_STKGUARD
-                BCC     _arrelemstructstore_seed_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _arrelemstructstore_seed_stkok
-_arrelemstructstore_seed_stkovf       JMP     _fcc_stkoflow
-                FIN
-_arrelemstructstore_seed_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+_arrelemstructstore_seed_stkok
                 LDA     #4369
                 STA     g_src+0
                 LDA     #$2222
@@ -95,9 +84,9 @@ _arrelemstructstore_L3
                 INC
                 INC
                 STA     _fcc_fpr0
-                LDA     #36864
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #36864
                 STA     [_fcc_fpr0]
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
@@ -160,9 +149,9 @@ _arrelemstructstore_L3
                 CLC
                 ADC     #8
                 STA     _fcc_fpr0
-                LDA     #45056
+                LDA     _fcc_img0
                 CLC
-                ADC     _fcc_img0
+                ADC     #45056
                 STA     [_fcc_fpr0]
 _arrelemstructstore_L1
                 INC     _fcc_img0
@@ -194,14 +183,7 @@ _arrelemstructstore_L2
                 TYA
                 LDA     #0
                 STA     g_dst+6
-                TAY
-                TSC
-                CLC
-                ADC     #_arrelemstructstore_seed_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_seed_FRAMESIZE   EQU     2
 _arrelemstructstore_seed_STKGUARD    EQU     0
@@ -209,42 +191,17 @@ _arrelemstructstore_seed_STKGUARD    EQU     0
 _arrelemstructstore_landed            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      _arrelemstructstore_landed_STKGUARD
-                BCC     _arrelemstructstore_landed_stkovf
-                CMP     _fcc_stkfloor
-                BCS     _arrelemstructstore_landed_stkok
-_arrelemstructstore_landed_stkovf       JMP     _fcc_stkoflow
-                FIN
 _arrelemstructstore_landed_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+_arrelemstructstore_landed_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+_arrelemstructstore_landed_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+_arrelemstructstore_landed_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 STA     _fcc_img0
-                DO      8+_arrelemstructstore_landed_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+_arrelemstructstore_landed_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+_arrelemstructstore_landed_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAX
                 CMP     #4369
                 BEQ     _arrelemstructstore_L4
                 LDA     #1
@@ -286,7 +243,6 @@ _arrelemstructstore_L5
                 STA     _fcc_fpr0
                 LDY     #6
                 LDA     [_fcc_fpr0],Y
-                TAX
                 CMP     #17476
                 BEQ     _arrelemstructstore_L7
                 LDA     #3
@@ -306,19 +262,8 @@ _arrelemstructstore_landed_FRAMESIZE   EQU     0
 _arrelemstructstore_landed_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 PHA
                 PHB
                 PHB
@@ -401,74 +346,35 @@ _arrelemstructstore_L8
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L9
                 LDA     gt+12
-                TAX
                 CMP     #49374
                 BEQ     _arrelemstructstore_L10
                 LDA     #5
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L10
                 LDA     gt+22
-                TAX
                 CMP     #48879
                 BEQ     _arrelemstructstore_L11
                 LDA     #6
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L11
                 LDA     gt+2
-                TAX
                 CMP     #36864
                 BEQ     _arrelemstructstore_L12
                 LDA     #7
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L12
                 LDA     gt+26
-                TAX
                 CMP     #36866
                 BEQ     _arrelemstructstore_L13
                 LDA     #8
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L13
                 FGX2_FARCALL _arrelemstructstore_seed
@@ -540,59 +446,28 @@ _arrelemstructstore_L14
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L15
                 LDA     gt+24
-                TAX
                 CMP     #49374
                 BEQ     _arrelemstructstore_L16
                 LDA     #15
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L16
                 LDA     gt+34
-                TAX
                 CMP     #48879
                 BEQ     _arrelemstructstore_L17
                 LDA     #16
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L17
                 LDA     gt+14
-                TAX
                 CMP     #36865
                 BEQ     _arrelemstructstore_L18
                 LDA     #17
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L18
                 FGX2_FARCALL _arrelemstructstore_seed
@@ -632,18 +507,10 @@ _arrelemstructstore_L19
                 DEY
                 BPL     _arrelemstructstore_L19
                 LDA     g_dst+0
-                TAX
                 CMP     #36864
                 BEQ     _arrelemstructstore_L20
                 LDA     #20
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L20
                 LDA     g_dst+4
@@ -660,44 +527,21 @@ _arrelemstructstore_L20
                 BEQ     _arrelemstructstore_L21
 _arrelemstructstore_L22
                 LDA     #21
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L21
                 LDA     g_dst+6
-                TAX
                 CMP     #45056
                 BEQ     _arrelemstructstore_L23
                 LDA     #22
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L23
                 LDA     gt+2
-                TAX
                 CMP     #36864
                 BEQ     _arrelemstructstore_L24
                 LDA     #23
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L24
                 FGX2_FARCALL _arrelemstructstore_seed
@@ -736,18 +580,10 @@ _arrelemstructstore_L25
                 DEY
                 BPL     _arrelemstructstore_L25
                 LDA     gt+26
-                TAX
                 CMP     #36864
                 BEQ     _arrelemstructstore_L26
                 LDA     #30
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L26
                 LDA     gt+30
@@ -764,89 +600,42 @@ _arrelemstructstore_L26
                 BEQ     _arrelemstructstore_L27
 _arrelemstructstore_L28
                 LDA     #31
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L27
                 LDA     gt+32
-                TAX
                 CMP     #45056
                 BEQ     _arrelemstructstore_L29
                 LDA     #32
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L29
                 LDA     gt+24
-                TAX
                 CMP     #49374
                 BEQ     _arrelemstructstore_L30
                 LDA     #33
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L30
                 LDA     gt+34
-                TAX
                 CMP     #48879
                 BEQ     _arrelemstructstore_L31
                 LDA     #34
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L31
                 LDA     gt+2
-                TAX
                 CMP     #36864
                 BEQ     _arrelemstructstore_L32
                 LDA     #35
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L32
                 LDA     gt+14
-                TAX
                 CMP     #36865
                 BEQ     _arrelemstructstore_L33
                 LDA     #36
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L33
                 FGX2_FARCALL _arrelemstructstore_seed
@@ -888,14 +677,7 @@ _arrelemstructstore_L34
                 LDA     gt+14
                 BEQ     _arrelemstructstore_L35
                 LDA     #40
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L35
                 LDA     gt+18
@@ -912,101 +694,47 @@ _arrelemstructstore_L35
                 BEQ     _arrelemstructstore_L36
 _arrelemstructstore_L37
                 LDA     #41
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L36
                 LDA     gt+20
                 BEQ     _arrelemstructstore_L38
                 LDA     #42
-                TAX
                 CLC
                 ADC     #100
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L38
                 LDA     gt+12
-                TAX
                 CMP     #49374
                 BEQ     _arrelemstructstore_L39
                 LDA     #44
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L39
                 LDA     gt+22
-                TAX
                 CMP     #48879
                 BEQ     _arrelemstructstore_L40
                 LDA     #45
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L40
                 LDA     gt+8
-                TAX
                 CMP     #45056
                 BEQ     _arrelemstructstore_L41
                 LDA     #46
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L41
                 LDA     gt+26
-                TAX
                 CMP     #36866
                 BEQ     _arrelemstructstore_L42
                 LDA     #47
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 _arrelemstructstore_L42
                 LDA     #42
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

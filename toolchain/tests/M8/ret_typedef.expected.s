@@ -8,12 +8,6 @@
 getmsg            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      getmsg_STKGUARD
-                BCC     getmsg_stkovf
-                CMP     _fcc_stkfloor
-                BCS     getmsg_stkok
-getmsg_stkovf       JMP     _fcc_stkoflow
-                FIN
 getmsg_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -36,12 +30,6 @@ getmsg_STKGUARD    EQU     0
 getbox            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      getbox_STKGUARD
-                BCC     getbox_stkovf
-                CMP     _fcc_stkfloor
-                BCS     getbox_stkok
-getbox_stkovf       JMP     _fcc_stkoflow
-                FIN
 getbox_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -64,12 +52,6 @@ getbox_STKGUARD    EQU     0
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -82,10 +64,6 @@ main_stkok
                 LDA     #2
                 STA     _ret_typedef_box+0
                 FGX2_FARCALL getmsg
-                LDA     #0
-                CLC
-                ADC     _fcc_fpr0
-                STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 PHA

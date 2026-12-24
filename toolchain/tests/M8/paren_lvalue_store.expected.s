@@ -8,12 +8,6 @@
 rhs_val            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      rhs_val_STKGUARD
-                BCC     rhs_val_stkovf
-                CMP     _fcc_stkfloor
-                BCS     rhs_val_stkok
-rhs_val_stkovf       JMP     _fcc_stkoflow
-                FIN
 rhs_val_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -27,19 +21,8 @@ rhs_val_FRAMESIZE   EQU     0
 rhs_val_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 PHA
                 PHB
                 PHB
@@ -65,14 +48,7 @@ main_stkok        TCS
                 TYA
                 STA     [_fcc_fpr0]
                 STA     1,S   ; fccstk d=0 b=1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

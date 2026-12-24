@@ -10,12 +10,10 @@ bigframe            ENT
                 TSC
                 SEC
                 SBC     #bigframe_FRAMESIZE
-                DO      bigframe_STKGUARD
                 BCC     bigframe_stkovf
                 CMP     _fcc_stkfloor
                 BCS     bigframe_stkok
 bigframe_stkovf       JMP     _fcc_stkoflow
-                FIN
 bigframe_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -93,7 +91,6 @@ _g53_bigframe_L2
                 LDA     1,S   ; fccstk d=0 b=1
                 SEC
                 SBC     3,S   ; fccstk d=0 b=3
-                TAX
                 CLC
                 ADC     #4
                 TAY
@@ -111,12 +108,6 @@ bigframe_STKGUARD    EQU     1
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb

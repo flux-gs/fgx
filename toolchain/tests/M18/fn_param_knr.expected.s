@@ -8,40 +8,12 @@
 sum2            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      sum2_STKGUARD
-                BCC     sum2_stkovf
-                CMP     _fcc_stkfloor
-                BCS     sum2_stkok
-sum2_stkovf       JMP     _fcc_stkoflow
-                FIN
 sum2_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      6+sum2_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+sum2_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+sum2_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
-                DO      8+sum2_FRAMESIZE/256
-                TSC
                 CLC
-                ADC     #8+sum2_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+sum2_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_tmp_b
-                TXA
-                CLC
-                ADC     _fcc_tmp_b
+                ADC     8+sum2_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 TAY
                 PLA
                 STA     _fcc_fb
@@ -51,63 +23,22 @@ sum2_FRAMESIZE   EQU     0
 sum2_STKGUARD    EQU     0
                 FGX2_EXPORT call2
 call2            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #call2_FRAMESIZE
-                DO      call2_STKGUARD
                 BCC     call2_stkovf
                 CMP     _fcc_stkfloor
                 BCS     call2_stkok
 call2_stkovf       JMP     _fcc_stkoflow
-                FIN
 call2_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      8+call2_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+call2_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+call2_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
-                STA     _fcc_fpr0+2
-                DO      6+call2_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+call2_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+call2_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                STA     _fcc_fpr0+2
+                LDA     4+call2_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PEI     _fcc_fpr0+2
                 PHA
-                DO      16+call2_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #16+call2_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     16+call2_FRAMESIZE,S   ; fccstk d=4 b=12 fs
-                FIN
+                LDA     14+call2_FRAMESIZE,S   ; fccstk d=4 b=10 fs
                 PHA
-                DO      16+call2_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #16+call2_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     16+call2_FRAMESIZE,S   ; fccstk d=6 b=10 fs
-                FIN
+                LDA     14+call2_FRAMESIZE,S   ; fccstk d=6 b=8 fs
                 PHA
                 LDA     5,S
                 STA     _fcc_fpr0
@@ -133,8 +64,6 @@ _fn_param_knr_L0
                 TCS
                 TYA
                 TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 call2_FRAMESIZE   EQU     0
@@ -143,12 +72,6 @@ call2_STKGUARD    EQU     1
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb

@@ -8,47 +8,14 @@
 f2            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      f2_STKGUARD
-                BCC     f2_stkovf
-                CMP     _fcc_stkfloor
-                BCS     f2_stkok
-f2_stkovf       JMP     _fcc_stkoflow
-                FIN
 f2_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
-                DO      8+f2_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+f2_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     8+f2_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                FIN
                 STA     _fcc_img0
-                DO      10+f2_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #10+f2_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     10+f2_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                FIN
                 STA     _fcc_img1
-                DO      6+f2_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+f2_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
                 LDA     6+f2_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
                 PHA
                 LDA     [_fcc_img0]
                 STA     _fcc_tmp_b
@@ -84,19 +51,14 @@ f2_FRAMESIZE   EQU     0
 f2_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #10
                 STA     gs+0
                 LDA     #20
@@ -104,8 +66,6 @@ main_stkok        TCS
                 LDA     #7
                 STA     gs+4
                 LDA     #0
-                ASL
-                ASL
                 TAX
                 SEP     #$20
                 MX      %10
@@ -157,8 +117,6 @@ _od_probe2_L0
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     4

@@ -8,12 +8,6 @@
 add10            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      add10_STKGUARD
-                BCC     add10_stkovf
-                CMP     _fcc_stkfloor
-                BCS     add10_stkok
-add10_stkovf       JMP     _fcc_stkoflow
-                FIN
 add10_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -29,12 +23,6 @@ add10_STKGUARD    EQU     0
 add32            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      add32_STKGUARD
-                BCC     add32_stkovf
-                CMP     _fcc_stkfloor
-                BCS     add32_stkok
-add32_stkovf       JMP     _fcc_stkoflow
-                FIN
 add32_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -48,19 +36,14 @@ add32_FRAMESIZE   EQU     0
 add32_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
                 BCC     main_stkovf
                 CMP     _fcc_stkfloor
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     _fn_comma_FA0+2
                 STA     3,S   ; fccstk d=0 b=3
                 LDA     _fn_comma_FA0
@@ -113,8 +96,6 @@ _fn_comma_L3
                 CLC
                 ADC     #main_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 main_FRAMESIZE   EQU     8

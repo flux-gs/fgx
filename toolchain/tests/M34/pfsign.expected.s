@@ -6,19 +6,8 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
-                SEC
-                SBC     #main_FRAMESIZE
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
-main_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
+                PHA
+main_stkok
                 LDA     #0
                 STA     1,S   ; fccstk d=0 b=1
                 LDA     #$FFD6
@@ -48,37 +37,31 @@ main_stkok        TCS
                 LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #32
                 BNE     _pfsign_L0
                 LDX     #1
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #32
                 BNE     _pfsign_L0
                 LDX     #2
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #32
                 BNE     _pfsign_L0
                 LDX     #3
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #45
                 BNE     _pfsign_L0
                 LDX     #4
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #52
                 BNE     _pfsign_L0
                 LDX     #5
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #50
                 BNE     _pfsign_L0
                 LDX     #6
@@ -86,7 +69,6 @@ main_stkok        TCS
                 AND     #$00FF
                 BNE     _pfsign_L0
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #20
                 STA     1,S   ; fccstk d=0 b=1
@@ -118,41 +100,34 @@ _pfsign_L0
                 LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #45
                 BNE     _pfsign_L1
                 LDX     #1
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #48
                 BNE     _pfsign_L1
                 LDX     #2
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #48
                 BNE     _pfsign_L1
                 LDX     #3
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #48
                 BNE     _pfsign_L1
                 LDX     #4
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #52
                 BNE     _pfsign_L1
                 LDX     #5
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #50
                 BNE     _pfsign_L1
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #10
                 STA     1,S   ; fccstk d=0 b=1
@@ -254,42 +229,30 @@ _pfsign_L2
                 LDX     #0
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #32
                 BNE     _pfsign_L3
                 LDX     #1
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #32
                 BNE     _pfsign_L3
                 LDX     #2
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #45
                 BNE     _pfsign_L3
                 LDX     #3
                 LDA:    buf,X
                 AND     #$00FF
-                TAX
                 CMP     #55
                 BNE     _pfsign_L3
                 LDA     1,S   ; fccstk d=0 b=1
-                TAX
                 CLC
                 ADC     #4
                 STA     1,S   ; fccstk d=0 b=1
 _pfsign_L3
                 LDA     1,S   ; fccstk d=0 b=1
-                TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
-                PLA
-                STA     _fcc_fb
-                TYA
+                PLX
                 RTL
 main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0

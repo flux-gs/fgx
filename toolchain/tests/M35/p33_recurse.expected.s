@@ -6,83 +6,37 @@
                 MX      %00
                 FGX2_EXPORT fib
 fib            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #fib_FRAMESIZE
-                DO      fib_STKGUARD
                 BCC     fib_stkovf
                 CMP     _fcc_stkfloor
                 BCS     fib_stkok
 fib_stkovf       JMP     _fcc_stkoflow
-                FIN
 fib_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+fib_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+fib_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+fib_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
+                LDA     4+fib_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 SEC
                 SBC     #2
                 BVC     _p33_recurse_L1
                 EOR     #$8000
 _p33_recurse_L1
                 BPL     _p33_recurse_L0
-                DO      6+fib_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+fib_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+fib_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+fib_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 TAY
                 TSC
                 CLC
                 ADC     #fib_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _p33_recurse_L0
-                DO      6+fib_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+fib_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+fib_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
+                LDA     4+fib_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 DEC
                 PHA
                 FGX2_FARCALL fib
                 PLY
                 STA     1,S   ; fccstk d=0 b=1
-                DO      6+fib_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+fib_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+fib_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                TAX
+                LDA     4+fib_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 DEC
                 DEC
                 PHA
@@ -97,40 +51,23 @@ _p33_recurse_L0
                 CLC
                 ADC     #fib_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 fib_FRAMESIZE   EQU     4
 fib_STKGUARD    EQU     1
                 FGX2_EXPORT fact
 fact            ENT
-                PEI     _fcc_fb
                 TSC
                 SEC
                 SBC     #fact_FRAMESIZE
-                DO      fact_STKGUARD
                 BCC     fact_stkovf
                 CMP     _fcc_stkfloor
                 BCS     fact_stkok
 fact_stkovf       JMP     _fcc_stkoflow
-                FIN
 fact_stkok        TCS
-                STA     _fcc_fb
-                INC     _fcc_fb
-                DO      6+fact_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+fact_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+fact_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
-                LDX     #1
+                LDA     4+fact_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_tmp_b
-                TXA
+                LDA     #1
                 SEC
                 SBC     _fcc_tmp_b
                 BVC     _p33_recurse_L3
@@ -143,34 +80,13 @@ _p33_recurse_L3
                 CLC
                 ADC     #fact_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _p33_recurse_L2
-                DO      6+fact_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #6+fact_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     6+fact_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                FIN
+                LDA     4+fact_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     1,S   ; fccstk d=0 b=1
                 PHA
-                DO      8+fact_FRAMESIZE/256
-                TSC
-                CLC
-                ADC     #8+fact_FRAMESIZE
-                STA     _fcc_fp
-                STZ     _fcc_fp+2
-                LDA     [_fcc_fp]
-                ELSE
-                LDA     8+fact_FRAMESIZE,S   ; fccstk d=2 b=6 fs
-                FIN
-                TAX
+                LDA     6+fact_FRAMESIZE,S   ; fccstk d=2 b=4 fs
                 SEC
                 SBC     #1
                 PHA
@@ -184,8 +100,6 @@ _p33_recurse_L2
                 CLC
                 ADC     #fact_FRAMESIZE
                 TCS
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 fact_FRAMESIZE   EQU     2
@@ -194,12 +108,6 @@ fact_STKGUARD    EQU     1
 main            ENT
                 PEI     _fcc_fb
                 TSC
-                DO      main_STKGUARD
-                BCC     main_stkovf
-                CMP     _fcc_stkfloor
-                BCS     main_stkok
-main_stkovf       JMP     _fcc_stkoflow
-                FIN
 main_stkok
                 STA     _fcc_fb
                 INC     _fcc_fb
@@ -207,7 +115,6 @@ main_stkok
                 PHA
                 FGX2_FARCALL fib
                 PLY
-                TAX
                 CMP     #55
                 BEQ     _p33_recurse_L4
                 LDA     #1
@@ -221,7 +128,6 @@ _p33_recurse_L4
                 PHA
                 FGX2_FARCALL fact
                 PLY
-                TAX
                 CMP     #120
                 BEQ     _p33_recurse_L5
                 LDA     #2
@@ -235,7 +141,6 @@ _p33_recurse_L5
                 PHA
                 FGX2_FARCALL fib
                 PLY
-                TAX
                 CMP     #610
                 BEQ     _p33_recurse_L6
                 LDA     #3
