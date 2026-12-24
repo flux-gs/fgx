@@ -776,6 +776,8 @@ advance_row     MX      %00
                 BRA     @ar_done                     ; pend_jump==6 -> stop
 @ar_posjump     STZ:    pend_jump
                 LDA:    pend_jump_param
+                CMP:    norder
+                BCS     @ar_done                     ; past the end -> stop
                 STA:    songpos                      ; jump to order position, row 0
                 STZ:    start_row
                 BRA     @ar_loadpat

@@ -399,22 +399,25 @@ static void ui_channel(int t)
 static void ui_status(void)
 {
 	char b[48];
-	int sec, w, n;
+	int sec, w, n, pos;
 
+	pos = songpos;			/* the engine's is one past the end when */
+	if (pos < 0 || pos >= norder)	/*   the last row is over */
+		return;
 	sec = (int)((irq_ticks & 0xFFFFL) / 50L);
-	if (sec != ui_sec || songpos != ui_pos) {
+	if (sec != ui_sec || pos != ui_pos) {
 		ui_sec = sec;
 		ui_at(2, ui_py);
 		ui_fg(231);
 		sprintf(b, "%2d:%02d", sec / 60, sec % 60);
 		ui_put(b);
 		ui_fg(244);
-		sprintf(b, "  position %d/%d row %d  ", songpos + 1, norder, row);
+		sprintf(b, "  position %d/%d row %d  ", pos + 1, norder, row);
 		ui_text(b, 30);
 	}
 	w = ui_cols - 64;
-	n = (int)((long)(songpos + 1) * w / norder);
-	if (songpos != ui_pos && n != ui_prog) {
+	n = (int)((long)(pos + 1) * w / norder);
+	if (pos != ui_pos && n != ui_prog) {
 		ui_at(38, ui_py);
 		ui_bg(62);
 		ui_spaces(n);
@@ -423,7 +426,7 @@ static void ui_status(void)
 		ui_bg(16);
 		ui_prog = n;
 	}
-	ui_pos = songpos;
+	ui_pos = pos;
 	if (master_vol != ui_volume) {
 		ui_volume = master_vol;
 		ui_at(ui_cols - 24, ui_py);

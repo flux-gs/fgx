@@ -358,7 +358,7 @@ static void show_time(void)
 	int sec;
 
 	sec = (int)((irq_ticks & 0xFFFFL) / 50L);
-	if (ui_on || sec == last || !tty_ours || !isatty(1))
+	if (ui_on || sec == last || songpos >= norder || !tty_ours || !isatty(1))
 		return;
 	last = sec;
 	printf("\r%d:%02d  position %d/%d row %d  ", sec / 60, sec % 60,
