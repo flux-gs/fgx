@@ -46,8 +46,8 @@ struct object {
 	unsigned anim;			/* times 8 */
 	unsigned path;			/* times 4, or 0 */
 	unsigned b5;			/* more for the sprite's byte 5, times 256 */
-	unsigned char bits;		/* 0-7 the band, $10 a shadow, $20 a reflection, */
-	unsigned char b7;		/* $80 every hue in turn */
+	unsigned char bits;		/* 0-7 the band, $10 a shadow, $20 a reflection and */
+	unsigned char b7;		/* nothing under the water, $80 every hue in turn */
 };
 struct step {				/* from t a value moves by rate a tick */
 	unsigned t;
@@ -552,7 +552,10 @@ draw()
 	    "LDA points+6,X", "SEC", "SBC $1E", "JSR @dpart", "CLC", "ADC $1E", "STA $1E",
 	    "@dthere", "LDX $1A", "LDA $1C", "CLC", "ADC objs+4,X", "STA $1C",
 	    "LDA $1E", "CLC", "ADC objs+6,X", "STA $1E",
-	    "@dage", "LDA $10", "SEC", "SBC objs,X", "STA $2A",
+	    /* what has a reflection is not seen under the water */
+	    "@dage", "LDA objs+16,X", "BIT #$0020", "BEQ @ddry", "LDA $1E", "BMI @ddry",
+	    "ASL", "CMP set+6", "BCC @ddry", "BRL @ddone",
+	    "@ddry", "LDA $10", "SEC", "SBC objs,X", "STA $2A",
 	    /* which of its frames */
 	    "LDA objs+10,X", "TAX", "STX $3A", "LDA anims+5,X",
 	    "BIT #8", "BEQ @dmany", "LDA anims,X", "BRA @dframe",

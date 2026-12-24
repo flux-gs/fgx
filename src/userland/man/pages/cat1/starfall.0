@@ -29,7 +29,8 @@ DESCRIPTION
 
      -q          no sound
      -t _s_e_c_o_n_d_s  end by itself
-     -v          say how many pictures there were
+     -v          say how many pictures there were, and how much of the
+                 time was to spare
 
      q or ESC quits.  The card must be the console (a2fcon(4)), and
      its firmware must have the cells and the sprite modes, which
@@ -41,11 +42,12 @@ FILES
                                   music, made by tools/mkstarfall.py
 
 SEE ALSO
-     cardtiles(1), cardshow(1), ntpplay(1), a2fcon(4)
+     moonmere(1), cardtiles(1), cardshow(1), a2fcon(4)
 
 BUGS
      FGX: after a kill -9 the picture is the console's again but the
-     keyboard is not: type stty -cbreak echo.
+     keyboard is not: type stty -cbreak echo.  Its colors are the
+     show's until a show or cardtiles(1) has ended by itself.
 
      FGX: the sound takes the Ensoniq from any program that has it.
 

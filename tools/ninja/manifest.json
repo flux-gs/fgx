@@ -2105,6 +2105,14 @@
    "dst": "disk_src/usr/fgx/lib/starfall.dat"
   },
   {
+   "src": "bin/cardplay.bin",
+   "dst": "disk_src/usr/fgx/bin/moonmere"
+  },
+  {
+   "src": "src/userland/cardplay/moonmere.dat",
+   "dst": "disk_src/usr/fgx/lib/moonmere.dat"
+  },
+  {
    "src": "bin/gxbench.bin",
    "dst": "disk_src/usr/fgx/bin/gxbench"
   },

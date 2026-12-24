@@ -404,8 +404,6 @@ class Show:
 
     # --- the file
     def build(self, ram, song):
-        room = lambda what, n, most: (_ for _ in ()).throw(AssertionError("%d %s, and there is room for %d" % (
-            n, what, most))) if n > most else None
         pal = self.pal
         fades = [np.rint(pal * k / 7) for k in range(8)] + [np.rint(pal + (15 - pal) * k / 4) for k in range(1, 5)]
         out = chunk(29, 0, struct.pack("<5h", *self.settings))
@@ -461,7 +459,7 @@ class Show:
                               ("tiles", len(self.tiles_), 2048), ("high tiles", len(self.high), 2048),
                               ("cells", len(self.cells), 1024), ("bytes of music", len(song) + len(self.blob), 65500),
                               ("bytes stored at once", max([n for *_, n in stores] or [0]), 4096)):
-            room(what, n, most)
+            assert n <= most, "%d %s, and there is room for %d" % (n, what, most)
         return out
 
     def previews(self, where, more=()):

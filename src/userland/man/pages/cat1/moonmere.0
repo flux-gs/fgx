@@ -1,0 +1,54 @@
+MOONMERE(1)       UNIX Programmer's Manual       MOONMERE(1)
+
+NAME
+     moonmere - a tale of a lake, on the A2FPGA card
+
+SYNOPSIS
+     moonmere [ -qv ] [ -t _s_e_c_o_n_d_s ]
+
+DESCRIPTION
+     _M_o_o_n_m_e_r_e shows a castle by a lake, meadows, a cave of fire,
+     and the lake at dawn, to music, and begins again after 67
+     seconds.  The pictures are the A2FPGA card's, 640x360; the
+     music is the IIgs's own Ensoniq's, at the Control Panel's
+     volume.
+
+     It is made for what the card does to each row of the picture.
+     A table, sent once for a scene, says how each row's share of
+     the layers moves; the program then sends five bytes a picture:
+
+     - The lake is the far shore again, looked at upside down, each
+       row moved by a sine wave.
+     - The meadow's rows go by at different speeds, a floor in
+       perspective; so do the clouds.
+     - The same wave shakes the air over the fire.
+     - The skies are a color for each row, and not the palette's.
+
+     The dragon, the ship and the letters are sprites, and their
+     reflections are too.  The options:
+
+     -q          no sound
+     -t _s_e_c_o_n_d_s  end by itself
+     -v          say how many pictures there were, and how much of the
+                 time was to spare
+
+     q or ESC quits.  The card must be the console (a2fcon(4)), and
+     its firmware must have the rows' effects, which came after
+     release 2.5.0.  However the program ends, the console comes
+     back as it was.
+
+FILES
+     /usr/fgx/lib/moonmere.dat    the pictures, the story and the
+                                  music, made by tools/mkmoonmere.py
+
+SEE ALSO
+     starfall(1), cardtiles(1), cardshow(1), a2fcon(4)
+
+BUGS
+     FGX: after a kill -9 the picture is the console's again but the
+     keyboard is not: type stty -cbreak echo.  Its colors are the
+     show's until a show or cardtiles(1) has ended by itself.
+
+     FGX: it takes some 15 seconds to load.
+
+                                                  MOONMERE(1)

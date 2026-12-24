@@ -815,11 +815,11 @@ Three are photographs, cropped, scaled and reduced to the card's colors:
 `README` there gives the source of each.  The rest are drawn by
 `tools/mkcardpics.py`, with lettering in Aileron (CC0).
 
-## starfall's pictures and music (`src/userland/starfall/starfall.dat`)
+## starfall's and moonmere's pictures and music (`src/userland/cardplay/*.dat`)
 
-Drawn, composed and scripted by `tools/mkstarfall.py`, which uses no other
-source: the ships, the station, the planet and the letters are its shapes, and
-the instruments its waves.
+Drawn, composed and scripted by `tools/mkstarfall.py` and `tools/mkmoonmere.py`,
+which use no other source: everything seen is their shapes, and the instruments
+their waves.
 
 ## The window system's letters (`src/userland/ws/art`)
 
