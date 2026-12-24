@@ -554,6 +554,10 @@
    "tu_list": "src/userland/cardplay/tu.list"
   },
   {
+   "name": "drywell",
+   "tu_list": "src/userland/drywell/tu.list"
+  },
+  {
    "name": "gxbench",
    "tu_list": "src/userland/gxbench/tu.list"
   },
@@ -2135,6 +2139,14 @@
   {
    "src": "src/userland/cardplay/pinwheel.dat",
    "dst": "disk_src/usr/fgx/lib/pinwheel.dat"
+  },
+  {
+   "src": "bin/drywell.bin",
+   "dst": "disk_src/usr/fgx/bin/drywell"
+  },
+  {
+   "src": "src/userland/drywell/drywell.dat",
+   "dst": "disk_src/usr/fgx/lib/drywell.dat"
   },
   {
    "src": "bin/gxbench.bin",

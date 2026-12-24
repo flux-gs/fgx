@@ -19,20 +19,17 @@
 #include <unistd.h>
 #include <fgx.h>
 #include "../card/card.h"
+#include "tune.h"
 
 #define CT_LIVING 7
 #define CR_LIVE	0x0170
 #define LIVING	57600L			/* bytes of it */
-#define SONG	16			/* where the music begins in its bank */
 
 #define CR_LAYERS	0x0148
 #define CR_CELLS	0x0150		/* the window, the starts, and $0164 */
 #define CR_LINEAT	0x0168		/* pan, phase, step, and $016C */
 #define WIDE		0x4000		/* index bit 14: $C0BC takes data too */
 
-extern int __asm_w0, __asm_w1;
-extern long __syscall();
-extern int __syscall_c();
 
 /* The file's records, which the assembly in draw() knows by their offsets. */
 struct anim {
@@ -142,15 +139,13 @@ static int hrow[128];
 static char name[80];
 static int fd = -1;
 static long block;			/* the music's memory, and its bank */
-static unsigned long song;
 static unsigned blob;			/* what is stored later, after the music */
 static char *land;			/* the living layer as it begins, or none */
 static long landblock;
-static int playing;
 static long began;
 static long polls;
 
-int w_i, w_n, w_o, snd_bank, d_ptr;
+int w_i, w_n, w_o;
 
 /* n bytes, a multiple of 8, of table from o to the card's registers at index:
  * two to a store, 64 with interrupts off. */
@@ -195,95 +190,10 @@ int index, n;
 	}
 }
 
-/* --- the sound ------------------------------------------------------------ */
-
-/* The music's bank: the tick's count at 0, where it reads at 2, a counter at
- * 4, the volume at 5, and how many ticks there are at 6; from SONG, for each
- * tick, how many registers are set, and each one's number and value.  The
- * routine is called in the interrupt with any D and B, so it sets its own. */
-static void
-where()
-{
-	__asm("BRL @in",
-	    "@tick", "PHB", "PHD", "SEP #$20", "MX %10",
-	    "@bank", "LDA #0", "PHA", "PLB",
-	    "REP #$20", "MX %00", "LDA #$C000", "TCD", "LDX |$0002",
-	    "SEP #$20", "MX %10", "LDA |$0000,X", "INX", "STA |$0004", "CMP #0", "BEQ @none",
-	    "LDAL $E100CA", "AND #$0F", "STA |$0005",
-	    "@w1", "LDA $3C", "BMI @w1", "LDA |$0005", "STA $3C",
-	    "@each", "LDA |$0000,X", "STA $3E", "LDA |$0001,X", "STA $3D",
-	    "INX", "INX", "@w2", "LDA $3C", "BMI @w2", "DEC |$0004", "BNE @each",
-	    "@none", "REP #$20", "MX %00", "STX |$0002",
-	    "LDA |$0000", "INC", "CMP |$0006", "BCC @on",
-	    "LDA #16", "STA |$0002", "LDA #0", "@on", "STA |$0000",
-	    "PLD", "PLB", "RTL",
-	    "@in", "PHB", "LDA snd_bank", "PHK", "PLB", "SEP #$20", "MX %10", "STA |@bank+1",
-	    "REP #$20", "MX %00", "PLB", "LDA #@tick", "STA __asm_w0",
-	    "SEP #$20", "MX %10", "PHK", "PLA", "STA __asm_w1", "STZ __asm_w1+1",
-	    "REP #$20", "MX %00");
-}
-
-static void
-halt()
-{
-	__asm("PHP", "SEI", "SEP #$20", "MX %10",
-	    "LDAL $E100CA", "AND #$0F", "ORA #$20", "STAL $E0C03C",
-	    "LDA #$A2", "STAL $E0C03E", "LDX #30", "LDA #1",
-	    "@h1", "XBA", "@h2", "LDAL $E0C03C", "BMI @h2", "XBA", "STAL $E0C03D", "DEX", "BNE @h1",
-	    "@h3", "LDAL $E0C03C", "BMI @h3",
-	    "LDAL $E100CA", "AND #$0F", "STAL $E0C03C",
-	    "LDA #$E1", "STAL $E0C03E", "LDA #$3E", "STAL $E0C03D",
-	    "PLP", "MX %00");
-}
-
-/* card_buf's n bytes to the Ensoniq's memory, 64 with interrupts off. */
-static void
-sound_ram(at, n)
-unsigned at;
-int n;
-{
-	w_o = 0;
-	while (n > 0) {
-		w_n = w_o + (n > 64 ? 64 : n);
-		d_ptr = at;
-		__asm("PHP", "SEI", "SEP #$20", "MX %10",
-		    "LDAL $E100CA", "AND #$0F", "ORA #$60", "STAL $E0C03C",
-		    "LDA d_ptr", "STAL $E0C03E", "LDA d_ptr+1", "STAL $E0C03F", "LDX w_o",
-		    "@s1", "LDA card_buf,X", "STAL $E0C03D", "INX",
-		    "@s2", "LDAL $E0C03C", "BMI @s2", "CPX w_n", "BCC @s1", "PLP", "MX %00");
-		w_o = w_n;
-		at += 64;
-		n -= 64;
-	}
-}
-
-static void
-play(on)
-int on;
-{
-	if (!snd_bank || playing == on)
-		return;
-	if (on) {
-		*(unsigned *)song = 0;
-		*(unsigned *)(song + 2) = SONG;
-		*(unsigned *)(song + 6) = set.ticks;
-		where();
-		__syscall(137, __asm_w0, __asm_w1, 0);	/* SYS_SOUND_TICK */
-		if (__syscall_c() == 0) {
-			snd_bank = 0;
-			return;
-		}
-	} else {
-		__syscall(137, 0, 0, 0);
-		halt();
-	}
-	playing = on;
-}
-
 static int
 clock()
 {
-	if (playing)
+	if (tune_on)
 		return *(volatile int *)song;
 	return (int)((ticks() - began) % set.ticks);
 }
@@ -373,9 +283,9 @@ load()
 			at = (long)land;
 		}
 		if (kind == 27)
-			blob = SONG + at;
+			blob = TUNE_AT + at;
 		if (kind == 17 || kind == 27)
-			at += song + SONG;
+			at += song + TUNE_AT;
 		for (; len > 0; len -= n) {
 			n = len > 4096 ? 4096 : (int)len;
 			if (take(card_buf, n) < 0)
@@ -384,7 +294,7 @@ load()
 				card_stream(at, n);
 			else if (kind == 16) {
 				if (snd_bank)
-					sound_ram((unsigned)at, n);
+					tune_ram((unsigned)at, n);
 			} else
 				memcpy((char *)at, card_buf, n);
 			at += n;
@@ -758,7 +668,7 @@ char **argv;
 	tables();
 	begin();
 	if (snd_bank)
-		halt();
+		tune_halt();
 	blank();				/* what a whole one is */
 	polls = 0;
 	for (n = 0; n < 8; n++)
@@ -775,7 +685,7 @@ char **argv;
 again:
 	card_target(CT_PAGE);
 	start = began = ticks();
-	play(1);
+	tune_play(1, set.ticks);
 	frames_ = 0;
 	last = set.ticks;
 	for (;;) {
@@ -783,7 +693,7 @@ again:
 		if (k == 'q' || k == 27)
 			break;
 		if (card_lost()) {		/* it is all to be done again */
-			play(0);
+			tune_play(0, 0);
 			begin();
 			if (load() < 0)
 				goto bad;
@@ -821,7 +731,7 @@ again:
 			break;
 	}
 	start = ticks() - start;
-	play(0);
+	tune_play(0, 0);
 	card_reg(0x016C, 0);
 	card_close();
 	mm_free(block);

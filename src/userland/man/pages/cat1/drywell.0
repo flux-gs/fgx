@@ -1,0 +1,56 @@
+DRYWELL(1)           UNIX Programmer's Manual           DRYWELL(1)
+
+NAME
+     drywell - a town in the desert, at 1280x720 and at 640x360
+
+SYNOPSIS
+     drywell [ -dlqv ] [ -t _s_e_c_o_n_d_s ]
+
+DESCRIPTION
+     _D_r_y_w_e_l_l is the beginning of a role-playing game, seen from
+     above at an angle: a town to walk about in, a trader to talk to,
+     and what has got into the well.  It is here to compare the
+     A2FPGA card's two formats.  The same town is drawn for both, and
+     m goes from one to the other where one stands.
+
+     At 1280x720 there are four times the dots, and people over them,
+     but no layers.  At 640x360 a layer of dust blows over it all.
+
+     The keys:
+
+     arrows      walk up, down, left and right
+     y u b n     walk aslant
+     t           talk to somebody near
+     l           look about
+     f           fire at the nearest beetle
+     m           the other format
+     q           quit
+
+     The options:
+
+     -d          it plays by itself
+     -l          begin at 640x360
+     -q          no sound
+     -t _s_e_c_o_n_d_s  end by itself
+     -v          say how many pictures there were, and how much of the
+                 time was to spare
+
+     The card must be the console (a2fcon(4)), and its firmware must
+     have sprites at 1280x720, which came after release 2.5.0.
+
+FILES
+     /usr/fgx/lib/drywell.dat      the town, its people and the music,
+                                  made by tools/mkdrywell.py
+
+SEE ALSO
+     starfall(1), pinwheel(1), cardtiles(1), a2fcon(4)
+
+BUGS
+     FGX: after a kill -9 the picture is the console's again but the
+     keyboard is not: type stty -cbreak echo.  Its colors are the
+     town's until it, a show or cardtiles(1) has ended by itself.
+
+     FGX: it takes some 20 seconds to load.  Changing the format takes
+     half a second, in which the view is drawn anew.
+
+                                                        DRYWELL(1)

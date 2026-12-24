@@ -823,6 +823,9 @@ scripted by `tools/mkstarfall.py`, `mkmoonmere.py`, `mkgenesis.py`,
 their shapes, and the instruments their waves.  Pinwheel's four labels are
 lettered in Aileron (CC0).
 
+Drywell's town (`src/userland/drywell/drywell.dat`) is modeled, rendered and
+composed the same way by `tools/mkdrywell.py`.
+
 ## The window system's letters (`src/userland/ws/art`)
 
 Made by `tools/mkwsart.py`: the interface's are Aileron (Sora Sagano; CC0), from
