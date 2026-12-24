@@ -1,0 +1,47 @@
+TINBAND(1)           UNIX Programmer's Manual           TINBAND(1)
+
+NAME
+     tinband - a band that the A2FPGA card moves by ear
+
+SYNOPSIS
+     tinband [ -qv ] [ -t _s_e_c_o_n_d_s ]
+
+DESCRIPTION
+     _T_i_n_b_a_n_d shows a band of robots on a stage, to music, and begins
+     again after 73 seconds.
+
+     Nobody in it is animated.  The card has its own copy of the
+     IIgs's Ensoniq and knows how loud each of the 32 oscillators is.
+     A table, sent once, wires them to the picture: the singer's
+     mouth to the tune, the sticks to the drums, a lamp to each
+     player, the crowd to the beat.  The arcs at the sides are the
+     sound's own wave.  From then on the program plays the music and
+     sends nothing of the picture.
+
+     The options:
+
+     -q          no sound; the band stands still
+     -t _s_e_c_o_n_d_s  end by itself
+     -v          say how many pictures there were, and how much of the
+                 time was to spare
+
+     q or ESC quits.  The card must be the console (a2fcon(4)), and
+     its firmware must have the wires from the sound, which came after
+     release 2.5.0.  However the program ends, the console comes
+     back as it was.
+
+FILES
+     /usr/fgx/lib/tinband.dat      the stage, the wires and the music,
+                                  made by tools/mktinband.py
+
+SEE ALSO
+     starfall(1), moonmere(1), genesis(1), cardtiles(1), a2fcon(4)
+
+BUGS
+     FGX: after a kill -9 the picture is the console's again but the
+     keyboard is not: type stty -cbreak echo.  Its colors are the
+     show's until a show or cardtiles(1) has ended by itself.
+
+     FGX: it takes some 15 seconds to load.
+
+                                                        TINBAND(1)

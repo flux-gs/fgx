@@ -53,7 +53,7 @@ STOPS = {
     STONE: [(10, 10, 20), (100, 98, 120), (238, 226, 214)],
 }
 PAL = cardplay.palette(STOPS)
-SHOW = Show(TICKS, PAL, wide=True, shadow=(10, 40), shore=SHORE, step=9)
+SHOW = Show(TICKS, PAL, wide=True, shadow=(10, 40), shore=SHORE, step=9, needs=1)
 
 
 # ----------------------------------------------------------------- the lake ---

@@ -27,8 +27,10 @@ the length (4 bytes), and that many bytes.
     26       stores, 8 bytes each: when, to which register, from where in 27, how much
     27       what they store
     28       the frames of the animations: a sprite's bytes 4 and 5
-    29       settings: ticks, a shadow's x and y, twice the water's edge, and the
-             sine's step from a row to the next
+    29       settings: ticks, a shadow's x and y, twice the water's edge, the
+             sine's step from a row to the next, and what of the card's third
+             feature byte it needs
+    30       the living layer as it is when the show begins
     0xFF     the end
 """
 import math
@@ -297,9 +299,10 @@ ACROSS, DOWN, PAN, PHASE, LAYERS, CELLREG, LINES, FADE = 0, 3, 6, 7, 8, 9, 10, 1
 
 
 class Show:
-    def __init__(self, ticks, pal, wide=False, shadow=(13, 17), shore=0, step=0):
+    def __init__(self, ticks, pal, wide=False, shadow=(13, 17), shore=0, step=0, needs=0):
+        """needs: 1 the rows' effects, 2 wires from the sound, 4 the living layer."""
         self.ticks, self.pal, self.wide = ticks, pal, wide
-        self.settings = (ticks, *shadow, 2 * shore, step)
+        self.settings = (ticks, *shadow, 2 * shore, step, needs)
         self.tiles_ = [np.zeros((16, 16), np.uint8)]
         self.high = []                  # tiles from 2,048
         self.cells = [np.zeros((28, 24), np.uint8)]
@@ -308,6 +311,7 @@ class Show:
         self.steps, self.stores, self.blob, self.lines = [], [], b"", []
         self.maps = [None] * 3
         self.bitmap = None
+        self.living = None
 
     # --- pictures
     def cell(self, a):
@@ -406,7 +410,7 @@ class Show:
     def build(self, ram, song):
         pal = self.pal
         fades = [np.rint(pal * k / 7) for k in range(8)] + [np.rint(pal + (15 - pal) * k / 4) for k in range(1, 5)]
-        out = chunk(29, 0, struct.pack("<5h", *self.settings))
+        out = chunk(29, 0, struct.pack("<6h", *self.settings))
         out += chunk(22, 0, b"".join(struct.pack("<H", int(r) << 8 | int(g) << 4 | int(b)) for f in fades for r, g, b in f))
         out += chunk(1, 256, b"".join(t.tobytes() for t in self.tiles_[1:]))
         if self.high:
@@ -423,6 +427,8 @@ class Show:
                 on = np.flatnonzero(self.bitmap[y])
                 if len(on):
                     out += chunk(0, y * 640 + on[0], self.bitmap[y, on[0]:on[-1] + 1].tobytes())
+        if self.living is not None:
+            out += chunk(30, 0, self.living.tobytes())
         out += chunk(16, 256, ram[256:].tobytes())
         out += chunk(17, 0, song)
         out += chunk(18, 0, b"".join(self.anims))
@@ -454,7 +460,7 @@ class Show:
         # What cardplay.c has room for.
         for what, n, most in (("animations", len(self.anims), 64), ("frames", len(self.frames), 400),
                               ("objects", len(self.obj), 1024), ("points", len(heads), 2600),
-                              ("paths", len(self.paths) + 1, 48), ("steps", len(steps), 800), ("stores", len(stores), 80),
+                              ("paths", len(self.paths) + 1, 48), ("steps", len(steps), 800), ("stores", len(stores), 160),
                               ("captions", len(lines), 24), ("live objects", live.max(), 64),
                               ("tiles", len(self.tiles_), 2048), ("high tiles", len(self.high), 2048),
                               ("cells", len(self.cells), 1024), ("bytes of music", len(song) + len(self.blob), 65500),
@@ -468,6 +474,69 @@ class Show:
         for name, a in (("tiles", sheet(self.tiles_, 48)), ("cells", sheet(self.cells, 32)), *more,
                         *((("high", sheet(self.high, 16)),) if self.high else ())):
             Image.fromarray(rgb[a]).resize((a.shape[1] * 2, a.shape[0] * 2), 0).save(where / (name + ".png"))
+
+
+class Living:
+    """The card's living layer (a2fpga/hdl/video/living.sv), as stores of a show."""
+
+    def __init__(self, show):
+        self.show = show
+        self.materials, self.reactions = bytearray(128), bytearray(256)
+
+    def material(self, m, weight, moves=0, slides=0, flows=0, ready=15, born=(8, 0), age=0, dies=0):
+        """born: the least shade and what of a random number is added; age: chances in
+        256 a frame of a shade less; dies: what it is after its last."""
+        self.materials[m * 8:m * 8 + 5] = bytes((weight | moves << 4 | slides << 5 | flows << 6, ready, born[0] | born[1] << 4,
+                                                 age, dies))
+
+    def react(self, a, b, to, how):
+        """a that touches b becomes `to`, one time in 2 to the (15 - how)."""
+        self.reactions[a * 16 + b] = to << 4 | how
+
+    def begin(self, cells, edge=0):
+        """What there is when the show begins, each time it does."""
+        assert cells.shape == (180, 320)
+        self.show.living = cells
+        self.show.store(0, 0x0180, self.materials)
+        self.show.store(0, 0x9000, self.reactions)
+        self.show.store(0, 0x0170, (1, edge))
+
+    def sources(self, t, some):
+        """From t on, these and no others: x, y, width, height, what (a material, or a
+        cell if over 15), how often in 256, and "born" for its own shades, "all" to
+        replace whatever is there."""
+        out = bytearray(128)
+        assert len(some) <= 16
+        for n, (x, y, w, h, what, rate, how) in enumerate(some):
+            x, y, w, h = int(x), int(y), int(w), int(h)
+            assert 0 <= x < 320 and 0 <= y < 180 and w < 256 and h < 256
+            out[n * 8:n * 8 + 8] = bytes((x & 255, x >> 8, y, w, h, what << 4 if what < 16 else what, rate,
+                                          ("all" in how) | ("born" in how) << 1))
+        self.show.store(t, 0x9100, out)
+
+
+class Wires:
+    """What the sound moves (a2fpga/hdl/video/sound_wires.sv)."""
+    HUE, PAN, PHASE, SIZE, PLACE, SOURCE, SPRITE_X, SPRITE_Y, SPRITE_TILE = 0x10, 0x20, 0x21, 0x22, 0x24, 0x30, 0x40, 0x50, 0x60
+
+    def __init__(self, show):
+        self.show = show
+
+    def set(self, t, some, on=1):
+        """From t on: which oscillators, what they move, by how much (64 is all of it),
+        above what, how slowly it falls (0 to 7), or "sum" to go on and on."""
+        out = bytearray(256)
+        assert len(some) <= 32
+        for n, (oscs, what, amount, least, fall) in enumerate(some):
+            mask = sum(1 << o for o in ((oscs,) if isinstance(oscs, int) else oscs))
+            out[n * 8:n * 8 + 8] = mask.to_bytes(4, "little") + bytes((what, amount & 255, least, 0x80 if fall == "sum" else fall))
+        self.show.store(t, 0x9200, out)
+        self.show.store(t, 0x0172, (on, 0))
+
+    def picture(self, t, oscs, size=3, turns=1):
+        """The sound's own picture: of which oscillators, how large, how slow."""
+        mask = sum(1 << o for o in oscs)
+        self.show.store(t, 0x0172, (1, size | turns - 1 << 4) + tuple(mask.to_bytes(4, "little")))
 
 
 def sheet(tiles_, across=32):

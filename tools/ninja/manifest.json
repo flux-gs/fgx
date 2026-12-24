@@ -2113,6 +2113,22 @@
    "dst": "disk_src/usr/fgx/lib/moonmere.dat"
   },
   {
+   "src": "bin/cardplay.bin",
+   "dst": "disk_src/usr/fgx/bin/genesis"
+  },
+  {
+   "src": "src/userland/cardplay/genesis.dat",
+   "dst": "disk_src/usr/fgx/lib/genesis.dat"
+  },
+  {
+   "src": "bin/cardplay.bin",
+   "dst": "disk_src/usr/fgx/bin/tinband"
+  },
+  {
+   "src": "src/userland/cardplay/tinband.dat",
+   "dst": "disk_src/usr/fgx/lib/tinband.dat"
+  },
+  {
    "src": "bin/gxbench.bin",
    "dst": "disk_src/usr/fgx/bin/gxbench"
   },

@@ -1,10 +1,11 @@
-/* cardplay -- starfall(1) and moonmere(1): shows for the A2FPGA card, to music.
+/* cardplay -- starfall(1), moonmere(1), genesis(1) and tinband(1): shows for
+ * the A2FPGA card, to music.
  *
  * FGX-Provenance: none.  Original FGX code.
  *
  * The program plays the file /usr/fgx/lib/NAME.dat, NAME being what it was
- * called by.  Nothing is decided here: tools/mkstarfall.py and mkmoonmere.py
- * have worked out who is where at each tick, how the layers move, and what the
+ * called by.  Nothing is decided here: tools/mkstarfall.py, mkmoonmere.py,
+ * mkgenesis.py and mktinband.py have worked out who is where at each tick, how the layers move, and what the
  * Ensoniq is told; tools/cardplay.py describes the file.
  *
  * The kernel's 60 Hz tick plays the music and counts, and the picture is drawn
@@ -18,6 +19,9 @@
 #include <fgx.h>
 #include "../card/card.h"
 
+#define CT_LIVING 7
+#define CR_LIVE	0x0170
+#define LIVING	57600L			/* bytes of it */
 #define SONG	16			/* where the music begins in its bank */
 
 #define CR_LAYERS	0x0148
@@ -70,7 +74,7 @@ struct caption {
 #define NPOINT	2600
 #define NPATH	48
 #define NSTEP	800
-#define NSTORE	80
+#define NSTORE	160
 #define NCAPTION 24
 #define NLIVE	64
 
@@ -89,6 +93,7 @@ struct {
 	int across, down;		/* where a shadow falls */
 	int mirror;			/* twice the water's edge */
 	int step;			/* the sine's, from a row to the next */
+	int needs;			/* what of the card's third feature byte */
 } set;
 int nobj, nstep, nstore, ncaption;
 
@@ -120,6 +125,8 @@ unsigned char table[NSPRITE * 8];
 int l_obj[NLIVE + 1], l_x[NLIVE + 1], l_y[NLIVE + 1], l_a[NLIVE + 1], l_b[NLIVE + 1];
 int nlive, d_t, d_dt;
 static int nextobj, nextstep, nextstore, shown;
+static unsigned char sent[26];		/* where the layers were last put */
+static int anew;			/* and that they are to be put again, or sprites */
 
 int halfw[16] = { 8, 16, 24, 32, 8, 16, 24, 32, 8, 16, 24, 32, 8, 16, 24, 32 };
 int halfh[16] = { 8, 8, 8, 8, 16, 16, 16, 16, 24, 24, 24, 24, 32, 32, 32, 32 };
@@ -136,6 +143,8 @@ static int fd = -1;
 static long block;			/* the music's memory, and its bank */
 static unsigned long song;
 static unsigned blob;			/* what is stored later, after the music */
+static char *land;			/* the living layer as it begins, or none */
+static long landblock;
 static int playing;
 static long began;
 static long polls;
@@ -329,6 +338,7 @@ load()
 	static unsigned char head[10];
 	long at, len;
 	char *p;
+	unsigned long base;
 	int kind, n;
 
 	lseek(fd, 0L, 0);
@@ -340,7 +350,7 @@ load()
 		len = *(long *)&head[6];
 		if (kind == 0xFF)
 			return (0);
-		if (kind >= 18 && kind != 27) {
+		if (kind >= 18 && kind != 27 && kind != 30) {
 			if ((p = place(kind, len)) == NULL || take(p, (int)len) < 0)
 				return (-1);
 			if (kind == 22) {	/* the first: something to look at */
@@ -352,6 +362,15 @@ load()
 		}
 		if (kind < 16)
 			card_target(kind);
+		if (kind == 30) {	/* it is kept, for each time round */
+			if (len != LIVING)
+				return (-1);
+			if (land == NULL && (landblock = mm_alloc(131072L, &base)) != 0)
+				land = (char *)((base + 65535L) & 0xFF0000L);
+			if (land == NULL)
+				return (-1);
+			at = (long)land;
+		}
 		if (kind == 27)
 			blob = SONG + at;
 		if (kind == 17 || kind == 27)
@@ -370,6 +389,25 @@ load()
 			at += n;
 		}
 	}
+}
+
+/* The living layer from the beginning. */
+static void
+genesis()
+{
+	long at;
+	int n;
+
+	card_reg(CR_LIVE, 0);
+	card_vblank();				/* its last frame is over */
+	card_vblank();
+	card_target(CT_LIVING);
+	for (at = 0; at < LIVING; at += n) {
+		n = LIVING - at > 4096 ? 4096 : (int)(LIVING - at);
+		memcpy(card_buf, land + at, n);
+		card_stream(at, n);
+	}
+	card_target(CT_PAGE);
 }
 
 /* --- the picture ---------------------------------------------------------- */
@@ -408,7 +446,7 @@ int t;
 	shown = n;
 	card_text(4, 42, 11, 0, CF_CLEAR, blank);
 	if (captions[n].s[0])
-		card_text(4, 42, 11, 0, CF_PLAIN, captions[n].s);
+		card_text(4, 42, 15, 1, CF_PLAIN, captions[n].s);
 }
 
 /* What moves by itself goes on, and what is to change by t does.  Each is
@@ -447,9 +485,12 @@ int t, dt;
 		r = &stores[nextstore++];
 		memcpy(card_buf, (char *)(song + blob + r->from), r->n);
 		widebuf(r->index, r->n);
+		if (r->index >> 11 == CR_TABLE >> 11)
+			anew |= 2;
 	}
 }
 
+/* Where the layers are, if that is not where they were. */
 static void
 scroll()
 {
@@ -475,13 +516,18 @@ scroll()
 		*p++ = x;
 		*p++ = x >> 8 | ypix[lo] << 3;
 	}
-	*p = now[V_CELLS];
+	*p++ = now[V_CELLS];
+	*(int *)p = (int)(value[V_PAN] >> 8);
+	p[2] = (int)(value[V_PHASE] >> 8);
+	p[3] = set.step;
+	p[4] = now[V_LINES];
+	if (!(anew & 1) && memcmp(card_buf, sent, sizeof sent) == 0)
+		return;
+	anew &= ~1;
+	memcpy(sent, card_buf, sizeof sent);
 	card_regs(CR_CELLS, 21);
 	if (now[V_LINES]) {
-		*(int *)&card_buf[0] = (int)(value[V_PAN] >> 8);
-		card_buf[2] = (int)(value[V_PHASE] >> 8);
-		card_buf[3] = set.step;
-		card_buf[4] = now[V_LINES];
+		memcpy(card_buf, sent + 21, 5);
 		card_regs(CR_LINEAT, 5);
 	}
 }
@@ -611,10 +657,14 @@ send()
 		}
 		end = k > was[n] ? k : was[n];
 		was[n] = k;
-		if (end > b_first[n])
+		if (end > b_first[n]) {
 			wide(CR_TABLE + b_first[n], b_first[n], end - b_first[n]);
+			anew |= 2;
+		}
 	}
-	card_reg(CR_SPRITES, 0);
+	if (anew & 2)
+		card_reg(CR_SPRITES, 0);
+	anew &= ~2;
 }
 
 /* The next blank has begun.  How often it asked says how long there was. */
@@ -715,7 +765,7 @@ char **argv;
 	whole = polls / 8;
 	if (load() < 0)
 		goto bad;
-	if (nstep && steps[0].what == V_LINES && !(card_get(0x12) & 1)) {
+	if ((card_get(0x12) & set.needs) != set.needs) {
 		card_close();
 		fprintf(stderr, "%s: the card's firmware is too old for this\n", name);
 		return (1);
@@ -746,9 +796,12 @@ again:
 		if (t < last) {			/* from the beginning */
 			nextobj = nextstep = nextstore = nlive = 0;
 			shown = -1;
+			anew = 3;
 			memset(rate, 0, sizeof rate);
 			memset(now, 0xFF, sizeof now);
 			last = t - 1;
+			if (land)
+				genesis();
 		}
 		d_t = t;
 		d_dt = t - last;
@@ -771,9 +824,11 @@ again:
 	card_reg(0x016C, 0);
 	card_close();
 	mm_free(block);
+	if (landblock)
+		mm_free(landblock);
 	if (tell)
 		printf("%s: %ld pictures in %ld ticks, %ld%% of the time to spare\n", name,
-		    frames_, start, whole ? polls * 100 / whole / frames_ : 0L);
+		    frames_, start, whole && frames_ > 100 ? polls / (whole * frames_ / 100) : 0L);
 	return (0);
 bad:
 	card_close();

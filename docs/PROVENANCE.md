@@ -815,10 +815,10 @@ Three are photographs, cropped, scaled and reduced to the card's colors:
 `README` there gives the source of each.  The rest are drawn by
 `tools/mkcardpics.py`, with lettering in Aileron (CC0).
 
-## starfall's and moonmere's pictures and music (`src/userland/cardplay/*.dat`)
+## The card's shows: pictures and music (`src/userland/cardplay/*.dat`)
 
-Drawn, composed and scripted by `tools/mkstarfall.py` and `tools/mkmoonmere.py`,
-which use no other source: everything seen is their shapes, and the instruments
+Starfall, moonmere, genesis and tinband are drawn, composed and scripted by
+`tools/mkstarfall.py`, `mkmoonmere.py`, `mkgenesis.py` and `mktinband.py`, which use no other source: everything seen is their shapes, and the instruments
 their waves.
 
 ## The window system's letters (`src/userland/ws/art`)
