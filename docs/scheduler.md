@@ -26,6 +26,10 @@ honoured at two boundaries and never inside the kernel:
   `_fcc_safepoint` (`toolchain/lib/fcc_runtime.s`), which makes `SYS_YIELD`.  This is what preempts a compute loop that makes no
   syscalls.
 
+A program that gives the CPU up by itself, with `yield()`, starts a new quantum for
+whoever runs next.  One that does so once a picture, when it has drawn and has only
+the display's blank to wait for, is not made to in the middle of drawing.
+
 A C tool built with safepoints loses the CPU on a quantum even in a tight
 loop; hand-written assembly that neither traps nor safepoints runs until it
 blocks.  Kernel sequences are never preempted, which is what keeps the kernel's

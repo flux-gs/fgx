@@ -1278,6 +1278,10 @@ _Sys_Yield      ENT
                 LDA     #0
                 STA     _kYieldReq
                 STAL    KFGX_YIELD_MIRROR
+                ; Whoever runs next has a whole quantum.  So a program that
+                ; yields once a picture is never made to in the middle of one.
+                LDA     #QUANTUM_TICKS
+                STA     _kQuantum
                 LDA     _curTask
                 AND     #$00FF
                 BEQ     @yld_ret                ; no user task (boot) — nop
