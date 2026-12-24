@@ -11,9 +11,15 @@
  *   soundtick after  (run by the above) the exec'd image: waits a second in
  *                    the banks the routine's image has left, turns one of its
  *                    own on, and exits with it on.
+ *   soundtick owner  one is on, another task claims the DOC, and the routine's
+ *                    task exits: the routine goes with it.  The claimer looks
+ *                    at the count, in the banks that task has left:
+ *                        ST OWNER ok
+ *   soundtick claim BANK OFFSET   (run by the above) that claimer.
  *
  * Every wrong answer prints ST ... FAIL with what was seen. */
 #include <stdio.h>
+#include <stdlib.h>
 #include <fgx.h>
 
 int execv();
@@ -58,6 +64,52 @@ int n;
     return (0);
 }
 
+/* The DOC is claimed while the parent's routine is on, and the parent exits. */
+static int
+claim(p)
+int *p;
+{
+    int n;
+
+    __syscall(86, 0, 0, 0);                             /* SYS_SOUND_CLAIM */
+    n = *p;
+    pass(30);
+    if (*p == n)
+        printf("ST OWNER FAIL the routine did not run\n");
+    pass(120);                  /* the parent has exited */
+    n = *p;
+    pass(30);
+    if (*p != n)
+        printf("ST OWNER FAIL %d calls after the exit\n", *p - n);
+    else
+        printf("ST OWNER ok\n");
+    return (0);
+}
+
+static int
+owner()
+{
+    static char bank[8], off[8];
+    static char *args[5];
+    long a;
+
+    a = (long)&counted;
+    sprintf(bank, "%d", (int)(a >> 16));
+    sprintf(off, "%u", (unsigned)a);
+    args[0] = "/testbin/soundtick";
+    args[1] = "claim";
+    args[2] = bank;
+    args[3] = off;
+    args[4] = 0;
+    tick(1);
+    if (vfork() == 0) {
+        execv(args[0], args);
+        _exit(1);
+    }
+    pass(90);
+    return (0);                 /* with it on */
+}
+
 int
 main(argc, argv)
 int argc;
@@ -66,6 +118,11 @@ char **argv;
     static char *args[3];
     int n;
 
+    if (argc > 3)
+        return (claim((int *)(((long)atoi(argv[2]) << 16) |
+            (unsigned long)(unsigned)atol(argv[3]))));
+    if (argc > 1 && argv[1][0] == 'o')
+        return (owner());
     if (argc > 1) {
         pass(60);
         printf("ST EXEC ok\n");

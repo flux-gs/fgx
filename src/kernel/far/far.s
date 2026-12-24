@@ -87,7 +87,7 @@
                 ; --- slots 1-3: sound ---
                 JMP     Sound_Init
                 DFB     0
-                JMP     Sound_StopDoc
+                JMP     Sound_Exit   
                 DFB     0
                 JMP     Sound_Beep
                 DFB     0

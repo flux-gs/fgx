@@ -1,13 +1,14 @@
 {
  "name": "soundtick",
- "description": "SYS_SOUND_TICK: the routine is called once a 60 Hz tick, not when it is off, and is gone after an exec and an exit with it on (a call into the banks they free would crash the machine); the shell answers after.",
- "command": "/testbin/soundtick; /testbin/soundtick after; S=SHELL; echo ST $S ok",
+ "description": "SYS_SOUND_TICK: the routine is called once a 60 Hz tick, not when it is off, and is gone after an exec and an exit with it on, also when another task has claimed the DOC since (a call into the banks they free would crash the machine); the shell answers after.",
+ "command": "/testbin/soundtick; /testbin/soundtick after; /testbin/soundtick owner; sleep 4; S=SHELL; echo ST $S ok",
  "timeout_s": 60,
  "expect": {
   "screen_contains": [
    "ST COUNT ok",
    "ST OFF ok",
    "ST EXEC ok",
+   "ST OWNER ok",
    "ST SHELL ok"
   ],
   "screen_lacks": [
