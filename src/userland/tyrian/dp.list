@@ -1,0 +1,47 @@
+# The globals of Tyrian that live in the program's direct page: fcc's and
+# fgx_dyn's --dp.  A line is an assembly name (a file's static has its file's
+# name in front) and its size; they lie from $10 on, and $6D is the last byte.
+#
+# Chosen by what they cost a tick in the demos: a pointer here is read through
+# without the four instructions that copy it to a far-pointer register, and
+# anything here is a byte and a clock less to name.  None may be an array, have
+# its address taken or have an initialiser; fcc says so if one does.
+
+# pointers
+_fgx_card_st 4
+explosions_p 4
+_fgx_card_sheet 4
+playerShotData_p 4
+_fgx_sdl_in 4
+sprite_table_p 4
+enemyDat_p 4
+eventRec_p 4
+fgxc_p 4
+fgxc_tiles 4
+weaponPort_p 4
+enemyShot_p 4
+mapYPos 4
+mapY3Pos 4
+
+# what C and assembly pass each other
+fgxd_p0 4
+fgxd_w0 2
+fgxd_w1 2
+fgxd_w2 2
+fc_x 2
+fc_y 2
+fc_t 2
+fc_m 2
+
+# the rest, by use
+VGAScreen 4
+game_screen 4
+fgxc_n 2
+fgxc_show 2
+fgxc_slots 2
+temp 1
+_demo_demoKeys 1
+twoPlayerMode 1
+endLevel 1
+fgx_card_on 1
+fgxc_level 1
