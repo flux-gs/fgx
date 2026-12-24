@@ -831,6 +831,10 @@ moves in them is worked out on the card by Chipmunk2D, which is not part of FGX'
 own programs: `a2fpga/mcu/chipmunk`, MIT license, Scott Lembcke and Howling Moon
 Software, commit f2f3d662, unchanged.
 
+Mp3play's MP3s are decoded on the card by minimp3 (`a2fpga/mcu/minimp3`, CC0, lieff,
+commit 0dd168c4, unchanged).  Its sample, `src/userland/mp3play/moonmere.mp3`, is
+moonmere(1)'s own music as `tools/mkmoonmere.py -w` writes it, encoded by lame.
+
 ## The window system's letters (`src/userland/ws/art`)
 
 Made by `tools/mkwsart.py`: the interface's are Aileron (Sora Sagano; CC0), from

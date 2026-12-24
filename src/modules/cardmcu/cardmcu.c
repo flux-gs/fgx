@@ -448,12 +448,12 @@ struct card_op *c;
 {
 	int e;
 
-	/* The world of things does no harm but to who else plays with it. */
-	if (c->co_op != CO_ABOUT && (c->co_op & ~0x0F) != CO_WORLD &&
+	/* The world of things and MP3 ($A0 to $BF) harm nobody but who else uses them. */
+	if (c->co_op != CO_ABOUT && (c->co_op & ~0x1F) != CO_WORLD &&
 	    kc_curuid() != 0)
 		return EPERM;
 	if ((c->co_op != CO_ABOUT && (c->co_op & ~0x0F) != CO_INFO &&
-	    (c->co_op & ~0x0F) != CO_WORLD) || c->co_len > CM_MAX - 4)
+	    (c->co_op & ~0x1F) != CO_WORLD) || c->co_len > CM_MAX - 4)
 		return EINVAL;
 	if ((e = cm_lock(0)) != 0)
 		return e;

@@ -13,7 +13,7 @@ host: host.c ../cardmcu.c $(TOP)/toolchain/include/crypto/cryptodev.h
 	$(CC) $(CFLAGS) -std=gnu99 -Wall -Wextra -Wno-sign-compare \
 	    -I$(MCU)/core -I$(MCU)/monocypher -idirafter $(TOP)/toolchain/include \
 	    -o host host.c cardmcu.o \
-	    $(filter-out %/phys.c,$(wildcard $(MCU)/core/*.c)) $(MCU)/monocypher/*.c
+	    $(filter-out %/phys.c %/mp3.c,$(wildcard $(MCU)/core/*.c)) $(MCU)/monocypher/*.c
 
 clean:
 	rm -f host cardmcu.o

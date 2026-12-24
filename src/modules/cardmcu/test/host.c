@@ -553,7 +553,7 @@ test_card(void)
 	uid = 100;				/* no program of the card's for them */
 	was = requests;
 	for (c.co_op = 0; c.co_op < 0x100; c.co_op++)
-		if (c.co_op != CO_ABOUT && (c.co_op & ~0x0F) != CO_WORLD)
+		if (c.co_op != CO_ABOUT && (c.co_op & ~0x1F) != CO_WORLD)
 			CHECK(cm_ioctl(CIOCCARD, (caddr_t)&c) == EPERM);
 	CHECK(requests == was);
 	c.co_op = CO_STEP;			/* asked, but this one has no world */

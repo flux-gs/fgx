@@ -3,7 +3,7 @@
 CFLAGS  ?= -O2
 WARN     = -Wall -Wextra -Wpedantic -Wshadow
 SAN      = -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all
-CORE     = $(filter-out core/phys.c,$(wildcard core/*.c))
+CORE     = $(filter-out core/phys.c core/mp3.c,$(wildcard core/*.c))
 HDR      = $(wildcard core/*.h monocypher/*.h)
 MONO     = monocypher/monocypher.c monocypher/monocypher-ed25519.c
 INC      = -Icore -Imonocypher
@@ -63,7 +63,15 @@ $(B)/test_phys: $(PHYS) | $(B)
 $(B)/test_phys_san: $(PHYS) | $(B)
 	$(CC) -std=gnu99 -w $(SAN) -include chipmunk/config.h $(PHYSINC) -o $@ $(filter %.c,$(PHYS)) -lm
 
-T = test_phys test_phys_san test_core test_core_san test_core_cxx test_two test_two_san test_two_cxx \
+# MP3, with minimp3, likewise.
+MP3 = test/test_mp3.c core/mp3.c core/mp3.h core/cardmcu.h minimp3/minimp3.h
+$(B)/test_mp3: $(MP3) | $(B)
+	$(CC) -std=gnu99 -w $(CFLAGS) -ffp-contract=off $(INC) -Iminimp3 -o $@ $(filter %.c,$(MP3))
+
+$(B)/test_mp3_san: $(MP3) | $(B)
+	$(CC) -std=gnu99 -w $(SAN) -ffp-contract=off $(INC) -Iminimp3 -o $@ $(filter %.c,$(MP3))
+
+T = test_mp3 test_mp3_san test_phys test_phys_san test_core test_core_san test_core_cxx test_two test_two_san test_two_cxx \
 	test_update test_cuts test_update_san test_update_cxx
 test: $(addprefix $(B)/,$(T)) $(B)/cardmcud_san
 	for t in $(T); do $(B)/$$t || exit 1; done
@@ -84,7 +92,19 @@ MAMEHDR = $(addprefix monocypher/,monocypher.h monocypher-ed25519.h) \
 MAMESRC = $(addprefix core/,sha.c aes.c seal.c update.c cardmcu.c)
 MONOMACROS = FOR_T FOR COPY ZERO WIPE_CTX WIPE_BUFFER MIN MAX
 MAMEPHYS = $(dir $(MAME))a2fpga_phys.ipp
-mame: $(MAME) $(MAMEPHYS)
+MAMEMP3 = $(dir $(MAME))a2fpga_mp3.ipp
+mame: $(MAME) $(MAMEPHYS) $(MAMEMP3)
+$(MAMEMP3): $(MP3) Makefile
+	(echo '// Made from mcu/core/mp3.c and mcu/minimp3 by "make mame" in mcu/.'; \
+	 echo '// Do not edit.'; echo '#pragma STDC FP_CONTRACT OFF'; \
+	 for h in stddef stdint stdlib string; do echo "#include <$$h.h>"; done; \
+	 echo '#pragma GCC diagnostic push'; echo '#pragma GCC diagnostic ignored "-Wundef"'; \
+	 echo 'namespace a2fpga_mp3 {'; grep -hv '^#include "' core/mp3.h; \
+	 sed -n '/^#define MINIMP3_/p' core/mp3.c; cat minimp3/minimp3.h; \
+	 grep -hv '^#include "\|^#define MINIMP3_' core/mp3.c; \
+	 echo '}'; echo '#pragma GCC diagnostic pop'; \
+	 cat minimp3/minimp3.h core/mp3.c | \
+	 sed -n 's/^[ 	]*#[ 	]*define[ 	]*\([A-Za-z_][A-Za-z_0-9]*\).*/#undef \1/p' | sort -u) > $@
 # Its names are common ones, so it is a namespace.
 $(MAMEPHYS): $(PHYS) chipmunk/onefile.py Makefile
 	(echo '// Made from mcu/core/phys.c and mcu/chipmunk by "make mame" in mcu/.'; \

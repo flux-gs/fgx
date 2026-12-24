@@ -63,7 +63,8 @@ has data.
   bad arguments.
 - abilities: bit 0 `DH`, 1 `EDPUB`, 2 `EDSIGN`, 3 `EDCHECK`, 4 `STRETCH`: `$001F`; and 5,
   `$90` and on, which only the BL616 and MAME's model of it have; and 6, `$A0` and on,
-  which the BL616 has from program 0.6 and MAME's model has too.
+  which the BL616 has from program 0.6 and MAME's model has too; and 7, `$B0` and on,
+  from 0.8.
 - `$01`, the old `info`, is how a program finds out what it is talking to.  It is
   `seq, 1` and the answer `seq, 0, 2, name`, neither with a check; the 2 is the
   protocol.  The other ops under `$80` are protocol 1's, without checks, and will
@@ -192,6 +193,21 @@ and comes at once; the step is worked out while whoever asked shows that.
 each, 1/16 dot) and the angle; how many blows, the six hardest at most, and for each
 how hard (2, 1/16), x and y (2 each, dots) and the two bodies, from 1, 0 the ground;
 how many joints broke, and which.
+
+## MP3
+
+Ability bit 7: an MP3 goes in a piece at a time and comes out as samples, decoded by
+minimp3.  There is one, for whoever asked last.
+
+| Op | Data | Answer |
+|---|---|---|
+| `$B0` a new one | form: bit 0 both channels, or the mean of them; 1 16 bits, signed, low byte first, or 8, 128 for silence; 2 half the samples a second, 3 a quarter | |
+| `$B1` more | a number of its own; 1 with the last piece, or 0; how many bytes of samples are wanted (2), 2,036 at most; a piece of the MP3 | the number; channels; samples a second (2); how many bytes of MP3 there is room for (2); how many of samples are left (2); samples |
+
+A request with the number of the one before gets the same answer again.  A piece that
+there is no room for is a bad argument, and nothing of it is taken.  Samples come once
+4 KB of the MP3 are there, or its end.  After the last piece, an answer without samples
+is the end.
 
 ## New programs for the card
 

@@ -113,8 +113,8 @@ DESCRIPTION
      bytes at co_arg, and its answer, at most co_max bytes, at co_ans.
      co_max becomes the answer's size.  a2fpga/mcu/PROTOCOL.md in
      FGX's source tree has the requests.  CO_ABOUT passes, and those
-     from $A0 to $AF, which are for things that move and collide; the
-     card has one world of them for all who ask.  Those from $90 to
+     from $A0 to $BF, for things that move and collide, and for MP3;
+     the card has one world and one song for all who ask.  Those from $90 to
      $9F are for cardflash(8), and only the super-user's.
 
      select(2) always reports the device ready.  read(2) and write(2)
