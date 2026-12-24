@@ -824,6 +824,8 @@ void raise(struct win *w)
 	memcpy((char *)v, (char *)w->vis, sizeof v);
 	for (i = 0; i < nold; i++)
 		n = cut(v, n, NBOX, &old[i]);
+	if (soft)
+		shadows();
 	for (i = 0; i < n; i++)
 		paint(&v[i], 0);
 }
@@ -860,6 +862,8 @@ struct win *newwin(int c, int id, int x, int y, int w, int h, int flags, char *t
 	restack();
 	if (c >= 0 && !(flags & WF_NOKEY))
 		setfocus(p);
+	if (soft)
+		shadows();
 	frame(p, &f);
 	paint(&f, 0);
 	return p;
