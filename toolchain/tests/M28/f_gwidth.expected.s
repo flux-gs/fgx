@@ -96,11 +96,7 @@ streq_FRAMESIZE   EQU     2
 streq_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #16393
                 STA     _fcc_q3
                 LDA     #8697
@@ -164,10 +160,6 @@ main_stkok
                 CMP     #0
                 BNE     _f_gwidth_L2
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_gwidth_L2
                 LDA     #16393
@@ -233,10 +225,6 @@ _f_gwidth_L2
                 CMP     #0
                 BNE     _f_gwidth_L3
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_gwidth_L3
                 LDA     #16393
@@ -302,10 +290,6 @@ _f_gwidth_L3
                 CMP     #0
                 BNE     _f_gwidth_L4
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_gwidth_L4
                 LDA     #16393
@@ -376,10 +360,6 @@ _f_gwidth_L4
                 CMP     #0
                 BNE     _f_gwidth_L5
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_gwidth_L5
                 LDA     #16531
@@ -444,10 +424,6 @@ _f_gwidth_L5
                 CMP     #0
                 BNE     _f_gwidth_L6
                 LDA     #5
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_gwidth_L6
                 LDA     #16531
@@ -512,10 +488,6 @@ _f_gwidth_L6
                 CMP     #0
                 BNE     _f_gwidth_L7
                 LDA     #6
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_gwidth_L7
                 LDA     #16396
@@ -579,10 +551,6 @@ _f_gwidth_L7
                 CMP     #0
                 BNE     _f_gwidth_L8
                 LDA     #7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_gwidth_L8
                 LDA     #16396
@@ -646,10 +614,6 @@ _f_gwidth_L8
                 CMP     #0
                 BNE     _f_gwidth_L9
                 LDA     #8
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_gwidth_L9
                 LDA     #16396
@@ -713,10 +677,6 @@ _f_gwidth_L9
                 CMP     #0
                 BNE     _f_gwidth_L10
                 LDA     #9
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_gwidth_L10
                 LDA     #16690
@@ -781,17 +741,9 @@ _f_gwidth_L10
                 CMP     #0
                 BNE     _f_gwidth_L11
                 LDA     #10
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_gwidth_L11
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

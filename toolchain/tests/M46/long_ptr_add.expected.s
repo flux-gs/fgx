@@ -35,23 +35,15 @@ viaptr_FRAMESIZE   EQU     0
 viaptr_STKGUARD    EQU     0
                 FGX2_EXPORT parenlong
 parenlong            ENT
-                PEI     _fcc_fb
-                TSC
 parenlong_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+parenlong_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+parenlong_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+parenlong_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
                 LDX     #0
                 STX     _fcc_long_hi
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 parenlong_FRAMESIZE   EQU     0
 parenlong_STKGUARD    EQU     0
@@ -74,14 +66,10 @@ parencmp_FRAMESIZE   EQU     0
 parencmp_STKGUARD    EQU     0
                 FGX2_EXPORT parenshift
 parenshift            ENT
-                PEI     _fcc_fb
-                TSC
 parenshift_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+parenshift_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+parenshift_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+parenshift_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDY     #4
                 LDA     [_fcc_fpr0],Y
@@ -93,10 +81,6 @@ parenshift_stkok
                 LSR
                 LSR
                 LSR
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 parenshift_FRAMESIZE   EQU     0
 parenshift_STKGUARD    EQU     0

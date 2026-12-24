@@ -530,18 +530,10 @@ main_FRAMESIZE   EQU     14
 main_STKGUARD    EQU     0
                 FGX2_EXPORT lt_ret
 lt_ret            ENT
-                PEI     _fcc_fb
-                TSC
 lt_ret_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$0000
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 lt_ret_FRAMESIZE   EQU     0
 lt_ret_STKGUARD    EQU     0

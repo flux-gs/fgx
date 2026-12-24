@@ -144,11 +144,7 @@ _arrmemberdecay_L7
                 ASL
                 CLC
                 ADC     #o+18
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     _fcc_img20
                 INC
                 STA     _fcc_tmp_b
@@ -157,7 +153,7 @@ _arrmemberdecay_L7
                 CLC
                 ADC     _fcc_tmp_b
                 ASL
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 LDA     _fcc_img20
                 CLC
                 ADC     #o+26

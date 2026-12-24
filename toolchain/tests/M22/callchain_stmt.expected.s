@@ -6,11 +6,7 @@
                 MX      %00
                 FGX2_EXPORT lookup
 lookup            ENT
-                PEI     _fcc_fb
-                TSC
 lookup_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     calls
                 INC
                 STA     calls
@@ -22,20 +18,12 @@ lookup_stkok
                 LDA     #root
                 STA     _fcc_fpr0
                 PLA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 lookup_FRAMESIZE   EQU     0
 lookup_STKGUARD    EQU     0
                 FGX2_EXPORT ivec
 ivec            ENT
-                PEI     _fcc_fb
-                TSC
 ivec_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     calls
                 INC
                 STA     calls
@@ -47,20 +35,12 @@ ivec_stkok
                 LDA     #vec
                 STA     _fcc_fpr0
                 PLA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ivec_FRAMESIZE   EQU     0
 ivec_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 STZ     root+8
                 STZ     calls
                 LDA     #1
@@ -77,10 +57,6 @@ main_stkok
                 CMP     #4
                 BEQ     _callchain_stmt_L0
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _callchain_stmt_L0
                 LDA     #1
@@ -98,10 +74,6 @@ _callchain_stmt_L0
                 CMP     #20
                 BEQ     _callchain_stmt_L1
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _callchain_stmt_L1
                 LDA     #1
@@ -119,10 +91,6 @@ _callchain_stmt_L1
                 CMP     #28
                 BEQ     _callchain_stmt_L2
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _callchain_stmt_L2
                 FGX2_FARCALL ivec
@@ -137,10 +105,6 @@ _callchain_stmt_L2
                 CMP     #5
                 BEQ     _callchain_stmt_L3
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _callchain_stmt_L3
                 FGX2_FARCALL ivec
@@ -157,27 +121,15 @@ _callchain_stmt_L3
                 CMP     #8
                 BEQ     _callchain_stmt_L4
                 LDA     #5
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _callchain_stmt_L4
                 LDA     calls
                 CMP     #5
                 BEQ     _callchain_stmt_L5
                 LDA     #6
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _callchain_stmt_L5
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

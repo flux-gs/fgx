@@ -34,14 +34,10 @@ _walkcopy_L0
                 INC     _fcc_img2
                 BRA     _walkcopy_L0
 _walkcopy_L1
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
                 LDA     #0
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA     [_fcc_img2]
                 REP     #$20
                 MX      %00
                 RTL
@@ -97,11 +93,7 @@ _walkcopy_icopy_FRAMESIZE   EQU     0
 _walkcopy_icopy_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #65
                 SEP     #$20
                 MX      %10
@@ -201,10 +193,6 @@ main_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

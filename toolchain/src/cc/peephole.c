@@ -1375,6 +1375,9 @@ static int is_helper_call(const Line *L);
  * runtime's own cells ($E8 and up), so it is walked past like any other line. */
 static int g_dop_helpers_pass;
 
+static int g_dop_note = -1;       /* the far-pointer register asked about, if one is */
+static int fpr_dead_note(const Line *L, unsigned kn);
+
 static int
 dead_on_paths(Line *lines, size_t n, size_t from, int depth,
               int (*eff)(const Line *))
@@ -1384,6 +1387,8 @@ dead_on_paths(Line *lines, size_t n, size_t from, int depth,
         Line *L = &lines[i];
         const char *m = L->mnem;
         if (strcmp(L->label, "@__asm") == 0) return 0;
+        if (g_dop_note >= 0 && !L->dead && !m[0] && fpr_dead_note(L, (unsigned)g_dop_note))
+            return 1;                                /* the emitter says so */
         if (L->dead || !m[0]) continue;
         if (strcmp(m, "DO") == 0) {
             int e = do_arms_effect(lines, n, i, &fin, eff);
@@ -1968,9 +1973,11 @@ pat_img_fpr_alias(Line *lines, size_t n)
         if (!ok || (in_cmp && !noted)) continue;
         e = j;
         g_dop_helpers_pass = 1;
+        g_dop_note = (int)kn;
         ok = noted || (e < n && dead_on_paths(lines, n, e, 4, al_effect_lo) &&
                        dead_on_paths(lines, n, e, 4, al_effect_hi));
         g_dop_helpers_pass = 0;
+        g_dop_note = -1;
         if (!ok)
             continue;
         for (j = 0; j < (size_t)nrd; j++) {
@@ -2602,9 +2609,8 @@ fr_function(Line *lines, size_t n, size_t s, size_t e)
     }
     if (j < 0 || strcmp(lines[j].mnem, "TSC")) return;
     ptsc = j;
-    j = next_real(lines, n, (size_t)j + 1);
-    if (j < 0) return;
-    if (strcmp(lines[j].mnem, "SEC") == 0) {
+    j = next_real(lines, n, (size_t)j + 1);          /* -1: f_stkok, with no locals */
+    if (j >= 0 && strcmp(lines[j].mnem, "SEC") == 0) {
         psec = j;
         j = next_real(lines, n, (size_t)j + 1);
         if (j < 0 || strcmp(lines[j].mnem, "SBC") ||
@@ -2612,7 +2618,7 @@ fr_function(Line *lines, size_t n, size_t s, size_t e)
         psbc = j;
     }
     snprintf(lab, sizeof lab, "%s_stkok", fn);
-    for (i = (size_t)j; i < e; i++)
+    for (i = (size_t)ptsc + 1; i < e; i++)
         if (!lines[i].dead && strcmp(lines[i].label, lab) == 0) { ok = (long)i; break; }
     if (ok < 0) return;
     if (lines[ok].mnem[0] && strcmp(lines[ok].mnem, "TCS")) return;
@@ -2922,6 +2928,15 @@ x_effect_ret(const Line *L)
     if (is_return(L->mnem)) return C_NONE;
     if (strcmp(L->mnem, "FGX2_FARCALL") == 0 && !strstr(L->operand, "jmp")) return C_WRITE;
     return x_effect(L);
+}
+
+/* Y the same: caller-saved, and no part of a value. */
+static int
+y_effect_ret(const Line *L)
+{
+    if (is_return(L->mnem)) return C_NONE;
+    if (strcmp(L->mnem, "FGX2_FARCALL") == 0 && !strstr(L->operand, "jmp")) return C_WRITE;
+    return y_effect(L);
 }
 
 static int
@@ -3610,6 +3625,138 @@ out:
     free(g_ec_key); g_ec_key = NULL;
 }
 
+/* === an object in the data bank, without a pointer to it ====================
+ *
+ * An element's or a member's address is made a 24-bit pointer to go through:
+ *
+ *      <A = the offset> / STA _fcc_fpr{k} / PHB / PHB / PLA / STA _fcc_fpr{k}+2
+ *      LDY #n / LDA [_fcc_fpr{k}],Y
+ *
+ * The bank is the data bank, which absolute addressing uses anyway.  So where
+ * the register does no more than that until it is free,
+ *
+ *      LDA #sym+v / STA ...  / LDY #n / LDA [_fcc_fpr{k}],Y   ->  LDA sym+(v+n)
+ *      <A> / STA ...         / LDY #n / LDA [_fcc_fpr{k}],Y   ->  TAX / LDA: n,X
+ *
+ * The first needs nothing; the second needs X, from there to the last use.
+ * The uses taken are those up to a label, a branch, a call, the register's
+ * next write or, for the second, another use of X, with Y a constant at each;
+ * the register must then be dead, and so must Y if an LDY goes. */
+static void
+pat_data_ptr(Line *lines, size_t n, int computed)
+{
+    size_t i;
+    if (getenv("FCC_NO_DATAPTR")) return;
+    for (i = 0; i < n; i++) {
+        static const char *const xs[] = {
+            "TAX","TXA","TXY","TYX","TSX","TXS","LDX","STX","CPX","INX","DEX","PHX","PLX","MVN","MVP", NULL
+        };
+        static const char *const ys[] = { "TAY","TYA","TXY","TYX","STY","CPY","PHY","PLY","MVN","MVP", NULL };
+        static const char *const via[] = { "LDA","STA","ADC","SBC","CMP","AND","ORA","EOR", NULL };
+        unsigned k;
+        long s[5], src, use[64], off[64], yl[64], y = -1;
+        char reg[16], hi[20], sym[PH_TOK] = "";
+        long v = 0;
+        size_t j, e;
+        int t, nu = 0, ny = 0, ok = 1, needy = 0, isconst;
+        if (lines[i].dead || lines[i].label[0] || strcmp(lines[i].mnem, "STA") ||
+            sscanf(lines[i].operand, "_fcc_fpr%u", &k) != 1 || k > 7) continue;
+        snprintf(reg, sizeof reg, "_fcc_fpr%u", k);
+        snprintf(hi, sizeof hi, "%s+2", reg);
+        if (strcmp(lines[i].operand, reg)) continue;
+        s[0] = (long)i;
+        for (t = 1; t < 5; t++)
+            if ((s[t] = next_real(lines, n, (size_t)s[t - 1] + 1)) < 0) break;
+        if (t < 5 || strcmp(lines[s[1]].mnem, "PHB") || strcmp(lines[s[2]].mnem, "PHB") ||
+            strcmp(lines[s[3]].mnem, "PLA") || !fr_is(&lines[s[4]], "STA", hi)) continue;
+        if (!m_clear_before(lines, n, i)) continue;
+        /* a constant address? */
+        for (src = (long)i - 1; src >= 0 && (lines[src].dead || (!lines[src].mnem[0] && !lines[src].label[0])); src--) ;
+        isconst = src >= 0 && !lines[src].label[0] && strcmp(lines[src].mnem, "LDA") == 0 &&
+                  lines[src].operand[0] == '#';
+        if (isconst) {
+            const char *o = lines[src].operand + 1, *plus = strchr(o, '+');
+            size_t l = plus ? (size_t)(plus - o) : strlen(o);
+            char *end;
+            if (l >= sizeof sym) continue;
+            memcpy(sym, o, l);
+            sym[l] = '\0';
+            if (plus) { v = strtol(plus + 1, &end, 10); if (*end) isconst = 0; }
+            if (!is_plain_symbol(sym)) isconst = 0;
+        }
+        if (!isconst && !computed) continue;
+        /* the uses */
+        for (j = (size_t)s[4] + 1; j < n; j++) {
+            Line *L = &lines[j];
+            int form;
+            if (L->label[0]) break;
+            if (!L->dead && fpr_dead_note(L, k)) break;
+            if (L->dead || !L->mnem[0]) continue;
+            if (strcmp(L->mnem, "LDY") == 0) {
+                y = imm16(L->operand);
+                if (ny < 64) yl[ny++] = (long)j; else ok = 0;
+                continue;
+            }
+            if (strcmp(L->mnem, "INY") == 0 || strcmp(L->mnem, "DEY") == 0) {
+                if (y >= 0) y += L->mnem[0] == 'I' ? 1 : -1;
+                if (ny < 64) yl[ny++] = (long)j; else ok = 0;
+                continue;
+            }
+            if (names_reg(L->operand, reg, &form)) {
+                if (is_store_mn(L->mnem) && (form == 1 || form == 2)) break;
+                if ((form != 3 && form != 4) || !mn_is(L->mnem, via) || nu >= 64 ||
+                    (form == 4 && y < 0)) { ok = 0; break; }
+                off[nu] = form == 4 ? y : 0;
+                use[nu++] = (long)j;
+                continue;
+            }
+            if (is_control(L->mnem) || is_call(L) || is_return(L->mnem) ||
+                strcmp(L->mnem, "DO") == 0 || strcmp(L->mnem, "ELSE") == 0 ||
+                strcmp(L->mnem, "FIN") == 0 || strcmp(L->mnem, "PLB") == 0 ||
+                strcmp(L->mnem, "TCD") == 0 || strcmp(L->mnem, "PLD") == 0 ||
+                insn_size_ub(L) < 0) break;
+            if (strstr(L->operand, ",Y") || mn_is(L->mnem, ys)) needy = 1;
+            if (!isconst && (strstr(L->operand, ",X") || mn_is(L->mnem, xs))) break;
+        }
+        e = j;
+        if (!ok || nu == 0 || e >= n) continue;
+        snprintf(g_al_lo, sizeof g_al_lo, "%s", reg);
+        snprintf(g_al_hi, sizeof g_al_hi, "%s", hi);
+        g_al_k0 = (k == 0);
+        g_dop_helpers_pass = 1;
+        g_dop_note = (int)k;
+        ok = dead_on_paths(lines, n, e, 4, al_effect_lo) &&
+             dead_on_paths(lines, n, e, 4, al_effect_hi);
+        g_dop_helpers_pass = 0;
+        g_dop_note = -1;
+        if (!ok) continue;
+        if (!isconst && !x_dead_after(lines, n, (size_t)s[4])) continue;
+        if (!nz_dead_after(lines, n, (size_t)s[4]) || !dead_a_after(lines, n, (size_t)s[4])) continue;
+        if (!no_skips_over(lines, n, i, (size_t)use[nu - 1])) continue;
+        for (t = 0; t < nu; t++) {
+            Line *L = &lines[use[t]];
+            char op[PH_TOK + 24], mn[8];
+            if (isconst) {
+                if (v + off[t]) snprintf(op, sizeof op, "%s+%ld", sym, v + off[t]);
+                else            snprintf(op, sizeof op, "%s", sym);
+                snprintf(mn, sizeof mn, "%s", L->mnem);
+            } else {
+                snprintf(op, sizeof op, "%ld,X", off[t]);
+                snprintf(mn, sizeof mn, "%.3s:", L->mnem);       /* n is not a direct-page one */
+            }
+            set_insn(L, mn, op);
+        }
+        if (isconst) lines[i].dead = 1;
+        else         set_insn(&lines[i], "TAX", "");
+        for (t = 1; t < 5; t++) lines[s[t]].dead = 1;
+        if (isconst && dead_a_after(lines, n, (size_t)src) && no_skip_across(lines, n, (size_t)src))
+            lines[src].dead = 1;
+        /* the LDYs that were for these */
+        if (!needy && ny > 0 && dead_on_paths(lines, n, e, 4, y_effect_ret))
+            for (t = 0; t < ny; t++) lines[yl[t]].dead = 1;
+    }
+}
+
 char *
 peephole_optimize(const char *asm_text)
 {
@@ -3638,14 +3785,6 @@ peephole_optimize(const char *asm_text)
     if (have_labels) {
         pat_img_fpr_alias(lines, n);
         pat_glob_fpr_alias(lines, n);
-    }
-    {
-        size_t i;
-        unsigned a, b;
-        for (i = 0; i < n; i++)
-            if (sscanf(lines[i].raw, ";__FPRDEAD %u %u", &a, &b) == 2 ||
-                sscanf(lines[i].raw, ";__FPRCMP %u %u", &a, &b) == 2)
-                lines[i].dead = 1;
     }
     if (have_labels && !getenv("FCC_NO_DENSITY"))
         pat_density(lines, n);
@@ -3677,8 +3816,13 @@ peephole_optimize(const char *asm_text)
     pat_and_dup(lines, n);
     pat_ldx_index(lines, n);
     if (have_labels) {
+        /* A constant address first, where it can be named outright: a register
+         * that keeps it for a later use would be the slower way. */
+        pat_sym_offset(lines, n);
+        pat_data_ptr(lines, n, 0);
         pat_elem_cse(lines, n);
         pat_sym_offset(lines, n);
+        pat_data_ptr(lines, n, 1);
         pat_inc_mem(lines, n);
         pat_tax_txa(lines, n);
         pat_dead_tax(lines, n);
@@ -3686,6 +3830,14 @@ peephole_optimize(const char *asm_text)
         if (tmpb_block_local(lines, n)) pat_above_zero(lines, n);
         pat_cmp_zero_after_nz(lines, n);
         pat_relax_branches(lines, n);
+    }
+    {   /* the emitter's notes have been read */
+        size_t i;
+        unsigned a, b;
+        for (i = 0; i < n; i++)
+            if (sscanf(lines[i].raw, ";__FPRDEAD %u %u", &a, &b) == 2 ||
+                sscanf(lines[i].raw, ";__FPRCMP %u %u", &a, &b) == 2)
+                lines[i].dead = 1;
     }
     free(g_lab);
     g_lab = NULL;

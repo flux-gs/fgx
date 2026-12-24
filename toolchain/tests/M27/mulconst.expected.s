@@ -6,18 +6,14 @@
                 MX      %00
                 FGX2_EXPORT _mulconst_times
 _mulconst_times            ENT
-                PEI     _fcc_fb
-                TSC
 _mulconst_times_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+_mulconst_times_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_mulconst_times_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_tmp_b
                 ASL
                 CLC
                 ADC     _fcc_tmp_b
                 TAX
-                LDA     6+_mulconst_times_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_mulconst_times_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_tmp_b
                 ASL
                 ASL
@@ -28,7 +24,7 @@ _mulconst_times_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 TAX
-                LDA     6+_mulconst_times_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_mulconst_times_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_tmp_b
                 ASL
                 CLC
@@ -38,10 +34,6 @@ _mulconst_times_stkok
                 TXA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _mulconst_times_FRAMESIZE   EQU     0
 _mulconst_times_STKGUARD    EQU     0

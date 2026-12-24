@@ -6,12 +6,8 @@
                 MX      %00
                 FGX2_EXPORT way
 way            ENT
-                PEI     _fcc_fb
-                TSC
 way_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+way_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+way_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 SEC
                 SBC     #3
                 BVC     _struct_assign_expr_L2
@@ -23,10 +19,6 @@ _struct_assign_expr_L2
 _struct_assign_expr_L0
                 LDA     #0
 _struct_assign_expr_L1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 way_FRAMESIZE   EQU     0
 way_STKGUARD    EQU     0
@@ -83,17 +75,13 @@ comma_FRAMESIZE   EQU     0
 comma_STKGUARD    EQU     0
                 FGX2_EXPORT cond
 cond            ENT
-                PEI     _fcc_fb
-                TSC
 cond_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     10+cond_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+cond_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 CMP     #0
                 BEQ     _struct_assign_expr_L5
-                LDA     8+cond_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr1+2
                 LDA     6+cond_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr1+2
+                LDA     4+cond_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr1
                 PHA
                 PHB
@@ -115,10 +103,6 @@ _struct_assign_expr_L7
 _struct_assign_expr_L5
                 LDA     #7
 _struct_assign_expr_L6
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 cond_FRAMESIZE   EQU     0
 cond_STKGUARD    EQU     0
@@ -267,14 +251,7 @@ _struct_assign_expr_L16
                 BPL     _struct_assign_expr_L16
                 LDA     cl+2
                 PHA
-                LDA     #arr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     arr+4
                 STA     _fcc_tmp_b
                 PLA
                 CLC
@@ -284,20 +261,16 @@ chain_FRAMESIZE   EQU     0
 chain_STKGUARD    EQU     0
                 FGX2_EXPORT member
 member            ENT
-                PEI     _fcc_fb
-                TSC
 member_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+member_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+member_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+member_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CLC
                 ADC     #8
                 STA     _fcc_fpr0
-                LDA     12+member_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                STA     _fcc_fpr1+2
                 LDA     10+member_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                STA     _fcc_fpr1+2
+                LDA     8+member_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_fpr1
                 LDY     #6
 _struct_assign_expr_L17
@@ -306,17 +279,13 @@ _struct_assign_expr_L17
                 DEY
                 DEY
                 BPL     _struct_assign_expr_L17
-                LDA     8+member_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+member_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+member_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CLC
                 ADC     #10
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 member_FRAMESIZE   EQU     0
 member_STKGUARD    EQU     0
@@ -369,27 +338,16 @@ _struct_assign_expr_L19
                 DEY
                 DEY
                 BPL     _struct_assign_expr_L19
-                LDA     #arr+16
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     arr+20
                 RTL
 global_FRAMESIZE   EQU     0
 global_STKGUARD    EQU     0
                 FGX2_EXPORT step
 step            ENT
-                PEI     _fcc_fb
-                TSC
 step_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+step_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+step_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+step_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr1
                 SEP     #$20
                 MX      %10
@@ -400,7 +358,7 @@ step_stkok
                 LDA     _fcc_fpr1
                 CLC
                 ADC     #8
-                STA     6+step_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     4+step_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 PHB
                 PHB
@@ -416,9 +374,9 @@ _struct_assign_expr_L20
                 DEY
                 DEY
                 BPL     _struct_assign_expr_L20
-                LDA     8+step_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+step_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+step_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
@@ -427,31 +385,19 @@ _struct_assign_expr_L20
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 step_FRAMESIZE   EQU     0
 step_STKGUARD    EQU     0
                 FGX2_EXPORT sum
 sum            ENT
-                PEI     _fcc_fb
-                TSC
 sum_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+sum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+sum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
-                LDA     14+sum_FRAMESIZE,S   ; fccstk d=2 b=12 fs
+                LDA     12+sum_FRAMESIZE,S   ; fccstk d=2 b=10 fs
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 sum_FRAMESIZE   EQU     0
 sum_STKGUARD    EQU     0
@@ -760,13 +706,7 @@ _struct_assign_expr_L28
                 FGX2_FARCALL global
                 CMP     #7
                 BNE     _struct_assign_expr_L29
-                LDA     #arr+16
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     arr+16
                 CMP     #5
                 BNE     _struct_assign_expr_L29
                 LDA     9,S   ; fccstk d=0 b=9

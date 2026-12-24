@@ -187,11 +187,7 @@ top_FRAMESIZE   EQU     4
 top_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #$1234
                 STA     _fcc_long_hi
                 LDA     #$5678
@@ -218,10 +214,6 @@ main_stkok
                 BEQ     _longparamseed_L10
 _longparamseed_L11
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _longparamseed_L10
                 LDX     #2
@@ -236,10 +228,6 @@ _longparamseed_L10
                 BEQ     _longparamseed_L12
 _longparamseed_L13
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _longparamseed_L12
                 LDA     #$CAFE
@@ -273,10 +261,6 @@ _longparamseed_L12
                 BEQ     _longparamseed_L14
 _longparamseed_L15
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _longparamseed_L14
                 LDA     #$00AB
@@ -309,10 +293,6 @@ _longparamseed_L14
                 BEQ     _longparamseed_L16
 _longparamseed_L17
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _longparamseed_L16
                 LDA     #$0005
@@ -329,10 +309,6 @@ _longparamseed_L16
                 CMP     #18
                 BEQ     _longparamseed_L18
                 LDA     #5
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _longparamseed_L18
                 LDA     #$0007
@@ -349,17 +325,9 @@ _longparamseed_L18
                 CMP     #14
                 BEQ     _longparamseed_L19
                 LDA     #6
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _longparamseed_L19
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

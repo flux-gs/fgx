@@ -12,22 +12,10 @@ main            ENT
 main_stkok        TCS
                 LDA     #1
                 STA     _fcc_img0
-                LDA     #arr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #3
-                STA     [_fcc_fpr0]
-                LDA     #arr+10
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                STA     arr
                 LDA     #5
-                STA     [_fcc_fpr0]
+                STA     arr+10
                 LDA     _fcc_img0
                 STA     _fcc_tmp_b
                 ASL
@@ -191,12 +179,8 @@ _addr_arr_fld_L3
                 ASL
                 CLC
                 ADC     #arr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                TAX
+                LDA:    0,X
                 STA     _fcc_tmp_b
                 PLA
                 CLC

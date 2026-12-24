@@ -235,15 +235,11 @@ ref_FRAMESIZE   EQU     42
 ref_STKGUARD    EQU     0
                 FGX2_EXPORT one
 one            ENT
-                PEI     _fcc_fb
-                TSC
 one_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 FGX2_FARCALL fill
-                LDA     10+one_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+one_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 PHA
-                LDA     10+one_FRAMESIZE,S   ; fccstk d=2 b=8 fs
+                LDA     8+one_FRAMESIZE,S   ; fccstk d=2 b=6 fs
                 CLC
                 ADC     #a
                 STA     _fcc_fpr0
@@ -254,7 +250,7 @@ one_stkok
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     12+one_FRAMESIZE,S   ; fccstk d=6 b=6 fs
+                LDA     10+one_FRAMESIZE,S   ; fccstk d=6 b=4 fs
                 CLC
                 ADC     #a
                 STA     _fcc_fpr0
@@ -270,20 +266,16 @@ one_stkok
                 CLC
                 ADC     #10
                 TCS
-                LDA     10+one_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+one_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 PHA
-                LDA     10+one_FRAMESIZE,S   ; fccstk d=2 b=8 fs
+                LDA     8+one_FRAMESIZE,S   ; fccstk d=2 b=6 fs
                 PHA
-                LDA     10+one_FRAMESIZE,S   ; fccstk d=4 b=6 fs
+                LDA     8+one_FRAMESIZE,S   ; fccstk d=4 b=4 fs
                 PHA
                 FGX2_FARCALL ref
                 PLY
                 PLY
                 PLY
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 one_FRAMESIZE   EQU     0
 one_STKGUARD    EQU     0

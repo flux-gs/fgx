@@ -6,35 +6,19 @@
                 MX      %00
                 FGX2_EXPORT add5
 add5            ENT
-                PEI     _fcc_fb
-                TSC
 add5_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+add5_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+add5_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CLC
                 ADC     #5
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 add5_FRAMESIZE   EQU     0
 add5_STKGUARD    EQU     0
                 FGX2_EXPORT add37
 add37            ENT
-                PEI     _fcc_fb
-                TSC
 add37_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+add37_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+add37_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CLC
                 ADC     #37
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 add37_FRAMESIZE   EQU     0
 add37_STKGUARD    EQU     0
@@ -48,18 +32,9 @@ main            ENT
                 BCS     main_stkok
 main_stkovf       JMP     _fcc_stkoflow
 main_stkok        TCS
-                LDA     #tbl+8
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     tbl+12
                 PHA
-                INY
-                INY
-                LDA     [_fcc_fpr0],Y
+                LDA     tbl+14
                 STA     _fcc_fpr0+2
                 PLA
                 PEI     _fcc_fpr0+2

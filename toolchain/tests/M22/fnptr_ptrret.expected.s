@@ -6,18 +6,14 @@
                 MX      %00
                 FGX2_EXPORT pick
 pick            ENT
-                PEI     _fcc_fb
-                TSC
 pick_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #42
                 SEP     #$20
                 MX      %10
                 STA     buf+2
                 REP     #$20
                 MX      %00
-                LDA     6+pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+pick_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CLC
                 ADC     #buf
                 STA     _fcc_fpr0
@@ -26,10 +22,6 @@ pick_stkok
                 PLA
                 STA     _fcc_fpr0+2
                 LDA     _fcc_fpr0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 pick_FRAMESIZE   EQU     0
 pick_STKGUARD    EQU     0

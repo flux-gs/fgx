@@ -60,95 +60,31 @@ _sa_fld_rmw_L1
                 INC     _fcc_img0
                 BRA     _sa_fld_rmw_L0
 _sa_fld_rmw_L2
-                LDA     #blk+24
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #8
-                LDA     [_fcc_fpr0],Y
-                DEC
-                LDY     #8
-                STA     [_fcc_fpr0],Y
-                LDA     #blk
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #8
-                LDA     [_fcc_fpr0],Y
-                INC
-                LDY     #8
-                STA     [_fcc_fpr0],Y
-                LDA     #blk+12
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #8
-                LDA     [_fcc_fpr0],Y
+                DEC     blk+32
+                INC     blk+8
+                LDA     blk+20
                 CLC
                 ADC     #5
-                LDY     #8
-                STA     [_fcc_fpr0],Y
-                LDA     #blk+36
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #8
-                LDA     [_fcc_fpr0],Y
+                STA     blk+20
+                LDA     blk+44
                 SEC
                 SBC     #3
-                LDY     #8
-                STA     [_fcc_fpr0],Y
-                LDA     #blk
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #8
-                LDA     [_fcc_fpr0],Y
+                STA     blk+44
+                LDA     blk+8
                 PHA
-                LDA     #blk+12
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #8
-                LDA     [_fcc_fpr0],Y
+                LDA     blk+20
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #blk+24
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #8
-                LDA     [_fcc_fpr0],Y
+                LDA     blk+32
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #blk+36
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #8
-                LDA     [_fcc_fpr0],Y
+                LDA     blk+44
                 STA     _fcc_tmp_b
                 PLA
                 CLC

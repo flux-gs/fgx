@@ -25,11 +25,7 @@ bump_stkok
                 STA     gr
                 LDA     _fcc_img1
                 STA     gr+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img0]
                 SEC
                 SBC     #10
                 PLX
@@ -62,54 +58,18 @@ main            ENT
 main_stkok        TCS
                 STA     _fcc_fb
                 INC     _fcc_fb
-                LDA     #f4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #10
-                STA     [_fcc_fpr0]
-                LDA     #f4+4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                STA     f4
                 LDA     #11
-                STA     [_fcc_fpr0]
-                LDA     #f4+8
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                STA     f4+4
                 LDA     #12
-                STA     [_fcc_fpr0]
-                LDA     #t3
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                STA     f4+8
                 LDA     #20
-                STA     [_fcc_fpr0]
-                LDA     #t3+6
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                STA     t3
                 LDA     #21
-                STA     [_fcc_fpr0]
-                LDA     #t3+12
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                STA     t3+6
                 LDA     #22
-                STA     [_fcc_fpr0]
+                STA     t3+12
                 PHA
                 PHB
                 PHB
@@ -1699,30 +1659,12 @@ _ptr_stride_struct_L40
                 STA     iv+2
                 LDA     #72
                 STA     iv+4
-                LDA     #b1
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #60
-                STA     [_fcc_fpr0]
-                LDA     #b1+174
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                STA     b1
                 LDA     #61
-                STA     [_fcc_fpr0]
-                LDA     #b1+348
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                STA     b1+174
                 LDA     #62
-                STA     [_fcc_fpr0]
+                STA     b1+348
                 LDA     #2
                 STA     27,S   ; fccstk d=0 b=27
                 PHA
@@ -2735,11 +2677,7 @@ _ptr_stride_struct_L57
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                LDA     _fcc_img19
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img18
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img18]
                 CMP     #21
                 BEQ     _ptr_stride_struct_L59
                 LDA     #60
@@ -2806,11 +2744,7 @@ _ptr_stride_struct_L60
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                LDA     _fcc_img19
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img18
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img18]
                 CMP     #22
                 BEQ     _ptr_stride_struct_L62
                 LDA     #62
@@ -2886,11 +2820,7 @@ _ptr_stride_struct_L63
                 STA     _fcc_img25
                 LDA     _fcc_fpr0
                 STA     _fcc_img24
-                LDA     _fcc_img25
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img24
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img24]
                 CMP     #11
                 BEQ     _ptr_stride_struct_L65
                 LDA     #64
@@ -2984,11 +2914,7 @@ _ptr_stride_struct_L66
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                LDA     _fcc_img19
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img18
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img18]
                 CMP     #22
                 BEQ     _ptr_stride_struct_L68
                 LDA     #66
@@ -3061,11 +2987,7 @@ _ptr_stride_struct_L69
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                LDA     _fcc_img19
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img18
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img18]
                 TAX
                 CMP     #21
                 BEQ     _ptr_stride_struct_L71
@@ -3149,11 +3071,7 @@ _ptr_stride_struct_L72
                 STA     _fcc_img27
                 LDA     _fcc_fpr0
                 STA     _fcc_img26
-                LDA     _fcc_img27
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img26
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img26]
                 CMP     #62
                 BEQ     _ptr_stride_struct_L74
                 LDA     #70
@@ -3258,11 +3176,7 @@ _ptr_stride_struct_L75
                 STA     _fcc_img21
                 LDA     _fcc_fpr0
                 STA     _fcc_img20
-                LDA     _fcc_img21
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img20
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img20]
                 CMP     #21
                 BEQ     _ptr_stride_struct_L77
                 LDA     #72
@@ -3354,11 +3268,7 @@ _ptr_stride_struct_L78
                 STA     _fcc_img21
                 LDA     _fcc_fpr0
                 STA     _fcc_img20
-                LDA     _fcc_img21
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img20
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img20]
                 CMP     #21
                 BEQ     _ptr_stride_struct_L80
                 LDA     #74

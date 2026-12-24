@@ -6,18 +6,14 @@
                 MX      %00
                 FGX2_EXPORT f
 f            ENT
-                PEI     _fcc_fb
-                TSC
 f_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+f_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+f_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+f_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
-                LDA     12+f_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                STA     _fcc_long_hi
                 LDA     10+f_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                STA     _fcc_long_hi
+                LDA     8+f_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
@@ -33,60 +29,36 @@ f_stkok
                 SBC     _fcc_long_b_hi
                 BCS     _assign_value_type_L0
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _assign_value_type_L0
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 f_FRAMESIZE   EQU     0
 f_STKGUARD    EQU     0
                 FGX2_EXPORT g
 g            ENT
-                PEI     _fcc_fb
-                TSC
 g_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+g_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+g_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+g_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
-                LDA     10+g_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+g_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 LDY     #4
                 STA     [_fcc_fpr0],Y
                 TAX
                 CMP     #1
                 BCS     _assign_value_type_L1
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _assign_value_type_L1
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 g_FRAMESIZE   EQU     0
 g_STKGUARD    EQU     0
                 FGX2_EXPORT h
 h            ENT
-                PEI     _fcc_fb
-                TSC
 h_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+h_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+h_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 ASL
                 ASL
                 CLC
@@ -96,9 +68,9 @@ h_stkok
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     10+h_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                STA     _fcc_long_hi
                 LDA     8+h_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                STA     _fcc_long_hi
+                LDA     6+h_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     [_fcc_fpr0]
                 TAX
                 LDA     _fcc_long_hi
@@ -114,34 +86,22 @@ h_stkok
                 SBC     _fcc_long_b_hi
                 BCS     _assign_value_type_L2
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _assign_value_type_L2
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 h_FRAMESIZE   EQU     0
 h_STKGUARD    EQU     0
                 FGX2_EXPORT k
 k            ENT
-                PEI     _fcc_fb
-                TSC
 k_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+k_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+k_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+k_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
-                LDA     12+k_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                STA     _fcc_long_hi
                 LDA     10+k_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                STA     _fcc_long_hi
+                LDA     8+k_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 LDY     #6
                 STA     [_fcc_fpr0],Y
                 TAX
@@ -161,86 +121,50 @@ k_stkok
 _assign_value_type_L4
                 BPL     _assign_value_type_L3
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _assign_value_type_L3
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 k_FRAMESIZE   EQU     0
 k_STKGUARD    EQU     0
                 FGX2_EXPORT d
 d            ENT
-                PEI     _fcc_fb
-                TSC
 d_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+d_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+d_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     gs+4
                 TAX
                 CMP     #1
                 BCS     _assign_value_type_L5
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _assign_value_type_L5
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 d_FRAMESIZE   EQU     0
 d_STKGUARD    EQU     0
                 FGX2_EXPORT e
 e            ENT
-                PEI     _fcc_fb
-                TSC
 e_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+e_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+e_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+e_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
-                LDA     10+e_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+e_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     [_fcc_fpr0]
                 TAX
                 CMP     #1
                 BCS     _assign_value_type_L6
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _assign_value_type_L6
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 e_FRAMESIZE   EQU     0
 e_STKGUARD    EQU     0
                 FGX2_EXPORT a
 a            ENT
-                PEI     _fcc_fb
-                TSC
 a_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+a_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+a_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 ASL
                 CLC
                 ADC     #ua
@@ -249,38 +173,26 @@ a_stkok
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     8+a_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+a_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     [_fcc_fpr0]
                 TAX
                 CMP     #1
                 BCS     _assign_value_type_L7
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _assign_value_type_L7
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 a_FRAMESIZE   EQU     0
 a_STKGUARD    EQU     0
                 FGX2_EXPORT si
 si            ENT
-                PEI     _fcc_fb
-                TSC
 si_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+si_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+si_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+si_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
-                LDA     10+si_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+si_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 LDY     #10
                 STA     [_fcc_fpr0],Y
                 SEC
@@ -290,28 +202,16 @@ si_stkok
 _assign_value_type_L9
                 BPL     _assign_value_type_L8
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _assign_value_type_L8
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 si_FRAMESIZE   EQU     0
 si_STKGUARD    EQU     0
                 FGX2_EXPORT rd
 rd            ENT
-                PEI     _fcc_fb
-                TSC
 rd_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+rd_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+rd_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 ASL
                 ASL
                 TAX
@@ -327,28 +227,16 @@ rd_stkok
                 SBC     _fcc_long_b_hi
                 BCS     _assign_value_type_L10
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _assign_value_type_L10
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 rd_FRAMESIZE   EQU     0
 rd_STKGUARD    EQU     0
                 FGX2_EXPORT rs
 rs            ENT
-                PEI     _fcc_fb
-                TSC
 rs_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+rs_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+rs_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 ASL
                 ASL
                 TAX
@@ -367,32 +255,20 @@ rs_stkok
 _assign_value_type_L12
                 BPL     _assign_value_type_L11
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _assign_value_type_L11
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 rs_FRAMESIZE   EQU     0
 rs_STKGUARD    EQU     0
                 FGX2_EXPORT rp
 rp            ENT
-                PEI     _fcc_fb
-                TSC
 rp_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+rp_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+rp_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+rp_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
-                LDA     12+rp_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     10+rp_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 ASL
                 ASL
                 CLC
@@ -417,17 +293,9 @@ rp_stkok
                 SBC     _fcc_long_b_hi
                 BCS     _assign_value_type_L13
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _assign_value_type_L13
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 rp_FRAMESIZE   EQU     0
 rp_STKGUARD    EQU     0

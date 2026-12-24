@@ -6,16 +6,8 @@
                 MX      %00
                 FGX2_EXPORT uret
 uret            ENT
-                PEI     _fcc_fb
-                TSC
 uret_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #36864
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 uret_FRAMESIZE   EQU     0
 uret_STKGUARD    EQU     0

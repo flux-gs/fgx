@@ -6,18 +6,10 @@
                 MX      %00
                 FGX2_EXPORT bump
 bump            ENT
-                PEI     _fcc_fb
-                TSC
 bump_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     bump_sl_n
                 INC
                 STA     bump_sl_n
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 bump_FRAMESIZE   EQU     0
 bump_STKGUARD    EQU     0
@@ -99,12 +91,8 @@ main_stkok        TCS
                 STA     25,S   ; fccstk d=0 b=25
                 LDA     [_fcc_img16]
                 PHA
-                LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
                 LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img16],Y
                 STA     _fcc_tmp_b
                 PLA
                 CLC

@@ -134,12 +134,8 @@ _commast_L2
                 STA     11,S   ; fccstk d=0 b=11
                 LDA     [_fcc_img16]
                 STA     9,S   ; fccstk d=0 b=9
-                LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
                 LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img16],Y
                 STA     11,S   ; fccstk d=0 b=11
                 LDA     9,S   ; fccstk d=0 b=9
                 CMP     #4
@@ -168,23 +164,15 @@ main_FRAMESIZE   EQU     18
 main_STKGUARD    EQU     0
                 FGX2_EXPORT xstty
 xstty            ENT
-                PEI     _fcc_fb
-                TSC
 xstty_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 INC     nxstty
-                LDA     10+xstty_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                STA     _fcc_fpr0+2
                 LDA     8+xstty_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                STA     _fcc_fpr0+2
+                LDA     6+xstty_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 STA     seen_flags
-                LDA     6+xstty_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                LDA     4+xstty_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 RTL
 xstty_FRAMESIZE   EQU     0
 xstty_STKGUARD    EQU     0

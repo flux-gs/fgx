@@ -6,14 +6,16 @@
                 MX      %00
                 FGX2_EXPORT sink
 sink            ENT
-                PEI     _fcc_fb
-                TSC
 sink_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+sink_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_long_hi
                 LDA     6+sink_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_long_hi
+                LDA     4+sink_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                PHA
+                LDA     10+sink_FRAMESIZE,S   ; fccstk d=2 b=8 fs
+                STA     _fcc_tmp_b
+                PLA
+                CLC
+                ADC     _fcc_tmp_b
                 PHA
                 LDA     12+sink_FRAMESIZE,S   ; fccstk d=2 b=10 fs
                 STA     _fcc_tmp_b
@@ -26,16 +28,6 @@ sink_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                PHA
-                LDA     16+sink_FRAMESIZE,S   ; fccstk d=2 b=14 fs
-                STA     _fcc_tmp_b
-                PLA
-                CLC
-                ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 sink_FRAMESIZE   EQU     0
 sink_STKGUARD    EQU     0
@@ -84,12 +76,8 @@ put1_stkok        TCS
                 TYA
                 STA     5,S   ; fccstk d=0 b=5
                 PHA
-                LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
                 LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img16],Y
                 STA     _fcc_tmp_b
                 PLA
                 CLC
@@ -109,34 +97,22 @@ put1_FRAMESIZE   EQU     10
 put1_STKGUARD    EQU     0
                 FGX2_EXPORT setit
 setit            ENT
-                PEI     _fcc_fb
-                TSC
 setit_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+setit_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+setit_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img0
-                LDA     8+setit_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+setit_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img1
-                LDA     10+setit_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+setit_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     [_fcc_img0]
-                LDA     12+setit_FRAMESIZE,S   ; fccstk d=0 b=12 fs
+                LDA     10+setit_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 LDY     #2
                 STA     [_fcc_img0],Y
-                LDA     14+setit_FRAMESIZE,S   ; fccstk d=0 b=14 fs
+                LDA     12+setit_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 LDY     #4
                 STA     [_fcc_img0],Y
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     16+setit_FRAMESIZE,S   ; fccstk d=0 b=16 fs
+                LDA     14+setit_FRAMESIZE,S   ; fccstk d=0 b=14 fs
                 LDY     #6
-                STA     [_fcc_fpr0],Y
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                STA     [_fcc_img0],Y
                 RTL
 setit_FRAMESIZE   EQU     0
 setit_STKGUARD    EQU     0

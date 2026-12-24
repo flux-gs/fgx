@@ -6,22 +6,14 @@
                 MX      %00
                 FGX2_EXPORT bump
 bump            ENT
-                PEI     _fcc_fb
-                TSC
 bump_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+bump_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+bump_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+bump_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDA     #30
                 STA     [_fcc_fpr0]
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 bump_FRAMESIZE   EQU     0
 bump_STKGUARD    EQU     0

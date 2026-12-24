@@ -6,16 +6,8 @@
                 MX      %00
                 FGX2_EXPORT _struct_elem_assign_padof
 _struct_elem_assign_padof            ENT
-                PEI     _fcc_fb
-                TSC
 _struct_elem_assign_padof_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     10+_struct_elem_assign_padof_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                LDA     8+_struct_elem_assign_padof_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 RTL
 _struct_elem_assign_padof_FRAMESIZE   EQU     0
 _struct_elem_assign_padof_STKGUARD    EQU     0

@@ -312,14 +312,10 @@ _dot_ptrfield_subscript_rea_L4
                 LDA     #0
                 CLC
                 ADC     #B+8
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 STZ     _fcc_long_hi
                 LDA     #$C350
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 STZ     _fcc_img0
                 LDA     _fcc_img0
                 ASL

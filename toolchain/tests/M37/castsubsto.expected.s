@@ -43,13 +43,7 @@ _castsubsto_L1
                 INC     _fcc_img0
                 BRA     _castsubsto_L0
 _castsubsto_L2
-                LDA     #words
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     words
                 AND     #$00FF
                 CMP     #1
                 BEQ     _castsubsto_L4
@@ -57,13 +51,7 @@ _castsubsto_L2
                 PLX
                 RTL
 _castsubsto_L4
-                LDA     #words+7
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     words+7
                 AND     #$00FF
                 CMP     #8
                 BEQ     _castsubsto_L5
@@ -71,13 +59,7 @@ _castsubsto_L4
                 PLX
                 RTL
 _castsubsto_L5
-                LDA     #words+5
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     words+5
                 AND     #$00FF
                 STA     _fcc_tmp_b
                 ASL

@@ -108,16 +108,9 @@ main_stkok
                 REP     #$20
                 MX      %00
                 AND     #$00FF
-                LDA     #player
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     player
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     player+2
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -136,15 +129,10 @@ main_stkok
                 ASL
                 CLC
                 ADC     #player
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                TAX
+                LDA:    0,X
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA:    2,X
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -176,16 +164,9 @@ main_stkok
                 STA     [_fcc_fpr0]
                 REP     #$20
                 MX      %00
-                LDA     #player
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     player
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     player+2
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -256,16 +237,9 @@ _incdec_deref_chain_L1
                 REP     #$20
                 MX      %00
                 BNE     _incdec_deref_chain_L2
-                LDA     #player+8
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     player+8
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     player+10
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -292,17 +266,9 @@ _incdec_deref_chain_L1
                 ADC     #7
                 STA     _fcc_img0
 _incdec_deref_chain_L2
-                LDA     #player
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #6
-                LDA     [_fcc_fpr0],Y
+                LDA     player+6
                 STA     _fcc_long_hi
-                LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     player+4
                 LDX     #5
                 STX     _fcc_long_b_lo
                 LDX     #0
@@ -317,16 +283,9 @@ _incdec_deref_chain_L2
                 ADC     #7
                 STA     _fcc_img0
 _incdec_deref_chain_L3
-                LDA     #player+8
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     player+8
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     player+10
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0

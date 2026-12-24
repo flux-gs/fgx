@@ -6,31 +6,15 @@
                 MX      %00
                 FGX2_EXPORT _fnptr_arr_null_f0
 _fnptr_arr_null_f0            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_arr_null_f0_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #30
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_arr_null_f0_FRAMESIZE   EQU     0
 _fnptr_arr_null_f0_STKGUARD    EQU     0
                 FGX2_EXPORT _fnptr_arr_null_f1
 _fnptr_arr_null_f1            ENT
-                PEI     _fcc_fb
-                TSC
 _fnptr_arr_null_f1_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #12
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fnptr_arr_null_f1_FRAMESIZE   EQU     0
 _fnptr_arr_null_f1_STKGUARD    EQU     0

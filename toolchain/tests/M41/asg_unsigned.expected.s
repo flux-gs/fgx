@@ -39,14 +39,8 @@ main_stkok        TCS
                 ADC     #14
                 STA     _fcc_img0
 _asg_unsigned_L0
-                LDA     #ua+2
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #61440
-                STA     [_fcc_fpr0]
+                STA     ua+2
                 STA     _fcc_img1
                 TAY
                 STZ     _fcc_img2

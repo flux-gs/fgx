@@ -163,11 +163,7 @@ shadow_then_outer_FRAMESIZE   EQU     8
 shadow_then_outer_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 FGX2_FARCALL outer_sum
                 PHA
                 FGX2_FARCALL first
@@ -187,10 +183,6 @@ main_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

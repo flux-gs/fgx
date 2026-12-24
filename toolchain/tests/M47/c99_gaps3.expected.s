@@ -6,30 +6,18 @@
                 MX      %00
                 FGX2_EXPORT _c99_gaps3_twice
 _c99_gaps3_twice            ENT
-                PEI     _fcc_fb
-                TSC
 _c99_gaps3_twice_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+_c99_gaps3_twice_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_c99_gaps3_twice_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 ASL
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _c99_gaps3_twice_FRAMESIZE   EQU     0
 _c99_gaps3_twice_STKGUARD    EQU     0
                 FGX2_EXPORT _c99_gaps3_getfn
 _c99_gaps3_getfn            ENT
-                PEI     _fcc_fb
-                TSC
 _c99_gaps3_getfn_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+_c99_gaps3_getfn_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+_c99_gaps3_getfn_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+_c99_gaps3_getfn_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDA     _c99_gaps3_FA0+2
                 STA     _fcc_fpr1+2
@@ -43,9 +31,9 @@ _c99_gaps3_getfn_stkok
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                LDA     12+_c99_gaps3_getfn_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                STA     _fcc_fpr0+2
                 LDA     10+_c99_gaps3_getfn_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                STA     _fcc_fpr0+2
+                LDA     8+_c99_gaps3_getfn_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr1
                 STZ     _fcc_fpr1+2
@@ -58,10 +46,6 @@ _c99_gaps3_getfn_stkok
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _c99_gaps3_getfn_FRAMESIZE   EQU     0
 _c99_gaps3_getfn_STKGUARD    EQU     0
@@ -144,16 +128,10 @@ _c99_gaps3_L2
                 ADC     #6
                 STA     1,S   ; fccstk d=0 b=1
 _c99_gaps3_L1
-                LDA     #_c99_gaps3_menus
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     _c99_gaps3_menus
                 PHA
                 LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     _c99_gaps3_menus+2
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -556,19 +534,18 @@ _c99_gaps3_L9
                 INC     _fcc_img18
                 BRL     _c99_gaps3_L8
 _c99_gaps3_L10
+                LDA     #77
+                STA     _c99_gaps3_jys+250
+                LDA     #7
+                STA     _fcc_img18
+                LDA     #1
+                STA     _fcc_img19
                 LDA     #_c99_gaps3_jys+126
                 STA     _fcc_fpr0
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #77
-                LDY     #124
-                STA     [_fcc_fpr0],Y
-                LDA     #7
-                STA     _fcc_img18
-                LDA     #1
-                STA     _fcc_img19
                 LDA     _fcc_fpr0
                 CLC
                 ADC     #4
@@ -680,14 +657,7 @@ _c99_gaps3_L10
                 REP     #$20
                 MX      %00
                 BNE     _c99_gaps3_L16
-                LDA     #_c99_gaps3_jys+126
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #124
-                LDA     [_fcc_fpr0],Y
+                LDA     _c99_gaps3_jys+250
                 CMP     #77
                 BNE     _c99_gaps3_L16
                 LDA     #_c99_gaps3_jys

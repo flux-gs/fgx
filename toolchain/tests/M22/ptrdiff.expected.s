@@ -76,11 +76,7 @@ main_stkok        TCS
                 STA     _fcc_img11
                 LDA     _fcc_fpr0
                 STA     _fcc_img10
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img2
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0
                 SEC
                 SBC     _fcc_img0
                 LSR
@@ -96,11 +92,7 @@ main_stkok        TCS
                 TYA
                 RTL
 _ptrdiff_L0
-                LDA     _fcc_img7
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img6
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0
                 SEC
                 SBC     _fcc_img4
                 LDX     #6
@@ -117,11 +109,7 @@ _ptrdiff_L0
                 TYA
                 RTL
 _ptrdiff_L1
-                LDA     _fcc_img11
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img10
-                STA     _fcc_fpr0
-                LDA     _fcc_fpr0
                 SEC
                 SBC     _fcc_img8
                 LSR

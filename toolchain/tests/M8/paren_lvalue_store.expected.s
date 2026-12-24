@@ -6,16 +6,8 @@
                 MX      %00
                 FGX2_EXPORT rhs_val
 rhs_val            ENT
-                PEI     _fcc_fb
-                TSC
 rhs_val_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 rhs_val_FRAMESIZE   EQU     0
 rhs_val_STKGUARD    EQU     0

@@ -22,20 +22,14 @@ main_stkok        TCS
                 STA     _fcc_img1
                 LDA     _fcc_fpr0
                 STA     _fcc_img0
-                LDA     #g
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #$0001
                 STA     _fcc_long_hi
                 LDA     #$1170
-                STA     [_fcc_fpr0]
+                STA     g
                 TAX
                 LDA     _fcc_long_hi
                 LDY     #2
-                STA     [_fcc_fpr0],Y
+                STA     g+2
                 TXA
                 LDA     #4
                 CLC
@@ -214,16 +208,9 @@ _longfield_L10
                 TYA
                 RTL
 _longfield_L9
-                LDA     #arr+6
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     arr+8
                 STA     _fcc_long_hi
-                LDA     [_fcc_fpr0]
+                LDA     arr+6
                 LDX     #34464
                 STX     _fcc_long_b_lo
                 LDX     #1
@@ -233,8 +220,7 @@ _longfield_L9
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _longfield_L12
-                LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     arr+10
                 CMP     #4
                 BEQ     _longfield_L11
 _longfield_L12
@@ -247,16 +233,9 @@ _longfield_L12
                 TYA
                 RTL
 _longfield_L11
-                LDA     #arr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     arr+2
                 STA     _fcc_long_hi
-                LDA     [_fcc_fpr0]
+                LDA     arr
                 LDX     #1
                 STX     _fcc_long_b_lo
                 LDX     #0
@@ -266,8 +245,7 @@ _longfield_L11
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _longfield_L14
-                LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     arr+4
                 CMP     #2
                 BEQ     _longfield_L13
 _longfield_L14

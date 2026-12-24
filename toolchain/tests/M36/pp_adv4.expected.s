@@ -6,18 +6,10 @@
                 MX      %00
                 FGX2_EXPORT take2
 take2            ENT
-                PEI     _fcc_fb
-                TSC
 take2_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+take2_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+take2_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 CLC
-                ADC     8+take2_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                ADC     6+take2_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 RTL
 take2_FRAMESIZE   EQU     0
 take2_STKGUARD    EQU     0

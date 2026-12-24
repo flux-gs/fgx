@@ -8,35 +8,21 @@
 main            ENT
                 PHA
 main_stkok
-                LDA     #c
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #$55E1
                 STA     _fcc_long_hi
                 LDA     #$191C
-                STA     [_fcc_fpr0]
+                STA     c
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
-                STA     [_fcc_fpr0],Y
+                STA     c+2
                 TXA
-                LDA     #c+4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #$55E1
                 STA     _fcc_long_hi
                 LDA     #$191C
-                STA     [_fcc_fpr0]
+                STA     c+4
                 TAX
                 LDA     _fcc_long_hi
-                LDY     #2
-                STA     [_fcc_fpr0],Y
+                STA     c+6
                 TXA
                 PHA
                 PHB

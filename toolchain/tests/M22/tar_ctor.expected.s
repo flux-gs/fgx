@@ -6,19 +6,15 @@
                 MX      %00
                 FGX2_EXPORT nullslot
 nullslot            ENT
-                PEI     _fcc_fb
-                TSC
 nullslot_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+nullslot_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+nullslot_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img0
-                LDA     8+nullslot_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+nullslot_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img1
                 STA     _fcc_ptr+2
                 LDA     _fcc_img0
                 PHA
-                LDA     12+nullslot_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     10+nullslot_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 ASL
                 ASL
                 CLC
@@ -111,10 +107,6 @@ nullslot_stkok
 _tar_ctor_L0
                 LDA     #0
 _tar_ctor_L1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 nullslot_FRAMESIZE   EQU     0
 nullslot_STKGUARD    EQU     0

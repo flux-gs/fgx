@@ -6,11 +6,7 @@
                 MX      %00
                 FGX2_EXPORT lookup
 lookup            ENT
-                PEI     _fcc_fb
-                TSC
 lookup_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     calls
                 INC
                 STA     calls
@@ -22,20 +18,12 @@ lookup_stkok
                 LDA     #root
                 STA     _fcc_fpr0
                 PLA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 lookup_FRAMESIZE   EQU     0
 lookup_STKGUARD    EQU     0
                 FGX2_EXPORT ivec
 ivec            ENT
-                PEI     _fcc_fb
-                TSC
 ivec_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     calls
                 INC
                 STA     calls
@@ -47,10 +35,6 @@ ivec_stkok
                 LDA     #vec
                 STA     _fcc_fpr0
                 PLA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ivec_FRAMESIZE   EQU     0
 ivec_STKGUARD    EQU     0
@@ -263,22 +247,10 @@ _callchain_incdec_L14
                 PLX
                 RTL
 _callchain_incdec_L15
-                LDA     #sub
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #100
-                STA     [_fcc_fpr0]
-                LDA     #sub+4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                STA     sub
                 LDA     #200
-                STA     [_fcc_fpr0]
+                STA     sub+4
                 PHA
                 PHB
                 PHB

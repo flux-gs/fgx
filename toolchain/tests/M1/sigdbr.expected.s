@@ -6,19 +6,11 @@
                 MX      %00
                 FGX2_EXPORT sig_handler
 sig_handler            ENT
-                PEI     _fcc_fb
-                TSC
 sig_handler_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #16896
                 CLC
-                ADC     6+sig_handler_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                ADC     4+sig_handler_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     sig_flag
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 sig_handler_FRAMESIZE   EQU     0
 sig_handler_STKGUARD    EQU     0

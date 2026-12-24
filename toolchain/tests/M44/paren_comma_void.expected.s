@@ -6,17 +6,9 @@
                 MX      %00
                 FGX2_EXPORT set
 set            ENT
-                PEI     _fcc_fb
-                TSC
 set_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+set_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+set_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     g
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 set_FRAMESIZE   EQU     0
 set_STKGUARD    EQU     0

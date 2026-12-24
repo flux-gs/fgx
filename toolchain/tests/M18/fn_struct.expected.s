@@ -6,18 +6,10 @@
                 MX      %00
                 FGX2_EXPORT seven
 seven            ENT
-                PEI     _fcc_fb
-                TSC
 seven_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #7
                 CLC
-                ADC     6+seven_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                ADC     4+seven_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 RTL
 seven_FRAMESIZE   EQU     0
 seven_STKGUARD    EQU     0

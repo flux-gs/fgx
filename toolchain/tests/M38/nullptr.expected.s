@@ -6,19 +6,11 @@
                 MX      %00
                 FGX2_EXPORT ident
 ident            ENT
-                PEI     _fcc_fb
-                TSC
 ident_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+ident_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+ident_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+ident_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ident_FRAMESIZE   EQU     0
 ident_STKGUARD    EQU     0

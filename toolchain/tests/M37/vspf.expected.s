@@ -198,15 +198,11 @@ main_FRAMESIZE   EQU     6
 main_STKGUARD    EQU     0
                 FGX2_EXPORT fmtit
 fmtit            ENT
-                PEI     _fcc_fb
-                TSC
 fmtit_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 STZ     _fcc_ptr+2
                 TSC
                 CLC
-                ADC     #10+fmtit_FRAMESIZE
+                ADC     #8+fmtit_FRAMESIZE
                 STA     _fcc_fpr0
                 SEP     #$20
                 MX      %10
@@ -217,9 +213,9 @@ fmtit_stkok
                 LDA     _fcc_fpr0
                 PEI     _fcc_fpr0+2
                 PEI     _fcc_fpr0
-                LDA     12+fmtit_FRAMESIZE,S   ; fccstk d=4 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     10+fmtit_FRAMESIZE,S   ; fccstk d=4 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     8+fmtit_FRAMESIZE,S   ; fccstk d=4 b=4 fs
                 PEI     _fcc_fpr0+2
                 PHA
                 PHA
@@ -238,10 +234,6 @@ fmtit_stkok
                 CLC
                 ADC     #12
                 TCS
-                TYA
-                TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 fmtit_FRAMESIZE   EQU     0

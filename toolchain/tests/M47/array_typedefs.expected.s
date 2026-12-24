@@ -201,12 +201,11 @@ _array_typedefs_L12
                 DEY
                 DEY
                 BPL     _array_typedefs_L12
-                LDA     [_fcc_fpr0]
+                LDA     colors+8
                 AND     #$00FF
                 CMP     #3
                 BNE     _array_typedefs_L13
-                LDY     #1
-                LDA     [_fcc_fpr0],Y
+                LDA     colors+9
                 AND     #$00FF
                 CMP     #35
                 BNE     _array_typedefs_L13
@@ -240,24 +239,11 @@ _array_typedefs_L13
                 CLC
                 ADC     #10
                 TCS
-                LDA     #colors+28
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #1
-                LDA     [_fcc_fpr0],Y
+                LDA     colors+29
                 AND     #$00FF
                 CMP     #17
                 BNE     _array_typedefs_L14
-                LDA     #colors
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     colors
                 AND     #$00FF
                 CMP     #1
                 BNE     _array_typedefs_L14
@@ -282,26 +268,12 @@ _array_typedefs_L14
                 PLY
                 PLY
                 PLY
-                LDA     #colors+28
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #1
-                LDA     [_fcc_fpr0],Y
+                LDA     colors+29
                 AND     #$00FF
                 TAX
                 CMP     #15
                 BNE     _array_typedefs_L15
-                LDA     #colors+4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     colors+6
                 AND     #$00FF
                 TAX
                 CMP     #99

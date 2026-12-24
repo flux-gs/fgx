@@ -6,20 +6,12 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDX     #0
                 LDA:    a,X
                 CMP     #3
                 BEQ     _biginit_L0
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _biginit_L0
                 LDX     #2
@@ -27,10 +19,6 @@ _biginit_L0
                 CMP     #10
                 BEQ     _biginit_L1
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _biginit_L1
                 LDX     #2198
@@ -45,10 +33,6 @@ _biginit_L1
                 CMP     _fcc_tmp_b
                 BEQ     _biginit_L2
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _biginit_L2
                 LDX     #2046
@@ -63,10 +47,6 @@ _biginit_L2
                 CMP     _fcc_tmp_b
                 BEQ     _biginit_L3
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _biginit_L3
                 LDX     #2048
@@ -81,17 +61,9 @@ _biginit_L3
                 CMP     _fcc_tmp_b
                 BEQ     _biginit_L4
                 LDA     #5
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _biginit_L4
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

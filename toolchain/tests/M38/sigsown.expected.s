@@ -6,11 +6,7 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #120
                 SEP     #$20
                 MX      %10
@@ -54,23 +50,15 @@ main_stkok
                 ADC     #12
                 TCS
                 TYA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0
                 FGX2_EXPORT fill
 fill            ENT
-                PEI     _fcc_fb
-                TSC
 fill_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+fill_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+fill_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 LDA     #0
                 CLC
@@ -81,9 +69,9 @@ fill_stkok
                 AND     #$00FF
                 CMP     #120
                 BNE     _sigsown_L0
-                LDA     12+fill_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                STA     _fcc_ptr+2
                 LDA     10+fill_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                STA     _fcc_ptr+2
+                LDA     8+fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 PHA
                 LDA     #1
                 CLC
@@ -94,9 +82,9 @@ fill_stkok
                 AND     #$00FF
                 CMP     #98
                 BNE     _sigsown_L0
-                LDA     16+fill_FRAMESIZE,S   ; fccstk d=0 b=16 fs
-                STA     _fcc_ptr+2
                 LDA     14+fill_FRAMESIZE,S   ; fccstk d=0 b=14 fs
+                STA     _fcc_ptr+2
+                LDA     12+fill_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 PHA
                 LDA     #0
                 CLC
@@ -108,17 +96,9 @@ fill_stkok
                 CMP     #99
                 BNE     _sigsown_L0
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _sigsown_L0
                 LDA     #7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 fill_FRAMESIZE   EQU     0
 fill_STKGUARD    EQU     0

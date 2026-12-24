@@ -6,11 +6,7 @@
                 MX      %00
                 FGX2_EXPORT lt
 lt            ENT
-                PEI     _fcc_fb
-                TSC
 lt_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     a
                 SEC
                 SBC     b
@@ -23,20 +19,12 @@ _cmp_branch_L2
 _cmp_branch_L0
                 LDA     #0
 _cmp_branch_L1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 lt_FRAMESIZE   EQU     0
 lt_STKGUARD    EQU     0
                 FGX2_EXPORT gt
 gt            ENT
-                PEI     _fcc_fb
-                TSC
 gt_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     a
                 STA     _fcc_tmp_b
                 LDA     b
@@ -51,20 +39,12 @@ _cmp_branch_L5
 _cmp_branch_L3
                 LDA     #0
 _cmp_branch_L4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 gt_FRAMESIZE   EQU     0
 gt_STKGUARD    EQU     0
                 FGX2_EXPORT le
 le            ENT
-                PEI     _fcc_fb
-                TSC
 le_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     a
                 STA     _fcc_tmp_b
                 LDA     b
@@ -79,20 +59,12 @@ _cmp_branch_L8
 _cmp_branch_L6
                 LDA     #0
 _cmp_branch_L7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 le_FRAMESIZE   EQU     0
 le_STKGUARD    EQU     0
                 FGX2_EXPORT ge
 ge            ENT
-                PEI     _fcc_fb
-                TSC
 ge_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     a
                 SEC
                 SBC     b
@@ -105,20 +77,12 @@ _cmp_branch_L11
 _cmp_branch_L9
                 LDA     #0
 _cmp_branch_L10
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ge_FRAMESIZE   EQU     0
 ge_STKGUARD    EQU     0
                 FGX2_EXPORT eq
 eq            ENT
-                PEI     _fcc_fb
-                TSC
 eq_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     a
                 CMP     b
                 BNE     _cmp_branch_L12
@@ -127,20 +91,12 @@ eq_stkok
 _cmp_branch_L12
                 LDA     #0
 _cmp_branch_L13
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 eq_FRAMESIZE   EQU     0
 eq_STKGUARD    EQU     0
                 FGX2_EXPORT ne
 ne            ENT
-                PEI     _fcc_fb
-                TSC
 ne_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     a
                 CMP     b
                 BEQ     _cmp_branch_L14
@@ -149,20 +105,12 @@ ne_stkok
 _cmp_branch_L14
                 LDA     #0
 _cmp_branch_L15
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ne_FRAMESIZE   EQU     0
 ne_STKGUARD    EQU     0
                 FGX2_EXPORT ult
 ult            ENT
-                PEI     _fcc_fb
-                TSC
 ult_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDX     ua
                 LDA     ub
                 STA     _fcc_tmp_b
@@ -174,20 +122,12 @@ ult_stkok
 _cmp_branch_L16
                 LDA     #0
 _cmp_branch_L17
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ult_FRAMESIZE   EQU     0
 ult_STKGUARD    EQU     0
                 FGX2_EXPORT ugt
 ugt            ENT
-                PEI     _fcc_fb
-                TSC
 ugt_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDX     ua
                 LDA     ub
                 STA     _fcc_tmp_b
@@ -202,20 +142,12 @@ ugt_stkok
 _cmp_branch_L18
                 LDA     #0
 _cmp_branch_L19
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ugt_FRAMESIZE   EQU     0
 ugt_STKGUARD    EQU     0
                 FGX2_EXPORT ule
 ule            ENT
-                PEI     _fcc_fb
-                TSC
 ule_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDX     ua
                 LDA     ub
                 STA     _fcc_tmp_b
@@ -230,20 +162,12 @@ ule_stkok
 _cmp_branch_L20
                 LDA     #0
 _cmp_branch_L21
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ule_FRAMESIZE   EQU     0
 ule_STKGUARD    EQU     0
                 FGX2_EXPORT uge
 uge            ENT
-                PEI     _fcc_fb
-                TSC
 uge_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDX     ua
                 LDA     ub
                 STA     _fcc_tmp_b
@@ -255,10 +179,6 @@ uge_stkok
 _cmp_branch_L22
                 LDA     #0
 _cmp_branch_L23
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 uge_FRAMESIZE   EQU     0
 uge_STKGUARD    EQU     0

@@ -96,11 +96,7 @@ streq_FRAMESIZE   EQU     2
 streq_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #16393
                 STA     _fcc_q3
                 LDA     #7864
@@ -164,10 +160,6 @@ main_stkok
                 CMP     #0
                 BNE     _f_printf_L2
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_printf_L2
                 LDA     #16384
@@ -231,10 +223,6 @@ _f_printf_L2
                 CMP     #0
                 BNE     _f_printf_L3
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_printf_L3
                 LDA     #16393
@@ -300,10 +288,6 @@ _f_printf_L3
                 CMP     #0
                 BNE     _f_printf_L4
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_printf_L4
                 LDA     #16376
@@ -372,10 +356,6 @@ _f_printf_L4
                 CMP     #0
                 BNE     _f_printf_L5
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_printf_L5
                 LDA     #16352
@@ -439,10 +419,6 @@ _f_printf_L5
                 CMP     #0
                 BNE     _f_printf_L6
                 LDA     #5
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_printf_L6
                 LDA     #16453
@@ -506,10 +482,6 @@ _f_printf_L6
                 CMP     #0
                 BNE     _f_printf_L7
                 LDA     #6
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_printf_L7
                 LDA     #16458
@@ -575,10 +547,6 @@ _f_printf_L7
                 CMP     #0
                 BNE     _f_printf_L8
                 LDA     #7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_printf_L8
                 LDA     #16345
@@ -644,10 +612,6 @@ _f_printf_L8
                 CMP     #0
                 BNE     _f_printf_L9
                 LDA     #8
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_printf_L9
                 LDA     #16458
@@ -713,10 +677,6 @@ _f_printf_L9
                 CMP     #0
                 BNE     _f_printf_L10
                 LDA     #9
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_printf_L10
                 LDA     #16458
@@ -780,10 +740,6 @@ _f_printf_L10
                 CMP     #0
                 BNE     _f_printf_L11
                 LDA     #10
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_printf_L11
                 LDA     #16458
@@ -847,10 +803,6 @@ _f_printf_L11
                 CMP     #0
                 BNE     _f_printf_L12
                 LDA     #11
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_printf_L12
                 LDA     #16419
@@ -916,10 +868,6 @@ _f_printf_L12
                 CMP     #0
                 BNE     _f_printf_L13
                 LDA     #12
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_printf_L13
                 LDA     #16419
@@ -985,17 +933,9 @@ _f_printf_L13
                 CMP     #0
                 BNE     _f_printf_L14
                 LDA     #13
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_printf_L14
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

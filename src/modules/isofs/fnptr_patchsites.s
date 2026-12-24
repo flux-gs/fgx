@@ -8,6 +8,24 @@
 ; single-bank image already is.
 
 _modFnPtrTab    ANOP
+                DA      $2184
+                DA      $2188
+                DA      $218C
+                DA      $2190
+                DA      $2194
+                DA      $2198
+                DA      $219C
+                DA      $21A0
+                DA      $21A4
+                DA      $21A8
+                DA      $21AC
+                DA      $21B0
+                DA      $21B4
+                DA      $21B8
+                DA      $21BC
+                DA      $21C0
+                DA      $21C4
+                DA      $21C8
                 DA      $21CC
                 DA      $21D0
                 DA      $21D4
@@ -22,28 +40,10 @@ _modFnPtrTab    ANOP
                 DA      $21F8
                 DA      $21FC
                 DA      $2200
-                DA      $2204
-                DA      $2208
-                DA      $220C
-                DA      $2210
-                DA      $2214
-                DA      $2218
-                DA      $221C
-                DA      $2220
-                DA      $2224
-                DA      $2228
-                DA      $222C
-                DA      $2230
-                DA      $2234
-                DA      $2238
-                DA      $223C
-                DA      $2240
-                DA      $2244
-                DA      $2248
-                DA      $32A6
-                DA      $32AA
-                DA      $32AE
-                DA      $32B2
-                DA      $32B6
-                DA      $32BA
+                DA      $3252
+                DA      $3256
+                DA      $325A
+                DA      $325E
+                DA      $3262
+                DA      $3266
 _modFnPtrBytes  EQU     76      ; 38 cell(s), 2 bytes of table each

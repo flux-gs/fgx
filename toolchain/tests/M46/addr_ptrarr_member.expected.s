@@ -6,18 +6,14 @@
                 MX      %00
                 FGX2_EXPORT same
 same            ENT
-                PEI     _fcc_fb
-                TSC
 same_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+same_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+same_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+same_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
-                LDA     12+same_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                STA     _fcc_fpr1+2
                 LDA     10+same_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                STA     _fcc_fpr1+2
+                LDA     8+same_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_fpr1
                 LDA     _fcc_fpr0
                 CMP     _fcc_fpr1
@@ -34,10 +30,6 @@ same_stkok
 _addr_ptrarr_member_L0
                 LDA     #0
 _addr_ptrarr_member_L1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 same_FRAMESIZE   EQU     0
 same_STKGUARD    EQU     0
@@ -122,15 +114,10 @@ f_stkok        TCS
                 ASL
                 CLC
                 ADC     #scr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                TAX
+                LDA:    0,X
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA:    2,X
                 STA     _fcc_fpr0+2
                 PLA
                 INC
@@ -187,15 +174,10 @@ _addr_ptrarr_member_L2
                 ASL
                 CLC
                 ADC     #scr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                TAX
+                LDA:    0,X
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA:    2,X
                 STA     _fcc_fpr0+2
                 PLA
                 CLC
@@ -224,15 +206,10 @@ _addr_ptrarr_member_L3
                 ASL
                 CLC
                 ADC     #scr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                TAX
+                LDA:    0,X
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA:    2,X
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -275,15 +252,10 @@ _addr_ptrarr_member_L4
                 ASL
                 CLC
                 ADC     #names
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                TAX
+                LDA:    0,X
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA:    2,X
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -323,15 +295,10 @@ _addr_ptrarr_member_L4
                 ASL
                 CLC
                 ADC     #names
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                TAX
+                LDA:    0,X
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA:    2,X
                 STA     _fcc_fpr0+2
                 PLA
                 INC

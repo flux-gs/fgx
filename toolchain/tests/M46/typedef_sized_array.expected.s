@@ -6,14 +6,10 @@
                 MX      %00
                 FGX2_EXPORT third
 third            ENT
-                PEI     _fcc_fb
-                TSC
 third_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+third_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+third_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+third_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 LDA     #4
                 CLC
@@ -42,10 +38,6 @@ third_stkok
                 STA     _fcc_tmp_b
                 PLA
                 JSR     _fcc_eq16
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 third_FRAMESIZE   EQU     0
 third_STKGUARD    EQU     0
@@ -101,23 +93,10 @@ _typedef_sized_array_L0
                 PLA
                 LDA     #11
                 STA     g+2
-                LDA     #gp+4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #12
-                LDY     #2
-                STA     [_fcc_fpr0],Y
-                LDA     #gp
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                STA     gp+6
                 LDA     #3
-                STA     [_fcc_fpr0]
+                STA     gp
                 STZ     _fcc_fpr0+2
                 LDA     _fcc_fb
                 CLC
@@ -173,26 +152,13 @@ _typedef_sized_array_L2
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #gp+4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     gp+6
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #gp
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     gp
                 STA     _fcc_tmp_b
                 PLA
                 CLC

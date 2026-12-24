@@ -1143,13 +1143,9 @@ _addr_member_elem_L32
                 LDA     #4
                 CLC
                 ADC     #c+50
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #0
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 LDA     #0
                 STA     c+64
                 PHA

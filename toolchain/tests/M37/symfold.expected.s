@@ -6,50 +6,34 @@
                 MX      %00
                 FGX2_EXPORT take
 take            ENT
-                PEI     _fcc_fb
-                TSC
 take_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+take_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+take_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+take_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDY     #14
                 LDA     [_fcc_fpr0],Y
                 AND     #$00FF
                 PHA
-                LDA     12+take_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     10+take_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 take_FRAMESIZE   EQU     0
 take_STKGUARD    EQU     0
                 FGX2_EXPORT addr
 addr            ENT
-                PEI     _fcc_fb
-                TSC
 addr_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+addr_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+addr_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+addr_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 AND     #$00FF
                 STA     _fcc_long_hi
                 LDA     _fcc_fpr0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 addr_FRAMESIZE   EQU     0
 addr_STKGUARD    EQU     0
@@ -96,14 +80,14 @@ main            ENT
 main_stkok        TCS
                 LDA     #0
                 STA     3,S   ; fccstk d=0 b=3
+                LDA     #3
+                STA     tab+16
                 LDA     #tab+16
                 STA     _fcc_fpr0
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #3
-                STA     [_fcc_fpr0]
                 LDA     _fcc_fpr0
                 PHA
                 PHB
@@ -127,7 +111,7 @@ main_stkok        TCS
                 SEP     #$20
                 MX      %10
                 LDY     #14
-                STA     [_fcc_fpr0],Y
+                STA     tab+30
                 REP     #$20
                 MX      %00
                 LDA     tab+16
@@ -192,21 +176,12 @@ _symfold_L4
                 TAY
                 BRL     main_bandx
 _symfold_L5
-                LDA     #tab+16
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     tab+16
                 CMP     #1
                 BNE     _symfold_L7
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     tab+18
                 PHA
-                INY
-                INY
-                LDA     [_fcc_fpr0],Y
+                LDA     tab+20
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -239,13 +214,7 @@ _symfold_L6
                 LDA     _fcc_tmp_b
                 CMP     #1
                 BNE     _symfold_L10
-                LDA     #tab+16
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     tab+16
                 BEQ     _symfold_L9
 _symfold_L10
                 LDA     #4
@@ -282,17 +251,10 @@ _symfold_L13
                 TAY
                 BRL     main_bandx
 _symfold_L11
-                LDA     #tab+32
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #120
                 SEP     #$20
                 MX      %10
-                LDY     #14
-                STA     [_fcc_fpr0],Y
+                STA     tab+46
                 REP     #$20
                 MX      %00
                 LDA     tab+46
@@ -331,10 +293,8 @@ _symfold_L14
                 BRL     main_bandx
 _symfold_L15
                 LDA     #4660
-                LDY     #12
-                STA     [_fcc_fpr0],Y
-                LDY     #12
-                LDA     [_fcc_fpr0],Y
+                STA     tab+44
+                LDA     tab+44
                 CMP     #4660
                 BEQ     _symfold_L16
                 LDA     #8
@@ -363,13 +323,7 @@ _symfold_L16
                 TAY
                 BRL     main_bandx
 _symfold_L17
-                LDA     #tab+16
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     tab+16
                 BPL     _symfold_L18
                 LDA     #2
                 BRA     _symfold_L19
@@ -406,13 +360,8 @@ _symfold_L20
                 ASL
                 CLC
                 ADC     #tab
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #14
-                LDA     [_fcc_fpr0],Y
+                TAX
+                LDA:    14,X
                 AND     #$00FF
                 BEQ     _symfold_L21
                 LDA     #11
@@ -570,15 +519,10 @@ _symfold_L26
                 LDA     #0
                 CLC
                 ADC     #lg+4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                TAX
+                LDA:    2,X
                 STA     _fcc_long_hi
-                LDA     [_fcc_fpr0]
+                LDA:    0,X
                 LDX     #22136
                 STX     _fcc_long_b_lo
                 LDX     #4660
@@ -655,14 +599,7 @@ _symfold_L30
                 STA     tab+14
                 REP     #$20
                 MX      %00
-                LDA     #tab
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #14
-                LDA     [_fcc_fpr0],Y
+                LDA     tab+14
                 AND     #$00FF
                 CMP     #5
                 BEQ     _symfold_L32

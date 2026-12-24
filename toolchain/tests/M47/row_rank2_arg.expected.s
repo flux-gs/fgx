@@ -6,11 +6,7 @@
                 MX      %00
                 FGX2_EXPORT _row_rank2_arg_take
 _row_rank2_arg_take            ENT
-                PEI     _fcc_fb
-                TSC
 _row_rank2_arg_take_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #_row_rank2_arg_seen
                 PHA
                 LDA     _row_rank2_arg_nseen
@@ -22,9 +18,9 @@ _row_rank2_arg_take_stkok
                 PLA
                 TYA
                 PHA
-                LDA     10+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     8+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=2 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     6+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=2 b=4 fs
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr0+2
                 STA     _fcc_ptr+2
@@ -51,9 +47,9 @@ _row_rank2_arg_take_stkok
                 PLA
                 TYA
                 PHA
-                LDA     14+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=2 b=12 fs
-                STA     _fcc_long_hi
                 LDA     12+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                STA     _fcc_long_hi
+                LDA     10+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 TAY
                 LDA     1,S
                 TAX
@@ -61,9 +57,9 @@ _row_rank2_arg_take_stkok
                 STA:    $0000,X
                 PLA
                 INC     _row_rank2_arg_nseen
-                LDA     8+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 LDA     #0
                 CLC
@@ -97,9 +93,9 @@ _row_rank2_arg_take_stkok
                 PLA
                 PLA
                 TYA
-                LDA     8+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+_row_rank2_arg_take_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 LDA     #1
                 CLC
@@ -126,10 +122,6 @@ _row_rank2_arg_take_stkok
                 MX      %00
                 PLA
                 PLA
-                TYA
-                TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _row_rank2_arg_take_FRAMESIZE   EQU     0

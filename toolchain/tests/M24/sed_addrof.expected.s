@@ -60,23 +60,9 @@ main_stkok        TCS
                 STA     [_fcc_fpr0],Y
                 REP     #$20
                 MX      %00
-                LDA     #tbl+24
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #10
-                LDA     [_fcc_fpr0],Y
+                LDA     tbl+34
                 PHA
-                LDA     #tbl
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #10
-                LDA     [_fcc_fpr0],Y
+                LDA     tbl+10
                 STA     _fcc_tmp_b
                 PLA
                 CLC

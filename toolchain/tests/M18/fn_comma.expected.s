@@ -6,31 +6,15 @@
                 MX      %00
                 FGX2_EXPORT add10
 add10            ENT
-                PEI     _fcc_fb
-                TSC
 add10_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #10
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 add10_FRAMESIZE   EQU     0
 add10_STKGUARD    EQU     0
                 FGX2_EXPORT add32
 add32            ENT
-                PEI     _fcc_fb
-                TSC
 add32_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #32
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 add32_FRAMESIZE   EQU     0
 add32_STKGUARD    EQU     0

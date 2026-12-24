@@ -6,38 +6,22 @@
                 MX      %00
                 FGX2_EXPORT ar_get
 ar_get            ENT
-                PEI     _fcc_fb
-                TSC
 ar_get_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+ar_get_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+ar_get_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+ar_get_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDY     #6
                 LDA     [_fcc_fpr0],Y
                 INC
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ar_get_FRAMESIZE   EQU     0
 ar_get_STKGUARD    EQU     0
                 FGX2_EXPORT ar_twice
 ar_twice            ENT
-                PEI     _fcc_fb
-                TSC
 ar_twice_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+ar_twice_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+ar_twice_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 ASL
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ar_twice_FRAMESIZE   EQU     0
 ar_twice_STKGUARD    EQU     0

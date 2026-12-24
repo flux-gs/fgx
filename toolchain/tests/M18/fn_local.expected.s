@@ -6,17 +6,9 @@
                 MX      %00
                 FGX2_EXPORT double_it
 double_it            ENT
-                PEI     _fcc_fb
-                TSC
 double_it_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+double_it_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+double_it_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 ASL
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 double_it_FRAMESIZE   EQU     0
 double_it_STKGUARD    EQU     0

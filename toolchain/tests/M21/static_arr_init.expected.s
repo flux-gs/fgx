@@ -6,11 +6,7 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 TAX
                 SEP     #$20
@@ -27,10 +23,6 @@ main_stkok
                 CMP     #97
                 BEQ     _static_arr_init_L0
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _static_arr_init_L0
                 LDA     #4
@@ -50,10 +42,6 @@ _static_arr_init_L0
                 CMP     #98
                 BEQ     _static_arr_init_L1
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _static_arr_init_L1
                 LDA     #8
@@ -72,10 +60,6 @@ _static_arr_init_L1
                 CMP     #99
                 BEQ     _static_arr_init_L2
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _static_arr_init_L2
                 LDX     #0
@@ -84,10 +68,6 @@ _static_arr_init_L2
                 CMP     #120
                 BEQ     _static_arr_init_L3
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _static_arr_init_L3
                 LDX     #2
@@ -96,10 +76,6 @@ _static_arr_init_L3
                 CMP     #122
                 BEQ     _static_arr_init_L4
                 LDA     #5
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _static_arr_init_L4
                 LDX     #3
@@ -107,10 +83,6 @@ _static_arr_init_L4
                 AND     #$00FF
                 BEQ     _static_arr_init_L5
                 LDA     #6
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _static_arr_init_L5
                 LDX     #0
@@ -118,10 +90,6 @@ _static_arr_init_L5
                 CMP     #10
                 BEQ     _static_arr_init_L6
                 LDA     #7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _static_arr_init_L6
                 LDX     #6
@@ -129,17 +97,9 @@ _static_arr_init_L6
                 CMP     #$FFFF
                 BEQ     _static_arr_init_L7
                 LDA     #8
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _static_arr_init_L7
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

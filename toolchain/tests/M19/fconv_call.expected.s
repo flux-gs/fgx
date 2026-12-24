@@ -26,50 +26,26 @@ rf_FRAMESIZE   EQU     0
 rf_STKGUARD    EQU     0
                 FGX2_EXPORT ti
 ti            ENT
-                PEI     _fcc_fb
-                TSC
 ti_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+ti_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                LDA     4+ti_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 RTL
 ti_FRAMESIZE   EQU     0
 ti_STKGUARD    EQU     0
                 FGX2_EXPORT tl
 tl            ENT
-                PEI     _fcc_fb
-                TSC
 tl_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+tl_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_long_hi
                 LDA     6+tl_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                STA     _fcc_long_hi
+                LDA     4+tl_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 RTL
 tl_FRAMESIZE   EQU     0
 tl_STKGUARD    EQU     0
                 FGX2_EXPORT tf
 tf            ENT
-                PEI     _fcc_fb
-                TSC
 tf_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+tf_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_long_hi
                 LDA     6+tf_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                STA     _fcc_long_hi
+                LDA     4+tf_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 RTL
 tf_FRAMESIZE   EQU     0
 tf_STKGUARD    EQU     0

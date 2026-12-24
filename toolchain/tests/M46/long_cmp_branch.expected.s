@@ -442,24 +442,20 @@ psel_FRAMESIZE   EQU     2
 psel_STKGUARD    EQU     0
                 FGX2_EXPORT nest
 nest            ENT
-                PEI     _fcc_fb
-                TSC
 nest_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+nest_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_long_hi
                 LDA     6+nest_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_long_hi
+                LDA     4+nest_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PEI     _fcc_long_hi
                 PHA
-                LDA     16+nest_FRAMESIZE,S   ; fccstk d=4 b=12 fs
-                STA     _fcc_long_hi
                 LDA     14+nest_FRAMESIZE,S   ; fccstk d=4 b=10 fs
+                STA     _fcc_long_hi
+                LDA     12+nest_FRAMESIZE,S   ; fccstk d=4 b=8 fs
                 PEI     _fcc_long_hi
                 PHA
-                LDA     24+nest_FRAMESIZE,S   ; fccstk d=8 b=16 fs
-                STA     _fcc_long_hi
                 LDA     22+nest_FRAMESIZE,S   ; fccstk d=8 b=14 fs
+                STA     _fcc_long_hi
+                LDA     20+nest_FRAMESIZE,S   ; fccstk d=8 b=12 fs
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
@@ -477,14 +473,14 @@ nest_stkok
                 EOR     #$8000
 _long_cmp_branch_L28
                 BPL     _long_cmp_branch_L26
-                LDA     16+nest_FRAMESIZE,S   ; fccstk d=4 b=12 fs
-                STA     _fcc_long_hi
                 LDA     14+nest_FRAMESIZE,S   ; fccstk d=4 b=10 fs
+                STA     _fcc_long_hi
+                LDA     12+nest_FRAMESIZE,S   ; fccstk d=4 b=8 fs
                 BRA     _long_cmp_branch_L27
 _long_cmp_branch_L26
-                LDA     20+nest_FRAMESIZE,S   ; fccstk d=4 b=16 fs
-                STA     _fcc_long_hi
                 LDA     18+nest_FRAMESIZE,S   ; fccstk d=4 b=14 fs
+                STA     _fcc_long_hi
+                LDA     16+nest_FRAMESIZE,S   ; fccstk d=4 b=12 fs
 _long_cmp_branch_L27
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
@@ -504,17 +500,9 @@ _long_cmp_branch_L27
 _long_cmp_branch_L29
                 BPL     _long_cmp_branch_L25
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _long_cmp_branch_L25
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 nest_FRAMESIZE   EQU     0
 nest_STKGUARD    EQU     0

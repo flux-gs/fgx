@@ -58,11 +58,7 @@ _ptr_promote_psum_FRAMESIZE   EQU     2
 _ptr_promote_psum_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #9
                 SEP     #$20
                 MX      %10
@@ -103,10 +99,6 @@ main_stkok
                 PLY
                 PLY
                 PLY
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

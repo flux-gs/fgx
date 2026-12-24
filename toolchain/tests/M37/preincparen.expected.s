@@ -97,21 +97,13 @@ _preincparen_L1
                 ADC     #10
                 STA     _fcc_img0
 _preincparen_L2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img1]
                 INC
-                STA     [_fcc_fpr0]
+                STA     [_fcc_img1]
                 STA     13,S   ; fccstk d=0 b=13
                 CMP     #8
                 BNE     _preincparen_L3
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img1]
                 CMP     #8
                 BNE     _preincparen_L3
                 LDA     _fcc_img0

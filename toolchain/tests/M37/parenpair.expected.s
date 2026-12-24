@@ -6,16 +6,8 @@
                 MX      %00
                 FGX2_EXPORT _parenpair_one
 _parenpair_one            ENT
-                PEI     _fcc_fb
-                TSC
 _parenpair_one_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+_parenpair_one_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                LDA     4+_parenpair_one_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 RTL
 _parenpair_one_FRAMESIZE   EQU     0
 _parenpair_one_STKGUARD    EQU     0

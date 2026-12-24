@@ -29,12 +29,8 @@ f2_FRAMESIZE   EQU     2
 f2_STKGUARD    EQU     0
                 FGX2_EXPORT pick
 pick            ENT
-                PEI     _fcc_fb
-                TSC
 pick_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+pick_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 BEQ     _misc_c99_decls_L0
                 LDA     #buf+1
                 STA     _fcc_fpr0
@@ -57,10 +53,6 @@ _misc_c99_decls_L0
                 STA     _fcc_fpr0
                 PLA
 _misc_c99_decls_L1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 pick_FRAMESIZE   EQU     0
 pick_STKGUARD    EQU     0

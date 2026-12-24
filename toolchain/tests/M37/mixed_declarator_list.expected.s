@@ -6,31 +6,15 @@
                 MX      %00
                 FGX2_EXPORT seven
 seven            ENT
-                PEI     _fcc_fb
-                TSC
 seven_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 seven_FRAMESIZE   EQU     0
 seven_STKGUARD    EQU     0
                 FGX2_EXPORT eleven
 eleven            ENT
-                PEI     _fcc_fb
-                TSC
 eleven_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #11
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 eleven_FRAMESIZE   EQU     0
 eleven_STKGUARD    EQU     0

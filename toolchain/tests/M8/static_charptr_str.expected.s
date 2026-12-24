@@ -41,11 +41,7 @@ slen_FRAMESIZE   EQU     2
 slen_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     main_sl_fmts+2
                 STA     _fcc_fpr0+2
                 LDA     main_sl_fmts
@@ -82,10 +78,6 @@ main_stkok
                 ADC     _fcc_tmp_b
                 CLC
                 ADC     #26
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

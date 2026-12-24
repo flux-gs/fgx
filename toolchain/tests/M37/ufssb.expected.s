@@ -75,24 +75,16 @@ _ufssb_sb_u32_FRAMESIZE   EQU     8
 _ufssb_sb_u32_STKGUARD    EQU     0
                 FGX2_EXPORT _ufssb_sb_u16
 _ufssb_sb_u16            ENT
-                PEI     _fcc_fb
-                TSC
 _ufssb_sb_u16_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+_ufssb_sb_u16_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+_ufssb_sb_u16_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+_ufssb_sb_u16_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
-                LDA     10+_ufssb_sb_u16_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+_ufssb_sb_u16_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ufssb_sb_u16_FRAMESIZE   EQU     0
 _ufssb_sb_u16_STKGUARD    EQU     0
@@ -265,16 +257,12 @@ _ufssb_sb_p32_FRAMESIZE   EQU     4
 _ufssb_sb_p32_STKGUARD    EQU     0
                 FGX2_EXPORT _ufssb_sb_p16
 _ufssb_sb_p16            ENT
-                PEI     _fcc_fb
-                TSC
 _ufssb_sb_p16_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+_ufssb_sb_p16_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+_ufssb_sb_p16_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+_ufssb_sb_p16_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
-                LDA     12+_ufssb_sb_p16_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     10+_ufssb_sb_p16_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 CLC
                 ADC     1,S
                 TAY
@@ -285,7 +273,7 @@ _ufssb_sb_p16_stkok
                 PHA
                 TYA
                 PHA
-                LDA     16+_ufssb_sb_p16_FRAMESIZE,S   ; fccstk d=4 b=12 fs
+                LDA     14+_ufssb_sb_p16_FRAMESIZE,S   ; fccstk d=4 b=10 fs
                 AND     #255
                 AND     #$00FF
                 TAY
@@ -302,11 +290,11 @@ _ufssb_sb_p16_stkok
                 PLA
                 PLA
                 TYA
-                LDA     8+_ufssb_sb_p16_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+_ufssb_sb_p16_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+_ufssb_sb_p16_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
-                LDA     12+_ufssb_sb_p16_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     10+_ufssb_sb_p16_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 INC
                 CLC
                 ADC     1,S
@@ -318,7 +306,7 @@ _ufssb_sb_p16_stkok
                 PHA
                 TYA
                 PHA
-                LDA     16+_ufssb_sb_p16_FRAMESIZE,S   ; fccstk d=4 b=12 fs
+                LDA     14+_ufssb_sb_p16_FRAMESIZE,S   ; fccstk d=4 b=10 fs
                 XBA
                 AND     #$00FF
                 EOR     #$0080
@@ -339,10 +327,6 @@ _ufssb_sb_p16_stkok
                 MX      %00
                 PLA
                 PLA
-                TYA
-                TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 _ufssb_sb_p16_FRAMESIZE   EQU     0
@@ -1292,21 +1276,17 @@ ufs_dget32_FRAMESIZE   EQU     8
 ufs_dget32_STKGUARD    EQU     0
                 FGX2_EXPORT ufs_dput32
 ufs_dput32            ENT
-                PEI     _fcc_fb
-                TSC
 ufs_dput32_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     14+ufs_dput32_FRAMESIZE,S   ; fccstk d=0 b=14 fs
-                STA     _fcc_long_hi
                 LDA     12+ufs_dput32_FRAMESIZE,S   ; fccstk d=0 b=12 fs
+                STA     _fcc_long_hi
+                LDA     10+ufs_dput32_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 PEI     _fcc_long_hi
                 PHA
-                LDA     14+ufs_dput32_FRAMESIZE,S   ; fccstk d=4 b=10 fs
+                LDA     12+ufs_dput32_FRAMESIZE,S   ; fccstk d=4 b=8 fs
                 PHA
-                LDA     14+ufs_dput32_FRAMESIZE,S   ; fccstk d=6 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     12+ufs_dput32_FRAMESIZE,S   ; fccstk d=6 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     10+ufs_dput32_FRAMESIZE,S   ; fccstk d=6 b=4 fs
                 PEI     _fcc_fpr0+2
                 PHA
                 FGX2_FARCALL _ufssb_sb_p32
@@ -1314,27 +1294,19 @@ ufs_dput32_stkok
                 CLC
                 ADC     #10
                 TCS
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ufs_dput32_FRAMESIZE   EQU     0
 ufs_dput32_STKGUARD    EQU     0
                 FGX2_EXPORT ufs_dput16
 ufs_dput16            ENT
-                PEI     _fcc_fb
-                TSC
 ufs_dput16_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     12+ufs_dput16_FRAMESIZE,S   ; fccstk d=0 b=12 fs
+                LDA     10+ufs_dput16_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 PHA
-                LDA     12+ufs_dput16_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     10+ufs_dput16_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 PHA
-                LDA     12+ufs_dput16_FRAMESIZE,S   ; fccstk d=4 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     10+ufs_dput16_FRAMESIZE,S   ; fccstk d=4 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     8+ufs_dput16_FRAMESIZE,S   ; fccstk d=4 b=4 fs
                 PEI     _fcc_fpr0+2
                 PHA
                 FGX2_FARCALL _ufssb_sb_p16
@@ -1342,33 +1314,21 @@ ufs_dput16_stkok
                 PLY
                 PLY
                 PLY
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ufs_dput16_FRAMESIZE   EQU     0
 ufs_dput16_STKGUARD    EQU     0
                 FGX2_EXPORT ufs_dget16
 ufs_dget16            ENT
-                PEI     _fcc_fb
-                TSC
 ufs_dget16_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+ufs_dget16_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+ufs_dget16_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+ufs_dget16_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
-                LDA     10+ufs_dget16_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+ufs_dget16_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 CLC
                 ADC     _fcc_fpr0
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ufs_dget16_FRAMESIZE   EQU     0
 ufs_dget16_STKGUARD    EQU     0
@@ -1579,23 +1539,16 @@ ufs_fblkencode_FRAMESIZE   EQU     12
 ufs_fblkencode_STKGUARD    EQU     0
                 FGX2_EXPORT ufs_sbvalid
 ufs_sbvalid            ENT
-                PEI     _fcc_fb
-                TSC
 ufs_sbvalid_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+ufs_sbvalid_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+ufs_sbvalid_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img0
-                LDA     8+ufs_sbvalid_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+ufs_sbvalid_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
                 LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img0],Y
                 STA     _fcc_long_hi
                 LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img0],Y
                 LDX     #4
                 STX     _fcc_long_b_lo
                 LDX     #0
@@ -1608,17 +1561,9 @@ ufs_sbvalid_stkok
 _ufssb_L26
                 BPL     _ufssb_L25
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ufssb_L25
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img0]
                 LDX     #0
                 STX     _fcc_long_hi
                 LDX     #2
@@ -1635,10 +1580,6 @@ _ufssb_L25
 _ufssb_L28
                 BMI     _ufssb_L27
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ufssb_L27
                 LDA     [_fcc_img0]
@@ -1646,15 +1587,11 @@ _ufssb_L27
                 STX     _fcc_long_hi
                 PEI     _fcc_long_hi
                 PHA
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
                 LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img0],Y
                 STA     _fcc_long_hi
                 LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img0],Y
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
@@ -1671,25 +1608,13 @@ _ufssb_L27
 _ufssb_L30
                 BMI     _ufssb_L29
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ufssb_L29
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
                 LDY     #6
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img0],Y
                 BMI     _ufssb_L32
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
                 LDY     #6
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img0],Y
                 STA     _fcc_tmp_b
                 LDA     #50
                 SEC
@@ -1700,25 +1625,13 @@ _ufssb_L33
                 BPL     _ufssb_L31
 _ufssb_L32
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ufssb_L31
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
                 LDY     #208
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img0],Y
                 BMI     _ufssb_L35
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
                 LDY     #208
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img0],Y
                 STA     _fcc_tmp_b
                 LDA     #100
                 SEC
@@ -1729,10 +1642,6 @@ _ufssb_L36
                 BPL     _ufssb_L34
 _ufssb_L35
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ufssb_L34
                 LDY     #416
@@ -1742,15 +1651,11 @@ _ufssb_L34
                 LDA     [_fcc_img0],Y
                 PEI     _fcc_long_hi
                 PHA
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
                 LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img0],Y
                 STA     _fcc_long_hi
                 LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img0],Y
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
@@ -1769,15 +1674,11 @@ _ufssb_L34
 _ufssb_L38
                 BPL     _ufssb_L37
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ufssb_L37
-                LDA     12+ufs_sbvalid_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                STA     _fcc_long_hi
                 LDA     10+ufs_sbvalid_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                STA     _fcc_long_hi
+                LDA     8+ufs_sbvalid_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 LDX     #0
                 STX     _fcc_long_b_lo
                 LDX     #0
@@ -1788,20 +1689,16 @@ _ufssb_L37
                 CMP     _fcc_long_b_hi
                 BEQ     _ufssb_L39
 _ufssb_L40
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
                 LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img0],Y
                 STA     _fcc_long_hi
                 LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img0],Y
                 PEI     _fcc_long_hi
                 PHA
-                LDA     16+ufs_sbvalid_FRAMESIZE,S   ; fccstk d=4 b=12 fs
-                STA     _fcc_long_hi
                 LDA     14+ufs_sbvalid_FRAMESIZE,S   ; fccstk d=4 b=10 fs
+                STA     _fcc_long_hi
+                LDA     12+ufs_sbvalid_FRAMESIZE,S   ; fccstk d=4 b=8 fs
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
@@ -1820,17 +1717,9 @@ _ufssb_L40
 _ufssb_L41
                 BPL     _ufssb_L39
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ufssb_L39
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ufs_sbvalid_FRAMESIZE   EQU     0
 ufs_sbvalid_STKGUARD    EQU     0

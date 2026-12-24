@@ -6,11 +6,7 @@
                 MX      %00
                 FGX2_EXPORT clear
 clear            ENT
-                PEI     _fcc_fb
-                TSC
 clear_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #65
                 SEP     #$20
                 MX      %10
@@ -98,10 +94,6 @@ clear_stkok
                 REP     #$20
                 MX      %00
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 clear_FRAMESIZE   EQU     0
 clear_STKGUARD    EQU     0
@@ -296,17 +288,13 @@ _charincdec_L4
                 STA     13,S   ; fccstk d=0 b=13
                 CLC
                 ADC     #carr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                TAX
+                LDA:    0,X
                 AND     #$00FF
                 INC
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 REP     #$20
                 MX      %00
                 AND     #$00FF

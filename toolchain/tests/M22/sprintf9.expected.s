@@ -6,11 +6,7 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PEA     99
                 PEA     88
                 PEA     77
@@ -49,10 +45,6 @@ main_stkok
                 CMP     #49
                 BEQ     _sprintf9_L0
                 LDA     #10
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _sprintf9_L0
                 LDX     #2
@@ -61,10 +53,6 @@ _sprintf9_L0
                 CMP     #46
                 BEQ     _sprintf9_L1
                 LDA     #11
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _sprintf9_L1
                 LDX     #12
@@ -73,10 +61,6 @@ _sprintf9_L1
                 CMP     #53
                 BEQ     _sprintf9_L2
                 LDA     #12
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _sprintf9_L2
                 LDX     #24
@@ -85,10 +69,6 @@ _sprintf9_L2
                 CMP     #57
                 BEQ     _sprintf9_L3
                 LDA     #13
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _sprintf9_L3
                 LDX     #25
@@ -97,10 +77,6 @@ _sprintf9_L3
                 CMP     #57
                 BEQ     _sprintf9_L4
                 LDA     #14
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _sprintf9_L4
                 LDX     #26
@@ -108,17 +84,9 @@ _sprintf9_L4
                 AND     #$00FF
                 BEQ     _sprintf9_L5
                 LDA     #15
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _sprintf9_L5
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

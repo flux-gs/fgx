@@ -6,17 +6,9 @@
                 MX      %00
                 FGX2_EXPORT bump
 bump            ENT
-                PEI     _fcc_fb
-                TSC
 bump_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+bump_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+bump_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 INC
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 bump_FRAMESIZE   EQU     0
 bump_STKGUARD    EQU     0
@@ -92,18 +84,14 @@ sum_FRAMESIZE   EQU     8
 sum_STKGUARD    EQU     0
                 FGX2_EXPORT pick
 pick            ENT
-                PEI     _fcc_fb
-                TSC
 pick_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+pick_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img0
-                LDA     8+pick_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img1
                 LDA     [_fcc_img0]
                 PHA
-                LDA     12+pick_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     10+pick_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
@@ -112,10 +100,6 @@ pick_stkok
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_held_L2
                 LDY     #2
@@ -142,7 +126,7 @@ _ptr_held_L2
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 PHA
-                LDA     12+pick_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     10+pick_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
@@ -156,10 +140,6 @@ _ptr_held_L2
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_held_L3
                 LDY     #2
@@ -200,10 +180,6 @@ _ptr_held_L4
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
 _ptr_held_L5
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 pick_FRAMESIZE   EQU     0
 pick_STKGUARD    EQU     0
@@ -341,18 +317,14 @@ deep_FRAMESIZE   EQU     2
 deep_STKGUARD    EQU     0
                 FGX2_EXPORT walker
 walker            ENT
-                PEI     _fcc_fb
-                TSC
 walker_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     10+walker_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                STA     _fcc_img0
-                LDA     12+walker_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                STA     _fcc_img1
                 LDA     8+walker_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
+                STA     _fcc_img0
+                LDA     10+walker_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                STA     _fcc_img1
                 LDA     6+walker_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+walker_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 INC
                 STA     _fcc_fpr0
                 LDA     #88
@@ -368,20 +340,16 @@ walker_stkok
                 LDA     [_fcc_img0]
                 INC
                 STA     [_fcc_img0]
-                LDA     8+walker_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+walker_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+walker_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 INC
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 CMP     #88
                 BNE     _ptr_held_L6
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img0]
                 CMP     #104
                 BNE     _ptr_held_L6
                 LDA     #1
@@ -389,10 +357,6 @@ walker_stkok
 _ptr_held_L6
                 LDA     #0
 _ptr_held_L7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 walker_FRAMESIZE   EQU     0
 walker_STKGUARD    EQU     0

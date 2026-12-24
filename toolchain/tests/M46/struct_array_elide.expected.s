@@ -16,29 +16,14 @@ main_stkok
                 ORA     #1
                 STA     _fcc_img0
 _struct_array_elide_L0
-                LDA     #a
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #6
-                LDA     [_fcc_fpr0],Y
+                LDA     a+6
                 CMP     #10
                 BNE     _struct_array_elide_L2
-                LDA     #a+8
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     a+12
                 BNE     _struct_array_elide_L2
-                LDA     [_fcc_fpr0]
+                LDA     a+8
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     a+10
                 STA     _fcc_fpr0+2
                 PLA
                 INC
@@ -52,16 +37,9 @@ _struct_array_elide_L2
                 ORA     #2
                 STA     _fcc_img0
 _struct_array_elide_L1
-                LDA     #a+16
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     a+16
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     a+18
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -69,30 +47,16 @@ _struct_array_elide_L1
                 AND     #$00FF
                 ORA     _fcc_fpr0
                 BEQ     _struct_array_elide_L4
-                LDA     #a+16
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     a+16
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     a+18
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
                 BNE     _struct_array_elide_L4
-                LDA     #a+16
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     a+20
                 BEQ     _struct_array_elide_L3
 _struct_array_elide_L4
                 LDA     _fcc_img0
@@ -106,16 +70,9 @@ _struct_array_elide_L3
                 ORA     #8
                 STA     _fcc_img0
 _struct_array_elide_L5
-                LDA     #b+8
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     b+8
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     b+10
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -123,18 +80,10 @@ _struct_array_elide_L5
                 AND     #$00FF
                 CMP     #121
                 BNE     _struct_array_elide_L7
-                LDA     #b+8
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     b+12
                 CMP     #3
                 BNE     _struct_array_elide_L7
-                LDY     #6
-                LDA     [_fcc_fpr0],Y
+                LDA     b+14
                 CMP     #4
                 BEQ     _struct_array_elide_L6
 _struct_array_elide_L7
@@ -142,16 +91,9 @@ _struct_array_elide_L7
                 ORA     #16
                 STA     _fcc_img0
 _struct_array_elide_L6
-                LDA     #b+16
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     b+16
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     b+18
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -159,14 +101,7 @@ _struct_array_elide_L6
                 AND     #$00FF
                 CMP     #122
                 BNE     _struct_array_elide_L9
-                LDA     #b+16
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #6
-                LDA     [_fcc_fpr0],Y
+                LDA     b+22
                 CMP     #6
                 BEQ     _struct_array_elide_L8
 _struct_array_elide_L9

@@ -6,48 +6,26 @@
                 MX      %00
                 FGX2_EXPORT _static_struct_array_local_sized
 _static_struct_array_local_sized            ENT
-                PEI     _fcc_fb
-                TSC
 _static_struct_array_local_sized_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     #_static_struct_array_local_sized_sl_a
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     _static_struct_array_local_sized_sl_a
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     _static_struct_array_local_sized_sl_a+2
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #_static_struct_array_local_sized_sl_a+4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     _static_struct_array_local_sized_sl_a+4
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     _static_struct_array_local_sized_sl_a+6
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _static_struct_array_local_sized_FRAMESIZE   EQU     0
 _static_struct_array_local_sized_STKGUARD    EQU     0

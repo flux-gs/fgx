@@ -226,12 +226,8 @@ _aoptr_field_L1
                 TYA
                 RTL
 _aoptr_field_L2
-                LDA     _fcc_img4
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img3
-                STA     _fcc_fpr0
                 LDY     #24
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img3],Y
                 CMP     #7
                 BEQ     _aoptr_field_L3
                 LDA     #4

@@ -6,24 +6,16 @@
                 MX      %00
                 FGX2_EXPORT usj_deep
 usj_deep            ENT
-                PEI     _fcc_fb
-                TSC
 usj_deep_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHB
                 PHB
                 PLA
                 STA     _fcc_ptr+2
                 LDA     #usj_env
                 PHA
-                LDA     8+usj_deep_FRAMESIZE,S   ; fccstk d=2 b=6 fs
+                LDA     6+usj_deep_FRAMESIZE,S   ; fccstk d=2 b=4 fs
                 PLX
                 FGX2_FARCALL _longjmp
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 usj_deep_FRAMESIZE   EQU     0
 usj_deep_STKGUARD    EQU     0

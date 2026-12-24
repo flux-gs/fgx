@@ -162,67 +162,35 @@ _struct_ecopy_L5
                 DEC     _fcc_img0
                 BRA     _struct_ecopy_L4
 _struct_ecopy_L6
-                LDA     #arr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     arr
                 BEQ     _struct_ecopy_L9
                 LDA     #1
                 PLX
                 RTL
 _struct_ecopy_L9
-                LDA     #arr+10
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     arr+10
                 BEQ     _struct_ecopy_L10
                 LDA     #2
                 PLX
                 RTL
 _struct_ecopy_L10
-                LDA     #arr+20
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     arr+20
                 CMP     #10
                 BEQ     _struct_ecopy_L11
                 LDA     #3
                 PLX
                 RTL
 _struct_ecopy_L11
-                LDA     #arr+30
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     arr+30
                 CMP     #20
                 BEQ     _struct_ecopy_L12
                 LDA     #4
                 PLX
                 RTL
 _struct_ecopy_L12
-                LDA     #arr+10
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #8
-                LDA     [_fcc_fpr0],Y
+                LDA     arr+18
                 STA     _fcc_long_hi
-                LDY     #6
-                LDA     [_fcc_fpr0],Y
+                LDA     arr+16
                 LDX     #777
                 STX     _fcc_long_b_lo
                 LDX     #0
@@ -237,12 +205,9 @@ _struct_ecopy_L14
                 PLX
                 RTL
 _struct_ecopy_L13
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     arr+12
                 PHA
-                INY
-                INY
-                LDA     [_fcc_fpr0],Y
+                LDA     arr+14
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -254,18 +219,9 @@ _struct_ecopy_L13
                 PLX
                 RTL
 _struct_ecopy_L15
-                LDA     #arr+30
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     arr+32
                 PHA
-                INY
-                INY
-                LDA     [_fcc_fpr0],Y
+                LDA     arr+34
                 STA     _fcc_fpr0+2
                 PLA
                 INC

@@ -1418,6 +1418,7 @@ walk_stmt(int n)
     }
     case S_RETURN: {
         if (g_ast[n].a < 0) {
+            ir_emitf(";__FPRDEAD 0 0\n");      /* no pointer goes back in it */
             emit_epilogue_return();
             g_last_stmt_returned = 1;
             break;
@@ -1466,6 +1467,8 @@ walk_stmt(int n)
                 emit_assign_conv(ret_t);
             if (IS_QUAD(ret_t))
                 emit_to_quad(ret_t);
+            if (ret_t == LT_INT || ret_t == LT_CHAR || ret_t == LT_LONG)
+                ir_emitf(";__FPRDEAD 0 0\n");  /* the value is not in it */
         }
         }
         emit_epilogue_return();
@@ -10159,6 +10162,8 @@ parse_func_decl_with_spec(TypeSpec ret_t)
     if (!g_last_stmt_returned) {
         if (ret_type != LT_VOID)
             ir_emitf("                LDA     #0\n");
+        if (!ISPTR(ret_type))
+            ir_emitf(";__FPRDEAD 0 0\n");
         emit_epilogue_return();
     }
     expect(TOK_RBRACE, "'}'");

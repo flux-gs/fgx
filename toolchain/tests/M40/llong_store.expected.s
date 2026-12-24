@@ -224,22 +224,14 @@ _llong_store_pass_FRAMESIZE   EQU     8
 _llong_store_pass_STKGUARD    EQU     0
                 FGX2_EXPORT twice_arg
 twice_arg            ENT
-                PEI     _fcc_fb
-                TSC
 twice_arg_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     20+twice_arg_FRAMESIZE,S   ; fccstk d=0 b=20 fs
-                STA     _fcc_q3
                 LDA     18+twice_arg_FRAMESIZE,S   ; fccstk d=0 b=18 fs
-                STA     _fcc_q2
+                STA     _fcc_q3
                 LDA     16+twice_arg_FRAMESIZE,S   ; fccstk d=0 b=16 fs
-                STA     _fcc_long_hi
+                STA     _fcc_q2
                 LDA     14+twice_arg_FRAMESIZE,S   ; fccstk d=0 b=14 fs
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                STA     _fcc_long_hi
+                LDA     12+twice_arg_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 RTL
 twice_arg_FRAMESIZE   EQU     0
 twice_arg_STKGUARD    EQU     0

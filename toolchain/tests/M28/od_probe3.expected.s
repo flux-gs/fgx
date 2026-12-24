@@ -6,14 +6,10 @@
                 MX      %00
                 FGX2_EXPORT getput
 getput            ENT
-                PEI     _fcc_fb
-                TSC
 getput_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     10+getput_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+getput_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_img0
-                LDA     12+getput_FRAMESIZE,S   ; fccstk d=0 b=12 fs
+                LDA     10+getput_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 STA     _fcc_img1
                 LDA     [_fcc_img0]
                 PHA
@@ -24,53 +20,33 @@ getput_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
                 LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img0],Y
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 getput_FRAMESIZE   EQU     0
 getput_STKGUARD    EQU     0
                 FGX2_EXPORT setit
 setit            ENT
-                PEI     _fcc_fb
-                TSC
 setit_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+setit_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+setit_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img0
-                LDA     8+setit_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+setit_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img1
-                LDA     10+setit_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+setit_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     [_fcc_img0]
-                LDA     12+setit_FRAMESIZE,S   ; fccstk d=0 b=12 fs
+                LDA     10+setit_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 LDY     #2
                 STA     [_fcc_img0],Y
-                LDA     14+setit_FRAMESIZE,S   ; fccstk d=0 b=14 fs
+                LDA     12+setit_FRAMESIZE,S   ; fccstk d=0 b=12 fs
                 LDY     #4
                 STA     [_fcc_img0],Y
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     16+setit_FRAMESIZE,S   ; fccstk d=0 b=16 fs
+                LDA     14+setit_FRAMESIZE,S   ; fccstk d=0 b=14 fs
                 LDY     #10
-                STA     [_fcc_fpr0],Y
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                STA     [_fcc_img0],Y
                 RTL
 setit_FRAMESIZE   EQU     0
 setit_STKGUARD    EQU     0
@@ -252,25 +228,17 @@ _od_probe3_L3
 _od_probe3_L5
                 LDA     #5
                 TAY
-                BRL     main_bandx
+                BRA     main_bandx
 _od_probe3_L4
-                LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img16]
                 CMP     #6
                 BEQ     _od_probe3_L6
                 LDA     #6
                 TAY
                 BRA     main_bandx
 _od_probe3_L6
-                LDA     _fcc_img17
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img16
-                STA     _fcc_fpr0
                 LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img16],Y
                 CMP     #8
                 BEQ     _od_probe3_L7
                 LDA     #7

@@ -30,14 +30,9 @@ main_stkok        TCS
                 LDA     [_fcc_img0]
                 INC
                 STA     [_fcc_img0]
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
-                DEC
-                STA     [_fcc_fpr0]
                 LDA     [_fcc_img0]
+                DEC
+                STA     [_fcc_img0]
                 TAY
                 TSC
                 CLC

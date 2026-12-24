@@ -10,42 +10,42 @@ main            ENT
                 SEC
                 SBC     #main_FRAMESIZE
 main_stkok        TCS
+                LDA     #14
+                STA     g_bag
                 LDA     #g_bag
                 STA     _fcc_fpr0
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #14
-                STA     [_fcc_fpr0]
                 LDA     _fcc_fpr0
                 INC
                 INC
                 STA     _fcc_fpr0
                 LDA     #1
                 STA     [_fcc_fpr0]
+                LDA     #20
+                STA     g_bag+4
                 LDA     #g_bag+4
                 STA     _fcc_fpr0
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #20
-                STA     [_fcc_fpr0]
                 LDA     _fcc_fpr0
                 INC
                 INC
                 STA     _fcc_fpr0
                 LDA     #2
                 STA     [_fcc_fpr0]
+                LDA     #7
+                STA     g_bag+8
                 LDA     #g_bag+8
                 STA     _fcc_fpr0
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #7
-                STA     [_fcc_fpr0]
                 LDA     _fcc_fpr0
                 INC
                 INC

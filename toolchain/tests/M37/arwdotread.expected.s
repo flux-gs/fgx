@@ -100,12 +100,8 @@ main_stkok        TCS
                 ADC     #20
                 STA     _fcc_img0
 _arwdotread_L0
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
                 LDY     #8
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img1],Y
                 CMP     #44
                 BNE     _arwdotread_L1
                 LDA     _fcc_img0

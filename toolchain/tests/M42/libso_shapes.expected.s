@@ -6,11 +6,7 @@
                 MX      %00
                 FGX2_EXPORT fls
 fls            ENT
-                PEI     _fcc_fb
-                TSC
 fls_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHB
                 PHB
                 PLA
@@ -22,10 +18,6 @@ fls_stkok
                 LDA     [_fcc_fpr0]
                 INC
                 STA     [_fcc_fpr0]
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 fls_FRAMESIZE   EQU     0
 fls_STKGUARD    EQU     0
@@ -495,16 +487,8 @@ main_FRAMESIZE   EQU     2
 main_STKGUARD    EQU     0
                 FGX2_EXPORT sink
 sink            ENT
-                PEI     _fcc_fb
-                TSC
 sink_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+sink_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
+                LDA     4+sink_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 RTL
 sink_FRAMESIZE   EQU     0
 sink_STKGUARD    EQU     0

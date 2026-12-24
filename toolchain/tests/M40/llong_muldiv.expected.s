@@ -6389,10 +6389,6 @@ _llong_muldiv_L44
 _llong_muldiv_L46
                 LDA     #43
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA
@@ -6831,10 +6827,6 @@ _llong_muldiv_L47
 _llong_muldiv_L49
                 LDA     #45
                 TAY
-                TSC
-                CLC
-                ADC     #main_FRAMESIZE
-                TCS
                 PLA
                 STA     _fcc_fb
                 TYA

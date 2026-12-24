@@ -288,11 +288,7 @@ _llong_arith_uis_FRAMESIZE   EQU     4
 _llong_arith_uis_STKGUARD    EQU     0
                 FGX2_EXPORT _llong_arith_run
 _llong_arith_run            ENT
-                PEI     _fcc_fb
-                TSC
 _llong_arith_run_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #$FFFF
                 STA     _fcc_long_hi
                 LDA     #$FFFF
@@ -426,10 +422,6 @@ _llong_arith_run_stkok
                 TYA
                 BNE     _llong_arith_L4
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L4
                 LDA     #$FFFF
@@ -566,10 +558,6 @@ _llong_arith_L4
                 TYA
                 BNE     _llong_arith_L5
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L5
                 LDA     #$FFFF
@@ -705,10 +693,6 @@ _llong_arith_L5
                 TYA
                 BNE     _llong_arith_L6
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L6
                 LDA     #$FFFF
@@ -845,10 +829,6 @@ _llong_arith_L6
                 TYA
                 BNE     _llong_arith_L7
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L7
                 LDA     #$FFFF
@@ -985,10 +965,6 @@ _llong_arith_L7
                 TYA
                 BNE     _llong_arith_L8
                 LDA     #5
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L8
                 LDA     #$FFFF
@@ -1093,10 +1069,6 @@ _llong_arith_L8
                 TYA
                 BNE     _llong_arith_L9
                 LDA     #6
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L9
                 LDA     #$FFFF
@@ -1201,10 +1173,6 @@ _llong_arith_L9
                 TYA
                 BNE     _llong_arith_L10
                 LDA     #7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L10
                 LDA     #$FFFF
@@ -1342,10 +1310,6 @@ _llong_arith_L10
                 TYA
                 BNE     _llong_arith_L11
                 LDA     #8
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L11
                 LDA     #$FFFF
@@ -1484,10 +1448,6 @@ _llong_arith_L11
                 TYA
                 BNE     _llong_arith_L12
                 LDA     #9
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L12
                 LDA     #$FFFF
@@ -1624,10 +1584,6 @@ _llong_arith_L12
                 TYA
                 BNE     _llong_arith_L13
                 LDA     #10
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L13
                 LDA     #$FFFF
@@ -1766,10 +1722,6 @@ _llong_arith_L13
                 TYA
                 BNE     _llong_arith_L14
                 LDA     #11
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L14
                 LDA     #$FFFF
@@ -1908,10 +1860,6 @@ _llong_arith_L14
                 TYA
                 BNE     _llong_arith_L15
                 LDA     #12
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L15
                 LDA     #$FFFF
@@ -2017,10 +1965,6 @@ _llong_arith_L15
                 TYA
                 BNE     _llong_arith_L16
                 LDA     #13
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L16
                 LDA     #$FFFF
@@ -2126,10 +2070,6 @@ _llong_arith_L16
                 TYA
                 BNE     _llong_arith_L17
                 LDA     #14
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L17
                 LDA     #$89AB
@@ -2270,10 +2210,6 @@ _llong_arith_L17
                 TYA
                 BNE     _llong_arith_L18
                 LDA     #15
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L18
                 LDA     #$89AB
@@ -2414,10 +2350,6 @@ _llong_arith_L18
                 TYA
                 BNE     _llong_arith_L19
                 LDA     #16
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L19
                 LDA     #$89AB
@@ -2556,10 +2488,6 @@ _llong_arith_L19
                 TYA
                 BNE     _llong_arith_L20
                 LDA     #17
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L20
                 LDA     #$89AB
@@ -2700,10 +2628,6 @@ _llong_arith_L20
                 TYA
                 BNE     _llong_arith_L21
                 LDA     #18
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L21
                 LDA     #$89AB
@@ -2844,10 +2768,6 @@ _llong_arith_L21
                 TYA
                 BNE     _llong_arith_L22
                 LDA     #19
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L22
                 LDA     #$89AB
@@ -2956,10 +2876,6 @@ _llong_arith_L22
                 TYA
                 BNE     _llong_arith_L23
                 LDA     #20
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L23
                 LDA     #$89AB
@@ -3068,10 +2984,6 @@ _llong_arith_L23
                 TYA
                 BNE     _llong_arith_L24
                 LDA     #21
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L24
                 STZ     _fcc_long_hi
@@ -3208,10 +3120,6 @@ _llong_arith_L24
                 TYA
                 BNE     _llong_arith_L25
                 LDA     #22
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L25
                 STZ     _fcc_long_hi
@@ -3349,10 +3257,6 @@ _llong_arith_L25
                 TYA
                 BNE     _llong_arith_L26
                 LDA     #23
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L26
                 STZ     _fcc_long_hi
@@ -3489,10 +3393,6 @@ _llong_arith_L26
                 TYA
                 BNE     _llong_arith_L27
                 LDA     #24
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L27
                 STZ     _fcc_long_hi
@@ -3631,10 +3531,6 @@ _llong_arith_L27
                 TYA
                 BNE     _llong_arith_L28
                 LDA     #25
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L28
                 STZ     _fcc_long_hi
@@ -3773,10 +3669,6 @@ _llong_arith_L28
                 TYA
                 BNE     _llong_arith_L29
                 LDA     #26
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L29
                 STZ     _fcc_long_hi
@@ -3882,10 +3774,6 @@ _llong_arith_L29
                 TYA
                 BNE     _llong_arith_L30
                 LDA     #27
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L30
                 STZ     _fcc_long_hi
@@ -3991,10 +3879,6 @@ _llong_arith_L30
                 TYA
                 BNE     _llong_arith_L31
                 LDA     #28
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L31
                 STZ     _fcc_long_hi
@@ -4131,10 +4015,6 @@ _llong_arith_L31
                 TYA
                 BNE     _llong_arith_L32
                 LDA     #29
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L32
                 STZ     _fcc_long_hi
@@ -4272,10 +4152,6 @@ _llong_arith_L32
                 TYA
                 BNE     _llong_arith_L33
                 LDA     #30
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L33
                 STZ     _fcc_long_hi
@@ -4411,10 +4287,6 @@ _llong_arith_L33
                 TYA
                 BNE     _llong_arith_L34
                 LDA     #31
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L34
                 STZ     _fcc_long_hi
@@ -4551,10 +4423,6 @@ _llong_arith_L34
                 TYA
                 BNE     _llong_arith_L35
                 LDA     #32
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L35
                 STZ     _fcc_long_hi
@@ -4691,10 +4559,6 @@ _llong_arith_L35
                 TYA
                 BNE     _llong_arith_L36
                 LDA     #33
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L36
                 STZ     _fcc_long_hi
@@ -4800,10 +4664,6 @@ _llong_arith_L36
                 TYA
                 BNE     _llong_arith_L37
                 LDA     #34
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L37
                 STZ     _fcc_long_hi
@@ -4908,10 +4768,6 @@ _llong_arith_L37
                 TYA
                 BNE     _llong_arith_L38
                 LDA     #35
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L38
                 LDA     #$FFFF
@@ -5048,10 +4904,6 @@ _llong_arith_L38
                 TYA
                 BNE     _llong_arith_L39
                 LDA     #36
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L39
                 LDA     #$FFFF
@@ -5190,10 +5042,6 @@ _llong_arith_L39
                 TYA
                 BNE     _llong_arith_L40
                 LDA     #37
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L40
                 LDA     #$FFFF
@@ -5330,10 +5178,6 @@ _llong_arith_L40
                 TYA
                 BNE     _llong_arith_L41
                 LDA     #38
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L41
                 LDA     #$FFFF
@@ -5472,10 +5316,6 @@ _llong_arith_L41
                 TYA
                 BNE     _llong_arith_L42
                 LDA     #39
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L42
                 LDA     #$FFFF
@@ -5614,10 +5454,6 @@ _llong_arith_L42
                 TYA
                 BNE     _llong_arith_L43
                 LDA     #40
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L43
                 LDA     #$FFFF
@@ -5722,10 +5558,6 @@ _llong_arith_L43
                 TYA
                 BNE     _llong_arith_L44
                 LDA     #41
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L44
                 LDA     #$FFFF
@@ -5830,10 +5662,6 @@ _llong_arith_L44
                 TYA
                 BNE     _llong_arith_L45
                 LDA     #43
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L45
                 LDA     #$FFFF
@@ -5972,10 +5800,6 @@ _llong_arith_L45
                 TYA
                 BNE     _llong_arith_L46
                 LDA     #44
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L46
                 LDA     #$FFFF
@@ -6114,10 +5938,6 @@ _llong_arith_L46
                 TYA
                 BNE     _llong_arith_L47
                 LDA     #45
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L47
                 LDA     #$FFFF
@@ -6256,10 +6076,6 @@ _llong_arith_L47
                 TYA
                 BNE     _llong_arith_L48
                 LDA     #46
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L48
                 LDA     #$FFFF
@@ -6399,10 +6215,6 @@ _llong_arith_L48
                 TYA
                 BNE     _llong_arith_L49
                 LDA     #47
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L49
                 LDA     #$FFFF
@@ -6542,10 +6354,6 @@ _llong_arith_L49
                 TYA
                 BNE     _llong_arith_L50
                 LDA     #48
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L50
                 LDA     #$FFFF
@@ -6652,10 +6460,6 @@ _llong_arith_L50
                 TYA
                 BNE     _llong_arith_L51
                 LDA     #49
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L51
                 LDA     #$FFFF
@@ -6763,10 +6567,6 @@ _llong_arith_L51
                 TYA
                 BNE     _llong_arith_L52
                 LDA     #50
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L52
                 LDA     #$89AB
@@ -6870,10 +6670,6 @@ _llong_arith_L52
                 TYA
                 BNE     _llong_arith_L53
                 LDA     #51
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L53
                 LDA     #$89AB
@@ -6977,10 +6773,6 @@ _llong_arith_L53
                 TYA
                 BNE     _llong_arith_L54
                 LDA     #52
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L54
                 LDA     #$89AB
@@ -7084,10 +6876,6 @@ _llong_arith_L54
                 TYA
                 BNE     _llong_arith_L55
                 LDA     #53
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L55
                 LDA     #$89AB
@@ -7191,10 +6979,6 @@ _llong_arith_L55
                 TYA
                 BNE     _llong_arith_L56
                 LDA     #54
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L56
                 LDA     #$89AB
@@ -7297,10 +7081,6 @@ _llong_arith_L56
                 TYA
                 BNE     _llong_arith_L57
                 LDA     #55
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L57
                 LDA     #$89AB
@@ -7403,10 +7183,6 @@ _llong_arith_L57
                 TYA
                 BNE     _llong_arith_L58
                 LDA     #56
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L58
                 LDA     #$89AB
@@ -7510,10 +7286,6 @@ _llong_arith_L58
                 TYA
                 BNE     _llong_arith_L59
                 LDA     #57
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L59
                 LDA     #$89AB
@@ -7616,10 +7388,6 @@ _llong_arith_L59
                 TYA
                 BNE     _llong_arith_L60
                 LDA     #58
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L60
                 LDA     #$89AB
@@ -7722,10 +7490,6 @@ _llong_arith_L60
                 TYA
                 BNE     _llong_arith_L61
                 LDA     #59
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L61
                 LDA     #$89AB
@@ -7829,10 +7593,6 @@ _llong_arith_L61
                 TYA
                 BNE     _llong_arith_L62
                 LDA     #60
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L62
                 LDA     #$89AB
@@ -7935,10 +7695,6 @@ _llong_arith_L62
                 TYA
                 BNE     _llong_arith_L63
                 LDA     #61
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L63
                 LDA     #$89AB
@@ -8041,10 +7797,6 @@ _llong_arith_L63
                 TYA
                 BNE     _llong_arith_L64
                 LDA     #62
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L64
                 LDA     #$89AB
@@ -8148,10 +7900,6 @@ _llong_arith_L64
                 TYA
                 BNE     _llong_arith_L65
                 LDA     #63
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L65
                 LDA     #$89AB
@@ -8254,10 +8002,6 @@ _llong_arith_L65
                 TYA
                 BNE     _llong_arith_L66
                 LDA     #64
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L66
                 LDA     #$89AB
@@ -8360,10 +8104,6 @@ _llong_arith_L66
                 TYA
                 BNE     _llong_arith_L67
                 LDA     #65
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L67
                 LDA     #$89AB
@@ -8466,10 +8206,6 @@ _llong_arith_L67
                 TYA
                 BNE     _llong_arith_L68
                 LDA     #66
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L68
                 LDA     #$89AB
@@ -8572,10 +8308,6 @@ _llong_arith_L68
                 TYA
                 BNE     _llong_arith_L69
                 LDA     #67
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L69
                 LDA     #$89AB
@@ -8678,10 +8410,6 @@ _llong_arith_L69
                 TYA
                 BNE     _llong_arith_L70
                 LDA     #68
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L70
                 LDA     #$89AB
@@ -8784,10 +8512,6 @@ _llong_arith_L70
                 TYA
                 BNE     _llong_arith_L71
                 LDA     #69
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L71
                 LDA     #$89AB
@@ -8890,10 +8614,6 @@ _llong_arith_L71
                 TYA
                 BNE     _llong_arith_L72
                 LDA     #70
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L72
                 LDA     #$89AB
@@ -8996,10 +8716,6 @@ _llong_arith_L72
                 TYA
                 BNE     _llong_arith_L73
                 LDA     #71
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L73
                 LDA     #$89AB
@@ -9102,10 +8818,6 @@ _llong_arith_L73
                 TYA
                 BNE     _llong_arith_L74
                 LDA     #72
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L74
                 LDA     #$89AB
@@ -9207,10 +8919,6 @@ _llong_arith_L74
                 TYA
                 BNE     _llong_arith_L75
                 LDA     #73
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L75
                 LDA     #$89AB
@@ -9312,10 +9020,6 @@ _llong_arith_L75
                 TYA
                 BNE     _llong_arith_L76
                 LDA     #74
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L76
                 LDA     #$89AB
@@ -9418,10 +9122,6 @@ _llong_arith_L76
                 TYA
                 BNE     _llong_arith_L77
                 LDA     #75
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L77
                 LDA     #$89AB
@@ -9523,10 +9223,6 @@ _llong_arith_L77
                 TYA
                 BNE     _llong_arith_L78
                 LDA     #76
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L78
                 LDA     #$89AB
@@ -9628,10 +9324,6 @@ _llong_arith_L78
                 TYA
                 BNE     _llong_arith_L79
                 LDA     #77
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L79
                 LDA     #$89AB
@@ -9734,10 +9426,6 @@ _llong_arith_L79
                 TYA
                 BNE     _llong_arith_L80
                 LDA     #78
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L80
                 LDA     #$89AB
@@ -9839,10 +9527,6 @@ _llong_arith_L80
                 TYA
                 BNE     _llong_arith_L81
                 LDA     #79
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L81
                 LDA     #$89AB
@@ -9944,10 +9628,6 @@ _llong_arith_L81
                 TYA
                 BNE     _llong_arith_L82
                 LDA     #80
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L82
                 STZ     _fcc_long_hi
@@ -10048,10 +9728,6 @@ _llong_arith_L82
                 TYA
                 BNE     _llong_arith_L83
                 LDA     #81
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L83
                 STZ     _fcc_long_hi
@@ -10153,10 +9829,6 @@ _llong_arith_L83
                 TYA
                 BNE     _llong_arith_L84
                 LDA     #82
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L84
                 STZ     _fcc_long_hi
@@ -10258,10 +9930,6 @@ _llong_arith_L84
                 TYA
                 BNE     _llong_arith_L85
                 LDA     #83
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L85
                 STZ     _fcc_long_hi
@@ -10362,10 +10030,6 @@ _llong_arith_L85
                 TYA
                 BNE     _llong_arith_L86
                 LDA     #84
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L86
                 STZ     _fcc_long_hi
@@ -10467,10 +10131,6 @@ _llong_arith_L86
                 TYA
                 BNE     _llong_arith_L87
                 LDA     #85
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L87
                 STZ     _fcc_long_hi
@@ -10572,10 +10232,6 @@ _llong_arith_L87
                 TYA
                 BNE     _llong_arith_L88
                 LDA     #86
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L88
                 STZ     _fcc_long_hi
@@ -10677,10 +10333,6 @@ _llong_arith_L88
                 TYA
                 BNE     _llong_arith_L89
                 LDA     #87
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L89
                 STZ     _fcc_long_hi
@@ -10782,10 +10434,6 @@ _llong_arith_L89
                 TYA
                 BNE     _llong_arith_L90
                 LDA     #88
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L90
                 STZ     _fcc_long_hi
@@ -10886,10 +10534,6 @@ _llong_arith_L90
                 TYA
                 BNE     _llong_arith_L91
                 LDA     #89
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L91
                 STZ     _fcc_long_hi
@@ -10991,10 +10635,6 @@ _llong_arith_L91
                 TYA
                 BNE     _llong_arith_L92
                 LDA     #90
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L92
                 STZ     _fcc_long_hi
@@ -11096,10 +10736,6 @@ _llong_arith_L92
                 TYA
                 BNE     _llong_arith_L93
                 LDA     #91
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L93
                 STZ     _fcc_long_hi
@@ -11200,10 +10836,6 @@ _llong_arith_L93
                 TYA
                 BNE     _llong_arith_L94
                 LDA     #92
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L94
                 STZ     _fcc_long_hi
@@ -11305,10 +10937,6 @@ _llong_arith_L94
                 TYA
                 BNE     _llong_arith_L95
                 LDA     #93
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L95
                 STZ     _fcc_long_hi
@@ -11410,10 +11038,6 @@ _llong_arith_L95
                 TYA
                 BNE     _llong_arith_L96
                 LDA     #94
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L96
                 STZ     _fcc_long_hi
@@ -11514,10 +11138,6 @@ _llong_arith_L96
                 TYA
                 BNE     _llong_arith_L97
                 LDA     #95
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L97
                 STZ     _fcc_long_hi
@@ -11618,10 +11238,6 @@ _llong_arith_L97
                 TYA
                 BNE     _llong_arith_L98
                 LDA     #96
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L98
                 STZ     _fcc_long_hi
@@ -11724,10 +11340,6 @@ _llong_arith_L98
                 TYA
                 BNE     _llong_arith_L99
                 LDA     #97
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L99
                 STZ     _fcc_long_hi
@@ -11829,10 +11441,6 @@ _llong_arith_L99
                 TYA
                 BNE     _llong_arith_L100
                 LDA     #98
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L100
                 STZ     _fcc_long_hi
@@ -11933,10 +11541,6 @@ _llong_arith_L100
                 TYA
                 BNE     _llong_arith_L101
                 LDA     #99
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L101
                 STZ     _fcc_long_hi
@@ -12039,10 +11643,6 @@ _llong_arith_L101
                 TYA
                 BNE     _llong_arith_L102
                 LDA     #100
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L102
                 STZ     _fcc_long_hi
@@ -12144,10 +11744,6 @@ _llong_arith_L102
                 TYA
                 BNE     _llong_arith_L103
                 LDA     #101
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L103
                 STZ     _fcc_long_hi
@@ -12248,10 +11844,6 @@ _llong_arith_L103
                 TYA
                 BNE     _llong_arith_L104
                 LDA     #102
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L104
                 STZ     _fcc_long_hi
@@ -12354,10 +11946,6 @@ _llong_arith_L104
                 TYA
                 BNE     _llong_arith_L105
                 LDA     #103
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L105
                 STZ     _fcc_long_hi
@@ -12459,10 +12047,6 @@ _llong_arith_L105
                 TYA
                 BNE     _llong_arith_L106
                 LDA     #104
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L106
                 STZ     _fcc_long_hi
@@ -12564,10 +12148,6 @@ _llong_arith_L106
                 TYA
                 BNE     _llong_arith_L107
                 LDA     #105
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L107
                 STZ     _fcc_long_hi
@@ -12670,10 +12250,6 @@ _llong_arith_L107
                 TYA
                 BNE     _llong_arith_L108
                 LDA     #106
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L108
                 STZ     _fcc_long_hi
@@ -12774,10 +12350,6 @@ _llong_arith_L108
                 TYA
                 BNE     _llong_arith_L109
                 LDA     #107
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L109
                 STZ     _fcc_long_hi
@@ -12879,10 +12451,6 @@ _llong_arith_L109
                 TYA
                 BNE     _llong_arith_L110
                 LDA     #108
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L110
                 STZ     _fcc_long_hi
@@ -12985,10 +12553,6 @@ _llong_arith_L110
                 TYA
                 BNE     _llong_arith_L111
                 LDA     #109
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L111
                 STZ     _fcc_long_hi
@@ -13089,10 +12653,6 @@ _llong_arith_L111
                 TYA
                 BNE     _llong_arith_L112
                 LDA     #110
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L112
                 STZ     _fcc_long_hi
@@ -13193,10 +12753,6 @@ _llong_arith_L112
                 STA     i
                 BEQ     _llong_arith_L113
                 LDA     #111
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L113
                 STZ     _fcc_long_hi
@@ -13297,10 +12853,6 @@ _llong_arith_L113
                 STA     i
                 BEQ     _llong_arith_L114
                 LDA     #112
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L114
                 STZ     _fcc_long_hi
@@ -13404,10 +12956,6 @@ _llong_arith_L114
                 CMP     #1
                 BEQ     _llong_arith_L115
                 LDA     #113
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L115
                 STZ     _fcc_long_hi
@@ -13511,10 +13059,6 @@ _llong_arith_L115
                 CMP     #1
                 BEQ     _llong_arith_L116
                 LDA     #114
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L116
                 STZ     _fcc_long_hi
@@ -13616,10 +13160,6 @@ _llong_arith_L116
                 STA     i
                 BEQ     _llong_arith_L117
                 LDA     #115
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L117
                 STZ     _fcc_long_hi
@@ -13721,10 +13261,6 @@ _llong_arith_L117
                 STA     i
                 BEQ     _llong_arith_L118
                 LDA     #116
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L118
                 STZ     _fcc_long_hi
@@ -13827,10 +13363,6 @@ _llong_arith_L118
                 CMP     #1
                 BEQ     _llong_arith_L119
                 LDA     #117
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L119
                 STZ     _fcc_long_hi
@@ -13933,10 +13465,6 @@ _llong_arith_L119
                 CMP     #1
                 BEQ     _llong_arith_L120
                 LDA     #118
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L120
                 STZ     _fcc_long_hi
@@ -14037,10 +13565,6 @@ _llong_arith_L120
                 STA     i
                 BEQ     _llong_arith_L121
                 LDA     #119
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L121
                 STZ     _fcc_long_hi
@@ -14141,10 +13665,6 @@ _llong_arith_L121
                 STA     i
                 BEQ     _llong_arith_L122
                 LDA     #120
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L122
                 STZ     _fcc_long_hi
@@ -14247,10 +13767,6 @@ _llong_arith_L122
                 CMP     #1
                 BEQ     _llong_arith_L123
                 LDA     #121
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L123
                 STZ     _fcc_long_hi
@@ -14353,10 +13869,6 @@ _llong_arith_L123
                 CMP     #1
                 BEQ     _llong_arith_L124
                 LDA     #122
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L124
                 LDA     #$FFFF
@@ -14460,10 +13972,6 @@ _llong_arith_L124
                 CMP     #1
                 BEQ     _llong_arith_L125
                 LDA     #123
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L125
                 LDA     #$FFFF
@@ -14565,10 +14073,6 @@ _llong_arith_L125
                 STA     i
                 BEQ     _llong_arith_L126
                 LDA     #124
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L126
                 LDA     #$FFFF
@@ -14671,10 +14175,6 @@ _llong_arith_L126
                 STA     i
                 BEQ     _llong_arith_L127
                 LDA     #125
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L127
                 LDA     #$FFFF
@@ -14779,10 +14279,6 @@ _llong_arith_L127
                 CMP     #1
                 BEQ     _llong_arith_L128
                 LDA     #126
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L128
                 LDA     #$FFFF
@@ -14887,10 +14383,6 @@ _llong_arith_L128
                 CMP     #1
                 BEQ     _llong_arith_L129
                 LDA     #127
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L129
                 LDA     #$FFFF
@@ -14993,10 +14485,6 @@ _llong_arith_L129
                 STA     i
                 BEQ     _llong_arith_L130
                 LDA     #128
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L130
                 LDA     #$FFFF
@@ -15098,10 +14586,6 @@ _llong_arith_L130
                 STA     i
                 BEQ     _llong_arith_L131
                 LDA     #129
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L131
                 LDA     #$FFFF
@@ -15205,10 +14689,6 @@ _llong_arith_L131
                 CMP     #1
                 BEQ     _llong_arith_L132
                 LDA     #130
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L132
                 LDA     #$FFFF
@@ -15310,10 +14790,6 @@ _llong_arith_L132
                 STA     i
                 BEQ     _llong_arith_L133
                 LDA     #131
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L133
                 LDA     #$FFFF
@@ -15415,10 +14891,6 @@ _llong_arith_L133
                 STA     i
                 BEQ     _llong_arith_L134
                 LDA     #132
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L134
                 LDA     #$FFFF
@@ -15522,10 +14994,6 @@ _llong_arith_L134
                 CMP     #1
                 BEQ     _llong_arith_L135
                 LDA     #133
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L135
                 LDA     #$FFFF
@@ -15629,10 +15097,6 @@ _llong_arith_L135
                 CMP     #1
                 BEQ     _llong_arith_L136
                 LDA     #134
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L136
                 LDA     #$89AB
@@ -15736,10 +15200,6 @@ _llong_arith_L136
                 STA     i
                 BEQ     _llong_arith_L137
                 LDA     #135
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L137
                 LDA     #$89AB
@@ -15843,10 +15303,6 @@ _llong_arith_L137
                 STA     i
                 BEQ     _llong_arith_L138
                 LDA     #136
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L138
                 LDA     #$89AB
@@ -15951,10 +15407,6 @@ _llong_arith_L138
                 STA     i
                 BEQ     _llong_arith_L139
                 LDA     #137
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L139
                 LDA     #$89AB
@@ -16059,10 +15511,6 @@ _llong_arith_L139
                 STA     i
                 BEQ     _llong_arith_L140
                 LDA     #138
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L140
                 LDA     #$89AB
@@ -16169,10 +15617,6 @@ _llong_arith_L140
                 CMP     #1
                 BEQ     _llong_arith_L141
                 LDA     #139
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L141
                 LDA     #$89AB
@@ -16279,10 +15723,6 @@ _llong_arith_L141
                 CMP     #1
                 BEQ     _llong_arith_L142
                 LDA     #140
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L142
                 LDA     #$89AB
@@ -16388,10 +15828,6 @@ _llong_arith_L142
                 CMP     #1
                 BEQ     _llong_arith_L143
                 LDA     #141
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L143
                 LDA     #$89AB
@@ -16497,10 +15933,6 @@ _llong_arith_L143
                 CMP     #1
                 BEQ     _llong_arith_L144
                 LDA     #142
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L144
                 LDA     #$89AB
@@ -16606,10 +16038,6 @@ _llong_arith_L144
                 CMP     #1
                 BEQ     _llong_arith_L145
                 LDA     #143
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L145
                 LDA     #$89AB
@@ -16715,10 +16143,6 @@ _llong_arith_L145
                 CMP     #1
                 BEQ     _llong_arith_L146
                 LDA     #144
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L146
                 LDA     #$89AB
@@ -16822,10 +16246,6 @@ _llong_arith_L146
                 STA     i
                 BEQ     _llong_arith_L147
                 LDA     #145
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L147
                 LDA     #$89AB
@@ -16929,10 +16349,6 @@ _llong_arith_L147
                 STA     i
                 BEQ     _llong_arith_L148
                 LDA     #146
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L148
                 STZ     _fcc_long_hi
@@ -17037,10 +16453,6 @@ _llong_arith_L148
                 CMP     #1
                 BEQ     _llong_arith_L149
                 LDA     #147
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L149
                 STZ     _fcc_long_hi
@@ -17143,10 +16555,6 @@ _llong_arith_L149
                 STA     i
                 BEQ     _llong_arith_L150
                 LDA     #148
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L150
                 STZ     _fcc_long_hi
@@ -17250,10 +16658,6 @@ _llong_arith_L150
                 STA     i
                 BEQ     _llong_arith_L151
                 LDA     #149
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L151
                 STZ     _fcc_long_hi
@@ -17359,10 +16763,6 @@ _llong_arith_L151
                 CMP     #1
                 BEQ     _llong_arith_L152
                 LDA     #150
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L152
                 STZ     _fcc_long_hi
@@ -17468,10 +16868,6 @@ _llong_arith_L152
                 CMP     #1
                 BEQ     _llong_arith_L153
                 LDA     #151
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L153
                 STZ     _fcc_long_hi
@@ -17575,10 +16971,6 @@ _llong_arith_L153
                 STA     i
                 BEQ     _llong_arith_L154
                 LDA     #152
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L154
                 STZ     _fcc_long_hi
@@ -17681,10 +17073,6 @@ _llong_arith_L154
                 STA     i
                 BEQ     _llong_arith_L155
                 LDA     #153
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L155
                 STZ     _fcc_long_hi
@@ -17789,10 +17177,6 @@ _llong_arith_L155
                 CMP     #1
                 BEQ     _llong_arith_L156
                 LDA     #154
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L156
                 STZ     _fcc_long_hi
@@ -17895,10 +17279,6 @@ _llong_arith_L156
                 STA     i
                 BEQ     _llong_arith_L157
                 LDA     #155
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L157
                 STZ     _fcc_long_hi
@@ -18001,10 +17381,6 @@ _llong_arith_L157
                 STA     i
                 BEQ     _llong_arith_L158
                 LDA     #156
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L158
                 STZ     _fcc_long_hi
@@ -18109,10 +17485,6 @@ _llong_arith_L158
                 CMP     #1
                 BEQ     _llong_arith_L159
                 LDA     #157
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L159
                 STZ     _fcc_long_hi
@@ -18217,10 +17589,6 @@ _llong_arith_L159
                 CMP     #1
                 BEQ     _llong_arith_L160
                 LDA     #158
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L160
                 STZ     _fcc_long_hi
@@ -18322,10 +17690,6 @@ _llong_arith_L160
                 CMP     #1
                 BEQ     _llong_arith_L161
                 LDA     #159
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L161
                 STZ     _fcc_long_hi
@@ -18427,10 +17791,6 @@ _llong_arith_L161
                 CMP     #1
                 BEQ     _llong_arith_L162
                 LDA     #160
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L162
                 STZ     _fcc_long_hi
@@ -18531,10 +17891,6 @@ _llong_arith_L162
                 STA     i
                 BEQ     _llong_arith_L163
                 LDA     #161
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L163
                 STZ     _fcc_long_hi
@@ -18635,10 +17991,6 @@ _llong_arith_L163
                 STA     i
                 BEQ     _llong_arith_L164
                 LDA     #162
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L164
                 STZ     _fcc_long_hi
@@ -18741,10 +18093,6 @@ _llong_arith_L164
                 CMP     #1
                 BEQ     _llong_arith_L165
                 LDA     #163
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L165
                 STZ     _fcc_long_hi
@@ -18847,10 +18195,6 @@ _llong_arith_L165
                 CMP     #1
                 BEQ     _llong_arith_L166
                 LDA     #164
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L166
                 STZ     _fcc_long_hi
@@ -18950,10 +18294,6 @@ _llong_arith_L166
                 STA     i
                 BEQ     _llong_arith_L167
                 LDA     #165
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L167
                 STZ     _fcc_long_hi
@@ -19053,10 +18393,6 @@ _llong_arith_L167
                 STA     i
                 BEQ     _llong_arith_L168
                 LDA     #166
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L168
                 STZ     _fcc_long_hi
@@ -19156,10 +18492,6 @@ _llong_arith_L168
                 STA     i
                 BEQ     _llong_arith_L169
                 LDA     #167
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L169
                 STZ     _fcc_long_hi
@@ -19259,10 +18591,6 @@ _llong_arith_L169
                 STA     i
                 BEQ     _llong_arith_L170
                 LDA     #168
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L170
                 STZ     _fcc_long_hi
@@ -19364,10 +18692,6 @@ _llong_arith_L170
                 CMP     #1
                 BEQ     _llong_arith_L171
                 LDA     #169
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L171
                 STZ     _fcc_long_hi
@@ -19469,17 +18793,9 @@ _llong_arith_L171
                 CMP     #1
                 BEQ     _llong_arith_L172
                 LDA     #170
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_L172
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _llong_arith_run_FRAMESIZE   EQU     0
 _llong_arith_run_STKGUARD    EQU     0

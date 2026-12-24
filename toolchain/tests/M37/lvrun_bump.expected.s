@@ -162,30 +162,12 @@ _lvrun_bump_L0
                 ADC     #3
                 STA     _fcc_img0
 _lvrun_bump_L1
-                LDA     #_lvrun_bump_vs
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #100
-                STA     [_fcc_fpr0]
-                LDA     #_lvrun_bump_vs+26
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                STA     _lvrun_bump_vs
                 LDA     #200
-                STA     [_fcc_fpr0]
-                LDA     #_lvrun_bump_vs+52
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                STA     _lvrun_bump_vs+26
                 LDA     #300
-                STA     [_fcc_fpr0]
+                STA     _lvrun_bump_vs+52
                 LDA     #1
                 STA     _fcc_img2
                 STA     _fcc_tmp_b
@@ -212,31 +194,13 @@ _lvrun_bump_L1
                 STA     _fcc_img1
                 CMP     #200
                 BNE     _lvrun_bump_L2
-                LDA     #_lvrun_bump_vs+26
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     _lvrun_bump_vs+26
                 CMP     #201
                 BNE     _lvrun_bump_L2
-                LDA     #_lvrun_bump_vs
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     _lvrun_bump_vs
                 CMP     #100
                 BNE     _lvrun_bump_L2
-                LDA     #_lvrun_bump_vs+52
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     _lvrun_bump_vs+52
                 CMP     #300
                 BNE     _lvrun_bump_L2
                 LDA     _fcc_img0

@@ -189,37 +189,22 @@ _arrelemstructstore_seed_FRAMESIZE   EQU     2
 _arrelemstructstore_seed_STKGUARD    EQU     0
                 FGX2_EXPORT _arrelemstructstore_landed
 _arrelemstructstore_landed            ENT
-                PEI     _fcc_fb
-                TSC
 _arrelemstructstore_landed_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+_arrelemstructstore_landed_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_arrelemstructstore_landed_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img0
-                LDA     8+_arrelemstructstore_landed_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+_arrelemstructstore_landed_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img0]
                 CMP     #4369
                 BEQ     _arrelemstructstore_L4
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _arrelemstructstore_L4
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
                 LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img0],Y
                 STA     _fcc_long_hi
                 LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img0],Y
                 LDX     #13107
                 STX     _fcc_long_b_lo
                 LDX     #8738
@@ -231,32 +216,16 @@ _arrelemstructstore_L4
                 BEQ     _arrelemstructstore_L5
 _arrelemstructstore_L6
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _arrelemstructstore_L5
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
                 LDY     #6
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img0],Y
                 CMP     #17476
                 BEQ     _arrelemstructstore_L7
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _arrelemstructstore_L7
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _arrelemstructstore_landed_FRAMESIZE   EQU     0
 _arrelemstructstore_landed_STKGUARD    EQU     0

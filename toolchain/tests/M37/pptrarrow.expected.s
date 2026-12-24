@@ -6,19 +6,15 @@
                 MX      %00
                 FGX2_EXPORT pp_add
 pp_add            ENT
-                PEI     _fcc_fb
-                TSC
 pp_add_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+pp_add_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+pp_add_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img0
-                LDA     8+pp_add_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+pp_add_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img1
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
-                LDA     10+pp_add_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+pp_add_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 ASL
                 ASL
                 CLC
@@ -37,7 +33,7 @@ pp_add_stkok
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
-                LDA     10+pp_add_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+pp_add_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 ASL
                 ASL
                 CLC
@@ -52,7 +48,7 @@ pp_add_stkok
                 CLC
                 ADC     #4
                 STA     _fcc_fpr0
-                LDA     10+pp_add_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+pp_add_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 CLC
                 ADC     #7
                 STA     [_fcc_fpr0]
@@ -60,7 +56,7 @@ pp_add_stkok
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
-                LDA     10+pp_add_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+pp_add_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 ASL
                 ASL
                 CLC
@@ -79,7 +75,7 @@ pp_add_stkok
                 STA     _fcc_ptr+2
                 LDA     _fcc_img0
                 PHA
-                LDA     12+pp_add_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     10+pp_add_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 ASL
                 ASL
                 CLC
@@ -107,7 +103,7 @@ pp_add_stkok
                 STA     _fcc_fpr0+2
                 LDA     _fcc_img0
                 STA     _fcc_fpr0
-                LDA     10+pp_add_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+pp_add_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 ASL
                 ASL
                 CLC
@@ -130,7 +126,7 @@ pp_add_stkok
                 STA     _fcc_ptr+2
                 LDA     _fcc_img0
                 PHA
-                LDA     12+pp_add_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     10+pp_add_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 ASL
                 ASL
                 CLC
@@ -144,10 +140,6 @@ pp_add_stkok
                 LDA     [_fcc_ptr]
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 pp_add_FRAMESIZE   EQU     0
 pp_add_STKGUARD    EQU     0

@@ -86,14 +86,10 @@ fill_stkok        TCS
                 STA     _fcc_img1
                 LDA     _fcc_fpr0
                 STA     _fcc_img0
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
                 LDA     #55
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA     [_fcc_img0]
                 REP     #$20
                 MX      %00
                 LDA     #0
@@ -179,17 +175,9 @@ main_stkok        TCS
                 TAY
                 BRL     main_bandx
 _ampderefmember_L0
-                LDA     #bufs+10
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #8
-                LDA     [_fcc_fpr0],Y
+                LDA     bufs+18
                 STA     _fcc_long_hi
-                LDY     #6
-                LDA     [_fcc_fpr0],Y
+                LDA     bufs+16
                 LDX     #57920
                 STX     _fcc_long_b_lo
                 LDX     #1
@@ -213,17 +201,9 @@ _ampderefmember_L1
                 TAY
                 BRL     main_bandx
 _ampderefmember_L3
-                LDA     #bufs
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #8
-                LDA     [_fcc_fpr0],Y
+                LDA     bufs+8
                 STA     _fcc_long_hi
-                LDY     #6
-                LDA     [_fcc_fpr0],Y
+                LDA     bufs+6
                 LDX     #0
                 STX     _fcc_long_b_lo
                 LDX     #0
@@ -251,13 +231,7 @@ _ampderefmember_L4
                 STA     9,S   ; fccstk d=0 b=9
                 LDA     #9
                 STA     [_fcc_fpr0]
-                LDA     #bufs+10
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     bufs+10
                 CMP     #9
                 BEQ     _ampderefmember_L6
                 LDA     #5

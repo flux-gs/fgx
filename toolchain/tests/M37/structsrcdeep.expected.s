@@ -6,22 +6,18 @@
                 MX      %00
                 FGX2_EXPORT _structsrcdeep_fill
 _structsrcdeep_fill            ENT
-                PEI     _fcc_fb
-                TSC
 _structsrcdeep_fill_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+_structsrcdeep_fill_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_structsrcdeep_fill_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img0
-                LDA     8+_structsrcdeep_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+_structsrcdeep_fill_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img1
-                LDA     10+_structsrcdeep_fill_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+_structsrcdeep_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     [_fcc_img0]
-                LDA     10+_structsrcdeep_fill_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+_structsrcdeep_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 INC
                 LDY     #2
                 STA     [_fcc_img0],Y
-                LDA     10+_structsrcdeep_fill_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+_structsrcdeep_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 INC
                 INC
                 AND     #$00FF
@@ -31,85 +27,54 @@ _structsrcdeep_fill_stkok
                 STA     [_fcc_img0],Y
                 REP     #$20
                 MX      %00
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     10+_structsrcdeep_fill_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+_structsrcdeep_fill_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 CLC
                 ADC     #3
                 AND     #$00FF
                 SEP     #$20
                 MX      %10
                 LDY     #5
-                STA     [_fcc_fpr0],Y
+                STA     [_fcc_img0],Y
                 REP     #$20
                 MX      %00
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _structsrcdeep_fill_FRAMESIZE   EQU     0
 _structsrcdeep_fill_STKGUARD    EQU     0
                 FGX2_EXPORT _structsrcdeep_same
 _structsrcdeep_same            ENT
-                PEI     _fcc_fb
-                TSC
 _structsrcdeep_same_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+_structsrcdeep_same_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+_structsrcdeep_same_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_img0
-                LDA     8+_structsrcdeep_same_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+_structsrcdeep_same_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img0]
                 PHA
-                LDA     12+_structsrcdeep_same_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     10+_structsrcdeep_same_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
                 BEQ     _structsrcdeep_L0
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _structsrcdeep_L0
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
                 LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img0],Y
                 PHA
-                LDA     12+_structsrcdeep_same_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     10+_structsrcdeep_same_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 INC
                 STA     _fcc_tmp_b
                 PLA
                 CMP     _fcc_tmp_b
                 BEQ     _structsrcdeep_L1
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _structsrcdeep_L1
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
                 LDY     #4
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img0],Y
                 AND     #$00FF
                 PHA
-                LDA     12+_structsrcdeep_same_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     10+_structsrcdeep_same_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 INC
                 INC
                 AND     #$00FF
@@ -118,21 +83,13 @@ _structsrcdeep_L1
                 CMP     _fcc_tmp_b
                 BEQ     _structsrcdeep_L2
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _structsrcdeep_L2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
                 LDY     #5
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img0],Y
                 AND     #$00FF
                 PHA
-                LDA     12+_structsrcdeep_same_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     10+_structsrcdeep_same_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 CLC
                 ADC     #3
                 AND     #$00FF
@@ -141,17 +98,9 @@ _structsrcdeep_L2
                 CMP     _fcc_tmp_b
                 BEQ     _structsrcdeep_L3
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _structsrcdeep_L3
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _structsrcdeep_same_FRAMESIZE   EQU     0
 _structsrcdeep_same_STKGUARD    EQU     0

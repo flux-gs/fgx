@@ -45,18 +45,14 @@ scale_FRAMESIZE   EQU     0
 scale_STKGUARD    EQU     0
                 FGX2_EXPORT dpar
 dpar            ENT
-                PEI     _fcc_fb
-                TSC
 dpar_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     12+dpar_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                STA     _fcc_q3
                 LDA     10+dpar_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                STA     _fcc_q2
+                STA     _fcc_q3
                 LDA     8+dpar_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_long_hi
+                STA     _fcc_q2
                 LDA     6+dpar_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_long_hi
+                LDA     4+dpar_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 TAY
                 LDA     _fcc_q3
                 PHA
@@ -66,13 +62,13 @@ dpar_stkok
                 PHA
                 TYA
                 PHA
-                LDA     20+dpar_FRAMESIZE,S   ; fccstk d=8 b=12 fs
-                STA     _fcc_q3
                 LDA     18+dpar_FRAMESIZE,S   ; fccstk d=8 b=10 fs
-                STA     _fcc_q2
+                STA     _fcc_q3
                 LDA     16+dpar_FRAMESIZE,S   ; fccstk d=8 b=8 fs
-                STA     _fcc_long_hi
+                STA     _fcc_q2
                 LDA     14+dpar_FRAMESIZE,S   ; fccstk d=8 b=6 fs
+                STA     _fcc_long_hi
+                LDA     12+dpar_FRAMESIZE,S   ; fccstk d=8 b=4 fs
                 STA     _fcc_long_b_lo
                 LDX     _fcc_long_hi
                 STX     _fcc_long_b_hi
@@ -91,20 +87,12 @@ dpar_stkok
                 TYA
                 FGX2_FARCALL _fcc_dadd
                 FGX2_FARCALL _fcc_dtol
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 dpar_FRAMESIZE   EQU     0
 dpar_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PEA     4
                 LDA     #16388
                 STA     _fcc_q3
@@ -130,10 +118,6 @@ main_stkok
                 CMP     #10
                 BEQ     _f_knr_L0
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_knr_L0
                 PEA     84
@@ -161,10 +145,6 @@ _f_knr_L0
                 CMP     #42
                 BEQ     _f_knr_L1
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_knr_L1
                 LDA     #16392
@@ -189,17 +169,9 @@ _f_knr_L1
                 CMP     #6
                 BEQ     _f_knr_L2
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _f_knr_L2
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

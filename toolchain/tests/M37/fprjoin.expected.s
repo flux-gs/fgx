@@ -6,23 +6,19 @@
                 MX      %00
                 FGX2_EXPORT pick
 pick            ENT
-                PEI     _fcc_fb
-                TSC
 pick_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+pick_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 BEQ     _fprjoin_L2
-                LDA     10+pick_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                STA     _fcc_fpr0+2
                 LDA     8+pick_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                STA     _fcc_fpr0+2
+                LDA     6+pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 BRA     _fprjoin_L3
 _fprjoin_L2
-                LDA     14+pick_FRAMESIZE,S   ; fccstk d=0 b=14 fs
-                STA     _fcc_fpr0+2
                 LDA     12+pick_FRAMESIZE,S   ; fccstk d=0 b=12 fs
+                STA     _fcc_fpr0+2
+                LDA     10+pick_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
 _fprjoin_L3
@@ -31,17 +27,13 @@ _fprjoin_L3
                 LDA     #0
                 BRA     _fprjoin_L1
 _fprjoin_L0
-                LDA     10+pick_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                STA     _fcc_fpr0+2
                 LDA     8+pick_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                STA     _fcc_fpr0+2
+                LDA     6+pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
 _fprjoin_L1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 pick_FRAMESIZE   EQU     0
 pick_STKGUARD    EQU     0
@@ -93,35 +85,31 @@ walk_FRAMESIZE   EQU     2
 walk_STKGUARD    EQU     0
                 FGX2_EXPORT sel
 sel            ENT
-                PEI     _fcc_fb
-                TSC
 sel_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+sel_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+sel_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+sel_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 CMP     #1
                 BNE     _fprjoin_L5
-                LDA     12+sel_FRAMESIZE,S   ; fccstk d=0 b=12 fs
-                STA     _fcc_fpr0+2
                 LDA     10+sel_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                STA     _fcc_fpr0+2
+                LDA     8+sel_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 CMP     #10
                 BNE     _fprjoin_L5
-                LDA     8+sel_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+sel_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+sel_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
                 PHA
-                LDA     14+sel_FRAMESIZE,S   ; fccstk d=2 b=12 fs
-                STA     _fcc_fpr0+2
                 LDA     12+sel_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                STA     _fcc_fpr0+2
+                LDA     10+sel_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 STA     _fcc_fpr0
                 LDY     #2
                 LDA     [_fcc_fpr0],Y
@@ -129,17 +117,9 @@ sel_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _fprjoin_L5
                 LDA     #0
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 sel_FRAMESIZE   EQU     0
 sel_STKGUARD    EQU     0

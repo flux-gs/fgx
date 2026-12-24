@@ -6,50 +6,26 @@
                 MX      %00
                 FGX2_EXPORT add
 add            ENT
-                PEI     _fcc_fb
-                TSC
 add_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+add_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+add_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 INC
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 add_FRAMESIZE   EQU     0
 add_STKGUARD    EQU     0
                 FGX2_EXPORT dbl
 dbl            ENT
-                PEI     _fcc_fb
-                TSC
 dbl_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+dbl_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+dbl_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 ASL
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 dbl_FRAMESIZE   EQU     0
 dbl_STKGUARD    EQU     0
                 FGX2_EXPORT neg
 neg            ENT
-                PEI     _fcc_fb
-                TSC
 neg_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+neg_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+neg_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 EOR     #$FFFF
                 INC
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 neg_FRAMESIZE   EQU     0
 neg_STKGUARD    EQU     0

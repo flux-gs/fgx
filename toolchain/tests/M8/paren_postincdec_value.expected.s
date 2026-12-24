@@ -652,14 +652,10 @@ _paren_postincdec_value_L31
                 STA     _fcc_img7
                 LDA     _fcc_fpr0
                 STA     _fcc_img6
-                LDA     _fcc_img7
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img6
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img6]
                 STA     _fcc_tmp_b
                 INC
-                STA     [_fcc_fpr0]
+                STA     [_fcc_img6]
                 LDA     _fcc_tmp_b
                 STA     _fcc_img0
                 CMP     #100
@@ -719,25 +715,21 @@ _paren_postincdec_value_L33
                 STA     _fcc_img9
                 LDA     _fcc_fpr0
                 STA     _fcc_img8
-                LDA     _fcc_img9
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img8
-                STA     _fcc_fpr0
                 LDA     #1
                 JSR     _fcc_long_from_int
                 STA     _fcc_long_b_lo
                 LDA     _fcc_long_hi
                 STA     _fcc_long_b_hi
                 LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img8],Y
                 STA     _fcc_long_hi
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img8]
                 JSR     _fcc_long_add
-                STA     [_fcc_fpr0]
+                STA     [_fcc_img8]
                 TAX
                 LDA     _fcc_long_hi
                 LDY     #2
-                STA     [_fcc_fpr0],Y
+                STA     [_fcc_img8],Y
                 TXA
                 LDA     #$FFFF
                 JSR     _fcc_long_from_int
@@ -745,9 +737,9 @@ _paren_postincdec_value_L33
                 LDA     _fcc_long_hi
                 STA     _fcc_long_b_hi
                 LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img8],Y
                 STA     _fcc_long_hi
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img8]
                 JSR     _fcc_long_add
                 STA     _fcc_img10
                 TAY

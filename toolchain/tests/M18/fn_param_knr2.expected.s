@@ -6,11 +6,7 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #0
                 STA     _fcc_fpr0
                 STZ     _fcc_fpr0+2
@@ -42,21 +38,13 @@ main_stkok
                 ADC     #16
                 TCS
                 TYA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0
                 FGX2_EXPORT use
 use            ENT
-                PEI     _fcc_fb
-                TSC
 use_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+use_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+use_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_tmp_b
                 ASL
                 ASL
@@ -64,9 +52,9 @@ use_stkok
                 ADC     _fcc_tmp_b
                 ASL
                 PHA
-                LDA     12+use_FRAMESIZE,S   ; fccstk d=2 b=10 fs
-                STA     _fcc_ptr+2
                 LDA     10+use_FRAMESIZE,S   ; fccstk d=2 b=8 fs
+                STA     _fcc_ptr+2
+                LDA     8+use_FRAMESIZE,S   ; fccstk d=2 b=6 fs
                 PHA
                 LDA     #0
                 CLC
@@ -88,9 +76,9 @@ use_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     12+use_FRAMESIZE,S   ; fccstk d=2 b=10 fs
-                STA     _fcc_ptr+2
                 LDA     10+use_FRAMESIZE,S   ; fccstk d=2 b=8 fs
+                STA     _fcc_ptr+2
+                LDA     8+use_FRAMESIZE,S   ; fccstk d=2 b=6 fs
                 PHA
                 LDA     #4
                 CLC
@@ -111,10 +99,6 @@ use_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 use_FRAMESIZE   EQU     0
 use_STKGUARD    EQU     0

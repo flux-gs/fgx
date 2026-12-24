@@ -193,10 +193,6 @@ _g53_layout_L10
                 STA     _fcc_img5
                 LDA     _fcc_fpr0
                 STA     _fcc_img4
-                LDA     _fcc_img5
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img4
-                STA     _fcc_fpr0
                 LDA     _fcc_img3
                 STA     _fcc_ptr+2
                 LDA     _fcc_img2
@@ -226,7 +222,7 @@ _g53_layout_L10
                 PLA
                 SEC
                 SBC     _fcc_tmp_b
-                STA     [_fcc_fpr0]
+                STA     [_fcc_img4]
                 LDA     3,S   ; fccstk d=0 b=3
                 PHA
                 LDA     _fcc_img7
@@ -253,19 +249,11 @@ layout_FRAMESIZE   EQU     780
 layout_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #4
                 PHA
                 FGX2_FARCALL layout
                 PLY
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

@@ -206,11 +206,7 @@ _arrmemberassign_L6
                 TYA
                 RTL
 _arrmemberassign_L8
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img1]
                 CMP     #43690
                 BEQ     _arrmemberassign_L9
                 LDA     #4
@@ -222,12 +218,8 @@ _arrmemberassign_L8
                 TYA
                 RTL
 _arrmemberassign_L9
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
                 LDY     #10
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img1],Y
                 CMP     #48059
                 BEQ     _arrmemberassign_L10
                 LDA     #5

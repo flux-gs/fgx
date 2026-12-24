@@ -6,14 +6,10 @@
                 MX      %00
                 FGX2_EXPORT third
 third            ENT
-                PEI     _fcc_fb
-                TSC
 third_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+third_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+third_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+third_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 LDA     #2
                 CLC
@@ -22,10 +18,6 @@ third_stkok
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 third_FRAMESIZE   EQU     0
 third_STKGUARD    EQU     0
@@ -675,13 +667,7 @@ _array_rows_L33
                 LDA     _fcc_long_hi
                 CMP     _fcc_long_b_hi
                 BNE     _array_rows_L37
-                LDA     #cube+24
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     cube+24
                 CMP     #100
                 BEQ     _array_rows_L36
 _array_rows_L37

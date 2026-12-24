@@ -32,15 +32,11 @@ _str_walk_L0
                 STA     _fcc_img0
                 BRA     _str_walk_L0
 _str_walk_L1
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
                 LDA     6+strlen__FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_fpr1+2
                 LDA     4+strlen__FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr1
-                LDA     _fcc_fpr0
+                LDA     _fcc_img0
                 SEC
                 SBC     _fcc_fpr1
                 PLX
@@ -50,11 +46,7 @@ strlen__FRAMESIZE   EQU     4
 strlen__STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHB
                 PHB
                 PLA
@@ -65,10 +57,6 @@ main_stkok
                 FGX2_FARCALL strlen_
                 PLY
                 PLY
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

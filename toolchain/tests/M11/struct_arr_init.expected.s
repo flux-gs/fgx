@@ -62,16 +62,9 @@ _struct_arr_init_L2
                 LDA     #_struct_arr_init_S1
                 PEI     _fcc_fpr0+2
                 PHA
-                LDA     #items+6
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     items+6
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     items+8
                 STA     _fcc_fpr0+2
                 PLA
                 PEI     _fcc_fpr0+2

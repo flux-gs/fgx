@@ -9,18 +9,18 @@ main            ENT
                 PHA
                 PHA
 main_stkok
+                LDA     #42
+                SEP     #$20
+                MX      %10
+                STA     words+3
+                REP     #$20
+                MX      %00
                 LDA     #words+3
                 STA     _fcc_fpr0
                 PHB
                 PHB
                 PLA
                 STA     _fcc_fpr0+2
-                LDA     #42
-                SEP     #$20
-                MX      %10
-                STA     [_fcc_fpr0]
-                REP     #$20
-                MX      %00
                 LDA     _fcc_fpr0+2
                 STA     _fcc_img1
                 LDA     _fcc_fpr0

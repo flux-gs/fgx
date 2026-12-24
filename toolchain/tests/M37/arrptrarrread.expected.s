@@ -71,11 +71,7 @@ _arrptrarrread_L7
                 ASL
                 CLC
                 ADC     #one
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     _fcc_img0
                 ASL
                 CLC
@@ -86,12 +82,11 @@ _arrptrarrread_L7
                 PLA
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr1+2
-                LDY     #2
-                STA     [_fcc_fpr0],Y
+                STA:    2,X
                 REP     #$20
                 MX      %00
                 LDA     _fcc_img0
@@ -99,11 +94,7 @@ _arrptrarrread_L7
                 ASL
                 CLC
                 ADC     #arr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     _fcc_img0
                 ASL
                 CLC
@@ -114,12 +105,11 @@ _arrptrarrread_L7
                 PLA
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr1+2
-                LDY     #2
-                STA     [_fcc_fpr0],Y
+                STA:    2,X
                 REP     #$20
                 MX      %00
                 LDA     _fcc_img0
@@ -127,11 +117,7 @@ _arrptrarrread_L7
                 ASL
                 CLC
                 ADC     #arr+48
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #3
                 SEC
                 SBC     _fcc_img0
@@ -144,12 +130,12 @@ _arrptrarrread_L7
                 PLA
                 STA     _fcc_fpr1+2
                 LDA     _fcc_fpr1
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 SEP     #$20
                 MX      %10
                 LDA     _fcc_fpr1+2
                 LDY     #2
-                STA     [_fcc_fpr0],Y
+                STA:    2,X
                 REP     #$20
                 MX      %00
                 LDA     _fcc_img0
@@ -246,16 +232,9 @@ _arrptrarrread_L8
                 TYA
                 RTL
 _arrptrarrread_L9
-                LDA     #arr
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     arr
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     arr+2
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -300,16 +279,9 @@ _arrptrarrread_L10
                 TYA
                 RTL
 _arrptrarrread_L11
-                LDA     #arr+48
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     arr+48
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     arr+50
                 STA     _fcc_fpr0+2
                 PLA
                 STA     _fcc_fpr0
@@ -375,11 +347,7 @@ _arrptrarrread_L13
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img1]
                 CMP     #200
                 BEQ     _arrptrarrread_L14
                 LDA     #7
@@ -412,11 +380,7 @@ _arrptrarrread_L14
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img1]
                 CMP     #300
                 BEQ     _arrptrarrread_L15
                 LDA     #8
@@ -598,22 +562,10 @@ _arrptrarrread_L23
                 TYA
                 RTL
 _arrptrarrread_L22
-                LDA     #nodes
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     nodes
                 CMP     #100
                 BNE     _arrptrarrread_L25
-                LDA     #nodes+6
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     nodes+6
                 CMP     #400
                 BEQ     _arrptrarrread_L24
 _arrptrarrread_L25

@@ -6,11 +6,7 @@
                 MX      %00
                 FGX2_EXPORT pb
 pb            ENT
-                PEI     _fcc_fb
-                TSC
 pb_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -19,20 +15,12 @@ pb_stkok
                 LDA     #_addr_call_subscript_buf
                 STA     _fcc_fpr0
                 PLA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 pb_FRAMESIZE   EQU     0
 pb_STKGUARD    EQU     0
                 FGX2_EXPORT ps
 ps            ENT
-                PEI     _fcc_fb
-                TSC
 ps_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -41,10 +29,6 @@ ps_stkok
                 LDA     #_addr_call_subscript_arr
                 STA     _fcc_fpr0
                 PLA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 ps_FRAMESIZE   EQU     0
 ps_STKGUARD    EQU     0
@@ -107,26 +91,13 @@ main_stkok        TCS
                 LDA:    _addr_call_subscript_buf,X
                 AND     #$00FF
                 PHA
-                LDA     #_addr_call_subscript_arr+8
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                LDA     _addr_call_subscript_arr+8
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
                 PHA
-                LDA     #_addr_call_subscript_arr+4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     _addr_call_subscript_arr+6
                 STA     _fcc_tmp_b
                 PLA
                 CLC

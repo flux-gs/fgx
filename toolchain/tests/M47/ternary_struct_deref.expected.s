@@ -6,72 +6,60 @@
                 MX      %00
                 FGX2_EXPORT sum
 sum            ENT
-                PEI     _fcc_fb
-                TSC
 sum_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+sum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+sum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 AND     #$00FF
+                PHA
+                LDA     7+sum_FRAMESIZE,S   ; fccstk d=2 b=5 fs
+                AND     #$00FF
+                ASL
+                STA     _fcc_tmp_b
+                PLA
+                CLC
+                ADC     _fcc_tmp_b
+                PHA
+                LDA     8+sum_FRAMESIZE,S   ; fccstk d=2 b=6 fs
+                AND     #$00FF
+                STA     _fcc_tmp_b
+                ASL
+                CLC
+                ADC     _fcc_tmp_b
+                STA     _fcc_tmp_b
+                PLA
+                CLC
+                ADC     _fcc_tmp_b
                 PHA
                 LDA     9+sum_FRAMESIZE,S   ; fccstk d=2 b=7 fs
                 AND     #$00FF
                 ASL
-                STA     _fcc_tmp_b
-                PLA
-                CLC
-                ADC     _fcc_tmp_b
-                PHA
-                LDA     10+sum_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                AND     #$00FF
-                STA     _fcc_tmp_b
-                ASL
-                CLC
-                ADC     _fcc_tmp_b
-                STA     _fcc_tmp_b
-                PLA
-                CLC
-                ADC     _fcc_tmp_b
-                PHA
-                LDA     11+sum_FRAMESIZE,S   ; fccstk d=2 b=9 fs
-                AND     #$00FF
-                ASL
                 ASL
                 STA     _fcc_tmp_b
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 sum_FRAMESIZE   EQU     0
 sum_STKGUARD    EQU     0
                 FGX2_EXPORT pick
 pick            ENT
-                PEI     _fcc_fb
-                TSC
 pick_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     10+pick_FRAMESIZE,S   ; fccstk d=0 b=10 fs
+                LDA     8+pick_FRAMESIZE,S   ; fccstk d=0 b=8 fs
                 CMP     #0
                 BEQ     _ternary_struct_deref_L0
-                LDA     14+pick_FRAMESIZE,S   ; fccstk d=0 b=14 fs
-                STA     _fcc_fpr0+2
                 LDA     12+pick_FRAMESIZE,S   ; fccstk d=0 b=12 fs
+                STA     _fcc_fpr0+2
+                LDA     10+pick_FRAMESIZE,S   ; fccstk d=0 b=10 fs
                 STA     _fcc_fpr0
                 BRA     _ternary_struct_deref_L1
 _ternary_struct_deref_L0
-                LDA     18+pick_FRAMESIZE,S   ; fccstk d=0 b=18 fs
-                STA     _fcc_fpr0+2
                 LDA     16+pick_FRAMESIZE,S   ; fccstk d=0 b=16 fs
+                STA     _fcc_fpr0+2
+                LDA     14+pick_FRAMESIZE,S   ; fccstk d=0 b=14 fs
                 STA     _fcc_fpr0
 _ternary_struct_deref_L1
-                LDA     8+pick_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr1+2
                 LDA     6+pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr1+2
+                LDA     4+pick_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr1
                 LDY     #2
 _ternary_struct_deref_L2
@@ -84,10 +72,6 @@ _ternary_struct_deref_L2
                 STA     _fcc_fpr0
                 LDA     _fcc_fpr1+2
                 STA     _fcc_fpr0+2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 pick_FRAMESIZE   EQU     0
 pick_STKGUARD    EQU     0

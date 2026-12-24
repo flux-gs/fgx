@@ -6,16 +6,38 @@
                 MX      %00
                 FGX2_EXPORT poke_ints
 poke_ints            ENT
-                PEI     _fcc_fb
-                TSC
 poke_ints_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+poke_ints_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+poke_ints_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+poke_ints_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 LDA     #0
+                CLC
+                ADC     1,S
+                TAY
+                PLA
+                TYA
+                TAY
+                LDA     _fcc_ptr+2
+                PHA
+                TYA
+                PHA
+                LDA     12+poke_ints_FRAMESIZE,S   ; fccstk d=4 b=8 fs
+                TAY
+                LDA     1,S
+                STA     _fcc_ptr
+                LDA     3,S
+                STA     _fcc_ptr+2
+                TYA
+                STA     [_fcc_ptr]
+                PLA
+                PLA
+                TYA
+                LDA     6+poke_ints_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+poke_ints_FRAMESIZE,S   ; fccstk d=0 b=4 fs
+                PHA
+                LDA     #2
                 CLC
                 ADC     1,S
                 TAY
@@ -37,11 +59,11 @@ poke_ints_stkok
                 PLA
                 PLA
                 TYA
-                LDA     8+poke_ints_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+poke_ints_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+poke_ints_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
-                LDA     #2
+                LDA     #4
                 CLC
                 ADC     1,S
                 TAY
@@ -63,11 +85,11 @@ poke_ints_stkok
                 PLA
                 PLA
                 TYA
-                LDA     8+poke_ints_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+poke_ints_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+poke_ints_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
-                LDA     #4
+                LDA     #6
                 CLC
                 ADC     1,S
                 TAY
@@ -89,11 +111,11 @@ poke_ints_stkok
                 PLA
                 PLA
                 TYA
-                LDA     8+poke_ints_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+poke_ints_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+poke_ints_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
-                LDA     #6
+                LDA     #8
                 CLC
                 ADC     1,S
                 TAY
@@ -115,11 +137,11 @@ poke_ints_stkok
                 PLA
                 PLA
                 TYA
-                LDA     8+poke_ints_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+poke_ints_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+poke_ints_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
-                LDA     #8
+                LDA     #10
                 CLC
                 ADC     1,S
                 TAY
@@ -140,36 +162,6 @@ poke_ints_stkok
                 STA     [_fcc_ptr]
                 PLA
                 PLA
-                TYA
-                LDA     8+poke_ints_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
-                LDA     6+poke_ints_FRAMESIZE,S   ; fccstk d=0 b=6 fs
-                PHA
-                LDA     #10
-                CLC
-                ADC     1,S
-                TAY
-                PLA
-                TYA
-                TAY
-                LDA     _fcc_ptr+2
-                PHA
-                TYA
-                PHA
-                LDA     24+poke_ints_FRAMESIZE,S   ; fccstk d=4 b=20 fs
-                TAY
-                LDA     1,S
-                STA     _fcc_ptr
-                LDA     3,S
-                STA     _fcc_ptr+2
-                TYA
-                STA     [_fcc_ptr]
-                PLA
-                PLA
-                TYA
-                TAY
-                PLA
-                STA     _fcc_fb
                 TYA
                 RTL
 poke_ints_FRAMESIZE   EQU     0

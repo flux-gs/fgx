@@ -106,11 +106,7 @@ fact_FRAMESIZE   EQU     2
 fact_STKGUARD    EQU     1
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #10
                 PHA
                 FGX2_FARCALL fib
@@ -118,10 +114,6 @@ main_stkok
                 CMP     #55
                 BEQ     _p33_recurse_L4
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _p33_recurse_L4
                 LDA     #5
@@ -131,10 +123,6 @@ _p33_recurse_L4
                 CMP     #120
                 BEQ     _p33_recurse_L5
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _p33_recurse_L5
                 LDA     #15
@@ -144,17 +132,9 @@ _p33_recurse_L5
                 CMP     #610
                 BEQ     _p33_recurse_L6
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _p33_recurse_L6
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

@@ -6,21 +6,17 @@
                 MX      %00
                 FGX2_EXPORT adv
 adv            ENT
-                PEI     _fcc_fb
-                TSC
 adv_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+adv_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+adv_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+adv_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 INC
                 STA     [_fcc_fpr0]
-                LDA     6+adv_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+adv_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_ptr
-                LDA     8+adv_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+adv_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 PHA
@@ -41,30 +37,22 @@ adv_stkok
                 MX      %00
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 adv_FRAMESIZE   EQU     0
 adv_STKGUARD    EQU     0
                 FGX2_EXPORT back
 back            ENT
-                PEI     _fcc_fb
-                TSC
 back_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+back_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_fpr0+2
                 LDA     6+back_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_fpr0+2
+                LDA     4+back_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_fpr0
                 LDA     [_fcc_fpr0]
                 DEC
                 STA     [_fcc_fpr0]
-                LDA     6+back_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+back_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_ptr
-                LDA     8+back_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+back_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 STA     _fcc_ptr+2
                 LDA     [_fcc_ptr]
                 PHA
@@ -85,10 +73,6 @@ back_stkok
                 MX      %00
                 LDA     [_fcc_fpr0]
                 AND     #$00FF
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 back_FRAMESIZE   EQU     0
 back_STKGUARD    EQU     0

@@ -217,15 +217,10 @@ main_stkok        TCS
                 ASL
                 CLC
                 ADC     #gms
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
-                LDA     [_fcc_fpr0]
+                TAX
+                LDA:    0,X
                 PHA
-                LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA:    2,X
                 STA     _fcc_fpr0+2
                 PLA
                 CLC

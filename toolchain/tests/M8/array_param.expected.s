@@ -6,14 +6,10 @@
                 MX      %00
                 FGX2_EXPORT _array_param_sum
 _array_param_sum            ENT
-                PEI     _fcc_fb
-                TSC
 _array_param_sum_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+_array_param_sum_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+_array_param_sum_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+_array_param_sum_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 LDA     #0
                 CLC
@@ -22,9 +18,9 @@ _array_param_sum_stkok
                 PLA
                 LDA     [_fcc_ptr]
                 PHA
-                LDA     10+_array_param_sum_FRAMESIZE,S   ; fccstk d=2 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     8+_array_param_sum_FRAMESIZE,S   ; fccstk d=2 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     6+_array_param_sum_FRAMESIZE,S   ; fccstk d=2 b=4 fs
                 PHA
                 LDA     #2
                 CLC
@@ -36,25 +32,17 @@ _array_param_sum_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _array_param_sum_FRAMESIZE   EQU     0
 _array_param_sum_STKGUARD    EQU     0
                 FGX2_EXPORT _array_param_pick
 _array_param_pick            ENT
-                PEI     _fcc_fb
-                TSC
 _array_param_pick_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+_array_param_pick_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+_array_param_pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+_array_param_pick_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
-                LDA     12+_array_param_pick_FRAMESIZE,S   ; fccstk d=2 b=10 fs
+                LDA     10+_array_param_pick_FRAMESIZE,S   ; fccstk d=2 b=8 fs
                 ASL
                 ASL
                 CLC
@@ -71,20 +59,12 @@ _array_param_pick_stkok
                 AND     #$00FF
                 SEC
                 SBC     #48
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _array_param_pick_FRAMESIZE   EQU     0
 _array_param_pick_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     #20
                 STA     arr+0
                 LDA     #15
@@ -183,10 +163,6 @@ main_stkok
                 PLA
                 CLC
                 ADC     _fcc_tmp_b
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

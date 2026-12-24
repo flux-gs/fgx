@@ -42,16 +42,12 @@ main_stkok        TCS
                 LDA     13,S   ; fccstk d=0 b=13
                 CMP     #40
                 BNE     _parenlv_L0
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
                 STZ     _fcc_fpr1+2
                 LDA     _fcc_fb
                 CLC
                 ADC     #4
                 STA     _fcc_fpr1
-                LDA     _fcc_fpr0
+                LDA     _fcc_img2
                 SEC
                 SBC     _fcc_fpr1
                 CMP     #1

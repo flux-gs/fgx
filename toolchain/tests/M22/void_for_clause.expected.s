@@ -6,36 +6,20 @@
                 MX      %00
                 FGX2_EXPORT vbefore
 vbefore            ENT
-                PEI     _fcc_fb
-                TSC
 vbefore_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     gtrace
                 INC
                 STA     gtrace
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 vbefore_FRAMESIZE   EQU     0
 vbefore_STKGUARD    EQU     0
                 FGX2_EXPORT vafter
 vafter            ENT
-                PEI     _fcc_fb
-                TSC
 vafter_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     gtrace
                 CLC
                 ADC     #10
                 STA     gtrace
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 vafter_FRAMESIZE   EQU     0
 vafter_STKGUARD    EQU     0

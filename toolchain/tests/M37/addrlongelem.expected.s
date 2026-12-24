@@ -421,12 +421,8 @@ _addrlongelem_L19
                 TYA
                 RTL
 _addrlongelem_L21
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
                 LDA     #819
-                STA     [_fcc_fpr0]
+                STA     [_fcc_img2]
                 LDX     #4
                 LDA:    _addrlongelem_ai,X
                 CMP     #819

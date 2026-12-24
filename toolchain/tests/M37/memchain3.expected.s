@@ -245,11 +245,7 @@ _memchain3_L3
                 STA     _fcc_img6
                 LDA     _fcc_img3
                 STA     _fcc_img5
-                LDA     _fcc_img6
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img5
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img5]
                 CMP     #6
                 BNE     _memchain3_L5
                 LDA     _fcc_img0

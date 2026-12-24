@@ -135,12 +135,8 @@ main_stkok        TCS
                 REP     #$20
                 MX      %00
                 BNE     _dotptr_arrow_store_L0
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
                 LDY     #8
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img0],Y
                 BRA     _dotptr_arrow_store_L1
 _dotptr_arrow_store_L0
                 LDA     #0

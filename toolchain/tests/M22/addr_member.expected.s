@@ -220,12 +220,8 @@ _addr_member_L3
                 STA     _fcc_img7
                 LDA     _fcc_fpr0
                 STA     _fcc_img6
-                LDA     _fcc_img7
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img6
-                STA     _fcc_fpr0
                 LDA     #40
-                STA     [_fcc_fpr0]
+                STA     [_fcc_img6]
                 LDA     gb+0
                 CMP     #40
                 BEQ     _addr_member_L4

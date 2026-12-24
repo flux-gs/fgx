@@ -6,14 +6,10 @@
                 MX      %00
                 FGX2_EXPORT touch
 touch            ENT
-                PEI     _fcc_fb
-                TSC
 touch_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+touch_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+touch_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+touch_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 LDA     #0
                 CLC
@@ -26,7 +22,7 @@ touch_stkok
                 PHA
                 TYA
                 PHA
-                LDA     14+touch_FRAMESIZE,S   ; fccstk d=4 b=10 fs
+                LDA     12+touch_FRAMESIZE,S   ; fccstk d=4 b=8 fs
                 AND     #$00FF
                 TAY
                 LDA     1,S
@@ -42,9 +38,9 @@ touch_stkok
                 PLA
                 PLA
                 TYA
-                LDA     8+touch_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_ptr+2
                 LDA     6+touch_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_ptr+2
+                LDA     4+touch_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 PHA
                 LDA     #0
                 CLC
@@ -53,10 +49,6 @@ touch_stkok
                 PLA
                 LDA     [_fcc_ptr]
                 AND     #$00FF
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 touch_FRAMESIZE   EQU     0
 touch_STKGUARD    EQU     0
@@ -348,11 +340,7 @@ _parmhome_L11
                 TXA
                 CMP     _fcc_tmp_b
                 BNE     _parmhome_L13
-                LDA     _fcc_img19
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img18
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img18]
                 CMP     #$FFFF
                 BEQ     _parmhome_L12
 _parmhome_L13

@@ -179,12 +179,8 @@ main_stkok        TCS
                 STA     _fcc_img1
                 LDA     _fcc_fpr0
                 STA     _fcc_img0
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
                 LDA     #0
-                STA     [_fcc_fpr0]
+                STA     [_fcc_img0]
                 LDA     gia+2
                 CMP     #10
                 BNE     _addrof_lvalue_L1

@@ -6,13 +6,9 @@
                 MX      %00
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     args_argc
-                STA     6+main_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     4+main_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 LDA     #0
                 SEP     #$20
                 MX      %10
@@ -20,10 +16,10 @@ main_stkok
                 PLA
                 REP     #$20
                 MX      %00
-                STA     10+main_FRAMESIZE,S   ; fccstk d=0 b=10 fs
-                LDA     #args_argv
                 STA     8+main_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                LDA     6+main_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     #args_argv
+                STA     6+main_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+main_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 STA     _fcc_tmp_b
                 ASL
                 ASL
@@ -34,10 +30,6 @@ main_stkok
                 CLC
                 ADC     _fcc_tmp_b
                 ASL
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

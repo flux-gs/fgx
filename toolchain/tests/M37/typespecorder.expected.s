@@ -6,62 +6,38 @@
                 MX      %00
                 FGX2_EXPORT pick
 pick            ENT
-                PEI     _fcc_fb
-                TSC
 pick_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+pick_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 SEC
-                SBC     8+pick_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                SBC     6+pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
                 BVC     _typespecorder_L2
                 EOR     #$8000
 _typespecorder_L2
                 BPL     _typespecorder_L0
-                LDA     6+pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+pick_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 BRA     _typespecorder_L1
 _typespecorder_L0
-                LDA     8+pick_FRAMESIZE,S   ; fccstk d=0 b=8 fs
+                LDA     6+pick_FRAMESIZE,S   ; fccstk d=0 b=6 fs
 _typespecorder_L1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 pick_FRAMESIZE   EQU     0
 pick_STKGUARD    EQU     0
                 FGX2_EXPORT mask
 mask            ENT
-                PEI     _fcc_fb
-                TSC
 mask_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     6+mask_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                LDA     4+mask_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 AND     #255
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 mask_FRAMESIZE   EQU     0
 mask_STKGUARD    EQU     0
                 FGX2_EXPORT big
 big            ENT
-                PEI     _fcc_fb
-                TSC
 big_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
-                LDA     8+big_FRAMESIZE,S   ; fccstk d=0 b=8 fs
-                STA     _fcc_long_hi
                 LDA     6+big_FRAMESIZE,S   ; fccstk d=0 b=6 fs
+                STA     _fcc_long_hi
+                LDA     4+big_FRAMESIZE,S   ; fccstk d=0 b=4 fs
                 AND     #15
                 STZ     _fcc_long_hi
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 big_FRAMESIZE   EQU     0
 big_STKGUARD    EQU     0

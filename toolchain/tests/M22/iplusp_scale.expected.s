@@ -39,10 +39,7 @@ main_stkok        TCS
                 TYA
                 RTL
 _iplusp_scale_L0
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
                 LDA     _fcc_img1
-                STA     _fcc_fpr0
                 PHA
                 PHB
                 PHB
@@ -51,7 +48,7 @@ _iplusp_scale_L0
                 LDA     #arr
                 STA     _fcc_fpr1
                 PLA
-                LDA     _fcc_fpr0
+                LDA     _fcc_img1
                 SEC
                 SBC     _fcc_fpr1
                 LSR

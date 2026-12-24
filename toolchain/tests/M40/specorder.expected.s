@@ -105,14 +105,10 @@ _specorder_L3
                 STA     _fcc_img2
                 LDA     _fcc_fpr0
                 STA     _fcc_img1
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
                 LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img1],Y
                 STA     _fcc_long_hi
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img1]
                 LDX     #4464
                 STX     _fcc_long_b_lo
                 LDX     #1

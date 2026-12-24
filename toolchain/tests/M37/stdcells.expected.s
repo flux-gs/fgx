@@ -26,12 +26,8 @@ main_stkok        TCS
                 STA     _fcc_img19
                 LDA     _fcc_fpr0
                 STA     _fcc_img18
-                LDA     _fcc_img19
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img18
-                STA     _fcc_fpr0
                 LDY     #14
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img18],Y
                 AND     #$00FF
                 CMP     #1
                 BEQ     _stdcells_L0

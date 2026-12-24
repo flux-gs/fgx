@@ -106,33 +106,21 @@ main_stkok        TCS
                 LDA     #0
                 CLC
                 ADC     #B+4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #1
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 LDA     #2
                 CLC
                 ADC     #B+4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #2
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 LDA     #4
                 CLC
                 ADC     #B+4
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
+                TAX
                 LDA     #3
-                STA     [_fcc_fpr0]
+                STA:    0,X
                 LDA     B+2
                 STA     _fcc_fpr0+2
                 LDA     B
@@ -237,12 +225,8 @@ _amp_dot_ptrfield_index_L1
                 ADC     #11
                 STA     _fcc_img0
 _amp_dot_ptrfield_index_L2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
                 LDA     #14
-                STA     [_fcc_fpr0]
+                STA     [_fcc_img1]
                 LDA     B+8
                 CMP     #14
                 BNE     _amp_dot_ptrfield_index_L3

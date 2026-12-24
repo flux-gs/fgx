@@ -413,11 +413,7 @@ _arrowdotchain_L11
                 TYA
                 RTL
 _arrowdotchain_L12
-                LDA     _fcc_img1
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img0
-                STA     _fcc_fpr0
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img0]
                 CMP     #1911
                 BEQ     _arrowdotchain_L13
                 LDA     #63
@@ -487,12 +483,8 @@ _arrowdotchain_L14
                 TYA
                 RTL
 _arrowdotchain_L15
-                LDA     _fcc_img3
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img2
-                STA     _fcc_fpr0
                 LDA     #2748
-                STA     [_fcc_fpr0]
+                STA     [_fcc_img2]
                 LDA     _arrowdotchain_md+4
                 CMP     #2748
                 BEQ     _arrowdotchain_L16

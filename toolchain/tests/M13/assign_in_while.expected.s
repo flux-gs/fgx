@@ -6,28 +6,16 @@
                 MX      %00
                 FGX2_EXPORT feed
 feed            ENT
-                PEI     _fcc_fb
-                TSC
 feed_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 LDA     g_n
                 DEC
                 STA     g_n
                 BPL     _assign_in_while_L0
                 LDA     #0
                 DEC
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _assign_in_while_L0
                 LDA     g_n
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 feed_FRAMESIZE   EQU     0
 feed_STKGUARD    EQU     0

@@ -384,11 +384,7 @@ fill_FRAMESIZE   EQU     6
 fill_STKGUARD    EQU     0
                 FGX2_EXPORT bump
 bump            ENT
-                PEI     _fcc_fb
-                TSC
 bump_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -409,20 +405,12 @@ bump_stkok
                 LDA     #buf+4
                 STA     _fcc_fpr0
                 PLA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 bump_FRAMESIZE   EQU     0
 bump_STKGUARD    EQU     0
                 FGX2_EXPORT drop
 drop            ENT
-                PEI     _fcc_fb
-                TSC
 drop_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -443,10 +431,6 @@ drop_stkok
                 LDA     #buf+4
                 STA     _fcc_fpr0
                 PLA
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 drop_FRAMESIZE   EQU     0
 drop_STKGUARD    EQU     0
@@ -486,11 +470,7 @@ after_FRAMESIZE   EQU     4
 after_STKGUARD    EQU     0
                 FGX2_EXPORT main
 main            ENT
-                PEI     _fcc_fb
-                TSC
 main_stkok
-                STA     _fcc_fb
-                INC     _fcc_fb
                 PHA
                 PHB
                 PHB
@@ -531,10 +511,6 @@ main_stkok
                 CMP     #3
                 BEQ     _ptr_cmp_inplace_L20
                 LDA     #1
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L20
                 PHA
@@ -553,10 +529,6 @@ _ptr_cmp_inplace_L20
                 CMP     #10
                 BEQ     _ptr_cmp_inplace_L21
                 LDA     #2
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L21
                 PHA
@@ -575,10 +547,6 @@ _ptr_cmp_inplace_L21
                 CMP     #12
                 BEQ     _ptr_cmp_inplace_L22
                 LDA     #3
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L22
                 PHA
@@ -597,10 +565,6 @@ _ptr_cmp_inplace_L22
                 CMP     #3
                 BEQ     _ptr_cmp_inplace_L23
                 LDA     #4
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L23
                 PHA
@@ -619,10 +583,6 @@ _ptr_cmp_inplace_L23
                 CMP     #10
                 BEQ     _ptr_cmp_inplace_L24
                 LDA     #5
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L24
                 PHA
@@ -641,20 +601,12 @@ _ptr_cmp_inplace_L24
                 CMP     #12
                 BEQ     _ptr_cmp_inplace_L25
                 LDA     #6
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L25
                 FGX2_FARCALL gg
                 CMP     #3
                 BEQ     _ptr_cmp_inplace_L26
                 LDA     #7
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L26
                 PHA
@@ -673,10 +625,6 @@ _ptr_cmp_inplace_L26
                 CMP     #10
                 BEQ     _ptr_cmp_inplace_L27
                 LDA     #8
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L27
                 PHA
@@ -695,10 +643,6 @@ _ptr_cmp_inplace_L27
                 CMP     #12
                 BEQ     _ptr_cmp_inplace_L28
                 LDA     #9
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L28
                 PHA
@@ -729,10 +673,6 @@ _ptr_cmp_inplace_L28
                 CMP     #3
                 BEQ     _ptr_cmp_inplace_L29
                 LDA     #10
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L29
                 PHA
@@ -763,10 +703,6 @@ _ptr_cmp_inplace_L29
                 CMP     #10
                 BEQ     _ptr_cmp_inplace_L30
                 LDA     #11
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L30
                 PHA
@@ -797,10 +733,6 @@ _ptr_cmp_inplace_L30
                 CMP     #12
                 BEQ     _ptr_cmp_inplace_L31
                 LDA     #12
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L31
                 LDA     #$0009
@@ -837,10 +769,6 @@ _ptr_cmp_inplace_L31
                 CMP     #3
                 BEQ     _ptr_cmp_inplace_L32
                 LDA     #13
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L32
                 LDA     #$0008
@@ -877,10 +805,6 @@ _ptr_cmp_inplace_L32
                 CMP     #12
                 BEQ     _ptr_cmp_inplace_L33
                 LDA     #14
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L33
                 LDA     #$0009
@@ -917,10 +841,6 @@ _ptr_cmp_inplace_L33
                 CMP     #12
                 BEQ     _ptr_cmp_inplace_L34
                 LDA     #15
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L34
                 LDA     #$0008
@@ -957,10 +877,6 @@ _ptr_cmp_inplace_L34
                 CMP     #3
                 BEQ     _ptr_cmp_inplace_L35
                 LDA     #16
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L35
                 LDA     #$0008
@@ -997,10 +913,6 @@ _ptr_cmp_inplace_L35
                 CMP     #12
                 BEQ     _ptr_cmp_inplace_L36
                 LDA     #17
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L36
                 PHA
@@ -1037,16 +949,10 @@ _ptr_cmp_inplace_L36
                 STA     gq
                 LDA     _fcc_fpr0+2
                 STA     gq+2
-                LDA     #gq+3
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #85
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA     gq+3
                 REP     #$20
                 MX      %00
                 PHA
@@ -1065,10 +971,6 @@ _ptr_cmp_inplace_L36
                 CMP     #10
                 BEQ     _ptr_cmp_inplace_L37
                 LDA     #18
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L37
                 PHA
@@ -1087,10 +989,6 @@ _ptr_cmp_inplace_L37
                 CMP     #12
                 BEQ     _ptr_cmp_inplace_L38
                 LDA     #19
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L38
                 PHA
@@ -1105,26 +1003,16 @@ _ptr_cmp_inplace_L38
                 STA     gp
                 LDA     _fcc_fpr0+2
                 STA     gp+2
-                LDA     #gp+3
-                STA     _fcc_fpr0
-                PHB
-                PHB
-                PLA
-                STA     _fcc_fpr0+2
                 LDA     #102
                 SEP     #$20
                 MX      %10
-                STA     [_fcc_fpr0]
+                STA     gp+3
                 REP     #$20
                 MX      %00
                 FGX2_FARCALL gg
                 CMP     #3
                 BEQ     _ptr_cmp_inplace_L39
                 LDA     #20
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L39
                 PHA
@@ -1146,10 +1034,6 @@ _ptr_cmp_inplace_L39
                 CMP     #11
                 BEQ     _ptr_cmp_inplace_L40
                 LDA     #21
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L40
                 LDX     #10
@@ -1163,10 +1047,6 @@ _ptr_cmp_inplace_L40
                 BEQ     _ptr_cmp_inplace_L41
 _ptr_cmp_inplace_L42
                 LDA     #22
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L41
                 PHA
@@ -1188,10 +1068,6 @@ _ptr_cmp_inplace_L41
                 CMP     #0
                 BEQ     _ptr_cmp_inplace_L43
                 LDA     #23
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L43
                 PHA
@@ -1217,10 +1093,6 @@ _ptr_cmp_inplace_L43
                 MX      %00
                 BCC     _ptr_cmp_inplace_L44
                 LDA     #24
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L44
                 PHA
@@ -1260,10 +1132,6 @@ _ptr_cmp_inplace_L44
                 MX      %00
                 BCC     _ptr_cmp_inplace_L45
                 LDA     #25
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L45
                 PHA
@@ -1303,10 +1171,6 @@ _ptr_cmp_inplace_L45
                 MX      %00
                 BCC     _ptr_cmp_inplace_L46
                 LDA     #28
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L46
                 PHA
@@ -1337,10 +1201,6 @@ _ptr_cmp_inplace_L46
                 CMP     #120
                 BEQ     _ptr_cmp_inplace_L47
                 LDA     #26
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L47
                 PHA
@@ -1359,17 +1219,9 @@ _ptr_cmp_inplace_L47
                 CMP     #$FFFF
                 BEQ     _ptr_cmp_inplace_L48
                 LDA     #27
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 _ptr_cmp_inplace_L48
                 LDA     #42
-                TAY
-                PLA
-                STA     _fcc_fb
-                TYA
                 RTL
 main_FRAMESIZE   EQU     0
 main_STKGUARD    EQU     0

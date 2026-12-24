@@ -605,14 +605,10 @@ _arrfieldlong_L28
                 TYA
                 RTL
 _arrfieldlong_L27
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
                 LDY     #2
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img1],Y
                 STA     _fcc_long_hi
-                LDA     [_fcc_fpr0]
+                LDA     [_fcc_img1]
                 LDX     #8738
                 STX     _fcc_long_b_lo
                 LDX     #4369
@@ -632,15 +628,11 @@ _arrfieldlong_L30
                 TYA
                 RTL
 _arrfieldlong_L29
-                LDA     _fcc_img2
-                STA     _fcc_fpr0+2
-                LDA     _fcc_img1
-                STA     _fcc_fpr0
                 LDY     #34
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img1],Y
                 STA     _fcc_long_hi
                 LDY     #32
-                LDA     [_fcc_fpr0],Y
+                LDA     [_fcc_img1],Y
                 LDX     #17476
                 STX     _fcc_long_b_lo
                 LDX     #13107
